@@ -5,7 +5,7 @@ import { diffWords } from 'diff';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
-import { textToPdf } from '../lib/convertEngine';
+import { textToPdf, buildSearchablePdf, OcrPage } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 
 const OCR_LANGS = [
@@ -21,15 +21,46 @@ const OCR_LANGS = [
   ['rus', 'Russian'],
 ];
 
-/** Adaptive grayscale + contrast stretch preprocessing to boost OCR accuracy on blurry/low-contrast scans */
-function preprocessScanCanvas(canvas: HTMLCanvasElement) {
+/** Adaptive grayscale + contrast stretch preprocessing to boost OCR accuracy on blurry/low-contrast scans.
+ * With `binarize` (Otsu threshold) the page becomes pure black-on-white —
+ * best for clean typed scans; keep it off for photos/diagrams. */
+function preprocessScanCanvas(canvas: HTMLCanvasElement, opts?: { binarize?: boolean }) {
   const ctx = canvas.getContext('2d')!;
   const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-    const stretched = Math.max(0, Math.min(255, (y - 128) * 1.45 + 128));
-    d[i] = d[i + 1] = d[i + 2] = stretched;
+  const gray = new Uint8Array(d.length / 4);
+  for (let i = 0, j = 0; i < d.length; i += 4, j++) gray[j] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  if (opts?.binarize) {
+    // Otsu's method: threshold that maximises between-class variance.
+    const hist = new Array<number>(256).fill(0);
+    for (const v of gray) hist[v]++;
+    const total = gray.length;
+    let sum = 0;
+    for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0;
+    let wB = 0;
+    let max = 0;
+    let thr = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (wB === 0) continue;
+      const wF = total - wB;
+      if (wF === 0) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB;
+      const mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > max) { max = between; thr = t; }
+    }
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+      const v = gray[j] > thr ? 255 : 0;
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+  } else {
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+      const stretched = Math.max(0, Math.min(255, (gray[j] - 128) * 1.45 + 128));
+      d[i] = d[i + 1] = d[i + 2] = stretched;
+    }
   }
   ctx.putImageData(img, 0, 0);
 }
@@ -43,6 +74,10 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   const [question, setQuestion] = useState('What are the main findings, dates, and action items?');
   const [ocrLang, setOcrLang] = useState('eng');
   const [enhanceScan, setEnhanceScan] = useState(true);
+  // PSM 6 (uniform text block) is the most accurate layout for slides and
+  // documents; PSM 3 (fully automatic) is the fallback for mixed layouts.
+  const [ocrPsm, setOcrPsm] = useState('6');
+  const [ocrBinarize, setOcrBinarize] = useState(false);
   const [output, setOutput] = useState('');
   const [diffParts, setDiffParts] = useState<Array<{ value: string; added?: boolean; removed?: boolean }>>([]);
   const [busy, setBusy] = useState(false);
@@ -120,7 +155,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
         setOutput(await callGemini(`Document content:\n${text.slice(0, 28000)}\n\nQuestion: ${question}`));
         setStatus('Answered locally via your API key.');
       } else if (slug === 'ocr-pdf') {
-        const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement, lang: string) => Promise<{ data: { text: string } }> } };
+        const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement, lang: string, opts?: Record<string, string>) => Promise<{ data: { text: string; confidence: number; words?: Array<{ text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }> } }> } };
         if (!w.Tesseract) {
           setStatus('Loading local OCR language engine...');
           await new Promise<void>((resolve, reject) => {
@@ -138,28 +173,42 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
           const curBytes = new Uint8Array(await curFile.arrayBuffer());
           const pdf = await loadPdfJs(curBytes);
           const texts: string[] = [];
+          const ocrPages: OcrPage[] = [];
+          const confidences: number[] = [];
           for (let i = 1; i <= pdf.numPages; i++) {
             setStatus(`File ${fi + 1}/${files.length} — scanning page ${i}/${pdf.numPages} (${ocrLang})...`);
-            const canvas = await renderPageToCanvas(pdf, i, enhanceScan ? 2.5 : 2.0);
-            if (enhanceScan) preprocessScanCanvas(canvas);
-            const res = await w.Tesseract!.recognize(canvas, ocrLang);
-            texts.push(`--- Page ${i} ---\n${res.data.text.trim()}`);
+            // 3.0x render (~300 DPI) with contrast boost: the single biggest
+            // accuracy win over the old 2.0x. PSM 6 for uniform blocks.
+            const canvas = await renderPageToCanvas(pdf, i, enhanceScan ? 3.0 : 2.5);
+            if (enhanceScan) preprocessScanCanvas(canvas, { binarize: ocrBinarize });
+            const res = await w.Tesseract!.recognize(canvas, ocrLang, {
+              tessedit_pageseg_mode: ocrPsm,
+              preserve_interword_spaces: '1',
+            });
+            const words = (res.data.words || []).filter((wd) => wd.text.trim());
+            const conf = Math.round(res.data.confidence || 0);
+            confidences.push(conf);
+            texts.push(`--- Page ${i} (confidence ${conf}%) ---\n${res.data.text.trim()}`);
+            const vp = (await pdf.getPage(i)).getViewport({ scale: 1 });
+            ocrPages.push({ canvas, words, widthPt: vp.width, heightPt: vp.height });
           }
           const full = texts.join('\n\n');
           allTexts.push(`=== ${curFile.name} ===\n${full}`);
-          const searchablePdf = await textToPdf(full, { title: `${stripExt(curFile.name)} (OCR)` });
+          const meanConf = confidences.length ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length) : 0;
+          // True searchable PDF: original page images + invisible OCR text
+          // layer (looks identical to the scan, fully searchable/selectable).
+          const searchablePdf = await buildSearchablePdf(ocrPages);
           if (files.length === 1) {
             saveBytes(searchablePdf, `${stripExt(curFile.name)}_ocr.pdf`);
           } else {
             zip.file(`${stripExt(curFile.name)}_ocr.pdf`, searchablePdf);
           }
+          setStatus(`OCR finished! Mean confidence ${meanConf}%.${meanConf < 70 ? ' Low confidence — try the other layout mode or Binarize for clean scans.' : ''} Searchable PDF downloaded.`);
         }
         setOutput(allTexts.join('\n\n'));
         if (files.length > 1) {
           saveBlob(await zip.generateAsync({ type: 'blob' }), `batch_ocr_${files.length}_pdfs.zip`);
           setStatus(`Batch OCR finished on ${files.length} PDFs! ZIP downloaded.`);
-        } else {
-          setStatus(`OCR finished! Searchable PDF downloaded.`);
         }
       }
     } catch (e) {
@@ -181,9 +230,20 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
               {OCR_LANGS.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
             </select>
           </label>
+          <label className="space-y-1">
+            <span className="font-semibold">Page Layout</span>
+            <select value={ocrPsm} onChange={(e) => setOcrPsm(e.target.value)} className="input-field">
+              <option value="6">Single text block (slides, documents)</option>
+              <option value="3">Automatic (mixed layouts)</option>
+            </select>
+          </label>
           <label className="flex items-center gap-2 pt-4">
             <input type="checkbox" checked={enhanceScan} onChange={(e) => setEnhanceScan(e.target.checked)} />
-            <span>Smart scan contrast boost (2.5× HD preprocessing for blurry scans)</span>
+            <span>Smart scan contrast boost (3× HD preprocessing for blurry scans)</span>
+          </label>
+          <label className="flex items-center gap-2 pt-4">
+            <input type="checkbox" checked={ocrBinarize} onChange={(e) => setOcrBinarize(e.target.checked)} />
+            <span>Binarize — pure black-on-white (best for clean typed scans)</span>
           </label>
         </div>
       )}
