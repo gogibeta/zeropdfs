@@ -3,7 +3,7 @@ import { marked } from 'marked';
 import { diffLines } from 'diff';
 import { ToolDef } from '../data/tools';
 import { analyzeText } from '../lib/dataDevEngine';
-import { sanitizeHtml } from '../lib/sanitize';
+import { sanitizeHtml, downloadBlob } from '../lib/sanitize';
 
 const MORSE: Record<string, string> = { a:'.-',b:'-...',c:'-.-.',d:'-..',e:'.',f:'..-.',g:'--.',h:'....',i:'..',j:'.---',k:'-.-',l:'.-..',m:'--',n:'-.',o:'---',p:'.--.',q:'--.-',r:'.-.',s:'...',t:'-',u:'..-',v:'...-',w:'.--',x:'-..-',y:'-.--',z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.' };
 
@@ -75,6 +75,9 @@ export default function JellykitTextTools({ tool }: { tool: ToolDef }) {
   const [findStr, setFindStr] = useState('');
   const [repStr, setRepStr] = useState('');
   const [copied, setCopied] = useState(false);
+  // Case Converter mode: the slug has no transform of its own, so the user
+  // picks one of the working case transforms below.
+  const [caseMode, setCaseMode] = useState('lowercase');
 
   if (s === 'markdown-editor' || s === 'markdown-preview' || s === 'markdown-to-html' || s === 'markdown-formatter') {
     const rawHtml = marked.parse(text, { async: false }) as string;
@@ -112,10 +115,17 @@ export default function JellykitTextTools({ tool }: { tool: ToolDef }) {
   }
 
   const stats = analyzeText(text);
-  const transformed = transformBySlug(s, text, findStr, repStr);
+  const transformed = s === 'case-converter' ? transformBySlug(caseMode, text) : transformBySlug(s, text, findStr, repStr);
 
   return (
     <div className="space-y-4 text-xs">
+      {s === 'case-converter' && (
+        <div className="flex flex-wrap gap-2">
+          {['uppercase', 'lowercase', 'title-case', 'sentence-case', 'camel-case', 'pascal-case', 'snake-case', 'kebab-case', 'constant-case', 'dot-case', 'path-case'].map((m) => (
+            <button key={m} type="button" className={caseMode === m ? 'btn-primary' : 'btn-secondary'} onClick={() => setCaseMode(m)}>{m}</button>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 font-mono">
         <div>Words: <strong>{stats.words}</strong></div>
         <div>Chars: <strong>{stats.chars}</strong></div>
@@ -140,6 +150,7 @@ export default function JellykitTextTools({ tool }: { tool: ToolDef }) {
         <button type="button" className="btn-primary" onClick={() => { navigator.clipboard.writeText(transformed); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>
           {copied ? 'Copied!' : 'Copy Output'}
         </button>
+        <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([transformed], { type: 'text/plain' }), 'converted.txt')}>Download .txt</button>
         <button type="button" className="btn-secondary" onClick={() => setText(transformed)}>Apply to Input</button>
       </div>
     </div>
