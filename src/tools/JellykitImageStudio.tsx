@@ -59,6 +59,27 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const [flipH, setFlipH] = useState(s === 'image-flip');
   const [filter, setFilter] = useState(FILTER_PRESETS[s] || 'none');
   const [tolerance, setTolerance] = useState(42);
+  // Remove-background: which color counts as background. "auto" samples the
+  // image corners (works for any solid background, not just white).
+  const [bgMode, setBgMode] = useState<'auto' | 'white' | 'green' | 'custom'>('auto');
+  const [bgCustom, setBgCustom] = useState('#ffffff');
+
+  const sampleCornerColor = async (file: File): Promise<[number, number, number]> => {
+    const img = await fileToImage(file);
+    const c = document.createElement('canvas');
+    c.width = 32; c.height = 32;
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0, 32, 32);
+    const d = ctx.getImageData(0, 0, 32, 32).data;
+    const pts = [[0, 0], [31, 0], [0, 31], [31, 31], [16, 0], [0, 16], [31, 16], [16, 31]];
+    let r = 0, g = 0, b = 0;
+    for (const [x, y] of pts) {
+      const i = (y * 32 + x) * 4;
+      r += d[i]; g += d[i + 1]; b += d[i + 2];
+    }
+    const n = pts.length;
+    return [Math.round(r / n), Math.round(g / n), Math.round(b / n)];
+  };
   const [textOverlay, setTextOverlay] = useState(s === 'meme-generator' ? 'TOP TEXT' : s === 'code-to-image' ? 'const fast = "ZeroPDF";' : 'ZeroPDF');
   const [bottomText, setBottomText] = useState('BOTTOM TEXT');
   const [bgColor, setBgColor] = useState('#111827');
@@ -68,6 +89,16 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const [metaText, setMetaText] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // Last produced file: rendered as a real Download button (a user gesture).
+  // Auto-download from inside an async job is unreliable, so the button is
+  // the primary path; the global DownloadBar is the fallback.
+  const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+  const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
+    setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
+    downloadBytes(bytes, name, mime);
+  };
+
   const [comparePct, setComparePct] = useState(50);
   const [compareUrls, setCompareUrls] = useState<[string, string]>(['', '']);
 
@@ -153,7 +184,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         ctx.fillText(`${c.width} × ${c.height}`, c.width / 2, c.height / 2 + 12);
       }
       setPreview(c.toDataURL('image/png'));
-      c.toBlob((b) => b && downloadBlob(b, `${s}.png`), 'image/png');
+      c.toBlob((b) => b && saveBlob(b, `${s}.png`), 'image/png');
     };
     return (
       <div className="space-y-4 text-xs">
@@ -217,7 +248,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           zip.file(`icon-${sz}x${sz}.png`, r.blob);
         }
         const blob = await zip.generateAsync({ type: 'blob' });
-        downloadBlob(blob, `${base}_icons.zip`);
+        saveBlob(blob, `${base}_icons.zip`);
         setStatus(`Generated 7 icon sizes in ZIP (${formatBytes(blob.size)}).`);
       } else if (s.includes('stitch') || s === 'image-combine' || s === 'contact-sheet' || s === 'sprite-sheet-generator') {
         const imgs = await Promise.all(files.map(fileToImage));
@@ -232,7 +263,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           if (vertical) oy += im.naturalHeight; else ox += im.naturalWidth;
         }
         setPreview(c.toDataURL('image/png'));
-        c.toBlob((b) => b && downloadBlob(b, `${base}_combined.png`), 'image/png');
+        c.toBlob((b) => b && saveBlob(b, `${base}_combined.png`), 'image/png');
         setStatus(`Combined ${imgs.length} images (${totalW}×${totalH}).`);
       } else if (s.includes('mockup') || s.includes('window-frame') || s === 'screenshot-studio') {
         const img = await fileToImage(f0);
@@ -245,7 +276,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         ['#ef4444', '#f59e0b', '#22c55e'].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad + 18 + i * 18, pad + 18, 5, 0, Math.PI * 2); ctx.fill(); });
         ctx.drawImage(img, pad, pad + bar);
         setPreview(c.toDataURL('image/png'));
-        c.toBlob((b) => b && downloadBlob(b, `${base}_mockup.png`), 'image/png');
+        c.toBlob((b) => b && saveBlob(b, `${base}_mockup.png`), 'image/png');
         setStatus('Exported framed mockup PNG.');
       } else if (s === 'circle-crop' || s === 'rounded-corners' || s === 'image-border' || s === 'meme-generator' || s === 'add-caption' || s === 'add-text-to-image') {
         const img = await fileToImage(f0);
@@ -266,7 +297,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           if (s === 'meme-generator') { ctx.strokeText(bottomText, c.width / 2, c.height - 24); ctx.fillText(bottomText, c.width / 2, c.height - 24); }
         }
         setPreview(c.toDataURL('image/png'));
-        c.toBlob((b) => b && downloadBlob(b, `${base}_${s}.png`), 'image/png');
+        c.toBlob((b) => b && saveBlob(b, `${base}_${s}.png`), 'image/png');
         setStatus(`Applied ${tool.name} cleanly.`);
       } else if (s.startsWith('batch-') && files.length > 1) {
         const zip = new JSZip();
@@ -275,10 +306,19 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           zip.file(`${stripExt(f.name)}.${format.split('/')[1]}`, r.blob);
         }
         const blob = await zip.generateAsync({ type: 'blob' });
-        downloadBlob(blob, `batch_${files.length}_images.zip`);
+        saveBlob(blob, `batch_${files.length}_images.zip`);
         setStatus(`Batch processed ${files.length} images (${formatBytes(blob.size)}).`);
       } else {
         const isRemoveBg = s.includes('remove-background') || s.includes('remove-white') || s === 'green-screen-remover' || s === 'signature-extractor';
+        let targetRGB: [number, number, number] | undefined;
+        if (isRemoveBg) {
+          if (s === 'green-screen-remover') targetRGB = [0, 255, 0];
+          else if (bgMode === 'white') targetRGB = [255, 255, 255];
+          else if (bgMode === 'custom') {
+            const hex = bgCustom.replace('#', '');
+            targetRGB = [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+          } else targetRGB = await sampleCornerColor(f0);
+        }
         const res = await processImageCanvas(f0, {
           format: s === 'exif-remover' || s === 'remove-metadata' ? 'image/jpeg' : format,
           quality,
@@ -288,11 +328,18 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           flipH,
           filter: filter !== 'none' ? filter : undefined,
           watermark: s === 'image-watermark' ? textOverlay : undefined,
-          removeBg: isRemoveBg ? { tolerance, targetRGB: s === 'green-screen-remover' ? [0, 255, 0] : [255, 255, 255] } : undefined,
+          removeBg: isRemoveBg ? { tolerance, targetRGB } : undefined,
         });
         setPreview(res.dataUrl);
-        downloadBlob(res.blob, `${base}_${s}.${res.blob.type.split('/')[1] || 'png'}`);
-        setStatus(`Done! ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).`);
+        saveBlob(res.blob, `${base}_${s}.${res.blob.type.split('/')[1] || 'png'}`);
+        if (isRemoveBg && res.removed !== undefined) {
+          const pct = (res.removed * 100).toFixed(1);
+          setStatus(res.removed < 0.01
+            ? `Only ${pct}% of pixels removed — no solid background detected. Raise Tolerance or pick the background color. (${formatBytes(f0.size)} → ${formatBytes(res.blob.size)})`
+            : `Background removed (${pct}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).`);
+        } else {
+          setStatus(`Done! ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).`);
+        }
       }
     } catch (e) {
       setError((e as Error).message);
@@ -335,12 +382,30 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         {(s.includes('remove-') || s.includes('green-screen') || s.includes('signature')) && (
           <label>Tolerance ({tolerance})<input type="range" min={5} max={120} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} className="w-full" /></label>
         )}
+        {(s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && (
+          <label>Background
+            <select value={bgMode} onChange={(e) => setBgMode(e.target.value as typeof bgMode)} className="input-field mt-1">
+              <option value="auto">Auto — detect from corners</option>
+              <option value="white">White</option>
+              <option value="green">Green screen</option>
+              <option value="custom">Pick a color…</option>
+            </select>
+          </label>
+        )}
+        {bgMode === 'custom' && (s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && (
+          <label>Background color <input type="color" value={bgCustom} onChange={(e) => setBgCustom(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
+        )}
       </div>
 
       {s !== 'image-compare' && (
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" disabled={!files.length} onClick={run} className="btn-primary">Run {tool.name}</button>
           {status && <span className="text-emerald-600">{status}</span>}
+        {status && dl && (
+          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
+            Download {dl.name}
+          </button>
+        )}
           {error && <span className="text-red-600">{error}</span>}
         </div>
       )}
