@@ -17,21 +17,21 @@ export default function DownloadBar() {
   if (!dl) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 rounded-2xl border border-emerald-500/40 bg-white dark:bg-[#1c1b1a] px-4 py-3 shadow-xl flex flex-wrap items-center gap-3">
+    <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl rounded-2xl border border-emerald-500/40 bg-white dark:bg-[#1c1b1a] px-4 py-3 shadow-xl flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
       <span className="text-xs font-medium text-neutral-700 dark:text-neutral-200 min-w-0 flex-1">
         Your file is ready: <span className="font-semibold break-all">{dl.filename}</span>
         <span className="block text-[11px] text-neutral-500 dark:text-neutral-400">If the automatic download did not start, use the button.</span>
       </span>
       <button
         type="button"
-        className="btn-primary shrink-0"
+        className="btn-primary shrink-0 w-full sm:w-auto"
         onClick={() => downloadBlob(dl.blob, dl.filename)}
       >
         Download {dl.filename}
       </button>
       <button
         type="button"
-        className="text-xs font-medium text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 shrink-0"
+        className="text-xs font-medium text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 shrink-0 self-center sm:self-auto"
         onClick={() => setDl(null)}
       >
         Dismiss
