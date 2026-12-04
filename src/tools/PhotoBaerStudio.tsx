@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'preact/hooks';
 import { ToolDef } from '../data/tools';
+import { downloadBlob } from '../lib/sanitize';
 import { applyWebGL2CameraRaw } from '../lib/gpuEngine';
 
 type BlendMode = 'source-over' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'difference';
@@ -160,7 +161,12 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
   const renderComposite = () => {
     const c = canvasRef.current;
     if (!c) return;
-    const W = docSize.w, H = docSize.h;
+    // A 90°/270° rotation swaps the canvas dimensions — the old code kept
+    // the 1200×800 canvas and rotated inside it, cropping the image and
+    // leaving the status bar showing the pre-rotation size.
+    const swap = rotation % 180 !== 0;
+    const W = swap ? docSize.h : docSize.w;
+    const H = swap ? docSize.w : docSize.h;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     const ctx = c.getContext('2d')!;
     ctx.clearRect(0, 0, W, H);
@@ -170,7 +176,9 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
       ctx.translate(W / 2, H / 2);
       ctx.rotate((rotation * Math.PI) / 180);
       ctx.scale(flipH ? -1 : 1, flipV ? -1 : 1);
-      ctx.translate(-W / 2, -H / 2);
+      // Draw in document coordinates (docSize), centered after rotation,
+      // so a 90° turn fills the swapped canvas instead of being cropped.
+      ctx.translate(-docSize.w / 2, -docSize.h / 2);
       if (applyAdj) {
         ctx.filter = [
           `brightness(${adj.exposure}%)`,
@@ -192,11 +200,11 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
         ctx.globalCompositeOperation = l.blend;
         if (l.type === 'fill') {
           ctx.fillStyle = l.fillColor || '#ffffff';
-          ctx.fillRect(0, 0, W, H);
+          ctx.fillRect(0, 0, docSize.w, docSize.h);
         } else if (l.type === 'image' && l.img) {
-          ctx.drawImage(l.img, 0, 0, W, H);
+          ctx.drawImage(l.img, 0, 0, docSize.w, docSize.h);
         } else if (l.type === 'paint' && l.paintCanvas) {
-          ctx.drawImage(l.paintCanvas, 0, 0, W, H);
+          ctx.drawImage(l.paintCanvas, 0, 0, docSize.w, docSize.h);
         } else if (l.type === 'text' && l.text) {
           ctx.fillStyle = l.textColor || '#ffffff';
           ctx.font = `bold ${l.textSize || 56}px "Space Grotesk", sans-serif`;
@@ -311,10 +319,8 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
     const ext = exportFmt === 'image/png' ? 'png' : exportFmt === 'image/jpeg' ? 'jpg' : 'webp';
     c.toBlob((b) => {
       if (!b) return;
-      const u = URL.createObjectURL(b);
-      const a = document.createElement('a'); a.href = u; a.download = `zeropdf-studio-export.${ext}`; a.click();
-      setTimeout(() => URL.revokeObjectURL(u), 2000);
-      setStatus(`Exported ${docSize.w}×${docSize.h} ${ext.toUpperCase()} (${(b.size / 1024).toFixed(1)} KB).`);
+      downloadBlob(b, `zeropdf-studio-export.${ext}`);
+      setStatus(`Exported ${c.width}×${c.height} ${ext.toUpperCase()} (${(b.size / 1024).toFixed(1)} KB).`);
     }, exportFmt, exportQuality / 100);
   };
 
@@ -447,7 +453,7 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
           <div className="p-2.5 border-b border-[#2b2f36]">
             <div className="flex justify-between text-[10px] font-mono uppercase text-neutral-400 mb-1">
               <span>RGB Histogram</span>
-              <span>{docSize.w}×{docSize.h}</span>
+              <span>{rotation % 180 === 90 ? `${docSize.h}×${docSize.w}` : `${docSize.w}×${docSize.h}`}</span>
             </div>
             <canvas ref={histCanvasRef} width={256} height={58} className="w-full h-14 rounded bg-[#111214] border border-[#2b2f36]" />
           </div>
