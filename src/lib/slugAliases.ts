@@ -61,6 +61,7 @@ export const PDF_AI_ALIAS: Record<string, string> = {
 export const PDF_TO_ALIAS: Record<string, string> = {
   'docx-to-pdf': 'word-to-pdf',
   'text-to-pdf': 'txt-to-pdf',
+  'image-to-pdf': 'images-to-pdf',
 };
 
 export const PDF_FROM_ALIAS: Record<string, string> = {
@@ -81,4 +82,38 @@ export const BUSINESS_ALIAS: Record<string, string> = {
   'bill-generator': 'pos-billing',
   'receipt-generator': 'receipt-packing-slip',
   'packing-slip': 'receipt-packing-slip',
+};
+
+/** Dead slugs that used to 404 / bounce home. Served by public/_redirects
+ * (Cloudflare Pages 301s) AND listed here so search and in-app links can
+ * resolve them too. */
+export const DEAD_SLUG_REDIRECTS: Record<string, string> = {
+  'qr-code-generator': 'qr-generator',
+  'image-to-pdf': 'images-to-pdf',
+};
+
+/** Search synonyms: phrases users actually type that don't appear in a
+ * tool's name or description (e.g. "qr code generator" never matched
+ * "QR Generator"). Consumed by scripts/gen-seo-assets.mjs into
+ * search-index.json. */
+export const SEARCH_SYNONYMS: Record<string, string[]> = {
+  'qr-generator': ['qr code generator', 'qr code maker', 'create qr code', 'qr code'],
+  'images-to-pdf': ['image to pdf', 'jpg to pdf', 'photo to pdf', 'convert image to pdf', 'png to pdf'],
+  'merge-pdf': ['pdf merge', 'combine pdf', 'join pdf'],
+  'edit-pdf-text': ['pdf editor', 'edit pdf', 'sejda alternative', 'pdf text editor'],
+  'compress-pdf': ['pdf compress', 'reduce pdf size', 'shrink pdf'],
+  'split-pdf': ['pdf split', 'split pdf pages'],
+  'rotate-pdf': ['pdf rotate', 'rotate pdf pages'],
+  'pdf-to-word': ['pdf to word', 'convert pdf to docx', 'pdf to doc'],
+  'extract-text': ['pdf to text', 'extract pdf text'],
+  'ocr-pdf': ['ocr', 'scanned pdf to text', 'searchable pdf', 'ocr pdf'],
+  'remove-background': ['remove bg', 'background remover', 'transparent background'],
+  'case-converter': ['change case', 'upper lower case', 'text case'],
+  'unit-converter': ['convert units', 'unit conversion'],
+  'yaml-json': ['yaml to json', 'yaml converter'],
+  'jwt-hs256-signer': ['jwt signer', 'jwt token', 'create jwt'],
+  'sign-pdf': ['pdf sign', 'digital signature', 'sign document'],
+  'unlock-pdf': ['pdf unlock', 'remove pdf password'],
+  'pdf-to-jpg': ['pdf to jpg', 'pdf to image', 'convert pdf to jpg'],
+  'pdf-to-excel': ['pdf to excel', 'pdf to xlsx', 'pdf to spreadsheet'],
 };
