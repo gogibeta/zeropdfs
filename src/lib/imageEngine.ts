@@ -310,6 +310,11 @@ export async function removeGeneralBackground(
   file: File,
   onProgress?: (pct: number) => void
 ): Promise<PersonCutoutResult> {
+  // Point the ONNX runtime's WASM at the jsDelivr CDN: the direct-upload
+  // deploy API only carries UTF-8 string values, so the 24 MB .wasm file
+  // is deliberately NOT deployed with the site (see cf_pages.py).
+  const ort = await import('onnxruntime-web');
+  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
   const { removeBackground } = await import('@imgly/background-removal');
   const blob = await removeBackground(file, {
     model: 'isnet_quint8',
