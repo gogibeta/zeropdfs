@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import { extractPalette, fileToImage, processImageCanvas, removePersonBackground } from '../lib/imageEngine';
+import { extractPalette, fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground } from '../lib/imageEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 
 const SOCIAL_PRESETS: Record<string, [number, number]> = {
@@ -63,9 +63,10 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // image corners (works for any solid background, not just white).
   const [bgMode, setBgMode] = useState<'auto' | 'white' | 'green' | 'custom'>('auto');
   const [bgCustom, setBgCustom] = useState('#ffffff');
-  // Remove-background method: AI person cutout (real photos, any background)
+  // Remove-background method: AI person cutout (real photos, any background,
+  // fastest, ~2 MB model once), AI general cutout (any object, ~30 MB once),
   // or the classic solid-color removal. AI is the default for person photos.
-  const [removeMethod, setRemoveMethod] = useState<'ai' | 'color'>('ai');
+  const [removeMethod, setRemoveMethod] = useState<'ai' | 'general' | 'color'>('ai');
 
   const sampleCornerColor = async (file: File): Promise<[number, number, number]> => {
     const img = await fileToImage(file);
@@ -313,23 +314,33 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         setStatus(`Batch processed ${files.length} images (${formatBytes(blob.size)}).`);
       } else {
         const isRemoveBg = s.includes('remove-background') || s.includes('remove-white') || s === 'green-screen-remover' || s === 'signature-extractor';
-        // AI person cutout for real photos: segmentation understands the
-        // person, so a busy background is no problem. Falls back to the
-        // color method when no person is found or the model cannot load.
-        if (isRemoveBg && s === 'remove-background' && removeMethod === 'ai') {
+        // AI cutout for real photos: segmentation understands the subject,
+        // so a busy background is no problem. A decode error stops here —
+        // the colour fallback would fail on the same file. A model-load
+        // failure (e.g. a very slow connection) falls back to colour.
+        const isDecodeError = (msg: string) =>
+          /Failed to decode|Could not identify|JPEG XL|HEIC decoder/i.test(msg);
+        if (isRemoveBg && s === 'remove-background' && (removeMethod === 'ai' || removeMethod === 'general')) {
           try {
-            setStatus('Loading AI person segmentation (first use downloads the model once)…');
-            const r = await removePersonBackground(f0);
+            setStatus(removeMethod === 'ai'
+              ? 'Loading AI person model (~2 MB, once — cached after)…'
+              : 'Downloading AI model (~30 MB, once — cached after)…');
+            const r = removeMethod === 'ai'
+              ? await removePersonBackground(f0)
+              : await removeGeneralBackground(f0, (pct) => setStatus(`AI cutout working… ${pct}% (model downloads once, then cached)`));
             setPreview(r.dataUrl);
             saveBlob(r.blob, `${base}_${s}.png`);
-            setStatus(`Person cut out with AI (${(r.removed * 100).toFixed(1)}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}).`);
+            setStatus(`${removeMethod === 'ai' ? 'Person' : 'Subject'} cut out with AI (${(r.removed * 100).toFixed(1)}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}).`);
             return;
           } catch (e) {
-            if ((e as Error).message !== 'NO_PERSON') {
-              setStatus('AI cutout could not load — using color removal instead…');
-            } else {
-              setStatus('No person detected — using color removal instead…');
+            const msg = (e as Error).message;
+            if (isDecodeError(msg)) {
+              setError(msg);
+              return;
             }
+            setStatus(msg === 'NO_PERSON'
+              ? 'No person detected — using color removal instead…'
+              : `AI cutout could not load (${msg}) — using color removal instead…`);
           }
         }
         let targetRGB: [number, number, number] | undefined;
@@ -404,15 +415,16 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         {s === 'remove-background' && (
           <label>Method
             <select value={removeMethod} onChange={(e) => setRemoveMethod(e.target.value as typeof removeMethod)} className="input-field mt-1">
-              <option value="ai">AI person cutout — real photos, any background</option>
+              <option value="ai">AI person cutout — real photos, fastest (~2 MB once)</option>
+              <option value="general">AI general cutout — any object, product, pet (~30 MB once)</option>
               <option value="color">Solid color — logos, products, green screen</option>
             </select>
           </label>
         )}
-        {(s.includes('remove-') || s.includes('green-screen') || s.includes('signature')) && !(s === 'remove-background' && removeMethod === 'ai') && (
+        {(s.includes('remove-') || s.includes('green-screen') || s.includes('signature')) && !(s === 'remove-background' && removeMethod !== 'color') && (
           <label>Tolerance ({tolerance})<input type="range" min={5} max={120} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} className="w-full" /></label>
         )}
-        {(s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && !(s === 'remove-background' && removeMethod === 'ai') && (
+        {(s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && !(s === 'remove-background' && removeMethod !== 'color') && (
           <label>Background
             <select value={bgMode} onChange={(e) => setBgMode(e.target.value as typeof bgMode)} className="input-field mt-1">
               <option value="auto">Auto — detect from corners</option>
@@ -422,7 +434,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
             </select>
           </label>
         )}
-        {bgMode === 'custom' && (s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && !(s === 'remove-background' && removeMethod === 'ai') && (
+        {bgMode === 'custom' && (s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && !(s === 'remove-background' && removeMethod !== 'color') && (
           <label>Background color <input type="color" value={bgCustom} onChange={(e) => setBgCustom(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
         )}
       </div>
