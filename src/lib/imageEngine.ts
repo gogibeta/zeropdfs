@@ -24,7 +24,7 @@ export async function processImageCanvas(
     watermark?: string;
     removeBg?: { tolerance: number; targetRGB?: [number, number, number]; inkRGB?: [number, number, number] };
   }
-): Promise<{ blob: Blob; width: number; height: number; dataUrl: string }> {
+): Promise<{ blob: Blob; width: number; height: number; dataUrl: string; removed?: number }> {
   const img = await fileToImage(file);
   const w = opts.width && opts.width > 0 ? opts.width : img.naturalWidth;
   const h = opts.height && opts.height > 0 ? opts.height : img.naturalHeight;
@@ -44,11 +44,17 @@ export async function processImageCanvas(
   ctx.drawImage(img, -w / 2, -h / 2, w, h);
   ctx.restore();
 
+  let removed: number | undefined;
   if (opts.removeBg) {
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const [tr, tg, tb] = opts.removeBg.targetRGB || [255, 255, 255];
     removeBackgroundRGBA(imgData.data, tr, tg, tb, opts.removeBg.tolerance, opts.removeBg.inkRGB);
     ctx.putImageData(imgData, 0, 0);
+    // Report how much background was actually removed, so the UI can warn
+    // when nothing matched (e.g. a photo with no solid background).
+    let transparent = 0;
+    for (let i = 3; i < imgData.data.length; i += 4) if (imgData.data[i] === 0) transparent++;
+    removed = transparent / Math.max(1, imgData.data.length / 4);
   }
 
   if (opts.watermark && opts.watermark.trim()) {
@@ -66,7 +72,7 @@ export async function processImageCanvas(
   const q = opts.quality ?? 0.85;
   const blob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), fmt, q));
   const dataUrl = URL.createObjectURL(blob);
-  return { blob, width: canvas.width, height: canvas.height, dataUrl };
+  return { blob, width: canvas.width, height: canvas.height, dataUrl, removed };
 }
 
 export async function extractPalette(file: File, count = 6): Promise<string[]> {
