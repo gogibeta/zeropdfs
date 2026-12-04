@@ -1,13 +1,95 @@
 import { removeBackgroundRGBA } from './wasmAccel';
 
-export async function fileToImage(file: File): Promise<HTMLImageElement> {
-  const url = URL.createObjectURL(file);
+export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'gif' | 'avif' | 'bmp' | 'heic' | 'jxl' | 'unknown';
+
+/** Identify an image by its magic bytes, not its extension — files
+ * downloaded from the internet are often mislabelled (HEIC saved as .jpg,
+ * JPEG XL saved as .jpg, a corrupt download, …). */
+export async function detectImageFormat(file: File): Promise<ImageFormat> {
+  const buf = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  const ascii = (o: number, n: number) => String.fromCharCode(...buf.slice(o, o + n));
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
+  if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') return 'webp';
+  if (ascii(0, 3) === 'GIF') return 'gif';
+  if (ascii(4, 4) === 'ftyp') {
+    const brand = ascii(8, 4);
+    if (brand === 'avif' || brand === 'avis') return 'avif';
+    if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brand)) return 'heic';
+  }
+  if (buf[0] === 0x42 && buf[1] === 0x4d) return 'bmp';
+  if ((buf[0] === 0xff && buf[1] === 0x0a) || ascii(4, 4) === 'JXL ') return 'jxl';
+  return 'unknown';
+}
+
+let heic2anyPromise: Promise<(opts: { blob: Blob; toType: string }) => Promise<Blob | Blob[]>> | null = null;
+
+/** Load the HEIC decoder (libheif WASM) from CDN, only when a HEIC file
+ * actually arrives — iPhone photos are the common case. */
+async function loadHeic2Any() {
+  if (!heic2anyPromise) {
+    heic2anyPromise = new Promise((resolve, reject) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
+      sc.onload = () => resolve((window as unknown as { heic2any: (opts: { blob: Blob; toType: string }) => Promise<Blob | Blob[]> }).heic2any);
+      sc.onerror = () => reject(new Error('Could not load the HEIC decoder (check your connection).'));
+      document.head.appendChild(sc);
+    });
+    heic2anyPromise = heic2anyPromise.catch((e) => {
+      heic2anyPromise = null;
+      throw e;
+    });
+  }
+  return heic2anyPromise;
+}
+
+async function convertHeicToPng(file: File): Promise<Blob> {
+  const heic2any = await loadHeic2Any();
+  const out = await heic2any({ blob: file, toType: 'image/png' });
+  return Array.isArray(out) ? out[0] : out;
+}
+
+function loadImageFromBlob(blob: Blob, name: string): Promise<HTMLImageElement> {
+  const url = URL.createObjectURL(blob);
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Failed to decode ${file.name}`)); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`Failed to decode ${name}`)); };
     img.src = url;
   });
+}
+
+/** Decode any image file, robustly. Handles mislabelled files, HEIC
+ * (iPhone photos, converted on the fly), and falls back to createImageBitmap
+ * when the <img> decoder fails. Errors name the real format and what to do,
+ * instead of a bare "Failed to decode". */
+export async function fileToImage(file: File): Promise<HTMLImageElement> {
+  const fmt = await detectImageFormat(file);
+  let decodable: Blob = file;
+  if (fmt === 'heic') {
+    decodable = await convertHeicToPng(file);
+  } else if (fmt === 'jxl') {
+    throw new Error(`JPEG XL (.jxl) images are not supported by this browser yet — convert ${file.name} to JPG or PNG first.`);
+  } else if (fmt === 'unknown') {
+    throw new Error(`Could not identify the image format of ${file.name} — it may be corrupt or an unsupported format. Try converting it to JPG or PNG first.`);
+  }
+  try {
+    return await loadImageFromBlob(decodable, file.name);
+  } catch {
+    // Second decoder: createImageBitmap sometimes succeeds where <img> fails.
+    try {
+      const bmp = await createImageBitmap(decodable);
+      const c = document.createElement('canvas');
+      c.width = bmp.width;
+      c.height = bmp.height;
+      c.getContext('2d')!.drawImage(bmp, 0, 0);
+      bmp.close();
+      const png = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+      return await loadImageFromBlob(png, file.name);
+    } catch {
+      throw new Error(`Failed to decode ${file.name} (${fmt.toUpperCase()} file) — the image may be corrupt. Try converting it to JPG or PNG first.`);
+    }
+  }
 }
 
 export async function processImageCanvas(
@@ -133,8 +215,20 @@ export async function removePersonBackground(file: File): Promise<PersonCutoutRe
   const ctx = canvas.getContext('2d')!;
   ctx.drawImage(img, 0, 0);
 
+  // Segment at most 1024px on the long side: phone photos are 3000–4000px
+  // and the mask does not need full resolution — this is the single biggest
+  // speed win on mobile. The mask is resampled back to full size below.
+  const MAX_SEG = 1024;
+  const segScale = Math.min(1, MAX_SEG / Math.max(w, h));
+  const segW = Math.max(1, Math.round(w * segScale));
+  const segH = Math.max(1, Math.round(h * segScale));
+  const segCanvas = document.createElement('canvas');
+  segCanvas.width = segW;
+  segCanvas.height = segH;
+  segCanvas.getContext('2d')!.drawImage(img, 0, 0, segW, segH);
+
   const segmenter = await getPersonSegmenter();
-  const result = segmenter.segment(canvas);
+  const result = segmenter.segment(segCanvas);
   const mask = result.categoryMask;
   if (!mask) throw new Error('NO_PERSON');
   const raw = mask.getAsUint8Array();
@@ -143,14 +237,30 @@ export async function removePersonBackground(file: File): Promise<PersonCutoutRe
 
   // Resample the mask to the image size if it came back at another
   // resolution (nearest neighbour keeps the person/background split crisp).
+  // Which value means "person" is decided by a vote of the centre of the
+  // frame (portraits are centre-framed), because the value is NOT stable
+  // across builds: the live test on 2026-12-05 proved this exact model
+  // emits 0 = person, non-zero = background — the opposite of the docs —
+  // and the first version shipped the mask inverted (person transparent,
+  // background kept). Fall back to 0 = person when the centre is mixed.
+  const centreVotes = new Map<number, number>();
+  for (let y = Math.floor(h * 0.3); y < Math.floor(h * 0.7); y += 4) {
+    for (let x = Math.floor(w * 0.3); x < Math.floor(w * 0.7); x += 4) {
+      const v = raw[Math.min(mh - 1, Math.floor((y * mh) / h)) * mw + Math.min(mw - 1, Math.floor((x * mw) / w))];
+      centreVotes.set(v, (centreVotes.get(v) || 0) + 1);
+    }
+  }
+  let personValue = 0;
+  let bestVotes = -1;
+  for (const [v, n] of centreVotes) {
+    if (n > bestVotes) { bestVotes = n; personValue = v; }
+  }
   const person = new Uint8Array(w * h);
   let personPx = 0;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const v = raw[Math.min(mh - 1, Math.floor((y * mh) / h)) * mw + Math.min(mw - 1, Math.floor((x * mw) / w))];
-      // Mask values are category indices: 0 = background, anything else =
-      // person (some builds emit 1, some 255 — both are non-zero).
-      const isPerson = v !== 0;
+      const isPerson = v === personValue;
       person[y * w + x] = isPerson ? 255 : 0;
       if (isPerson) personPx++;
     }
@@ -189,6 +299,36 @@ export async function removePersonBackground(file: File): Promise<PersonCutoutRe
   const blob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/png'));
   const dataUrl = URL.createObjectURL(blob);
   return { blob, width: w, height: h, dataUrl, removed: transparent / (w * h) };
+}
+
+/** General AI cutout for ANY object (products, pets, cars, …) — the same
+ * ISNet model other background-removal sites use (@imgly/background-removal,
+ * ONNX Runtime Web, C++ runtime compiled to WASM). Uses the smallest
+ * quantized model (isnet_quint8, ~30 MB download once, cached after).
+ * Slower to load than the person model, but it understands any subject. */
+export async function removeGeneralBackground(
+  file: File,
+  onProgress?: (pct: number) => void
+): Promise<PersonCutoutResult> {
+  const { removeBackground } = await import('@imgly/background-removal');
+  const blob = await removeBackground(file, {
+    model: 'isnet_quint8',
+    output: { format: 'image/png' },
+    progress: (_key: string, current: number, total: number) =>
+      onProgress?.(Math.round((current / Math.max(1, total)) * 100)),
+  });
+  const img = await fileToImage(new File([blob], 'cutout.png', { type: 'image/png' }));
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+  const d = ctx.getImageData(0, 0, w, h).data;
+  let transparent = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] === 0) transparent++;
+  return { blob, width: w, height: h, dataUrl: URL.createObjectURL(blob), removed: transparent / (w * h) };
 }
 
 export async function extractPalette(file: File, count = 6): Promise<string[]> {
