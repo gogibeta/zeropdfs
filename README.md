@@ -6,6 +6,20 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 3)
+
+Third batch, from live testing and the user's own phone — see
+[`muse changes/3rd-changes.md`](muse%20changes/3rd-changes.md). Headlines:
+the AI person cutout was shipping its mask **inverted** (person transparent,
+background kept) — fixed with a centre-vote that works whatever values the
+model emits; the Download button bar was a one-letter-wide vertical strip
+on phones (an invalid `calc()` width) — fixed; images that would not decode
+(HEIC, JPEG XL, mislabelled files) now get a real diagnosis and HEIC
+photos convert on the fly; OCR now skips pages that already have text
+(the biggest real speed win); a second AI cutout for any object (ISNet,
+the model other removal sites use); and the PDF editor loads its first
+page the moment a file arrives.
+
 ## Muse fixes — 2026-12-05 (batch 2)
 
 Second batch, from the user's own live testing of batch 1 — see
