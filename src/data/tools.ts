@@ -2825,49 +2825,49 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-add-date",
     "name": "PDF Add Date",
-    "desc": "Local browser PDF Add Date tool \u2014 edit PDFs privately.",
+    "desc": "Add dates to PDF headers and footers on every page — set the date once, stamp the whole document.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-annotate",
     "name": "PDF Annotate",
-    "desc": "Local browser PDF Annotate tool \u2014 edit PDFs privately.",
+    "desc": "Edit PDF text in place: click any text run, change it, and download the edited PDF — edits are kept across pages.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-attachments",
     "name": "PDF Attachments",
-    "desc": "Local browser PDF Attachments tool \u2014 zero upload, instant output.",
+    "desc": "Inspect what is inside a PDF — embedded files, fonts, images and structure — before you edit it.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-bates",
     "name": "PDF Bates",
-    "desc": "Local browser PDF Bates tool \u2014 edit PDFs privately.",
+    "desc": "Apply Bates numbering (DOC-000001…) to every page for legal and discovery document sets.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-booklet",
     "name": "PDF Booklet",
-    "desc": "Local browser PDF Booklet tool \u2014 zero upload, instant output.",
+    "desc": "Lay out PDF pages as a printable booklet — multiple pages per sheet, in reading order.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-change-password",
     "name": "PDF Change Password",
-    "desc": "Local browser PDF Change Password tool \u2014 runs 100% offline.",
+    "desc": "Change the password on an encrypted PDF, or set a new owner password and permissions.",
     "category": "Security & Privacy",
     "module": "security"
   },
   {
     "slug": "pdf-color-space",
     "name": "PDF Color Space",
-    "desc": "Local browser PDF Color Space tool \u2014 zero upload, instant output.",
+    "desc": "Inspect a PDF at a glance — size, page count, fonts, images and color usage.",
     "category": "Essential PDF",
     "module": "essential"
   },
@@ -2881,77 +2881,77 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-compress",
     "name": "PDF Compress",
-    "desc": "Local browser PDF Compress tool \u2014 zero upload, instant output.",
+    "desc": "Shrink a PDF by re-rendering pages at lower quality — set a target size in KB or a JPEG quality.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-crop",
     "name": "PDF Crop",
-    "desc": "Local browser PDF Crop tool \u2014 zero upload, instant output.",
+    "desc": "Crop PDF page margins or resize pages to A4 / US Letter without changing the content.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-delete-blank",
     "name": "PDF Delete Blank",
-    "desc": "Local browser PDF Delete Blank tool \u2014 zero upload, instant output.",
+    "desc": "Remove blank pages from a PDF automatically.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-delete-pages",
     "name": "PDF Delete Pages",
-    "desc": "Local browser PDF Delete Pages tool \u2014 zero upload, instant output.",
+    "desc": "Delete selected pages from a PDF by page number or range.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-duplicate",
     "name": "PDF Duplicate",
-    "desc": "Local browser PDF Duplicate tool \u2014 zero upload, instant output.",
+    "desc": "Duplicate every page in a PDF — each page appears twice, in order.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-editor",
     "name": "PDF Editor",
-    "desc": "Local browser PDF Editor tool \u2014 edit PDFs privately.",
+    "desc": "Free PDF editor: click text to rewrite it, add text, rectangles, highlights and whiteout — then download the edited file.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-extract",
     "name": "PDF Extract",
-    "desc": "Local browser PDF Extract tool \u2014 zero upload, instant output.",
+    "desc": "Extract selected pages from a PDF into a new PDF.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-extract-odd-even",
     "name": "PDF Extract Odd Even",
-    "desc": "Local browser PDF Extract Odd Even tool \u2014 zero upload, instant output.",
+    "desc": "Split a PDF into odd and even pages — handy for duplex scan cleanup.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-flatten",
     "name": "PDF Flatten",
-    "desc": "Local browser PDF Flatten tool \u2014 edit PDFs privately.",
+    "desc": "Flatten a PDF: merge annotations and form fields into the page content so nothing can be edited.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-fonts",
     "name": "PDF Fonts",
-    "desc": "Local browser PDF Fonts tool \u2014 zero upload, instant output.",
+    "desc": "List the fonts embedded in a PDF and how many pages use each one.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-header-footer",
     "name": "PDF Header Footer",
-    "desc": "Local browser PDF Header Footer tool \u2014 edit PDFs privately.",
+    "desc": "Add headers and footers to every PDF page — supports page numbers, totals and dates.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
@@ -2965,126 +2965,126 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-inspector",
     "name": "PDF Inspector",
-    "desc": "Local browser PDF Inspector tool \u2014 zero upload, instant output.",
+    "desc": "Inspect a PDF’s internals: size, pages, fonts, images and annotations, with a compression recommendation.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-interleave",
     "name": "PDF Interleave",
-    "desc": "Local browser PDF Interleave tool \u2014 zero upload, instant output.",
+    "desc": "Interleave two PDFs page by page — merge odd and even scans back into one document.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-margins",
     "name": "PDF Margins",
-    "desc": "Local browser PDF Margins tool \u2014 zero upload, instant output.",
+    "desc": "Adjust PDF page margins — crop the white space around the content on every page.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-merge",
     "name": "PDF Merge",
-    "desc": "Local browser PDF Merge tool \u2014 zero upload, instant output.",
+    "desc": "Merge multiple PDFs into one document, in your order, with page ranges and blank separators.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-n-up",
     "name": "PDF N Up",
-    "desc": "Local browser PDF N Up tool \u2014 zero upload, instant output.",
+    "desc": "Print multiple PDF pages on one sheet — 2, 4, 6, 9 or 16 pages per sheet.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-organizer",
     "name": "PDF Organizer",
-    "desc": "Local browser PDF Organizer tool \u2014 zero upload, instant output.",
+    "desc": "Reorder, rotate and delete PDF pages visually before saving the new order.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-page-counter",
     "name": "PDF Page Counter",
-    "desc": "Local browser PDF Page Counter tool \u2014 zero upload, instant output.",
+    "desc": "Count the pages in a PDF and see the average size per page.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-page-dimensions",
     "name": "PDF Page Dimensions",
-    "desc": "Local browser PDF Page Dimensions tool \u2014 zero upload, instant output.",
+    "desc": "Measure every PDF page’s dimensions in points, inches and millimetres.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-page-numbers",
     "name": "PDF Page Numbers",
-    "desc": "Local browser PDF Page Numbers tool \u2014 edit PDFs privately.",
+    "desc": "Stamp page numbers on every page — “Page X of Y” in the header or footer.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-presentation",
     "name": "PDF Presentation",
-    "desc": "Local browser PDF Presentation tool \u2014 zero upload, instant output.",
+    "desc": "Reorder and rotate PDF pages for presentation, then save the new layout.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-protect",
     "name": "PDF Protect",
-    "desc": "Local browser PDF Protect tool \u2014 runs 100% offline.",
+    "desc": "Password-protect a PDF with standard encryption — set user and owner passwords.",
     "category": "Security & Privacy",
     "module": "security"
   },
   {
     "slug": "pdf-redact",
     "name": "PDF Redact",
-    "desc": "Local browser PDF Redact tool \u2014 edit PDFs privately.",
+    "desc": "Black out sensitive text in a PDF — search for a word, or draw a box by page and position.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-remove-metadata",
     "name": "PDF Remove Metadata",
-    "desc": "Local browser PDF Remove Metadata tool \u2014 runs 100% offline.",
+    "desc": "Strip hidden metadata from a PDF — title, author, creator and custom fields.",
     "category": "Security & Privacy",
     "module": "security"
   },
   {
     "slug": "pdf-reorder",
     "name": "PDF Reorder",
-    "desc": "Local browser PDF Reorder tool \u2014 zero upload, instant output.",
+    "desc": "Reorder PDF pages into a new sequence before saving.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-resize",
     "name": "PDF Resize",
-    "desc": "Local browser PDF Resize tool \u2014 zero upload, instant output.",
+    "desc": "Resize PDF pages to a standard size (A4, US Letter) or crop the margins.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-restrict",
     "name": "PDF Restrict",
-    "desc": "Local browser PDF Restrict tool \u2014 runs 100% offline.",
+    "desc": "Restrict a PDF: set a password and block printing, copying or editing.",
     "category": "Security & Privacy",
     "module": "security"
   },
   {
     "slug": "pdf-reverse",
     "name": "PDF Reverse",
-    "desc": "Local browser PDF Reverse tool \u2014 zero upload, instant output.",
+    "desc": "Reverse the page order of a PDF — last page first.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-rotate",
     "name": "PDF Rotate",
-    "desc": "Local browser PDF Rotate tool \u2014 zero upload, instant output.",
+    "desc": "Rotate PDF pages by 90°, 180° or 270° — all pages or a selected range.",
     "category": "Essential PDF",
     "module": "essential"
   },
@@ -3098,28 +3098,28 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-sign",
     "name": "PDF Sign",
-    "desc": "Local browser PDF Sign tool \u2014 edit PDFs privately.",
+    "desc": "Sign a PDF: draw, type or upload a signature, and embed a verifiable cryptographic digital signature.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-split",
     "name": "PDF Split",
-    "desc": "Local browser PDF Split tool \u2014 zero upload, instant output.",
+    "desc": "Split a PDF into separate files by page range, size or text.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-structure",
     "name": "PDF Structure",
-    "desc": "Local browser PDF Structure tool \u2014 zero upload, instant output.",
+    "desc": "See a PDF’s structure: pages, fonts, images and how the file is put together.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-studio",
     "name": "PDF Studio",
-    "desc": "Local browser PDF Studio tool \u2014 zero upload, instant output.",
+    "desc": "PDF workflow in one click: compress, watermark, add page numbers and flatten, in order.",
     "category": "Essential PDF",
     "module": "essential"
   },
@@ -3147,35 +3147,35 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-unlock",
     "name": "PDF Unlock",
-    "desc": "Local browser PDF Unlock tool \u2014 runs 100% offline.",
+    "desc": "Remove the password from a PDF you own, so it opens without one.",
     "category": "Security & Privacy",
     "module": "security"
   },
   {
     "slug": "pdf-version",
     "name": "PDF Version",
-    "desc": "Local browser PDF Version tool \u2014 zero upload, instant output.",
+    "desc": "Check a PDF’s version and internals — size, pages, fonts and objects.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-viewer",
     "name": "PDF Viewer",
-    "desc": "Local browser PDF Viewer tool \u2014 zero upload, instant output.",
+    "desc": "View and organize PDF pages — reorder, rotate and delete before saving.",
     "category": "Essential PDF",
     "module": "essential"
   },
   {
     "slug": "pdf-watermark",
     "name": "PDF Watermark",
-    "desc": "Local browser PDF Watermark tool \u2014 edit PDFs privately.",
+    "desc": "Add a text watermark to every page — set the text, opacity, angle and color.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
   {
     "slug": "pdf-word-counter",
     "name": "PDF Word Counter",
-    "desc": "Local browser PDF Word Counter tool \u2014 zero upload, instant output.",
+    "desc": "Count the words in a PDF — total words, words per page, and characters.",
     "category": "Essential PDF",
     "module": "essential"
   },
