@@ -93,6 +93,22 @@ const jsonLd = [
     </div>
 
     <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#fffdf9] dark:bg-[#22211f] p-5 sm:p-7 shadow-sm">
+      <div id="tool-loading" class="py-10 text-center text-sm text-neutral-500">
+        <div class="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-neutral-300 border-t-indigo-600"></div>
+        Loading {tool.name}…
+      </div>
+      <script is:inline>
+        (function () {
+          var box = document.getElementById('tool-loading');
+          if (!box) return;
+          var tries = 0;
+          var iv = setInterval(function () {
+            tries++;
+            var island = box.parentElement ? box.parentElement.querySelector('astro-island') : null;
+            if ((island && island.children.length > 0) || tries > 80) { clearInterval(iv); box.remove(); }
+          }, 100);
+        })();
+      </script>
       {tool.module === 'essential' && <EssentialPdfTools client:only="preact" tool={tool} />}
       {tool.module === 'edit' && <EditAnnotateTools client:only="preact" tool={tool} />}
       {tool.module === 'security' && <SecurityPrivacyTools client:only="preact" tool={tool} />}
