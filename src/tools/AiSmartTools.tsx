@@ -5,7 +5,7 @@ import { diffWords } from 'diff';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
-import { textToPdf, buildSearchablePdf, OcrPage } from '../lib/convertEngine';
+import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 
 const OCR_LANGS = [
@@ -63,6 +63,35 @@ function preprocessScanCanvas(canvas: HTMLCanvasElement, opts?: { binarize?: boo
     }
   }
   ctx.putImageData(img, 0, 0);
+}
+
+/** Map a page's embedded text-layer items to word boxes in canvas pixels,
+ * so a page that needs no OCR still gets an invisible text layer in the
+ * searchable PDF. `scale` is the render scale of the canvas. */
+function textItemsToCanvasWords(
+  tc: { items: Array<{ str?: string; transform?: number[] }> },
+  heightPt: number,
+  scale: number
+): OcrWord[] {
+  const words: OcrWord[] = [];
+  for (const it of tc.items) {
+    if (!it.str?.trim() || !it.transform) continue;
+    const [a, , , d, e, f] = it.transform;
+    const size = Math.max(4, Math.abs(d) || Math.abs(a) || 10);
+    const wPt = it.str.length * size * 0.5;
+    words.push({
+      text: it.str,
+      bbox: {
+        x0: e * scale,
+        // PDF y is bottom-left, canvas y is top-left: the glyphs sit above
+        // the baseline f, so the box top is (height - f - size).
+        y0: (heightPt - f - size) * scale,
+        x1: (e + wPt) * scale,
+        y1: (heightPt - f) * scale,
+      },
+    });
+  }
+  return words;
 }
 
 export default function AiSmartTools({ tool }: { tool: ToolDef }) {
@@ -175,7 +204,35 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
           const texts: string[] = [];
           const ocrPages: OcrPage[] = [];
           const confidences: number[] = [];
+          let ocrCount = 0;
+          let textCount = 0;
           for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const vp = page.getViewport({ scale: 1 });
+            // Smart OCR (the Docling approach): if the page already has a
+            // real text layer, use it — OCR only the image pages. On a
+            // mixed deck this skips most pages entirely, which is the
+            // biggest real speed win available.
+            const tc = await page.getTextContent();
+            const embedded = tc.items
+              .map((it) => (it as { str?: string }).str || '')
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+            if (embedded.length >= 50) {
+              textCount++;
+              texts.push(`--- Page ${i} (text layer, no OCR needed) ---\n${embedded}`);
+              const canvas = await renderPageToCanvas(pdf, i, 2.0);
+              ocrPages.push({
+                canvas,
+                words: textItemsToCanvasWords(tc, vp.height, 2.0),
+                widthPt: vp.width,
+                heightPt: vp.height,
+              });
+              setStatus(`File ${fi + 1}/${files.length} — page ${i}/${pdf.numPages} already has text, skipped OCR.`);
+              continue;
+            }
+            ocrCount++;
             setStatus(`File ${fi + 1}/${files.length} — scanning page ${i}/${pdf.numPages} (${ocrLang})...`);
             // 3.0x render (~300 DPI) with contrast boost: the single biggest
             // accuracy win over the old 2.0x. PSM 6 for uniform blocks.
@@ -189,7 +246,6 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
             const conf = Math.round(res.data.confidence || 0);
             confidences.push(conf);
             texts.push(`--- Page ${i} (confidence ${conf}%) ---\n${res.data.text.trim()}`);
-            const vp = (await pdf.getPage(i)).getViewport({ scale: 1 });
             ocrPages.push({ canvas, words, widthPt: vp.width, heightPt: vp.height });
           }
           const full = texts.join('\n\n');
@@ -203,7 +259,9 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
           } else {
             zip.file(`${stripExt(curFile.name)}_ocr.pdf`, searchablePdf);
           }
-          setStatus(`OCR finished! Mean confidence ${meanConf}%.${meanConf < 70 ? ' Low confidence — try the other layout mode or Binarize for clean scans.' : ''} Searchable PDF downloaded.`);
+          setStatus(ocrCount === 0
+            ? `All ${textCount} page(s) already had text — no OCR needed. Searchable PDF downloaded.`
+            : `OCR finished! ${ocrCount} page(s) OCR'd, ${textCount} used their text layer. Mean confidence ${meanConf}%.${meanConf < 70 ? ' Low confidence — try the other layout mode or Binarize for clean scans.' : ''} Searchable PDF downloaded.`);
         }
         setOutput(allTexts.join('\n\n'));
         if (files.length > 1) {
@@ -246,6 +304,9 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
             <span>Binarize — pure black-on-white (best for clean typed scans)</span>
           </label>
         </div>
+      )}
+      {slug === 'ocr-pdf' && (
+        <p className="text-[11px] text-neutral-500 dark:text-neutral-400">Smart OCR: pages that already have selectable text are used as-is — only image pages are OCR'd, so mixed documents finish much faster.</p>
       )}
 
       {(slug === 'chat-with-pdf' || slug === 'summarize-pdf') && (
