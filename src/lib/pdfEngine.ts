@@ -557,11 +557,23 @@ export interface RedactBox {
 
 /** True destructive redaction: rasterizes affected pages with solid black boxes so underlying text/vectors are permanently destroyed */
 export async function applyDestructiveRedaction(bytes: Uint8Array, boxes: RedactBox[]): Promise<Uint8Array> {
+  // Only pages carrying a redaction box are re-rendered to an image (that is
+  // what makes the redaction destructive — the text under the box is gone).
+  // All other pages are copied vectorially, so the output stays close to the
+  // original size. The old version rasterized EVERY page, which is why a
+  // 2.75 MB file came back at 5.91 MB after one redaction.
   const pdf = await loadPdfJs(bytes);
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const out = await PDFDocument.create();
+  const boxedPages = new Set(boxes.map((b) => b.page));
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     const vp = page.getViewport({ scale: 1 });
+    if (!boxedPages.has(i)) {
+      const [copied] = await out.copyPages(src, [i - 1]);
+      out.addPage(copied);
+      continue;
+    }
     const canvas = await renderPageToCanvas(pdf, i, 2.0);
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = '#000000';
