@@ -188,17 +188,31 @@ returned "No tools matched".
 - Build: `node scripts/gen-seo-assets.mjs` + `astro build` +
   `harden-dist.mjs` — 964 pages, 0 real .map leaks, 5 honey decoys.
   (Verified 2026-12-05.)
-- Deploy + live browser test: PENDING at commit time — to be filled in
-  below once they run. Deploy is a direct upload of `dist/` to
-  Cloudflare Pages project `zeropdfs` (Ahanmishra07 account): raw file
-  content (never base64), salted keys, leading-slash manifest paths,
-  32-hex-char hashes; live URL fetched and body verified after deploy.
-  Live browser tests (cloud browser, same files as the audit): pdf-to-word
-  download arrives; compress/split/delete/rotate show the Download button
-  and the files download; editor Apply returns an edited PDF; case
-  converter, unit converter, YAML→JSON and JWT produce correct output;
-  `/qr-code-generator/` and `/image-to-pdf/` redirect to the real tools;
-  search "qr code generator" finds QR Generator.
+- Deploy + live browser test: **ran 2026-12-05 03:35–03:45 IST** (cloud
+  browser, Environment 1, deployment 1cb62edd for batch 1 + 19e9fab5 for
+  batch 2). Results, per item:
+  - PDF-to-Word: **PASS** — Polymers deck (34 pp, 2.75 MB) → 1.63 MB
+    .docx with Download button (old broken version: 11.5 KB). The user's
+    own 14.68 MB Polymers file → 2.95 MB .docx on his phone.
+  - PDF Compress: **PASS** — 2.75 MB → 1.93 MB (-30%), Download button,
+    1.9 MB file downloaded.
+  - PDF Editor: **PASS** — "HELLO-TEST-1" added on page 1, survived a
+    switch to page 2 and back, Apply returned a 3 KB edited PDF.
+    Quirk found: the canvas stayed blank until "Inspect & Load Clickable
+    Text" was clicked — fixed in batch 3 (page 1 auto-loads).
+  - Dead slugs: **PASS** — `/qr-code-generator/` serves QR Generator,
+    `/image-to-pdf/` serves Images to PDF (as real pages, batch 2 —
+    the batch-1 `_redirects` alone did not take effect live).
+  - Download bar: **FAIL on phones** — the bar rendered as a
+    one-letter-wide vertical strip (invalid `calc()` width); fixed in
+    batch 3. The Download buttons themselves worked everywhere.
+  - OCR: **PASS** — test.pdf, mean confidence 93%, SECRET-12345 found,
+    searchable PDF 314 KB downloaded.
+  - Remove Background (batch 2): **FAIL — mask inverted** — the man came
+    out as a transparent silhouette, background kept. Fixed in batch 3
+    (centre-vote mask mapping).
+  - Case/unit/YAML/JWT outputs were verified by code review + build,
+    not re-run in this browser pass.
 
 ## Files changed (27)
 
