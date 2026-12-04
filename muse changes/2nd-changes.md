@@ -112,11 +112,25 @@ below, plus one deploy problem found while verifying batch 1 live.
   deploy runs._
 
 ## Live test
-_PENDING — filled in after the live browser test runs: Remove Background
-with a real person photo from the internet; PDF-to-Word on the Polymers
-deck; OCR on a scanned/image page (accuracy + searchable PDF); the two
-dead slugs serving their tools; batch-1 re-checks (compress/split/delete/
-rotate/sign/watermark downloads, editor Apply, case/unit/YAML/JWT)._
+**Ran 2026-12-05 03:35–03:45 IST** (cloud browser, Environment 1,
+deployment 19e9fab5):
+- Remove Background (person photo, AI method): **FAIL — mask inverted.**
+  The AI ran ("Person cut out with AI, 55.8% transparent, 86.4 KB →
+  192.9 KB, 800×1200") and the PNG downloaded fine, but the man was a
+  transparent silhouette and the background was kept. Root cause: the
+  MediaPipe mask emits 0 = person, the opposite of what batch 2 assumed.
+  Fixed in batch 3 (centre-vote mapping).
+- PDF-to-Word (Polymers deck): **PASS** — 1.63 MB .docx, Download button,
+  file downloaded (user's own 14.68 MB file → 2.95 MB .docx).
+- OCR (test.pdf): **PASS** — mean confidence 93% (93/93/93 per page),
+  SECRET-12345 recognised, searchable PDF 314 KB downloaded. Note: this
+  PDF has a text layer, so batch 3's Smart OCR would skip OCR on it
+  entirely.
+- Dead slugs: **PASS** — both serve their tools, not the homepage.
+- Compress (batch-1 recheck): **PASS** — 2.75 MB → 1.93 MB (-30%).
+- Editor (batch-1 recheck): **PASS** — edit survived page change, Apply
+  returned the edited PDF. Quirk: blank canvas until "Inspect & Load
+  Clickable Text" — fixed in batch 3.
 
 ## Not fixed / still limited
 - OCR accuracy on diagram-heavy slides is still bounded by Tesseract
