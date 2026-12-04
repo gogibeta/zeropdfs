@@ -8,14 +8,35 @@ const TODAY = new Date().toISOString().slice(0, 10);
 const toolsTs = fs.readFileSync(path.resolve('src/data/tools.ts'), 'utf8');
 const match = toolsTs.match(/export const TOOLS: ToolDef\[\] = (\[[\s\S]*?\]);/);
 const tools = JSON.parse(match[1]);
+const toolSlugs = new Set(tools.map((t) => t.slug));
+
+// Alias maps (src/lib/slugAliases.ts): 'alias-slug': 'canonical-slug' pairs.
+// An alias slug is excluded from the sitemap when its canonical target is a
+// real tool — the page still works, but search engines see one URL per
+// function (~916 unique tools, not 929 duplicate URLs).
+const aliasesTs = fs.readFileSync(path.resolve('src/lib/slugAliases.ts'), 'utf8');
+const aliasPairs = [...aliasesTs.matchAll(/'([a-z0-9-]+)':\s*'([a-z0-9-]+)'/g)]
+  .map((m) => [m[1], m[2]]);
+const sitemapExcluded = new Set(
+  aliasPairs.filter(([alias, canon]) => toolSlugs.has(canon) && alias !== canon).map(([alias]) => alias)
+);
+
+// Search synonyms (SEARCH_SYNONYMS in slugAliases.ts): phrases users type
+// that don't appear in a tool's name/description, e.g. "qr code generator".
+const synonyms = {};
+for (const m of aliasesTs.matchAll(/'([a-z0-9-]+)':\s*\[([^\]]*)\]/g)) {
+  const list = [...m[2].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+  if (list.length) synonyms[m[1]] = list;
+}
 
 const catSlug = (c) => c.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const cats = [...new Set(tools.map((t) => t.category))];
 
-// 1. Lazy search index (~25 KB gzipped)
+// 1. Lazy search index (~25 KB gzipped) — includes synonym phrases so
+// "qr code generator" finds QR Generator, "image to pdf" finds Images to PDF.
 fs.writeFileSync(
   path.join(PUB, 'search-index.json'),
-  JSON.stringify(tools.map((t) => ({ s: t.slug, n: t.name, d: t.desc, c: t.category })))
+  JSON.stringify(tools.map((t) => ({ s: t.slug, n: t.name, d: t.desc, c: t.category, a: (synonyms[t.slug] || []).join(' ') })))
 );
 
 // 2. robots.txt welcoming Google, Bing & AI crawlers
@@ -53,7 +74,7 @@ const urls = [
   { loc: `${SITE}/ilovepdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/smallpdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/adobe-acrobat-alternative/`, prio: '0.8', freq: 'monthly' },
-  ...tools.map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
+  ...tools.filter((t) => !sitemapExcluded.has(t.slug)).map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
 ];
 fs.writeFileSync(
   path.join(PUB, 'sitemap.xml'),
