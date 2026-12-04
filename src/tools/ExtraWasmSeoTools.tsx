@@ -9,6 +9,7 @@ import { shaHex } from '../lib/cryptoEngine';
 import { processImageCanvas } from '../lib/imageEngine';
 import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import { parseYamlSubset, toYaml } from '../lib/yamlMini';
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 function toBase58(bytes: Uint8Array): string {
@@ -418,9 +419,19 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       } else if (s === 'schema-jsonld-generator') {
         setOutput(JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: title, description: desc, url: urlVal, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }, null, 2));
       } else if (s === 'jwt-hs256-signer') {
-        const b64u = (str: string) => btoa(str).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+        // The user's JSON is the payload itself — previously it was
+        // stringified into a single "sub" claim, losing every field.
+        const b64u = (str: string) => btoa(unescape(encodeURIComponent(str))).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
         const h = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-        const p = b64u(JSON.stringify({ sub: input || 'user_123', iat: Math.floor(Date.now() / 1000) }));
+        let payload: Record<string, unknown>;
+        try {
+          const parsed = JSON.parse(input);
+          payload = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : { sub: String(parsed) };
+        } catch {
+          payload = { sub: input || 'user_123' };
+        }
+        if (payload.iat === undefined) payload.iat = Math.floor(Date.now() / 1000);
+        const p = b64u(JSON.stringify(payload));
         const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
         const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${h}.${p}`)));
         const s64 = btoa(String.fromCharCode(...sig)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -468,15 +479,19 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         const hash = await shaHex('SHA-256', new TextEncoder().encode(input.trim()));
         setOutput(`PEM Bytes: ${input.length}\nSHA-256 Fingerprint: ${hash}`);
       } else if (s === 'json-to-yaml') {
-        const obj = JSON.parse(input);
-        setOutput(Object.entries(obj).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n'));
+        setOutput(toYaml(JSON.parse(input)));
       } else if (s === 'yaml-to-json' || s === 'toml-to-json') {
-        const out: Record<string, string> = {};
-        input.split(/\r?\n/).forEach((l) => {
-          const m = l.match(/^\s*([^:#=]+)\s*[:=]\s*(.+)\s*$/);
-          if (m) out[m[1].trim()] = m[2].trim().replace(/^["']|["']$/g, '');
-        });
-        setOutput(JSON.stringify(out, null, 2));
+        // Real YAML parsing (was a flat one-line regex that kept values as
+        // strings and dropped nesting/lists). TOML keeps the flat path.
+        if (s === 'yaml-to-json') setOutput(JSON.stringify(parseYamlSubset(input), null, 2));
+        else {
+          const out: Record<string, string> = {};
+          input.split(/\r?\n/).forEach((l) => {
+            const m = l.match(/^\s*([^:#=]+)\s*[:=]\s*(.+)\s*$/);
+            if (m) out[m[1].trim()] = m[2].trim().replace(/^["']|["']$/g, '');
+          });
+          setOutput(JSON.stringify(out, null, 2));
+        }
       } else {
         setOutput(input);
       }
