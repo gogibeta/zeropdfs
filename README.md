@@ -6,6 +6,22 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 1)
+
+Muse fixed every problem found in the 2026-12-04 audit, in this repo, in
+one batch — see [`muse changes/1st-changes.md`](muse%20changes/1st-changes.md)
+for the full list. Headlines: a real Download button on every file tool
+(the old auto-download fired from async code and was dropped by browsers),
+the PDF editor rebuilt (edits kept across pages, Apply returns a file,
+add-text on image pages, toolbar, search-and-redact), case/unit/YAML/JWT
+converters actually working, PDF-to-Word keeping page images, background
+removal that auto-detects the background colour, dead slugs redirected,
+search synonyms, real descriptions for the 45 stub pages, and a loading
+skeleton. Each later batch gets its own file in `muse changes/`
+(`2nd-changes.md`, …).
+
+---
+
 ## Key Highlights
 
 - **100% Local & Private:** Files never leave the user's device. Zero backend servers, zero file uploads, zero watermarks.
