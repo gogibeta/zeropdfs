@@ -1,6 +1,7 @@
 ---
 import '../index.css';
 import SearchIsland from '../components/SearchIsland';
+import DownloadBar from '../components/DownloadBar';
 import { CATEGORIES, TOOLS } from '../data/tools';
 import { LANGUAGES } from '../data/i18n';
 import { categoryToSlug } from '../lib/catMeta';
@@ -112,6 +113,7 @@ const canonicalUrl = `${SITE}${canonicalPath}`;
       </div>
     </footer>
 
+    <DownloadBar client:only="preact" />
     <script is:inline>
       document.getElementById('theme-toggle')?.addEventListener('click', function () {
         var dark = document.documentElement.classList.toggle('dark');
