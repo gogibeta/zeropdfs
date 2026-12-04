@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
 import { marked } from 'marked';
-import { Document, Packer, Paragraph, TextRun } from 'docx';
+import { Document, Packer, Paragraph, TextRun, ImageRun } from 'docx';
 import PptxGenJS from 'pptxgenjs';
 import { loadPdfJs, renderPageToCanvas, extractAllPagesText } from './pdfEngine';
 import { escapeHtml, sanitizeHtml, csvCellSafe, stripExt } from './sanitize';
@@ -244,14 +244,32 @@ export async function pdfToImagesZip(
 }
 
 export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
+  const pdf = await loadPdfJs(bytes);
   const pages = await extractAllPagesText(bytes);
   const children: Paragraph[] = [];
-  pages.forEach((txt, idx) => {
+  for (let idx = 0; idx < pdf.numPages; idx++) {
+    const txt = pages[idx] || '';
     children.push(new Paragraph({ children: [new TextRun({ text: `Page ${idx + 1}`, bold: true, size: 24 })] }));
     txt.split('\n').forEach((line) => {
-      children.push(new Paragraph({ children: [new TextRun({ text: line, size: 22 })] }));
+      if (line.trim()) children.push(new Paragraph({ children: [new TextRun({ text: line, size: 22 })] }));
     });
-  });
+    // Keep the page's visuals: render the page and embed it, so diagrams,
+    // images and image-only slides survive the conversion. The old version
+    // was text-only — an 11.5 KB .docx out of a 2.75 MB slide deck, with
+    // every image dropped and image-only pages coming out empty.
+    try {
+      const canvas = await renderPageToCanvas(pdf, idx + 1, 1.0);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+      const maxW = 600;
+      const scale = Math.min(1, maxW / canvas.width);
+      children.push(new Paragraph({
+        children: [new ImageRun({ type: 'jpg', data: raw, transformation: { width: Math.round(canvas.width * scale), height: Math.round(canvas.height * scale) } })],
+      }));
+    } catch {
+      // A page that cannot render still keeps its extracted text above.
+    }
+  }
   const doc = new Document({ sections: [{ children }] });
   return Packer.toBlob(doc);
 }
