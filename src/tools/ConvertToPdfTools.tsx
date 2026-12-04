@@ -32,6 +32,16 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // Last produced file: rendered as a real Download button (a user gesture).
+  // Auto-download from inside an async job is unreliable, so the button is
+  // the primary path; the global DownloadBar is the fallback.
+  const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+  const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
+    setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
+    downloadBytes(bytes, name, mime);
+  };
+
 
   // LaTeX Resume fields
   const [resName, setResName] = useState('Alex Rivera');
@@ -86,7 +96,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
       if (slug === 'latex-resume') {
         const plain = `${resName}\n${resContact}\n\nSUMMARY\n${resSummary}\n\nEXPERIENCE\n${resExp}\n\nEDUCATION\n${resEdu}`;
         const out = await textToPdf(plain, { title: resName, fontSize: 11 });
-        downloadBytes(out, `${stripExt(resName)}_resume.pdf`);
+        saveBytes(out, `${stripExt(resName)}_resume.pdf`);
         setStatus(`Exported ATS-friendly resume PDF (${formatBytes(out.byteLength)}).`);
         return;
       }
@@ -94,7 +104,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
       if (isImg) {
         if (!files.length) throw new Error('Select at least one image.');
         const out = await imagesToPdf(files, pageSize);
-        downloadBytes(out, `${stripExt(files[0].name)}_images.pdf`);
+        saveBytes(out, `${stripExt(files[0].name)}_images.pdf`);
         setStatus(`Converted ${files.length} image(s) to PDF (${formatBytes(out.byteLength)}).`);
         return;
       }
@@ -102,22 +112,22 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
       if (slug === 'word-to-pdf') {
         if (!files[0]) throw new Error('Upload a .docx file.');
         const out = await wordToPdf(files[0]);
-        downloadBytes(out, `${stripExt(files[0].name)}.pdf`);
+        saveBytes(out, `${stripExt(files[0].name)}.pdf`);
         setStatus(`Converted Word to PDF (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'excel-to-pdf' || slug === 'csv-to-pdf') {
         if (!files[0]) throw new Error('Upload an Excel or CSV file.');
         const out = await excelOrCsvToPdf(files[0], true);
-        downloadBytes(out, `${stripExt(files[0].name)}.pdf`);
+        saveBytes(out, `${stripExt(files[0].name)}.pdf`);
         setStatus(`Converted spreadsheet to PDF (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'pptx-to-pdf') {
         if (!files[0]) throw new Error('Upload a .pptx file.');
         const out = await pptxToPdf(files[0]);
-        downloadBytes(out, `${stripExt(files[0].name)}.pdf`);
+        saveBytes(out, `${stripExt(files[0].name)}.pdf`);
         setStatus(`Converted PowerPoint to PDF (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'ebook-to-pdf') {
         if (!files[0]) throw new Error('Upload an .epub, .html, or .txt ebook.');
         const out = await epubToPdf(files[0]);
-        downloadBytes(out, `${stripExt(files[0].name)}.pdf`);
+        saveBytes(out, `${stripExt(files[0].name)}.pdf`);
         setStatus(`Converted Ebook to PDF (${formatBytes(out.byteLength)}).`);
       } else if (isTextEditor) {
         const source = files[0] && slug !== 'audio-to-pdf' ? await files[0].text() : textInput;
@@ -126,7 +136,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
           slug === 'markdown-to-pdf' || slug === 'html-to-pdf'
             ? await htmlOrMarkdownToPdf(source, slug === 'markdown-to-pdf', docTitle)
             : await textToPdf(source, { title: docTitle, lineNumbers, monospace: slug === 'txt-to-pdf' });
-        downloadBytes(out, `${stripExt(docTitle || 'document')}.pdf`);
+        saveBytes(out, `${stripExt(docTitle || 'document')}.pdf`);
         setStatus(`Created PDF (${formatBytes(out.byteLength)}).`);
       }
     } catch (e) {
@@ -138,7 +148,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
 
   const downloadTex = () => {
     const tex = `\\documentclass[11pt,a4paper]{article}\n\\usepackage[margin=0.7in]{geometry}\n\\begin{document}\n{\\Large\\bfseries ${resName}}\\\\\n${resContact}\n\\section*{Summary}\n${resSummary}\n\\section*{Experience}\n${resExp.replace(/\n/g, '\\\\\n')}\n\\section*{Education}\n${resEdu}\n\\end{document}\n`;
-    downloadBlob(new Blob([tex], { type: 'text/plain' }), `${stripExt(resName)}_resume.tex`);
+    saveBlob(new Blob([tex], { type: 'text/plain' }), `${stripExt(resName)}_resume.tex`);
   };
 
   return (
@@ -196,6 +206,11 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
           <button type="button" onClick={downloadTex} className="btn-secondary">Download .tex Source</button>
         )}
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
+        {status && dl && (
+          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
+            Download {dl.name}
+          </button>
+        )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
     </div>
