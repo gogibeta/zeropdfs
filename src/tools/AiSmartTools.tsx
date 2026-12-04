@@ -48,6 +48,16 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // Last produced file: rendered as a real Download button (a user gesture).
+  // Auto-download from inside an async job is unreliable, so the button is
+  // the primary path; the global DownloadBar is the fallback.
+  const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+  const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
+    setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
+    downloadBytes(bytes, name, mime);
+  };
+
 
   const callGemini = async (prompt: string) => {
     const key = apiKey.trim();
@@ -85,7 +95,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
 
       if (slug === 'repair-pdf') {
         const res = await repairPdf(bytes0);
-        downloadBytes(res.bytes, `${base}_repaired.pdf`);
+        saveBytes(res.bytes, `${base}_repaired.pdf`);
         setStatus(`Repaired document cleanly (${formatBytes(res.bytes.byteLength)}).`);
       } else if (slug === 'compare-pdfs') {
         if (files.length < 2) throw new Error('Upload 2 PDFs to compare.');
@@ -139,14 +149,14 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
           allTexts.push(`=== ${curFile.name} ===\n${full}`);
           const searchablePdf = await textToPdf(full, { title: `${stripExt(curFile.name)} (OCR)` });
           if (files.length === 1) {
-            downloadBytes(searchablePdf, `${stripExt(curFile.name)}_ocr.pdf`);
+            saveBytes(searchablePdf, `${stripExt(curFile.name)}_ocr.pdf`);
           } else {
             zip.file(`${stripExt(curFile.name)}_ocr.pdf`, searchablePdf);
           }
         }
         setOutput(allTexts.join('\n\n'));
         if (files.length > 1) {
-          downloadBlob(await zip.generateAsync({ type: 'blob' }), `batch_ocr_${files.length}_pdfs.zip`);
+          saveBlob(await zip.generateAsync({ type: 'blob' }), `batch_ocr_${files.length}_pdfs.zip`);
           setStatus(`Batch OCR finished on ${files.length} PDFs! ZIP downloaded.`);
         } else {
           setStatus(`OCR finished! Searchable PDF downloaded.`);
@@ -197,7 +207,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
         {output && (
           <>
             <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Text</button>
-            <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), 'ocr_output.txt')}>Download .txt</button>
+            <button type="button" className="btn-secondary" onClick={() => saveBlob(new Blob([output], { type: 'text/plain' }), 'ocr_output.txt')}>Download .txt</button>
           </>
         )}
         {diffParts.length > 0 && (
@@ -206,13 +216,18 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
             className="btn-secondary"
             onClick={async () => {
               const txt = diffParts.map((p) => (p.added ? `[+ ${p.value}]` : p.removed ? `[- ${p.value}]` : p.value)).join('');
-              downloadBytes(await textToPdf(txt, { title: 'PDF Redline Comparison' }), 'pdf_redline_diff.pdf');
+              saveBytes(await textToPdf(txt, { title: 'PDF Redline Comparison' }), 'pdf_redline_diff.pdf');
             }}
           >
             Download Redline PDF
           </button>
         )}
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
+        {status && dl && (
+          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
+            Download {dl.name}
+          </button>
+        )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
 
