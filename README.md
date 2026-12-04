@@ -6,6 +6,17 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 2)
+
+Second batch, from the user's own live testing of batch 1 — see
+[`muse changes/2nd-changes.md`](muse%20changes/2nd-changes.md). Headlines:
+real AI person cutout for Remove Background (MediaPipe selfie segmentation,
+works on busy photo backgrounds where colour removal fails), PDF OCR
+optimised (3× HD render, PSM 6 layout, Otsu binarise option, per-page
+confidence, and a true searchable PDF — original page images with an
+invisible text layer), and the two dead slugs now served as real pages
+(Cloudflare `_redirects` alone did not take effect on the live site).
+
 ## Muse fixes — 2026-12-05 (batch 1)
 
 Muse fixed every problem found in the 2026-12-04 audit, in this repo, in
