@@ -139,8 +139,14 @@ only a live test could show.
 
 ## Deploy
 - Direct upload of `dist/` to Cloudflare Pages project `zeropdfs`
-  (Ahanmishra07 account), deployment id — _PENDING, filled in after the
-  deploy runs._
+  (Ahanmishra07 account), deployment id `f2ec9f61-e5e8-492a-a0b1-613cee4f71bc`
+  (1044 files, live at https://zeropdfs.pages.dev).
+- Deploy gotcha found and fixed in this batch: the ONNX runtime's 24 MB
+  `.wasm` file is binary and the assets/upload API only carries UTF-8
+  string values, so the first deploy crashed with a UnicodeDecodeError.
+  `cf_pages.py` now skips `.wasm` files, and `removeGeneralBackground()`
+  points the ONNX runtime's WASM at the jsDelivr CDN
+  (`onnxruntime-web@1.21.0/dist/`) instead.
 
 ## Live test
 _PENDING — filled in after the live browser test runs: Remove Background
