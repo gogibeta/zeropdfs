@@ -117,6 +117,53 @@ export async function textToPdf(
   return doc.save({ useObjectStreams: true });
 }
 
+export interface OcrWord {
+  text: string;
+  bbox: { x0: number; y0: number; x1: number; y1: number };
+}
+
+export interface OcrPage {
+  canvas: HTMLCanvasElement;
+  words: OcrWord[];
+  widthPt: number;
+  heightPt: number;
+}
+
+/** True searchable PDF: each page is the original rendered image with the
+ * OCR words drawn on top as an invisible text layer — the PDF looks
+ * identical to the scan and is fully searchable/selectable. */
+export async function buildSearchablePdf(pages: OcrPage[]): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  for (const pg of pages) {
+    const dataUrl = pg.canvas.toDataURL('image/jpeg', 0.88);
+    const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+    const img = await doc.embedJpg(raw);
+    const page = doc.addPage([pg.widthPt, pg.heightPt]);
+    page.drawImage(img, { x: 0, y: 0, width: pg.widthPt, height: pg.heightPt });
+    const sx = pg.widthPt / pg.canvas.width;
+    const sy = pg.heightPt / pg.canvas.height;
+    for (const w of pg.words) {
+      const text = w.text.replace(/[^\x20-\x7E]/g, '').trim();
+      if (!text) continue;
+      const fs = Math.max(4, (w.bbox.y1 - w.bbox.y0) * sy);
+      try {
+        page.drawText(text, {
+          x: w.bbox.x0 * sx,
+          y: pg.heightPt - w.bbox.y1 * sy,
+          size: fs,
+          font,
+          color: rgb(0, 0, 0),
+          opacity: 0,
+        });
+      } catch {
+        // Skip words the font cannot render.
+      }
+    }
+  }
+  return doc.save({ useObjectStreams: true });
+}
+
 export async function wordToPdf(file: File): Promise<Uint8Array> {
   const buf = await file.arrayBuffer();
   const res = await mammoth.extractRawText({ arrayBuffer: buf });
