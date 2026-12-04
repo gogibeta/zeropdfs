@@ -203,7 +203,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         const keys = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
         setOutput([keys.join(','), ...rows.map((r) => keys.map((k) => JSON.stringify(r[k] ?? '')).join(','))].join('\n'));
       } else if (s === 'csv-to-jsonl' || s === 'csv-to-vcf' || s === 'csv-to-geojson') {
-        const lines = input.trim().split(/\r?\n/).filter(Boolean);
+        const lines = input.replace(/\\n/g, '\n').trim().split(/\r?\n/).filter(Boolean);
         const h = lines[0].split(',').map((x) => x.trim());
         const objs = lines.slice(1).map((l) => Object.fromEntries(h.map((k, i) => [k, (l.split(',')[i] || '').trim()])));
         if (s === 'csv-to-jsonl') setOutput(objs.map((o) => JSON.stringify(o)).join('\n'));
@@ -299,7 +299,20 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           <input value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Secret / Password" className="input-field" />
         </div>
       )}
-      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />
+      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} onPaste={(e) => {
+        // Paste verbatim (see JellykitDevDataTools): the default paste path
+        // in some browsers/automation collapses newlines, breaking pasted
+        // multi-line CSV/JSONL. Insert the clipboard text as-is.
+        const text = e.clipboardData.getData('text');
+        if (!text.includes('\n')) return;
+        e.preventDefault();
+        const ta = e.currentTarget;
+        const start = ta.selectionStart ?? input.length;
+        const end = ta.selectionEnd ?? input.length;
+        setInput(input.slice(0, start) + text + input.slice(end));
+        const pos = start + text.length;
+        requestAnimationFrame(() => { try { ta.setSelectionRange(pos, pos); } catch {} });
+      }} className="input-field font-mono" />
       <div className="flex flex-wrap gap-2 items-center">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
         {output && <button type="button" className="btn-secondary" onClick={() => copy(output)}>{copied || 'Copy Output'}</button>}
