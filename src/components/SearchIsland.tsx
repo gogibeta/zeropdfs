@@ -1,7 +1,7 @@
 import { TOOLS } from '../data/tools';
 import React, { useEffect, useState } from 'react';
 
-interface SearchEntry { s: string; n: string; d: string; c: string; }
+interface SearchEntry { s: string; n: string; d: string; c: string; a?: string; }
 
 const SearchSvg = () => (
   <svg className="h-4 w-4 text-indigo-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -39,7 +39,7 @@ export default function SearchIsland({ variant = 'nav' }: { variant?: 'nav' | 'h
 
   const q = query.trim().toLowerCase();
   const matches = (index || [])
-    .filter((t) => !q || t.n.toLowerCase().includes(q) || t.d.toLowerCase().includes(q) || t.c.toLowerCase().includes(q) || t.s.includes(q))
+    .filter((t) => !q || t.n.toLowerCase().includes(q) || t.d.toLowerCase().includes(q) || t.c.toLowerCase().includes(q) || t.s.includes(q) || (t.a || '').toLowerCase().includes(q))
     .slice(0, 18);
 
   if (variant === 'hero') {
