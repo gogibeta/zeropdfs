@@ -149,12 +149,34 @@ only a live test could show.
   (`onnxruntime-web@1.21.0/dist/`) instead.
 
 ## Live test
-_PENDING — filled in after the live browser test runs: Remove Background
-person cutout must show the man in colour with a transparent background
-(not inverted); general cutout on a non-person object; Download bar on a
-narrow (mobile-width) viewport; Smart OCR on the Polymers deck (text
-pages skipped, image pages OCR'd) and on an image-only PDF; editor
-page 1 rendering on upload._
+**Ran 2026-12-05 03:53–04:03 IST** (cloud browser, Environment 1,
+deployment f2ec9f61):
+- Remove Background, person cutout: **PASS** — the man is in colour
+  (skin tones, dark shirt, hat, curly hair), background removed,
+  43.5% of pixels transparent, 86.4 KB → 679.7 KB PNG (800×1200),
+  Download button present. The inverted bug is gone. Minor note: after
+  the first Run click there was no visible status for ~15 s (the click
+  likely landed before the island finished hydrating); a second click
+  started it and it completed.
+- Remove Background, general cutout: **PASS** — the yellow oval subject
+  kept, background removed, 89.7% transparent, 5.2 KB → 36.8 KB PNG
+  (800×600), under ~60 s including the ~30 MB model + 24 MB WASM
+  download from CDN. The CDN WASM path works.
+- Download bar at 390 px: **NOT VERIFIED** — the cloud browser window
+  is fixed at 1920 px and cannot be resized or put into phone mode
+  (DevTools/zoom/window-menu keys all swallowed). At desktop width the
+  bar reads normally with a full Download button. The invalid
+  `w-[calc(100%-2rem)]` class is confirmed gone from the built bundle;
+  the user verifies the bar on his own Android phone.
+- Smart OCR (Polymers deck, 34 pp): **PASS** — "8 page(s) OCR'd, 26
+  used their text layer. Mean confidence 68%." Whole run under ~60 s
+  (batch 2 took ~2 min for 3 pages — the skip is the speed win).
+  Searchable PDF 6.0 MB downloaded. Confidence is low on the image
+  slides (p1 53%) — Tesseract's limit on diagrams, and the status
+  correctly suggests the other layout mode or Binarize.
+- PDF editor auto-load: **PASS** — page 1 renders immediately on
+  upload, counter "1 / 3", "Loaded page 1/3 with 5 clickable text
+  runs", title run pre-selected with its edit box.
 
 ## Not fixed / still limited
 - AI model downloads need internet once (person ~2 MB, general ~30 MB)
