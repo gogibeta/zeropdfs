@@ -28,7 +28,8 @@
     "preact": "^10.24.3",
     "qrcode": "^1.5.4",
     "tailwindcss": "^3.4.15",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "@imgly/background-removal": "^1.7.0"
   },
   "devDependencies": {
     "@types/diff": "^7.0.0",
