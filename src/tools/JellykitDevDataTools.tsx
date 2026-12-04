@@ -7,6 +7,7 @@ import { flattenJson, formatSql, sortJsonKeys } from '../lib/dataDevEngine';
 import { decodeJwt, detectMagicBytes, generateNanoId, generateSecurePassword, md5Hex, shaHex } from '../lib/cryptoEngine';
 import { shannonEntropy } from '../lib/wasmAccel';
 import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
+import { parseYamlSubset } from '../lib/yamlMini';
 
 const HTTP_STATUS: Array<[number, string]> = [
   [200,'OK'],[201,'Created'],[204,'No Content'],[301,'Moved Permanently'],[302,'Found'],[304,'Not Modified'],
@@ -36,6 +37,13 @@ export default function JellykitDevDataTools({ tool }: { tool: ToolDef }) {
   const [files, setFiles] = useState<File[]>([]);
   const [lastKey, setLastKey] = useState('');
   const [error, setError] = useState('');
+  // Password generator options (was a fixed 24 chars, all sets on) + copy feedback.
+  const [pwLen, setPwLen] = useState(24);
+  const [pwUpper, setPwUpper] = useState(true);
+  const [pwLower, setPwLower] = useState(true);
+  const [pwDigits, setPwDigits] = useState(true);
+  const [pwSymbols, setPwSymbols] = useState(true);
+  const [copied, setCopied] = useState(false);
 
   // Reference / Interactive system tools
   if (s === 'http-status' || s === 'http-headers-reference' || s === 'mime-lookup' || s === 'ascii-table' || s === 'git-commands' || s === 'regex-library') {
@@ -102,16 +110,25 @@ Online: ${navigator.onLine}`}
           const bytes = new TextEncoder().encode(input);
           setOutput(`SHA-256: ${await shaHex('SHA-256', bytes)}\nSHA-512: ${await shaHex('SHA-512', bytes)}\nSHA-1:   ${await shaHex('SHA-1', bytes)}\nMD5:     ${md5Hex(bytes)}`);
         } else {
-          setOutput(Array.from({ length: 5 }, () => generateSecurePassword(24, { upper: true, lower: true, digits: true, symbols: !s.includes('passphrase') })).join('\n'));
+          setOutput(Array.from({ length: 5 }, () => generateSecurePassword(pwLen, { upper: pwUpper, lower: pwLower, digits: pwDigits, symbols: pwSymbols && !s.includes('passphrase') })).join('\n'));
         }
       } catch (e) { setError('Invalid input format — please check that your text matches the expected encoding/syntax.'); }
     };
     return (
       <div className="space-y-3 text-xs">
         {s === 'hash-generator' && <textarea rows={4} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />}
+        {(s.includes('password') || s.includes('passphrase')) && (
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+            <label>Length <input type="number" min={8} max={128} value={pwLen} onChange={(e) => setPwLen(Math.max(4, Math.min(128, Number(e.target.value) || 16)))} className="input-field w-20 ml-1" /></label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={pwUpper} onChange={(e) => setPwUpper(e.target.checked)} /> A–Z</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={pwLower} onChange={(e) => setPwLower(e.target.checked)} /> a–z</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={pwDigits} onChange={(e) => setPwDigits(e.target.checked)} /> 0–9</label>
+            <label className="flex items-center gap-1.5"><input type="checkbox" checked={pwSymbols} onChange={(e) => setPwSymbols(e.target.checked)} /> Symbols</label>
+          </div>
+        )}
         <div className="flex gap-2">
           <button type="button" className="btn-primary" onClick={gen}>Generate ({tool.name})</button>
-          {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy</button>}
+          {output && <button type="button" className="btn-secondary" onClick={() => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>{copied ? 'Copied!' : 'Copy'}</button>}
         </div>
         {error && <div className="text-red-600">{error}</div>}
         {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
@@ -224,7 +241,9 @@ Online: ${navigator.onLine}`}
           setOutput([keys.join(','), ...arr.map((r: Record<string, unknown>) => keys.map((k) => JSON.stringify(r[k] ?? '')).join(','))].join('\n'));
         } else setOutput(JSON.stringify(parsed, null, 2));
       } else if (s.startsWith('csv') || s === 'tsv-to-csv') {
-        const lines = input.trim().split(/\r?\n/).filter(Boolean);
+        // Treat literal "\n" (backslash-n) in pasted text as a line break too
+        // — pasted CSV sometimes arrives with escaped newlines.
+        const lines = input.replace(/\\n/g, '\n').trim().split(/\r?\n/).filter(Boolean);
         if (s === 'csv-duplicates' || s === 'csv-cleaner') setOutput(Array.from(new Set(lines)).join('\n'));
         else if (s === 'csv-to-tsv') setOutput(lines.map((l) => l.split(',').join('\t')).join('\n'));
         else if (s === 'tsv-to-csv') setOutput(lines.map((l) => l.split('\t').join(',')).join('\n'));
@@ -232,6 +251,10 @@ Online: ${navigator.onLine}`}
           const h = lines[0].split(',');
           setOutput(JSON.stringify(lines.slice(1).map((l) => Object.fromEntries(h.map((k, i) => [k.trim(), (l.split(',')[i] || '').trim()]))), null, 2));
         } else setOutput(`Rows: ${lines.length}\nColumns: ${(lines[0] || '').split(',').length}\n\n${lines.join('\n')}`);
+      } else if (s === 'yaml-json' || s === 'yaml-to-json' || s === 'yaml-formatter' || s === 'yaml-viewer') {
+        // Real YAML parsing (mappings, nested maps, lists, scalars) — this
+        // used to echo the input back unchanged.
+        setOutput(JSON.stringify(parseYamlSubset(input), null, 2));
       } else if (s.startsWith('sql')) {
         if (s === 'sql-minifier') setOutput(input.replace(/\s+/g, ' ').trim());
         else if (s === 'sql-in-clause') setOutput(`IN (${input.split(/[\r\n,]+/).map((x) => `'${x.trim()}'`).filter((x) => x !== "''").join(', ')})`);
@@ -276,7 +299,20 @@ Online: ${navigator.onLine}`}
 
   return (
     <div className="space-y-3 text-xs">
-      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />
+      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} onPaste={(e) => {
+        // Paste verbatim: the default paste path in some browsers/automation
+        // collapses newlines, which turned a pasted multi-line CSV into one
+        // line ("a,b1,2" -> output "[]"). Insert the clipboard text as-is.
+        const text = e.clipboardData.getData('text');
+        if (!text.includes('\n')) return;
+        e.preventDefault();
+        const ta = e.currentTarget;
+        const start = ta.selectionStart ?? input.length;
+        const end = ta.selectionEnd ?? input.length;
+        setInput(input.slice(0, start) + text + input.slice(end));
+        const pos = start + text.length;
+        requestAnimationFrame(() => { try { ta.setSelectionRange(pos, pos); } catch {} });
+      }} className="input-field font-mono" />
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={runAction}>Run {tool.name}</button>
         {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Result</button>}
