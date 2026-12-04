@@ -75,6 +75,122 @@ export async function processImageCanvas(
   return { blob, width: canvas.width, height: canvas.height, dataUrl, removed };
 }
 
+export interface PersonCutoutResult {
+  blob: Blob;
+  width: number;
+  height: number;
+  dataUrl: string;
+  /** Fraction of pixels made transparent. */
+  removed: number;
+}
+
+/** Lazily created MediaPipe selfie segmenter (person photos). The model and
+ * WASM runtime download from CDN on first use (~2 MB) and are then cached;
+ * segmentation itself runs 100% locally. GPU delegate with CPU fallback. */
+let segmenterPromise: Promise<{
+  segment: (src: HTMLCanvasElement) => { categoryMask?: { width: number; height: number; getAsUint8Array: () => Uint8Array } | null };
+}> | null = null;
+
+async function getPersonSegmenter() {
+  if (!segmenterPromise) {
+    segmenterPromise = (async () => {
+      const vision = await import('@mediapipe/tasks-vision');
+      const fileset = await vision.FilesetResolver.forVisionTasks(
+        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
+      );
+      const modelAssetPath =
+        'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
+      const opts = (delegate: 'GPU' | 'CPU') => ({
+        baseOptions: { modelAssetPath, delegate },
+        runningMode: 'IMAGE' as const,
+        outputCategoryMask: true,
+      });
+      try {
+        return await vision.ImageSegmenter.createFromOptions(fileset, opts('GPU'));
+      } catch {
+        return await vision.ImageSegmenter.createFromOptions(fileset, opts('CPU'));
+      }
+    })();
+    segmenterPromise = segmenterPromise.catch((e) => {
+      segmenterPromise = null;
+      throw e;
+    });
+  }
+  return segmenterPromise;
+}
+
+/** Cut out the person in a real photo with AI segmentation. Unlike the
+ * color-distance method, this works on busy/non-solid backgrounds. Throws
+ * Error('NO_PERSON') when no person is found, so the caller can fall back
+ * to the color method. Returns a PNG with a transparent background. */
+export async function removePersonBackground(file: File): Promise<PersonCutoutResult> {
+  const img = await fileToImage(file);
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  ctx.drawImage(img, 0, 0);
+
+  const segmenter = await getPersonSegmenter();
+  const result = segmenter.segment(canvas);
+  const mask = result.categoryMask;
+  if (!mask) throw new Error('NO_PERSON');
+  const raw = mask.getAsUint8Array();
+  const mw = mask.width;
+  const mh = mask.height;
+
+  // Resample the mask to the image size if it came back at another
+  // resolution (nearest neighbour keeps the person/background split crisp).
+  const person = new Uint8Array(w * h);
+  let personPx = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const v = raw[Math.min(mh - 1, Math.floor((y * mh) / h)) * mw + Math.min(mw - 1, Math.floor((x * mw) / w))];
+      // Mask values are category indices: 0 = background, anything else =
+      // person (some builds emit 1, some 255 — both are non-zero).
+      const isPerson = v !== 0;
+      person[y * w + x] = isPerson ? 255 : 0;
+      if (isPerson) personPx++;
+    }
+  }
+  const frac = personPx / (w * h);
+  if (frac < 0.01 || frac > 0.99) throw new Error('NO_PERSON');
+
+  // Feather the edge with a 3x3 box blur so the cutout is not jagged.
+  const alpha = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sum = 0;
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        const ny = y + dy;
+        if (ny < 0 || ny >= h) continue;
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          if (nx < 0 || nx >= w) continue;
+          sum += person[ny * w + nx];
+          n++;
+        }
+      }
+      alpha[y * w + x] = Math.round(sum / n);
+    }
+  }
+
+  const imgData = ctx.getImageData(0, 0, w, h);
+  let transparent = 0;
+  for (let i = 0; i < w * h; i++) {
+    imgData.data[i * 4 + 3] = alpha[i];
+    if (alpha[i] === 0) transparent++;
+  }
+  ctx.putImageData(imgData, 0, 0);
+
+  const blob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/png'));
+  const dataUrl = URL.createObjectURL(blob);
+  return { blob, width: w, height: h, dataUrl, removed: transparent / (w * h) };
+}
+
 export async function extractPalette(file: File, count = 6): Promise<string[]> {
   const img = await fileToImage(file);
   const canvas = document.createElement('canvas');
