@@ -15,6 +15,16 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // Last produced file: rendered as a real Download button (a user gesture).
+  // Auto-download from inside an async job is unreliable, so the button is
+  // the primary path; the global DownloadBar is the fallback.
+  const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+  const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
+    setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
+    downloadBytes(bytes, name, mime);
+  };
+
   const [password, setPassword] = useState('');
   const [hashes, setHashes] = useState<{ sha256: string; sha1: string; md5: string } | null>(null);
   const [piiResults, setPiiResults] = useState<Array<{ page: number; type: string; value: string }>>([]);
@@ -76,7 +86,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         const res = await scanPiiAndRedact(bytes0, true);
         setPiiResults(res.findings);
         if (res.redactedBytes) {
-          downloadBytes(res.redactedBytes, `${base}_pii_redacted.pdf`);
+          saveBytes(res.redactedBytes, `${base}_pii_redacted.pdf`);
           setStatus(`Found & destructively redacted ${res.findings.length} PII match(es).`);
         } else {
           setStatus('No Aadhaar, PAN, card, email, or phone patterns detected in text layer.');
@@ -88,7 +98,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
           const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
           doc.setTitle(''); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]); doc.setCreator(''); doc.setProducer('');
           const clean = await doc.save({ useObjectStreams: true });
-          downloadBytes(clean, `${base}_privacy_cleaned.pdf`);
+          saveBytes(clean, `${base}_privacy_cleaned.pdf`);
           setStatus(`Found ${rep.risks.length} item(s) and downloaded metadata-stripped copy.`);
         } else {
           setStatus(`Checked PDF: ${rep.eofCount} revision marker(s) found.`);
@@ -101,7 +111,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         doc.setKeywords(meta.keywords.split(',').map((s) => s.trim()).filter(Boolean));
         doc.setCreator(meta.creator);
         const out = await doc.save({ useObjectStreams: true });
-        downloadBytes(out, `${base}_metadata.pdf`);
+        saveBytes(out, `${base}_metadata.pdf`);
         setStatus(`Updated metadata (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'remove-password' || slug === 'unlock-pdf') {
         const pdf = await loadPdfJs(bytes0, password || undefined);
@@ -116,12 +126,12 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
           p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
         }
         const saved = await out.save({ useObjectStreams: true });
-        downloadBytes(saved, `${base}_unlocked.pdf`);
+        saveBytes(saved, `${base}_unlocked.pdf`);
         setStatus(`Unlocked PDF (${formatBytes(saved.byteLength)}).`);
       } else if (slug === 'encrypt-pdf') {
         if (!password || password.length < 4) throw new Error('Enter a password (at least 4 characters).');
         const protectedBytes = await encryptPdfWithPassword(bytes0, password);
-        downloadBytes(protectedBytes, `${base}_protected.pdf`, 'application/pdf');
+        saveBytes(protectedBytes, `${base}_protected.pdf`, 'application/pdf');
         setStatus(`Password-protected PDF saved (${formatBytes(protectedBytes.byteLength)}) — opens with a native password prompt in Chrome, Adobe Acrobat, and Preview.`);
       }
     } catch (e) {
@@ -156,6 +166,11 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
           {busy ? 'Running...' : slug === 'pdf-signature-checker' ? 'Re-Verify PDF Signatures' : `Run ${tool.name}`}
         </button>
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
+        {status && dl && (
+          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
+            Download {dl.name}
+          </button>
+        )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
 
