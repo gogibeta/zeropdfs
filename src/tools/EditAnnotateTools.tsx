@@ -23,6 +23,16 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // Last produced file: rendered as a real Download button (a user gesture).
+  // Auto-download from inside an async job is unreliable, so the button is
+  // the primary path; the global DownloadBar is the fallback.
+  const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+  const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
+    setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
+    downloadBytes(bytes, name, mime);
+  };
+
 
   // Watermark / Headers / Bates / Invert / Editor / Form / Redact states
   const [wmText, setWmText] = useState('CONFIDENTIAL');
@@ -47,7 +57,22 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
   const [isImagePage, setIsImagePage] = useState(false);
   const [pdfPageCount, setPdfPageCount] = useState(1);
+  const [editPageSize, setEditPageSize] = useState({ w: 612, h: 792 });
   const editCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  // Edits kept PER PAGE, so changing pages no longer discards them (the old
+  // code reloaded runs from scratch on every page change). editsRef mirrors
+  // the state for use inside loadEditPage without stale closures.
+  const [editsByPage, setEditsByPage] = useState<Record<number, Record<number, string>>>({});
+  const editsRef = useRef<Record<number, Record<number, string>>>({});
+  // Click-placed overlays per page (add text / rectangle / highlight /
+  // whiteout) — the path that makes image-only pages editable.
+  type EditOverlay = { id: number; kind: 'text' | 'rect' | 'highlight' | 'whiteout'; x: number; y: number; w: number; h: number; text: string; size: number };
+  const [overlaysByPage, setOverlaysByPage] = useState<Record<number, EditOverlay[]>>({});
+  const [toolMode, setToolMode] = useState<'select' | 'add-text' | 'rect' | 'highlight' | 'whiteout'>('select');
+  const [overlayText, setOverlayText] = useState('New text');
+  const overlaySeq = useRef(1);
+  const totalEdits = Object.values(editsByPage).reduce((n, p) => n + Object.keys(p).length, 0)
+    + Object.values(overlaysByPage).reduce((n, o) => n + o.length, 0);
 
   const loadEditPage = async (file: File, pageNum: number) => {
     try {
@@ -81,10 +106,17 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             edited: false,
           };
         });
-      setPdfTextRuns(runs);
+      // Re-apply this page's stored edits (kept across page changes).
+      const stored = editsRef.current[pNum] || {};
+      const kept = Object.keys(stored).length;
+      const runsWithEdits = runs.map((r) => stored[r.id] !== undefined ? { ...r, str: stored[r.id], edited: stored[r.id] !== r.orig } : r);
+      setEditPageSize({ w: origVp.width, h: origVp.height });
+      setPdfTextRuns(runsWithEdits);
       setIsImagePage(runs.length === 0);
       setSelectedRunId(runs.length ? runs[0].id : null);
-      setStatus(runs.length ? `Loaded page ${pNum}/${doc.numPages} with ${runs.length} clickable text runs.` : `Page ${pNum} is an image/scanned page (no embedded text operators).`);
+      setStatus(runs.length
+        ? `Loaded page ${pNum}/${doc.numPages} with ${runs.length} clickable text runs.${kept ? ` ${kept} earlier edit(s) on this page kept.` : ''}`
+        : `Page ${pNum} is an image/scanned page (no embedded text operators). Click "Add text" above, then click on the page to place a text overlay.`);
     } catch (e: any) {
       setError(`Preview load failed: ${e.message}`);
     }
@@ -96,6 +128,80 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [redY, setRedY] = useState(15);
   const [redW, setRedW] = useState(40);
   const [redH, setRedH] = useState(6);
+  // Search-and-redact: find text, load its box below.
+  const [redSearch, setRedSearch] = useState('');
+  const [redMatches, setRedMatches] = useState<Array<{ page: number; xPct: number; yPct: number; wPct: number; hPct: number; text: string }>>([]);
+
+  const findRedact = async () => {
+    if (!files[0] || !redSearch.trim()) return;
+    try {
+      const pdf = await loadPdfJs(new Uint8Array(await files[0].arrayBuffer()));
+      const q = redSearch.trim().toLowerCase();
+      const found: Array<{ page: number; xPct: number; yPct: number; wPct: number; hPct: number; text: string }> = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const vp = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent();
+        for (const item of tc.items as any[]) {
+          if (!item.str || !item.str.toLowerCase().includes(q)) continue;
+          const x = item.transform[4];
+          const y = item.transform[5];
+          const w = Math.max(20, item.width || item.str.length * 8);
+          const h = Math.max(12, Math.abs(item.transform[3]) || 14);
+          found.push({
+            page: i,
+            xPct: Math.max(0, ((x - 2) / vp.width) * 100),
+            yPct: Math.max(0, ((vp.height - y - h - 2) / vp.height) * 100),
+            wPct: Math.min(100, ((w + 4) / vp.width) * 100),
+            hPct: Math.min(100, ((h + 6) / vp.height) * 100),
+            text: item.str.trim().slice(0, 60),
+          });
+        }
+      }
+      setRedMatches(found);
+      setStatus(found.length ? `Found ${found.length} match(es) for "${redSearch.trim()}". Click one to load its redaction box.` : `No matches for "${redSearch.trim()}".`);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  };
+
+  const onCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (toolMode === 'select' || !files[0]) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const { w: pageW, h: pageH } = editPageSize;
+    const x = ((e.clientX - rect.left) / rect.width) * pageW;
+    const y = (1 - (e.clientY - rect.top) / rect.height) * pageH;
+    const id = overlaySeq.current++;
+    const base = { id, x: Math.max(0, x), y: Math.max(0, Math.min(pageH, y)), text: overlayText, size: 12 };
+    const ov: EditOverlay = toolMode === 'add-text'
+      ? { ...base, kind: 'text', w: 200, h: 24 }
+      : toolMode === 'rect'
+      ? { ...base, kind: 'rect', w: 180, h: 60, text: '' }
+      : toolMode === 'highlight'
+      ? { ...base, kind: 'highlight', w: 180, h: 24, text: '' }
+      : { ...base, kind: 'whiteout', w: 180, h: 24, text: '' };
+    setOverlaysByPage((prev) => ({ ...prev, [editPage]: [...(prev[editPage] || []), ov] }));
+    setStatus((s) => (s.startsWith('Applied') ? '' : s));
+  };
+
+  const undoLast = () => {
+    const ovs = overlaysByPage[editPage] || [];
+    if (ovs.length) {
+      setOverlaysByPage((prev) => ({ ...prev, [editPage]: ovs.slice(0, -1) }));
+      return;
+    }
+    const pageEdits = editsByPage[editPage] || {};
+    const ids = Object.keys(pageEdits);
+    if (!ids.length) return;
+    const lastId = Number(ids[ids.length - 1]);
+    setPdfTextRuns((prev) => prev.map((r) => (r.id === lastId ? { ...r, str: r.orig, edited: false } : r)));
+    setEditsByPage((prev) => {
+      const page = { ...(prev[editPage] || {}) };
+      delete page[lastId];
+      editsRef.current = { ...editsRef.current, [editPage]: page };
+      return { ...prev, [editPage]: page };
+    });
+  };
 
   // Signature / Thumbmark
   const sigCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -160,7 +266,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           removeBg: { tolerance, targetRGB: [255, 255, 255], inkRGB: inkMap[inkChoice] },
         });
         setThumbPreview(res.dataUrl);
-        downloadBlob(res.blob, `${stripExt(files[0].name)}_thumbmark_${inkChoice}.png`);
+        saveBlob(res.blob, `${stripExt(files[0].name)}_thumbmark_${inkChoice}.png`);
         setStatus(`Transparent thumbmark PNG ready (${formatBytes(res.blob.size)}).`);
         return;
       }
@@ -171,56 +277,91 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
 
       if (slug === 'add-watermark') {
         const out = await addWatermark(bytes0, { text: wmText, opacity: wmOpacity, fontSize: 48, angle: wmAngle, colorHex: wmColor });
-        downloadBytes(out, `${base}_watermarked.pdf`);
+        saveBytes(out, `${base}_watermarked.pdf`);
         setStatus(`Watermarked (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'page-numbers' || slug === 'headers-footers') {
         const out = await addPageNumbersOrHeaders(bytes0, { headerCenter, footerCenter });
-        downloadBytes(out, `${base}_numbered.pdf`);
+        saveBytes(out, `${base}_numbered.pdf`);
         setStatus(`Updated headers/footers (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'bates-numbering') {
         const out = await addBatesNumbers(bytes0, { prefix: batesPrefix, suffix: '', startNumber: batesStart, digits: batesDigits, position: 'bottom-right' });
-        downloadBytes(out, `${base}_bates.pdf`);
+        saveBytes(out, `${base}_bates.pdf`);
         setStatus(`Applied Bates numbers (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'flatten-pdf') {
         const out = await flattenPdf(bytes0, rasterFlatten);
-        downloadBytes(out, `${base}_flattened.pdf`);
+        saveBytes(out, `${base}_flattened.pdf`);
         setStatus(`Flattened PDF (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'invert-pdf') {
         const out = await invertPdfColors(bytes0, invertMode);
-        downloadBytes(out, `${base}_${invertMode}.pdf`);
+        saveBytes(out, `${base}_${invertMode}.pdf`);
         setStatus(`Color transform (${invertMode}) done (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'redact-pdf') {
         const out = await applyDestructiveRedaction(bytes0, [
           { page: redPage, xPct: redX / 100, yPct: redY / 100, wPct: redW / 100, hPct: redH / 100 },
         ]);
-        downloadBytes(out, `${base}_redacted.pdf`);
+        saveBytes(out, `${base}_redacted.pdf`);
         setStatus(`Destructively redacted page ${redPage} (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'edit-pdf-text') {
+        // Applies ALL kept edits + overlays across ALL pages (not just the
+        // page on screen) — the old code only applied the current page's
+        // runs, which is why edits vanished when the page changed.
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
-        const p = doc.getPage(Math.max(0, Math.min(doc.getPageCount() - 1, editPage - 1)));
         const font = await doc.embedFont(StandardFonts.Helvetica);
-        const editedRuns = pdfTextRuns.filter((r) => r.edited);
-        if (editedRuns.length > 0) {
-          for (const r of editedRuns) {
-            const padW = Math.max(r.w, font.widthOfTextAtSize(r.str.replace(/[^\x20-\x7E]/g, ' '), r.fontSize)) + 4;
-            p.drawRectangle({ x: r.x - 1, y: r.y - r.fontSize * 0.22, width: padW, height: r.h * 1.15, color: rgb(1, 1, 1) });
-            if (r.str.trim()) {
-              p.drawText(r.str.replace(/[^\x20-\x7E]/g, ' '), { x: r.x, y: r.y, size: r.fontSize, font, color: rgb(0, 0, 0) });
+        const pdf = await loadPdfJs(bytes0);
+        let applied = 0;
+        const pagesToApply = new Set<number>([
+          ...Object.keys(editsByPage).map(Number).filter((p) => Object.keys(editsByPage[p] || {}).length > 0),
+          ...Object.keys(overlaysByPage).map(Number).filter((p) => (overlaysByPage[p] || []).length > 0),
+        ]);
+        if (!pagesToApply.size) pagesToApply.add(editPage);
+        for (const pNum of [...pagesToApply].sort((a, b) => a - b)) {
+          const p = doc.getPage(Math.max(0, Math.min(doc.getPageCount() - 1, pNum - 1)));
+          const stored = editsByPage[pNum] || {};
+          if (Object.keys(stored).length) {
+            const page = await pdf.getPage(pNum);
+            const tc = await page.getTextContent();
+            const items = (tc.items as any[]).filter((it) => it.str && it.str.trim().length > 0);
+            items.forEach((it, idx) => {
+              const newStr = stored[idx];
+              if (newStr === undefined || newStr === it.str) return;
+              const fs = Math.max(6, Math.hypot(it.transform[0], it.transform[1]) || it.height || 12);
+              const w = Math.max(20, it.width || it.str.length * fs * 0.55);
+              const h = Math.max(fs * 1.15, it.height || fs);
+              const padW = Math.max(w, font.widthOfTextAtSize(newStr.replace(/[^\x20-\x7E]/g, ' '), fs)) + 4;
+              p.drawRectangle({ x: it.transform[4] - 1, y: it.transform[5] - fs * 0.22, width: padW, height: h * 1.15, color: rgb(1, 1, 1) });
+              if (newStr.trim()) {
+                p.drawText(newStr.replace(/[^\x20-\x7E]/g, ' '), { x: it.transform[4], y: it.transform[5], size: fs, font, color: rgb(0, 0, 0) });
+              }
+              applied++;
+            });
+          }
+          for (const ov of overlaysByPage[pNum] || []) {
+            if (ov.kind === 'whiteout') {
+              p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, color: rgb(1, 1, 1) });
+            } else if (ov.kind === 'highlight') {
+              p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, color: rgb(1, 0.95, 0.4), opacity: 0.5 });
+            } else if (ov.kind === 'rect') {
+              p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, borderColor: rgb(0, 0, 0), borderWidth: 1.5 });
+            } else {
+              if (whiteout) p.drawRectangle({ x: ov.x - 2, y: ov.y - 2, width: ov.w, height: ov.h, color: rgb(1, 1, 1) });
+              p.drawText(ov.text.replace(/[^\x20-\x7E]/g, ' '), { x: ov.x, y: ov.y + 2, size: ov.size, font, color: rgb(0, 0, 0) });
             }
+            applied++;
           }
-          const out = await doc.save({ useObjectStreams: true });
-          downloadBytes(out, `${base}_edited.pdf`);
-          setStatus(`Applied ${editedRuns.length} in-place text edit(s) on page ${editPage}.`);
-        } else {
-          if (whiteout) {
-            const w = Math.max(80, font.widthOfTextAtSize(editText, 12) + 12);
-            p.drawRectangle({ x: editX - 4, y: editY - 4, width: w, height: 18, color: rgb(1, 1, 1) });
+          // Legacy single-overlay fallback (kept when nothing else was set
+          // on this page, preserving the old default-text behaviour).
+          if (applied === 0 && pNum === editPage && !Object.keys(stored).length && !(overlaysByPage[pNum] || []).length) {
+            if (whiteout) {
+              const w = Math.max(80, font.widthOfTextAtSize(editText, 12) + 12);
+              p.drawRectangle({ x: editX - 4, y: editY - 4, width: w, height: 18, color: rgb(1, 1, 1) });
+            }
+            p.drawText(editText.replace(/[^\x20-\x7E]/g, ' '), { x: editX, y: editY, size: 12, font, color: rgb(0, 0, 0) });
+            applied++;
           }
-          p.drawText(editText.replace(/[^\x20-\x7E]/g, ' '), { x: editX, y: editY, size: 12, font, color: rgb(0, 0, 0) });
-          const out = await doc.save({ useObjectStreams: true });
-          downloadBytes(out, `${base}_edited.pdf`);
-          setStatus(`Applied text edit on page ${editPage}.`);
         }
+        const out = await doc.save({ useObjectStreams: true });
+        saveBytes(out, `${base}_edited.pdf`);
+        setStatus(`Applied ${applied} edit(s) across ${pagesToApply.size} page(s). Download your edited PDF below.`);
       } else if (slug === 'sign-pdf') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         let pngBytes: Uint8Array | null = null;
@@ -278,10 +419,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             p12Password: p12Pass,
             pageIndex: lastTargetIdx,
           });
-          downloadBytes(signedBytes, `${base}_signed.pdf`);
+          saveBytes(signedBytes, `${base}_signed.pdf`);
           setStatus(`Cryptographically signed (${signerCN}, SHA-256 cert ${certFingerprint.slice(0, 12)}…) + visual stamp on ${pageIdxs.length} page(s) (${formatBytes(signedBytes.byteLength)}).`);
         } else {
-          downloadBytes(visualPdf, `${base}_signed.pdf`);
+          saveBytes(visualPdf, `${base}_signed.pdf`);
           setStatus(`Stamped visual signature on ${pageIdxs.length} page(s) (${formatBytes(visualPdf.byteLength)}).`);
         }
       } else if (slug === 'fill-pdf-form') {
@@ -294,7 +435,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           try { form.flatten(); } catch {}
         }
         const out = await doc.save({ useObjectStreams: true });
-        downloadBytes(out, `${base}_filled.pdf`);
+        saveBytes(out, `${base}_filled.pdf`);
         setStatus(`Saved filled form (${formatBytes(out.byteLength)}).`);
       }
     } catch (e) {
@@ -474,21 +615,30 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               <span className="opacity-60">/ {pdfPageCount}</span>
             </label>
             <button type="button" className="btn-secondary text-xs" onClick={() => files[0] && loadEditPage(files[0], editPage)}>Inspect & Load Clickable Text</button>
-            <span className="opacity-70">{pdfTextRuns.filter((r) => r.edited).length} run(s) modified</span>
+            <span className="opacity-70">{totalEdits} edit(s) kept across pages</span>
+          </div>
+          {/* Toolbar: click a tool, then click on the page to place it. */}
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+            {([['select', 'Select'], ['add-text', 'Add text'], ['rect', 'Rectangle'], ['highlight', 'Highlight'], ['whiteout', 'Whiteout']] as const).map(([m, label]) => (
+              <button key={m} type="button" onClick={() => setToolMode(m)} className={toolMode === m ? 'btn-primary !py-1 text-xs' : 'btn-secondary !py-1 text-xs'}>{label}</button>
+            ))}
+            <input value={overlayText} onChange={(e) => setOverlayText(e.target.value)} placeholder="Text for Add text" className="input-field !w-44 !py-1" />
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={undoLast}>Undo last</button>
+            <span className="opacity-60">{toolMode === 'select' ? 'Click a text run to edit it.' : 'Now click on the page to place it.'}</span>
           </div>
           {isImagePage && (
             <div className="rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 px-3 py-2 font-medium">
-              Image / Scanned Page detected — no embedded text operators exist on this page. Use our OCR PDF tool to make it searchable, or place an overlay below.
+              Image / Scanned Page detected — no embedded text operators exist on this page. Click "Add text" above, then click on the page to place a text overlay, or use our OCR PDF tool to make it searchable.
             </div>
           )}
           <div className="relative overflow-auto max-h-[480px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900">
-            <div className="relative inline-block">
+            <div className="relative inline-block" onClick={onCanvasClick}>
               <canvas ref={editCanvasRef} className="block max-w-full" />
               {pdfTextRuns.map((r) => (
                 <button
                   key={r.id}
                   type="button"
-                  onClick={() => setSelectedRunId(r.id)}
+                  onClick={(e) => { e.stopPropagation(); setSelectedRunId(r.id); }}
                   title={r.str}
                   style={{
                     position: 'absolute',
@@ -497,8 +647,28 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                     width: `${(r.w / r.pageW) * 100}%`,
                     height: `${(r.h / r.pageH) * 100}%`,
                   }}
-                  className={`border transition-colors ${selectedRunId === r.id ? 'border-rose-500 bg-rose-500/20' : r.edited ? 'border-emerald-500 bg-emerald-500/20' : 'border-sky-400/40 hover:bg-sky-400/20'}`}
-                />
+                  className={`border transition-colors overflow-hidden ${selectedRunId === r.id ? 'border-rose-500 bg-rose-500/20' : r.edited ? 'border-emerald-500 bg-emerald-500/20' : 'border-sky-400/40 hover:bg-sky-400/20'}`}
+                >
+                  {r.edited && <span className="block bg-white/90 text-black px-0.5 text-left leading-tight truncate" style={{ fontSize: `${Math.max(8, r.fontSize * 0.9)}px` }}>{r.str}</span>}
+                </button>
+              ))}
+              {(overlaysByPage[editPage] || []).map((ov) => (
+                <div
+                  key={ov.id}
+                  style={{
+                    position: 'absolute',
+                    left: `${(ov.x / editPageSize.w) * 100}%`,
+                    bottom: `${(ov.y / editPageSize.h) * 100}%`,
+                    width: `${(ov.w / editPageSize.w) * 100}%`,
+                    height: `${(ov.h / editPageSize.h) * 100}%`,
+                    background: ov.kind === 'highlight' ? 'rgba(250, 204, 21, 0.45)' : ov.kind === 'whiteout' ? '#ffffff' : ov.kind === 'rect' ? 'transparent' : 'rgba(255,255,255,0.9)',
+                    border: ov.kind === 'rect' ? '2px solid #111827' : ov.kind === 'text' ? '1px dashed #6366f1' : 'none',
+                  }}
+                  className="flex items-center overflow-hidden text-black px-0.5 text-[10px] leading-tight"
+                  title={ov.text}
+                >
+                  {ov.kind === 'text' ? ov.text : ''}
+                </div>
               ))}
             </div>
           </div>
@@ -511,23 +681,55 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   onInput={(e) => {
                     const val = (e.target as HTMLInputElement).value;
                     setPdfTextRuns((prev) => prev.map((r) => r.id === selectedRunId ? { ...r, str: val, edited: val !== r.orig } : r));
+                    // Keep the edit per page so changing pages cannot lose it.
+                    setEditsByPage((prev) => {
+                      const page = { ...(prev[editPage] || {}), [selectedRunId]: val };
+                      editsRef.current = { ...editsRef.current, [editPage]: page };
+                      return { ...prev, [editPage]: page };
+                    });
+                    setStatus((s) => (s.startsWith('Applied') ? '' : s));
                   }}
                   className="input-field w-full"
                 />
               </div>
-              <button type="button" className="btn-secondary text-xs mt-4" onClick={() => setPdfTextRuns((prev) => prev.map((r) => r.id === selectedRunId ? { ...r, str: r.orig, edited: false } : r))}>Revert Run</button>
+              <button type="button" className="btn-secondary text-xs mt-4" onClick={() => {
+                setPdfTextRuns((prev) => prev.map((r) => r.id === selectedRunId ? { ...r, str: r.orig, edited: false } : r));
+                setEditsByPage((prev) => {
+                  const page = { ...(prev[editPage] || {}) };
+                  delete page[selectedRunId];
+                  editsRef.current = { ...editsRef.current, [editPage]: page };
+                  return { ...prev, [editPage]: page };
+                });
+                setStatus('');
+              }}>Revert Run</button>
             </div>
           )}
         </div>
       )}
 
       {slug === 'redact-pdf' && (
-        <div className="grid gap-3 sm:grid-cols-5 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
-          <label>Page <input type="number" min={1} value={redPage} onChange={(e) => setRedPage(Number(e.target.value))} className="input-field" /></label>
-          <label>X % <input type="number" min={0} max={100} value={redX} onChange={(e) => setRedX(Number(e.target.value))} className="input-field" /></label>
-          <label>Y % <input type="number" min={0} max={100} value={redY} onChange={(e) => setRedY(Number(e.target.value))} className="input-field" /></label>
-          <label>Width % <input type="number" min={1} max={100} value={redW} onChange={(e) => setRedW(Number(e.target.value))} className="input-field" /></label>
-          <label>Height % <input type="number" min={1} max={100} value={redH} onChange={(e) => setRedH(Number(e.target.value))} className="input-field" /></label>
+        <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
+          <div className="grid gap-3 sm:grid-cols-5">
+            <label>Page <input type="number" min={1} value={redPage} onChange={(e) => setRedPage(Number(e.target.value))} className="input-field" /></label>
+            <label>X % <input type="number" min={0} max={100} value={redX} onChange={(e) => setRedX(Number(e.target.value))} className="input-field" /></label>
+            <label>Y % <input type="number" min={0} max={100} value={redY} onChange={(e) => setRedY(Number(e.target.value))} className="input-field" /></label>
+            <label>Width % <input type="number" min={1} max={100} value={redW} onChange={(e) => setRedW(Number(e.target.value))} className="input-field" /></label>
+            <label>Height % <input type="number" min={1} max={100} value={redH} onChange={(e) => setRedH(Number(e.target.value))} className="input-field" /></label>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <input value={redSearch} onChange={(e) => setRedSearch(e.target.value)} placeholder="Search text to redact (e.g. a name, email, SECRET-12345)" className="input-field flex-1 min-w-52" />
+            <button type="button" className="btn-secondary" onClick={findRedact}>Find Text</button>
+          </div>
+          <p className="opacity-60">Click a match to load its page and box above, then Apply. A match redacts the whole text run containing it. Only redacted pages are re-rendered — the rest of the file is copied untouched, so the output stays close to the original size.</p>
+          {redMatches.length > 0 && (
+            <div className="space-y-1 max-h-40 overflow-auto">
+              {redMatches.map((m, i) => (
+                <button key={i} type="button" onClick={() => { setRedPage(m.page); setRedX(Math.round(m.xPct)); setRedY(Math.round(m.yPct)); setRedW(Math.round(m.wPct)); setRedH(Math.round(m.hPct)); setStatus(`Redaction box loaded: page ${m.page}, "${m.text}".`); }} className="block w-full text-left rounded-lg border px-2.5 py-1.5 hover:border-red-400">
+                  p{m.page} — "{m.text}"
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -548,6 +750,11 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           {busy ? 'Processing...' : `Apply ${tool.name}`}
         </button>
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
+        {status && dl && (
+          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
+            Download {dl.name}
+          </button>
+        )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
     </div>
