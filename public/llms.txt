@@ -57,36 +57,36 @@
 - [Compress PDF to 500KB](https://zeropdfs.pages.dev/compress-pdf-to-500kb/): Auto-fit your PDF under 500 KB while keeping quality high.
 - [Compress PDF to 1MB](https://zeropdfs.pages.dev/compress-pdf-to-1mb/): Auto-fit your PDF under 1 MB for email attachments.
 - [Compress PDF to 2MB](https://zeropdfs.pages.dev/compress-pdf-to-2mb/): Auto-fit your PDF or CV under 2 MB locally.
-- [PDF Attachments](https://zeropdfs.pages.dev/pdf-attachments/): Local browser PDF Attachments tool — zero upload, instant output.
-- [PDF Booklet](https://zeropdfs.pages.dev/pdf-booklet/): Local browser PDF Booklet tool — zero upload, instant output.
-- [PDF Color Space](https://zeropdfs.pages.dev/pdf-color-space/): Local browser PDF Color Space tool — zero upload, instant output.
-- [PDF Compress](https://zeropdfs.pages.dev/pdf-compress/): Local browser PDF Compress tool — zero upload, instant output.
-- [PDF Crop](https://zeropdfs.pages.dev/pdf-crop/): Local browser PDF Crop tool — zero upload, instant output.
-- [PDF Delete Blank](https://zeropdfs.pages.dev/pdf-delete-blank/): Local browser PDF Delete Blank tool — zero upload, instant output.
-- [PDF Delete Pages](https://zeropdfs.pages.dev/pdf-delete-pages/): Local browser PDF Delete Pages tool — zero upload, instant output.
-- [PDF Duplicate](https://zeropdfs.pages.dev/pdf-duplicate/): Local browser PDF Duplicate tool — zero upload, instant output.
-- [PDF Extract](https://zeropdfs.pages.dev/pdf-extract/): Local browser PDF Extract tool — zero upload, instant output.
-- [PDF Extract Odd Even](https://zeropdfs.pages.dev/pdf-extract-odd-even/): Local browser PDF Extract Odd Even tool — zero upload, instant output.
-- [PDF Fonts](https://zeropdfs.pages.dev/pdf-fonts/): Local browser PDF Fonts tool — zero upload, instant output.
-- [PDF Inspector](https://zeropdfs.pages.dev/pdf-inspector/): Local browser PDF Inspector tool — zero upload, instant output.
-- [PDF Interleave](https://zeropdfs.pages.dev/pdf-interleave/): Local browser PDF Interleave tool — zero upload, instant output.
-- [PDF Margins](https://zeropdfs.pages.dev/pdf-margins/): Local browser PDF Margins tool — zero upload, instant output.
-- [PDF Merge](https://zeropdfs.pages.dev/pdf-merge/): Local browser PDF Merge tool — zero upload, instant output.
-- [PDF N Up](https://zeropdfs.pages.dev/pdf-n-up/): Local browser PDF N Up tool — zero upload, instant output.
-- [PDF Organizer](https://zeropdfs.pages.dev/pdf-organizer/): Local browser PDF Organizer tool — zero upload, instant output.
-- [PDF Page Counter](https://zeropdfs.pages.dev/pdf-page-counter/): Local browser PDF Page Counter tool — zero upload, instant output.
-- [PDF Page Dimensions](https://zeropdfs.pages.dev/pdf-page-dimensions/): Local browser PDF Page Dimensions tool — zero upload, instant output.
-- [PDF Presentation](https://zeropdfs.pages.dev/pdf-presentation/): Local browser PDF Presentation tool — zero upload, instant output.
-- [PDF Reorder](https://zeropdfs.pages.dev/pdf-reorder/): Local browser PDF Reorder tool — zero upload, instant output.
-- [PDF Resize](https://zeropdfs.pages.dev/pdf-resize/): Local browser PDF Resize tool — zero upload, instant output.
-- [PDF Reverse](https://zeropdfs.pages.dev/pdf-reverse/): Local browser PDF Reverse tool — zero upload, instant output.
-- [PDF Rotate](https://zeropdfs.pages.dev/pdf-rotate/): Local browser PDF Rotate tool — zero upload, instant output.
-- [PDF Split](https://zeropdfs.pages.dev/pdf-split/): Local browser PDF Split tool — zero upload, instant output.
-- [PDF Structure](https://zeropdfs.pages.dev/pdf-structure/): Local browser PDF Structure tool — zero upload, instant output.
-- [PDF Studio](https://zeropdfs.pages.dev/pdf-studio/): Local browser PDF Studio tool — zero upload, instant output.
-- [PDF Version](https://zeropdfs.pages.dev/pdf-version/): Local browser PDF Version tool — zero upload, instant output.
-- [PDF Viewer](https://zeropdfs.pages.dev/pdf-viewer/): Local browser PDF Viewer tool — zero upload, instant output.
-- [PDF Word Counter](https://zeropdfs.pages.dev/pdf-word-counter/): Local browser PDF Word Counter tool — zero upload, instant output.
+- [PDF Attachments](https://zeropdfs.pages.dev/pdf-attachments/): Inspect what is inside a PDF — embedded files, fonts, images and structure — before you edit it.
+- [PDF Booklet](https://zeropdfs.pages.dev/pdf-booklet/): Lay out PDF pages as a printable booklet — multiple pages per sheet, in reading order.
+- [PDF Color Space](https://zeropdfs.pages.dev/pdf-color-space/): Inspect a PDF at a glance — size, page count, fonts, images and color usage.
+- [PDF Compress](https://zeropdfs.pages.dev/pdf-compress/): Shrink a PDF by re-rendering pages at lower quality — set a target size in KB or a JPEG quality.
+- [PDF Crop](https://zeropdfs.pages.dev/pdf-crop/): Crop PDF page margins or resize pages to A4 / US Letter without changing the content.
+- [PDF Delete Blank](https://zeropdfs.pages.dev/pdf-delete-blank/): Remove blank pages from a PDF automatically.
+- [PDF Delete Pages](https://zeropdfs.pages.dev/pdf-delete-pages/): Delete selected pages from a PDF by page number or range.
+- [PDF Duplicate](https://zeropdfs.pages.dev/pdf-duplicate/): Duplicate every page in a PDF — each page appears twice, in order.
+- [PDF Extract](https://zeropdfs.pages.dev/pdf-extract/): Extract selected pages from a PDF into a new PDF.
+- [PDF Extract Odd Even](https://zeropdfs.pages.dev/pdf-extract-odd-even/): Split a PDF into odd and even pages — handy for duplex scan cleanup.
+- [PDF Fonts](https://zeropdfs.pages.dev/pdf-fonts/): List the fonts embedded in a PDF and how many pages use each one.
+- [PDF Inspector](https://zeropdfs.pages.dev/pdf-inspector/): Inspect a PDF’s internals: size, pages, fonts, images and annotations, with a compression recommendation.
+- [PDF Interleave](https://zeropdfs.pages.dev/pdf-interleave/): Interleave two PDFs page by page — merge odd and even scans back into one document.
+- [PDF Margins](https://zeropdfs.pages.dev/pdf-margins/): Adjust PDF page margins — crop the white space around the content on every page.
+- [PDF Merge](https://zeropdfs.pages.dev/pdf-merge/): Merge multiple PDFs into one document, in your order, with page ranges and blank separators.
+- [PDF N Up](https://zeropdfs.pages.dev/pdf-n-up/): Print multiple PDF pages on one sheet — 2, 4, 6, 9 or 16 pages per sheet.
+- [PDF Organizer](https://zeropdfs.pages.dev/pdf-organizer/): Reorder, rotate and delete PDF pages visually before saving the new order.
+- [PDF Page Counter](https://zeropdfs.pages.dev/pdf-page-counter/): Count the pages in a PDF and see the average size per page.
+- [PDF Page Dimensions](https://zeropdfs.pages.dev/pdf-page-dimensions/): Measure every PDF page’s dimensions in points, inches and millimetres.
+- [PDF Presentation](https://zeropdfs.pages.dev/pdf-presentation/): Reorder and rotate PDF pages for presentation, then save the new layout.
+- [PDF Reorder](https://zeropdfs.pages.dev/pdf-reorder/): Reorder PDF pages into a new sequence before saving.
+- [PDF Resize](https://zeropdfs.pages.dev/pdf-resize/): Resize PDF pages to a standard size (A4, US Letter) or crop the margins.
+- [PDF Reverse](https://zeropdfs.pages.dev/pdf-reverse/): Reverse the page order of a PDF — last page first.
+- [PDF Rotate](https://zeropdfs.pages.dev/pdf-rotate/): Rotate PDF pages by 90°, 180° or 270° — all pages or a selected range.
+- [PDF Split](https://zeropdfs.pages.dev/pdf-split/): Split a PDF into separate files by page range, size or text.
+- [PDF Structure](https://zeropdfs.pages.dev/pdf-structure/): See a PDF’s structure: pages, fonts, images and how the file is put together.
+- [PDF Studio](https://zeropdfs.pages.dev/pdf-studio/): PDF workflow in one click: compress, watermark, add page numbers and flatten, in order.
+- [PDF Version](https://zeropdfs.pages.dev/pdf-version/): Check a PDF’s version and internals — size, pages, fonts and objects.
+- [PDF Viewer](https://zeropdfs.pages.dev/pdf-viewer/): View and organize PDF pages — reorder, rotate and delete before saving.
+- [PDF Word Counter](https://zeropdfs.pages.dev/pdf-word-counter/): Count the words in a PDF — total words, words per page, and characters.
 - [PDF Bookmark Inspector](https://zeropdfs.pages.dev/pdf-bookmark-viewer/): Inspect PDF outline hierarchy and export table of contents as Markdown/JSON.
 - [Zero-Ink Print Saver PDF](https://zeropdfs.pages.dev/zero-ink-pdf/): Convert dark slides & heavy-background PDFs into crisp white ink-saving printouts (saves 70% ink).
 
@@ -103,16 +103,16 @@
 - [Flatten PDF](https://zeropdfs.pages.dev/flatten-pdf/): Make forms & annotations permanently non-editable and strip metadata.
 - [Invert / Dark Mode PDF](https://zeropdfs.pages.dev/invert-pdf/): Smart dark mode keeping photos natural, B&W, sepia, or grayscale.
 - [Bates Numbering](https://zeropdfs.pages.dev/bates-numbering/): Add continuous zero-padded legal Bates stamps across pages.
-- [PDF Add Date](https://zeropdfs.pages.dev/pdf-add-date/): Local browser PDF Add Date tool — edit PDFs privately.
-- [PDF Annotate](https://zeropdfs.pages.dev/pdf-annotate/): Local browser PDF Annotate tool — edit PDFs privately.
-- [PDF Bates](https://zeropdfs.pages.dev/pdf-bates/): Local browser PDF Bates tool — edit PDFs privately.
-- [PDF Editor](https://zeropdfs.pages.dev/pdf-editor/): Local browser PDF Editor tool — edit PDFs privately.
-- [PDF Flatten](https://zeropdfs.pages.dev/pdf-flatten/): Local browser PDF Flatten tool — edit PDFs privately.
-- [PDF Header Footer](https://zeropdfs.pages.dev/pdf-header-footer/): Local browser PDF Header Footer tool — edit PDFs privately.
-- [PDF Page Numbers](https://zeropdfs.pages.dev/pdf-page-numbers/): Local browser PDF Page Numbers tool — edit PDFs privately.
-- [PDF Redact](https://zeropdfs.pages.dev/pdf-redact/): Local browser PDF Redact tool — edit PDFs privately.
-- [PDF Sign](https://zeropdfs.pages.dev/pdf-sign/): Local browser PDF Sign tool — edit PDFs privately.
-- [PDF Watermark](https://zeropdfs.pages.dev/pdf-watermark/): Local browser PDF Watermark tool — edit PDFs privately.
+- [PDF Add Date](https://zeropdfs.pages.dev/pdf-add-date/): Add dates to PDF headers and footers on every page — set the date once, stamp the whole document.
+- [PDF Annotate](https://zeropdfs.pages.dev/pdf-annotate/): Edit PDF text in place: click any text run, change it, and download the edited PDF — edits are kept across pages.
+- [PDF Bates](https://zeropdfs.pages.dev/pdf-bates/): Apply Bates numbering (DOC-000001…) to every page for legal and discovery document sets.
+- [PDF Editor](https://zeropdfs.pages.dev/pdf-editor/): Free PDF editor: click text to rewrite it, add text, rectangles, highlights and whiteout — then download the edited file.
+- [PDF Flatten](https://zeropdfs.pages.dev/pdf-flatten/): Flatten a PDF: merge annotations and form fields into the page content so nothing can be edited.
+- [PDF Header Footer](https://zeropdfs.pages.dev/pdf-header-footer/): Add headers and footers to every PDF page — supports page numbers, totals and dates.
+- [PDF Page Numbers](https://zeropdfs.pages.dev/pdf-page-numbers/): Stamp page numbers on every page — “Page X of Y” in the header or footer.
+- [PDF Redact](https://zeropdfs.pages.dev/pdf-redact/): Black out sensitive text in a PDF — search for a word, or draw a box by page and position.
+- [PDF Sign](https://zeropdfs.pages.dev/pdf-sign/): Sign a PDF: draw, type or upload a signature, and embed a verifiable cryptographic digital signature.
+- [PDF Watermark](https://zeropdfs.pages.dev/pdf-watermark/): Add a text watermark to every page — set the text, opacity, angle and color.
 
 ## Security & Privacy (https://zeropdfs.pages.dev/category/security-and-privacy/)
 
@@ -137,11 +137,11 @@
 - [Key Pair Generator](https://zeropdfs.pages.dev/key-pair-generator/): Cryptographic browser-only Key Pair Generator privately on your device.
 - [Passphrase Generator](https://zeropdfs.pages.dev/passphrase-generator/): Cryptographic browser-only Passphrase Generator privately on your device.
 - [Password Generator](https://zeropdfs.pages.dev/password-generator/): Cryptographic browser-only Password Generator privately on your device.
-- [PDF Change Password](https://zeropdfs.pages.dev/pdf-change-password/): Local browser PDF Change Password tool — runs 100% offline.
-- [PDF Protect](https://zeropdfs.pages.dev/pdf-protect/): Local browser PDF Protect tool — runs 100% offline.
-- [PDF Remove Metadata](https://zeropdfs.pages.dev/pdf-remove-metadata/): Local browser PDF Remove Metadata tool — runs 100% offline.
-- [PDF Restrict](https://zeropdfs.pages.dev/pdf-restrict/): Local browser PDF Restrict tool — runs 100% offline.
-- [PDF Unlock](https://zeropdfs.pages.dev/pdf-unlock/): Local browser PDF Unlock tool — runs 100% offline.
+- [PDF Change Password](https://zeropdfs.pages.dev/pdf-change-password/): Change the password on an encrypted PDF, or set a new owner password and permissions.
+- [PDF Protect](https://zeropdfs.pages.dev/pdf-protect/): Password-protect a PDF with standard encryption — set user and owner passwords.
+- [PDF Remove Metadata](https://zeropdfs.pages.dev/pdf-remove-metadata/): Strip hidden metadata from a PDF — title, author, creator and custom fields.
+- [PDF Restrict](https://zeropdfs.pages.dev/pdf-restrict/): Restrict a PDF: set a password and block printing, copying or editing.
+- [PDF Unlock](https://zeropdfs.pages.dev/pdf-unlock/): Remove the password from a PDF you own, so it opens without one.
 - [PIN Generator](https://zeropdfs.pages.dev/pin-generator/): Cryptographic browser-only PIN Generator privately on your device.
 - [RSA Key Generator](https://zeropdfs.pages.dev/rsa-key-generator/): Cryptographic browser-only RSA Key Generator privately on your device.
 - [Secret Generator](https://zeropdfs.pages.dev/secret-generator/): Cryptographic browser-only Secret Generator privately on your device.
