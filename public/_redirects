@@ -1,0 +1,3 @@
+# Dead slugs — these used to 404 / bounce to the homepage.
+/qr-code-generator/ /qr-generator/ 301
+/image-to-pdf/ /images-to-pdf/ 301
