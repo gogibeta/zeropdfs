@@ -234,6 +234,17 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     setFiles(selected);
     setStatus('');
     setError('');
+    // Editor: load page 1 as soon as a file arrives (previously the canvas
+    // stayed blank until "Inspect & Load Clickable Text" was clicked), and
+    // drop any edits from a previous file.
+    if (slug === 'edit-pdf-text' && selected[0]) {
+      setEditsByPage({});
+      editsRef.current = {};
+      setOverlaysByPage({});
+      setPdfTextRuns([]);
+      setEditPage(1);
+      await loadEditPage(selected[0], 1);
+    }
     if (slug === 'fill-pdf-form' && selected[0]) {
       try {
         const doc = await PDFDocument.load(new Uint8Array(await selected[0].arrayBuffer()), { ignoreEncryption: true });
