@@ -72,6 +72,48 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
+/**
+ * Download-ready broadcast (fix for the missing-download bug).
+ * Browsers often drop programmatic anchor-click downloads that fire from
+ * inside an async job after awaits (no user gesture left), so an auto-download
+ * alone is not reliable. Every download therefore ALSO announces itself here:
+ * the global DownloadBar (mounted once in BaseLayout) listens and renders a
+ * real Download button the user can click — a genuine gesture — plus the
+ * stored blob stays available for a re-download. Tools that render their own
+ * inline Download button use the same stored blob.
+ */
+export type DownloadReadyDetail = { blob: Blob; filename: string };
+
+let lastDownload: DownloadReadyDetail | null = null;
+const downloadListeners = new Set<(d: DownloadReadyDetail) => void>();
+
+export function getLastDownload(): DownloadReadyDetail | null {
+  return lastDownload;
+}
+
+export function onDownloadReady(cb: (d: DownloadReadyDetail) => void): () => void {
+  downloadListeners.add(cb);
+  return () => {
+    downloadListeners.delete(cb);
+  };
+}
+
+function announceDownload(blob: Blob, filename: string): void {
+  lastDownload = { blob, filename };
+  try {
+    window.dispatchEvent(new CustomEvent('zeropdf-download-ready', { detail: lastDownload }));
+  } catch {
+    /* non-DOM environment: listeners below still fire */
+  }
+  downloadListeners.forEach((cb) => {
+    try {
+      cb(lastDownload as DownloadReadyDetail);
+    } catch {
+      /* one bad listener must not break the download */
+    }
+  });
+}
+
 export function downloadBlob(blob: Blob, filename: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -83,6 +125,7 @@ export function downloadBlob(blob: Blob, filename: string): void {
     a.remove();
     URL.revokeObjectURL(url);
   }, 1500);
+  announceDownload(blob, sanitizeFilename(filename));
 }
 
 export function downloadBytes(bytes: Uint8Array, filename: string, mime = 'application/pdf'): void {
