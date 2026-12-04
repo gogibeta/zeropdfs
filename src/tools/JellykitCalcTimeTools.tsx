@@ -5,7 +5,11 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [a, setA] = useState(s === 'bmi-calculator' ? 70 : s === 'discount-calculator' ? 200 : s === 'tip-calculator' || s === 'split-bill' ? 120 : s === 'percentage-calculator' ? 250 : 10000);
   const [b, setB] = useState(s === 'bmi-calculator' ? 175 : s === 'discount-calculator' ? 20 : s === 'tip-calculator' || s === 'split-bill' ? 15 : s === 'percentage-calculator' ? 20 : 10);
-  const [c, setC] = useState(s === 'tip-calculator' || s === 'split-bill' ? 4 : s === 'discount-calculator' ? 0 : 5);
+  const [c, setC] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 30 : s === 'tip-calculator' || s === 'split-bill' ? 4 : s === 'discount-calculator' ? 0 : 5);
+  // Unit Converter state (a real converter, not the generic calculator below)
+  const [unitCat, setUnitCat] = useState('length');
+  const [unitFrom, setUnitFrom] = useState('m');
+  const [unitTo, setUnitTo] = useState('km');
   const [textVal, setTextVal] = useState('10, 20, 30, 40, 50');
   const [date1, setDate1] = useState(s === 'age-calculator' ? '1999-05-15' : new Date().toISOString().slice(0, 10));
   const [date2, setDate2] = useState(new Date().toISOString().slice(0, 10));
@@ -150,6 +154,57 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  // Unit Converter — a real converter with categories and From/To units.
+  // (Previously this slug fell through to the generic 3-input calculator
+  // template, which had no unit selectors at all.)
+  if (s === 'unit-converter') {
+    const UNITS: Record<string, Array<[string, string, number]>> = {
+      length: [['Millimeter', 'mm', 0.001], ['Centimeter', 'cm', 0.01], ['Meter', 'm', 1], ['Kilometer', 'km', 1000], ['Inch', 'in', 0.0254], ['Foot', 'ft', 0.3048], ['Yard', 'yd', 0.9144], ['Mile', 'mi', 1609.344]],
+      mass: [['Milligram', 'mg', 0.000001], ['Gram', 'g', 0.001], ['Kilogram', 'kg', 1], ['Tonne', 't', 1000], ['Ounce', 'oz', 0.028349523125], ['Pound', 'lb', 0.45359237]],
+      temperature: [['Celsius', 'C', 0], ['Fahrenheit', 'F', 0], ['Kelvin', 'K', 0]],
+      time: [['Millisecond', 'ms', 0.001], ['Second', 's', 1], ['Minute', 'min', 60], ['Hour', 'h', 3600], ['Day', 'd', 86400], ['Week', 'wk', 604800]],
+      data: [['Byte', 'B', 1], ['Kilobyte', 'KB', 1024], ['Megabyte', 'MB', 1048576], ['Gigabyte', 'GB', 1073741824], ['Terabyte', 'TB', 1099511627776]],
+      volume: [['Milliliter', 'mL', 0.001], ['Liter', 'L', 1], ['Cubic meter', 'm3', 1000], ['US gallon', 'gal', 3.78541], ['US cup', 'cup', 0.236588], ['Fluid ounce', 'floz', 0.0295735]],
+    };
+    const cats = Object.keys(UNITS);
+    const opts = UNITS[unitCat] || UNITS.length;
+    const from = opts.find((u) => u[1] === unitFrom) || opts[0];
+    const to = opts.find((u) => u[1] === unitTo) || opts[1] || opts[0];
+    let out: number;
+    if (unitCat === 'temperature') {
+      const toC = unitFrom === 'C' ? a : unitFrom === 'F' ? (a - 32) * 5 / 9 : a - 273.15;
+      out = unitTo === 'C' ? toC : unitTo === 'F' ? toC * 9 / 5 + 32 : toC + 273.15;
+    } else {
+      out = (a * from[2]) / to[2];
+    }
+    const fmt = (n: number) => (Math.abs(n) >= 1e9 || (Math.abs(n) < 1e-6 && n !== 0) ? n.toExponential(6) : String(Number(n.toFixed(6))));
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label>Category
+            <select value={unitCat} onChange={(e) => { const nc = e.target.value; setUnitCat(nc); const nu = UNITS[nc]; setUnitFrom(nu[0][1]); setUnitTo(nu[1] ? nu[1][1] : nu[0][1]); }} className="input-field mt-1">
+              {cats.map((k) => <option key={k} value={k}>{k[0].toUpperCase() + k.slice(1)}</option>)}
+            </select>
+          </label>
+          <label>Value <input type="number" step="any" value={a} onChange={(e) => setA(Number(e.target.value))} className="input-field mt-1 font-mono" /></label>
+          <label>From
+            <select value={from[1]} onChange={(e) => setUnitFrom(e.target.value)} className="input-field mt-1">
+              {opts.map((u) => <option key={u[1]} value={u[1]}>{u[0]} ({u[1]})</option>)}
+            </select>
+          </label>
+          <label>To
+            <select value={to[1]} onChange={(e) => setUnitTo(e.target.value)} className="input-field mt-1">
+              {opts.map((u) => <option key={u[1]} value={u[1]}>{u[0]} ({u[1]})</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {fmt(a)} {from[1]} = {fmt(out)} {to[1]}
+        </div>
+      </div>
+    );
+  }
+
   // Per-tool labeled inputs & exact domain formulas
   const LABELS: Record<string, [string, string, string]> = {
     'discount-calculator': ['Original Price', 'Discount (%)', 'Sales Tax (%)'],
@@ -246,7 +301,7 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     if (s === 'fuel-cost-calculator') { const l = b > 0 ? a / b : 0; return `Fuel Needed: ${l.toFixed(2)} L • Total Trip Cost: ${(l * c).toFixed(2)}`; }
     if (s === 'calorie-calculator') { const bmr = 10 * a + 6.25 * b - 5 * c + 5; return `BMR: ${Math.round(bmr)} kcal/day • Maintenance (Moderate): ${Math.round(bmr * 1.55)} kcal/day • Fat Loss: ${Math.round(bmr * 1.55 - 500)} kcal/day`; }
     if (s === 'pace-calculator') { const mins = b + c / 60; const pace = a > 0 ? mins / a : 0; return `Pace: ${Math.floor(pace)}:${String(Math.round((pace % 1) * 60)).padStart(2, '0')} min/km • Speed: ${mins > 0 ? ((a / mins) * 60).toFixed(2) : 0} km/h`; }
-    if (s === 'percentage-calculator') return `${b}% of ${a} = ${((a * b) / 100).toFixed(4)} • ${b} is ${a ? ((b / a) * 100).toFixed(2) : 0}% of ${a}`;
+    if (s === 'percentage-calculator') return `${b}% of ${a} = ${((a * b) / 100).toFixed(4)} • ${b} is ${c ? ((b / c) * 100).toFixed(2) : 0}% of ${c}`;
     if (s === 'percentage-change') return `Change from ${a} to ${b} = ${a ? (((b - a) / a) * 100).toFixed(2) : 0}% (Delta: ${(b - a).toFixed(2)})`;
     if (s === 'rule-of-72') return `Doubling time at ${b}% = ${(72 / Math.max(0.01, b)).toFixed(2)} years`;
     if (s === 'temperature-converter') return `${a}°C = ${((a * 9) / 5 + 32).toFixed(2)}°F = ${(a + 273.15).toFixed(2)}K`;
