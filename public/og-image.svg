@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#050507"/>
+      <stop offset="100%" stop-color="#111122"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="50%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="72" y="72" width="76" height="76" rx="18" fill="url(#acc)"/>
+  <text x="110" y="122" fill="#fff" font-family="monospace" font-size="30" font-weight="700" text-anchor="middle">ZP</text>
+  <text x="170" y="124" fill="#fff" font-family="system-ui,sans-serif" font-size="40" font-weight="800">ZeroPDF</text>
+  <text x="72" y="275" fill="#fff" font-family="system-ui,sans-serif" font-size="68" font-weight="800">667+ Local Browser Tools</text>
+  <text x="72" y="355" fill="url(#acc)" font-family="system-ui,sans-serif" font-size="48" font-weight="700">PDF • Image • Dev • AI • Calculators</text>
+  <text x="72" y="455" fill="#a1a1aa" font-family="system-ui,sans-serif" font-size="30">Zero Upload • Zero Watermark • Zero Sponsors • Works Offline</text>
+</svg>

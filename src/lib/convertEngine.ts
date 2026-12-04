@@ -1,0 +1,388 @@
+import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
+import JSZip from 'jszip';
+import * as XLSX from 'xlsx';
+import mammoth from 'mammoth';
+import { marked } from 'marked';
+import { Document, Packer, Paragraph, TextRun } from 'docx';
+import PptxGenJS from 'pptxgenjs';
+import { loadPdfJs, renderPageToCanvas, extractAllPagesText } from './pdfEngine';
+import { escapeHtml, sanitizeHtml, csvCellSafe, stripExt } from './sanitize';
+
+/** Convert any browser-decodable image (JPG, PNG, WebP, JFIF, SVG, BMP, GIF) into PDF */
+export async function imagesToPdf(
+  files: File[],
+  pageSize: 'fit' | 'a4' | 'letter' = 'fit',
+  margin = 16
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  for (const f of files) {
+    const url = URL.createObjectURL(f);
+    try {
+      const imgEl = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error(`Could not decode image: ${f.name}`));
+        im.src = url;
+      });
+      const isSvg = f.type.includes('svg') || f.name.toLowerCase().endsWith('.svg');
+      const w = isSvg ? Math.min(2400, Math.max(800, imgEl.naturalWidth || 1200)) : imgEl.naturalWidth || 800;
+      const h = isSvg ? Math.round((w * (imgEl.naturalHeight || 900)) / (imgEl.naturalWidth || 1200)) : imgEl.naturalHeight || 600;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d')!;
+      if (isSvg || !f.type.includes('png')) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.drawImage(imgEl, 0, 0, w, h);
+      const isPng = f.type.includes('png');
+      const dataUrl = canvas.toDataURL(isPng ? 'image/png' : 'image/jpeg', 0.92);
+      const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+      const embedded = isPng ? await doc.embedPng(raw) : await doc.embedJpg(raw);
+
+      if (pageSize === 'fit') {
+        const p = doc.addPage([w, h]);
+        p.drawImage(embedded, { x: 0, y: 0, width: w, height: h });
+      } else {
+        const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;
+        const p = doc.addPage([pw, ph]);
+        const scale = Math.min((pw - margin * 2) / w, (ph - margin * 2) / h);
+        const dw = w * scale;
+        const dh = h * scale;
+        p.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+      }
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  return doc.save({ useObjectStreams: true });
+}
+
+/** Clean multi-page text/document writer using pdf-lib (selectable text, zero watermark) */
+export async function textToPdf(
+  text: string,
+  opts: { title?: string; fontSize?: number; monospace?: boolean; lineNumbers?: boolean } = {}
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(opts.monospace ? StandardFonts.Courier : StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const [pw, ph] = PageSizes.A4;
+  const margin = 48;
+  const fontSize = opts.fontSize || 11;
+  const lineH = fontSize * 1.48;
+  const maxW = pw - margin * 2 - (opts.lineNumbers ? 32 : 0);
+
+  let page = doc.addPage([pw, ph]);
+  let y = ph - margin;
+
+  if (opts.title) {
+    const cleanTitle = opts.title.replace(/[^\x20-\x7E]/g, ' ');
+    page.drawText(cleanTitle, { x: margin, y, size: 16, font: bold, color: rgb(0.05, 0.05, 0.05) });
+    y -= 28;
+  }
+
+  const rawLines = text.replace(/\r\n/g, '\n').split('\n');
+  let lineNo = 1;
+
+  for (const rawLine of rawLines) {
+    const safeLine = rawLine.replace(/[^\x20-\x7E\t]/g, ' ').replace(/\t/g, '    ');
+    const words = safeLine.split(' ');
+    const wrapped: string[] = [];
+    let current = '';
+    for (const word of words) {
+      const test = current ? `${current} ${word}` : word;
+      if (font.widthOfTextAtSize(test, fontSize) > maxW && current) {
+        wrapped.push(current);
+        current = word;
+      } else {
+        current = test;
+      }
+    }
+    wrapped.push(current);
+
+    wrapped.forEach((wl, idx) => {
+      if (y < margin + lineH) {
+        page = doc.addPage([pw, ph]);
+        y = ph - margin;
+      }
+      if (opts.lineNumbers && idx === 0) {
+        page.drawText(String(lineNo).padStart(4, ' '), { x: margin, y, size: fontSize - 1, font, color: rgb(0.55, 0.55, 0.55) });
+      }
+      page.drawText(wl, { x: margin + (opts.lineNumbers ? 32 : 0), y, size: fontSize, font, color: rgb(0.1, 0.1, 0.1) });
+      y -= lineH;
+    });
+    lineNo++;
+  }
+  return doc.save({ useObjectStreams: true });
+}
+
+export async function wordToPdf(file: File): Promise<Uint8Array> {
+  const buf = await file.arrayBuffer();
+  const res = await mammoth.extractRawText({ arrayBuffer: buf });
+  return textToPdf(res.value || '(Empty Word document)', { title: stripExt(file.name), fontSize: 11 });
+}
+
+export async function excelOrCsvToPdf(file: File, landscape = true): Promise<Uint8Array> {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, { type: 'array' });
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const [pw, ph] = landscape ? [PageSizes.A4[1], PageSizes.A4[0]] : PageSizes.A4;
+  const margin = 36;
+
+  for (const name of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json<string[]>(wb.Sheets[name], { header: 1, defval: '' });
+    if (!rows.length) continue;
+    let page = doc.addPage([pw, ph]);
+    let y = ph - margin;
+    page.drawText(`Sheet: ${name.replace(/[^\x20-\x7E]/g, ' ')}`, { x: margin, y, size: 13, font: bold, color: rgb(0.05, 0.05, 0.05) });
+    y -= 22;
+
+    const colCount = Math.min(12, Math.max(1, ...rows.map((r) => r.length)));
+    const colW = (pw - margin * 2) / colCount;
+
+    rows.forEach((row, rIdx) => {
+      if (y < margin + 18) {
+        page = doc.addPage([pw, ph]);
+        y = ph - margin;
+      }
+      if (rIdx === 0) {
+        page.drawRectangle({ x: margin, y: y - 4, width: pw - margin * 2, height: 16, color: rgb(0.93, 0.93, 0.93) });
+      }
+      for (let c = 0; c < colCount; c++) {
+        const val = String(row[c] ?? '').replace(/[^\x20-\x7E]/g, ' ').slice(0, Math.max(6, Math.floor(colW / 5.2)));
+        page.drawText(val, {
+          x: margin + c * colW + 3,
+          y,
+          size: 8.5,
+          font: rIdx === 0 ? bold : font,
+          color: rgb(0.1, 0.1, 0.1),
+        });
+      }
+      y -= 15;
+    });
+  }
+  if (doc.getPageCount() === 0) doc.addPage([pw, ph]);
+  return doc.save({ useObjectStreams: true });
+}
+
+export async function pptxToPdf(file: File): Promise<Uint8Array> {
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const slideFiles = Object.keys(zip.files)
+    .filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k))
+    .sort((a, b) => parseInt(a.match(/\d+/)![0], 10) - parseInt(b.match(/\d+/)![0], 10));
+
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const [pw, ph] = [PageSizes.A4[1], PageSizes.A4[0]];
+
+  for (let i = 0; i < slideFiles.length; i++) {
+    const xml = await zip.files[slideFiles[i]].async('string');
+    const texts = Array.from(xml.matchAll(/<a:t>([^<]*)<\/a:t>/g)).map((m) => m[1]).filter(Boolean);
+    const page = doc.addPage([pw, ph]);
+    page.drawRectangle({ x: 24, y: 24, width: pw - 48, height: ph - 48, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 1 });
+    page.drawText(`Slide ${i + 1}`, { x: 42, y: ph - 52, size: 10, font: bold, color: rgb(0.5, 0.5, 0.5) });
+    let y = ph - 82;
+    texts.forEach((t, idx) => {
+      if (y < 48) return;
+      const safe = t.replace(/[^\x20-\x7E]/g, ' ').slice(0, 110);
+      page.drawText(safe, { x: 42, y, size: idx === 0 ? 18 : 11.5, font: idx === 0 ? bold : font, color: rgb(0.1, 0.1, 0.1) });
+      y -= idx === 0 ? 28 : 18;
+    });
+  }
+  if (doc.getPageCount() === 0) doc.addPage([pw, ph]);
+  return doc.save({ useObjectStreams: true });
+}
+
+export async function htmlOrMarkdownToPdf(source: string, isMarkdown: boolean, title?: string): Promise<Uint8Array> {
+  const html = isMarkdown ? await marked.parse(source) : source;
+  const clean = sanitizeHtml(html);
+  const parser = new DOMParser();
+  const dom = parser.parseFromString(clean, 'text/html');
+  const plainText = (dom.body.innerText || dom.body.textContent || '').trim();
+  return textToPdf(plainText || source, { title, fontSize: 11 });
+}
+
+export async function epubToPdf(file: File): Promise<Uint8Array> {
+  if (!file.name.toLowerCase().endsWith('.epub')) {
+    return htmlOrMarkdownToPdf(await file.text(), false, stripExt(file.name));
+  }
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const htmlFiles = Object.keys(zip.files).filter((k) => /\.(x?html?|htm)$/i.test(k)).sort();
+  const chunks: string[] = [];
+  for (const hf of htmlFiles) {
+    const raw = await zip.files[hf].async('string');
+    const dom = new DOMParser().parseFromString(sanitizeHtml(raw), 'text/html');
+    const txt = (dom.body.textContent || '').replace(/\s+\n/g, '\n').trim();
+    if (txt) chunks.push(txt);
+  }
+  return textToPdf(chunks.join('\n\n---\n\n') || '(No readable chapters found)', { title: stripExt(file.name) });
+}
+
+export async function pdfToImagesZip(
+  bytes: Uint8Array,
+  baseName: string,
+  format: 'jpg' | 'png',
+  dpi = 200,
+  onProgress?: (p: number) => void
+): Promise<Blob> {
+  const pdf = await loadPdfJs(bytes);
+  const scale = Math.max(1, Math.min(4.5, dpi / 72));
+  const zip = new JSZip();
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const canvas = await renderPageToCanvas(pdf, i, scale);
+    const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+    const dataUrl = canvas.toDataURL(mime, 0.92);
+    const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+    zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${format}`, raw);
+    onProgress?.(Math.round((i / pdf.numPages) * 100));
+  }
+  return zip.generateAsync({ type: 'blob' });
+}
+
+export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
+  const pages = await extractAllPagesText(bytes);
+  const children: Paragraph[] = [];
+  pages.forEach((txt, idx) => {
+    children.push(new Paragraph({ children: [new TextRun({ text: `Page ${idx + 1}`, bold: true, size: 24 })] }));
+    txt.split('\n').forEach((line) => {
+      children.push(new Paragraph({ children: [new TextRun({ text: line, size: 22 })] }));
+    });
+  });
+  const doc = new Document({ sections: [{ children }] });
+  return Packer.toBlob(doc);
+}
+
+export async function pdfToExcelOrCsv(bytes: Uint8Array, format: 'xlsx' | 'csv'): Promise<Blob> {
+  const pages = await extractAllPagesText(bytes);
+  const rows: string[][] = [];
+  pages.forEach((p, idx) => {
+    p.split('\n').forEach((line) => {
+      const cells = line.split(/\s{2,}|\t/).map((s) => s.trim()).filter(Boolean);
+      if (cells.length) rows.push([`P${idx + 1}`, ...cells]);
+    });
+  });
+  if (format === 'csv') {
+    const csv = rows.map((r) => r.map((c) => csvCellSafe(c)).join(',')).join('\n');
+    return new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  }
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(rows.length ? rows : [['Page', 'Content'], ['P1', '(No text layer found)']]);
+  XLSX.utils.book_append_sheet(wb, ws, 'Extracted');
+  const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
+  return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+export async function pdfToPptx(bytes: Uint8Array): Promise<Blob> {
+  const pdf = await loadPdfJs(bytes);
+  const pptx = new PptxGenJS();
+  pptx.layout = 'LAYOUT_16x9';
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const canvas = await renderPageToCanvas(pdf, i, 1.5);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+    const slide = pptx.addSlide();
+    slide.addImage({ data: dataUrl, x: 0.2, y: 0.2, w: 9.6, h: 5.2, sizing: { type: 'contain', w: 9.6, h: 5.2 } });
+  }
+  return (await pptx.write({ outputType: 'blob' })) as Blob;
+}
+
+export async function pdfToHtml(bytes: Uint8Array, title: string): Promise<string> {
+  const pages = await extractAllPagesText(bytes);
+  const sections = pages
+    .map((p, i) => `<section class="page"><h2>Page ${i + 1}</h2><pre>${escapeHtml(p)}</pre></section>`)
+    .join('\n');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;color:#111;background:#fafafa}.page{background:#fff;border:1px solid #e5e5e5;border-radius:10px;padding:1.5rem;margin-bottom:1.5rem}pre{white-space:pre-wrap;font-family:inherit;line-height:1.6}</style></head><body><h1>${escapeHtml(title)}</h1>${sections}</body></html>`;
+}
+
+export async function pdfToEpub(bytes: Uint8Array, title: string): Promise<Blob> {
+  const pages = await extractAllPagesText(bytes);
+  const zip = new JSZip();
+  zip.file('mimetype', 'application/epub+zip', { compression: 'STORE' });
+  zip.file('META-INF/container.xml', `<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`);
+  const body = pages.map((p, i) => `<h2>Page ${i + 1}</h2><p>${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`).join('');
+  zip.file('OEBPS/chapter1.xhtml', `<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>${escapeHtml(title)}</title></head><body>${body}</body></html>`);
+  zip.file('OEBPS/content.opf', `<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${escapeHtml(title)}</dc:title><dc:language>en</dc:language></metadata><manifest><item id="ch1" href="chapter1.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="ch1"/></spine></package>`);
+  return zip.generateAsync({ type: 'blob', mimeType: 'application/epub+zip' });
+}
+
+/** Realistic notebook-paper handwriting PDF generator (for Text to Handwriting & PDF to Handwriting) */
+export async function textToHandwritingPdf(
+  text: string,
+  opts: { inkColor: string; ruled: boolean; marginLine: boolean; fontSize: number }
+): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const [pw, ph] = PageSizes.A4;
+  const W = 1240;
+  const H = 1754;
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const wrapped: string[] = [];
+  const maxChars = Math.max(28, Math.floor(68 * (28 / opts.fontSize)));
+  for (const line of lines) {
+    if (!line.trim()) {
+      wrapped.push('');
+      continue;
+    }
+    const words = line.split(' ');
+    let cur = '';
+    for (const w of words) {
+      if ((cur + ' ' + w).trim().length > maxChars && cur) {
+        wrapped.push(cur);
+        cur = w;
+      } else {
+        cur = (cur + ' ' + w).trim();
+      }
+    }
+    if (cur) wrapped.push(cur);
+  }
+  const lineSpacing = Math.round(opts.fontSize * 1.9);
+  const topMargin = 150;
+  const linesPerPage = Math.max(10, Math.floor((H - topMargin - 100) / lineSpacing));
+
+  for (let start = 0; start < Math.max(1, wrapped.length); start += linesPerPage) {
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#fcfbf7';
+    ctx.fillRect(0, 0, W, H);
+    if (opts.ruled) {
+      ctx.strokeStyle = '#cfe0f5';
+      ctx.lineWidth = 1.5;
+      for (let y = topMargin; y < H - 70; y += lineSpacing) {
+        ctx.beginPath();
+        ctx.moveTo(40, y);
+        ctx.lineTo(W - 40, y);
+        ctx.stroke();
+      }
+    }
+    if (opts.marginLine) {
+      ctx.strokeStyle = '#e7a1a1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(155, 40);
+      ctx.lineTo(155, H - 40);
+      ctx.stroke();
+    }
+    ctx.fillStyle = opts.inkColor;
+    ctx.font = `italic ${opts.fontSize}px "Segoe Script", "Bradley Hand", "Comic Sans MS", cursive`;
+    const slice = wrapped.slice(start, start + linesPerPage);
+    slice.forEach((ln, idx) => {
+      const y = topMargin + idx * lineSpacing - 8;
+      let x = opts.marginLine ? 175 : 85;
+      for (const ch of ln) {
+        const jx = (Math.sin(x * 0.13 + idx) * 0.7);
+        const jy = (Math.cos(x * 0.19 + idx * 3) * 1.3);
+        ctx.fillText(ch, x + jx, y + jy);
+        x += ctx.measureText(ch).width + 0.6;
+      }
+    });
+    const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.88).split(',')[1]), (c) => c.charCodeAt(0));
+    const img = await doc.embedJpg(jpg);
+    const p = doc.addPage([pw, ph]);
+    p.drawImage(img, { x: 0, y: 0, width: pw, height: ph });
+  }
+  return doc.save({ useObjectStreams: true });
+}

@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { TOOLS } from '../data/tools';
+---
+<BaseLayout
+  title="About ZeroPDF — 100% Local & Private Online Tools"
+  description={`How ZeroPDF runs ${TOOLS.length} PDF, image, developer, and business tools right on your device with zero server uploads.`}
+  canonicalPath="/about/"
+>
+  <main class="mx-auto max-w-3xl px-4 py-12 space-y-6 text-sm leading-relaxed">
+    <a href="/" class="text-xs text-indigo-500 hover:underline">← Back to Home</a>
+    <h1 class="text-3xl font-extrabold tracking-tight">About ZeroPDF &amp; Privacy</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      ZeroPDF is a free, zero-sponsor collection of {TOOLS.length} PDF, image, business, developer, audio, and calculator tools engineered to run directly on your own device. Your files never get uploaded to any server, there are zero watermarks on output, and tools work even when you go offline.
+    </p>
+  </main>
+</BaseLayout>

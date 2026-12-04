@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { TOOLS } from '../data/tools';
+---
+<BaseLayout
+  title={`Free Smallpdf Alternative Online — No Upload, No Watermark | ZeroPDF`}
+  description={`Compare ZeroPDF vs Smallpdf: ${TOOLS.length} browser-only tools with zero file upload, zero daily limits, and zero watermarks.`}
+  canonicalPath="/smallpdf-alternative/"
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/" class="text-xs text-indigo-500 hover:underline">← Back to All {TOOLS.length} Tools</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Free Smallpdf Alternative — 100% Local &amp; Private</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">ZeroPDF runs all {TOOLS.length} PDF, image, and developer tools directly inside your browser tab with zero server uploads, zero watermarks, and zero daily limits.</p>
+    <div class="overflow-x-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10]">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
+          <tr><th class="p-3.5">Feature</th><th class="p-3.5 text-indigo-600 dark:text-indigo-400">ZeroPDF</th><th class="p-3.5">Smallpdf</th></tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 dark:divide-neutral-900">
+          <tr><td class="p-3.5 font-medium">Files uploaded to server</td><td class="p-3.5 text-emerald-600 font-semibold">Never (100% browser)</td><td class="p-3.5">Cloud server upload</td></tr>
+          <tr><td class="p-3.5 font-medium">Daily limits / paywall</td><td class="p-3.5 text-emerald-600 font-semibold">Unlimited forever</td><td class="p-3.5">Free tier limits</td></tr>
+          <tr><td class="p-3.5 font-medium">Works offline (PWA)</td><td class="p-3.5 text-emerald-600 font-semibold">Yes</td><td class="p-3.5">No</td></tr>
+          <tr><td class="p-3.5 font-medium">Total included tools</td><td class="p-3.5 text-emerald-600 font-semibold">{TOOLS.length}+</td><td class="p-3.5">~25-35</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <a href="/merge-pdf/" class="btn-primary">Merge PDF</a>
+      <a href="/compress-pdf/" class="btn-secondary">Compress PDF</a>
+      <a href="/pdf-to-word/" class="btn-secondary">PDF to Word</a>
+    </div>
+  </main>
+</BaseLayout>

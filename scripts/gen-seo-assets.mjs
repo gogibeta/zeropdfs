@@ -1,0 +1,150 @@
+import fs from 'node:fs';
+import path from 'node:path';
+
+const SITE = 'https://zeropdfs.pages.dev';
+const PUB = path.resolve('public');
+const TODAY = new Date().toISOString().slice(0, 10);
+
+const toolsTs = fs.readFileSync(path.resolve('src/data/tools.ts'), 'utf8');
+const match = toolsTs.match(/export const TOOLS: ToolDef\[\] = (\[[\s\S]*?\]);/);
+const tools = JSON.parse(match[1]);
+
+const catSlug = (c) => c.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const cats = [...new Set(tools.map((t) => t.category))];
+
+// 1. Lazy search index (~25 KB gzipped)
+fs.writeFileSync(
+  path.join(PUB, 'search-index.json'),
+  JSON.stringify(tools.map((t) => ({ s: t.slug, n: t.name, d: t.desc, c: t.category })))
+);
+
+// 2. robots.txt welcoming Google, Bing & AI crawlers
+fs.writeFileSync(
+  path.join(PUB, 'robots.txt'),
+  `# ZeroPDF robots.txt
+User-agent: *
+Allow: /
+Disallow: /*?utm_
+Disallow: /*?ref=
+
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: ${SITE}/sitemap.xml
+# Plain-text LLM directory: ${SITE}/llms.txt
+`
+);
+
+// 3. sitemap.xml (Home + 13 Category Hubs + 4 Static Pages + 667 Tools = 685 URLs)
+const urls = [
+  { loc: `${SITE}/`, prio: '1.0', freq: 'weekly' },
+  ...['pt-br','pt','hi','es','de','fr','it','nl','ja','ko','zh','pl','sv','tr','ar','ru','id'].map((l) => ({ loc: `${SITE}/${l}/`, prio: '0.95', freq: 'weekly' })),
+  ...cats.map((c) => ({ loc: `${SITE}/category/${catSlug(c)}/`, prio: '0.9', freq: 'weekly' })),
+  { loc: `${SITE}/about/`, prio: '0.7', freq: 'monthly' },
+  { loc: `${SITE}/ilovepdf-alternative/`, prio: '0.8', freq: 'monthly' },
+  { loc: `${SITE}/smallpdf-alternative/`, prio: '0.8', freq: 'monthly' },
+  { loc: `${SITE}/adobe-acrobat-alternative/`, prio: '0.8', freq: 'monthly' },
+  ...tools.map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
+];
+fs.writeFileSync(
+  path.join(PUB, 'sitemap.xml'),
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+    .map((u) => `  <url><loc>${u.loc}</loc><lastmod>${TODAY}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.prio}</priority></url>`)
+    .join('\n')}\n</urlset>\n`
+);
+
+// 4. Detailed llms.txt (llmstxt.org compliant, zero internal tech jargon)
+const llms = [
+  '# ZeroPDF — Complete Private Browser Toolkit',
+  '',
+  `> ZeroPDF (${SITE}/) is a free, zero-sponsor, zero-watermark suite of ${tools.length} browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.`,
+  '',
+  '## Core Guarantees & Architecture',
+  '- **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.',
+  '- **Zero Watermarks & Zero Paywalls**: Unlimited usage across all tools with no account required.',
+  '- **Smart Auto-Detect Dropzone**: Drop any file on the homepage and ZeroPDF automatically routes to matching tools.',
+  '- **18 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, and Bahasa Indonesia.',
+  '',
+  '## Multilingual Hubs',
+  `- [English (Global)](${SITE}/): Main directory of all ${tools.length} private tools`,
+  `- [Português — Brasil](${SITE}/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos`,
+  `- [Deutsch](${SITE}/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio`,
+  `- [Français](${SITE}/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo`,
+  `- [हिन्दी](${SITE}/hi/): मुफ्त PDF, पासपोर्ट फोटो, UPI QR और टैक्स कैलकुलेटर`,
+  `- [Español](${SITE}/es/): Herramientas PDF, DNI/NIE, editor de fotos y convertidores`,
+  `- [Italiano](${SITE}/it/): Strumenti PDF, Codice Fiscale, fatture XML e foto`,
+  `- [Nederlands](${SITE}/nl/): PDF-tools, BSN 11-proef, SEPA QR en fotobewerker`,
+  `- [日本語](${SITE}/ja/): 無料PDF・和暦西暦変換・法人番号・画像編集ツール`,
+  `- [한국어](${SITE}/ko/): 무료 PDF, 2026 4대보험 계산기, 사진 편집기`,
+  `- [中文](${SITE}/zh/): 免费本地 PDF、专业修图与开发者工具`,
+  '',
+  '## Flagship & High-Demand Workflows',
+  `- [Pro Photo Editor Studio](${SITE}/photo-editor/): Dark multi-layer studio with blend modes, Camera Raw sliders, presets, RGB histogram, brush/text, and before/after split.`,
+  `- [Merge PDF Pro](${SITE}/merge-pdf/): Unlimited PDF merge with page ranges, A4/Letter size standardization, blank-page separators, and duplex interleave.`,
+  `- [Interactive PDF Text Editor](${SITE}/edit-pdf-text/): Live page canvas with clickable text-run editing and scanned-page detection.`,
+  `- [Bulk UPI Split QR Generator](${SITE}/bulk-upi-qr/): Auto-splits large INR amounts into fee-free UPI QR batches.`,
+  `- [Pix QR Code Generator (Brazil)](${SITE}/gerador-qr-code-pix/): Official EMVCo BR Code with CRC-16 verification.`,
+  `- [E-Invoice XML Viewer (ZUGFeRD/Factur-X/XRechnung)](${SITE}/e-invoice-xml-viewer/): Inspect EU B2B electronic invoices privately.`,
+  `- [2026 LLM Token & Cost Calculator](${SITE}/llm-token-cost-calculator/): Estimate token counts and 2026 API costs across major models.`,
+  '',
+];
+for (const c of cats) {
+  llms.push(`## ${c} (${SITE}/category/${catSlug(c)}/)`, '');
+  for (const t of tools.filter((x) => x.category === c)) {
+    llms.push(`- [${t.name}](${SITE}/${t.slug}/): ${t.desc}`);
+  }
+  llms.push('');
+}
+fs.writeFileSync(path.join(PUB, 'llms.txt'), llms.join('\n'));
+
+// 5. Cloudflare Pages _headers (immutable /_astro/* caching + security)
+fs.writeFileSync(
+  path.join(PUB, '_headers'),
+  `/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Content-Security-Policy: default-src 'self' https: data: blob:; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; worker-src 'self' blob: https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https: blob: data:; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(self), microphone=(self), geolocation=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cache-Control: public, max-age=300, s-maxage=86400, stale-while-revalidate=604800
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/search-index.json
+  Cache-Control: public, max-age=3600, s-maxage=86400
+
+/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+`
+);
+
+// 6. Service Worker v3
+fs.writeFileSync(
+  path.join(PUB, 'sw.js'),
+  `const STATIC_CACHE = 'zeropdf-astro-v3';
+const RUNTIME_CACHE = 'zeropdf-astro-rt-v3';
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(['/', '/manifest.json', '/favicon.svg']))); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  const u = new URL(e.request.url);
+  if (u.pathname.startsWith('/_astro/') || u.hostname.includes('fonts.gstatic.com') || u.hostname.includes('cdn.jsdelivr.net')) {
+    e.respondWith(caches.match(e.request).then((c) => c || fetch(e.request).then((r) => { if (r && r.ok) { const cp = r.clone(); caches.open(RUNTIME_CACHE).then((ca) => ca.put(e.request, cp)); } return r; })));
+  }
+});
+`
+);
+
+console.log(`Generated search-index.json, sitemap.xml (${urls.length} URLs), robots.txt, llms.txt, _headers, sw.js!`);

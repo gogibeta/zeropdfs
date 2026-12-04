@@ -1,0 +1,124 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import SearchIsland from '../components/SearchIsland';
+import SmartDropIsland from '../components/SmartDropIsland';
+import { CATEGORIES, TOOLS, TOOL_MAP } from '../data/tools';
+import { CATEGORY_ACCENT, categoryToSlug } from '../lib/catMeta';
+
+const POPULAR_SLUGS = [
+  'merge-pdf', 'compress-pdf-to-100kb', 'pdf-to-word', 'ocr-pdf',
+  'remove-background', 'image-compress', 'json-studio', 'gst-invoice',
+  'bulk-upi-qr', 'upi-qr-generator', 'pdf-to-markdown', 'jwt-hs256-signer', 'robots-txt-generator', 'schema-jsonld-generator', 'discord-timestamp-generator', 'heic-to-jpg', 'passport-photo-maker', 'gta6-100-completion-tracker',
+];
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: 'ZeroPDF',
+  url: 'https://zeropdfs.pages.dev/',
+  description: `${TOOLS.length} free browser-based PDF, image, developer, data, audio, and calculator tools with zero upload and zero watermark.`,
+};
+---
+<BaseLayout
+  title={`ZeroPDF — ${TOOLS.length} Free Local PDF, Image, Dev & AI Tools (No Upload, No Watermark)`}
+  description={`Use ${TOOLS.length} free PDF, image, developer, data, audio, and calculator tools 100% locally in your browser. Zero upload, zero watermark, zero sponsors, works offline.`}
+  canonicalPath="/"
+  jsonLd={jsonLd}
+>
+  <main>
+    <section class="hero-grid border-b border-neutral-200/80 dark:border-neutral-800/80 py-14 sm:py-20">
+      <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
+        <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-500/25 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+          <span>{TOOLS.length} Free Tools</span>
+          <span class="opacity-40">•</span>
+          <span>Instant Zero-Wait Speed</span>
+          <span class="opacity-40">•</span>
+          <span>Zero Upload</span>
+          <span class="opacity-40">•</span>
+          <span>Zero Sponsors</span>
+        </div>
+        <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight leading-[1.08]">
+          The fastest local toolkit for{' '}
+          <span class="bg-gradient-to-r from-indigo-600 via-violet-500 to-cyan-500 bg-clip-text text-transparent">
+            PDF, Image &amp; Dev
+          </span>
+        </h1>
+        <p class="mx-auto mt-5 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
+          Every PDF editor, compressor, OCR, converter, image studio, JSON/CSV/SQL utility, GST/UPI generator, and calculator running 100% locally in your browser with instant page loads and complete privacy.
+        </p>
+
+        <SmartDropIsland client:load />
+        <SearchIsland client:idle variant="hero" />
+
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
+          {POPULAR_SLUGS.map((slug) => {
+            const t = TOOL_MAP.get(slug);
+            return t ? (
+              <a href={`/${slug}/`} class="inline-flex items-center gap-1 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#0c0c10] px-3 py-1 text-xs font-medium hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition">
+                {t.name} ↗
+              </a>
+            ) : null;
+          })}
+        </div>
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 space-y-14">
+      <section>
+        <div class="mb-5 flex items-baseline justify-between">
+          <h2 class="text-xl font-extrabold tracking-tight">Browse by Category Hub</h2>
+          <span class="text-xs font-mono text-neutral-500">{CATEGORIES.length} hubs • {TOOLS.length} tools</span>
+        </div>
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {CATEGORIES.map((cat) => {
+            const count = TOOLS.filter((t) => t.category === cat).length;
+            return (
+              <a href={`/category/${categoryToSlug(cat)}/`} class="tool-card group flex items-center justify-between">
+                <div>
+                  <div class="text-sm font-bold group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">{cat}</div>
+                  <div class="mt-0.5 text-xs text-neutral-500">{count} local browser tools</div>
+                </div>
+                <span class={`rounded-full border px-2.5 py-0.5 text-xs font-mono font-semibold ${CATEGORY_ACCENT[cat]}`}>
+                  {count} →
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      {CATEGORIES.map((cat) => {
+        const list = TOOLS.filter((t) => t.category === cat);
+        const featured = list.slice(0, 8);
+        return (
+          <section>
+            <div class="mb-4 flex items-center justify-between border-b border-neutral-200/80 dark:border-neutral-800/80 pb-2.5">
+              <div class="flex items-center gap-2.5">
+                <span class={`inline-block h-2.5 w-2.5 rounded-full border ${CATEGORY_ACCENT[cat]}`} />
+                <h2 class="text-lg font-bold tracking-tight">{cat}</h2>
+              </div>
+              <a href={`/category/${categoryToSlug(cat)}/`} class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                View all {list.length} tools →
+              </a>
+            </div>
+            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+              {featured.map((t) => (
+                <a href={`/${t.slug}/`} class="tool-card group flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <h3 class="text-sm font-semibold group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">{t.name}</h3>
+                      {t.badge && (
+                        <span class={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-mono font-medium ${CATEGORY_ACCENT[cat]}`}>{t.badge}</span>
+                      )}
+                    </div>
+                    <p class="mt-1.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400 line-clamp-2">{t.desc}</p>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+  </main>
+</BaseLayout>

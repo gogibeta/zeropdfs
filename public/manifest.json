@@ -1,0 +1,12 @@
+{
+  "name": "ZeroPDF — 135+ Local Browser PDF & Utility Tools",
+  "short_name": "ZeroPDF",
+  "description": "Free offline-first PDF, image, developer, and business toolkit running 100% inside your browser. Zero upload, zero watermark, zero sponsors.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

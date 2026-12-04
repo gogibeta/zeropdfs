@@ -1,0 +1,161 @@
+# ZeroPDFs — 929 Browser-Only PDF, Photo, Media & Utility Tools
+
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **929 client-side tools across 964 static HTML pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+
+Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
+
+---
+
+## Key Highlights
+
+- **100% Local & Private:** Files never leave the user's device. Zero backend servers, zero file uploads, zero watermarks.
+- **929 Tools / 964 Static Pages:** Covers PDF editing & security, Photo Studio (PhotoBaer-inspired dark workspace), Audio/Video processing, Image conversion, Developer/Data utilities, Global & Brazil (`pt-BR`) calculators, and 18 localized SEO hubs with `hreflang` + JSON-LD structured data.
+- **Real Cryptographic PDF Signing & Verification:**
+  - `/sign-pdf/` embeds ISO 32000-1 `/adbe.pkcs7.detached` PKCS#7/CMS digital signatures (auto-generated RSA-2048 X.509 certificate or custom `.p12`/`.pfx` upload) alongside visual drawn/typed/photo stamps.
+  - `/pdf-signature-checker/` parses PKCS#7 ASN.1 certificates, verifies `/ByteRange` whole-file coverage, and validates SHA-256/SHA-384/SHA-512/SHA-1 tamper integrity.
+  - `/encrypt-pdf/` & `/pdf-protect/` output standard password-encrypted PDFs (`/Encrypt` dictionary) compatible with Chrome, Adobe Acrobat, Preview, and `/unlock-pdf/`.
+- **Hybrid GPU + Lazy WASM + Native C++ Architecture:** Zero `.wasm` binaries bundled in `dist/` (stays COEP-free and well under Cloudflare Pages' 25 MiB per-file cap).
+- **Zero-Overhead Build Hardening:** Terser production minification (`module: true`, `sourcemap: false`), automated `.map`-leak guard, and zero-runtime-cost Honey SourceMap decoys on core engine chunks.
+
+---
+
+## Architecture Overview
+
+```text
+Browser (100% Local Execution)
+├── Static HTML & SEO Shell (Astro 4 SSG — 964 pre-rendered HTML pages)
+│   └── Zero client JS until an interactive Preact island hydrates
+├── Interactive Tool Islands (Preact compat, code-split per category)
+│   ├── Native Browser C++ APIs (Fastest Path)
+│   │   ├── WebCrypto (AES-NI hardware encryption & SHA-256/SHA-1)
+│   │   ├── CompressionStream (native GZIP/Deflate)
+│   │   ├── WebAudio Nodes & MediaRecorder (EQ, audio synth, video re-encode)
+│   │   └── Canvas2D single-pass toBlob() + ObjectURL
+│   ├── Hardware GPU Acceleration (src/lib/gpuEngine.ts)
+│   │   ├── WebGL2 Fragment Shader (Camera Raw photo filters — works on Safari/iOS)
+│   │   ├── WebGL2 Hardware Z-Buffer Renderer (3D STL/STEP CAD meshes)
+│   │   └── WebGPU AI Inference (@huggingface/transformers v4 Whisper + WASM fallback)
+│   └── COEP-Free Lazy CDN WASM (src/lib/lazyWasm.ts — loaded only on click)
+│       ├── Single-threaded @ffmpeg/ffmpeg + @ffmpeg/core (instant -c copy trim & MP3)
+│       └── 7z-wasm (real .rar / .7z / .tar / .xz extraction)
+└── Static Edge Delivery (Cloudflare Pages Free Tier)
+    ├── dist/_headers (HSTS, CSP with 'wasm-unsafe-eval' & worker-src)
+    ├── dist/robots.txt (Googlebot/Bingbot allowed; AI training crawlers disallowed)
+    └── dist/sitemap.xml & dist/llms.txt
+```
+
+### Engine Routing & Performance Decisions
+
+| Domain | Engine Used | Why |
+| :--- | :--- | :--- |
+| **Photo Studio** (`/photo-editor/`, `/photobaer-studio/`) | WebGL2 Fragment Shader (`gpuEngine.ts`) + Canvas2D fallback | Canvas2D `ctx.filter` is disabled by default on Safari/iOS; WebGL2 runs <2 ms/frame. |
+| **3D STL/STEP Viewers** (`/stl-viewer/`, `/step-viewer/`) | WebGL2 Z-Buffer + Directional Shading (`gpuEngine.ts`) | Hardware depth buffering & shading for 10k–500k+ vertex meshes. |
+| **Speech-to-Text** (`/transcribe-audio/`, `/subtitle-generator/`) | WebGPU (`@huggingface/transformers@4`) + WASM fallback | Checks `adapter.features.has('shader-f16')`, locks `encoder_model: 'fp32'` to avoid WebGPU `q8` regression. |
+| **Lossless Video Trim & MP3** (`/video-trim/`, `/mp4-to-mp3/`) | Lazy single-threaded FFmpeg WASM (`lazyWasm.ts`) | Lossless `-c copy` cuts & `libmp3lame` MP3 extraction without COEP; full re-encodes stay on hardware `MediaRecorder`. |
+| **RAR / 7Z Extraction** (`/rar-extractor/`, `/7z-extractor/`) | Lazy `7z-wasm@1.2.0` (`lazyWasm.ts`) | COEP-free 1.58 MB archive extractor repacking files into ZIP. |
+| **PDF Core & Crypto** (`pdfEngine.ts`, `pdfCryptoSign.ts`) | `pdf-lib` + bundled `pdfjs-dist` worker + `node-forge` + `@pdfsmaller/pdf-encrypt-lite` | MIT/Apache-2.0 stack (avoids AGPL copyleft); real PKCS#7 detached signatures & standard PDF encryption. |
+
+---
+
+## Project Structure
+
+```text
+.
+├── astro.config.mjs              # Astro 4 SSG, Preact compat, Terser production minification
+├── package.json                  # Dependencies & build/test scripts
+├── tailwind.config.mjs           # Tailwind CSS configuration
+├── wrangler.toml                 # Cloudflare Pages config
+├── public/                       # Static assets & generated SEO artifacts (sitemap, robots, _headers)
+├── scripts/
+│   ├── gen-seo-assets.mjs        # Generates search-index.json, sitemap.xml, robots.txt, llms.txt, _headers, sw.js
+│   ├── harden-dist.mjs           # Post-build .map leak guard + zero-cost Honey SourceMap decoys for 5 engines
+│   ├── test-all-tools.mjs        # 12,111 static HTML, canonical, JSON-LD, SEO & zero-jargon assertions
+│   └── test-real-e2e.mjs         # Real binary E2E suite (OpenSSL CMS verify, PDF encrypt, WAV, Crypto, ZIP)
+└── src/
+    ├── components/
+    │   ├── Layout.tsx            # Shared tool layout, DropZone, navigation
+    │   ├── SearchIsland.tsx      # Instant client-side search across all 929 tools
+    │   └── SmartDropIsland.tsx   # Auto-detect file drop router on homepage
+    ├── data/
+    │   └── tools.ts              # Master registry of all 929 tool definitions & categories
+    ├── layouts/                  # Base Astro HTML layout & SEO metadata
+    ├── lib/
+    │   ├── pdfEngine.ts          # Merge, split, compress, rotate, n-up, watermark, redact, repair, pdf.js loader
+    │   ├── pdfCryptoSign.ts      # ISO 32000-1 PKCS#7 digital signer, X.509 verifier, standard PDF encryptor
+    │   ├── convertEngine.ts      # PDF ↔ DOCX / XLSX / CSV / PPTX / EPUB / HTML / Images
+    │   ├── gpuEngine.ts          # WebGL2 Camera Raw shader & 3D mesh renderer
+    │   ├── lazyWasm.ts           # COEP-free lazy CDN loaders for FFmpeg & 7z-wasm
+    │   ├── imageEngine.ts        # Single-pass toBlob() + ObjectURL image processor
+    │   ├── cryptoEngine.ts       # WebCrypto SHA-256/SHA-1, MD5, AES-GCM, JWT utilities
+    │   ├── dataDevEngine.ts      # PCM WAV encoder, CSV/JSON/SQL/dev data helpers
+    │   ├── slugAliases.ts        # Alias routing maps across tool modules
+    │   ├── sanitize.ts           # Safe downloads, byte formatting, filename sanitization
+    │   └── catMeta.ts            # Category metadata & labels
+    ├── pages/
+    │   ├── index.astro           # Homepage
+    │   ├── [slug].astro          # Dynamic SSG route generating all 929 tool pages
+    │   ├── [lang]/index.astro    # 18 multilingual SEO hub pages
+    │   ├── category/[cat].astro  # Category directory pages
+    │   └── *-alternative.astro   # Comparison landing pages
+    └── tools/                    # Modular Preact tool islands (22 domain modules)
+        ├── EssentialPdfTools.tsx
+        ├── EditAnnotateTools.tsx
+        ├── SecurityPrivacyTools.tsx
+        ├── ConvertFromPdfTools.tsx
+        ├── ConvertToPdfTools.tsx
+        ├── PhotoBaerStudio.tsx
+        ├── JellykitMediaTools.tsx
+        ├── JellykitImageStudio.tsx
+        ├── HandoffMediaViewerTools.tsx
+        ├── TrendsGlobalTools.tsx
+        └── ...
+```
+
+---
+
+## Local Development & Testing
+
+### Prerequisites
+- **Node.js 18+** (Node 20/22 recommended)
+- **OpenSSL** (optional, used by `scripts/test-real-e2e.mjs` for independent CMS detached signature verification)
+
+### Install & Run Locally
+```bash
+npm install
+npm run dev
+```
+
+### Production Build
+```bash
+# Optional: set custom domain before building
+# export PUBLIC_SITE_URL=https://yourdomain.com
+npm run build
+```
+The build pipeline runs three stages automatically:
+1. `node scripts/gen-seo-assets.mjs` — regenerates `search-index.json`, `sitemap.xml`, `robots.txt`, `llms.txt`, `_headers`, and `sw.js`.
+2. `astro build` — compiles all 964 static pages with Terser minification (`sourcemap: false`).
+3. `node scripts/harden-dist.mjs` — verifies zero real `.map` leaks and attaches zero-cost Honey SourceMaps to the 5 core engine chunks.
+
+### Automated Verification Suites
+```bash
+# 1. Static HTML, SEO, canonical, JSON-LD & zero-jargon audit (12,111 assertions)
+node scripts/test-all-tools.mjs
+
+# 2. Real binary end-to-end tests (PKCS#7 OpenSSL cms -verify, PDF encryption, WAV, Crypto, ZIP)
+node scripts/test-real-e2e.mjs
+```
+
+---
+
+## Deployment (Cloudflare Pages)
+
+Deploy the `dist/` directory directly to **Cloudflare Pages** (Git integration or Direct Upload):
+- **Build command:** `npm run build`
+- **Build output directory:** `dist`
+- **Environment variable (when using a custom domain):** `PUBLIC_SITE_URL=https://yourdomain.com`
+
+### Recommended Free-Tier Cloudflare Security Checklist (Custom Domain)
+1. Attach your custom domain under **Workers & Pages → Custom domains** (Cloudflare Free DNS, no credit card required).
+2. Add an account-level **HTTP 301 Bulk Redirect** from `*.pages.dev/*` to your custom domain so scrapers cannot bypass Zone WAF.
+3. Enable **AI Labyrinth** and **AI Crawler Policies + Managed `robots.txt` (`Bot Preference Sync` ON)** with `Search: Allow` and `Training: Disallow`.
+4. Add **WAF Custom Rule #1:** `(cf.client.bot)` → `Skip` all remaining custom rules so Googlebot/Bingbot crawl freely, and apply your free Rate Limiting Rule to `/_astro/*` with `and not cf.client.bot`.

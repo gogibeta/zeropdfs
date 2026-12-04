@@ -1,0 +1,109 @@
+/** Security-hardened helpers (zero eval, strict XSS/path-traversal protection) */
+
+export function sanitizeFilename(name: string, fallback = 'output'): string {
+  const cleaned = (name || fallback)
+    .replace(/[\\/:*?"<>|\x00-\x1F]/g, '_')
+    .replace(/\.\.+/g, '.')
+    .replace(/^\.+|\.+$/g, '')
+    .trim();
+  return cleaned.slice(0, 180) || fallback;
+}
+
+export function stripExt(name: string): string {
+  return sanitizeFilename(name).replace(/\.[^.]+$/, '') || 'file';
+}
+
+export function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** DOMParser-based allowlist HTML sanitizer (blocks scripts, event handlers, javascript: URIs, iframes, objects) */
+export function sanitizeHtml(unsafeHtml: string): string {
+  const doc = new DOMParser().parseFromString(unsafeHtml, 'text/html');
+  const blockedTags = new Set(['script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'meta', 'link', 'base', 'svg', 'math']);
+  const walk = (node: Element) => {
+    const children = Array.from(node.children);
+    for (const child of children) {
+      const tag = child.tagName.toLowerCase();
+      if (blockedTags.has(tag)) {
+        child.remove();
+        continue;
+      }
+      for (const attr of Array.from(child.attributes)) {
+        const aname = attr.name.toLowerCase();
+        const aval = attr.value.trim();
+        if (aname.startsWith('on') || aname === 'srcdoc' || aname === 'formaction' || aname === 'style') {
+          child.removeAttribute(attr.name);
+        } else if (aname === 'href' || aname === 'src' || aname === 'xlink:href') {
+          const safeUrl = /^(https?:|mailto:|#|\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(aval);
+          if (!safeUrl) child.removeAttribute(attr.name);
+        }
+      }
+      if (tag === 'a') {
+        child.setAttribute('rel', 'noopener noreferrer');
+      }
+      walk(child);
+    }
+  };
+  walk(doc.body);
+  return doc.body.innerHTML;
+}
+
+export function csvCellSafe(val: string, neutralizeFormulas = true): string {
+  let s = String(val ?? '');
+  if (neutralizeFormulas && /^[=+\-@\t\r]/.test(s)) {
+    s = "'" + s;
+  }
+  if (/[",\r\n]/.test(s)) {
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  return s;
+}
+
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) return '0 B';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = sanitizeFilename(filename);
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 1500);
+}
+
+export function downloadBytes(bytes: Uint8Array, filename: string, mime = 'application/pdf'): void {
+  downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: mime }), filename);
+}
+
+export function parsePageRange(input: string, maxPages: number): number[] {
+  const out = new Set<number>();
+  const parts = input.split(',').map((s) => s.trim()).filter(Boolean);
+  for (const p of parts) {
+    if (p.includes('-')) {
+      const [aStr, bStr] = p.split('-');
+      const a = Math.max(1, parseInt(aStr, 10) || 1);
+      const b = Math.min(maxPages, parseInt(bStr, 10) || maxPages);
+      const lo = Math.min(a, b);
+      const hi = Math.max(a, b);
+      for (let i = lo; i <= hi; i++) out.add(i);
+    } else {
+      const n = parseInt(p, 10);
+      if (n >= 1 && n <= maxPages) out.add(n);
+    }
+  }
+  return Array.from(out).sort((a, b) => a - b);
+}

@@ -1,0 +1,236 @@
+import JSZip from 'jszip';
+import { PDF_AI_ALIAS } from '../lib/slugAliases';
+import React, { useState } from 'react';
+import { diffWords } from 'diff';
+import { ToolDef } from '../data/tools';
+import { DropZone } from '../components/Layout';
+import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
+import { textToPdf } from '../lib/convertEngine';
+import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+
+const OCR_LANGS = [
+  ['eng', 'English'],
+  ['hin', 'Hindi (हिंदी)'],
+  ['ben', 'Bengali (বাংলা)'],
+  ['spa', 'Spanish'],
+  ['fra', 'French'],
+  ['deu', 'German'],
+  ['ara', 'Arabic'],
+  ['chi_sim', 'Chinese (Simplified)'],
+  ['jpn', 'Japanese'],
+  ['rus', 'Russian'],
+];
+
+/** Adaptive grayscale + contrast stretch preprocessing to boost OCR accuracy on blurry/low-contrast scans */
+function preprocessScanCanvas(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const y = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    const stretched = Math.max(0, Math.min(255, (y - 128) * 1.45 + 128));
+    d[i] = d[i + 1] = d[i + 2] = stretched;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+export default function AiSmartTools({ tool }: { tool: ToolDef }) {
+  const slug = PDF_AI_ALIAS[tool.slug] || tool.slug;
+  const [files, setFiles] = useState<File[]>([]);
+  const [apiKey, setApiKey] = useState(() => {
+    try { return sessionStorage.getItem('zeropdf-gemini-key') || ''; } catch { return ''; }
+  });
+  const [question, setQuestion] = useState('What are the main findings, dates, and action items?');
+  const [ocrLang, setOcrLang] = useState('eng');
+  const [enhanceScan, setEnhanceScan] = useState(true);
+  const [output, setOutput] = useState('');
+  const [diffParts, setDiffParts] = useState<Array<{ value: string; added?: boolean; removed?: boolean }>>([]);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+
+  const callGemini = async (prompt: string) => {
+    const key = apiKey.trim();
+    if (!key) throw new Error('Enter your free Google Gemini API key (stays in your browser session).');
+    try { sessionStorage.setItem('zeropdf-gemini-key', key); } catch {}
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || 'AI request failed.');
+    return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response returned.';
+  };
+
+  const localExtractiveSummary = (fullText: string) => {
+    const sentences = fullText.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).filter((s) => s.length > 35);
+    if (!sentences.length) return 'No selectable text found. Run OCR PDF first for scanned documents.';
+    const freq = new Map<string, number>();
+    fullText.toLowerCase().match(/[a-z]{4,}/g)?.forEach((w) => freq.set(w, (freq.get(w) || 0) + 1));
+    const scored = sentences.map((s, idx) => ({
+      s, idx,
+      score: (s.toLowerCase().match(/[a-z]{4,}/g) || []).reduce((acc, w) => acc + (freq.get(w) || 0), 0) / Math.sqrt(s.length),
+    }));
+    return scored.sort((a, b) => b.score - a.score).slice(0, 7).sort((a, b) => a.idx - b.idx).map((x) => `• ${x.s}`).join('\n\n');
+  };
+
+  const run = async () => {
+    if (!files.length) return;
+    setBusy(true); setError(''); setStatus(''); setOutput(''); setDiffParts([]);
+    try {
+      const f0 = files[0];
+      const base = stripExt(f0.name);
+      const bytes0 = new Uint8Array(await f0.arrayBuffer());
+
+      if (slug === 'repair-pdf') {
+        const res = await repairPdf(bytes0);
+        downloadBytes(res.bytes, `${base}_repaired.pdf`);
+        setStatus(`Repaired document cleanly (${formatBytes(res.bytes.byteLength)}).`);
+      } else if (slug === 'compare-pdfs') {
+        if (files.length < 2) throw new Error('Upload 2 PDFs to compare.');
+        const [t1, t2] = await Promise.all([
+          extractAllPagesText(bytes0),
+          extractAllPagesText(new Uint8Array(await files[1].arrayBuffer())),
+        ]);
+        const parts = diffWords(t1.join('\n\n'), t2.join('\n\n'));
+        setDiffParts(parts);
+        setStatus(`Compared both PDFs: ${parts.filter((p) => p.added || p.removed).length} changed segment(s).`);
+      } else if (slug === 'summarize-pdf') {
+        const text = (await extractAllPagesText(bytes0)).join('\n\n');
+        if (apiKey.trim()) {
+          setOutput(await callGemini(`Summarize this PDF clearly in bullet points:\n\n${text.slice(0, 28000)}`));
+          setStatus('Generated AI summary.');
+        } else {
+          setOutput(localExtractiveSummary(text));
+          setStatus('Generated 100% offline summary (add optional Gemini key for AI mode).');
+        }
+      } else if (slug === 'chat-with-pdf') {
+        const text = (await extractAllPagesText(bytes0)).join('\n\n');
+        setOutput(await callGemini(`Document content:\n${text.slice(0, 28000)}\n\nQuestion: ${question}`));
+        setStatus('Answered locally via your API key.');
+      } else if (slug === 'ocr-pdf') {
+        const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement, lang: string) => Promise<{ data: { text: string } }> } };
+        if (!w.Tesseract) {
+          setStatus('Loading local OCR language engine...');
+          await new Promise<void>((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            sc.onload = () => resolve();
+            sc.onerror = () => reject(new Error('Could not load OCR engine. Check your internet connection once to cache it.'));
+            document.head.appendChild(sc);
+          });
+        }
+        const zip = new JSZip();
+        const allTexts: string[] = [];
+        for (let fi = 0; fi < files.length; fi++) {
+          const curFile = files[fi];
+          const curBytes = new Uint8Array(await curFile.arrayBuffer());
+          const pdf = await loadPdfJs(curBytes);
+          const texts: string[] = [];
+          for (let i = 1; i <= pdf.numPages; i++) {
+            setStatus(`File ${fi + 1}/${files.length} — scanning page ${i}/${pdf.numPages} (${ocrLang})...`);
+            const canvas = await renderPageToCanvas(pdf, i, enhanceScan ? 2.5 : 2.0);
+            if (enhanceScan) preprocessScanCanvas(canvas);
+            const res = await w.Tesseract!.recognize(canvas, ocrLang);
+            texts.push(`--- Page ${i} ---\n${res.data.text.trim()}`);
+          }
+          const full = texts.join('\n\n');
+          allTexts.push(`=== ${curFile.name} ===\n${full}`);
+          const searchablePdf = await textToPdf(full, { title: `${stripExt(curFile.name)} (OCR)` });
+          if (files.length === 1) {
+            downloadBytes(searchablePdf, `${stripExt(curFile.name)}_ocr.pdf`);
+          } else {
+            zip.file(`${stripExt(curFile.name)}_ocr.pdf`, searchablePdf);
+          }
+        }
+        setOutput(allTexts.join('\n\n'));
+        if (files.length > 1) {
+          downloadBlob(await zip.generateAsync({ type: 'blob' }), `batch_ocr_${files.length}_pdfs.zip`);
+          setStatus(`Batch OCR finished on ${files.length} PDFs! ZIP downloaded.`);
+        } else {
+          setStatus(`OCR finished! Searchable PDF downloaded.`);
+        }
+      }
+    } catch (e) {
+      setError((e as Error).message || 'Operation failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <DropZone multiple={slug === 'compare-pdfs' || slug === 'ocr-pdf'} files={files} onFiles={setFiles} label={slug === 'compare-pdfs' ? 'Upload 2 PDFs (Original first, Revised second)' : 'Drop a PDF file here'} />
+
+      {slug === 'ocr-pdf' && (
+        <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs items-center">
+          <label className="space-y-1">
+            <span className="font-semibold">Document Language</span>
+            <select value={ocrLang} onChange={(e) => setOcrLang(e.target.value)} className="input-field">
+              {OCR_LANGS.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 pt-4">
+            <input type="checkbox" checked={enhanceScan} onChange={(e) => setEnhanceScan(e.target.checked)} />
+            <span>Smart scan contrast boost (2.5× HD preprocessing for blurry scans)</span>
+          </label>
+        </div>
+      )}
+
+      {(slug === 'chat-with-pdf' || slug === 'summarize-pdf') && (
+        <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
+          <label className="block space-y-1">
+            <span className="font-medium">Google Gemini API Key ({slug === 'summarize-pdf' ? 'Optional — leave blank for 100% offline summary' : 'Required — stays in your browser'})</span>
+            <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="AIza..." className="input-field" />
+          </label>
+          {slug === 'chat-with-pdf' && (
+            <textarea rows={3} value={question} onChange={(e) => setQuestion(e.target.value)} className="input-field" placeholder="Ask anything about your PDF..." />
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
+          {busy ? 'Working...' : `Run ${tool.name}`}
+        </button>
+        {output && (
+          <>
+            <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Text</button>
+            <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), 'ocr_output.txt')}>Download .txt</button>
+          </>
+        )}
+        {diffParts.length > 0 && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={async () => {
+              const txt = diffParts.map((p) => (p.added ? `[+ ${p.value}]` : p.removed ? `[- ${p.value}]` : p.value)).join('');
+              downloadBytes(await textToPdf(txt, { title: 'PDF Redline Comparison' }), 'pdf_redline_diff.pdf');
+            }}
+          >
+            Download Redline PDF
+          </button>
+        )}
+        {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
+        {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
+      </div>
+
+      {output && (
+        <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-4 text-xs leading-relaxed">
+          {output}
+        </pre>
+      )}
+
+      {diffParts.length > 0 && (
+        <div className="max-h-96 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs leading-relaxed">
+          {diffParts.map((p, idx) => (
+            <span key={idx} className={p.added ? 'bg-emerald-200/70 dark:bg-emerald-900/60 px-0.5' : p.removed ? 'bg-red-200/70 dark:bg-red-900/60 line-through px-0.5' : ''}>
+              {p.value}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

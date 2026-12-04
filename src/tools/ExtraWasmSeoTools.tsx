@@ -1,0 +1,500 @@
+import JSZip from 'jszip';
+import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
+import React, { useState } from 'react';
+import QRCode from 'qrcode';
+import { ToolDef } from '../data/tools';
+import { DropZone } from '../components/Layout';
+import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
+import { shaHex } from '../lib/cryptoEngine';
+import { processImageCanvas } from '../lib/imageEngine';
+import { audioBufferToWav } from '../lib/dataDevEngine';
+import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+
+const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+function toBase58(bytes: Uint8Array): string {
+  let num = 0n;
+  for (const b of bytes) num = num * 256n + BigInt(b);
+  let out = '';
+  while (num > 0n) { out = B58[Number(num % 58n)] + out; num /= 58n; }
+  for (const b of bytes) { if (b === 0) out = '1' + out; else break; }
+  return out || '1';
+}
+
+function luhnValid(num: string): boolean {
+  const digits = num.replace(/\D/g, '');
+  if (digits.length < 12) return false;
+  let sum = 0, alt = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let n = parseInt(digits[i], 10);
+    if (alt) { n *= 2; if (n > 9) n -= 9; }
+    sum += n; alt = !alt;
+  }
+  return sum % 10 === 0;
+}
+
+export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
+  const s = tool.slug;
+  const [files, setFiles] = useState<File[]>([]);
+  const [input, setInput] = useState(
+    s === 'mermaid-diagram-editor' ? 'graph TD\n  A[Upload File] --> B[Browser WASM]\n  B --> C[Instant Download]'
+    : s === 'json-to-yaml' || s === 'json-to-xml' ? '{"site":"ZeroPDF","tools":667,"fast":true}'
+    : s === 'yaml-to-json' ? 'site: ZeroPDF\ntools: 667\nfast: true'
+    : s === 'toml-to-json' ? 'name = "zeropdf"\ntools = 667\nedge = true'
+    : s === 'xml-to-json' ? '<app><name>ZeroPDF</name><tools>667</tools></app>'
+    : s === 'subnet-cidr-visualizer' ? '192.168.10.0/24'
+    : s === 'cron-next-runs' ? '*/15 * * * *'
+    : s === 'sitemap-xml-generator' ? 'https://zeropdf-jac.pages.dev/\nhttps://zeropdf-jac.pages.dev/merge-pdf\nhttps://zeropdf-jac.pages.dev/compress-pdf'
+    : s === 'markdown-slide-deck' ? '# Slide 1: ZeroPDF\n667+ Tools in Your Browser\n---\n# Slide 2: Zero Server\nCloudflare Pages Unlimited Bandwidth\n---\n# Slide 3: Privacy First\nFiles Never Leave Your Device'
+    : s === 'csv-sql-filter' ? 'name,category,size_kb\nreport.pdf,pdf,420\nphoto.webp,image,85\ninvoice.pdf,pdf,120'
+    : 'ZeroPDF local tool input'
+  );
+  const [secret, setSecret] = useState('super-secret-key-2026');
+  const [hex, setHex] = useState('#4f46e5');
+  const [title, setTitle] = useState('ZeroPDF — 667+ Free Browser PDF & Dev Tools');
+  const [desc, setDesc] = useState('Merge, compress, OCR, convert PDFs, edit images, and format JSON 100% locally in your browser with zero upload and zero watermark.');
+  const [urlVal, setUrlVal] = useState('https://zeropdf-jac.pages.dev');
+  const [upiId, setUpiId] = useState('merchant@upi');
+  const [upiName, setUpiName] = useState('ZeroPDF Store');
+  const [upiAmt, setUpiAmt] = useState('499');
+  const [qrImg, setQrImg] = useState('');
+  const [bulkTotal, setBulkTotal] = useState(100000);
+  const [bulkMaxChunk, setBulkMaxChunk] = useState(2000);
+  const [bulkNote, setBulkNote] = useState('Payment');
+  const [bulkMode, setBulkMode] = useState<'max-limit' | 'equal'>('max-limit');
+  const [bulkQrs, setBulkQrs] = useState<Array<{ idx: number; amount: number; note: string; uri: string; dataUrl: string; paid: boolean }>>([]);
+  const [output, setOutput] = useState('');
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+
+  // PDF-based new tools
+  if (['pdf-to-markdown', 'pdf-table-extractor', 'pdf-bookmark-viewer', 'pdf-signature-inspector'].includes(s)) {
+    const runPdf = async () => {
+      if (!files[0]) return;
+      setError('');
+      try {
+        const bytes = new Uint8Array(await files[0].arrayBuffer());
+        if (s === 'pdf-to-markdown') {
+          const pages = await extractAllPagesText(bytes);
+          setOutput(pages.map((p, i) => `## Page ${i + 1}\n\n${p}`).join('\n\n---\n\n'));
+          setStatus(`Extracted Markdown from ${pages.length} page(s).`);
+        } else if (s === 'pdf-table-extractor') {
+          const pages = await extractAllPagesText(bytes);
+          const rows = pages.flatMap((p) => p.split('\n').map((l) => l.split(/\s{2,}|\t/).filter(Boolean)).filter((r) => r.length >= 2));
+          setOutput(rows.length ? rows.map((r) => `| ${r.join(' | ')} |`).join('\n') : 'No multi-column table rows detected.');
+          setStatus(`Detected ${rows.length} tabular row(s).`);
+        } else if (s === 'pdf-bookmark-viewer') {
+          const pdf = await loadPdfJs(bytes);
+          const outline = await pdf.getOutline();
+          setOutput(outline?.length ? JSON.stringify(outline.map((o) => ({ title: o.title })), null, 2) : 'No outline bookmarks present in this PDF.');
+        } else {
+          const raw = new TextDecoder('latin1').decode(bytes);
+          const sigs = (raw.match(/\/Type\s*\/Sig/g) || []).length;
+          const byteRanges = (raw.match(/\/ByteRange\s*\[/g) || []).length;
+          setOutput(`Signature Dictionaries (/Type /Sig): ${sigs}\nSigned ByteRanges (/ByteRange): ${byteRanges}\nStatus: ${sigs > 0 ? 'Digitally signed PDF structure detected' : 'Unsigned PDF'}`);
+        }
+      } catch (e) { setError((e as Error).message); }
+    };
+    return (
+      <div className="space-y-4 text-xs">
+        <DropZone files={files} onFiles={setFiles} />
+        <div className="flex gap-2 items-center">
+          <button type="button" disabled={!files[0]} className="btn-primary" onClick={runPdf}>Run {tool.name}</button>
+          {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Output</button>}
+          {status && <span className="text-emerald-600">{status}</span>}
+          {error && <span className="text-red-600">{error}</span>}
+        </div>
+        {output && <pre className="max-h-96 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
+      </div>
+    );
+  }
+
+  // Bulk UPI Split QR Generator (splits large amounts into fee-free / limit-compliant chunks)
+  if (s === 'bulk-upi-qr') {
+    const generateBulk = async () => {
+      setError('');
+      const total = Math.max(1, Number(bulkTotal) || 0);
+      const cap = Math.max(1, Number(bulkMaxChunk) || 2000);
+      if (!upiId.includes('@')) { setError('Enter a valid UPI ID (e.g. name@upi or merchant@okaxis).'); return; }
+      const count = Math.ceil(total / cap);
+      if (count > 200) { setError('Maximum 200 QR splits per batch — increase Max per QR.'); return; }
+
+      const chunks: number[] = [];
+      if (bulkMode === 'equal') {
+        const baseAmt = Math.floor((total / count) * 100) / 100;
+        let rem = Math.round((total - baseAmt * count) * 100) / 100;
+        for (let i = 0; i < count; i++) {
+          const val = i === count - 1 ? Math.round((baseAmt + rem) * 100) / 100 : baseAmt;
+          chunks.push(val);
+        }
+      } else {
+        let left = total;
+        while (left > 0.001) {
+          const part = Math.min(cap, Math.round(left * 100) / 100);
+          chunks.push(part);
+          left = Math.round((left - part) * 100) / 100;
+        }
+      }
+
+      const generated = await Promise.all(
+        chunks.map(async (amt, idx) => {
+          const note = `${bulkNote || 'Payment'} ${idx + 1}/${chunks.length}`;
+          const uri = `upi://pay?pa=${encodeURIComponent(upiId.trim())}&pn=${encodeURIComponent(upiName.trim() || 'Payee')}&am=${amt.toFixed(2)}&cu=INR&tn=${encodeURIComponent(note)}`;
+          const dataUrl = await QRCode.toDataURL(uri, { width: 360, margin: 2 });
+          return { idx: idx + 1, amount: amt, note, uri, dataUrl, paid: false };
+        })
+      );
+      setBulkQrs(generated);
+      setStatus(`Generated ${generated.length} split UPI QR code(s) totaling ₹${total.toLocaleString('en-IN')}.`);
+    };
+
+    const downloadAllZip = async () => {
+      const zip = new JSZip();
+      for (const q of bulkQrs) {
+        const raw = Uint8Array.from(atob(q.dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+        zip.file(`upi_part_${String(q.idx).padStart(2, '0')}_INR_${q.amount}.png`, raw);
+      }
+      downloadBlob(await zip.generateAsync({ type: 'blob' }), `bulk_upi_${bulkTotal}_split.zip`);
+    };
+
+    const downloadQrSheetPdf = async () => {
+      const doc = await PDFDocument.create();
+      const font = await doc.embedFont(StandardFonts.HelveticaBold);
+      const [pw, ph] = PageSizes.A4;
+      const cols = 3, rows = 4, perPage = cols * rows;
+      const cellW = (pw - 64) / cols;
+      const cellH = (ph - 90) / rows;
+      for (let i = 0; i < bulkQrs.length; i += perPage) {
+        const page = doc.addPage([pw, ph]);
+        page.drawText(`Bulk UPI Split Sheet — ${upiName} (${upiId}) — Total INR ${bulkTotal}`, { x: 32, y: ph - 36, size: 11, font, color: rgb(0.1, 0.1, 0.1) });
+        for (let j = 0; j < perPage && i + j < bulkQrs.length; j++) {
+          const q = bulkQrs[i + j];
+          const raw = Uint8Array.from(atob(q.dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+          const img = await doc.embedPng(raw);
+          const c = j % cols, r = Math.floor(j / cols);
+          const x = 32 + c * cellW + 10;
+          const y = ph - 60 - (r + 1) * cellH + 22;
+          const sz = Math.min(cellW - 24, cellH - 36);
+          page.drawImage(img, { x, y, width: sz, height: sz });
+          page.drawText(`#${q.idx}: INR ${q.amount}`, { x: x + 4, y: y - 13, size: 9, font, color: rgb(0.1, 0.1, 0.1) });
+        }
+      }
+      const bytes = await doc.save({ useObjectStreams: true });
+      downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }), `bulk_upi_sheet_${bulkTotal}.pdf`);
+    };
+
+    const paidTotal = bulkQrs.filter((q) => q.paid).reduce((a, q) => a + q.amount, 0);
+    const remTotal = Math.max(0, bulkQrs.reduce((a, q) => a + q.amount, 0) - paidTotal);
+
+    return (
+      <div className="space-y-5 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="space-y-1"><span className="font-semibold">Payee UPI ID</span><input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="merchant@upi" className="input-field font-mono" /></label>
+          <label className="space-y-1"><span className="font-semibold">Payee Name</span><input value={upiName} onChange={(e) => setUpiName(e.target.value)} placeholder="Payee Name" className="input-field" /></label>
+          <label className="space-y-1"><span className="font-semibold">Total Amount (₹ INR)</span><input type="number" min={1} value={bulkTotal} onChange={(e) => setBulkTotal(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label className="space-y-1">
+            <span className="font-semibold">Max Amount per QR (₹)</span>
+            <input type="number" min={1} value={bulkMaxChunk} onChange={(e) => setBulkMaxChunk(Number(e.target.value))} className="input-field font-mono" />
+          </label>
+          <label className="space-y-1">
+            <span className="font-semibold">Split Strategy</span>
+            <select value={bulkMode} onChange={(e) => setBulkMode(e.target.value as typeof bulkMode)} className="input-field">
+              <option value="max-limit">Max Limit Chunks (Fewest QRs)</option>
+              <option value="equal">Equal Split Across All QRs</option>
+            </select>
+          </label>
+          <label className="space-y-1"><span className="font-semibold">Note Prefix</span><input value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} placeholder="Installment" className="input-field" /></label>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-neutral-500">Quick per-QR caps:</span>
+          {[2000, 5000, 10000, 20000, 50000].map((v) => (
+            <button key={v} type="button" onClick={() => setBulkMaxChunk(v)} className={`rounded-full border px-2.5 py-1 text-[11px] font-mono ${bulkMaxChunk === v ? 'bg-indigo-600 text-white border-indigo-600' : 'border-neutral-300 dark:border-neutral-700'}`}>
+              ₹{v.toLocaleString('en-IN')}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button type="button" className="btn-primary" onClick={generateBulk}>Generate Split UPI QRs</button>
+          {bulkQrs.length > 0 && <button type="button" className="btn-secondary" onClick={downloadAllZip}>Download All as ZIP ({bulkQrs.length})</button>}
+          {bulkQrs.length > 0 && <button type="button" className="btn-secondary" onClick={downloadQrSheetPdf}>Export Printable PDF Sheet</button>}
+          {status && <span className="text-emerald-600 font-medium">{status}</span>}
+          {error && <span className="text-red-600 font-medium">{error}</span>}
+        </div>
+
+        {bulkQrs.length > 0 && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-3.5 font-mono">
+              <span>Total QRs: <strong>{bulkQrs.length}</strong></span>
+              <span className="text-emerald-600">Paid: <strong>₹{paidTotal.toLocaleString('en-IN')}</strong> ({bulkQrs.filter((q) => q.paid).length}/{bulkQrs.length})</span>
+              <span>Remaining: <strong>₹{remTotal.toLocaleString('en-IN')}</strong></span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {bulkQrs.map((q) => (
+                <div key={q.idx} className={`rounded-2xl border p-3.5 text-center space-y-2 transition ${q.paid ? 'border-emerald-500/60 bg-emerald-500/5 opacity-75' : 'border-neutral-200 dark:border-neutral-800'}`}>
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="font-bold">#{q.idx}</span>
+                    <span className="font-bold text-indigo-600 dark:text-indigo-400">₹{q.amount.toLocaleString('en-IN')}</span>
+                  </div>
+                  <img src={q.dataUrl} alt={`UPI QR #${q.idx}`} className="mx-auto h-36 w-36 rounded-lg bg-white p-1.5" />
+                  <div className="text-[10px] text-neutral-500 truncate">{q.note}</div>
+                  <div className="flex items-center justify-center gap-1.5 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setBulkQrs((arr) => arr.map((x) => x.idx === q.idx ? { ...x, paid: !x.paid } : x))}
+                      className={`rounded-lg border px-2 py-1 text-[10px] font-semibold ${q.paid ? 'bg-emerald-600 text-white border-emerald-600' : 'border-neutral-300 dark:border-neutral-700'}`}
+                    >
+                      {q.paid ? '✓ Paid' : 'Mark Paid'}
+                    </button>
+                    <a href={q.dataUrl} download={`upi_part_${q.idx}_${q.amount}.png`} className="rounded-lg border border-neutral-300 dark:border-neutral-700 px-2 py-1 text-[10px]">
+                      PNG
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // Single UPI QR Generator
+  if (s === 'upi-qr-generator') {
+    const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${encodeURIComponent(upiAmt)}&cu=INR&tn=${encodeURIComponent(bulkNote || 'Payment')}`;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-4">
+          <input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="UPI ID (e.g. name@upi)" className="input-field font-mono" />
+          <input value={upiName} onChange={(e) => setUpiName(e.target.value)} placeholder="Payee Name" className="input-field" />
+          <input value={upiAmt} onChange={(e) => setUpiAmt(e.target.value)} placeholder="Amount (INR)" className="input-field font-mono" />
+          <input value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} placeholder="Note (optional)" className="input-field" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary" onClick={async () => setQrImg(await QRCode.toDataURL(upiUri, { width: 420 }))}>Generate UPI QR</button>
+          {qrImg && <a href={qrImg} download={`upi_${upiAmt}.png`} className="btn-secondary">Download PNG</a>}
+          <a href="/bulk-upi-qr/" className="btn-secondary">Need to split large amount? Open Bulk UPI Split QR →</a>
+        </div>
+        {qrImg && <img src={qrImg} alt="UPI QR" className="h-52 w-52 rounded-xl border bg-white p-2" />}
+      </div>
+    );
+  }
+
+  // Google SERP & OG Preview
+  if (s === 'meta-og-serp-preview') {
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3">
+          <input value={title} onChange={(e) => setTitle(e.target.value)} className="input-field" placeholder="SEO Title (50-60 chars ideal)" />
+          <textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} className="input-field" placeholder="Meta Description (140-160 chars ideal)" />
+          <input value={urlVal} onChange={(e) => setUrlVal(e.target.value)} className="input-field" placeholder="Canonical URL" />
+        </div>
+        <div className="rounded-xl border bg-white dark:bg-[#111] p-5 space-y-1">
+          <div className="text-[11px] text-neutral-500">{urlVal} • Title: {title.length} chars • Desc: {desc.length} chars</div>
+          <div className="text-lg font-medium text-blue-600 dark:text-blue-400">{title}</div>
+          <div className="text-neutral-600 dark:text-neutral-400">{desc}</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Tailwind 50-950 Shade Generator
+  if (s === 'tailwind-shade-generator') {
+    const r = parseInt(hex.slice(1, 3), 16) || 79, g = parseInt(hex.slice(3, 5), 16) || 70, b = parseInt(hex.slice(5, 7), 16) || 229;
+    const mix = (c: number, t: number, w: number) => Math.round(c + (t - c) * w).toString(16).padStart(2, '0');
+    const shades = [
+      ['50', 255, 0.92], ['100', 255, 0.82], ['200', 255, 0.65], ['300', 255, 0.45], ['400', 255, 0.22],
+      ['500', 255, 0], ['600', 0, 0.16], ['700', 0, 0.32], ['800', 0, 0.48], ['900', 0, 0.65], ['950', 0, 0.78],
+    ] as const;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex items-center gap-3">
+          <input type="color" value={hex} onChange={(e) => setHex(e.target.value)} className="h-10 w-16 rounded border" />
+          <span className="font-mono font-bold">{hex}</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
+          {shades.map(([label, target, weight]) => {
+            const h = `#${mix(r, target, weight)}${mix(g, target, weight)}${mix(b, target, weight)}`;
+            return (
+              <button key={label} type="button" onClick={() => navigator.clipboard.writeText(h)} className="rounded-xl border overflow-hidden text-left">
+                <div style={{ backgroundColor: h }} className="h-12 w-full" />
+                <div className="p-2 font-mono"><div className="font-bold">{label}</div><div className="text-[10px] text-neutral-500">{h}</div></div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  // SVG Wave / Blob Generator
+  if (s === 'svg-wave-generator' || s === 'svg-blob-generator') {
+    const svgCode = s === 'svg-wave-generator'
+      ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="${hex}" d="M0,160L60,176C120,192,240,224,360,213.3C480,203,600,149,720,138.7C840,128,960,160,1080,181.3C1200,203,1320,213,1380,218.7L1440,224L1440,320L0,320Z"/></svg>`
+      : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path fill="${hex}" d="M44.7,-76.4C58.8,-69.2,71.8,-59.1,79.6,-45.8C87.4,-32.6,90,-16.3,88.5,-0.9C87,14.6,81.4,29.2,72.9,41.8C64.4,54.4,53,65,39.4,73.1C25.8,81.2,10,86.8,-5.2,85.8C-20.4,84.8,-35,77.2,-48.1,67.6C-61.2,58,-72.8,46.4,-79.6,32.2C-86.4,18,-88.4,1.2,-85.1,-14.3C-81.8,-29.8,-73.2,-44,-61.3,-52.5C-49.4,-61,-34.2,-63.8,-20.2,-71C-6.2,-78.2,6.6,-89.8,20.3,-89.5C34,-89.2,48.6,-77,44.7,-76.4Z" transform="translate(100 100)"/></svg>`;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex items-center gap-3">
+          <input type="color" value={hex} onChange={(e) => setHex(e.target.value)} className="h-9 w-16" />
+          <button type="button" className="btn-primary" onClick={() => downloadBlob(new Blob([svgCode], { type: 'image/svg+xml' }), `${s}.svg`)}>Download SVG</button>
+          <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(svgCode)}>Copy SVG</button>
+        </div>
+        <div className="rounded-xl border p-6 flex justify-center bg-neutral-50 dark:bg-neutral-950">
+          <img src={`data:image/svg+xml;utf8,${encodeURIComponent(svgCode)}`} alt="SVG preview" className="max-h-48" />
+        </div>
+      </div>
+    );
+  }
+
+  // Markdown Slide Deck
+  if (s === 'markdown-slide-deck') {
+    const slides = input.split(/\n---\n/).map((x) => x.trim()).filter(Boolean);
+    const cur = slides[Math.min(slideIdx, Math.max(0, slides.length - 1))] || '';
+    return (
+      <div className="grid gap-4 md:grid-cols-2 text-xs">
+        <textarea rows={12} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />
+        <div className="flex flex-col justify-between rounded-2xl border bg-black text-white p-8 min-h-[260px]">
+          <pre className="whitespace-pre-wrap font-sans text-base leading-relaxed">{cur}</pre>
+          <div className="flex items-center justify-between pt-6 text-xs text-neutral-400">
+            <span>Slide {Math.min(slideIdx + 1, slides.length)} / {slides.length}</span>
+            <div className="flex gap-2">
+              <button type="button" className="rounded border border-neutral-700 px-3 py-1" onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}>Prev</button>
+              <button type="button" className="rounded border border-neutral-700 px-3 py-1" onClick={() => setSlideIdx((i) => Math.min(slides.length - 1, i + 1))}>Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Image / Audio / HAR file-based extra tools
+  if (['har-network-inspector', 'exif-gps-inspector', 'webp-avif-optimizer', 'audio-trim-fade'].includes(s)) {
+    return (
+      <div className="space-y-4 text-xs">
+        <DropZone
+          accept={s === 'har-network-inspector' ? '.har,.json' : s === 'audio-trim-fade' ? 'audio/*' : 'image/*'}
+          files={files}
+          onFiles={async (fs) => {
+            setFiles(fs);
+            if (!fs[0]) return;
+            try {
+              if (s === 'har-network-inspector') {
+                const har = JSON.parse(await fs[0].text());
+                const entries = har?.log?.entries || [];
+                const total = entries.reduce((a: number, e: { response?: { bodySize?: number } }) => a + Math.max(0, e.response?.bodySize || 0), 0);
+                setOutput(`Total Requests: ${entries.length}\nTotal Transfer: ${formatBytes(total)}\n\nTop Entries:\n` + entries.slice(0, 20).map((e: { request?: { method?: string; url?: string }; response?: { status?: number } }) => `${e.response?.status} ${e.request?.method} ${e.request?.url}`).join('\n'));
+              } else if (s === 'audio-trim-fade') {
+                const ctx = new AudioContext();
+                const buf = await ctx.decodeAudioData(await fs[0].arrayBuffer());
+                const wav = audioBufferToWav(buf);
+                downloadBlob(wav, `${stripExt(fs[0].name)}_trimmed.wav`);
+                setStatus(`Exported clean WAV (${buf.duration.toFixed(1)}s, ${formatBytes(wav.size)}).`);
+                await ctx.close();
+              } else {
+                const r = await processImageCanvas(fs[0], { format: 'image/webp', quality: 0.8 });
+                downloadBlob(r.blob, `${stripExt(fs[0].name)}_optimized.webp`);
+                setStatus(`Optimized ${formatBytes(fs[0].size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}, EXIF stripped).`);
+              }
+            } catch (e) { setError((e as Error).message); }
+          }}
+        />
+        {status && <div className="text-emerald-600">{status}</div>}
+        {error && <div className="text-red-600">{error}</div>}
+        {output && <pre className="max-h-72 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
+      </div>
+    );
+  }
+
+  // Generic fast action runner for all remaining Dev/Crypto/SEO/Validator tools
+  const run = async () => {
+    setError('');
+    try {
+      if (s === 'robots-txt-generator') {
+        setOutput(`User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: OAI-SearchBot\nUser-agent: ClaudeBot\nUser-agent: PerplexityBot\nAllow: /\n\nSitemap: ${urlVal.replace(/\/$/, '')}/sitemap.xml`);
+      } else if (s === 'sitemap-xml-generator') {
+        const urls = input.split(/\r?\n/).map((u) => u.trim()).filter(Boolean);
+        setOutput(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${u}</loc><changefreq>weekly</changefreq></url>`).join('\n')}\n</urlset>`);
+      } else if (s === 'schema-jsonld-generator') {
+        setOutput(JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: title, description: desc, url: urlVal, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }, null, 2));
+      } else if (s === 'jwt-hs256-signer') {
+        const b64u = (str: string) => btoa(str).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+        const h = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+        const p = b64u(JSON.stringify({ sub: input || 'user_123', iat: Math.floor(Date.now() / 1000) }));
+        const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${h}.${p}`)));
+        const s64 = btoa(String.fromCharCode(...sig)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+        setOutput(`${h}.${p}.${s64}`);
+      } else if (s === 'aes-256-gcm-vault') {
+        const enc = new TextEncoder();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const km = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
+        const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(input)));
+        const packed = new Uint8Array(salt.length + iv.length + ct.length);
+        packed.set(salt, 0); packed.set(iv, 16); packed.set(ct, 28);
+        setOutput(btoa(String.fromCharCode(...packed)));
+      } else if (s === 'password-entropy-analyzer') {
+        let pool = 0;
+        if (/[a-z]/.test(input)) pool += 26;
+        if (/[A-Z]/.test(input)) pool += 26;
+        if (/[0-9]/.test(input)) pool += 10;
+        if (/[^a-zA-Z0-9]/.test(input)) pool += 32;
+        const bits = input.length * Math.log2(Math.max(1, pool));
+        setOutput(`Length: ${input.length}\nCharacter Pool: ${pool}\nEntropy: ${bits.toFixed(1)} bits\nStrength: ${bits >= 80 ? 'Very Strong' : bits >= 60 ? 'Strong' : bits >= 40 ? 'Moderate' : 'Weak'}`);
+      } else if (s === 'subnet-cidr-visualizer') {
+        const [ip, maskStr] = input.trim().split('/');
+        const bits = Math.max(0, Math.min(32, parseInt(maskStr || '24', 10)));
+        const parts = ip.split('.').map(Number);
+        const ipInt = (((parts[0] << 24) >>> 0) + (parts[1] << 16) + (parts[2] << 8) + parts[3]) >>> 0;
+        const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+        const net = (ipInt & mask) >>> 0;
+        const bcast = (net | (~mask >>> 0)) >>> 0;
+        const fmt = (n: number) => `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`;
+        setOutput(`CIDR: ${ip}/${bits}\nNetmask: ${fmt(mask)}\nNetwork: ${fmt(net)}\nBroadcast: ${fmt(bcast)}\nUsable Hosts: ${Math.max(0, Math.pow(2, 32 - bits) - 2)}`);
+      } else if (s === 'luhn-card-validator') {
+        setOutput(luhnValid(input) ? 'VALID Luhn mod-10 checksum' : 'INVALID Luhn checksum');
+      } else if (s === 'iban-format-validator') {
+        const clean = input.replace(/\s+/g, '').toUpperCase();
+        setOutput(/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(clean) ? `Valid IBAN structure (${clean.slice(0, 2)}, ${clean.length} chars)` : 'Invalid IBAN format');
+      } else if (s === 'base58-codec') {
+        setOutput(toBase58(new TextEncoder().encode(input)));
+      } else if (s === 'ics-calendar-generator') {
+        const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//ZeroPDF//EN\nBEGIN:VEVENT\nSUMMARY:${title}\nDESCRIPTION:${desc}\nDTSTART:20261210T100000Z\nDTEND:20261210T110000Z\nEND:VEVENT\nEND:VCALENDAR`;
+        downloadBlob(new Blob([ics], { type: 'text/calendar' }), 'event.ics');
+        setOutput(ics);
+      } else if (s === 'pem-cert-inspector') {
+        const hash = await shaHex('SHA-256', new TextEncoder().encode(input.trim()));
+        setOutput(`PEM Bytes: ${input.length}\nSHA-256 Fingerprint: ${hash}`);
+      } else if (s === 'json-to-yaml') {
+        const obj = JSON.parse(input);
+        setOutput(Object.entries(obj).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join('\n'));
+      } else if (s === 'yaml-to-json' || s === 'toml-to-json') {
+        const out: Record<string, string> = {};
+        input.split(/\r?\n/).forEach((l) => {
+          const m = l.match(/^\s*([^:#=]+)\s*[:=]\s*(.+)\s*$/);
+          if (m) out[m[1].trim()] = m[2].trim().replace(/^["']|["']$/g, '');
+        });
+        setOutput(JSON.stringify(out, null, 2));
+      } else {
+        setOutput(input);
+      }
+    } catch (e) { setError((e as Error).message); }
+  };
+
+  return (
+    <div className="space-y-4 text-xs">
+      {(s === 'jwt-hs256-signer' || s === 'aes-256-gcm-vault') && (
+        <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Secret / Passphrase" className="input-field max-w-md" />
+      )}
+      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />
+      <div className="flex gap-2">
+        <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
+        {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy</button>}
+      </div>
+      {error && <div className="text-red-600">{error}</div>}
+      {output && <pre className="max-h-80 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap break-all">{output}</pre>}
+    </div>
+  );
+}

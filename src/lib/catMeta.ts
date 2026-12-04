@@ -1,0 +1,46 @@
+import { ToolCategory } from '../data/tools';
+
+export function categoryToSlug(cat: ToolCategory): string {
+  return cat.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+}
+
+export const CATEGORY_ACCENT: Record<ToolCategory, string> = {
+  'Essential PDF': 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
+  'Edit & Annotate': 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
+  'Security & Privacy': 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+  'AI & Smart': 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/20',
+  'Convert to PDF': 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
+  'Convert from PDF': 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/20',
+  'Business & Collab': 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20',
+  'Image & Design': 'bg-pink-500/10 text-pink-600 dark:text-pink-400 border-pink-500/20',
+  'CSS & Color Design': 'bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 border-fuchsia-500/20',
+  'Developer & Data': 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
+  'Text & Markdown': 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border-orange-500/20',
+  'Audio & Video': 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
+  'Calculators & Time': 'bg-lime-500/10 text-lime-700 dark:text-lime-400 border-lime-500/20',
+};
+
+export const ENGINE_SPECS: Record<string, { engine: string; offline: string; input: string }> = {
+  essential: { engine: 'Private On-Device Document Engine', offline: 'Yes (Works Offline)', input: 'PDF documents' },
+  edit: { engine: 'Private On-Device PDF Editor', offline: 'Yes (Works Offline)', input: 'PDF & Images' },
+  security: { engine: 'On-Device Encryption & Privacy Engine', offline: 'Yes (Works Offline)', input: 'PDF & Local Files' },
+  ai: { engine: 'Smart On-Device Text & Scan Engine', offline: 'OCR, Diff & Repair Offline', input: 'PDF documents' },
+  'to-pdf': { engine: 'Private Local Document Converter', offline: 'Yes (Works Offline)', input: 'DOCX, XLSX, PPTX, Images, MD, HTML, EPUB' },
+  'from-pdf': { engine: 'Private Local Format Extractor', offline: 'Yes (Works Offline)', input: 'PDF documents' },
+  business: { engine: 'Local Business & Direct Transfer Engine', offline: 'Invoices, UPI & POS Offline', input: 'Form data, Camera, Files' },
+  'jk-image': { engine: 'High-Speed Local Image Studio', offline: 'Yes (Works Offline)', input: 'JPG, PNG, WebP, GIF, BMP, SVG' },
+  'jk-design': { engine: 'Instant Local Design & Color Engine', offline: 'Yes (Works Offline)', input: 'Colors, CSS, SVG' },
+  'jk-dev': { engine: 'Instant Local Developer & Data Engine', offline: 'Yes (Works Offline)', input: 'JSON, CSV, SQL, JWT, Files' },
+  'jk-text': { engine: 'Instant Local Text & Markdown Engine', offline: 'Yes (Works Offline)', input: 'Plain Text & Markdown' },
+  'jk-media': { engine: 'Private Local Audio & Video Engine', offline: 'Yes (Works Offline)', input: 'MP3, WAV, MP4, WebM, Mic/Cam' },
+  'jk-calc': { engine: 'High-Precision Instant Calculator', offline: 'Yes (Works Offline)', input: 'Numbers & Dates' },
+  'jk-social': { engine: 'Private On-Device Creator & Batch Engine', offline: 'Yes (Works Offline)', input: 'PDF, Images, Office Files & Text' },
+  'jk-viral': { engine: 'Private On-Device Utility Engine', offline: 'Yes (Works Offline)', input: 'Images, Text, Dates & Forms' },
+  'jk-extra': { engine: 'Private On-Device Processing Engine', offline: 'Yes (Works Offline)', input: 'PDF, HAR, JSON, YAML, Images' },
+  'jk-hdev': { engine: 'Private Local Developer & Database Engine', offline: 'Yes (Works Offline)', input: 'JSON, YAML, TOML, SQL, SQLite, Parquet, Code' },
+  'jk-hcalc': { engine: 'High-Precision Instant Calculator & Device Engine', offline: 'Yes (Works Offline)', input: 'Numbers, Dates, Mic, Camera, Speaker' },
+  'jk-hmedia': { engine: 'Private On-Device Media, Speech & Viewer Engine', offline: 'Yes (Works Offline)', input: 'Audio, Video, Subtitles, CAD, PSD, EPUB, XLSX' },
+  'jk-studio': { engine: 'Pro Multi-Layer Local Photo Studio', offline: 'Yes (Works Offline)', input: 'PNG, JPG, WebP, GIF, BMP' },
+  'jk-trends': { engine: '2026 Regional, Compliance & AI Local Engine', offline: 'Yes (Works Offline)', input: 'Numbers, Tax, Pix/SEPA, XML, Prompts' },
+  'jk-hmisc': { engine: 'Instant Local Student & Creator Toolkit', offline: 'Yes (Works Offline)', input: 'Text, Images, Citations, Charts' },
+};

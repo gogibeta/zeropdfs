@@ -1,0 +1,65 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SearchIsland from '../../components/SearchIsland';
+import SmartDropIsland from '../../components/SmartDropIsland';
+import { LANGUAGES, LangMeta } from '../../data/i18n';
+import { CATEGORIES, TOOLS } from '../../data/tools';
+import { CATEGORY_ACCENT, categoryToSlug } from '../../lib/catMeta';
+
+export function getStaticPaths() {
+  return LANGUAGES.filter((l) => l.code !== 'en').map((lang) => ({
+    params: { lang: lang.path.replace(/^\/|\/$/g, '') },
+    props: { lang },
+  }));
+}
+
+const { lang } = Astro.props as { lang: LangMeta };
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebSite',
+  name: lang.title,
+  url: `https://zeropdfs.pages.dev${lang.path}`,
+  inLanguage: lang.code,
+  description: lang.subtitle,
+};
+---
+<BaseLayout title={lang.title} description={lang.subtitle} canonicalPath={lang.path} langCode={lang.code} jsonLd={jsonLd}>
+  <main>
+    <section class="hero-grid border-b border-neutral-200/80 dark:border-neutral-800/80 py-14 sm:py-20">
+      <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
+        <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-500/25 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+          <span>{TOOLS.length}+ Tools</span>
+          <span class="opacity-40">•</span>
+          <span>{lang.badge}</span>
+        </div>
+        <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight leading-[1.1]">
+          {lang.h1Prefix}{' '}
+          <span class="bg-gradient-to-r from-indigo-600 via-violet-500 to-cyan-500 bg-clip-text text-transparent">{lang.h1Highlight}</span>
+        </h1>
+        <p class="mx-auto mt-4 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400">{lang.subtitle}</p>
+        <SmartDropIsland client:load label={lang.dropLabel} />
+        <SearchIsland client:idle variant="hero" />
+      </div>
+    </section>
+
+    <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 space-y-12">
+      <section>
+        <h2 class="text-xl font-extrabold tracking-tight mb-5">{lang.hubHeading}</h2>
+        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {CATEGORIES.map((cat) => {
+            const count = TOOLS.filter((t) => t.category === cat).length;
+            return (
+              <a href={`/category/${categoryToSlug(cat)}/`} class="tool-card group flex items-center justify-between">
+                <div>
+                  <div class="text-sm font-bold group-hover:text-indigo-600 dark:group-hover:text-indigo-400">{cat}</div>
+                  <div class="text-xs text-neutral-500">{count} tools</div>
+                </div>
+                <span class={`rounded-full border px-2.5 py-0.5 text-xs font-mono font-semibold ${CATEGORY_ACCENT[cat]}`}>{count} →</span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  </main>
+</BaseLayout>

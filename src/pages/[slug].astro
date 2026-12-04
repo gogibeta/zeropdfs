@@ -1,0 +1,168 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { TOOLS, ToolDef } from '../data/tools';
+import { CATEGORY_ACCENT, ENGINE_SPECS, categoryToSlug } from '../lib/catMeta';
+
+import EssentialPdfTools from '../tools/EssentialPdfTools';
+import EditAnnotateTools from '../tools/EditAnnotateTools';
+import SecurityPrivacyTools from '../tools/SecurityPrivacyTools';
+import AiSmartTools from '../tools/AiSmartTools';
+import ConvertToPdfTools from '../tools/ConvertToPdfTools';
+import ConvertFromPdfTools from '../tools/ConvertFromPdfTools';
+import BusinessCollabTools from '../tools/BusinessCollabTools';
+import JellykitImageStudio from '../tools/JellykitImageStudio';
+import JellykitDesignCssTools from '../tools/JellykitDesignCssTools';
+import JellykitDevDataTools from '../tools/JellykitDevDataTools';
+import JellykitTextTools from '../tools/JellykitTextTools';
+import JellykitMediaTools from '../tools/JellykitMediaTools';
+import JellykitCalcTimeTools from '../tools/JellykitCalcTimeTools';
+import ExtraWasmSeoTools from '../tools/ExtraWasmSeoTools';
+import ViralTrendsTools from '../tools/ViralTrendsTools';
+import SocialCreatorCalcTools from '../tools/SocialCreatorCalcTools';
+import HandoffDataDevTools from '../tools/HandoffDataDevTools';
+import HandoffCalcDeviceTools from '../tools/HandoffCalcDeviceTools';
+import HandoffMediaViewerTools from '../tools/HandoffMediaViewerTools';
+import HandoffStudentMiscTools from '../tools/HandoffStudentMiscTools';
+import PhotoBaerStudio from '../tools/PhotoBaerStudio';
+import TrendsGlobalTools from '../tools/TrendsGlobalTools';
+
+export function getStaticPaths() {
+  return TOOLS.map((tool) => ({
+    params: { slug: tool.slug },
+    props: { tool },
+  }));
+}
+
+const { tool } = Astro.props as { tool: ToolDef };
+const catSlug = categoryToSlug(tool.category);
+const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
+const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 6);
+const SITE = 'https://zeropdfs.pages.dev';
+const pageUrl = `${SITE}/${tool.slug}/`;
+const rawTitle = `${tool.name} — Free Online | ZeroPDF`;
+const title = rawTitle.length <= 60 ? rawTitle : `${tool.name.slice(0, 44).trim()} | ZeroPDF`;
+const rawDesc = `${tool.desc} 100% local in your browser — no upload, no watermark.`;
+const description = rawDesc.length <= 155 ? rawDesc : rawDesc.slice(0, 152).trim() + '...';
+
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `${tool.name} — ZeroPDF`,
+    url: pageUrl,
+    description,
+    applicationCategory: 'UtilitiesApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript and HTML5',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+      { '@type': 'ListItem', position: 2, name: tool.category, item: `${SITE}/category/${catSlug}/` },
+      { '@type': 'ListItem', position: 3, name: tool.name, item: pageUrl },
+    ],
+  },
+];
+---
+<BaseLayout title={title} description={description} canonicalPath={`/${tool.slug}/`} jsonLd={jsonLd}>
+  <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+    <nav aria-label="Breadcrumb" class="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+      <a href="/" class="hover:text-indigo-500">← Home</a>
+      <span>/</span>
+      <a href={`/category/${catSlug}/`} class="hover:text-indigo-500">{tool.category}</a>
+      <span>/</span>
+      <span class="text-neutral-900 dark:text-neutral-100 font-medium">{tool.name}</span>
+    </nav>
+
+    <div class="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h1 class="font-display text-2xl sm:text-4xl font-extrabold uppercase tracking-tight">{tool.name}</h1>
+          <a href={`/category/${catSlug}/`} class={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${CATEGORY_ACCENT[tool.category]}`}>
+            {tool.category}
+          </a>
+        </div>
+        <p class="mt-1.5 text-sm text-neutral-600 dark:text-neutral-400 max-w-2xl">{tool.desc}</p>
+      </div>
+      <div class="rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
+        100% Local • Zero Upload
+      </div>
+    </div>
+
+    <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#fffdf9] dark:bg-[#22211f] p-5 sm:p-7 shadow-sm">
+      {tool.module === 'essential' && <EssentialPdfTools client:only="preact" tool={tool} />}
+      {tool.module === 'edit' && <EditAnnotateTools client:only="preact" tool={tool} />}
+      {tool.module === 'security' && <SecurityPrivacyTools client:only="preact" tool={tool} />}
+      {tool.module === 'ai' && <AiSmartTools client:only="preact" tool={tool} />}
+      {tool.module === 'to-pdf' && <ConvertToPdfTools client:only="preact" tool={tool} />}
+      {tool.module === 'from-pdf' && <ConvertFromPdfTools client:only="preact" tool={tool} />}
+      {tool.module === 'business' && <BusinessCollabTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-image' && <JellykitImageStudio client:only="preact" tool={tool} />}
+      {tool.module === 'jk-design' && <JellykitDesignCssTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-dev' && <JellykitDevDataTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-text' && <JellykitTextTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-media' && <JellykitMediaTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-calc' && <JellykitCalcTimeTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-extra' && <ExtraWasmSeoTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-viral' && <ViralTrendsTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-social' && <SocialCreatorCalcTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-hdev' && <HandoffDataDevTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-hcalc' && <HandoffCalcDeviceTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-hmedia' && <HandoffMediaViewerTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-hmisc' && <HandoffStudentMiscTools client:only="preact" tool={tool} />}
+      {tool.module === 'jk-studio' && <PhotoBaerStudio client:only="preact" tool={tool} />}
+      {tool.module === 'jk-trends' && <TrendsGlobalTools client:only="preact" tool={tool} />}
+    </div>
+
+    {/* Static 0-JS Technical Specs & How-To HTML for Googlebot & AI Search */}
+    <section class="mt-8 grid gap-4 md:grid-cols-2 text-xs">
+      <div class="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-[#fffdf9] dark:bg-[#22211f] p-5 space-y-2.5">
+        <h2 class="text-sm font-bold">How to use {tool.name}</h2>
+        <ol class="list-decimal pl-4 space-y-1.5 text-neutral-600 dark:text-neutral-400 leading-relaxed">
+          <li>{tool.category === 'Calculators & Time' ? 'Enter your numbers or parameters into the fields above.' : tool.category === 'Developer & Data' || tool.category === 'Text & Markdown' ? 'Paste your text, code, or data into the editor above.' : 'Drop or select your file(s) in the private local workspace above.'}</li>
+          <li>Adjust any options or presets — processing runs immediately inside your browser tab.</li>
+          <li>Download or copy your clean output with zero watermarks, zero daily limits, and zero server uploads.</li>
+        </ol>
+      </div>
+      <div class="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-[#fffdf9] dark:bg-[#22211f] p-5 space-y-2">
+        <h2 class="text-sm font-bold">Technical &amp; Privacy Specifications</h2>
+        <dl class="grid grid-cols-2 gap-y-1.5 text-neutral-600 dark:text-neutral-400">
+          <dt class="font-medium text-neutral-900 dark:text-neutral-200">Processing Engine</dt>
+          <dd>{specs.engine}</dd>
+          <dt class="font-medium text-neutral-900 dark:text-neutral-200">Server Uploads</dt>
+          <dd class="text-emerald-600 dark:text-emerald-400 font-semibold">None (0 bytes sent)</dd>
+          <dt class="font-medium text-neutral-900 dark:text-neutral-200">Offline Support</dt>
+          <dd>{specs.offline}</dd>
+          <dt class="font-medium text-neutral-900 dark:text-neutral-200">Supported Input</dt>
+          <dd>{specs.input}</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section class="mt-6 rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-[#fffdf9] dark:bg-[#22211f] p-5 text-xs space-y-3">
+      <h2 class="text-sm font-bold">Frequently Asked Questions about {tool.name}</h2>
+      <div class="grid gap-3 sm:grid-cols-2 text-neutral-600 dark:text-neutral-400">
+        <div><h3 class="font-semibold text-neutral-900 dark:text-neutral-100">Is {tool.name} completely free?</h3><p class="mt-0.5">Yes. There are no sign-ups, no daily limits, and no watermarks added to your files.</p></div>
+        <div><h3 class="font-semibold text-neutral-900 dark:text-neutral-100">Are my files uploaded to a server?</h3><p class="mt-0.5">Never. All processing happens privately on your own device and works on Windows, Mac, iPhone, and Android.</p></div>
+      </div>
+    </section>
+
+    <section class="mt-10">
+      <div class="mb-3 flex items-center justify-between">
+        <h2 class="text-sm font-bold tracking-tight">Related {tool.category} Tools</h2>
+        <a href={`/category/${catSlug}/`} class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">All {tool.category} →</a>
+      </div>
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {related.map((r) => (
+          <a href={`/${r.slug}/`} class="tool-card">
+            <div class="text-sm font-semibold">{r.name}</div>
+            <div class="mt-1 text-xs text-neutral-500 line-clamp-2">{r.desc}</div>
+          </a>
+        ))}
+      </div>
+    </section>
+  </main>
+</BaseLayout>
