@@ -33,6 +33,15 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // Last produced file: rendered as a real Download button (a user gesture).
+  // Auto-download from inside this async run is unreliable, so the button is
+  // the primary path; the global DownloadBar is the fallback.
+  const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+  const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
+    setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
+    downloadBytes(bytes, name, mime);
+  };
 
   // Shared controls
   const [rangeText, setRangeText] = useState('1-3');
@@ -98,6 +107,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
     setBusy(true);
     setError('');
     setStatus('');
+    setDl(null);
     setProgress(10);
     try {
       const f0 = files[0];
@@ -154,19 +164,19 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         if (mergeStripMeta) { merged.setTitle(''); merged.setAuthor(''); merged.setSubject(''); }
         const out = await merged.save({ useObjectStreams: true });
         const fname = mergeOutName.trim().endsWith('.pdf') ? mergeOutName.trim() : `${mergeOutName.trim() || 'merged'}.pdf`;
-        downloadBytes(out, fname);
+        saveBytes(out, fname);
         setStatus(`Merged ${files.length} PDFs (${merged.getPageCount()} pages, ${formatBytes(out.byteLength)}).`);
       } else if (slug === 'pdf-to-zip') {
         const zip = new JSZip();
         for (const f of files) zip.file(f.name, await f.arrayBuffer());
         const blob = await zip.generateAsync({ type: 'blob' });
-        downloadBlob(blob, `${base}_bundle.zip`);
+        saveBlob(blob, `${base}_bundle.zip`);
         setStatus(`Bundled ${files.length} PDF(s) into ZIP (${formatBytes(blob.size)}).`);
       } else if (slug === 'compress-pdf' || slug.startsWith('compress-pdf-to-')) {
         if (files.length === 1) {
           const out = await compressPdf(bytes0, { quality, scale, grayscale, targetKB: targetKB || undefined }, setProgress);
           const pct = Math.max(0, Math.round((1 - out.byteLength / Math.max(1, bytes0.byteLength)) * 100));
-          downloadBytes(out, `${base}_compressed.pdf`);
+          saveBytes(out, `${base}_compressed.pdf`);
           setStatus(`Compressed ${formatBytes(bytes0.byteLength)} → ${formatBytes(out.byteLength)} (-${pct}%).`);
         } else {
           const zip = new JSZip();
@@ -177,7 +187,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
             setProgress(Math.round(((fi + 1) / files.length) * 100));
           }
           const blob = await zip.generateAsync({ type: 'blob' });
-          downloadBlob(blob, `batch_compressed_${files.length}_pdfs.zip`);
+          saveBlob(blob, `batch_compressed_${files.length}_pdfs.zip`);
           setStatus(`Batch compressed ${files.length} PDFs into ZIP (${formatBytes(blob.size)}).`);
         }
       } else if (slug === 'pdf-size-analyzer') {
@@ -189,68 +199,68 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         const pages = rangeText.trim() ? parsePageRange(rangeText, doc.getPageCount()) : [];
         const groups = pages.length ? [pages] : undefined;
         const zip = await splitPdfToZip(bytes0, base, groups);
-        downloadBlob(zip, `${base}_split.zip`);
+        saveBlob(zip, `${base}_split.zip`);
         setStatus(`Split complete (${doc.getPageCount()} pages processed).`);
       } else if (slug === 'delete-pdf-pages' || slug === 'extract-pdf-pages') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const pages = parsePageRange(rangeText, doc.getPageCount());
         if (!pages.length) throw new Error(`Enter valid page numbers between 1 and ${doc.getPageCount()}.`);
         const out = await extractOrDeletePages(bytes0, pages, slug === 'extract-pdf-pages' ? 'extract' : 'delete');
-        downloadBytes(out, `${base}_${slug === 'extract-pdf-pages' ? 'extracted' : 'trimmed'}.pdf`);
+        saveBytes(out, `${base}_${slug === 'extract-pdf-pages' ? 'extracted' : 'trimmed'}.pdf`);
         setStatus(`Done! Output size: ${formatBytes(out.byteLength)}.`);
       } else if (slug === 'organize-pages') {
         if (!orgPages.length) throw new Error('No pages left to save.');
         const out = await organizePdf(bytes0, orgPages);
-        downloadBytes(out, `${base}_organized.pdf`);
+        saveBytes(out, `${base}_organized.pdf`);
         setStatus(`Saved ${orgPages.length} organized pages (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'rotate-pdf') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const sel = rangeText.trim() && rangeText.trim().toLowerCase() !== 'all' ? parsePageRange(rangeText, doc.getPageCount()) : undefined;
         const out = await rotatePdf(bytes0, angle, sel);
-        downloadBytes(out, `${base}_rotated_${angle}.pdf`);
+        saveBytes(out, `${base}_rotated_${angle}.pdf`);
         setStatus(`Rotated by ${angle}° (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'crop-resize-pdf') {
         const out = await cropOrResizePdf(bytes0, { marginTop: margin, marginRight: margin, marginBottom: margin, marginLeft: margin, preset: resizePreset });
-        downloadBytes(out, `${base}_resized.pdf`);
+        saveBytes(out, `${base}_resized.pdf`);
         setStatus(`Cropped/resized (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'split-pdf-by-size') {
         const res = await splitPdfBySize(bytes0, Math.max(20, sizeCapKB) * 1024, base);
-        downloadBlob(res.zip, `${base}_parts.zip`);
+        saveBlob(res.zip, `${base}_parts.zip`);
         setStatus(`Split into ${res.partCount} measured part(s) under ${sizeCapKB} KB.`);
       } else if (slug === 'split-pdf-in-half') {
         const res = await splitPdfInHalf(bytes0, halfMode);
-        if (res instanceof Blob) downloadBlob(res, `${base}_halves.zip`);
-        else downloadBytes(res, `${base}_sliced.pdf`);
+        if (res instanceof Blob) saveBlob(res, `${base}_halves.zip`);
+        else saveBytes(res, `${base}_sliced.pdf`);
         setStatus('Split in half complete.');
       } else if (slug === 'split-pdf-by-bookmarks' || slug === 'split-pdf-by-text') {
         const res = await splitByTextOrBookmarks(bytes0, base, slug === 'split-pdf-by-bookmarks' ? 'bookmarks' : 'text', phrase);
-        downloadBlob(res.zip, `${base}_split_parts.zip`);
+        saveBlob(res.zip, `${base}_split_parts.zip`);
         setStatus(`Created ${res.partCount} split part(s) in ZIP.`);
       } else if (slug === 'multiple-pages-per-sheet') {
         const out = await nUpPdf(bytes0, nup, true);
-        downloadBytes(out, `${base}_${nup}up.pdf`);
+        saveBytes(out, `${base}_${nup}up.pdf`);
         setStatus(`Created ${nup}-up sheet layout (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'flip-pdf') {
         const out = await flipPdf(bytes0, flipDir);
-        downloadBytes(out, `${base}_flipped_${flipDir}.pdf`);
+        saveBytes(out, `${base}_flipped_${flipDir}.pdf`);
         setStatus(`Mirrored PDF (${flipDir}, ${formatBytes(out.byteLength)}).`);
       } else if (slug === 'alternate-mix-pdf') {
         if (files.length < 2) throw new Error('Select at least 2 PDFs (e.g., odd pages and even pages).');
         const out = await alternateMixPdfs(files, reverseSecond);
-        downloadBytes(out, `${base}_interleaved.pdf`);
+        saveBytes(out, `${base}_interleaved.pdf`);
         setStatus(`Interleaved ${files.length} PDFs (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'pdf-reverse') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const rev = Array.from({ length: doc.getPageCount() }, (_, i) => ({ index: doc.getPageCount() - 1 - i, rotation: 0 }));
         const out = await organizePdf(bytes0, rev);
-        downloadBytes(out, `${base}_reversed.pdf`);
+        saveBytes(out, `${base}_reversed.pdf`);
         setStatus(`Reversed ${doc.getPageCount()} pages (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'pdf-duplicate') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const dup: Array<{ index: number; rotation: number }> = [];
         for (let i = 0; i < doc.getPageCount(); i++) { dup.push({ index: i, rotation: 0 }, { index: i, rotation: 0 }); }
         const out = await organizePdf(bytes0, dup);
-        downloadBytes(out, `${base}_duplicated.pdf`);
+        saveBytes(out, `${base}_duplicated.pdf`);
         setStatus(`Duplicated pages (${dup.length} total pages, ${formatBytes(out.byteLength)}).`);
       } else if (slug === 'workflow') {
         let cur: Uint8Array = bytes0;
@@ -258,7 +268,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         if (wfWatermark.trim()) cur = await addWatermark(cur, { text: wfWatermark.trim(), opacity: 0.25, fontSize: 44, angle: 45, colorHex: '#444444' });
         if (wfPageNums) cur = await addPageNumbersOrHeaders(cur, { footerCenter: 'Page {page} of {total}' });
         if (wfFlatten) cur = await flattenPdf(cur, false);
-        downloadBytes(cur, `${base}_workflow.pdf`);
+        saveBytes(cur, `${base}_workflow.pdf`);
         setStatus(`Workflow finished! Final size: ${formatBytes(cur.byteLength)}.`);
       }
       setProgress(100);
@@ -447,6 +457,11 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           {busy ? `Processing (${progress}%)...` : `Run ${tool.name}`}
         </button>
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
+        {dl && (
+          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
+            Download {dl.name}
+          </button>
+        )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
 
