@@ -10,7 +10,7 @@ import { ToolDef } from '../data/tools';
 import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
 import { downloadBlob } from '../lib/sanitize';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, rgbaToCanvas } from '../lib/audioWork';
 import { epubToPdf } from '../lib/convertEngine';
 type Props = { tool: ToolDef };
@@ -470,6 +470,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
                 const codeMap: Record<string, string> = { Spanish: 'es', French: 'fr', German: 'de', Hindi: 'hi', Bengali: 'bn', Portuguese: 'pt', Japanese: 'ja', Korean: 'ko', Arabic: 'ar', Chinese: 'zh' };
                 const target = codeMap[targetLang] || 'es';
                 setBusy(true); setStatus(`Translating ${cues.length} cues to ${targetLang} via the public LibreTranslate instance...`);
+                await yieldToPaint();
                 try {
                   const next = [...cues];
                   for (let i = 0; i < next.length; i++) {
@@ -575,6 +576,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
 
     const analyzeAudioCues = async (file: File) => {
       setBusy(true); setStatus('Decoding audio to 16 kHz mono locally...');
+      await yieldToPaint();
       try {
         const ctx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
         const buf = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -654,6 +656,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     const burnVideo = async () => {
       if (!mediaFile) return setStatus('Select a video file first.');
       setBusy(true); setStatus('Rendering burned-in subtitles in real time...');
+      await yieldToPaint();
       try {
         const parsed = parseSubtitles(subInput);
         const video = document.createElement('video');
@@ -716,6 +719,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     const processAudio = async () => {
       if (!mediaFile) return setStatus('Choose an audio or video file first.');
       setBusy(true); setStatus('Decoding and processing audio locally...');
+      await yieldToPaint();
       try {
         const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
         const decoded = await ctx.decodeAudioData(await mediaFile.arrayBuffer());
@@ -805,6 +809,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     const analyze = async () => {
       if (!mediaFile) return setStatus('Upload an MP3/WAV audio file first.');
       setBusy(true); setStatus('Analyzing rhythm and pitch contour locally...');
+      await yieldToPaint();
       try {
         const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
         const buf = await ctx.decodeAudioData(await mediaFile.arrayBuffer());
@@ -905,6 +910,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     const runTrace = async () => {
       if (!mediaFile) return setStatus('Upload an image first.');
       setBusy(true); setStatus('Tracing color regions into vector SVG paths...');
+      await yieldToPaint();
       const img = new Image();
       img.src = URL.createObjectURL(mediaFile);
       await new Promise<void>((res) => { img.onload = () => res(); });
@@ -934,6 +940,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     const runImg = async () => {
       if (!mediaFile) return setStatus('Select an image file first.');
       setBusy(true);
+      await yieldToPaint();
       try {
         const img = new Image();
         img.src = URL.createObjectURL(mediaFile);
@@ -1043,6 +1050,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       const files = slug === 'video-joiner' ? mediaFiles : mediaFile ? [mediaFile] : [];
       if (!files.length) return setStatus('Select input media file(s) first.');
       setBusy(true); setStatus('Encoding locally in your browser...');
+      await yieldToPaint();
       try {
         // --- GIF/WebP inputs never fire video onloadedmetadata: route them
         // through the image path instead of hanging. ---
@@ -1193,6 +1201,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'psd-to-png') {
     const loadPsd = async (f: File) => {
       setBusy(true); setStatus('Parsing PSD composite channels...');
+      await yieldToPaint();
       try {
         const res = parsePsdToCanvas(await f.arrayBuffer());
         setViewerInfo(`${f.name} — ${res.width}×${res.height}px · ${res.channels} channels · ${res.depth}-bit · ${res.mode}`);
@@ -1454,6 +1463,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'epub-reader' || slug === 'epub-to-pdf' || slug === 'cbz-to-pdf') {
     const loadBook = async (f: File) => {
       setBusy(true); setStatus(`Unpacking ${f.name} locally...`);
+      await yieldToPaint();
       try {
         const zip = await JSZip.loadAsync(await f.arrayBuffer());
         if (slug === 'cbz-to-pdf') {
@@ -1567,6 +1577,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'bank-statement-to-csv') {
     const extractBank = async (f: File) => {
       setBusy(true); setStatus('Extracting statement rows locally...');
+      await yieldToPaint();
       try {
         const doc = await loadPdfJs(new Uint8Array(await f.arrayBuffer()));
         const rows: string[][] = [['Page', 'Date', 'Description', 'Amount']];
@@ -1706,6 +1717,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'pdf-to-pdfa') {
     const convertPdfA = async (f: File) => {
       setBusy(true);
+      await yieldToPaint();
       const doc = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
       doc.setTitle(doc.getTitle() || f.name.replace(/\.pdf$/i, ''));
       doc.setProducer('ZeroPDF Archival Converter (PDF/A-1b Metadata)');
