@@ -2,6 +2,7 @@ import { PDF_FROM_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import LoadingState from '../components/LoadingState';
 import { extractAllPagesText } from '../lib/pdfEngine';
 import {
   pdfToDocx,
@@ -189,6 +190,8 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
+
+      {busy && <LoadingState status={status || 'Converting…'} variant="document" />}
 
       {textOut && (
         <div className="space-y-2">
