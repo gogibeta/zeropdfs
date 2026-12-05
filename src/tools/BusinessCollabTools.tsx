@@ -2,6 +2,7 @@ import { BUSINESS_ALIAS } from '../lib/slugAliases';
 import React, { useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import LoadingState from '../components/LoadingState';
 import { mergePdfs, compressPdf, addPageNumbersOrHeaders } from '../lib/pdfEngine';
 import { textToPdf, imagesToPdf } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
@@ -185,6 +186,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
           <button type="button" disabled={!files.length || busy} onClick={runGstFilingPrep} className="btn-primary">Merge, Label &amp; Fit Under 5 MB</button>
           {status && <span className="text-xs text-emerald-600">{status}</span>}
         </div>
+        {busy && <LoadingState status={status || 'Preparing your filing…'} variant="document" />}
       </div>
     );
   }
