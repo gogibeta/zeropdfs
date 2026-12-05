@@ -135,7 +135,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // assumed white); the second most-common is the glyph colour. (Aivdo's
   // method from the research.) Falls back to white/black.
   const lineColorsRef = useRef<Record<string, [string, string]>>({});
-  const sampleLineColors = (r: { x: number; y: number; w: number; fontSize: number }): [string, string] => {
+  const lineInkRef = useRef<Record<string, number>>({});
+  const lineBoldRef = useRef<Record<string, boolean>>({});
+  const sampleLineColors = (r: { id: number; x: number; y: number; w: number; fontSize: number }, page = editPage): [string, string] => {
     const canvas = editCanvasRef.current;
     if (!canvas) return ['#ffffff', '#000000'];
     const ctx = canvas.getContext('2d');
@@ -163,6 +165,17 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     if (!sorted.length) return ['#ffffff', '#000000'];
     const toHex = (key: number) => `#${[((key >> 8) & 0xf) * 17, ((key >> 4) & 0xf) * 17, (key & 0xf) * 17].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
     const bg = toHex(sorted[0][0]);
+    // Ink fraction: pixels far from the background colour (glyph pixels).
+    // Used by detectLineBold — bold strokes cover much more of the box.
+    const bgRgb = [parseInt(bg.slice(1, 3), 16), parseInt(bg.slice(3, 5), 16), parseInt(bg.slice(5, 7), 16)];
+    let ink = 0; let total = 0;
+    for (let i = 0; i < d.length; i += step) {
+      if (d[i + 3] < 200) continue;
+      total++;
+      const dr = d[i] - bgRgb[0], dg = d[i + 1] - bgRgb[1], db = d[i + 2] - bgRgb[2];
+      if (dr * dr + dg * dg + db * db > 60 * 60) ink++;
+    }
+    lineInkRef.current[`${page}:${r.id}`] = total ? ink / total : 0;
     let glyph = '#000000';
     for (let k = 1; k < sorted.length; k++) {
       if (sorted[k][1] >= sorted[0][1] * 0.05) { glyph = toHex(sorted[k][0]); break; }
@@ -172,10 +185,42 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     if ((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05) < 2) glyph = la > 0.5 ? '#000000' : '#ffffff';
     return [bg, glyph];
   };
-  const getLineColors = (r: { id: number; x: number; y: number; w: number; fontSize: number }): [string, string] => {
-    const key = `${editPage}:${r.id}`;
-    if (!lineColorsRef.current[key]) lineColorsRef.current[key] = sampleLineColors(r);
+  const getLineColors = (r: { id: number; x: number; y: number; w: number; fontSize: number }, page = editPage): [string, string] => {
+    const key = `${page}:${r.id}`;
+    if (!lineColorsRef.current[key]) lineColorsRef.current[key] = sampleLineColors(r, page);
     return lineColorsRef.current[key];
+  };
+  // Bold detection by ink density. The page font name carries no weight info
+  // for Canva files (g_d0_f2), and the line is wider than Helvetica in either
+  // weight, so neither name nor width can tell — but ink coverage can: draw
+  // the same string in regular Helvetica at the same display size and compare
+  // dark-pixel fractions. Bold strokes cover ~1.4x+ more of the box.
+  const detectLineBold = (r: { id: number; str: string; x: number; y: number; w: number; fontSize: number }, page = editPage): boolean => {
+    const key = `${page}:${r.id}`;
+    const cached = lineBoldRef.current[key];
+    if (cached !== undefined) return cached;
+    const pageInk = lineInkRef.current[key];
+    let bold = false;
+    if (pageInk !== undefined && pageInk > 0) {
+      const sizePx = Math.max(6, r.fontSize * dispScale);
+      const mc = measureCanvasRef.current ?? (measureCanvasRef.current = document.createElement('canvas'));
+      const wPx = Math.max(2, Math.ceil((r.w + 4) * dispScale));
+      const hPx = Math.max(2, Math.ceil(1.15 * r.fontSize * dispScale));
+      mc.width = wPx; mc.height = hPx;
+      const ctx = mc.getContext('2d')!;
+      ctx.clearRect(0, 0, wPx, hPx);
+      ctx.fillStyle = '#000';
+      ctx.font = `400 ${sizePx}px Helvetica, Arial, sans-serif`;
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(r.str, 2 * dispScale, 0.85 * r.fontSize * dispScale);
+      const img = ctx.getImageData(0, 0, wPx, hPx);
+      let dark = 0;
+      for (let i = 3; i < img.data.length; i += 4) if (img.data[i] > 128) dark++;
+      const refInk = dark / (wPx * hPx);
+      bold = refInk > 0 && pageInk > refInk * 1.25;
+    }
+    lineBoldRef.current[key] = bold;
+    return bold;
   };
   // Patch rect over a line's glyphs: baseline - 0.3fs .. baseline + 0.85fs,
   // x padded 2pt each side. % style, bottom-anchored like pctRect.
@@ -284,7 +329,11 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       const runsWithEdits = runs.map((r) => stored[r.id] !== undefined ? { ...r, str: stored[r.id], edited: stored[r.id] !== r.orig } : r);
       setEditPageSize({ w: origVp.width, h: origVp.height });
       pageWRef.current = origVp.width;
-      lineColorsRef.current = {};
+      // Re-sample this page's colours/ink (the canvas was re-rendered);
+      // other pages keep their cached values so their edits stay correct.
+      for (const ref of [lineColorsRef, lineInkRef, lineBoldRef]) {
+        for (const k of Object.keys(ref.current)) if (k.startsWith(`${p}:`)) delete ref.current[k];
+      }
       if (editCanvasRef.current) setDispScale(editCanvasRef.current.clientWidth / origVp.width);
       setPdfTextRuns(runsWithEdits);
       setIsImagePage(runs.length === 0);
@@ -439,6 +488,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
         }
       }
+      // Clicking empty page space closes the in-place text editor.
+      setSelectedRunId(null);
       return;
     }
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
@@ -849,7 +900,12 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               }
               if (text.trim()) {
                 const drawSize = st.size || line.fontSize;
-                const drawFont = st.bold && st.italic ? fontBI : st.bold ? fontB : st.italic ? fontI : font;
+                // Bold/italic default to the original line's face (font-name
+                // detection, then ink-density detection); the panel's B/I
+                // buttons override it.
+                const isBold = st.bold !== undefined ? st.bold : (line.bold ? true : detectLineBold({ ...line, str: line.text }, pNum));
+                const isItalic = st.italic ?? line.italic ?? false;
+                const drawFont = isBold && isItalic ? fontBI : isBold ? fontB : isItalic ? fontI : font;
                 const drawColor = hexRgb(st.color);
                 if (/[^\x20-\x7E]/.test(text)) {
                   nonLatinLines++;
@@ -1403,12 +1459,17 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 const sizePx = Math.max(6, sizePt * dispScale);
                 const [bgCol, glyphCol] = getLineColors(r);
                 const textCol = st.color || glyphCol;
+                // Bold/italic default to what the original line used (font-name
+                // detection, then ink-density detection); the panel's B/I
+                // buttons override it.
+                const isB = st.bold !== undefined ? st.bold : (r.bold ? true : detectLineBold(r));
+                const isI = st.italic !== undefined ? st.italic : !!r.italic;
                 if (selectedRunId === r.id) {
                   // Sejda-style in-place editor: type right on the page. The
                   // input IS the patch (opaque sampled background, so the old
                   // glyphs never show through), sized to the text but never
                   // narrower than the original line.
-                  const wPx = Math.max(measureTextPx(r.str, sizePx, !!st.bold, !!st.italic) + 12, r.w * dispScale + 8);
+                  const wPx = Math.max(measureTextPx(r.str, sizePx, isB, isI) + 12, r.w * dispScale + 8);
                   return (
                     <input
                       key={r.id}
@@ -1419,10 +1480,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                       onPointerDown={(e) => e.stopPropagation()}
                       onClick={(e) => e.stopPropagation()}
                       onKeyDown={(e) => {
-                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-                        if (e.key === 'Escape') { revertLine(r.id); (e.target as HTMLInputElement).blur(); }
+                        if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); setSelectedRunId(null); }
+                        if (e.key === 'Escape') { revertLine(r.id); (e.target as HTMLInputElement).blur(); setSelectedRunId(null); }
                       }}
-                      style={{ ...linePatchRect(r), width: `${wPx}px`, height: `${Math.max(20, 1.15 * r.fontSize * dispScale)}px`, background: bgCol, fontSize: `${sizePx}px`, fontWeight: st.bold ? 700 : 400, fontStyle: st.italic ? 'italic' : 'normal', color: textCol, fontFamily: 'Helvetica, Arial, sans-serif', border: '1.5px solid #f43f5e', borderRadius: 2, padding: '0 3px', outline: 'none', boxShadow: '0 1px 6px rgba(0,0,0,0.3)', lineHeight: 1 }}
+                      style={{ ...linePatchRect(r), width: `${wPx}px`, height: `${Math.max(20, 1.15 * r.fontSize * dispScale)}px`, background: bgCol, fontSize: `${sizePx}px`, fontWeight: isB ? 700 : 400, fontStyle: isI ? 'italic' : 'normal', color: textCol, fontFamily: 'Helvetica, Arial, sans-serif', border: '1.5px solid #f43f5e', borderRadius: 2, padding: '0 3px', outline: 'none', boxShadow: '0 1px 6px rgba(0,0,0,0.3)', lineHeight: 1 }}
                       className="absolute z-10"
                     />
                   );
@@ -1430,7 +1491,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 // Unselected edited line: opaque sampled patch + text at the
                 // right display size, box widened when the text grew longer.
                 const extWpt = r.edited
-                  ? Math.max(r.w + 4, measureTextPx(r.str, sizePx, !!st.bold, !!st.italic) / dispScale + 6)
+                  ? Math.max(r.w + 4, measureTextPx(r.str, sizePx, isB, isI) / dispScale + 6)
                   : r.w + 4;
                 return (
                 <button
@@ -1441,7 +1502,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   style={r.edited ? { ...linePatchRect(r, extWpt), background: bgCol } : pctRect(r.x, r.y, r.w, r.h)}
                   className={`border transition-colors ${r.edited ? 'border-emerald-500 overflow-visible' : 'border-sky-400/40 hover:bg-sky-400/20 overflow-hidden'}`}
                 >
-                  {r.edited && <span className="block w-full text-left leading-none" style={{ fontSize: `${sizePx}px`, fontWeight: st.bold ? 700 : 400, fontStyle: st.italic ? 'italic' : 'normal', color: textCol, fontFamily: 'Helvetica, Arial, sans-serif', whiteSpace: 'nowrap' }}>{r.str}</span>}
+                  {r.edited && <span className="block w-full text-left leading-none" style={{ fontSize: `${sizePx}px`, fontWeight: isB ? 700 : 400, fontStyle: isI ? 'italic' : 'normal', color: textCol, fontFamily: 'Helvetica, Arial, sans-serif', whiteSpace: 'nowrap' }}>{r.str}</span>}
                 </button>
                 );
               })}
@@ -1556,7 +1617,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 {(() => {
                   const r = pdfTextRuns[selectedRunId];
                   const st = (lineStylesByPage[editPage] || {})[r.id] || {};
-                  const wide = r.edited && measureTextPx(r.str, Math.max(6, (st.size || r.fontSize) * dispScale), !!st.bold, !!st.italic) > r.w * dispScale;
+                  const wide = r.edited && measureTextPx(r.str, Math.max(6, (st.size || r.fontSize) * dispScale), !!(st.bold ?? r.bold), !!(st.italic ?? r.italic)) > r.w * dispScale;
                   return wide ? <p className="text-xs text-amber-600 mt-1">Wider than the original line — it may overlap nearby text in the file.</p> : null;
                 })()}
               </div>
