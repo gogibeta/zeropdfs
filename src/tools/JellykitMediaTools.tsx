@@ -315,15 +315,16 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       v.onerror = () => { setError('This file does not appear to be a playable video (MP4, WebM, MOV).'); URL.revokeObjectURL(u); };
     };
 
-    const exportCompressedMp4 = async (): Promise<boolean> => {
+    const exportCompressedMp4 = async (): Promise<{ ok: boolean; reason?: string }> => {
       // video-compress via WebCodecs (real rate control) + mp4-muxer.
       // MediaRecorder VP9 overshoots low bitrate targets by ~2.4x, so the
       // "compressor" returned LARGER files. Returns false when WebCodecs or
       // the muxer is unavailable — the caller then falls back to MediaRecorder.
       try {
-        if (typeof VideoEncoder === 'undefined' || !files[0]) return false;
+        if (typeof VideoEncoder === 'undefined') return { ok: false, reason: 'no VideoEncoder in this browser' };
+        if (!files[0]) return { ok: false, reason: 'no file' };
         const mod = await loadMp4Muxer();
-        if (!mod) return false;
+        if (!mod) return { ok: false, reason: 'mp4-muxer library failed to load' };
         const u = URL.createObjectURL(files[0]);
         const v = document.createElement('video');
         v.src = u; v.muted = true; v.playsInline = true; v.playbackRate = vidSpeed;
@@ -343,7 +344,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         let cfg: any = { ...baseCfg, bitrateMode: 'constant' };
         if (!(await (VideoEncoder as any).isConfigSupported(cfg))?.supported) {
           cfg = baseCfg;
-          if (!(await (VideoEncoder as any).isConfigSupported(cfg))?.supported) { URL.revokeObjectURL(u); return false; }
+          if (!(await (VideoEncoder as any).isConfigSupported(cfg))?.supported) { URL.revokeObjectURL(u); return { ok: false, reason: 'H.264 config not supported (even without bitrateMode)' }; }
         }
         const startT = Math.max(0, Math.min(trimStart, dur - 0.1));
         const endT = Math.max(startT + 0.1, Math.min(trimEnd, dur));
@@ -371,7 +372,12 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         c.width = ew; c.height = eh;
         const ctx = c.getContext('2d')!;
         v.currentTime = startT;
-        await new Promise<void>((res) => { v.onseeked = () => res(); });
+        // Setting currentTime to its current value fires no 'seeked' event
+        // in some browsers — race the seek against a timeout, never hang.
+        await Promise.race([
+          new Promise<void>((res) => { v.onseeked = () => res(); }),
+          new Promise<void>((res) => window.setTimeout(res, 3000)),
+        ]);
         let framesEncoded = 0;
         let finished = false;
         const finish = () => { if (finished) return; finished = true; try { v.pause(); } catch {} };
@@ -441,9 +447,9 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         const advice = blob.size > files[0].size ? ' Try Low quality for a smaller file.' : '';
         setStatus(`Exported ${(endT - startT).toFixed(1)}s video (${ew}×${eh}, ${formatBytes(blob.size)}). Input ${formatBytes(files[0].size)} → output ${formatBytes(blob.size)} (${change}, ${vidQuality} quality, ~${Math.round(targetBitrate / 1000)} kbps from a ~${Math.round(sourceBitrate / 1000)} kbps source).${advice}${audioNote}`);
         URL.revokeObjectURL(u);
-        return true;
-      } catch {
-        return false;
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, reason: `error: ${(e as Error).message || e}` };
       }
     };
 
@@ -456,8 +462,9 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         // control); fall through to the MediaRecorder path when unavailable.
         if (s === 'video-compress') {
           setStatus('Compressing with hardware encoder…');
-          if (await exportCompressedMp4()) { setBusy(false); return; }
-          setStatus('Hardware encoder unavailable — falling back to browser re-encode…');
+          const mp4res = await exportCompressedMp4();
+          if (mp4res.ok) { setBusy(false); return; }
+          setStatus(`Hardware encoder unavailable (${mp4res.reason || 'unknown'}) — falling back to browser re-encode…`);
         }
         const u = URL.createObjectURL(files[0]);
         const v = document.createElement('video');
