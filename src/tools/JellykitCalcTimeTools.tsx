@@ -1,11 +1,128 @@
 import React, { useEffect, useState } from 'react';
 import { ToolDef } from '../data/tools';
+import {
+  numberToWords, amountInWords, intToRoman, romanToInt,
+  parseFraction, fracOp, fracToString, percentile, weightedMean,
+  simplifyRatio, gcdN, lcmN, savingsMonths, annualizedRoi,
+  parseDuration, formatDuration, addDaysISO, addBusinessDaysISO,
+  relativePhrase, convertTimezone, TIMEZONES,
+} from '../lib/calcEngine';
+import { evaluateMath } from '../lib/devEngine2';
+import NumField from '../components/NumField';
+
+// Self-contained unit converter (area / bytes / length) — own value + selectors.
+function UnitConv({ units, initial, label }: { units: Array<[string, string, number]>; initial: number; label: string }) {
+  const [v, setV] = useState(initial);
+  const [from, setFrom] = useState(units[0][1]);
+  const [to, setTo] = useState(units[1] ? units[1][1] : units[0][1]);
+  const fv = units.find((u) => u[1] === from) || units[0];
+  const tv = units.find((u) => u[1] === to) || units[1] || units[0];
+  const out = (v * fv[2]) / tv[2];
+  const fmt = (n: number) => (Math.abs(n) >= 1e12 || (Math.abs(n) < 1e-9 && n !== 0) ? n.toExponential(6) : String(Number(n.toFixed(6))));
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="grid gap-3 sm:grid-cols-3">
+        <NumField label={label} value={v} onChange={setV} />
+        <label>From
+          <select value={from} onChange={(e) => setFrom(e.target.value)} className="input-field mt-1">
+            {units.map((u) => <option key={u[1]} value={u[1]}>{u[0]} ({u[1]})</option>)}
+          </select>
+        </label>
+        <label>To
+          <select value={to} onChange={(e) => setTo(e.target.value)} className="input-field mt-1">
+            {units.map((u) => <option key={u[1]} value={u[1]}>{u[0]} ({u[1]})</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+        {fmt(v)} {fv[1]} = {fmt(out)} {tv[1]}
+      </div>
+    </div>
+  );
+}
+
+// Scientific calculator keypad (shared by scientific-calculator and -pro).
+function SciCalc({ pro }: { pro: boolean }) {
+  const [expr, setExpr] = useState('');
+  const [deg, setDeg] = useState(true);
+  const [result, setResult] = useState('');
+  const [history, setHistory] = useState<string[]>([]);
+  const [mem, setMem] = useState<number | null>(null);
+  const append = (tok: string) => {
+    // Implicit multiplication: 2 followed by sin(/pi/( gets a * inserted.
+    const needsMul = /[0-9.)!]$/.test(expr) && (/^[a-z(]/.test(tok) || tok === 'pi' || tok === 'e');
+    setExpr(expr + (needsMul ? '*' : '') + tok);
+    setResult('');
+  };
+  const equals = () => {
+    try {
+      const v = evaluateMath(expr, deg);
+      const shown = String(Number(v.toPrecision(12)));
+      setResult(shown);
+      setHistory((h) => [`${expr} = ${shown}`, ...h].slice(0, 5));
+    } catch (e: any) { setResult('Error: ' + e.message); }
+  };
+  const keys: Array<[string, string, string?]> = [
+    ['7', '7'], ['8', '8'], ['9', '9'], ['÷', '/'],
+    ['4', '4'], ['5', '5'], ['6', '6'], ['×', '*'],
+    ['1', '1'], ['2', '2'], ['3', '3'], ['−', '-'],
+    ['0', '0'], ['.', '.'], ['%', '%'], ['+', '+'],
+    ['(', '('], [')', ')'], ['^', '^'], ['!', '!'],
+    ['√', 'sqrt('], ['x²', '^2'], ['π', 'pi'], ['e', 'e'],
+    ['sin', 'sin('], ['cos', 'cos('], ['tan', 'tan('], ['log', 'log('],
+    ['ln', 'ln('], ['abs', 'abs('], ['exp', 'exp('], ['⌫', 'back'],
+  ];
+  const proKeys: Array<[string, string]> = [
+    ['sin⁻¹', 'asin('], ['cos⁻¹', 'acos('], ['tan⁻¹', 'atan('], ['log₂', 'log2('],
+    ['sinh', 'sinh('], ['cosh', 'cosh('], ['tanh', 'tanh('], ['∛', 'cbrt('],
+  ];
+  return (
+    <div className="space-y-3 text-xs">
+      <div className="flex gap-2 items-center">
+        <input value={expr} onChange={(e) => { setExpr(e.target.value); setResult(''); }} onKeyDown={(e) => { if (e.key === 'Enter') equals(); }} placeholder="Type an expression, e.g. sin(30)+sqrt(16)" className="input-field font-mono flex-1" />
+        <button type="button" className="btn-secondary" onClick={() => setDeg(!deg)}>{deg ? 'DEG' : 'RAD'}</button>
+        <button type="button" className="btn-primary" onClick={equals}>=</button>
+      </div>
+      <div className="rounded-xl border p-4 font-mono text-base font-bold min-h-[3rem]">{result || '—'}</div>
+      <div className="grid grid-cols-4 gap-2">
+        {keys.map(([label, tok]) => (
+          <button key={label} type="button" className="btn-secondary font-mono py-2" onClick={() => { if (tok === 'back') setExpr(expr.slice(0, -1)); else append(tok); }}>{label}</button>
+        ))}
+      </div>
+      {pro && (
+        <>
+          <div className="grid grid-cols-4 gap-2">
+            {proKeys.map(([label, tok]) => (
+              <button key={label} type="button" className="btn-secondary font-mono py-2" onClick={() => append(tok)}>{label}</button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary" onClick={() => { if (result && !result.startsWith('Error')) setMem(Number(result)); }}>M+</button>
+            <button type="button" className="btn-secondary" onClick={() => { if (mem !== null) append(String(mem)); }}>MR{mem !== null ? ` (${mem})` : ''}</button>
+            <button type="button" className="btn-secondary" onClick={() => setMem(null)}>MC</button>
+            <button type="button" className="btn-secondary" onClick={() => { setExpr(''); setResult(''); }}>C</button>
+          </div>
+        </>
+      )}
+      {!pro && <button type="button" className="btn-secondary" onClick={() => { setExpr(''); setResult(''); }}>Clear</button>}
+      {history.length > 0 && (
+        <div className="rounded-xl border p-3 font-mono space-y-1">
+          <div className="text-neutral-500">History (tap to reuse)</div>
+          {history.map((h, i) => (
+            <button key={i} type="button" className="block w-full text-left hover:underline" onClick={() => { const e = h.split(' = ')[0]; setExpr(e); setResult(''); }}>{h}</button>
+          ))}
+        </div>
+      )}
+      <div className="text-neutral-500">Functions: sqrt sin cos tan asin acos atan sinh cosh tanh log (base 10) ln log₂ exp cbrt abs floor ceil round, constants π e, ^ power, ! factorial, % modulo. Trig uses {deg ? 'degrees' : 'radians'}.</div>
+    </div>
+  );
+}
 
 export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
-  const [a, setA] = useState(s === 'bmi-calculator' ? 70 : s === 'discount-calculator' ? 200 : s === 'tip-calculator' || s === 'split-bill' ? 120 : s === 'percentage-calculator' ? 250 : 10000);
-  const [b, setB] = useState(s === 'bmi-calculator' ? 175 : s === 'discount-calculator' ? 20 : s === 'tip-calculator' || s === 'split-bill' ? 15 : s === 'percentage-calculator' ? 20 : 10);
-  const [c, setC] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 30 : s === 'tip-calculator' || s === 'split-bill' ? 4 : s === 'discount-calculator' ? 0 : 5);
+  const [a, setA] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 70 : s === 'discount-calculator' ? 200 : s === 'tip-calculator' || s === 'split-bill' ? 120 : s === 'percentage-calculator' ? 250 : 10000);
+  const [b, setB] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 175 : s === 'discount-calculator' ? 20 : s === 'tip-calculator' || s === 'split-bill' ? 15 : s === 'percentage-calculator' ? 20 : 10);
+  const [c, setC] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 30 : s === 'tip-calculator' || s === 'split-bill' ? 4 : s === 'discount-calculator' || s === 'gcd-lcm' ? 0 : s === 'logarithm-calculator' ? 10 : 5);
   // Unit Converter state (a real converter, not the generic calculator below)
   const [unitCat, setUnitCat] = useState('length');
   const [unitFrom, setUnitFrom] = useState('m');
@@ -18,10 +135,41 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
   const [diceSides, setDiceSides] = useState(6);
   const [diceCount, setDiceCount] = useState(2);
   const [diceRolls, setDiceRolls] = useState<number[]>([4, 6]);
+  // Batch 8 branch state
+  const [wordsNum, setWordsNum] = useState('1234');
+  const [wordsCur, setWordsCur] = useState<'USD' | 'INR' | 'EUR' | 'GBP'>('INR');
+  const [romanMode, setRomanMode] = useState<'to' | 'from'>('to');
+  const [romanNum, setRomanNum] = useState('2026');
+  const [fracA, setFracA] = useState('1/2');
+  const [fracB, setFracB] = useState('1/3');
+  const [fracOpSel, setFracOpSel] = useState<'+' | '-' | '*' | '/'>('+');
+  const [durA, setDurA] = useState('1:30:00');
+  const [durB, setDurB] = useState('0:45:00');
+  const [durOp, setDurOp] = useState<'add' | 'subtract' | 'difference'>('add');
+  const [tzDate, setTzDate] = useState(new Date().toISOString().slice(0, 10));
+  const [tzTime, setTzTime] = useState('12:00');
+  const [tzFrom, setTzFrom] = useState('Asia/Kolkata');
+  const [tzTo, setTzTo] = useState('UTC');
+  const [addDate, setAddDate] = useState(new Date().toISOString().slice(0, 10));
+  const [addN, setAddN] = useState(10);
+  const [addBiz, setAddBiz] = useState(false);
+  const [relDate1, setRelDate1] = useState(new Date().toISOString().slice(0, 10));
+  const [relDate2, setRelDate2] = useState(new Date(Date.now() + 10 * 86400000).toISOString().slice(0, 10));
+  const [tsMode, setTsMode] = useState<'to-ts' | 'to-date'>('to-ts');
+  const [tsDate, setTsDate] = useState(new Date().toISOString().slice(0, 10));
+  const [tsTime, setTsTime] = useState('12:00');
+  const [tsInput, setTsInput] = useState(String(Math.floor(Date.now() / 1000)));
+  const [calGender, setCalGender] = useState<'male' | 'female'>('male');
+  const [calActivity, setCalActivity] = useState(1.55);
+  const [logBase, setLogBase] = useState(10);
+  const [pct, setPct] = useState(90);
+  const [weights, setWeights] = useState('3, 1');
+  const [cdMin, setCdMin] = useState(5);
+  const [cdSec, setCdSec] = useState(0);
 
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => setSeconds((v) => (s === 'stopwatch' ? v + 1 : Math.max(0, v - 1))), 1000);
+    const id = setInterval(() => setSeconds((v) => (s === 'stopwatch' || s === 'timer' ? v + 1 : Math.max(0, v - 1))), 1000);
     return () => clearInterval(id);
   }, [running, s]);
 
@@ -65,6 +213,14 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-center">
         <div className="text-5xl font-mono font-bold">{mm}:{ss}</div>
+        {s === 'countdown-timer' && !running && (
+          <div className="flex justify-center gap-3 text-xs">
+            <NumField label="Minutes" value={cdMin} onChange={setCdMin} />
+            <NumField label="Seconds" value={cdSec} onChange={setCdSec} />
+            <button type="button" className="btn-secondary self-end" onClick={() => setSeconds(Math.max(0, Math.round(cdMin) * 60 + Math.round(cdSec)))}>Set Duration</button>
+          </div>
+        )}
+        {s === 'timer' && <div className="text-neutral-500 text-xs">Counts up from 00:00 — use Stopwatch for laps, Countdown Timer to count down from a set time.</div>}
         <div className="flex justify-center gap-2">
           <button type="button" className="btn-primary" onClick={() => setRunning((r) => !r)}>{running ? 'Pause' : 'Start'}</button>
           <button type="button" className="btn-secondary" onClick={() => { setRunning(false); setSeconds(s === 'pomodoro-timer' ? 1500 : 0); }}>Reset</button>
@@ -99,6 +255,312 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
           <div className="text-base font-bold">Age: {Math.max(0, yrs)} years, {Math.max(0, mos)} months, {Math.max(0, days)} days</div>
           <div>Total Months: {Math.max(0, yrs * 12 + mos).toLocaleString()} · Total Weeks: {Math.floor(totalDays / 7).toLocaleString()} · Total Days: {totalDays.toLocaleString()}</div>
           <div>Next Birthday: in <strong>{daysToBday} days</strong></div>
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Batch 8: dedicated branches (were generic-template echoes) ----
+
+  // Scientific calculators — real keypad + expression evaluator (was: the
+  // generic 3-input calculator, no keypad, no expression, no functions).
+  if (s === 'scientific-calculator') return <SciCalc pro={false} />;
+  if (s === 'scientific-calculator-pro') return <SciCalc pro={true} />;
+
+  // Number to Words / Amount in Words (was: generic template, 1234 → "1357.40").
+  if (s === 'number-to-words' || s === 'amount-in-words') {
+    let words = '';
+    let err = '';
+    try { words = numberToWords(Number(wordsNum)); } catch (e: any) { err = e.message; }
+    let amount = '';
+    if (!err && s === 'amount-in-words') {
+      try { amount = amountInWords(Number(wordsNum), wordsCur); } catch (e: any) { err = e.message; }
+    }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Number <input type="text" inputMode="decimal" value={wordsNum} onChange={(e) => setWordsNum(e.target.value)} className="input-field mt-1 font-mono" /></label>
+          {s === 'amount-in-words' && (
+            <label>Currency
+              <select value={wordsCur} onChange={(e) => setWordsCur(e.target.value as 'USD' | 'INR' | 'EUR' | 'GBP')} className="input-field mt-1">
+                <option value="INR">Indian Rupee (₹)</option>
+                <option value="USD">US Dollar ($)</option>
+                <option value="EUR">Euro (€)</option>
+                <option value="GBP">British Pound (£)</option>
+              </select>
+            </label>
+          )}
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {err ? <span className="text-red-600">{err}</span> : (
+            <>
+              <div><span className="first-letter:uppercase">{words}</span></div>
+              {amount && <div className="mt-2 text-neutral-500">{amount}</div>}
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Roman numerals — both directions (was: generic calculator, "MMXXVI" never appeared).
+  if (s === 'roman-numerals') {
+    let out = '';
+    let err = '';
+    try { out = romanMode === 'to' ? intToRoman(Math.floor(Number(romanNum))) : String(romanToInt(romanNum)); } catch (e: any) { err = e.message; }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          <button type="button" className={romanMode === 'to' ? 'btn-primary' : 'btn-secondary'} onClick={() => { setRomanMode('to'); setRomanNum('2026'); }}>Number → Roman</button>
+          <button type="button" className={romanMode === 'from' ? 'btn-primary' : 'btn-secondary'} onClick={() => { setRomanMode('from'); setRomanNum('MMXXVI'); }}>Roman → Number</button>
+        </div>
+        <label>{romanMode === 'to' ? 'Number (1–3999)' : 'Roman numeral'} <input type="text" value={romanNum} onChange={(e) => setRomanNum(e.target.value)} className="input-field mt-1 font-mono" /></label>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {err ? <span className="text-red-600">{err}</span> : out}
+        </div>
+      </div>
+    );
+  }
+
+  // Fraction calculator (was: generic template).
+  if (s === 'fraction-calculator') {
+    let out = '';
+    let err = '';
+    try {
+      const r = fracOp(parseFraction(fracA), parseFraction(fracB), fracOpSel);
+      out = `${fracToString(r)}  =  ${(r.num / r.den).toFixed(6)}`;
+    } catch (e: any) { err = e.message; }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label>First fraction <input type="text" value={fracA} onChange={(e) => setFracA(e.target.value)} placeholder="e.g. 1/2 or 1 1/2" className="input-field mt-1 font-mono" /></label>
+          <label>Operation
+            <select value={fracOpSel} onChange={(e) => setFracOpSel(e.target.value as '+' | '-' | '*' | '/')} className="input-field mt-1">
+              <option value="+">Add (+)</option>
+              <option value="-">Subtract (−)</option>
+              <option value="*">Multiply (×)</option>
+              <option value="/">Divide (÷)</option>
+            </select>
+          </label>
+          <label>Second fraction <input type="text" value={fracB} onChange={(e) => setFracB(e.target.value)} placeholder="e.g. 1/3" className="input-field mt-1 font-mono" /></label>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {err ? <span className="text-red-600">{err}</span> : out}
+        </div>
+      </div>
+    );
+  }
+
+  // Duration calculator (was: generic template).
+  if (s === 'duration-calculator') {
+    let out = '';
+    let err = '';
+    try {
+      const aSec = parseDuration(durA);
+      const bSec = parseDuration(durB);
+      const v = durOp === 'add' ? aSec + bSec : durOp === 'subtract' ? aSec - bSec : Math.abs(aSec - bSec);
+      out = `${formatDuration(v)} (${v.toLocaleString()} seconds)`;
+    } catch (e: any) { err = e.message; }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label>First duration <input type="text" value={durA} onChange={(e) => setDurA(e.target.value)} placeholder="1:30:00 or 90m" className="input-field mt-1 font-mono" /></label>
+          <label>Operation
+            <select value={durOp} onChange={(e) => setDurOp(e.target.value as 'add' | 'subtract' | 'difference')} className="input-field mt-1">
+              <option value="add">Add (+)</option>
+              <option value="subtract">Subtract (−)</option>
+              <option value="difference">Difference (|a − b|)</option>
+            </select>
+          </label>
+          <label>Second duration <input type="text" value={durB} onChange={(e) => setDurB(e.target.value)} placeholder="0:45:00 or 45m" className="input-field mt-1 font-mono" /></label>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {err ? <span className="text-red-600">{err}</span> : out}
+        </div>
+      </div>
+    );
+  }
+
+  // Timezone converter (was: the date-difference tool — no timezone selectors).
+  if (s === 'timezone-converter') {
+    let out = '';
+    let err = '';
+    try {
+      const r = convertTimezone(tzDate, tzTime, tzFrom, tzTo);
+      out = `${tzTime} on ${tzDate} in ${tzFrom} = ${r.out} (${r.offset})`;
+    } catch (e: any) { err = e.message; }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label>Date <input type="date" value={tzDate} onChange={(e) => setTzDate(e.target.value)} className="input-field mt-1" /></label>
+          <label>Time <input type="time" value={tzTime} onChange={(e) => setTzTime(e.target.value)} className="input-field mt-1" /></label>
+          <label>From
+            <select value={tzFrom} onChange={(e) => setTzFrom(e.target.value)} className="input-field mt-1">
+              {TIMEZONES.map((z) => <option key={z} value={z}>{z}</option>)}
+            </select>
+          </label>
+          <label>To
+            <select value={tzTo} onChange={(e) => setTzTo(e.target.value)} className="input-field mt-1">
+              {TIMEZONES.map((z) => <option key={z} value={z}>{z}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {err ? <span className="text-red-600">{err}</span> : out}
+        </div>
+      </div>
+    );
+  }
+
+  // Add Days (was: really the date-difference tool — no add-N-days input).
+  if (s === 'add-days') {
+    let out = '';
+    let err = '';
+    try {
+      const d = addBiz ? addBusinessDaysISO(addDate, addN) : addDaysISO(addDate, addN);
+      const wd = new Date(d + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+      out = `${addDate} ${addN >= 0 ? '+' : ''}${addN} day${Math.abs(addN) === 1 ? '' : 's'}${addBiz ? ' (business days)' : ''} = ${d} (${wd})`;
+    } catch (e: any) { err = e.message; }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label>Start date <input type="date" value={addDate} onChange={(e) => setAddDate(e.target.value)} className="input-field mt-1" /></label>
+          <NumField label="Days to add (negative subtracts)" value={addN} onChange={setAddN} />
+          <label className="flex items-end gap-2 pb-1"><input type="checkbox" checked={addBiz} onChange={(e) => setAddBiz(e.target.checked)} /> Business days only</label>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {err ? <span className="text-red-600">{err}</span> : out}
+        </div>
+      </div>
+    );
+  }
+
+  // Relative Time (was: date difference only, never "in 10 days" phrasing).
+  if (s === 'relative-time') {
+    let out = '';
+    let err = '';
+    try {
+      const diffDays = Math.round((new Date(relDate2 + 'T00:00:00').getTime() - new Date(relDate1 + 'T00:00:00').getTime()) / 86400000);
+      out = `${relDate2} is ${relativePhrase(relDate1, relDate2)} from ${relDate1} (${diffDays} days)`;
+    } catch (e: any) { err = e.message; }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>From date <input type="date" value={relDate1} onChange={(e) => setRelDate1(e.target.value)} className="input-field mt-1" /></label>
+          <label>To date <input type="date" value={relDate2} onChange={(e) => setRelDate2(e.target.value)} className="input-field mt-1" /></label>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {err ? <span className="text-red-600">{err}</span> : out}
+        </div>
+      </div>
+    );
+  }
+
+  // Timestamp / Unix Timestamp — both directions (was: date→Unix only).
+  if (s === 'timestamp-converter' || s === 'unix-timestamp') {
+    let out: React.ReactNode = '';
+    if (tsMode === 'to-ts') {
+      const d = new Date(`${tsDate}T${tsTime}:00`);
+      const valid = !Number.isNaN(d.getTime());
+      out = valid ? (
+        <>
+          <div>Unix timestamp (seconds): <strong>{Math.floor(d.getTime() / 1000)}</strong></div>
+          <div>Milliseconds: <strong>{d.getTime()}</strong></div>
+          <div>ISO-8601: <strong>{d.toISOString()}</strong></div>
+          <div>UTC: <strong>{d.toUTCString()}</strong></div>
+        </>
+      ) : 'Pick a valid date and time.';
+    } else {
+      const sec = Number(tsInput);
+      const d = new Date(sec * 1000);
+      out = Number.isFinite(sec) && !Number.isNaN(d.getTime()) ? (
+        <>
+          <div>Local time: <strong>{d.toLocaleString()}</strong></div>
+          <div>UTC: <strong>{d.toUTCString()}</strong></div>
+          <div>ISO-8601: <strong>{d.toISOString()}</strong></div>
+          <div>Day: <strong>{d.toLocaleDateString('en-US', { weekday: 'long' })}</strong></div>
+        </>
+      ) : 'Enter a valid Unix timestamp in seconds.';
+    }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          <button type="button" className={tsMode === 'to-ts' ? 'btn-primary' : 'btn-secondary'} onClick={() => setTsMode('to-ts')}>Date → Timestamp</button>
+          <button type="button" className={tsMode === 'to-date' ? 'btn-primary' : 'btn-secondary'} onClick={() => setTsMode('to-date')}>Timestamp → Date</button>
+        </div>
+        {tsMode === 'to-ts' ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>Date <input type="date" value={tsDate} onChange={(e) => setTsDate(e.target.value)} className="input-field mt-1" /></label>
+            <label>Time <input type="time" value={tsTime} onChange={(e) => setTsTime(e.target.value)} className="input-field mt-1" /></label>
+          </div>
+        ) : (
+          <label>Unix timestamp (seconds) <input type="text" inputMode="numeric" value={tsInput} onChange={(e) => setTsInput(e.target.value)} className="input-field mt-1 font-mono" /></label>
+        )}
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">{out}</div>
+      </div>
+    );
+  }
+
+  // Unit converters with real selectors (were: km-only / MB-only template lines).
+  if (s === 'length-converter') {
+    return <UnitConv label="Length" initial={10} units={[['Millimeter', 'mm', 0.001], ['Centimeter', 'cm', 0.01], ['Meter', 'm', 1], ['Kilometer', 'km', 1000], ['Inch', 'in', 0.0254], ['Foot', 'ft', 0.3048], ['Yard', 'yd', 0.9144], ['Mile', 'mi', 1609.344]]} />;
+  }
+  if (s === 'area-converter') {
+    return <UnitConv label="Area" initial={100} units={[['Square millimeter', 'mm²', 0.000001], ['Square centimeter', 'cm²', 0.0001], ['Square meter', 'm²', 1], ['Hectare', 'ha', 10000], ['Square kilometer', 'km²', 1000000], ['Square inch', 'in²', 0.00064516], ['Square foot', 'ft²', 0.092903], ['Square yard', 'yd²', 0.836127], ['Acre', 'acre', 4046.86], ['Square mile', 'mi²', 2589988.11]]} />;
+  }
+  if (s === 'bytes-converter') {
+    return <UnitConv label="Size" initial={1024} units={[['Bit', 'bit', 0.125], ['Byte', 'B', 1], ['Kilobyte', 'KB', 1024], ['Megabyte', 'MB', 1048576], ['Gigabyte', 'GB', 1073741824], ['Terabyte', 'TB', 1099511627776], ['Petabyte', 'PB', 1125899906842624]]} />;
+  }
+
+  // Calorie calculator — gender + activity selectors, sane defaults
+  // (was: no selectors, absurd defaults 10000 kg / 10 cm).
+  if (s === 'calorie-calculator') {
+    const bmr = calGender === 'male' ? 10 * a + 6.25 * b - 5 * c + 5 : 10 * a + 6.25 * b - 5 * c - 161;
+    const maint = Math.round(bmr * calActivity);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <NumField label="Weight (kg)" value={a} onChange={setA} />
+          <NumField label="Height (cm)" value={b} onChange={setB} />
+          <NumField label="Age (years)" value={c} onChange={setC} />
+          <label>Gender
+            <select value={calGender} onChange={(e) => setCalGender(e.target.value as 'male' | 'female')} className="input-field mt-1">
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+          </label>
+          <label>Activity
+            <select value={calActivity} onChange={(e) => setCalActivity(Number(e.target.value))} className="input-field mt-1">
+              <option value={1.2}>Sedentary (×1.2)</option>
+              <option value={1.375}>Light (×1.375)</option>
+              <option value={1.55}>Moderate (×1.55)</option>
+              <option value={1.725}>Active (×1.725)</option>
+              <option value={1.9}>Very active (×1.9)</option>
+            </select>
+          </label>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
+          <div>BMR (Mifflin-St Jeor): <strong>{Math.round(bmr)} kcal/day</strong></div>
+          <div>Maintenance: <strong>{maint} kcal/day</strong></div>
+          <div>Fat loss (−500): <strong>{maint - 500} kcal/day</strong> • Muscle gain (+300): <strong>{maint + 300} kcal/day</strong></div>
+        </div>
+      </div>
+    );
+  }
+
+  // Logarithm calculator — log-base input (was: log₁₀ + ln only).
+  if (s === 'logarithm-calculator') {
+    const v = Math.max(1e-12, a);
+    const lb = Math.log(v) / Math.log(Math.max(1.0001, logBase));
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NumField label="Value" value={a} onChange={setA} />
+          <NumField label="Log base" value={logBase} onChange={setLogBase} />
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
+          <div>log{logBase}({a}) = <strong>{lb.toFixed(6)}</strong></div>
+          <div>log₁₀({a}) = <strong>{Math.log10(v).toFixed(6)}</strong> • ln({a}) = <strong>{Math.log(v).toFixed(6)}</strong> • log₂({a}) = <strong>{(Math.log(v) / Math.log(2)).toFixed(6)}</strong></div>
         </div>
       </div>
     );
@@ -140,9 +602,25 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     const mean = nums.length ? sum / nums.length : 0;
     const median = nums.length ? (nums.length % 2 ? nums[Math.floor(nums.length / 2)] : (nums[nums.length / 2 - 1] + nums[nums.length / 2]) / 2) : 0;
     const variance = nums.length ? nums.reduce((acc, x) => acc + (x - mean) ** 2, 0) / nums.length : 0;
+    const wts = weights.split(/[\s,]+/).map(Number).filter((n) => !Number.isNaN(n));
+    let weighted = '';
+    let weightedErr = '';
+    if (s === 'weighted-average') {
+      try { weighted = nums.length ? weightedMean(nums, wts).toFixed(4) : '—'; } catch (e: any) { weightedErr = e.message; }
+    }
+    let pctVal = '';
+    if (s === 'percentile-calculator' && nums.length) {
+      try { pctVal = percentile(nums, pct).toFixed(4); } catch (e: any) { pctVal = '—'; }
+    }
     return (
       <div className="space-y-3 text-xs">
-        <input value={textVal} onChange={(e) => setTextVal(e.target.value)} className="input-field font-mono" placeholder="Comma-separated numbers..." />
+        <label>Numbers (comma-separated) <input value={textVal} onChange={(e) => setTextVal(e.target.value)} className="input-field font-mono mt-1" placeholder="Comma-separated numbers..." /></label>
+        {s === 'weighted-average' && (
+          <label>Weights (same count, comma-separated — e.g. 3, 1 for 80×3 + 90×1) <input value={weights} onChange={(e) => setWeights(e.target.value)} className="input-field font-mono mt-1" placeholder="3, 1" /></label>
+        )}
+        {s === 'percentile-calculator' && (
+          <NumField label="Percentile (0–100)" value={pct} onChange={setPct} />
+        )}
         <div className="grid gap-2 sm:grid-cols-5 rounded-xl border p-4 font-mono">
           <div>Count: <strong>{nums.length}</strong></div>
           <div>Sum: <strong>{sum.toFixed(2)}</strong></div>
@@ -150,6 +628,17 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
           <div>Median: <strong>{median.toFixed(2)}</strong></div>
           <div>Std Dev: <strong>{Math.sqrt(variance).toFixed(4)}</strong></div>
         </div>
+        {s === 'weighted-average' && (
+          <div className="rounded-xl border p-4 font-mono text-sm font-semibold">
+            {weightedErr ? <span className="text-red-600">{weightedErr} — {nums.length} values, {wts.length} weights.</span> : <>Weighted Mean: <strong>{weighted}</strong> (plain mean would be {mean.toFixed(4)})</>}
+          </div>
+        )}
+        {s === 'percentile-calculator' && nums.length > 0 && (
+          <div className="rounded-xl border p-4 font-mono text-sm font-semibold space-y-1">
+            <div>P{pct} = <strong>{pctVal}</strong></div>
+            <div>Quartiles: Q1 = {percentile(nums, 25).toFixed(2)} • Median = {median.toFixed(2)} • Q3 = {percentile(nums, 75).toFixed(2)} • Min = {nums[0]} • Max = {nums[nums.length - 1]}</div>
+          </div>
+        )}
       </div>
     );
   }
@@ -235,6 +724,7 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     'salary-calculator': ['Annual Salary', 'Hours / Week', 'Weeks / Year'],
     'freelance-rate-calculator': ['Target Annual Income', 'Billable Hours / Week', 'Billable Weeks / Year'],
     'savings-goal': ['Target Goal Amount', 'Monthly Savings', 'Annual Interest (%)'],
+    'revenue-calculator': ['Unit Price', 'Quantity Sold', 'Cost per Unit (optional)'],
     'electricity-cost-calculator': ['Appliance Watts', 'Hours / Day', 'Cost per kWh'],
     'fuel-cost-calculator': ['Trip Distance (km)', 'Fuel Efficiency (km/L)', 'Fuel Price / L'],
     'calorie-calculator': ['Weight (kg)', 'Height (cm)', 'Age (years)'],
@@ -279,9 +769,16 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     }
     if (s === 'profit-margin' || s === 'markup-calculator') {
       const profit = b - a;
-      return `Profit: ${profit.toFixed(2)} • Margin: ${b ? ((profit / b) * 100).toFixed(2) : 0}% • Markup: ${a ? ((profit / a) * 100).toFixed(2) : 0}%`;
+      // Units (field 3) used to be ignored — totals now use them.
+      const units = Math.max(0, Math.round(c));
+      return `Profit: ${profit.toFixed(2)} • Margin: ${b ? ((profit / b) * 100).toFixed(2) : 0}% • Markup: ${a ? ((profit / a) * 100).toFixed(2) : 0}%${units > 0 ? ` • ${units} units: Total Profit ${((profit * units)).toFixed(2)} • Total Revenue ${(b * units).toFixed(2)}` : ''}`;
     }
-    if (s === 'roi-calculator') return `Net Gain: ${(b - a).toFixed(2)} • ROI: ${a ? (((b - a) / a) * 100).toFixed(2) : 0}%`;
+    if (s === 'roi-calculator') {
+      // Years Held (field 3) used to be ignored — annualized ROI now uses it.
+      let ann = '';
+      try { ann = ` • Annualized ROI: ${annualizedRoi(a, b, c).toFixed(2)}%/yr`; } catch { ann = ''; }
+      return `Net Gain: ${(b - a).toFixed(2)} • ROI: ${a ? (((b - a) / a) * 100).toFixed(2) : 0}%${ann}`;
+    }
     if (s === 'roas-calculator') return `ROAS: ${b ? (a / b).toFixed(2) : 0}x (${b ? ((a / b) * 100).toFixed(0) : 0}%)`;
     if (s === 'cagr-calculator') return `CAGR: ${a > 0 && c > 0 ? ((Math.pow(b / a, 1 / c) - 1) * 100).toFixed(2) : 0}% per year`;
     if (s === 'break-even-calculator') {
@@ -296,7 +793,19 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     if (s === 'inflation-calculator') return `Future Equivalent (${c} yrs @ ${b}%): ${(a * Math.pow(1 + b / 100, c)).toFixed(2)} • Purchasing Power: ${(a / Math.pow(1 + b / 100, c)).toFixed(2)}`;
     if (s === 'salary-calculator') { const hrs = Math.max(1, (b || 40) * (c || 52)); return `Hourly: ${(a / hrs).toFixed(2)} • Monthly: ${(a / 12).toFixed(2)} • Weekly: ${(a / (c || 52)).toFixed(2)}`; }
     if (s === 'freelance-rate-calculator') { const hrs = Math.max(1, (b || 30) * (c || 46)); return `Recommended Hourly Rate: ${(a / hrs).toFixed(2)}/hr (at ${hrs} billable hrs/yr)`; }
-    if (s === 'savings-goal') return `Months to Goal: ${b > 0 ? Math.ceil(a / b) : 0} months (${b > 0 ? (a / (b * 12)).toFixed(1) : 0} years)`;
+    if (s === 'savings-goal') {
+      // Compound interest: the old formula was plain target ÷ monthly (100 months
+      // claimed for ₹1,00,000 @ ₹1,000/mo at 5%; the correct answer is ~84).
+      try {
+        const r = savingsMonths(a, b, c);
+        return `Months to Goal: ${r.months} months (${(r.months / 12).toFixed(1)} years) • You save ₹${r.contributed.toLocaleString()} • Interest earned: ₹${r.interest.toLocaleString()}${c > 0 ? ` @ ${c}% p.a.` : ''}`;
+      } catch (e: any) { return e.message; }
+    }
+    if (s === 'revenue-calculator') {
+      const revenue = a * b;
+      const profit = (a - c) * b;
+      return `Revenue: ${revenue.toFixed(2)} (${a} × ${b})${c > 0 ? ` • Profit: ${profit.toFixed(2)} • Margin: ${a ? (((a - c) / a) * 100).toFixed(2) : 0}%` : ''}`;
+    }
     if (s === 'electricity-cost-calculator') { const kwh = (a * b) / 1000; return `Daily: ${kwh.toFixed(2)} kWh (${(kwh * c).toFixed(2)}) • Monthly (30d): ${(kwh * 30 * c).toFixed(2)}`; }
     if (s === 'fuel-cost-calculator') { const l = b > 0 ? a / b : 0; return `Fuel Needed: ${l.toFixed(2)} L • Total Trip Cost: ${(l * c).toFixed(2)}`; }
     if (s === 'calorie-calculator') { const bmr = 10 * a + 6.25 * b - 5 * c + 5; return `BMR: ${Math.round(bmr)} kcal/day • Maintenance (Moderate): ${Math.round(bmr * 1.55)} kcal/day • Fat Loss: ${Math.round(bmr * 1.55 - 500)} kcal/day`; }
@@ -319,10 +828,10 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
       return `x₁ = ${((-b + Math.sqrt(disc)) / (2 * a)).toFixed(4)} • x₂ = ${((-b - Math.sqrt(disc)) / (2 * a)).toFixed(4)} (Δ = ${disc.toFixed(2)})`;
     }
     if (s === 'gcd-lcm') {
-      const gcd = (x: number, y: number): number => y === 0 ? Math.abs(x) : gcd(y, x % y);
-      const g = gcd(Math.round(a), Math.round(b));
-      const l = g ? Math.abs(Math.round(a) * Math.round(b)) / g : 0;
-      return `GCD(${Math.round(a)}, ${Math.round(b)}) = ${g} • LCM = ${l}`;
+      // The third number used to be ignored — it now joins the calculation
+      // (leave it 0 for a two-number result).
+      const nums = c !== 0 ? [Math.round(a), Math.round(b), Math.round(c)] : [Math.round(a), Math.round(b)];
+      return `GCD(${nums.join(', ')}) = ${gcdN(nums)} • LCM = ${lcmN(nums)}`;
     }
     if (s === 'factorial-calculator') {
       const n = Math.min(170, Math.max(0, Math.floor(a)));
@@ -350,16 +859,20 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     }
     if (s === 'px-to-rem') return `${a}px = ${(a / Math.max(1, b || 16)).toFixed(4)}rem (base ${b || 16}px)`;
     if (s === 'golden-ratio') return `φ Ratio: Long = ${(a * 1.618034).toFixed(2)} • Short = ${(a / 1.618034).toFixed(2)}`;
-    if (s === 'ratio-calculator' || s === 'proportion-calculator') return `Simplified Ratio: ${a}:${b} • If first = ${c}, second = ${a ? ((b * c) / a).toFixed(3) : 0}`;
+    if (s === 'ratio-calculator' || s === 'proportion-calculator') {
+      // "Simplified Ratio" used to echo the input unsimplified (2:4, 6:9).
+      const [sa, sb] = simplifyRatio(a, b);
+      return `Simplified Ratio: ${sa}:${sb} • If first = ${c}, second = ${a ? ((b * c) / a).toFixed(3) : 0}`;
+    }
     return `Result (${a}, ${b}): ${(a * (1 + b / 100)).toFixed(2)} • Difference: ${(a - b).toFixed(2)} • Ratio: ${b ? (a / b).toFixed(4) : '0'}`;
   };
 
   return (
     <div className="space-y-4 text-xs">
       <div className="grid gap-3 sm:grid-cols-3">
-        <label>{lblA} <input type="number" value={a} onChange={(e) => setA(Number(e.target.value))} className="input-field mt-1 font-mono" /></label>
-        <label>{lblB} <input type="number" step="0.1" value={b} onChange={(e) => setB(Number(e.target.value))} className="input-field mt-1 font-mono" /></label>
-        <label>{lblC} <input type="number" step="0.1" value={c} onChange={(e) => setC(Number(e.target.value))} className="input-field mt-1 font-mono" /></label>
+        <NumField label={lblA} value={a} onChange={setA} />
+        <NumField label={lblB} value={b} onChange={setB} />
+        <NumField label={lblC} value={c} onChange={setC} />
       </div>
       <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
         {computeResult()}
