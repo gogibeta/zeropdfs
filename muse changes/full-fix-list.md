@@ -10,6 +10,52 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 - Merge PDF: "Merge pdf working skip it" — never re-tested, not in this list.
 - Grades: FAIL = named feature absent or errors; PARTIAL = works but wrong/incomplete; UNPROVEN = could not be tested (needs a fixture, key, voice or hardware) — not a bug, a test to run.
 
+## New systems research — what is better/faster in the world (2026-12-05, user order)
+
+Researched live before the fix pass. Rule: adopt a newer system only after testing it
+against our current engine on the same fixtures; never swap on a benchmark page alone.
+
+- [ ] **Lamina PDF (@laminapdf/sdk, Rust/WASM, 0.2.0-alpha.3, Nov 2026)** — NEW.
+  Builds a 100-page report in ~215 ms in Chromium (pdf-lib is far slower), text
+  extraction 428 pages/sec at 2 ms/page median, WASM 400 KB–2.1 MB by module.
+  Candidate to replace pdf-lib for PDF creation + text extraction; pdf.js stays for
+  rendering (Lamina also ships a hayro render WASM, 1.78 MB). Status: ALPHA — test
+  it on the Polymers deck and test.pdf before adopting.
+- [ ] **Indra OCR WASM (RyanCasas/indra-ocr-wasm)** — NEW. Browser WASM port of Indra
+  OCR: PDFs/images → text/Markdown/JSON with lines, bounding boxes, blocks and
+  reading order. Candidate to beat Tesseract on layout-heavy pages. Test against
+  Tesseract on the Polymers deck before adopting.
+- [ ] **@llamaindex/liteparse-wasm** — NEW. Fast lightweight PDF parser with spatial
+  text extraction (WASM). Candidate for the pdf-to-text / layout-parser path.
+- [ ] **ZeroDrop (huilygyc/ZeroDrop)** — reference implementation to study: 100%
+  client-side zero-upload file toolkit on WASM (image/video compress, local-AI
+  background removal, PDF editing, offline). Same concept as ours — study its
+  techniques, do not copy its code.
+- [ ] **QR generator rebuild (top-level, own customised version)** — researched
+  GitHub. Best engine: **qr-code-styling** (shiny/qr-code-styling, the proven
+  standard: dot types rounded/dots/classy/classy-rounded/extra-rounded, corner
+  squares/dots, gradients, logo, SVG/PNG output). Newer alternative qr-code.js
+  (@qr-platform/qr-code.js, 12 stars: borders with text, templates, scan
+  validation) — too new to trust yet. Also found: Deityhub/qr-code-gen (zero-dep,
+  full ISO 18004, scan-safety checks), modqr, fey, QR Studio (omariosc), qrdx.
+  Build OUR top-level UI on qr-code-styling: types (Link/Text/Wi-Fi/Email/Phone/
+  SMS/Contact/Location), error correction L/M/Q/H, dot + corner styles, FG/BG
+  colours + gradients, quiet zone, size, logo upload with auto error-correction
+  bump to H, frame/border templates, live version/modules readout, SVG + PNG
+  downloads, scan-safety check. This replaces the current one-textbox generator.
+- [ ] **Global loading animation (all tools)** — NEW requirement (user order). Every
+  Run/Generate click shows a good-looking loading state until the result is done:
+  shimmer skeleton that mirrors the expected result layout (1.5 s loop, diagonal
+  light sweep), a live status line ("Compressing… 45%") and a progress bar where
+  measurable, 150 ms crossfade to the real result, respect reduced-motion. Build
+  one shared `LoadingState` component in BaseLayout; wire it into every tool's
+  async job. No more silent 15 s waits with no status (the batch-3 remove-background
+  quirk).
+- [ ] **Design polish pass** — many small areas of the design are bad (user order).
+  Audit the tool pages for: cramped controls, inconsistent spacing, tiny text on
+  mobile, unclear primary action, missing empty states. Fix with one shared design
+  pass (consistent buttons, spacing, section headings) after the functional fixes.
+
 ## Systemic fixes (fix once, fix everywhere)
 
 - [ ] **Download buttons missing** — DEV, DESIGN, CALC families have NO Download button on any page despite every page promising one; also epub/cbz, A5 ffmpeg/MediaRecorder family, video-joiner, add-audio-to-video. Fix: route every output through downloadBlob / DownloadBar (batch-1 mechanism).
