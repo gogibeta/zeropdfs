@@ -593,7 +593,9 @@ export function httpieCommand(method: string, url: string, headers: [string, str
 }
 
 // ------------------------------------------------------ math evaluator ---
-export function evaluateMath(expr: string): number {
+export function evaluateMath(expr: string, deg = false): number {
+  // deg=true: trig functions take degrees in, inverse trig returns degrees.
+  // (Used by the scientific calculators; the math-evaluator tool calls with one arg = radians.)
   let pos = 0;
   const s = expr;
   const skip = () => { while (pos < s.length && /\s/.test(s[pos])) pos++; };
@@ -624,20 +626,30 @@ export function evaluateMath(expr: string): number {
     if (s[pos] === '+') { pos++; return parseFactor(); }
     let v = parsePrimary();
     skip();
+    if (s[pos] === '!') {
+      pos++;
+      if (!Number.isInteger(v) || v < 0 || v > 170) throw new Error('Factorial needs an integer 0–170.');
+      let f = 1;
+      for (let i = 2; i <= v; i++) f *= i;
+      v = f;
+      skip();
+    }
     if (s[pos] === '^') { pos++; v = Math.pow(v, parseFactor()); }
     return v;
   };
   const parsePrimary = (): number => {
     skip();
     if (s[pos] === '(') { pos++; const v = parseExpr(); skip(); if (s[pos] !== ')') throw new Error('Missing closing parenthesis.'); pos++; return v; }
-    const fn = s.slice(pos).match(/^(sqrt|abs|sin|cos|tan|log|ln|exp|floor|ceil|round)\s*\(/);
+    const fn = s.slice(pos).match(/^(sqrt|abs|sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log2|log|ln|exp|cbrt|floor|ceil|round)\s*\(/);
     if (fn) {
       pos += fn[0].length; // past "sqrt(" — the match includes the open paren
       const arg = parseExpr();
       skip();
       if (s[pos] !== ')') throw new Error(`Missing ) after ${fn[1]}(.`);
       pos++;
-      const fns: Record<string, (x: number) => number> = { sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, log: Math.log10, ln: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round };
+      const fns: Record<string, (x: number) => number> = { sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, log2: Math.log2, log: Math.log10, ln: Math.log, exp: Math.exp, cbrt: Math.cbrt, floor: Math.floor, ceil: Math.ceil, round: Math.round };
+      if (deg && (fn[1] === 'sin' || fn[1] === 'cos' || fn[1] === 'tan')) return fns[fn[1]]((arg * Math.PI) / 180);
+      if (deg && (fn[1] === 'asin' || fn[1] === 'acos' || fn[1] === 'atan')) return (fns[fn[1]](arg) * 180) / Math.PI;
       return fns[fn[1]](arg);
     }
     const num = s.slice(pos).match(/^\d*\.?\d+(?:[eE][+-]?\d+)?/);
