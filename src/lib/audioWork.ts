@@ -150,12 +150,15 @@ export function resampleLinear(input: Float32Array, factor: number): Float32Arra
 
 /**
  * Real pitch shift (semitones, -24..+24) with duration preserved:
- * phase-vocoder stretch by 1/P, then resample by P. A 440 Hz tone shifted
- * +12 semitones comes out at 880 Hz at the same length.
+ * phase-vocoder stretch by P (longer, same pitch), then resample by P
+ * (shorter, pitch multiplied by P). Net: same length, pitch x P.
+ * A 440 Hz tone shifted +12 semitones comes out at 880 Hz at the same length.
+ * (The old code stretched by 1/P instead — duration came out x 1/P^2,
+ * e.g. +4 semitones turned 5.0s into 3.15s.)
  */
 export function pitchShift(input: Float32Array, semitones: number): Float32Array {
   const p = Math.pow(2, semitones / 12);
-  const stretched = timeStretch(input, 1 / p);
+  const stretched = timeStretch(input, p);
   return resampleLinear(stretched, p);
 }
 
@@ -465,6 +468,68 @@ export async function decodeGifFrames(ab: ArrayBuffer): Promise<GifFrame[]> {
     }
   }
   return out;
+}
+
+/* ---------- GIF frames -> real MP4 via WebCodecs H.264 + mp4-muxer ---------- */
+/**
+ * Encode composited GIF frames to a real .mp4 (H.264 in an MP4 container)
+ * using the browser's WebCodecs VideoEncoder and the mp4-muxer library —
+ * no ffmpeg needed. Returns null when WebCodecs H.264 or the muxer library
+ * is unavailable, so the caller can fall back to WebM and say so honestly.
+ * (The old gif-to-mp4 tool always exported WebM while promising MP4.)
+ */
+export async function encodeGifFramesToMp4(frames: GifFrame[]): Promise<Blob | null> {
+  try {
+    if (typeof VideoEncoder === 'undefined' || !frames.length) return null;
+    const w0 = frames[0].width, h0 = frames[0].height;
+    // H.264 (4:2:0) needs even dimensions — pad up if odd.
+    const width = w0 + (w0 % 2), height = h0 + (h0 % 2);
+    const supported = await (VideoEncoder as any).isConfigSupported({
+      codec: 'avc1.42001f', width, height, bitrate: 2_000_000, framerate: 24,
+    });
+    if (!supported?.supported) return null;
+    let mod: any = null;
+    for (const u of [
+      'https://cdn.jsdelivr.net/npm/mp4-muxer@5/build/mp4-muxer.js',
+      'https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm',
+    ]) {
+      try {
+        const m = await esmImport(u);
+        if (m?.Muxer && m?.ArrayBufferTarget) { mod = m; break; }
+      } catch { /* try the next URL */ }
+    }
+    if (!mod) return null;
+    const target = new mod.ArrayBufferTarget();
+    const muxer = new mod.Muxer({
+      target,
+      video: { codec: 'avc', width, height },
+      fastStart: 'in-memory',
+    });
+    const encoder = new VideoEncoder({
+      output: (chunk: any, meta: any) => muxer.addVideoChunk(chunk, meta),
+      error: (e: any) => { throw e; },
+    });
+    encoder.configure({ codec: 'avc1.42001f', width, height, bitrate: 2_000_000, framerate: 24 });
+    const c = document.createElement('canvas');
+    c.width = width; c.height = height;
+    const ctx = c.getContext('2d')!;
+    let t = 0;
+    for (const fr of frames) {
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, width, height);
+      ctx.putImageData(new ImageData(fr.rgba, fr.width, fr.height), 0, 0);
+      const durUs = Math.max(20000, Math.round((fr.delayMs || 100) * 1000));
+      const vf = new VideoFrame(c, { timestamp: t, duration: durUs });
+      encoder.encode(vf, { keyFrame: t === 0 });
+      vf.close();
+      t += durUs;
+    }
+    await encoder.flush();
+    encoder.close();
+    muxer.finalize();
+    return new Blob([target.buffer], { type: 'video/mp4' });
+  } catch {
+    return null;
+  }
 }
 
 /* ---------- GIF encode via gif.js (NeuQuant + LZW in a worker) ---------- */
