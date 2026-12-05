@@ -11,6 +11,10 @@ import { processImageCanvas } from '../lib/imageEngine';
 import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
+import {
+  formatGraphql, inspectOpenApi, jsonToXml, xmlToJson,
+  cronExplain, cronNextRuns, parseCsv, rowsToCsv, emailSignatureHtml,
+} from '../lib/devEngine2';
 
 const B58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
 function toBase58(bytes: Uint8Array): string {
@@ -65,6 +69,13 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [bulkMode, setBulkMode] = useState<'max-limit' | 'equal'>('max-limit');
   const [bulkQrs, setBulkQrs] = useState<Array<{ idx: number; amount: number; note: string; uri: string; dataUrl: string; paid: boolean }>>([]);
   const [output, setOutput] = useState('');
+  const [vaultMode, setVaultMode] = useState<'encrypt' | 'decrypt'>('encrypt');
+  const [sigName, setSigName] = useState('Asha Verma');
+  const [sigTitle, setSigTitle] = useState('Product Designer');
+  const [sigCompany, setSigCompany] = useState('ZeroPDF');
+  const [sigEmail, setSigEmail] = useState('asha@example.com');
+  const [sigPhone, setSigPhone] = useState('+91 98765 43210');
+  const [sigWebsite, setSigWebsite] = useState('https://zeropdfs.pages.dev');
   const [slideIdx, setSlideIdx] = useState(0);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -458,6 +469,29 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  // Email Signature Builder — real fields + live preview + copy (was: echo).
+  if (s === 'email-signature-builder') {
+    const html = emailSignatureHtml({ name: sigName, title: sigTitle, company: sigCompany, email: sigEmail, phone: sigPhone, website: sigWebsite });
+    return (
+      <div className="space-y-3 text-xs">
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input value={sigName} onChange={(e) => setSigName(e.currentTarget.value)} placeholder="Full name" className="input-field" />
+          <input value={sigTitle} onChange={(e) => setSigTitle(e.currentTarget.value)} placeholder="Job title" className="input-field" />
+          <input value={sigCompany} onChange={(e) => setSigCompany(e.currentTarget.value)} placeholder="Company" className="input-field" />
+          <input value={sigEmail} onChange={(e) => setSigEmail(e.currentTarget.value)} placeholder="Email" className="input-field" />
+          <input value={sigPhone} onChange={(e) => setSigPhone(e.currentTarget.value)} placeholder="Phone" className="input-field" />
+          <input value={sigWebsite} onChange={(e) => setSigWebsite(e.currentTarget.value)} placeholder="Website" className="input-field" />
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => navigator.clipboard.writeText(html)}>Copy HTML Signature</button>
+          <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([html], { type: 'text/html' }), 'email-signature.html')}>Download .html</button>
+        </div>
+        <div className="rounded-xl border p-4 bg-white" dangerouslySetInnerHTML={{ __html: html }} />
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap break-all max-h-64 overflow-auto">{html}</pre>
+      </div>
+    );
+  }
+
   // Generic fast action runner for all remaining Dev/Crypto/SEO/Validator tools
   const run = async () => {
     setError('');
@@ -488,15 +522,26 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         const s64 = btoa(String.fromCharCode(...sig)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
         setOutput(`${h}.${p}.${s64}`);
       } else if (s === 'aes-256-gcm-vault') {
+        // Encrypt AND decrypt (was: encrypt only, no way back).
         const enc = new TextEncoder();
-        const salt = crypto.getRandomValues(new Uint8Array(16));
-        const iv = crypto.getRandomValues(new Uint8Array(12));
-        const km = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
-        const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
-        const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(input)));
-        const packed = new Uint8Array(salt.length + iv.length + ct.length);
-        packed.set(salt, 0); packed.set(iv, 16); packed.set(ct, 28);
-        setOutput(btoa(String.fromCharCode(...packed)));
+        if (vaultMode === 'decrypt') {
+          const packed = Uint8Array.from(atob(input.trim()), (c) => c.charCodeAt(0));
+          if (packed.length < 29) throw new Error('Not a vault ciphertext (too short).');
+          const salt = packed.slice(0, 16), iv = packed.slice(16, 28), ct = packed.slice(28);
+          const km = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
+          const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+          const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, k, ct as unknown as BufferSource);
+          setOutput(new TextDecoder().decode(plain));
+        } else {
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const iv = crypto.getRandomValues(new Uint8Array(12));
+          const km = await crypto.subtle.importKey('raw', enc.encode(secret), 'PBKDF2', false, ['deriveKey']);
+          const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+          const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, k, enc.encode(input)));
+          const packed = new Uint8Array(salt.length + iv.length + ct.length);
+          packed.set(salt, 0); packed.set(iv, 16); packed.set(ct, 28);
+          setOutput(btoa(String.fromCharCode(...packed)));
+        }
       } else if (s === 'password-entropy-analyzer') {
         let pool = 0;
         if (/[a-z]/.test(input)) pool += 26;
@@ -529,6 +574,47 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       } else if (s === 'pem-cert-inspector') {
         const hash = await shaHex('SHA-256', new TextEncoder().encode(input.trim()));
         setOutput(`PEM Bytes: ${input.length}\nSHA-256 Fingerprint: ${hash}`);
+      } else if (s === 'graphql-formatter') {
+        setOutput(formatGraphql(input));
+      } else if (s === 'openapi-inspector') {
+        setOutput(inspectOpenApi(input));
+      } else if (s === 'json-to-xml') {
+        setOutput(jsonToXml(JSON.parse(input), 'root'));
+      } else if (s === 'xml-to-json') {
+        setOutput(JSON.stringify(xmlToJson(input), null, 2));
+      } else if (s === 'cron-next-runs') {
+        const next = cronNextRuns(input, 5);
+        setOutput(`${cronExplain(input)}\n\nNext 5 runs (local time):\n${next.map((d) => d.toLocaleString()).join('\n')}`);
+      } else if (s === 'csv-sql-filter') {
+        // Tiny SQL WHERE over CSV:  SELECT * FROM data WHERE <cond> [AND <cond>...]
+        // cond: column = 'value' | column != 'value' | column > 100 | column LIKE '%x%'
+        const rows = parseCsv(input);
+        if (rows.length < 2) throw new Error('Need a header row plus data rows.');
+        const where = (input.match(/WHERE\s+([\s\S]+)$/i) || [])[1];
+        const headers = rows[0];
+        let data = rows.slice(1);
+        if (where) {
+          const conds = where.split(/\s+AND\s+/i).map((c) => c.trim()).filter(Boolean);
+          const evalCond = (row: string[], c: string): boolean => {
+            const m = c.match(/^([A-Za-z0-9_]+)\s*(=|!=|>=|<=|>|<|LIKE)\s*'?([^']*)'?$/i);
+            if (!m) throw new Error(`Cannot parse condition: ${c} (use: column = 'value', column > 100, column LIKE '%x%')`);
+            const idx = headers.findIndex((h) => h.trim().toLowerCase() === m[1].toLowerCase());
+            if (idx < 0) throw new Error(`Column not found: ${m[1]}`);
+            const cell = row[idx] || '';
+            const rhs = m[3];
+            if (m[2].toUpperCase() === 'LIKE') {
+              const re = new RegExp('^' + rhs.replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i');
+              return re.test(cell);
+            }
+            const cn = Number(cell), rn = Number(rhs);
+            const numeric = cell !== '' && rhs !== '' && !Number.isNaN(cn) && !Number.isNaN(rn);
+            const a: string | number = numeric ? cn : cell;
+            const b: string | number = numeric ? rn : rhs;
+            return m[2] === '=' ? a == b : m[2] === '!=' ? a != b : m[2] === '>' ? a > b : m[2] === '<' ? a < b : m[2] === '>=' ? a >= b : a <= b;
+          };
+          data = data.filter((r) => conds.every((c) => evalCond(r, c)));
+        }
+        setOutput(rowsToCsv([headers, ...data]) + `\n\n(${data.length} of ${rows.length - 1} rows match${where ? ` — WHERE ${where.trim()}` : ''}. To filter, append a line: WHERE category = 'pdf' AND size_kb > 100)`);
       } else if (s === 'json-to-yaml') {
         setOutput(toYaml(JSON.parse(input)));
       } else if (s === 'yaml-to-json' || s === 'toml-to-json') {
@@ -554,10 +640,17 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       {(s === 'jwt-hs256-signer' || s === 'aes-256-gcm-vault') && (
         <input type="password" value={secret} onChange={(e) => setSecret(e.currentTarget.value)} placeholder="Secret / Passphrase" className="input-field max-w-md" />
       )}
+      {s === 'aes-256-gcm-vault' && (
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setVaultMode('encrypt')} className={`rounded-lg border px-3 py-1.5 ${vaultMode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
+          <button type="button" onClick={() => setVaultMode('decrypt')} className={`rounded-lg border px-3 py-1.5 ${vaultMode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
+        </div>
+      )}
       <textarea rows={6} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
       <div className="flex gap-2">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
         {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy</button>}
+        {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>}
       </div>
       {error && <div className="text-red-600">{error}</div>}
       {output && <pre className="max-h-80 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap break-all">{output}</pre>}
