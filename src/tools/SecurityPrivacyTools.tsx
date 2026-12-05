@@ -7,13 +7,13 @@ import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from 
 import { inspectPdfSignatures, encryptPdfWithPassword, type PdfSignatureReport } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
 import { downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 
 export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_SECURITY_ALIAS[tool.slug] || tool.slug;
 
   const [files, setFiles] = useState<File[]>([]);
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   // Last produced file: rendered as a real Download button (a user gesture).
@@ -66,8 +66,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (!files[0]) return;
-    setBusy(true);
-    await yieldToPaint();
+    await beginJob();
     setError('');
     setStatus('');
     try {
@@ -139,7 +138,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message || 'Operation failed.');
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
