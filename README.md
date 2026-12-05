@@ -6,6 +6,26 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 7)
+
+Seventh batch, the Developer & Data family — 97 tools (79 DEV + 23
+Handoff-DEV minus 5 UNPROVEN) — see
+[`muse changes/7th-changes.md`](muse%20changes/7th-changes.md). Headlines:
+a new shared engine (`src/lib/devEngine2.ts` + the 2048-word BIP39 list) now
+powers real CSV/SQL, base32/binary/ascii/octal/unicode, IP/subnet/CIDR/IPv6,
+semver, JSONPath/schema/SQL, XML, curl-to-code, cron plain-English + next
+runs, TOTP, TOML, FIGlet, phone parsing, ROT, ULID, BIP39 and more; real
+AES-256-GCM crypto (PBKDF2 100k) in encrypt/decrypt text and file, real
+`$2b$` bcrypt, real Parquet write/read via parquet-wasm + Apache Arrow, and a
+working DuckDB SQL playground. 75 tools live-verified PASS (deployments
+`eaf66aaa` → `39464b12` → `7630fd66`), including three fix-up rounds: the
+csv-sort-filter column bug, the cron plain-English sentence, a DropZone
+stale-passphrase bug caught by decrypting the real artifact offline, and
+three hdev tools that failed only because old if/else branches shadowed the
+new ones. 32 more tools have code done and await a live re-test.
+
+---
+
 ## Muse fixes — 2026-12-05 (batch 6)
 
 Sixth batch, the QR generator rebuild (TOP TO-DO #2) — see
