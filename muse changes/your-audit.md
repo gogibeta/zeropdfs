@@ -1,0 +1,480 @@
+# Your audit — all 929 ZeroPDF tools, live-tested in the browser
+
+This is the living audit record for https://zeropdfs.pages.dev/. Every tool on the
+site was opened and used live in a real browser — not read from the code, not
+guessed. Each tool is graded PASS / PARTIAL / FAIL / UNPROVEN with the exact
+error text and the downloaded file sizes, so any fix can be re-tested against
+the same check. **This file keeps being updated as the fixes land** — see the
+update log at the bottom. The fix batches themselves are documented in
+`1st-changes.md`, `2nd-changes.md`, `3rd-changes.md`, `4th-changes.md`, …
+
+## How the audit ran
+
+- **Dec 4, 2026** — first audit, 55 tools live-tested: 25 PASS, 20 PARTIAL, 9 FAIL, 1 duplicate.
+- **Dec 5, 2026, 09:26 IST** — last 83 untested tools (Audio & Video 59 + Convert to PDF 24): 46 PASS, 24 PARTIAL, 8 FAIL, 5 UNPROVEN.
+- **Dec 5, 2026, 10:31 IST** — scope expanded to ALL tools. The remaining 793 tools were split into 49 waves and live-tested in 7 waves (waves 1–7, 10:32–11:35 IST).
+- **Grand total: 929 tools.** 793 in waves 1–7 + 136 tested earlier (2 overlap: images-to-pdf, text-to-speech).
+- Grading: PASS = does its named job end-to-end with a working download. PARTIAL = works partly, wrong output, or the named feature is missing. FAIL = named feature absent or errors with no output. UNPROVEN = needs a key, voice, hardware, or a file format no fixture was provided for — not broken.
+- Test files: test.pdf (3 pages, contains "SECRET-12345" and test@example.com), Polymers deck (34 pages, 2.75 MB), person.jpg / photo.png / sample.csv / sample.json / sample.md, tone.wav / tone.mp3 / clip.mp4 / anim.gif and the rest of the AV fixtures.
+
+## Totals
+
+| Round | Tools | PASS | PARTIAL | FAIL | UNPROVEN |
+|---|---|---|---|---|---|
+| Dec 4 audit | 55 | 25 | 20 | 9 | 1 duplicate |
+| Dec 5, 83-tool test | 83 | 46 | 24 | 8 | 5 |
+| Wave 1 | 134 | 67 | 29 | 36 | 2 |
+| Wave 2 | 134 | 56 | 43 | 35 | 0 |
+| Wave 3 | 124 | 78 | 21 | 23 | 2 |
+| Wave 4 | 100 | 57 | 27 | 13 | 3 |
+| Wave 5 | 105 | 64 | 21 | 13 | 7 |
+| Wave 6 | 69 | 34 | 15 | 5 | 15 |
+| Wave 7 | 127 | 78 | 30 | 11 | 8 |
+| **Waves 1–7 total** | **793** | **434** | **186** | **136** | **37** |
+
+## Dec 4 audit — summary (55 tools)
+
+25 PASS, 20 PARTIAL, 9 FAIL, 1 duplicate. Headline defects: missing downloads on 15
+tools; the PDF editor (no toolbar, edits lost on page change, Apply returned nothing);
+case-converter / unit-converter / yaml-json / remove-background / pdf-to-word failing.
+Polymers deck baselines: compress 2.75 → 1.93 MB, redact bloated to 5.91 MB.
+These were fixed in batch 1 (`1st-changes.md`).
+
+## Dec 5, 83-tool test — summary (Audio & Video 59 + Convert to PDF 24)
+
+46 PASS, 24 PARTIAL, 8 FAIL, 5 UNPROVEN. FAILs: tiff-to-pdf (TIFF undecodable),
+audio-joiner (single-file input), audio-pitch (no pitch control), audio-spectrogram
+(no spectrogram), audio-waveform (no waveform), gif-to-mp4, webp-to-gif,
+gif-compressor (ffmpeg hangs). Systemic: 10/12 audio + 8/9 video pages are the same
+generic engine with only the title changed; Download buttons missing again in the
+ffmpeg/MediaRecorder family + epub/cbz; four "to MP3" converters output WAV;
+"compress" tools output LARGER files; sample rate misreported as 48000 Hz;
+BPM/MP3-to-MIDI show fallback values (120 BPM, Bb Major from a pure tone).
+UNPROVEN: audio-to-pdf, screen/voice/webcam recorders, text-to-speech (need
+mic/camera/voice the cloud browser lacks). These become batch 4 (`4th-changes.md`).
+
+## What gets fixed (batch 4 onward) — the full fix list
+
+1. **Generic-template reuse** — DEV (one textbox echo template, no encrypt/decrypt, no downloads), DESIGN (4 real widgets reused under wrong names), CALC (generic 3-input template, ignored fields, empty-field-counts-as-0), TEXT (stats-bar template, echo-only tools), IMG (one generic workspace, no tool-specific controls), Business (9 document tools share one GST-invoice engine).
+2. **Missing Download buttons** — DEV/DESIGN/CALC families, the ffmpeg/MediaRecorder family, epub/cbz, pdf-to-pdfa.
+3. **Wrong output formats** — pdf-to-tiff and pdf-to-webp deliver PNGs; extract-images and pdf-images render pages instead of extracting embedded images (0 of 76); jpg/png/webp-to-avif emit WebP (no AVIF encoder); to-MP3 tools emit WAV (ffmpeg path fails); svg-to-png/webp/jpg reject valid SVG; tiff-to-pdf/jpg/png cannot decode TIFF.
+4. **ffmpeg/MediaRecorder hangs** — gif-to-mp4, webp-to-gif, gif-compressor hang forever (image inputs into a `<video>` element with no error/timeout).
+5. **"Compress" tools enlarge files** — video-compress 3.8× larger, compress-video-for-discord/email larger, webp-avif-optimizer larger.
+6. **Fake/misreported data** — sample rate reported as 48000 Hz everywhere; BPM key estimate is fake (energy-indexed list); BPM/MP3-to-MIDI show fallback values; pdf-fonts/page-dimensions/version/word-counter show only generic counts; pdf-delete-blank has no blank detection; pdf-extract-odd-even is plain extract.
+7. **Echo-only tools** — punycode-converter, csv-sql-filter, duplicate-word-finder, paragraph-counter, quote-generator, mermaid-diagram-editor, latex-math-renderer, xml-to-json, json-to-xml, cron parsers, graphql-formatter, openapi-inspector, email-signature-builder, math-evaluator, eta-calculator, yaml-viewer, list-converter.
+8. **Wrong maths / missing inputs** — solar-panel ROI (payback 4166.7 years), ev-vs-petrol (no comparison), weighted-average (plain average), pregnancy-calculator (no LMP date), GPA/CGPA empty-field-counts-as-0, unsimplified ratios, quadratic negative coefficients, timezone-meeting-planner strips negative offsets, currency-converter has no selectors, amortization on-page table missing.
+9. **Missing named features** — audio-pitch (no pitch control), audio-spectrogram/waveform (never rendered), audio-joiner (single-file input), video-crop (no crop controls), video-frames/thumbnails (single frame only), video-inspector (no codec/fps/bitrate), teleprompter (no play/scroll), subtitle-translator (no translation), qr-scanner + barcode-scanner (no decoder fallback), vcard-qr line breaks, text-favicon (no text input), vignette-effect, video-to-gif, image-crop/effects/filters, pixelate/redact/split controls, edge-detection (no real Sobel), blur/duotone/colorize controls, exif-viewer (no real EXIF), pdf-restrict (no restriction controls), pdf-redact (no redact-all), pdf-to-pdfa (no real PDF/A), pdf-booklet (4-up, not true imposition), flip-pdf rasterization bloat, compress-to-* small-target floor, aes-256-gcm-vault (no decrypt), bcrypt (returns SHA-256, not $2b$), totp-generator (random symbols, not TOTP).
+10. **Duplicates / wrong pages** — x-tweet-card-maker serves the X/LinkedIn Post Formatter; pdf-compare = compare-pdfs; page-numbers = headers-footers = pdf-add-date; bates-numbering = pdf-bates; flatten-pdf = pdf-flatten; laptop-mockup = macos-window-frame; png-to-svg = jpg-to-svg = image-to-svg.
+11. **UNPROVEN (37)** — need fixtures the cloud browser lacked: .heic/.avif/.ico/.jxl/.psd/.step/.dwg/.dxf/.stl/.dcm/.nii/.gpx/.gbr/.rar/.7z/font files, real certs, stereo WAV, AVIF, mic/camera/WebGPU, a signed PDF, an encrypted PDF for unlock, a bank-statement PDF, a .har file, a second peer for p2p-share.
+
+## Caption / signature overlay (new feature, user order 2026-12-05 10:34 IST)
+
+Every visual-output tool gets an OPTIONAL caption/signature overlay: live preview,
+the user drags it to any position themselves (typed caption, typed signature in a
+script font, or a hand-drawn signature pad), with size/color/opacity/font controls
+and quick-position presets. Normal flow stays exactly as-is — overlay OFF by default,
+existing export unchanged. Shared component built: `src/components/CaptionOverlay.tsx`
+(CaptionOverlay + CaptionControls + drawCaptionOnCanvas + defaultCaption). Wiring into
+each visual tool happens in the fix pass.
+
+## Per-wave detail (waves 1–7)
+
+
+## DEV-1 — Developer & Data (JellykitDevDataTools) (ran 10:32–10:36 IST, Env 1)
+**5 PASS, 9 PARTIAL, 10 FAIL, 0 UNPROVEN.**
+- PASS: ascii-table, browser-info, chmod-calculator, csv-cleaner, csv-duplicates.
+- PARTIAL: ascii-converter ("Hello" → "Hello", no codes); axios-generator (verb left inside URL, no import); base32-encoder ("Hello" → "Hello", expected JBSWY3DP); binary-converter ("Hi" → "Hi", no binary); cidr-splitter (echoes input, no subnet split); code-point-converter ("A" → "A", no U+0041); conventional-commit (echoes, no feat: formatting); cron-helper (echoes, no human explanation/next runs); csv-analyzer (rows/cols + echo only).
+- FAIL: batch-rename (no rename controls — shows file analysis instead); csv-chart (no chart); csv-delimiter-converter (no conversion); csv-formatter (no formatting); csv-merge-columns (no merge); csv-missing (no missing-value report); csv-sort-filter (no sorting); csv-split-column (no split); csv-studio (generic template only); csv-to-sql (no SQL at all).
+- Systemic: 19/24 share one generic template (textbox + Run + Copy Result); default output is "Rows: N / Columns: M" + verbatim echo. NO download button on any of the 24 pages.
+ascii-converter, ascii-table, axios-generator, base32-encoder, batch-rename, binary-converter, browser-info, chmod-calculator, cidr-splitter, code-point-converter, conventional-commit, cron-helper, csv-analyzer, csv-chart, csv-cleaner, csv-delimiter-converter, csv-duplicates, csv-formatter, csv-merge-columns, csv-missing, csv-sort-filter, csv-split-column, csv-studio, csv-to-sql
+
+## DEV-2 — Developer & Data (JellykitDevDataTools) (ran 10:32–10:37 IST, Env 2)
+**13 PASS, 1 PARTIAL, 10 FAIL, 0 UNPROVEN.**
+- PASS: csv-to-tsv, curl-generator (bare URL correct; "GET https://…" input malforms), diff-checker, duplicate-files, fetch-generator, file-hash, file-inspector, file-size-analyzer, file-type-detector, git-commands, hex-decoder, hex-encoder, hex-viewer.
+- PARTIAL: csv-validator (counts only, no Valid/Invalid verdict, malformed input not flagged).
+- FAIL: curl-converter (echoes input verbatim), decrypt-file + decrypt-text + encrypt-file + encrypt-text (no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible), file-compare (only first file's metadata, no verdict), folder-inspector (no folder picker, single-file metadata only), git-branch-name (echoes input, no slugifying), github-url-parser (echoes URL, no breakdown), gitignore-generator (echoes "node python", no patterns).
+- Systemic: text tools are a shared echo template; file tools share one inspection engine (size/magic/entropy/SHA-256/MD5 correct) but do nothing beyond inspection. NO Download button on any of the 24 pages.
+csv-to-tsv, csv-validator, curl-converter, curl-generator, decrypt-file, decrypt-text, diff-checker, duplicate-files, encrypt-file, encrypt-text, fetch-generator, file-compare, file-hash, file-inspector, file-size-analyzer, file-type-detector, folder-inspector, git-branch-name, git-commands, github-url-parser, gitignore-generator, hex-decoder, hex-encoder, hex-viewer
+
+## DEV-3 — Developer & Data (JellykitDevDataTools) (ran 10:38–10:44 IST, Env 1)
+**8 PASS, 3 PARTIAL, 13 FAIL, 0 UNPROVEN.**
+- PASS: html-entities, http-status, json-diff, json-minifier, json-sort-keys, json-to-csv, json-to-typescript, json-unescape.
+- PARTIAL: html-minifier (collapses spaces only, no inter-tag stripping); json-escape (valid JSON escapes, plain text errors); json-flatten (objects flattened, arrays not).
+- FAIL: html-decode, html-formatter, html-playground (no preview at all), http-client (no method/URL fields, nothing sent), http-headers-reference (shows an ASCII table, no headers), httpie-generator, ip-converter (192.168.1.1 → same, not 3232235777), ip-range-to-cidr, ipv6-calculator, javascript-playground (code not executed), json-path (no JSON/path fields), json-schema (no schema generated), json-to-sql (no SQL generated).
+- Systemic: 22/24 share one generic textbox template; NO Download button on any page despite every page promising one.
+
+## WAVE 2 TOTALS (7 batches, 134 tools): 56 PASS, 43 PARTIAL, 35 FAIL, 0 UNPROVEN.
+## CUMULATIVE (waves 1–2, 268 tools): 123 PASS, 72 PARTIAL, 71 FAIL, 2 UNPROVEN.
+html-decode, html-entities, html-formatter, html-minifier, html-playground, http-client, http-headers-reference, http-status, httpie-generator, ip-converter, ip-range-to-cidr, ipv6-calculator, javascript-playground, json-diff, json-escape, json-flatten, json-minifier, json-path, json-schema, json-sort-keys, json-to-csv, json-to-sql, json-to-typescript, json-unescape
+
+## DEV-4 — Developer & Data (JellykitDevDataTools) (ran 10:38–10:43 IST, Env 2)
+**10 PASS, 7 PARTIAL, 7 FAIL, 0 UNPROVEN.**
+- PASS: jwt-decoder, jwt-inspect, key-pair-generator (real RSA PEM), keyboard-tester, nanoid-generator, pin-generator, random-base64, random-color, random-hex, random-number.
+- PARTIAL: json-validator (no "Valid" verdict on valid JSON), json-viewer (pretty-print only, no tree/highlight), mime-lookup (only 7 types in the database), mock-csv / mock-data-generator / mock-json (fixed canned 5-user output, schema input ignored), passphrase-generator (generates passwords, not word passphrases).
+- FAIL: json-unflatten (flat keys stay flat), jwt-generator (echoes payload, no token produced), octal-converter (8 → "8", not 10), query-string-builder (echoes JSON, no "?a=1&b=2"), query-string-parser ("?a=1&b=2" → red "Invalid input format"), random-name (random gibberish, not names), random-picker (no list input, outputs gibberish).
+- Systemic: most tools share one generic JSON pretty-print template; every page promises a Download button that does not exist on any of the 24 tools.
+json-unflatten, json-validator, json-viewer, jwt-decoder, jwt-generator, jwt-inspect, key-pair-generator, keyboard-tester, mime-lookup, mock-csv, mock-data-generator, mock-json, nanoid-generator, octal-converter, passphrase-generator, pin-generator, query-string-builder, query-string-parser, random-base64, random-color, random-hex, random-name, random-number, random-picker
+
+## DEV-5 — Developer & Data (JellykitDevDataTools) (ran 10:44–10:50 IST, Env 1)
+**10 PASS, 5 PARTIAL, 8 FAIL, 1 UNPROVEN.**
+- PASS: random-string, rsa-key-generator (real 2048-bit PEM), secret-generator, sql-in-clause, sql-minifier, ssh-key-generator (PEM, not OpenSSH format), url-cleaner, url-decoder, url-parser, utm-cleaner.
+- PARTIAL: regex-escape, regex-library (only 4 patterns, clicking does nothing), regex-match-extractor, regex-splitter, user-agent (all work but no Copy/Download).
+- FAIL: semver-calculator, semver-parser, sql-insert-generator, subnet-calculator, unicode-converter, unicode-inspector, utm-builder (all echo input verbatim); totp-generator (outputs a random symbol string, not a 6-digit TOTP code).
+- UNPROVEN: tsv-to-csv (literal tab cannot be typed through the browser input path; no file input on the page).
+- Systemic: 8 echo stubs; no Download button on any of the 24 tools despite every page promising one.
+random-string, regex-escape, regex-library, regex-match-extractor, regex-splitter, rsa-key-generator, secret-generator, semver-calculator, semver-parser, sql-in-clause, sql-insert-generator, sql-minifier, ssh-key-generator, subnet-calculator, totp-generator, tsv-to-csv, unicode-converter, unicode-inspector, url-cleaner, url-decoder, url-parser, user-agent, utm-builder, utm-cleaner
+
+## DEV-6 — Developer & Data (JellykitDevDataTools) (ran 10:44–10:47 IST, Env 2)
+**2 PASS, 2 PARTIAL, 2 FAIL, 1 UNPROVEN.**
+- PASS: uuid-generator (valid v4 UUIDs), zip-create (2 files → zeropdf_archive.zip, 324 B).
+- PARTIAL: yaml-formatter (parses YAML but outputs JSON, not reformatted YAML); zip-tool (only creates a ZIP, identical to zip-create — no list/browse/extract).
+- FAIL: xml-formatter (echoes input byte-identical, no indentation); xml-validator (valid and invalid both echo input, no verdict).
+- UNPROVEN: zip-browser (no sample.zip was granted to test it — only sample.txt/csv; with a text file it shows metadata and a "Create ZIP" button, no browse/list UI).
+- Note for later: create a sample.zip fixture before any re-test of zip-browser.
+uuid-generator, xml-formatter, xml-validator, yaml-formatter, zip-browser, zip-create, zip-tool
+
+## HDEV-1 — Developer & Data (HandoffDataDevTools) (ran 10:44–10:51 IST, Env 1)
+**22 PASS, 1 PARTIAL, 1 FAIL, 0 UNPROVEN.** Best batch so far.
+- PASS: all 13 json-to-* converters (Go/Rust/Java/C#/Kotlin/Swift/Dart/PHP/Zod/GraphQL/HTML-table/Markdown-table/Python-Pydantic), jsonl-viewer, json-to-jsonl, jsonl-to-json, jsonl-to-csv, csv-to-jsonl, openai-fine-tune-validator, anthropic-fine-tune-validator, geojson-to-csv, csv-to-geojson. (Minor: json-to-python only does Pydantic, not dataclass; json-to-dart has no fromJson/toJson; Anthropic validator accepts OpenAI-style messages with no Anthropic-specific rules.)
+- PARTIAL: geojson-viewer (pretty-prints JSON only — no map, marker or feature table).
+- FAIL: toml-to-yaml (echoes TOML back unchanged — no conversion at all).
+- Note: Copy only on all 24 tools, no Download buttons.
+json-to-go, json-to-python, json-to-rust, json-to-java, json-to-csharp, json-to-kotlin, json-to-swift, json-to-dart, json-to-php, json-to-zod, json-to-graphql, json-to-html-table, json-to-markdown-table, jsonl-viewer, json-to-jsonl, jsonl-to-json, jsonl-to-csv, csv-to-jsonl, openai-fine-tune-validator, anthropic-fine-tune-validator, geojson-viewer, geojson-to-csv, csv-to-geojson, toml-to-yaml
+
+## HDEV-2 — Developer & Data (HandoffDataDevTools) (ran 10:51–10:56 IST, Env 1)
+**11 PASS, 9 PARTIAL, 1 FAIL, 3 UNPROVEN.**
+- PASS: env-to-json, csv-to-vcf, android-strings-to-csv, hmac-generator, basic-auth-generator, safelink-decoder, email-normalizer, mac-address-generator, random-port-generator, ipv6-ula-generator, text-to-nato-alphabet.
+- PARTIAL: yaml-to-toml (echoes input); curl-to-code (drops -H header and -d body); csv-to-parquet (preview only, no .parquet output); duckdb-sql-playground (query ignored, preview only); docker-run-to-docker-compose-converter (--name web ignored, service named "app"); bip39-generator (generates 12 words but ignores input, no validity check); ulid-generator (generates valid ULIDs but ignores input, no decode); phone-parser-and-formatter (echoes input unchanged); ascii-text-drawer (echoes "HI", no figlet art).
+- FAIL: bcrypt ("password123" → SHA-256 hex, NOT a $2b$ bcrypt hash; no compare function).
+- UNPROVEN: sqlite-viewer, parquet-viewer, parquet-to-csv (need .db/.parquet files — none provided).
+- Systemic: the file tools share one template with a wrongly-prefilled SQLite query even on non-SQLite tools; they only preview uploads, never execute or convert.
+
+## WAVE 4 TOTALS (7 batches, 100 tools): 57 PASS, 27 PARTIAL, 13 FAIL, 3 UNPROVEN.
+## CUMULATIVE (waves 1–4, 492 tools): 258 PASS, 120 PARTIAL, 107 FAIL, 7 UNPROVEN.
+yaml-to-toml, env-to-json, csv-to-vcf, android-strings-to-csv, curl-to-code, sqlite-viewer, parquet-viewer, parquet-to-csv, csv-to-parquet, duckdb-sql-playground, docker-run-to-docker-compose-converter, bip39-generator, bcrypt, hmac-generator, basic-auth-generator, ulid-generator, safelink-decoder, phone-parser-and-formatter, email-normalizer, mac-address-generator, random-port-generator, ipv6-ula-generator, text-to-nato-alphabet, ascii-text-drawer
+
+## HDEV-3 — Developer & Data (HandoffDataDevTools) (ran 10:51–10:54 IST, Env 2)
+**4 PASS, 3 PARTIAL, 5 FAIL, 0 UNPROVEN.**
+- PASS: numeronym-generator (internationalization → i18n ✓), keycode-info, meta-tag-generator, open-graph-generator (same shared component; no og:image field, no canonical link tag).
+- PARTIAL: string-obfuscator (middle-star masking only, no ROT mode despite the title); emoji-picker (24-emoji grid, no search despite "search + copy"); svg-placeholder-generator (real SVG but height 300 instead of requested 400, no fields/preview).
+- FAIL: math-evaluator ("2+3*4" → "Sanitized Expression: 2+3*4", never computes 14), eta-calculator (no numeric fields), yaml-viewer (echoes input), list-converter (echoes input), cron-expression-parser (echoes "*/15 * * * *", no explanation/next runs).
+- Systemic: the 5 FAILs are the same generic textbox shell with no tool-specific logic. No downloads on any tool.
+string-obfuscator, numeronym-generator, emoji-picker, keycode-info, math-evaluator, eta-calculator, svg-placeholder-generator, yaml-viewer, list-converter, meta-tag-generator, open-graph-generator, cron-expression-parser
+
+## CALC-1 — Calculators & Time (JellykitCalcTimeTools) (ran 10:32–10:36 IST, Env 1)
+**16 PASS, 4 PARTIAL, 4 FAIL, 0 UNPROVEN.**
+- PASS: average, break-even, cagr (14.87%), commission, conversion-rate, cpc, cpm, ctr, date-difference, dice-roller, electricity-cost, emi (8791.59 ✓), exponent, factorial (5! = 120), freelance-rate, fuel-cost.
+- PARTIAL: add-days (is really date-difference — no add-N-days input); area-converter + bytes-converter (maths right, no unit selectors); calorie-calculator (no gender/activity selectors, absurd defaults 10000 kg / 10 cm).
+- FAIL: amount-in-words (generic template, 1234 → "1357.40", never words); countdown-timer (00:00, no duration input, nothing counts down); duration-calculator (generic template only); fraction-calculator (generic template only).
+- Systemic: the FAILs share one generic "Primary Input / Rate / Term" template (result = primary × (1 + rate/100)).
+add-days, amount-in-words, area-converter, average-calculator, break-even-calculator, bytes-converter, cagr-calculator, calorie-calculator, commission-calculator, conversion-rate, countdown-timer, cpc-calculator, cpm-calculator, ctr-calculator, date-difference, dice-roller, duration-calculator, electricity-cost-calculator, emi-calculator, exponent-calculator, factorial-calculator, fraction-calculator, freelance-rate-calculator, fuel-cost-calculator
+
+## CALC-2 — Calculators & Time (JellykitCalcTimeTools) (ran 10:38–10:42 IST, Env 1)
+**11 PASS, 10 PARTIAL, 3 FAIL, 0 UNPROVEN.**
+- PASS: golden-ratio, inflation-calculator, iso-8601-formatter, modulo-calculator, mortgage-calculator (EMI 1199.10 ✓), number-base-converter, pace-calculator, percentage-change, pomodoro-timer (real countdown 25:00 → 24:59), prime-checker, roas-calculator.
+- PARTIAL: gcd-lcm (third number ignored), length-converter (km-only, no unit selectors), logarithm-calculator (no log-base input), markup-calculator + profit-margin (Units ignored), proportion-calculator + ratio-calculator ("Simplified Ratio" not simplified — shows 2:4 / 6:9), quadratic-solver (negative coefficients cannot be typed — "-5" becomes "5"), relative-time (date difference only, never "in 10 days" phrasing), roi-calculator (Years Held ignored, no annualized ROI).
+- FAIL: number-to-words (no words at all — generic fallback "Result (1234,10): 1357.40"), percentile-calculator (stats only, no percentile), revenue-calculator (20×50 → "30.00" via generic formula, not 1000).
+- Systemic: most tools share one generic three-number template; several silently ignore an input field.
+gcd-lcm, golden-ratio, inflation-calculator, iso-8601-formatter, length-converter, logarithm-calculator, markup-calculator, modulo-calculator, mortgage-calculator, number-base-converter, number-to-words, pace-calculator, percentage-change, percentile-calculator, pomodoro-timer, prime-checker, profit-margin, proportion-calculator, quadratic-solver, ratio-calculator, relative-time, revenue-calculator, roas-calculator, roi-calculator
+
+## CALC-3 — Calculators & Time (JellykitCalcTimeTools) (ran 10:44–10:48 IST, Env 2)
+**16 PASS, 3 PARTIAL, 5 FAIL, 0 UNPROVEN.**
+- PASS: rule-of-72, salary-calculator, simple-interest, sip-calculator (₹23.2 lakh ✓), speed-converter, split-bill, standard-deviation, statistics-calculator, stopwatch (counts, no laps), temperature-converter, time-calculator, tip-calculator, unit-price, vat-calculator, volume-converter, week-number (Week 49 ✓).
+- PARTIAL: savings-goal (interest rate ignored — plain target ÷ monthly); timestamp-converter + unix-timestamp (date→Unix works, no timestamp→date input).
+- FAIL: roman-numerals (generic calculator, "MMXXVI" never appears), scientific-calculator (generic calculator, no keypad/expression/functions), stereo-to-mono (generic calculator — no file upload, no audio at all), timer (starts but display stays 00:00, no duration setting), timezone-converter (date-difference tool, no timezone selectors).
+- Systemic: three generic templates reused (3-input numeric calculator; date-difference tool; stopwatch display). No download/copy control on any of the 24 pages.
+roman-numerals, rule-of-72, salary-calculator, savings-goal, scientific-calculator, simple-interest, sip-calculator, speed-converter, split-bill, standard-deviation, statistics-calculator, stereo-to-mono, stopwatch, temperature-converter, time-calculator, timer, timestamp-converter, timezone-converter, tip-calculator, unit-price, unix-timestamp, vat-calculator, volume-converter, week-number
+
+## CALC-4 — Calculators & Time (JellykitCalcTimeTools) (ran 10:51–10:52 IST, Env 1)
+**3 PASS, 0 PARTIAL, 1 FAIL, 0 UNPROVEN.**
+- PASS: weight-converter (70 kg = 154.32 lb ✓, kg-only, no unit selector); working-days (Dec 1–15 → 10 business days ✓); world-clock (6 zones, all correct, ticking live).
+- FAIL: weighted-average (plain average calculator — no weights input at all; 80,90 → mean 85, not the weighted 86).
+weight-converter, weighted-average, working-days, world-clock
+
+## HCALC-1 — Calculators (HandoffCalcDeviceTools) (ran 10:51–10:56 IST, Env 2)
+**18 PASS, 5 PARTIAL, 1 FAIL, 0 UNPROVEN.** Best calc batch so far.
+- PASS: grade-calculator, test-grade-calculator, final-grade-calculator, macro-calculator, bac-calculator, water-intake-calculator, one-rep-max-calculator, body-fat-calculator, square-footage-calculator, probability-calculator, retirement-calculator, rent-vs-buy-calculator, income-tax-calculator (FY26 slabs exact — ₹10L → ₹0, ₹14L → ₹93,600), hra-calculator, gratuity-calculator, fd-calculator (₹1,41,478 quarterly-compounded), ppf-calculator (₹40.7 lakh ✓), nps-calculator (₹1.14 crore ✓).
+- PARTIAL: gpa-calculator (no credit hours; empty course counts as 0 — 4.0+3.0 → 2.33 not 3.5); ovulation-calculator (day-of-month only, no calendar date output); ohms-law-calculator (no solve-for-current mode); debt-payoff-calculator (single debt only, no avalanche/snowball despite the title); gst-calculator (add-GST only, no remove mode).
+- FAIL: pregnancy-calculator (no last-period date input, never outputs a due date — only trimester/weeks-remaining).
+gpa-calculator, grade-calculator, test-grade-calculator, final-grade-calculator, macro-calculator, bac-calculator, water-intake-calculator, one-rep-max-calculator, body-fat-calculator, pregnancy-calculator, ovulation-calculator, ohms-law-calculator, square-footage-calculator, probability-calculator, debt-payoff-calculator, retirement-calculator, rent-vs-buy-calculator, income-tax-calculator, gst-calculator, hra-calculator, gratuity-calculator, fd-calculator, ppf-calculator, nps-calculator
+
+## HCALC-2 — Calculators (HandoffCalcDeviceTools) (ran 10:57–11:00 IST, Env 1)
+**10 PASS, 5 PARTIAL, 0 FAIL, 2 UNPROVEN.**
+- PASS: attendance-calculator (80%, "miss 3 more classes" ✓), hours-calculator (8.5 hrs ✓), days-until (20 days ✓), etsy-fee-calculator ($9.95 ✓), paypal-fee-calculator ($3.98 at displayed 3.49% ✓), amazon-fba-calculator (60% margin ✓), speaker-test, reaction-time-test, mouse-test, spacebar-counter.
+- PARTIAL: cgpa-calculator (empty Semester 3 counts as 0 — 9.0+8.0 → 5.67 not 8.5); amortization-schedule (figures correct, CSV verified, but no on-page schedule table); currency-converter (no currency selectors, no live rate — manual rate only); military-time-converter (24h→12h only, no reverse); timezone-meeting-planner (negative offsets stripped — "-5" becomes "5").
+- UNPROVEN: webcam-test, mic-test (need camera/mic hardware the cloud browser lacks).
+cgpa-calculator, attendance-calculator, hours-calculator, days-until, amortization-schedule, currency-converter, military-time-converter, etsy-fee-calculator, paypal-fee-calculator, amazon-fba-calculator, timezone-meeting-planner, webcam-test, mic-test, speaker-test, reaction-time-test, mouse-test, spacebar-counter
+
+## TEXT-1 — Text & Markdown (JellykitTextTools) (ran 10:32–10:40 IST, Env 2)
+**12 PASS, 7 PARTIAL, 2 FAIL, 0 UNPROVEN.**
+- PASS: bold-text-generator, bubble-text, cursive-text-generator, extract-emails, extract-hashtags, extract-numbers, extract-urls, fancy-to-plain-text, find-replace, hashtag-formatter, italic-text-generator, kebab-case. Copy verified working on every tool.
+- PARTIAL: caption-formatter (barely formats — collapses blank lines, glues words); constant-case + dot-case (punctuation "," and "!" retained instead of stripped); extract-mentions (false positive "@example" from emails); extract-phone-numbers (US formats work, Indian "+91 98765 43210" missed); fancy-text-generator (single bold style only, identical to bold-text-generator, no variants); html-to-markdown (headings/bold ok, but list items run together with no bullets and links lose their URL).
+- FAIL: duplicate-word-finder (output = input verbatim, no duplicates found); line-break-formatter (DELETES all line breaks, glues lines without a space — destructive).
+- Note: none of the 21 pages has a file-upload control (paste/type only).
+
+## WAVE 1 TOTALS (7 batches, 134 tools): 67 PASS, 29 PARTIAL, 36 FAIL, 2 UNPROVEN.
+bold-text-generator, bubble-text, caption-formatter, constant-case, cursive-text-generator, dot-case, duplicate-word-finder, extract-emails, extract-hashtags, extract-mentions, extract-numbers, extract-phone-numbers, extract-urls, fancy-text-generator, fancy-to-plain-text, find-replace, hashtag-formatter, html-to-markdown, italic-text-generator, kebab-case, line-break-formatter
+
+## TEXT-2 — Text & Markdown (JellykitTextTools) (ran 10:38–10:42 IST, Env 2)
+**13 PASS, 5 PARTIAL, 3 FAIL, 0 UNPROVEN.**
+- PASS: line-counter, line-numbers, markdown-editor, markdown-link-extractor, markdown-preview, morse-code (SOS → "... --- ..."), pascal-case, reading-time, remove-duplicate-lines, remove-empty-lines, remove-extra-spaces, reverse-lines, rot13.
+- PARTIAL: lorem-ipsum (correct classic text, no paragraph/word controls, no Generate button); markdown-diff (diff correct, no Copy/Download to export it); markdown-formatter (only renders a preview, no reformatted source); markdown-toc (headings listed but flat — no indentation, no anchor links); path-case (punctuation not stripped).
+- FAIL: paragraph-counter (no paragraph count anywhere — stats show words/chars/lines only); quote-generator (echoes input, never generates a quote); repeated-phrase-finder (echoes input, "the cat sat" ×3 not listed).
+- Systemic: all tools share one generic template (stats bar + Copy/Download/Apply); several are the same echo/preview with a different label.
+line-counter, line-numbers, lorem-ipsum, markdown-diff, markdown-editor, markdown-formatter, markdown-link-extractor, markdown-preview, markdown-toc, morse-code, paragraph-counter, pascal-case, path-case, quote-generator, reading-time, remove-duplicate-lines, remove-empty-lines, remove-extra-spaces, repeated-phrase-finder, reverse-lines, rot13
+
+## TEXT-3 — Text & Markdown (JellykitTextTools) (ran 10:44–10:51 IST, Env 1)
+**12 PASS, 7 PARTIAL, 2 FAIL, 0 UNPROVEN.**
+- PASS: sentence-case, sentence-counter, shuffle-lines, slug-generator, smart-quotes, sort-lines, strikethrough-text, strip-html-tags, title-case, trim-whitespace, uppercase, whitespace-visualizer. Download verified on 20/21 tools.
+- PARTIAL: snake-case (punctuation kept — "hello_world,_this_is_a_zeropdf_test_123!"); social-character-counter (no platform limits at all — just the generic counter); text-analyzer (counts only, no analysis); text-diff (line-level only, no Copy/Download despite claiming it); text-redactor (email redacted, phone left visible, no custom patterns); thread-splitter (splits mid-word "…this is a Z" / "eroPDF…"); upside-down-text (plain reversal, no flipped glyphs).
+- FAIL: small-caps-text (output identical to input — no small-caps glyphs); text-cleaner (messy input returned byte-identical — no cleaning at all).
+
+## WAVE 3 TOTALS (7 batches, 124 tools): 78 PASS, 21 PARTIAL, 23 FAIL, 2 UNPROVEN.
+## CUMULATIVE (waves 1–3, 392 tools): 201 PASS, 93 PARTIAL, 94 FAIL, 4 UNPROVEN.
+sentence-case, sentence-counter, shuffle-lines, slug-generator, small-caps-text, smart-quotes, snake-case, social-character-counter, sort-lines, strikethrough-text, strip-html-tags, text-analyzer, text-cleaner, text-diff, text-redactor, thread-splitter, title-case, trim-whitespace, uppercase, upside-down-text, whitespace-visualizer
+
+## DESIGN-1 — CSS & Color Design (JellykitDesignCssTools) (ran 10:32–10:36 IST, Env 1)
+**3 PASS, 4 PARTIAL, 10 FAIL, 0 UNPROVEN.**
+- PASS: border-radius, clamp-generator, css-shadow.
+- PARTIAL: aspect-ratio (correct 16:9/4:3 but no copy/download); contrast-checker (17.74:1 correct, no copy/download); css-button-generator (valid gradient button CSS, no text/padding/hover controls); glassmorphism-generator (genuine glass CSS + blur slider, but preview renders opaque dark box, no opacity control).
+- FAIL: color-blindness-simulator, css-blob-generator, css-noise-generator, css-pattern-generator, css-playground, font-inspector, font-pairing (all just the generic gradient/radius/shadow panel — named feature entirely absent); css-formatter + css-minifier (copy button copies input unchanged, no formatting/minifying); dpi-calculator (identical to aspect-ratio, no PPI computation).
+- Systemic: only three working templates reused under wrong names (gradient panel, width/height calculator, textbox-with-copy). No tool offered a download.
+aspect-ratio, border-radius, clamp-generator, color-blindness-simulator, contrast-checker, css-blob-generator, css-button-generator, css-formatter, css-minifier, css-noise-generator, css-pattern-generator, css-playground, css-shadow, dpi-calculator, font-inspector, font-pairing, glassmorphism-generator
+
+## DESIGN-2 — CSS & Color Design (JellykitDesignCssTools) (ran 10:38–10:40 IST, Env 1)
+**1 PASS, 7 PARTIAL, 9 FAIL, 0 UNPROVEN.**
+- PASS: px-to-rem (16px = 1rem, 32px = 2rem).
+- PARTIAL: neo-brutalism-generator (core hard-shadow CSS present, but Angle/Blur/Offset sliders do nothing; preview gradient ≠ solid CSS); resolution-calculator (correct MP math, no copy/download); responsive-font-calculator (clamp works, min/max/viewport inputs missing); svg-optimizer (131 B → 123 B, shallow — no hex shortening, no self-closing, no % saved); svg-tools (same single SVG widget, no suite); text-shadow-generator (real text-shadow, no offset-X/text input/layers); viewport-calculator (live 1920×1000 readout correct, no px↔vw/vh conversion).
+- FAIL: grid-calculator, mesh-gradient-generator, neumorphism-generator, noise-texture-generator, palette-generator, pattern-generator (all the generic gradient panel — named feature absent); spacing-calculator + type-scale (px-to-rem duplicates, no scale/ratio); svg-inspector (is an optimiser/exporter, no element tree/attributes — PNG export itself works, 17 KB).
+- Systemic: only 4 distinct widgets power all 17 tools (gradient panel ×7, aspect-ratio widget ×3, px→rem widget ×4, SVG textarea ×3). No file-upload control on any page.
+grid-calculator, mesh-gradient-generator, neo-brutalism-generator, neumorphism-generator, noise-texture-generator, palette-generator, pattern-generator, px-to-rem, resolution-calculator, responsive-font-calculator, spacing-calculator, svg-inspector, svg-optimizer, svg-tools, text-shadow-generator, type-scale, viewport-calculator
+
+## IMG-1 — Image & Design (JellykitImageStudio) (ran 10:32–10:36 IST, Env 2)
+**8 PASS, 2 PARTIAL, 0 FAIL, 2 UNPROVEN.**
+- PASS: add-caption, add-text-to-image, app-icon-generator (7 sizes ZIP), barcode-generator, batch-compress, batch-convert, batch-images, batch-resize.
+- PARTIAL: background-generator (only re-encodes to WebP, no background controls, preview unchanged); batch-crop (no crop-region/position/aspect control — only Width/Height).
+- UNPROVEN: avif-to-jpg, avif-to-png (no AVIF fixture; AVIF not even listed in Supported Input).
+- Note: most tools share one generic image-workspace template.
+add-caption, add-text-to-image, app-icon-generator, avif-to-jpg, avif-to-png, background-generator, barcode-generator, batch-compress, batch-convert, batch-crop, batch-images, batch-resize
+
+## IMG-2 — Image & Design (JellykitImageStudio) (ran 10:38–10:42 IST, Env 2)
+**8 PASS, 4 PARTIAL, 0 FAIL, 0 UNPROVEN.**
+- PASS: batch-rotate, bmp-to-png (1.37 MB → 15 KB), browser-mockup, circle-crop, code-to-image (no syntax highlighting), color-extractor (palette matches the test image exactly), contact-sheet (2 images, 840 KB), ean-barcode.
+- PARTIAL: blur-image (looks blurred but NO blur-strength control — fixed); colorize-image (fixed pinkish tint only, no tint choice, no B&W→color); duotone-generator (fixed blue two-tone, no color pickers); edge-detection (output is a thresholded silhouette, NOT an edge map — no thin outlines, no threshold control).
+- Systemic: 9/12 share one generic workspace (format/width/height/quality/rotate/flip) with only a fixed built-in effect per tool — no tool-specific settings.
+batch-rotate, blur-image, bmp-to-png, browser-mockup, circle-crop, code-to-image, color-extractor, colorize-image, contact-sheet, duotone-generator, ean-barcode, edge-detection
+
+## IMG-3 — Image & Design (JellykitImageStudio) (ran 10:44–10:49 IST, Env 2)
+**7 PASS, 2 PARTIAL, 3 FAIL, 0 UNPROVEN.**
+- PASS: emboss-image, exif-remover (re-encode drops EXIF), favicon-generator (7 sizes ZIP), film-grain, gamma-correction, gif-to-png, grayscale-image. (Most have no tool-specific control — fixed effect only.)
+- PARTIAL: exif-viewer (generic file properties only, NO EXIF tags at all, bogus "Last Modified: 1970-01-01"); green-screen-remover (real Tolerance slider, 0% correct for the non-green sample — but no color picker despite the status telling the user to pick one, actual green removal unproven).
+- FAIL: gif-frames (single still, no frame extraction), gif-maker (single-file input, no animated GIF), gif-maker-media (identical to gif-maker, no media input).
+- Systemic: 10/12 share one generic image-studio template; the three GIF tools are a broken cluster — none produces or extracts animated GIF frames.
+emboss-image, exif-remover, exif-viewer, favicon-generator, film-grain, gamma-correction, gif-frames, gif-maker, gif-maker-media, gif-to-png, grayscale-image, green-screen-remover
+
+## IMG-4 — Image & Design (JellykitImageStudio) (ran 10:51–10:55 IST, Env 1)
+**6 PASS, 3 PARTIAL, 3 FAIL, 0 UNPROVEN.**
+- PASS: image-border (fixed border, works), image-combine (2 images side by side, 840 KB), image-compare (working before/after slider), image-convert (PNG→JPEG ✓), image-dimensions (genuine inspector), image-flip (genuinely mirrored).
+- PARTIAL: halftone-generator (no dot pattern — just grayscale); hue-shift (preview IS hue-shifted but no slider — fixed amount); image-color-blindness (colour-shifted but no protanopia/deuteranopia/tritanopia selector, type never named).
+- FAIL: image-crop (no crop region selectable — just a WebP re-encode), image-effects (no effect selector, preview identical), image-filters (same — no filter, no visible change).
+- Systemic: most tools share one generic template with a per-tool fixed effect; 6/12 lack their named control/effect or apply it only as a fixed preset.
+halftone-generator, hue-shift, image-border, image-color-blindness, image-combine, image-compare, image-convert, image-crop, image-dimensions, image-effects, image-filters, image-flip
+
+## IMG-5 — Image & Design (JellykitImageStudio) (ran 10:51–10:55 IST, Env 2)
+**7 PASS, 5 PARTIAL, 0 FAIL, 0 UNPROVEN.**
+- PASS: image-optimizer, image-palette, image-resize (400×300 ✓), image-rotate (dimensions swap confirms), image-to-ascii (genuine ASCII art), image-to-base64 (real PNG data URI), image-transform.
+- PARTIAL: image-metadata (generic file properties only, bogus "Last Modified: 1970-01-01", no EXIF); image-pixelate (no pixel-size control, preview is the sharp original — just a WebP conversion); image-redact (no region selection, face fully visible — just a format conversion); image-split (single download of the whole image, no tiles); image-to-ico (delivers a ZIP, not a .ico file; ZIP contents unverified).
+- Systemic: 9/12 share one identical generic engine; pixelate/redact/split have no controls or effect for their named feature.
+image-metadata, image-optimizer, image-palette, image-pixelate, image-redact, image-resize, image-rotate, image-split, image-to-ascii, image-to-base64, image-to-ico, image-transform
+
+## IMG-6 — Image & Design (JellykitImageStudio) (ran 10:57–11:01 IST, Env 2)
+**10 PASS, 2 PARTIAL, 0 FAIL, 0 UNPROVEN.**
+- PASS: image-watermark ("ZeroPDF" visible ✓), instagram-post-image (1080×1080 ✓), instagram-story-image (1080×1920 ✓), invert-image (visibly inverted ✓), jpg-to-png (799 KB PNG ✓), jpg-to-webp (44 KB ✓), linkedin-banner-image (1584×396 ✓), linkedin-post-image (1200×627 ✓), macos-window-frame, meme-generator (TOP/BOTTOM text ✓).
+- PARTIAL: image-viewer (no download button at all despite "How to use" promising one); laptop-mockup (shows a macOS window frame, not a laptop — byte-identical output to macos-window-frame, no mockup options).
+image-viewer, image-watermark, instagram-post-image, instagram-story-image, invert-image, jpg-to-png, jpg-to-webp, laptop-mockup, linkedin-banner-image, linkedin-post-image, macos-window-frame, meme-generator
+
+## IMG-7 — Image & Design (JellykitImageStudio) (ran 10:57–11:02 IST, Env 1)
+**6 PASS, 3 PARTIAL, 3 FAIL, 0 UNPROVEN.**
+- PASS: photo-to-sketch (real sketch-like portrait ✓), placeholder-image (600×400 ✓), png-to-jpg (JPEG verified ✓), png-to-webp (WebP ✓), profile-picture-maker (square crop ✓), remove-white-background (26.9% transparent ✓).
+- PARTIAL: og-image-maker (correct 1200×630 but no title-text field); phone-mockup (browser-window frame, not a phone); remove-metadata (no confirmation of what was stripped; output .jpeg despite WebP selected).
+- FAIL: pixel-art-maker (no pixel-size control, preview is the smooth original); posterize-image (no banding, no levels control); qr-scanner (accepts the QR image but never decodes it — offers a WebP conversion instead).
+og-image-maker, phone-mockup, photo-to-sketch, pixel-art-maker, placeholder-image, png-to-jpg, png-to-webp, posterize-image, profile-picture-maker, qr-scanner, remove-metadata, remove-white-background
+
+## IMG-8 — Image & Design (JellykitImageStudio) (ran 11:04–11:08 IST, Env 1)
+**6 PASS, 5 PARTIAL, 1 FAIL, 0 UNPROVEN.**
+- PASS: screenshot-stitch-horizontal (1600×1200 ✓), screenshot-stitch-vertical (800×1800 ✓), screenshot-studio, sepia-filter, signature-extractor (18.2% transparent ✓), solarize-image.
+- PARTIAL: rounded-corners (no radius control; preview corners still square); sharpen-image (no strength control, no visible sharpening); social-image-maker (no presets, no text — just a converter); social-image-resizer (resizing works but no presets); sprite-sheet-generator (side-by-side combine only, no grid/metadata).
+- FAIL: svg-to-png (rejects drawing.svg — "Could not identify the image format" — despite SVG being its named input).
+rounded-corners, screenshot-stitch-horizontal, screenshot-stitch-vertical, screenshot-studio, sepia-filter, sharpen-image, signature-extractor, social-image-maker, social-image-resizer, solarize-image, sprite-sheet-generator, svg-to-png
+
+## IMG-9 — Image & Design (JellykitImageStudio) (ran 11:04–11:08 IST, Env 2)
+**5 PASS, 3 PARTIAL, 3 FAIL, 1 UNPROVEN.**
+- PASS: upc-barcode (5901234123457 ✓), webp-to-jpg (JPEG verified ✓), webp-to-png (PNG verified ✓), wifi-qr (standard WiFi-QR payload ✓), x-header-image (1500×500 ✓).
+- PARTIAL: threshold-image (fixed threshold, no control); vcard-qr (QR generated but encoded vCard is a single line with no breaks — unparseable as a contact); windows-window-frame (macOS-style frame, not Windows).
+- FAIL: text-favicon (no text input at all — just a converter); video-to-gif (clip.mp4 rejected — "Could not identify the image format"; no GIF option); vignette-effect (no vignette control, no darkening — plain conversion).
+- UNPROVEN: webcam-photo (needs a live camera; page shows no camera UI at all).
+text-favicon, threshold-image, upc-barcode, vcard-qr, video-to-gif, vignette-effect, webcam-photo, webp-to-jpg, webp-to-png, wifi-qr, windows-window-frame, x-header-image
+
+## IMG-10 — Image & Design (JellykitImageStudio) (ran 11:04–11:06 IST, Env 1)
+**3 PASS, 0 PARTIAL, 0 FAIL, 0 UNPROVEN.**
+- PASS: x-post-image (1600×900 ✓), youtube-banner-image (2560×1440 ✓), youtube-thumbnail-image (1280×720 ✓ — download capture blocked by browser "download_capture_busy", not a site error).
+- Note: none of the three has a text-overlay control — text overlay is a separate tool ("Add Text To Image").
+x-post-image, youtube-banner-image, youtube-thumbnail-image
+
+## HMEDIA-1 — Media/Viewers (HandoffMediaViewerTools) (ran 11:04–11:07 IST, Env 2)
+**5 PASS, 1 PARTIAL, 0 FAIL, 6 UNPROVEN.**
+- PASS: image-upscaler (2× → 1600×1200 ✓), png-to-svg, jpg-to-svg, image-to-svg (identical output to png-to-svg — same tracing engine), photo-collage-maker.
+- PARTIAL: jpg-to-jxl (exports 72.5 KB but the download's name/format could not be confirmed as .jxl).
+- UNPROVEN: jxl-to-jpg, psd-to-png, step-viewer, dwg-viewer, dxf-viewer, stl-viewer (all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly).
+image-upscaler, png-to-svg, jpg-to-svg, image-to-svg, jxl-to-jpg, jpg-to-jxl, photo-collage-maker, psd-to-png, step-viewer, dwg-viewer, dxf-viewer, stl-viewer
+
+## HMEDIA-2 — Media/Viewers (HandoffMediaViewerTools) (ran 11:04–11:08 IST, Env 1)
+**4 PASS, 1 PARTIAL, 0 FAIL, 7 UNPROVEN.**
+- PASS: epub-reader (renders chapter text ✓), xlsx-to-csv (22 B CSV with the sheet's data ✓), xlsx-viewer (same engine as xlsx-to-csv), json-to-excel (16 KB .xlsx ✓).
+- PARTIAL: geojson-editor (validates correctly but a single Point feature renders as a black map — only LineStrings show).
+- UNPROVEN: dicom-viewer, nifti-viewer, gpx-viewer, gerber-viewer, rar-extractor, 7z-extractor (need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided); bank-statement-to-csv (needs a bank-statement PDF; correctly rejected the CSV as "Invalid PDF structure").
+dicom-viewer, nifti-viewer, gpx-viewer, geojson-editor, gerber-viewer, epub-reader, rar-extractor, 7z-extractor, bank-statement-to-csv, xlsx-to-csv, xlsx-viewer, json-to-excel
+
+## HMEDIA-3 — Media/Viewers (HandoffMediaViewerTools) (ran 11:04–11:08 IST, Env 2)
+**3 PASS, 1 PARTIAL, 1 FAIL, 1 UNPROVEN.**
+- PASS: docx-to-markdown (full text ✓), markdown-to-docx (8 KB .docx ✓), youtube-thumbnail-downloader (all 4 sizes fetched, maxres 64 KB ✓).
+- PARTIAL: pdf-to-pdfa (no download button; claims "archival-normalized" only — no PDF/A conformance level, no XMP/OutputIntent, so real PDF/A compliance is unverified).
+- FAIL: barcode-scanner (relies solely on native BarcodeDetector — absent in this browser — no fallback decoder; only a manual EAN/UPC checksum verifier works).
+- UNPROVEN: font-viewer (needs a TTF/OTF/WOFF2 file — none provided, no built-in sample).
+docx-to-markdown, markdown-to-docx, pdf-to-pdfa, barcode-scanner, youtube-thumbnail-downloader, font-viewer
+
+## PDF-1 — PDF family (Essential/Edit/Security/Convert-from-PDF) (ran 10:32–10:36 IST, Env 1)
+**10 PASS, 2 PARTIAL, 0 FAIL, 0 UNPROVEN.**
+- PASS: workflow (4 KB), extract-pdf-pages (1-2 → 2 KB), organize-pages (reorder works, 3 KB), crop-resize-pdf (5 KB), pdf-to-zip (2 PDFs → 6 KB ZIP), split-pdf-by-size (deck → 8 parts under 500 KB), split-pdf-in-half (4 KB ZIP), split-pdf-by-text (SECRET-12345 → 3 parts), multiple-pages-per-sheet (4-up, 5 KB), flip-pdf (mirrored, 186 KB — ~58× input size, likely rasterized not vector-mirrored).
+- PARTIAL: pdf-size-analyzer (counts only — no byte-size breakdown by images/fonts/streams/metadata as promised); split-pdf-by-bookmarks (deck → 1 part = whole file unsplit; no bookmark count/list shown, neither test file known to have bookmarks).
+workflow, pdf-size-analyzer, extract-pdf-pages, organize-pages, crop-resize-pdf, pdf-to-zip, split-pdf-by-size, split-pdf-in-half, split-pdf-by-bookmarks, split-pdf-by-text, multiple-pages-per-sheet, flip-pdf
+
+## PDF-2 — PDF family (Essential/Edit/Security/Convert-from-PDF) (ran 10:38–10:43 IST, Env 1)
+**5 PASS, 7 PARTIAL, 0 FAIL, 0 UNPROVEN.**
+- PASS: alternate-mix-pdf (interleaved, 4 KB); compress-pdf-to-500kb (384.6 KB under target); compress-pdf-to-1mb (830.4 KB under target); compress-pdf-to-2mb (1.58 MB under target); pdf-compress (2.75 MB → 1.93 MB, -30%).
+- PARTIAL: compress-pdf-to-50kb / 100kb / 200kb / 300kb — ALL produce the identical 384.6 KB output (7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes); pdf-attachments (is a structure inspector, no way to attach a file, no download); pdf-booklet (4-up layout only, not true booklet imposition — no reordering for folding); pdf-color-space (analysis only, reports NO color-space data at all, no conversion, no download).
+- Systemic: the compress-to-* family shares one engine with a floor around 384 KB for this deck.
+alternate-mix-pdf, compress-pdf-to-50kb, compress-pdf-to-100kb, compress-pdf-to-200kb, compress-pdf-to-300kb, compress-pdf-to-500kb, compress-pdf-to-1mb, compress-pdf-to-2mb, pdf-attachments, pdf-booklet, pdf-color-space, pdf-compress
+
+## PDF-3 — PDF family (Essential/Edit/Security/Convert-from-PDF) (ran 10:44–10:49 IST, Env 1)
+**9 PASS, 1 PARTIAL, 2 FAIL, 0 UNPROVEN.**
+- PASS: pdf-crop, pdf-delete-pages (range 2 → 1.7 KB), pdf-duplicate (6 pages), pdf-extract (1,3 → 2 pages), pdf-inspector (counts + recommendation), pdf-interleave, pdf-margins, pdf-n-up (2-up), pdf-organizer (reorder works).
+- PARTIAL: pdf-fonts (counts only — never lists a font name or per-font page usage, though the description promises exactly that).
+- FAIL: pdf-delete-blank (no blank-page detection at all — just deletes the typed range; on 3 text pages it still says "No pages left"); pdf-extract-odd-even (plain extract-by-range, identical to pdf-extract — no odd/even selector, no split into two files).
+- Note: pdf-margins and pdf-crop appear to be the same underlying tool (identical UI/status/filename).
+pdf-crop, pdf-delete-blank, pdf-delete-pages, pdf-duplicate, pdf-extract, pdf-extract-odd-even, pdf-fonts, pdf-inspector, pdf-interleave, pdf-margins, pdf-n-up, pdf-organizer
+
+## PDF-4 — PDF family (Essential/Edit/Security/Convert-from-PDF) (ran 10:51–10:54 IST, Env 1)
+**8 PASS, 2 PARTIAL, 2 FAIL, 0 UNPROVEN.**
+- PASS: pdf-page-counter (34 pages ✓), pdf-presentation (organizer, not a slideshow), pdf-reorder, pdf-resize, pdf-reverse, pdf-rotate, pdf-split (ZIP), pdf-studio (workflow chain: compress + page numbers).
+- PARTIAL: pdf-structure (generic counts only — no outline, font names, object tree); pdf-viewer (does NOT render pages — cards only; organize-and-save works).
+- FAIL: pdf-page-dimensions (no dimensions shown at all — no points/inches/mm); pdf-version (no version number shown anywhere).
+- Systemic: the four analysis tools all render the identical generic "Analysis complete" stats block; only Page Counter delivers its named metric.
+pdf-page-counter, pdf-page-dimensions, pdf-presentation, pdf-reorder, pdf-resize, pdf-reverse, pdf-rotate, pdf-split, pdf-structure, pdf-studio, pdf-version, pdf-viewer
+
+## PDF-5 — PDF family (Essential/Edit/Security/Convert-from-PDF) (ran 10:57–11:02 IST, Env 2)
+**9 PASS, 1 PARTIAL, 1 FAIL, 1 UNPROVEN.**
+- PASS: page-numbers, headers-footers, flatten-pdf, invert-pdf (3.2 KB → 162 KB rasterized), bates-numbering, pdf-add-date, pdf-annotate (annotation visibly placed ✓), pdf-bates, pdf-flatten.
+- PARTIAL: fill-pdf-form (correctly reports no AcroForm fields; field-filling itself unverified — no fillable PDF provided).
+- FAIL: pdf-word-counter (returns file-size/structure analysis only — no word count anywhere).
+- UNPROVEN: thumbmark-generator (is a thumbprint-photo → transparent PNG tool, not a PDF tool; PDF input errors; no thumbprint photo provided).
+- Duplication: page-numbers / headers-footers / pdf-add-date share one header-footer UI and output name; bates-numbering = pdf-bates; flatten-pdf = pdf-flatten.
+pdf-word-counter, thumbmark-generator, fill-pdf-form, page-numbers, headers-footers, flatten-pdf, invert-pdf, bates-numbering, pdf-add-date, pdf-annotate, pdf-bates, pdf-flatten
+
+## PDF-6 — PDF family (Essential/Edit/Security/Convert-from-PDF) (ran 10:57–11:03 IST, Env 1)
+**9 PASS, 1 PARTIAL, 0 FAIL, 2 UNPROVEN.**
+- PASS: pdf-header-footer, pdf-page-numbers, pdf-sign (cryptographic, cert 311CB51CE5C9…), pdf-watermark, encrypt-pdf, auto-redact-pii (3 emails across 3 pages in one run ✓), privacy-scanner, redaction-checker, pdf-signature-checker (correct negative case).
+- PARTIAL: pdf-redact (finds 3 matches but redacts only ONE page per run — no redact-all; pages 2–3 still contain SECRET-12345).
+- UNPROVEN: remove-password, unlock-pdf (encrypted output cannot be re-uploaded in the cloud browser to verify decryption).
+- Duplication: pdf-header-footer = pdf-page-numbers; remove-password ≈ unlock-pdf. Main Download button on Security pages repeatedly fails first capture — the toast's duplicate button works.
+pdf-header-footer, pdf-page-numbers, pdf-redact, pdf-sign, pdf-watermark, encrypt-pdf, remove-password, unlock-pdf, auto-redact-pii, privacy-scanner, redaction-checker, pdf-signature-checker
+
+## PDF-7 — PDF family (Essential/Edit/Security/Convert-from-PDF) (ran 11:04–11:15 IST, Env 1)
+**8 PASS, 4 PARTIAL, 0 FAIL, 0 UNPROVEN.**
+- PASS: fingerprint-pdf (SHA-256/SHA-1/MD5 ✓), edit-pdf-metadata (Title "Audit Test", Author "ZeroPDF" verified in the file ✓), pdf-change-password, pdf-protect (genuinely encrypted — /Encrypt + /Standard, opens with "test123" ✓), pdf-remove-metadata (all 5 fields emptied ✓), pdf-signature-inspector, pdf-to-csv (real CSV, 15 rows, SECRET-12345 on all pages ✓), pdf-to-pptx (genuine 34-slide .pptx, PK magic + [Content_Types].xml ✓ — slides are rasterized images, no text layer).
+- PARTIAL: pdf-restrict (no restriction controls — identical to pdf-protect); pdf-unlock (works on unencrypted input but output is 194.8 KB vs 3.2 KB input; real unlock untested); pdf-to-tiff (delivers PNGs, not TIFFs — 1653×2338 px each); extract-images (34 page renders, 0 of the deck's 76 embedded images extracted).
+
+## WAVE 6 TOTALS (7 batches, 69 tools): 34 PASS, 15 PARTIAL, 5 FAIL, 15 UNPROVEN.
+## CUMULATIVE (waves 1–6, 666 tools): 356 PASS, 156 PARTIAL, 125 FAIL, 29 UNPROVEN.
+fingerprint-pdf, edit-pdf-metadata, pdf-change-password, pdf-protect, pdf-remove-metadata, pdf-restrict, pdf-unlock, pdf-signature-inspector, pdf-to-tiff, extract-images, pdf-to-csv, pdf-to-pptx
+
+## PDF-8 — PDF family (Essential/Edit/Security/Convert-from-PDF) (ran 11:16–11:21 IST, Env 1)
+**7 PASS, 2 PARTIAL, 1 FAIL, 1 UNPROVEN.**
+- PASS: extract-text (SECRET-12345 found on all pages ✓), pdf-to-html, pdf-to-epub, pdf-to-handwriting, text-to-handwriting, pdf-screenshot, pdf-to-images.
+- PARTIAL: pdf-images (renders pages as JPGs — same as extract-images, not embedded images); pdf-to-webp (delivers PNGs — byte-identical to pdf-screenshot, no WebP at all).
+- FAIL: handwriting-to-pdf ("Conversion failed." twice, no output).
+- UNPROVEN: pdf-to-audio (read-aloud only, no audio file; speech not audible in this browser).
+extract-text, pdf-to-html, pdf-to-epub, pdf-to-audio, pdf-to-handwriting, text-to-handwriting, handwriting-to-pdf, pdf-images, pdf-screenshot, pdf-to-images, pdf-to-webp
+
+## MISC-1 — Business/Trends/Social/Extra/AI (ran 10:57–11:03 IST, Env 2)
+**11 PASS, 6 PARTIAL, 2 FAIL, 1 UNPROVEN.**
+- PASS: gst-filing-prep (GST portal bundle under 5 MB ✓), pos-billing (₹1770 ✓), scan-to-pdf, bill-generator, invoice-generator (₹5900 ✓), invoice-hours, receipt-generator, pdf-to-markdown (SECRET-12345 ✓), pdf-table-extractor (0 rows — correct), pdf-bookmark-viewer (no bookmarks — correct), json-to-yaml (real YAML ✓).
+- PARTIAL: collab-whiteboard (local drawing + PNG export work, no room/share/peer UI); credit-note, expense-report, packing-slip, proforma-invoice, purchase-order (all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST).
+- FAIL: mermaid-diagram-editor (echoes input, no diagram); latex-math-renderer (echoes "E=mc^2", no typesetting).
+- UNPROVEN: p2p-share (real WebRTC offer generated; transfer needs a second peer).
+- Systemic: 9 document tools share one GST-invoice engine with identical fields.
+gst-filing-prep, pos-billing, p2p-share, collab-whiteboard, scan-to-pdf, bill-generator, credit-note, expense-report, invoice-generator, invoice-hours, packing-slip, proforma-invoice, purchase-order, receipt-generator, pdf-to-markdown, pdf-table-extractor, pdf-bookmark-viewer, mermaid-diagram-editor, latex-math-renderer, json-to-yaml
+
+## MISC-2 — Business/Trends/Social/Extra/AI (ran 10:57–11:03 IST, Env 1)
+**9 PASS, 3 PARTIAL, 7 FAIL, 1 UNPROVEN.**
+- PASS: yaml-to-json, toml-to-json, subnet-cidr-visualizer, sitemap-xml-generator, svg-wave-generator, svg-blob-generator, tailwind-shade-generator (full 50–950 scale ✓), luhn-card-validator, iban-format-validator.
+- PARTIAL: password-entropy-analyzer ("password123" = "Moderate", no crack-time shown); meta-og-serp-preview (Google preview works, no OG/X card preview); ics-calendar-generator (valid .ics but SUMMARY hardcoded to the site title, not "Team meeting").
+- FAIL: xml-to-json, json-to-xml, cron-next-runs, graphql-formatter, openapi-inspector, email-signature-builder (all echo input verbatim); aes-256-gcm-vault (encrypts but has NO decrypt mode — round-trip impossible).
+- UNPROVEN: har-network-inspector (needs a .har file — none provided).
+- Systemic: 7 generic text tools echo input instead of processing it.
+
+## WAVE 5 TOTALS (7 batches, 105 tools): 64 PASS, 21 PARTIAL, 13 FAIL, 7 UNPROVEN.
+## CUMULATIVE (waves 1–5, 597 tools): 322 PASS, 141 PARTIAL, 120 FAIL, 14 UNPROVEN.
+yaml-to-json, xml-to-json, json-to-xml, toml-to-json, aes-256-gcm-vault, password-entropy-analyzer, subnet-cidr-visualizer, cron-next-runs, graphql-formatter, openapi-inspector, sitemap-xml-generator, meta-og-serp-preview, svg-wave-generator, svg-blob-generator, tailwind-shade-generator, har-network-inspector, ics-calendar-generator, email-signature-builder, luhn-card-validator, iban-format-validator
+
+## MISC-3 — Business/Trends/Social/Extra/AI (ran 11:16–11:27 IST, Env 2)
+**3 PASS, 5 PARTIAL, 7 FAIL, 5 UNPROVEN.**
+- PASS: bulk-upi-qr, robots-txt-generator, schema-jsonld-generator.
+- PARTIAL: git-diff-viewer (plain text echo, no diff rendering); base58-codec (encode "hello"→"Cn8eVZg" ✓, no decode mode); markdown-slide-deck (splits slides but renders raw markdown); exif-gps-inspector (no EXIF/GPS shown — optimizes instead); webp-avif-optimizer (output larger than input, WebP only).
+- FAIL: punycode-converter (echoes input); csv-sql-filter (no upload, no SQL input); jpg-to-avif, png-to-avif, webp-to-avif (all emit WebP, no AVIF); svg-to-webp, svg-to-jpg (reject valid SVG — same error as svg-to-png).
+- UNPROVEN: pem-cert-inspector (no real cert file), heic-to-jpg, heic-to-png, heic-to-webp, avif-to-webp (no .heic/.avif fixtures).
+- Systemic: the site has NO working AVIF encoder in the browser; all three SVG converters reject valid SVG.
+git-diff-viewer, base58-codec, punycode-converter, pem-cert-inspector, markdown-slide-deck, csv-sql-filter, exif-gps-inspector, webp-avif-optimizer, bulk-upi-qr, robots-txt-generator, schema-jsonld-generator, heic-to-jpg, heic-to-png, heic-to-webp, jpg-to-avif, png-to-avif, webp-to-avif, avif-to-webp, svg-to-webp, svg-to-jpg
+
+## MISC-4 — Business/Trends/Social/Extra/AI (ran 11:16–11:27 IST, Env 1)
+**14 PASS, 3 PARTIAL, 2 FAIL, 1 UNPROVEN.**
+- PASS: jfif-to-jpg, jfif-to-png, compress-image-to-50kb (42.3 KB ✓), compress-image-to-100kb, compress-image-to-200kb (re-encodes instead of passing through — same 67.1 KB as the 100 KB tool), instagram-grid-splitter (9 tiles ✓), discord-timestamp-generator, whatsapp-link-generator, typing-speed-test (64 WPM), screen-dead-pixel-test, resume-ats-checker (86% — counts stopword "with" as a keyword), gta6-100-completion-tracker, gta6-pc-spec-checker, gta6-heist-payout-calculator ($220,000/player ✓).
+- PARTIAL: cps-click-speed-test (counts clicks, never reports CPS); gta6-countdown-timer (default target 2026-11-19 is already past — shows 0s; mechanism works); gta6-character-bio-generator (one-line identity only, no bio text).
+- FAIL: tiff-to-jpg, tiff-to-png (same "Could not identify the image format" error as tiff-to-pdf).
+- UNPROVEN: ico-to-png (no .ico fixture).
+ico-to-png, tiff-to-jpg, tiff-to-png, jfif-to-jpg, jfif-to-png, compress-image-to-50kb, compress-image-to-100kb, compress-image-to-200kb, instagram-grid-splitter, discord-timestamp-generator, whatsapp-link-generator, typing-speed-test, cps-click-speed-test, screen-dead-pixel-test, resume-ats-checker, gta6-countdown-timer, gta6-100-completion-tracker, gta6-pc-spec-checker, gta6-heist-payout-calculator, gta6-character-bio-generator
+
+## MISC-5 — Business/Trends/Social/Extra/AI (ran 11:16–11:21 IST, Env 2)
+**12 PASS, 7 PARTIAL, 1 FAIL, 0 UNPROVEN.**
+- PASS: smart-pdf-parser (SECRET-12345 found ✓), zero-ink-pdf, discord-embed-builder, discord-server-banner-resizer (960×540 ✓), twitch-emote-resizer (6 sizes in ZIP ✓), twitch-overlay-resizer (1920×1080 ✓), telegram-sticker-maker (512×512 WebP ✓), instagram-carousel-splitter, youtube-rpm-earnings-calculator ($200 ✓), saas-mrr-arr-churn-calculator (ARR $120,000 ✓), cloudflare-aws-egress-calculator, gpa-cgpa-to-percentage (80.75% ✓).
+- PARTIAL: gta6-map-pin-planner (coordinate list, no map, no export); youtube-timestamp-chapters (no formatting/validation); youtube-title-tag-optimizer (no score/tags); instagram-bio-formatter (no formatting applied); threads-x-thread-maker (splits mid-word); solar-panel-roi-calculator (payback 4166.7 years — wrong maths); ev-vs-petrol-calculator (no comparison, no price inputs).
+- FAIL: x-tweet-card-maker (serves the X/LinkedIn Post Formatter instead — no tweet card rendered).
+gta6-map-pin-planner, smart-pdf-parser, zero-ink-pdf, discord-embed-builder, discord-server-banner-resizer, twitch-emote-resizer, twitch-overlay-resizer, telegram-sticker-maker, youtube-timestamp-chapters, youtube-title-tag-optimizer, instagram-carousel-splitter, instagram-bio-formatter, threads-x-thread-maker, x-tweet-card-maker, youtube-rpm-earnings-calculator, saas-mrr-arr-churn-calculator, cloudflare-aws-egress-calculator, solar-panel-roi-calculator, ev-vs-petrol-calculator, gpa-cgpa-to-percentage
+
+## MISC-6 — Business/Trends/Social/Extra/AI (ran 11:16–11:27 IST, Env 1)
+**16 PASS, 4 PARTIAL, 0 FAIL, 0 UNPROVEN.**
+- PASS: gerador-validador-cnpj-alfanumerico, gerador-qr-code-pix (live BR Code payload, CRC 6304B981 ✓), calculadora-salario-liquido-2026 (net R$4,498.49 ✓), calculadora-rescisao-clt (R$11,451.90 — R$0.10 low), calculadora-decimo-terceiro-2026 (R$4,000 ✓), gerador-validador-cpf (both verdicts correct ✓), gerador-link-whatsapp-br, calculadora-ferias-2026 (gross R$5,333.33 ✓ — IRRF R$59.56 conflicts with the salary tool's R$0 under the same exemption), simulador-irrf-2026, e-invoice-xml-viewer (UBL 2.1 extracts correctly), epc-qr-girocode-generator (valid EPC069-12 ✓), us-tariff-landed-cost-calculator ($157.84 — MPF is the $32.71 CBP minimum), us-2026-federal-tax-calculator ($13,170 exact ✓), uk-stamp-duty-calculator-2026 (£5,000 / FTB £0 ✓), iban-validator-calculator (both verdicts correct ✓), houjin-bangou-validator (check-digit rule verified by hand ✓).
+- PARTIAL: concrete-paint-tile-calculator (area input only — no tile/concrete, no length/width); sleep-cycle-calculator (static text, no wake-time input); leitor-gerador-boleto-febraban (no Mod-10 validation, no generator); wareki-seireki-converter (Seireki→Wareki only, no reverse).
+concrete-paint-tile-calculator, sleep-cycle-calculator, gerador-validador-cnpj-alfanumerico, gerador-qr-code-pix, calculadora-salario-liquido-2026, calculadora-rescisao-clt, calculadora-decimo-terceiro-2026, gerador-validador-cpf, leitor-gerador-boleto-febraban, gerador-link-whatsapp-br, calculadora-ferias-2026, simulador-irrf-2026, e-invoice-xml-viewer, epc-qr-girocode-generator, us-tariff-landed-cost-calculator, us-2026-federal-tax-calculator, uk-stamp-duty-calculator-2026, iban-validator-calculator, wareki-seireki-converter, houjin-bangou-validator
+
+## MISC-7 — Business/Trends/Social/Extra/AI (ran 11:16–11:27 IST, Env 2)
+**10 PASS, 9 PARTIAL, 0 FAIL, 1 UNPROVEN.**
+- PASS: bsn-elfproef-validator, validador-dni-nie, australia-2026-27-tax-calculator ($22,520 ✓), india-marginal-relief-calculator, mcp-config-builder, llms-txt-generator-validator, local-llm-vram-calculator (4.9 GB ✓), social-thread-grapheme-counter (13 ✓), linkedin-post-formatter, flashcard-maker.
+- PARTIAL: korea-4-major-insurance-salary-2026 (rates correct, no net-salary figure); calcolo-codice-fiscale (validator/decoder only, no generation); verificateur-siren-tva-nir (converts to TVA, no valid/invalid verdict); canada-2026-income-tax-calculator (federal only, no province); india-gstin-validator-decoder (state code "22" never named as Chhattisgarh); llm-token-cost-calculator (no GPT-4o row, speculative model names); reels-tiktok-shorts-safe-zone (silently centre-crops landscape image, no export); citation-generator (stray ". ." when Publisher blank); plagiarism-checker (local 4-gram overlap only, no web check).
+- UNPROVEN: webgpu-device-benchmark (no WebGPU adapter in this browser).
+korea-4-major-insurance-salary-2026, calcolo-codice-fiscale, verificateur-siren-tva-nir, bsn-elfproef-validator, validador-dni-nie, canada-2026-income-tax-calculator, australia-2026-27-tax-calculator, india-gstin-validator-decoder, india-marginal-relief-calculator, llm-token-cost-calculator, mcp-config-builder, llms-txt-generator-validator, reels-tiktok-shorts-safe-zone, local-llm-vram-calculator, webgpu-device-benchmark, social-thread-grapheme-counter, linkedin-post-formatter, citation-generator, plagiarism-checker, flashcard-maker
+
+## MISC-8 — Business/Trends/Social/Extra/AI (ran 11:16–11:35 IST, Env 1)
+**16 PASS, 0 PARTIAL, 0 FAIL, 0 UNPROVEN** (best batch of the whole audit — first clean sweep).
+- PASS: resume-builder (live preview; export via print dialog), coin-flip (Heads ✓), random-word-generator (8 words; "angel" twice — minor), wheel-spinner (Tacos ✓), anagram-solver (silent/enlist/inlets/tinsel ✓), remove-line-breaks, text-repeater ("hahahahaha" ✓), image-color-picker (#dc3c3c ✓), javascript-minifier, alarm-clock, bar-chart-generator, api-key-generator (zp_live_ + 32 chars ✓), compare-pdfs (5 changed segments ✓), repair-pdf (rebuilt valid file; no damaged-file case tested), pdf-compare (identical to compare-pdfs — duplicate listing), photobaer-studio (full Pro Photo Editor: layers, RAW sliders, histogram, PNG/JPG/WebP export ✓).
+
+## WAVE 7 TOTALS (7 batches, 127 tools): 78 PASS, 30 PARTIAL, 11 FAIL, 8 UNPROVEN.
+## CUMULATIVE (waves 1–7, 793 tools — FULL AUDIT COMPLETE): 434 PASS, 186 PARTIAL, 136 FAIL, 37 UNPROVEN.
+## FULL AUDIT GRAND TOTAL (929 tools): 793 in waves 1–7 (above) + 136 tested earlier (55 on Dec 4: 25 PASS / 20 PARTIAL / 9 FAIL / 1 duplicate; 83 on Dec 5: 46 PASS / 24 PARTIAL / 8 FAIL / 5 UNPROVEN; 2 overlap: images-to-pdf, text-to-speech).
+resume-builder, coin-flip, random-word-generator, wheel-spinner, anagram-solver, remove-line-breaks, text-repeater, image-color-picker, javascript-minifier, alarm-clock, bar-chart-generator, api-key-generator, compare-pdfs, repair-pdf, pdf-compare, photobaer-studio
+
+---
+
+## Update log — this file keeps being updated with the work
+
+- **2026-12-05 ~11:36 IST** — File created. Full audit complete: 929 tools live-tested (Dec 4: 55, Dec 5 83-tool test, waves 1–7: 793 — 434 PASS / 186 PARTIAL / 136 FAIL / 37 UNPROVEN). Fix pass (batch 4 onward) not yet started. Caption/signature component built, not yet wired in.
