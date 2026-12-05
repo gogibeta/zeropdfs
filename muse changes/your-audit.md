@@ -104,8 +104,39 @@ do not exist on iHatePDF. Multi-file protect/watermark/split and fix-blurry-pdf 
 new-feature ideas for both sites, not gaps; front-and-back merge and gov-portal
 compress are already covered on both sides.
 
-### Sejda — live comparison running (launched 11:38 IST)
-### Jellykit — live comparison running (launched 11:38 IST)
+### Jellykit — compared live 11:40–11:46 IST (10 shared tools)
+Jellykit deeper in 8/10; ours wins remove-background outright; batch-images
+roughly tied. (1) **Photo editor** — Jellykit: tool rail, crop/rotate/perspective
+with aspect presets, 13 Adjust sliders, Filters, shapes, brush/eraser, frame &
+border, layers, image layers, zoom 25–200%. Ours: 10 sliders, histogram, hue shift,
+no shapes/layers/perspective. (2) **Audio inspector** — Jellykit: waveform + player
++ PNG download + stat cards (44.1 kHz, bitrate, Peak/RMS dBFS). Ours: no waveform
+or stats, only "Loaded (5s, 48000 Hz)"; ours alone edits (trim/speed/gain/fade).
+(3) **Batch images** — tied; Jellykit adds resize modes + filename suffix, ours
+adds rotate/flip. (4) **Markdown editor** — Jellykit: layout switch, HTML + .md
+export, Open file, word count, autosave, GFM. Ours: fixed split, Copy HTML only.
+(5) **Regex tester** — Jellykit: flags, Replace, Matches panel with capture groups,
+16-pattern library, cheatsheet (its own default pattern timed out). Ours: two
+textboxes. (6) **Timestamp converter** — Jellykit: unit selector, live clock,
+copyable outputs, Time Zones panel. Ours is a date-difference calculator, not a
+timestamp converter. (7) **PDF editor** — Jellykit: full menus, Pen/Highlighter/
+Eraser, shapes, Comment/Link/Redact, signature, Pages panel, per-page Properties,
+Export PDF — but test.pdf hung at "Opening…" ~30%; ours accepted it immediately
+with only Select/Add text/Rectangle/Highlight/Whiteout + click-to-rewrite. (8)
+**Remove background** — OURS CLEARLY DEEPER: AI person + AI general cutout vs
+Jellykit's solid-colour-only (it ate parts of the face on person.jpg). (9) **QR
+generator** — Jellykit: types, error correction, colours, quiet zone, size, round
+dots, SVG+PNG. Ours: one textbox + Generate. (10) **Password generator** —
+Jellykit: 4 modes, strength/entropy meter, batch of 5, Copy all. Ours: length +
+4 checkboxes. **Scientific Calculator Pro** (Jellykit-only): full keypad,
+DEG/RAD/GRAD, trig + hyperbolic, logs, powers/roots, factorial/Gamma, nCr/nPr,
+constants + physical constants, memory, History panel. Spot-checks: audio-trimmer
+exists (draggable waveform selection); batch-image-processor 404s (lives at
+batch-images); image-upscaler 404s and is absent from Jellykit's homepage — does
+not exist there.
+
+### Sejda — live comparison running (launched 11:38 IST; updated 11:46 IST to use
+the user's own INORGANIC chemistry practical PDF in both editors)
 
 ## Per-wave detail (waves 1–7)
 
