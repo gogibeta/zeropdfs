@@ -2,7 +2,7 @@ import { PDF_FROM_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractAllPagesText } from '../lib/pdfEngine';
 import {
   pdfToDocx,
@@ -26,7 +26,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   const [inkColor, setInkColor] = useState('#1d3575');
   const [ruled, setRuled] = useState(true);
   const [speaking, setSpeaking] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   // Last produced file: rendered as a real Download button (a user gesture).
@@ -40,8 +40,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   };
 
   const run = async () => {
-    setBusy(true);
-    await yieldToPaint();
+    await beginJob();
     setError('');
     setStatus('');
     setDl(null);
@@ -137,7 +136,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message || 'Conversion failed.');
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
