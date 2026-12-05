@@ -289,6 +289,13 @@ Tally: **Jellykit deeper 11, ours broken 9, equal 0, ours deeper 0.**
 **Jellykit deeper (11):** json-sort-keys (live, nested), json-to-csv (reverse, delimiters, flatten), json-to-typescript (nested interfaces — ours types arrays as unknown[]), json-validator (line/column + reason + go-to-error — ours only "Invalid input format"), jwt-decoder (claims table, signature verification), jwt-inspect (relative dates, not-expired badge — ours is a clone of jwt-decoder), kebab-case + lowercase (13 case variants at once — ours one at a time; kebab silently drops punctuation), markdown-diff (word-level highlighting, layouts, patch export), markdown-editor (layouts, counts, Export .md, autosave), markdown-link-extractor (structured table with line/kind).
 **Systemic:** one shared "textbox + Run → pretty-print" engine sits behind many different JSON tool names — each tool needs its own real implementation and UI. Full per-tool detail in full-fix-list.md (Competitor gaps → DEV-4).
 
+### Jellykit live depth audit — DEV-7 (2026-12-05 15:48–15:54 IST, 13 tools, sample.txt/json/csv pasted, tested live)
+Tally: **Jellykit deeper 7, ours broken 2, not-a-tool 4, equal 0, ours deeper 0.**
+**Not-a-tool (4):** totp-generator (emits random password gibberish — no secret input at all), unicode-inspector (echoes input — no code points), xml-validator (no verdict — valid and invalid XML both just echo), yaml-formatter (outputs JSON — that's YAML→JSON, not YAML formatting).
+**Ours broken (2):** upside-down-text (only reverses the string — letters unchanged), xml-formatter (returns input byte-for-byte unindented).
+**Jellykit deeper (7):** tsv-to-csv (delimiters, quoting, counts, download — ours Copy only, and its sample is CSV not TSV), uppercase (13 variants on one page), url-decoder (URL-parts table, toggle, "+ as space"), url-encoder (modes: component / full URL / form), uuid-generator (v4/v7/Nano ID, count, toggles, export, validate), word-counter (full stats — ours only 5 stats), yaml-json (bidirectional, live, validity badge).
+**Cross-cutting:** only Uppercase's .txt download was verified working on ZeroPDF; most tools are Copy-only. Full per-tool detail in full-fix-list.md (Competitor gaps → DEV-7).
+
 ### Sejda — compared live 11:40–11:54 IST (editors + 8 tools, incl. the user's chemistry PDF)
 **The "breaks down all layers" defect, confirmed exactly:** on the chemistry cover
 our editor loads "39 clickable text runs" — the curved "THE UNIVERSITY OF BURDWAN"
