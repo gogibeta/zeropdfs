@@ -687,6 +687,48 @@ export function parseCron(expr: string): Set<number>[] {
   if (fields.length !== 5) throw new Error('Cron needs exactly 5 fields: minute hour day-of-month month day-of-week.');
   return fields.map((f, i) => parseCronField(f, i));
 }
+function cronPlainEnglish(sets: [Set<number>, Set<number>, Set<number>, Set<number>, Set<number>]): string {
+  const [mins, hours, doms, months, dows] = sets;
+  const full = (s: Set<number>, lo: number, hi: number) => s.size === hi - lo + 1;
+  const sorted = (s: Set<number>) => [...s].sort((a, b) => a - b);
+  // Evenly-spaced set starting at the field minimum (the */n form).
+  const stepOf = (s: Set<number>, lo: number): number | null => {
+    const arr = sorted(s);
+    if (arr.length < 2 || arr[0] !== lo) return null;
+    const step = arr[1] - arr[0];
+    if (step <= 0) return null;
+    for (let i = 1; i < arr.length; i++) if (arr[i] - arr[i - 1] !== step) return null;
+    return step;
+  };
+  const hh = (h: number) => String(h).padStart(2, '0') + ':00';
+  const mm = (m: number) => String(m).padStart(2, '0');
+  const dowNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const monthNames = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  if (full(mins, 0, 59) && full(hours, 0, 23) && full(doms, 1, 31) && full(months, 1, 12) && full(dows, 0, 6)) return 'Runs every minute.';
+  const mStep = stepOf(mins, 0);
+  if (mStep !== null && full(hours, 0, 23) && full(doms, 1, 31) && full(months, 1, 12) && full(dows, 0, 6)) return `Runs every ${mStep} minutes.`;
+  if (mins.size === 1 && full(doms, 1, 31) && full(months, 1, 12) && full(dows, 0, 6)) {
+    const m = sorted(mins)[0];
+    const hStep = stepOf(hours, 0);
+    if (hStep !== null) return `Runs every ${hStep} hours at minute ${m}.`;
+    if (hours.size === 1) return `Runs daily at ${hh(sorted(hours)[0]).slice(0, 2)}:${mm(m)}.`;
+  }
+  if (mins.size === 1 && hours.size === 1) {
+    const time = `${hh(sorted(hours)[0]).slice(0, 2)}:${mm(sorted(mins)[0])}`;
+    if (dows.size === 1 && !full(dows, 0, 6)) return `Runs at ${time} on ${['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'][sorted(dows)[0]]}.`;
+    if (doms.size === 1 && !full(doms, 1, 31)) return `Runs at ${time} on day ${sorted(doms)[0]} of the month.`;
+    if ([...dows].sort().join(',') === '1,2,3,4,5') return `Runs at ${time} on weekdays (Mon–Fri).`;
+    if ([...dows].sort().join(',') === '0,6') return `Runs at ${time} on weekends.`;
+  }
+  // Compositional fallback.
+  const minPart = full(mins, 0, 59) ? 'every minute' : mStep !== null ? `every ${mStep} minutes` : mins.size === 1 ? `at minute ${sorted(mins)[0]}` : `at minutes ${sorted(mins).join(', ')}`;
+  const hourPart = full(hours, 0, 23) ? '' : stepOf(hours, 0) !== null ? ` every ${stepOf(hours, 0)} hours` : hours.size === 1 ? ` at ${hh(sorted(hours)[0])}` : ` at hours ${sorted(hours).join(', ')}`;
+  const dowPart = full(dows, 0, 6) ? '' : [...dows].sort().join(',') === '1,2,3,4,5' ? ' on weekdays' : [...dows].sort().join(',') === '0,6' ? ' on weekends' : ` on ${sorted(dows).map((d) => dowNames[d]).join(', ')}`;
+  const domPart = full(doms, 1, 31) ? '' : doms.size === 1 ? ` on day ${sorted(doms)[0]} of the month` : ` on days ${sorted(doms).join(', ')} of the month`;
+  const monthPart = full(months, 1, 12) ? '' : ` in ${sorted(months).map((m) => monthNames[m]).join(', ')}`;
+  return `Runs ${minPart}${hourPart}${dowPart}${domPart}${monthPart}.`;
+}
+
 export function cronExplain(expr: string): string {
   const sets = parseCron(expr);
   const [mins, hours, doms, months, dows] = sets;
@@ -701,7 +743,7 @@ export function cronExplain(expr: string): string {
   parts.push(`day of month: ${fmtSet(doms, 1, 31)}`);
   parts.push(`month: ${fmtSet(months, 1, 12, ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])}`);
   parts.push(`day of week: ${fmtSet(dows, 0, 6, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])}`);
-  return parts.join(' · ');
+  return `${cronPlainEnglish(sets)}\n\n${parts.join(' · ')}`;
 }
 export function cronNextRuns(expr: string, count = 5, from = new Date()): Date[] {
   const [mins, hours, doms, months, dows] = parseCron(expr);
