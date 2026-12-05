@@ -82,3 +82,63 @@
 .input-field {
   @apply w-full rounded-xl border-2 border-[#1a1917]/20 dark:border-[#e8e2d5]/20 bg-[#fffdf9] dark:bg-[#191816] px-3.5 py-2.5 text-sm text-[#1a1917] dark:text-[#f5f1e8] placeholder:text-neutral-400 focus:border-[#1a1917] dark:focus:border-[#e8e2d5] focus:outline-none transition;
 }
+
+/* Global loading state (TOP TO-DO #1) — shared shimmer skeleton + progress bar
+   for every tool's async job. Rendered by src/components/LoadingState.tsx. */
+.zp-loading {
+  animation: zp-fade-in 150ms ease-out;
+  @apply rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-4;
+}
+@keyframes zp-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.zp-spinner {
+  @apply inline-block h-4 w-4 shrink-0 rounded-full border-2 border-neutral-300 dark:border-neutral-600 border-t-[#1a1917] dark:border-t-[#e8e2d5];
+  animation: zp-spin 0.8s linear infinite;
+}
+@keyframes zp-spin {
+  to { transform: rotate(360deg); }
+}
+.zp-progress {
+  @apply mt-2 h-1.5 w-full overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-700;
+}
+.zp-progress-bar {
+  @apply h-full rounded-full bg-[#1a1917] dark:bg-[#e8e2d5];
+  transition: width 200ms ease;
+}
+.zp-progress-indeterminate {
+  width: 40%;
+  animation: zp-indeterminate 1.2s ease-in-out infinite;
+}
+@keyframes zp-indeterminate {
+  0% { margin-left: -40%; }
+  100% { margin-left: 100%; }
+}
+/* Shimmer skeleton block: diagonal light sweep, 1.5 s loop. */
+.zp-shimmer {
+  position: relative;
+  overflow: hidden;
+  @apply bg-neutral-200/80 dark:bg-neutral-700/60;
+}
+.zp-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.55) 50%, transparent 80%);
+  animation: zp-sweep 1.5s infinite;
+}
+.dark .zp-shimmer::after {
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.12) 50%, transparent 80%);
+}
+@keyframes zp-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .zp-loading { animation: none; }
+  .zp-spinner { animation: none; }
+  .zp-progress-indeterminate { animation: none; width: 100%; }
+  .zp-shimmer::after { animation: none; }
+  .zp-progress-bar { transition: none; }
+}
