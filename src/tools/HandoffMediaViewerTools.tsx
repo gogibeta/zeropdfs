@@ -10,6 +10,7 @@ import { ToolDef } from '../data/tools';
 import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
 import { downloadBlob } from '../lib/sanitize';
+import LoadingState from '../components/LoadingState';
 import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, rgbaToCanvas } from '../lib/audioWork';
 import { epubToPdf } from '../lib/convertEngine';
 type Props = { tool: ToolDef };
@@ -704,6 +705,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           <button className="btn-primary text-xs" disabled={busy} onClick={burnVideo}>{busy ? 'Burning Subtitles...' : 'Burn Subtitles & Export Video'}</button>
           <button className="btn-secondary text-xs" onClick={() => dlText(cuesToVtt(parseSubtitles(subInput)), 'captions.vtt', 'text/vtt')}>Download Soft VTT Track</button>
         </div>
+        {busy && <LoadingState status={status || 'Burning subtitles…'} variant="image" />}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
       </div>
     );
@@ -792,6 +794,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           </label>
         )}
         <button className="btn-primary text-xs" disabled={busy} onClick={processAudio}>{busy ? 'Processing...' : `Run ${name}`}</button>
+        {busy && <LoadingState status={status || 'Processing audio…'} variant="lines" />}
         {previewUrl && <audio controls src={previewUrl} className="w-full" />}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
       </div>
@@ -885,6 +888,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       <div className="space-y-4">
         <input type="file" accept="audio/*" onChange={(e) => setMediaFile(e.currentTarget.files?.[0] || null)} className="input-field w-full text-xs" />
         <button className="btn-primary text-xs" disabled={busy} onClick={analyze}>{busy ? 'Analyzing...' : slug === 'mp3-to-midi' ? 'Extract Melody to .MID' : 'Detect BPM & Key'}</button>
+        {busy && <LoadingState status={status || 'Analysing audio…'} variant="cards" />}
         {bpmResult && (
           <div className="grid grid-cols-3 gap-3 text-center">
             <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800"><div className="text-2xl font-bold">{bpmResult.bpm}</div><div className="text-xs opacity-60">Estimated BPM</div></div>
@@ -919,6 +923,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           <button className="btn-primary text-xs" disabled={busy} onClick={runTrace}>{busy ? 'Tracing...' : 'Trace to Vector SVG'}</button>
           {svgOut && <button className="btn-secondary text-xs" onClick={() => dlText(svgOut, 'traced-vector.svg', 'image/svg+xml')}>Download .SVG</button>}
         </div>
+        {busy && <LoadingState status={status || 'Tracing image…'} variant="image" />}
         {svgOut && <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white flex justify-center max-h-96 overflow-auto" dangerouslySetInnerHTML={{ __html: svgOut }} />}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
       </div>
@@ -1178,6 +1183,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           </div>
         )}
         <button className="btn-primary text-xs" disabled={busy} onClick={runVideo}>{busy ? 'Encoding...' : `Process ${name}`}</button>
+        {busy && <LoadingState status={status || 'Encoding video…'} variant="image" />}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
       </div>
     );
