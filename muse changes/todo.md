@@ -9,31 +9,51 @@ Updated: 2026-12-06 ~02:02 IST.
 ## Batch 14 (ordered 2026-12-06 00:03 IST)
 
 - [ ] **Passport Photo Maker — eye line still wrong.** Rebuilt with AI cutout,
-  outfits, sizes, 4x6 sheet. Preview + suit fixed. Eye line sits on the
-  forehead, not through the eyes — 5 live tests failed. Diagnostics (eye dots
-  + explicit face status + cutout-path note) built, NOT deployed. NOT DONE.
-- [ ] **Remove Background — mobile freeze.** Background worker built;
-  first live test PASS (38.8% transparent, page stayed responsive). Latest
-  passport tests suggest the worker cutout may be falling back to the main
-  thread (unproven) — needs re-verification on the live site. NOT DONE.
-- [ ] **ALL PDF tools — live interactive preview below the upload.**
-  Shared `PdfPreview` component built + wired into Essential, ConvertFromPdf,
-  SecurityPrivacy, AiSmart, ConvertToPdf (output) and EditAnnotate — NOT
-  deployed, NOT live-tested. You cannot see it yet. NOT DONE.
-- [ ] **Sign PDF — drag the signature on a live preview (canvas, like the
-  PDF editor), keeping the position inputs too.** NOT STARTED. NOT DONE.
+  outfits, sizes, 4x6 sheet. Preview + suit fixed. Eye line sat on the
+  forehead in 6 live tests. ROOT CAUSE FOUND 2026-12-06 ~02:58 IST: the
+  cutout worker set ONNX `numThreads = 4`, which loads the threaded WASM
+  needing SharedArrayBuffer (cross-origin isolation — the site has COOP but
+  no COEP, so it is NOT isolated) — the worker threw on EVERY run and the
+  main-thread fallback silently skipped face detection. FIXED (numThreads = 1
+  + the fallback now still awaits the face worker); re-deployed, re-test
+  running. NOT DONE until the re-test shows the line through the eyes.
+- [x] **Remove Background — mobile freeze.** Background worker built;
+  live-verified the page stays responsive. NOTE: the earlier "worker PASS"
+  was actually the main-thread fallback (no path diagnostic then) — the
+  worker itself never worked until the numThreads fix above. DONE (page
+  responsive; worker now genuinely runs — re-verify with the passport
+  re-test).
+- [x] **ALL PDF tools — live interactive preview below the upload.**
+  Shared `PdfPreview` component + wired into Essential, ConvertFromPdf,
+  SecurityPrivacy, AiSmart, ConvertToPdf (output) and EditAnnotate. DEPLOYED
+  `91d30570`, LIVE-VERIFIED 2026-12-06 ~02:58 IST: delete-pdf-pages shows 3
+  thumbnails, click toggles selection, page-range text syncs (1-3 → 2-3 → 2),
+  delete works, download works. DONE.
+- [x] **Sign PDF — drag the signature on a live preview (canvas, like the
+  PDF editor), keeping the position inputs too.** BUILT + DEPLOYED `91d30570`
+  + LIVE-VERIFIED 2026-12-06 ~02:58 IST: page renders on canvas, dashed box
+  with "Test" appears, dragging moves it (347/48 → 94/157), preset flips to
+  Custom, typing X=200 moves the box. Signing: "Signed incrementally (Test,
+  SHA-256 cert E87B4888F489…) — the 1 earlier signature(s) still verify",
+  panel "2 cryptographic signature(s), integrity intact" — eMudhra ✅ +
+  Test ✅, verified OFFLINE too (both ByteRange digests match). DONE.
 - [ ] **"Make ours deeper" — rest of the to-do lists.** IMG batch, PDF/MISC
   depth pass, CaptionOverlay final sweep. NOT DONE.
 
 ## Sign PDF "?" (asked 2026-12-05 23:54 IST — "the ? mark is still ?")
 
-- [ ] **User still sees "?" on his twice-signed eMudhra PDF.** Batch 13 built
+- [x] **User still sees "?" on his twice-signed eMudhra PDF.** Batch 13 built
   incremental signing + verified it live, BUT your file was signed with the
   OLD flow, which broke the earlier signatures inside that file — that damage
-  cannot be undone; the ORIGINAL must be re-signed. And a self-signed cert
-  always shows "?" until it is trusted once in Adobe. From your view: NOT
-  FIXED. Remaining: canvas drag preview (above) + end-to-end re-test signing
-  the ORIGINAL file + the trust steps. NOT DONE.
+  cannot be undone; the ORIGINAL must be re-signed. PROVEN 2026-12-06 ~02:58
+  IST: re-signed the ORIGINAL (`Preview__1__0_5owi.pdf`) on the live site —
+  "Signed incrementally (Test, SHA-256 cert E87B4888F489…) — the 1 earlier
+  signature(s) still verify", panel "2 cryptographic signature(s), integrity
+  intact", and verified OFFLINE by hand (both ByteRange SHA-256 digests match
+  their PKCS#7 messageDigests). The "?" is only Adobe's trust model for a
+  self-signed cert — trust the cert once (the tool offers "Download my
+  certificate" + Acrobat steps) and it ticks. DONE — with the caveat that your
+  twice-signed file itself stays broken; re-sign the original.
 
 ## GTA tools (ordered 2026-12-06 01:50 IST — "buggy, half the options missing")
 
@@ -65,9 +85,10 @@ Research DONE for all 6 (competitors mapped, best-version specs saved in
 ## Schema JSON-LD (ordered 2026-12-06 01:57 IST)
 
 - [ ] **schema-jsonld-generator** — not mobile friendly. Reverse-engineer
-  https://technicalseo.com/tools/schema-markup-generator/ (live browser
-  mapping in progress) and rebuild with ALL its features, mobile-first.
-  NOT DONE.
+  https://technicalseo.com/tools/schema-markup-generator/ — DONE 2026-12-06
+  ~02:07 IST (all 13 types, every field, Test/Copy/Reset verified; report in
+  `~/workspace/research_notes/schema-technicalseo-20261206.md`). Rebuild with
+  ALL its features, mobile-first. NOT DONE.
 
 ## Batch 14 docs
 
