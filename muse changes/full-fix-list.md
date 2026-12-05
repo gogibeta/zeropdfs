@@ -17,12 +17,13 @@ User order 2026-12-05: the newest requirements go first, then everything else he
 2. [ ] **QR generator rebuild (top-level, own customised version)** — rebuild on qr-code-styling (proven standard) with our own top-level UI: types, error correction, dot + corner styles, colours + gradients, quiet zone, size, logo upload with auto error-correction bump to H, frame/border templates, live version/modules readout, SVG + PNG downloads, scan-safety check.
 3. [ ] **Design polish pass** — many small areas of the design are bad: cramped controls, inconsistent spacing, tiny text on mobile, unclear primary action, missing empty states. One shared design pass after the functional fixes.
 4. [ ] **Research the world for better/faster systems and implement them** — Lamina PDF (Rust/WASM, test vs pdf-lib first), Indra OCR WASM (test vs Tesseract), liteparse-wasm, ZeroDrop techniques. Adopt only after testing on our own fixtures. See the research section below.
-5. [ ] **Batch 4 — AV + Convert-to-PDF failures** (tiff-to-pdf, gif-to-mp4/webp-to-gif/gif-compressor hangs, WAV-not-MP3, pitch, spectrogram, waveform, joiner, sample rate, epub/cbz downloads — full list in the batch-4 plan).
-6. [ ] **PDF editor rebuild** — drag placement bug, per-letter text runs, double-render, zoom/thumbnails/page tools/search, signature/forms/image/links/draw, shapes, per-object toolbar, undo/redo, text formatting, blank start, scanned pages. (Sejda gap list, ranked.)
-7. [ ] **Family batches 5–10** — DEV echo templates, CALC generic templates, DESIGN/TEXT templates, IMG missing features, PDF family, MISC/Business.
-8. [ ] **Competitor gaps** — Split modes, PDF-to-Word modes, visual editor depth, multi-turn Chat with PDF, OCR depth, merge-page editing, compress guidance, photo editor depth, markdown/regex/timestamp/QR/password depth, scientific-calculator-pro, deskew/grayscale/bookmarks/forms/split-middle/rename-pdf.
-9. [ ] **Caption/signature overlay wiring** — into every visual-output tool (component built, off by default).
-10. [ ] **Re-test every fixed tool live** — after each batch, same fixtures, record results here and in your-audit.md. Nothing is called fixed until the re-test passes.
+5. [ ] **Student Graph Studio — NEW TOOL to add** (user order 2026-12-05, spec saved as `muse changes/student-graph-studio-spec.md`). Browser-only graphing workspace for students: paste all X values in one box, all Y in another, pair validation with row-by-row preview table, scatter/line/scatter+line graph on a labelled Cartesian plane, settings (title, labels, units, colours, grid, axis limits), pan/zoom/point inspection, PDF export (graph-only / graph + values / lab report) via jsPDF, CSV/TSV import, project JSON save/load, example datasets, local-first, no backend. P0 first: bulk X/Y entry + exact pairing + accurate graph + flawless PDF export. Engines: JSXGraph (math plane) + ECharts (general charts), lazy-loaded; jsPDF already a dependency. New slug: `student-graph-studio`, category Calculators & Time.
+6. [ ] **Batch 4 — AV + Convert-to-PDF failures** (tiff-to-pdf, gif-to-mp4/webp-to-gif/gif-compressor hangs, WAV-not-MP3, pitch, spectrogram, waveform, joiner, sample rate, epub/cbz downloads — full list in the batch-4 plan).
+7. [ ] **PDF editor rebuild** — drag placement bug, per-letter text runs, double-render, zoom/thumbnails/page tools/search, signature/forms/image/links/draw, shapes, per-object toolbar, undo/redo, text formatting, blank start, scanned pages. (Sejda gap list, ranked.)
+8. [ ] **Family batches 5–10** — DEV echo templates, CALC generic templates, DESIGN/TEXT templates, IMG missing features, PDF family, MISC/Business.
+9. [ ] **Competitor gaps** — Split modes, PDF-to-Word modes, visual editor depth, multi-turn Chat with PDF, OCR depth, merge-page editing, compress guidance, photo editor depth, markdown/regex/timestamp/QR/password depth, scientific-calculator-pro, deskew/grayscale/bookmarks/forms/split-middle/rename-pdf.
+10. [ ] **Caption/signature overlay wiring** — into every visual-output tool (component built, off by default).
+11. [ ] **Re-test every fixed tool live** — after each batch, same fixtures, record results here and in your-audit.md. Nothing is called fixed until the re-test passes.
 
 ## New systems research — what is better/faster in the world (2026-12-05, user order)
 
@@ -71,6 +72,10 @@ against our current engine on the same fixtures; never swap on a benchmark page 
   pass (consistent buttons, spacing, section headings) after the functional fixes.
 
 - Grades: FAIL = named feature absent or errors; PARTIAL = works but wrong/incomplete; UNPROVEN = could not be tested (needs a fixture, key, voice or hardware) — not a bug, a test to run.
+
+## New tools to add (user orders)
+
+- [ ] **Student Graph Studio** (spec: `muse changes/student-graph-studio-spec.md`, 2026-12-05). P0: bulk X/Y paste, parser (newline/comma/tab/semicolon/space, decimals, negatives, scientific notation), pair validation (never silently truncate; mismatch blocks Generate until resolved), preview table (editable rows, add/delete), scatter / line / scatter+line on a labelled Cartesian plane, title/labels/units/colours/grid/axis limits, pan/zoom/reset/point inspection, PDF export (graph-only, graph + values, lab report) via jsPDF, CSV/TSV import, project JSON save/load, examples, local-first, no backend, no tracking. Engines: JSXGraph + ECharts (lazy-loaded). Slug: `student-graph-studio`, category Calculators & Time. P1 later: multiple series, bar/pie/area/histogram/boxplot, regression + R², log axes, error bars, CSV/PNG export, PWA. P2 later: equation workspace (Math.js, MathLive), 3D, heatmap.
 
 ## Systemic fixes (fix once, fix everywhere)
 
