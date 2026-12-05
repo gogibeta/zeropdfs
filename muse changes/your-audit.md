@@ -316,6 +316,13 @@ Tally: **Jellykit deeper 13, ours broken 2, not-a-tool 2, equal 0, ours deeper 0
 **Jellykit deeper (13):** svg-inspector + svg-optimizer + svg-tools (real parsing, before/after stats — ours are three clones of one textbox), threshold-image (level/strength controls — ours applies a fixed threshold), upc-barcode (check-digit computation, formats, SVG), vcard-qr + wifi-qr (field builders, version/EC info, SVG), webp-to-jpg + webp-to-png (batch, resize, ZIP), x-header-image + x-post-image + youtube-banner-image + youtube-thumbnail-image (full makers with safe-area guides — ours only stretch-resizes; X Post preset is 1200×675, not the 1600×900 X recommends).
 **Cross-cutting:** the shared image resizer destroys aspect ratio when only a width is set (800×600 → 200×600) and stretches photos into social presets instead of cover-cropping. Full per-tool detail in full-fix-list.md (Competitor gaps → IMAGE-5).
 
+### Jellykit live depth audit — DEV-6 (2026-12-05 15:48–16:00 IST, 20 tools, regex/SQL/text inputs, tested live)
+Tally: **Jellykit deeper 13, ours broken 5, not-a-tool 2, equal 0, ours deeper 0.**
+**Ours broken (5):** regex-splitter (returns a capture group instead of split parts), regex-tester (echoes input — no verdict, count or highlight), small-caps-text (no transformation at all), text-cleaner (returns triple spaces unchanged), text-redactor (privacy leak — redacts only the email, leaves phone and IP in clear, exposes the last group of the card number).
+**Not-a-tool (2):** social-character-counter (plain echo box — no platform limits), sql-insert-generator (a formatter in disguise — no INSERT statement at all).
+**Jellykit deeper (13):** regex-match-extractor (flags, groups, count, Copy), sentence-case + snake-case + title-case (13 variants at once — ours mangles URLs/emails in its samples), sql-formatter (indentation, 13 dialects), sql-in-clause (numbers unquoted, dedupe, column, dialect), sql-minifier (token-aware — ours leaves spaces before commas), strikethrough-text (28 styles at once), strip-html-tags (Clean/Extract modes), text-analyzer (unique words, frequency, readability), text-diff (side-by-side, JSON mode, patch export), text-shadow-generator (Offset X, editable preview, layers), text-to-pdf (live page preview, page size, fonts, margins).
+**Cross-cutting:** several Ours tools have no copy button at all (regex tools, diff). Full per-tool detail in full-fix-list.md (Competitor gaps → DEV-6).
+
 ### Sejda — compared live 11:40–11:54 IST (editors + 8 tools, incl. the user's chemistry PDF)
 **The "breaks down all layers" defect, confirmed exactly:** on the chemistry cover
 our editor loads "39 clickable text runs" — the curved "THE UNIVERSITY OF BURDWAN"
