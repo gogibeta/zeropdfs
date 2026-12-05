@@ -6,6 +6,20 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 6)
+
+Sixth batch, the QR generator rebuild (TOP TO-DO #2) — see
+[`muse changes/6th-changes.md`](muse%20changes/6th-changes.md). Headlines:
+the old one-textbox page is now a top-level QR generator on `qr-code-styling`
+— 8 content types (Link/Text/Wi-Fi/Email/Phone/SMS/Contact/Location), error
+correction levels, dot + corner styles, colours + gradients, quiet zone and
+size controls, logo upload with automatic error-correction bump to H, frame
+templates, live version/modules readout and a scan-safety check (decodes back
+to the exact content, contrast, quiet zone). SVG + PNG downloads. Live-verified
+PASS 5/5 on deployment `5dc6725a`.
+
+---
+
 ## Muse fixes — 2026-12-05 (batch 5)
 
 Fifth batch, the global loading animation (TOP TO-DO #1) — see
