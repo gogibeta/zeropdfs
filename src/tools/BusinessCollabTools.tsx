@@ -2,7 +2,7 @@ import { BUSINESS_ALIAS } from '../lib/slugAliases';
 import React, { useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { mergePdfs, compressPdf, addPageNumbersOrHeaders } from '../lib/pdfEngine';
 import { textToPdf, imagesToPdf } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
@@ -14,7 +14,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
 
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
 
   // GST Invoice / POS / Receipt state
   const [seller, setSeller] = useState('Acme Retail Pvt Ltd');
@@ -51,8 +51,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
   const grandTotal = subtotal + totalTax;
 
   const exportInvoicePdf = async () => {
-    setBusy(true);
-    await yieldToPaint();
+    await beginJob();
     setError('');
     try {
       const gstValid = GSTIN_REGEX.test(gstin.trim().toUpperCase());
@@ -75,14 +74,13 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
   const runGstFilingPrep = async () => {
     if (!files.length) return;
-    setBusy(true);
-    await yieldToPaint();
+    await beginJob();
     setError('');
     try {
       let merged = files.length > 1 ? await mergePdfs(files) : new Uint8Array(await files[0].arrayBuffer());
@@ -93,7 +91,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
