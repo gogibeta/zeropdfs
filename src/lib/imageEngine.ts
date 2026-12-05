@@ -205,7 +205,42 @@ async function getPersonSegmenter() {
  * color-distance method, this works on busy/non-solid backgrounds. Throws
  * Error('NO_PERSON') when no person is found, so the caller can fall back
  * to the color method. Returns a PNG with a transparent background. */
-export async function removePersonBackground(file: File): Promise<PersonCutoutResult> {
+/** Progress for an AI cutout job: which stage, how many bytes moved, percent. */
+export interface CutoutProgress {
+  stage: 'runtime' | 'model' | 'segmenting';
+  loaded: number;
+  total: number;
+  pct: number;
+}
+
+export const AI_MODEL_CACHE = 'zeropdf-ai-models-v1';
+
+/**
+ * Is an AI model already stored permanently on this device? Reads the
+ * service worker's Cache Storage bucket (same storage the page can read),
+ * so the tool can say "stored on this device" instead of "downloading".
+ * The browser HTTP cache can be evicted any time; this bucket is only
+ * cleared when the user clears site data.
+ */
+export async function checkModelCache(): Promise<{ general: boolean; person: boolean }> {
+  if (typeof caches === 'undefined') return { general: false, person: false };
+  try {
+    const cache = await caches.open(AI_MODEL_CACHE);
+    const keys = await cache.keys();
+    return {
+      general: keys.some((r) => r.url.includes('staticimgly.com/@imgly/background-removal-data')),
+      person: keys.some((r) => r.url.includes('mediapipe-models/image_segmenter')),
+    };
+  } catch {
+    return { general: false, person: false };
+  }
+}
+
+export async function removePersonBackground(
+  file: File,
+  onProgress?: (p: CutoutProgress) => void
+): Promise<PersonCutoutResult> {
+  onProgress?.({ stage: 'runtime', loaded: 0, total: 0, pct: 0 });
   const img = await fileToImage(file);
   const w = img.naturalWidth;
   const h = img.naturalHeight;
@@ -227,7 +262,9 @@ export async function removePersonBackground(file: File): Promise<PersonCutoutRe
   segCanvas.height = segH;
   segCanvas.getContext('2d')!.drawImage(img, 0, 0, segW, segH);
 
+  onProgress?.({ stage: 'model', loaded: 0, total: 0, pct: 0 });
   const segmenter = await getPersonSegmenter();
+  onProgress?.({ stage: 'segmenting', loaded: 0, total: 0, pct: 100 });
   const result = segmenter.segment(segCanvas);
   const mask = result.categoryMask;
   if (!mask) throw new Error('NO_PERSON');
@@ -304,23 +341,32 @@ export async function removePersonBackground(file: File): Promise<PersonCutoutRe
 /** General AI cutout for ANY object (products, pets, cars, …) — the same
  * ISNet model other background-removal sites use (@imgly/background-removal,
  * ONNX Runtime Web, C++ runtime compiled to WASM). Uses the smallest
- * quantized model (isnet_quint8, ~30 MB download once, cached after).
+ * quantized model (isnet_quint8: 42 MB model + ~11 MB engine on first run,
+ * stored permanently in Cache Storage by the service worker after that).
  * Slower to load than the person model, but it understands any subject. */
 export async function removeGeneralBackground(
   file: File,
-  onProgress?: (pct: number) => void
+  onProgress?: (p: CutoutProgress) => void
 ): Promise<PersonCutoutResult> {
   // Point the ONNX runtime's WASM at the jsDelivr CDN: the direct-upload
   // deploy API only carries UTF-8 string values, so the 24 MB .wasm file
   // is deliberately NOT deployed with the site (see cf_pages.py).
+  onProgress?.({ stage: 'runtime', loaded: 0, total: 0, pct: 0 });
   const ort = await import('onnxruntime-web');
   ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
   const { removeBackground } = await import('@imgly/background-removal');
   const blob = await removeBackground(file, {
     model: 'isnet_quint8',
     output: { format: 'image/png' },
-    progress: (_key: string, current: number, total: number) =>
-      onProgress?.(Math.round((current / Math.max(1, total)) * 100)),
+    progress: (_key: string, current: number, total: number) => {
+      const done = current >= total;
+      onProgress?.({
+        stage: done ? 'segmenting' : 'model',
+        loaded: current,
+        total,
+        pct: Math.round((current / Math.max(1, total)) * 100),
+      });
+    },
   });
   const img = await fileToImage(new File([blob], 'cutout.png', { type: 'image/png' }));
   const w = img.naturalWidth;
