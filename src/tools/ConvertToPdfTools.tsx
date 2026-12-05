@@ -2,7 +2,7 @@ import { PDF_TO_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import {
   imagesToPdf,
   wordToPdf,
@@ -30,7 +30,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
   );
   const [docTitle, setDocTitle] = useState('Document');
   const [lineNumbers, setLineNumbers] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   // Last produced file: rendered as a real Download button (a user gesture).
@@ -90,8 +90,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
   };
 
   const run = async () => {
-    setBusy(true);
-    await yieldToPaint();
+    await beginJob();
     setError('');
     setStatus('');
     try {
@@ -144,7 +143,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message || 'Conversion failed.');
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
