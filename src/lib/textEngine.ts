@@ -126,11 +126,23 @@ export function cleanText(text: string, opts: CleanOptions = DEFAULT_CLEAN): str
   if (opts.removeDuplicateLines) lines = Array.from(new Set(lines));
   let out = lines.join('\n');
   if (opts.fixPunctuationSpacing) {
+    // Protect emails and URLs first — the spacing rules would otherwise
+    // break "hello@example.com" into "hello@example. com" (found live
+    // 2026-12-05). The dot rule only fires before an uppercase letter, so
+    // domains and decimals ("3.14") are left alone.
+    const protectedParts: string[] = [];
+    out = out.replace(/(https?:\/\/[^\s]+|[\w.+-]+@[\w-]+\.[\w.]+)/g, (m) => {
+      protectedParts.push(m);
+      return `\u0000${protectedParts.length - 1}\u0000`;
+    });
     out = out
       .replace(/\s+([,.!?;:])/g, '$1')
-      .replace(/([,.!?;:])([A-Za-z0-9])/g, '$1 $2')
+      .replace(/([,;:])([A-Za-z0-9])/g, '$1 $2')
+      .replace(/([!?])([A-Za-z0-9])/g, '$1 $2')
+      .replace(/\.([A-Z])/g, '. $1')
       .replace(/\(\s+/g, '(')
       .replace(/\s+\)/g, ')');
+    out = out.replace(/\u0000(\d+)\u0000/g, (_, n) => protectedParts[Number(n)]);
   }
   if (opts.normalizeQuotes) {
     out = out.replace(/[""]/g, '"').replace(/['']/g, "'");
