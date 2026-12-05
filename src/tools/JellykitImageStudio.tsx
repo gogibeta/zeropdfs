@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import LoadingState from '../components/LoadingState';
 import { extractPalette, fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground } from '../lib/imageEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 
@@ -93,6 +94,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const [metaText, setMetaText] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   // Last produced file: rendered as a real Download button (a user gesture).
   // Auto-download from inside an async job is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
@@ -208,6 +210,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (!files.length) return;
+    setBusy(true);
     setError('');
     setStatus('');
     try {
@@ -376,6 +379,8 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       }
     } catch (e) {
       setError((e as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -441,7 +446,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
 
       {s !== 'image-compare' && (
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!files.length} onClick={run} className="btn-primary">Run {tool.name}</button>
+          <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">{busy ? 'Working…' : `Run ${tool.name}`}</button>
           {status && <span className="text-emerald-600">{status}</span>}
         {status && dl && (
           <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
@@ -451,6 +456,8 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           {error && <span className="text-red-600">{error}</span>}
         </div>
       )}
+
+      {busy && <LoadingState status={status || 'Working…'} variant="image" />}
 
       {preview && <img src={preview} alt="Result preview" className="max-h-72 rounded-xl border object-contain" />}
       {metaText && <pre className="max-h-60 overflow-auto rounded-xl border p-3 font-mono whitespace-pre-wrap break-all">{metaText}</pre>}
