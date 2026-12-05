@@ -6,7 +6,8 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 
 - **428 tools need work** out of 929.
 - FAIL: 150 · PARTIAL: 232 · UNPROVEN (needs fixture/key/hardware): 42 · PASS with caveats: 4
-- Status: DONE (verified live): 42 · FIXED (code, re-test pending): 21 · UNPROVEN: 42 · OPEN: 323
+- Status: DONE (verified live): 117 · FIXED (code, re-test pending): 53 · UNPROVEN: 40 · OPEN: 218
+- Batch 7 DONE 2026-12-05: 75 tools moved to DONE (46 DEV + 19 Handoff-DEV + 8 extra + 2 parquet, all live re-tested PASS — 73 from OPEN, 2 from UNPROVEN) and 32 tools moved OPEN → FIXED (code done, re-test owed). See `muse changes/7th-changes.md`. Batch 6 (QR) also DONE 2026-12-05 (TOP TO-DO #2 checked).
 - Batch 4 DONE 2026-12-05: 36 tools moved OPEN → DONE (32 Audio & Video + 4 Convert to PDF), all live re-tested PASS. See `muse changes/4th-changes.md`.
 - Merge PDF: "Merge pdf working skip it" — never re-tested, not in this list.
 
@@ -857,98 +858,98 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 ## Developer & Data — 79 tools need work
 
-- [ ] **batch-rename** (FAIL, DEV-1) — no rename controls — shows file analysis instead Fix: add the missing control/input. [OPEN]
-- [ ] **csv-chart** (FAIL, DEV-1) — no chart [OPEN]
-- [ ] **csv-delimiter-converter** (FAIL, DEV-1) — no conversion [OPEN]
-- [ ] **csv-formatter** (FAIL, DEV-1) — no formatting [OPEN]
-- [ ] **csv-merge-columns** (FAIL, DEV-1) — no merge [OPEN]
-- [ ] **csv-missing** (FAIL, DEV-1) — no missing-value report [OPEN]
-- [ ] **csv-sort-filter** (FAIL, DEV-1) — no sorting [OPEN]
-- [ ] **csv-split-column** (FAIL, DEV-1) — no split [OPEN]
-- [ ] **csv-studio** (FAIL, DEV-1) — generic template only Fix: build the tool-specific UI/logic, not the shared template. [OPEN]
-- [ ] **csv-to-sql** (FAIL, DEV-1) — no SQL at all [OPEN]
-- [ ] **curl-converter** (FAIL, DEV-2) — echoes input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **decrypt-file** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [OPEN]
-- [ ] **decrypt-text** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [OPEN]
-- [ ] **encrypt-file** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [OPEN]
-- [ ] **encrypt-text** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [OPEN]
-- [ ] **file-compare** (FAIL, DEV-2) — only first file's metadata, no verdict [OPEN]
-- [ ] **folder-inspector** (FAIL, DEV-2) — no folder picker, single-file metadata only [OPEN]
-- [ ] **git-branch-name** (FAIL, DEV-2) — echoes input, no slugifying Fix: implement the real logic — no echo. [OPEN]
-- [ ] **github-url-parser** (FAIL, DEV-2) — echoes URL, no breakdown Fix: implement the real logic — no echo. [OPEN]
-- [ ] **gitignore-generator** (FAIL, DEV-2) — echoes "node python", no patterns Fix: implement the real logic — no echo. [OPEN]
-- [ ] **html-decode** (FAIL, DEV-3) — no preview at all [OPEN]
-- [ ] **html-formatter** (FAIL, DEV-3) — no preview at all [OPEN]
-- [ ] **html-playground** (FAIL, DEV-3) — no preview at all [OPEN]
-- [ ] **http-client** (FAIL, DEV-3) — no method/URL fields, nothing sent Fix: add the missing control/input. [OPEN]
-- [ ] **http-headers-reference** (FAIL, DEV-3) — shows an ASCII table, no headers [OPEN]
-- [ ] **httpie-generator** (FAIL, DEV-3) — 192.168.1.1 → same, not 3232235777 [OPEN]
-- [ ] **ip-converter** (FAIL, DEV-3) — 192.168.1.1 → same, not 3232235777 [OPEN]
-- [ ] **ip-range-to-cidr** (FAIL, DEV-3) — code not executed [OPEN]
-- [ ] **ipv6-calculator** (FAIL, DEV-3) — code not executed [OPEN]
-- [ ] **javascript-playground** (FAIL, DEV-3) — code not executed [OPEN]
-- [ ] **json-path** (FAIL, DEV-3) — no JSON/path fields Fix: add the missing control/input. [OPEN]
-- [ ] **json-schema** (FAIL, DEV-3) — no schema generated [OPEN]
-- [ ] **json-to-sql** (FAIL, DEV-3) — no SQL generated [OPEN]
-- [ ] **json-unflatten** (FAIL, DEV-4) — flat keys stay flat [OPEN]
-- [ ] **jwt-generator** (FAIL, DEV-4) — echoes payload, no token produced Fix: implement the real logic — no echo. [OPEN]
-- [ ] **octal-converter** (FAIL, DEV-4) — 8 → "8", not 10 [OPEN]
-- [ ] **query-string-builder** (FAIL, DEV-4) — echoes JSON, no "?a=1&b=2" Fix: implement the real logic — no echo. [OPEN]
-- [ ] **query-string-parser** (FAIL, DEV-4) — "?a=1&b=2" → red "Invalid input format" [OPEN]
-- [ ] **random-name** (FAIL, DEV-4) — random gibberish, not names [OPEN]
-- [ ] **random-picker** (FAIL, DEV-4) — no list input, outputs gibberish Fix: add the missing control/input. [OPEN]
-- [ ] **semver-calculator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **semver-parser** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **sql-insert-generator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **subnet-calculator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **totp-generator** (FAIL, DEV-5) — outputs a random symbol string, not a 6-digit TOTP code [OPEN]
-- [ ] **unicode-converter** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **unicode-inspector** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **utm-builder** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **xml-formatter** (FAIL, DEV-6) — echoes input byte-identical, no indentation Fix: implement the real logic — no echo. [OPEN]
-- [ ] **xml-validator** (FAIL, DEV-6) — valid and invalid both echo input, no verdict Fix: implement the real logic — no echo. [OPEN]
-- [ ] **ascii-converter** (PARTIAL, DEV-1) — "Hello" → "Hello", no codes [OPEN]
-- [ ] **axios-generator** (PARTIAL, DEV-1) — verb left inside URL, no import [OPEN]
-- [ ] **base32-encoder** (PARTIAL, DEV-1) — "Hello" → "Hello", expected JBSWY3DP [OPEN]
-- [ ] **binary-converter** (PARTIAL, DEV-1) — "Hi" → "Hi", no binary [OPEN]
-- [ ] **cidr-splitter** (PARTIAL, DEV-1) — echoes input, no subnet split Fix: implement the real logic — no echo. [OPEN]
-- [ ] **code-point-converter** (PARTIAL, DEV-1) — "A" → "A", no U+0041 [OPEN]
-- [ ] **conventional-commit** (PARTIAL, DEV-1) — echoes, no feat: formatting Fix: implement the real logic — no echo. [OPEN]
-- [ ] **cron-helper** (PARTIAL, DEV-1) — echoes, no human explanation/next runs Fix: implement the real logic — no echo. [OPEN]
-- [ ] **csv-analyzer** (PARTIAL, DEV-1) — rows/cols + echo only Fix: implement the real logic — no echo. [OPEN]
-- [ ] **csv-validator** (PARTIAL, DEV-2) — counts only, no Valid/Invalid verdict, malformed input not flagged Fix: add the missing control/input. [OPEN]
-- [ ] **html-minifier** (PARTIAL, DEV-3) — collapses spaces only, no inter-tag stripping [OPEN]
-- [ ] **json-escape** (PARTIAL, DEV-3) — valid JSON escapes, plain text errors [OPEN]
-- [ ] **json-flatten** (PARTIAL, DEV-3) — objects flattened, arrays not [OPEN]
-- [ ] **json-validator** (PARTIAL, DEV-4) — no "Valid" verdict on valid JSON [OPEN]
-- [ ] **json-viewer** (PARTIAL, DEV-4) — pretty-print only, no tree/highlight [OPEN]
-- [ ] **mime-lookup** (PARTIAL, DEV-4) — only 7 types in the database [OPEN]
-- [ ] **mock-csv** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [OPEN]
-- [ ] **mock-data-generator** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [OPEN]
-- [ ] **mock-json** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [OPEN]
-- [ ] **passphrase-generator** (PARTIAL, DEV-4) — generates passwords, not word passphrases [OPEN]
-- [ ] **regex-escape** (PARTIAL, DEV-5) — only 4 patterns, clicking does nothing [OPEN]
-- [ ] **regex-library** (PARTIAL, DEV-5) — only 4 patterns, clicking does nothing [OPEN]
-- [ ] **regex-match-extractor** (PARTIAL, DEV-5) — all work but no Copy/Download [OPEN]
-- [ ] **regex-splitter** (PARTIAL, DEV-5) — all work but no Copy/Download [OPEN]
-- [ ] **user-agent** (PARTIAL, DEV-5) — all work but no Copy/Download [OPEN]
-- [ ] **yaml-formatter** (PARTIAL, DEV-6) — parses YAML but outputs JSON, not reformatted YAML [OPEN]
-- [ ] **zip-tool** (PARTIAL, DEV-6) — only creates a ZIP, identical to zip-create — no list/browse/extract [OPEN]
+- [ ] **batch-rename** (FAIL, DEV-1) — no rename controls — shows file analysis instead Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **csv-chart** (FAIL, DEV-1) — no chart [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **csv-delimiter-converter** (FAIL, DEV-1) — no conversion [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **csv-formatter** (FAIL, DEV-1) — no formatting [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **csv-merge-columns** (FAIL, DEV-1) — no merge [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **csv-missing** (FAIL, DEV-1) — no missing-value report [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **csv-sort-filter** (FAIL, DEV-1) — no sorting [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **csv-split-column** (FAIL, DEV-1) — no split [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **csv-studio** (FAIL, DEV-1) — generic template only Fix: build the tool-specific UI/logic, not the shared template. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **csv-to-sql** (FAIL, DEV-1) — no SQL at all [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **curl-converter** (FAIL, DEV-2) — echoes input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **decrypt-file** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **decrypt-text** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **encrypt-file** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **encrypt-text** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **file-compare** (FAIL, DEV-2) — only first file's metadata, no verdict [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **folder-inspector** (FAIL, DEV-2) — no folder picker, single-file metadata only [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **git-branch-name** (FAIL, DEV-2) — echoes input, no slugifying Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **github-url-parser** (FAIL, DEV-2) — echoes URL, no breakdown Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **gitignore-generator** (FAIL, DEV-2) — echoes "node python", no patterns Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **html-decode** (FAIL, DEV-3) — no preview at all [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **html-formatter** (FAIL, DEV-3) — no preview at all [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **html-playground** (FAIL, DEV-3) — no preview at all [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **http-client** (FAIL, DEV-3) — no method/URL fields, nothing sent Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **http-headers-reference** (FAIL, DEV-3) — shows an ASCII table, no headers [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **httpie-generator** (FAIL, DEV-3) — 192.168.1.1 → same, not 3232235777 [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **ip-converter** (FAIL, DEV-3) — 192.168.1.1 → same, not 3232235777 [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **ip-range-to-cidr** (FAIL, DEV-3) — code not executed [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **ipv6-calculator** (FAIL, DEV-3) — code not executed [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **javascript-playground** (FAIL, DEV-3) — code not executed [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **json-path** (FAIL, DEV-3) — no JSON/path fields Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **json-schema** (FAIL, DEV-3) — no schema generated [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **json-to-sql** (FAIL, DEV-3) — no SQL generated [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **json-unflatten** (FAIL, DEV-4) — flat keys stay flat [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **jwt-generator** (FAIL, DEV-4) — echoes payload, no token produced Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **octal-converter** (FAIL, DEV-4) — 8 → "8", not 10 [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **query-string-builder** (FAIL, DEV-4) — echoes JSON, no "?a=1&b=2" Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **query-string-parser** (FAIL, DEV-4) — "?a=1&b=2" → red "Invalid input format" [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **random-name** (FAIL, DEV-4) — random gibberish, not names [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **random-picker** (FAIL, DEV-4) — no list input, outputs gibberish Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **semver-calculator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **semver-parser** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **sql-insert-generator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **subnet-calculator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **totp-generator** (FAIL, DEV-5) — outputs a random symbol string, not a 6-digit TOTP code [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **unicode-converter** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **unicode-inspector** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **utm-builder** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **xml-formatter** (FAIL, DEV-6) — echoes input byte-identical, no indentation Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **xml-validator** (FAIL, DEV-6) — valid and invalid both echo input, no verdict Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **ascii-converter** (PARTIAL, DEV-1) — "Hello" → "Hello", no codes [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **axios-generator** (PARTIAL, DEV-1) — verb left inside URL, no import [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **base32-encoder** (PARTIAL, DEV-1) — "Hello" → "Hello", expected JBSWY3DP [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **binary-converter** (PARTIAL, DEV-1) — "Hi" → "Hi", no binary [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **cidr-splitter** (PARTIAL, DEV-1) — echoes input, no subnet split Fix: implement the real logic — no echo. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **code-point-converter** (PARTIAL, DEV-1) — "A" → "A", no U+0041 [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **conventional-commit** (PARTIAL, DEV-1) — echoes, no feat: formatting Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **cron-helper** (PARTIAL, DEV-1) — echoes, no human explanation/next runs Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **csv-analyzer** (PARTIAL, DEV-1) — rows/cols + echo only Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **csv-validator** (PARTIAL, DEV-2) — counts only, no Valid/Invalid verdict, malformed input not flagged Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **html-minifier** (PARTIAL, DEV-3) — collapses spaces only, no inter-tag stripping [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **json-escape** (PARTIAL, DEV-3) — valid JSON escapes, plain text errors [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **json-flatten** (PARTIAL, DEV-3) — objects flattened, arrays not [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **json-validator** (PARTIAL, DEV-4) — no "Valid" verdict on valid JSON [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **json-viewer** (PARTIAL, DEV-4) — pretty-print only, no tree/highlight [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **mime-lookup** (PARTIAL, DEV-4) — only 7 types in the database [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **mock-csv** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **mock-data-generator** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **mock-json** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **passphrase-generator** (PARTIAL, DEV-4) — generates passwords, not word passphrases [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **regex-escape** (PARTIAL, DEV-5) — only 4 patterns, clicking does nothing [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **regex-library** (PARTIAL, DEV-5) — only 4 patterns, clicking does nothing [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **regex-match-extractor** (PARTIAL, DEV-5) — all work but no Copy/Download [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **regex-splitter** (PARTIAL, DEV-5) — all work but no Copy/Download [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [ ] **user-agent** (PARTIAL, DEV-5) — all work but no Copy/Download [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **yaml-formatter** (PARTIAL, DEV-6) — parses YAML but outputs JSON, not reformatted YAML [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **zip-tool** (PARTIAL, DEV-6) — only creates a ZIP, identical to zip-create — no list/browse/extract [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
 - [ ] **tsv-to-csv** (UNPROVEN, DEV-5) — literal tab cannot be typed through the browser input path; no file input on the page Fix: add the missing control/input. [UNPROVEN — needs fixture/key/hardware]
 - [ ] **zip-browser** (UNPROVEN, DEV-6) — no sample.zip was granted to test it — only sample.txt/csv; with a text file it shows metadata and a "Create ZIP" button, no browse/list UI [UNPROVEN — needs fixture/key/hardware]
 
 ## Business / Misc / AI — 65 tools need work
 
-- [ ] **aes-256-gcm-vault** (FAIL, MISC-2) — encrypts but has NO decrypt mode — round-trip impossible [OPEN]
-- [ ] **cron-next-runs** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **csv-sql-filter** (FAIL, MISC-3) — no upload, no SQL input Fix: add the missing control/input. [OPEN]
-- [ ] **email-signature-builder** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
-- [ ] **graphql-formatter** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
+- [x] **aes-256-gcm-vault** (FAIL, MISC-2) — encrypts but has NO decrypt mode — round-trip impossible [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **cron-next-runs** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **csv-sql-filter** (FAIL, MISC-3) — no upload, no SQL input Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **email-signature-builder** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **graphql-formatter** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [ ] **jpg-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
-- [ ] **json-to-xml** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
+- [x] **json-to-xml** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [ ] **latex-math-renderer** (FAIL, MISC-1) — echoes "E=mc^2", no typesetting Fix: implement the real logic — no echo. [OPEN]
 - [ ] **mermaid-diagram-editor** (FAIL, MISC-1) — echoes input, no diagram Fix: implement the real logic — no echo. [OPEN]
-- [ ] **openapi-inspector** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
+- [x] **openapi-inspector** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [ ] **png-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
 - [ ] **punycode-converter** (FAIL, MISC-3) — echoes input Fix: implement the real logic — no echo. [OPEN]
 - [ ] **svg-to-jpg** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [OPEN]
@@ -957,7 +958,7 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [ ] **tiff-to-png** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [OPEN]
 - [ ] **webp-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
 - [ ] **x-tweet-card-maker** (FAIL, MISC-5) — serves the X/LinkedIn Post Formatter instead — no tweet card rendered [OPEN]
-- [ ] **xml-to-json** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [OPEN]
+- [x] **xml-to-json** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [ ] **base58-codec** (PARTIAL, MISC-3) — encode "hello"→"Cn8eVZg" ✓, no decode mode [OPEN]
 - [ ] **calcolo-codice-fiscale** (PARTIAL, MISC-7) — validator/decoder only, no generation [OPEN]
 - [ ] **canada-2026-income-tax-calculator** (PARTIAL, MISC-7) — federal only, no province [OPEN]
@@ -1253,28 +1254,28 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 ## Developer & Data (Handoff) — 23 tools need work
 
-- [ ] **bcrypt** (FAIL, HDEV-2) — "password123" → SHA-256 hex, NOT a $2b$ bcrypt hash; no compare function [OPEN]
-- [ ] **cron-expression-parser** (FAIL, HDEV-3) — echoes "*/15 * * * *", no explanation/next runs Fix: implement the real logic — no echo. [OPEN]
-- [ ] **eta-calculator** (FAIL, HDEV-3) — no numeric fields Fix: add the missing control/input. [OPEN]
-- [ ] **list-converter** (FAIL, HDEV-3) — echoes input Fix: implement the real logic — no echo. [OPEN]
-- [ ] **math-evaluator** (FAIL, HDEV-3) — "2+3*4" → "Sanitized Expression: 2+3*4", never computes 14 [OPEN]
-- [ ] **toml-to-yaml** (FAIL, HDEV-1) — echoes TOML back unchanged — no conversion at all Fix: implement the real logic — no echo. [OPEN]
-- [ ] **yaml-viewer** (FAIL, HDEV-3) — echoes input Fix: implement the real logic — no echo. [OPEN]
-- [ ] **ascii-text-drawer** (PARTIAL, HDEV-2) — echoes "HI", no figlet art Fix: implement the real logic — no echo. [OPEN]
-- [ ] **bip39-generator** (PARTIAL, HDEV-2) — generates 12 words but ignores input, no validity check Fix: add the missing control/input. [OPEN]
-- [ ] **csv-to-parquet** (PARTIAL, HDEV-2) — preview only, no .parquet output [OPEN]
-- [ ] **curl-to-code** (PARTIAL, HDEV-2) — drops -H header and -d body [OPEN]
-- [ ] **docker-run-to-docker-compose-converter** (PARTIAL, HDEV-2) — --name web ignored, service named "app" [OPEN]
-- [ ] **duckdb-sql-playground** (PARTIAL, HDEV-2) — query ignored, preview only [OPEN]
-- [ ] **emoji-picker** (PARTIAL, HDEV-3) — 24-emoji grid, no search despite "search + copy" [OPEN]
-- [ ] **geojson-viewer** (PARTIAL, HDEV-1) — pretty-prints JSON only — no map, marker or feature table [OPEN]
-- [ ] **phone-parser-and-formatter** (PARTIAL, HDEV-2) — echoes input unchanged Fix: implement the real logic — no echo. [OPEN]
-- [ ] **string-obfuscator** (PARTIAL, HDEV-3) — middle-star masking only, no ROT mode despite the title [OPEN]
-- [ ] **svg-placeholder-generator** (PARTIAL, HDEV-3) — real SVG but height 300 instead of requested 400, no fields/preview Fix: add the missing control/input. [OPEN]
-- [ ] **ulid-generator** (PARTIAL, HDEV-2) — generates valid ULIDs but ignores input, no decode Fix: add the missing control/input. [OPEN]
-- [ ] **yaml-to-toml** (PARTIAL, HDEV-2) — echoes input Fix: implement the real logic — no echo. [OPEN]
-- [ ] **parquet-to-csv** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [UNPROVEN — needs fixture/key/hardware]
-- [ ] **parquet-viewer** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [UNPROVEN — needs fixture/key/hardware]
+- [x] **bcrypt** (FAIL, HDEV-2) — "password123" → SHA-256 hex, NOT a $2b$ bcrypt hash; no compare function [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **cron-expression-parser** (FAIL, HDEV-3) — echoes "*/15 * * * *", no explanation/next runs Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **eta-calculator** (FAIL, HDEV-3) — no numeric fields Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **list-converter** (FAIL, HDEV-3) — echoes input Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **math-evaluator** (FAIL, HDEV-3) — "2+3*4" → "Sanitized Expression: 2+3*4", never computes 14 [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **toml-to-yaml** (FAIL, HDEV-1) — echoes TOML back unchanged — no conversion at all Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **yaml-viewer** (FAIL, HDEV-3) — echoes input Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **ascii-text-drawer** (PARTIAL, HDEV-2) — echoes "HI", no figlet art Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **bip39-generator** (PARTIAL, HDEV-2) — generates 12 words but ignores input, no validity check Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **csv-to-parquet** (PARTIAL, HDEV-2) — preview only, no .parquet output [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **curl-to-code** (PARTIAL, HDEV-2) — drops -H header and -d body [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **docker-run-to-docker-compose-converter** (PARTIAL, HDEV-2) — --name web ignored, service named "app" [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **duckdb-sql-playground** (PARTIAL, HDEV-2) — query ignored, preview only [DONE] DONE batch 7, live-verified 2026-12-05.
+- [ ] **emoji-picker** (PARTIAL, HDEV-3) — 24-emoji grid, no search despite "search + copy" [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **geojson-viewer** (PARTIAL, HDEV-1) — pretty-prints JSON only — no map, marker or feature table [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **phone-parser-and-formatter** (PARTIAL, HDEV-2) — echoes input unchanged Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **string-obfuscator** (PARTIAL, HDEV-3) — middle-star masking only, no ROT mode despite the title [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **svg-placeholder-generator** (PARTIAL, HDEV-3) — real SVG but height 300 instead of requested 400, no fields/preview Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **ulid-generator** (PARTIAL, HDEV-2) — generates valid ULIDs but ignores input, no decode Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **yaml-to-toml** (PARTIAL, HDEV-2) — echoes input Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **parquet-to-csv** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [DONE] DONE batch 7, live-verified 2026-12-05.
+- [x] **parquet-viewer** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [DONE] DONE batch 7, live-verified 2026-12-05.
 - [ ] **sqlite-viewer** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [UNPROVEN — needs fixture/key/hardware]
 
 ## Audio & Video (Handoff) — 18 tools need work
