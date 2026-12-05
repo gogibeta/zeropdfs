@@ -2,6 +2,15 @@ import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { wcagContrastRatio } from '../lib/imageEngine';
 import { downloadBlob } from '../lib/sanitize';
+import {
+  paletteFrom, simulateColorBlindness, formatCss, minifyCss, optimizeSvg, inspectSvg,
+  ppiCalc, gridCalc, typeScale, spacingScale, blobCss, noiseDataUri, patternCss,
+  meshGradientCss, neumorphismCss, glassCss, neoBrutalismCss, buttonCss, textShadowCss,
+  FONT_PAIRINGS, clampCss, type PaletteScheme, type PatternKind, type ShadowLayer,
+} from '../lib/designEngine';
+
+const SAMPLE_CSS = `.card {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  padding: 24px;\n  border-radius: 16px;\n  background: #ffffff;\n  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);\n}`;
+const SAMPLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#111"/></svg>';
 
 export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
@@ -16,14 +25,61 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   const [basePx, setBasePx] = useState(16);
   const [w, setW] = useState(1920);
   const [h, setH] = useState(1080);
-  const [svgInput, setSvgInput] = useState('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#111"/></svg>');
+  const [svgInput, setSvgInput] = useState(SAMPLE_SVG);
+  const [cssInput, setCssInput] = useState(SAMPLE_CSS);
   const [favText, setFavText] = useState('ZP');
   const [copied, setCopied] = useState(false);
+  const [diag, setDiag] = useState(24);
+  const [cols, setCols] = useState(12);
+  const [gap, setGap] = useState(24);
+  const [minPx, setMinPx] = useState(16);
+  const [maxPx, setMaxPx] = useState(32);
+  const [minVw, setMinVw] = useState(320);
+  const [maxVw, setMaxVw] = useState(1200);
+  const [ratio, setRatio] = useState(1.25);
+  const [spacingBase, setSpacingBase] = useState(8);
+  const [blobTl, setBlobTl] = useState(30);
+  const [blobTr, setBlobTr] = useState(70);
+  const [blobBr, setBlobBr] = useState(60);
+  const [blobBl, setBlobBl] = useState(40);
+  const [noiseFreq, setNoiseFreq] = useState(0.9);
+  const [noiseOct, setNoiseOct] = useState(4);
+  const [noiseSeed, setNoiseSeed] = useState(1);
+  const [noiseOp, setNoiseOp] = useState(0.5);
+  const [patternKind, setPatternKind] = useState<PatternKind>('dots');
+  const [patternSize, setPatternSize] = useState(24);
+  const [mesh1, setMesh1] = useState('#f472b6');
+  const [mesh2, setMesh2] = useState('#818cf8');
+  const [mesh3, setMesh3] = useState('#34d399');
+  const [neuDist, setNeuDist] = useState(12);
+  const [neuBlur, setNeuBlur] = useState(24);
+  const [neuInt, setNeuInt] = useState(12);
+  const [neuInset, setNeuInset] = useState(false);
+  const [glassOp, setGlassOp] = useState(0.18);
+  const [neoX, setNeoX] = useState(6);
+  const [neoY, setNeoY] = useState(6);
+  const [neoBorder, setNeoBorder] = useState(3);
+  const [btnText, setBtnText] = useState('Click me');
+  const [btnPadX, setBtnPadX] = useState(24);
+  const [btnPadY, setBtnPadY] = useState(12);
+  const [shadowText, setShadowText] = useState('Hello');
+  const [layers, setLayers] = useState<ShadowLayer[]>([
+    { x: 0, y: 4, blur: 8, color: '#000000' },
+    { x: 0, y: 0, blur: 2, color: '#4f46e5' },
+  ]);
+  const [paletteScheme, setPaletteScheme] = useState<PaletteScheme>('analogous');
+  const [cvdType, setCvdType] = useState<'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'>('deuteranopia');
+  const [pairingIdx, setPairingIdx] = useState(0);
+  const [playgroundCss, setPlaygroundCss] = useState('background: linear-gradient(135deg, #4f46e5, #ec4899);\ncolor: #ffffff;\nborder-radius: 16px;\npadding: 24px;');
+  const [fontSample, setFontSample] = useState('The quick brown fox jumps over the lazy dog 1234567890');
+  const [svgTab, setSvgTab] = useState<'optimize' | 'inspect' | 'export'>('optimize');
 
   const copy = (txt: string) => { navigator.clipboard.writeText(txt); setCopied(true); setTimeout(() => setCopied(false), 1200); };
+  const dl = (txt: string, name: string, type = 'text/plain') => downloadBlob(new Blob([txt], { type }), name);
 
   if (s === 'contrast-checker') {
     const ratio = wcagContrastRatio(c1, c3);
+    const verdict = `Contrast ${ratio.toFixed(2)}:1 — AA Normal ${ratio >= 4.5 ? 'PASS' : 'FAIL'} • AAA ${ratio >= 7 ? 'PASS' : 'FAIL'} • AA Large ${ratio >= 3 ? 'PASS' : 'FAIL'}`;
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -34,30 +90,72 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
           <div className="text-3xl font-bold">{ratio.toFixed(2)}:1</div>
           <div className="mt-1">AA Normal: {ratio >= 4.5 ? 'PASS' : 'FAIL'} • AAA: {ratio >= 7 ? 'PASS' : 'FAIL'} • AA Large: {ratio >= 3 ? 'PASS' : 'FAIL'}</div>
         </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(verdict)}>{copied ? 'Copied!' : 'Copy result'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(`${verdict}\nForeground: ${c1}\nBackground: ${c3}\n`, 'contrast-report.txt')}>Download report</button>
+        </div>
       </div>
     );
   }
 
-  if (s.startsWith('svg-')) {
-    const minified = svgInput.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/>\s+</g, '><').trim();
+  if (s === 'svg-optimizer' || s === 'svg-inspector' || s === 'svg-tools') {
+    const opt = optimizeSvg(svgInput);
+    const insp = inspectSvg(svgInput);
+    const tab = s === 'svg-optimizer' ? 'optimize' : s === 'svg-inspector' ? 'inspect' : svgTab;
     return (
       <div className="space-y-4 text-xs">
-        <textarea rows={6} value={svgInput} onChange={(e) => setSvgInput(e.target.value)} className="input-field font-mono" />
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-primary" onClick={() => copy(minified)}>Copy Optimized SVG ({minified.length} B)</button>
-          <button type="button" className="btn-secondary" onClick={() => {
-            const img = new Image();
-            const url = URL.createObjectURL(new Blob([svgInput], { type: 'image/svg+xml' }));
-            img.onload = () => {
-              const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-              c.getContext('2d')!.drawImage(img, 0, 0, 512, 512);
-              c.toBlob((b) => b && downloadBlob(b, 'svg_export.png'), 'image/png');
-              URL.revokeObjectURL(url);
-            };
-            img.src = url;
-          }}>Export as 512px PNG</button>
-        </div>
-        <pre className="rounded-xl border p-3 font-mono overflow-auto">{minified}</pre>
+        <textarea rows={6} value={svgInput} onChange={(e) => setSvgInput(e.target.value)} className="input-field font-mono" placeholder="Paste SVG…" />
+        {s === 'svg-tools' && (
+          <div className="flex gap-2">
+            {(['optimize', 'inspect', 'export'] as const).map((t) => (
+              <button key={t} type="button" className={svgTab === t ? 'btn-primary' : 'btn-secondary'} onClick={() => setSvgTab(t)}>{t === 'optimize' ? 'Optimize' : t === 'inspect' ? 'Inspect' : 'Export PNG'}</button>
+            ))}
+          </div>
+        )}
+        {tab === 'optimize' && (
+          <>
+            <div className="rounded-xl border p-3 font-mono">
+              In: <strong>{opt.inBytes} B</strong> → Out: <strong>{opt.outBytes} B</strong> • <strong>{opt.savedPercent}% smaller</strong>
+              {opt.removed.length > 0 && <div className="mt-1 text-neutral-500">Removed: {opt.removed.join(', ')}</div>}
+              {opt.removed.length === 0 && <div className="mt-1 text-neutral-500">Nothing to remove — already tight.</div>}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" onClick={() => copy(opt.svg)}>{copied ? 'Copied!' : `Copy optimized SVG (${opt.outBytes} B)`}</button>
+              <button type="button" className="btn-secondary" onClick={() => dl(opt.svg, 'optimized.svg', 'image/svg+xml')}>Download .svg</button>
+            </div>
+            <pre className="rounded-xl border p-3 font-mono overflow-auto max-h-64">{opt.svg}</pre>
+          </>
+        )}
+        {tab === 'inspect' && (
+          <div className="rounded-xl border p-3 font-mono space-y-1">
+            <div>viewBox: {insp.viewBox || '—'} • size: {insp.width || '?'} × {insp.height || '?'}</div>
+            <div>Elements: {Object.entries(insp.counts).map(([t, n]) => `${t} ×${n}`).join(', ') || 'none'}</div>
+            <div className="max-h-64 overflow-auto">
+              {insp.elements.map((el, i) => (
+                <div key={i} style={{ paddingLeft: el.depth * 14 }}>
+                  {'├─ '}{el.tag}{el.attrs.length > 0 && ` (${el.attrs.slice(0, 3).map((a) => `${a.name}=${a.value}`).join(' ')})`}
+                </div>
+              ))}
+              {insp.elements.length === 0 && <div>No SVG elements found.</div>}
+            </div>
+          </div>
+        )}
+        {tab === 'export' && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primary" onClick={() => {
+              const img = new Image();
+              const url = URL.createObjectURL(new Blob([svgInput], { type: 'image/svg+xml' }));
+              img.onload = () => {
+                const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+                c.getContext('2d')!.drawImage(img, 0, 0, 512, 512);
+                c.toBlob((b) => b && downloadBlob(b, 'svg_export.png'), 'image/png');
+                URL.revokeObjectURL(url);
+              };
+              img.src = url;
+            }}>Export as 512px PNG</button>
+            <button type="button" className="btn-secondary" onClick={() => copy(`data:image/svg+xml,${encodeURIComponent(svgInput)}`)}>{copied ? 'Copied!' : 'Copy data URI'}</button>
+          </div>
+        )}
       </div>
     );
   }
@@ -83,9 +181,10 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  if (s === 'px-to-rem' || s === 'clamp-generator' || s === 'type-scale' || s === 'spacing-calculator' || s === 'responsive-font-calculator') {
+  if (s === 'px-to-rem' || s === 'clamp-generator') {
     const rem = (px / Math.max(1, basePx)).toFixed(4);
-    const clampCss = `font-size: clamp(${(px * 0.85 / basePx).toFixed(2)}rem, 2.5vw, ${(px * 1.35 / basePx).toFixed(2)}rem);`;
+    const clamp = clampCss(px, Math.round(px * 2), 320, 1200);
+    const out = s === 'px-to-rem' ? `${rem}rem` : clamp.clamp;
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
@@ -94,41 +193,523 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
         </div>
         <div className="rounded-xl border p-4 font-mono space-y-1">
           <div>{px}px = <strong>{rem}rem</strong></div>
-          <div>Fluid Clamp: <strong>{clampCss}</strong></div>
+          <div>Fluid Clamp: <strong>{clamp.clamp}</strong> <span className="text-neutral-500">(slope {clamp.slope.toFixed(2)}vw, intercept {clamp.intercept.toFixed(2)}px — the real formula, not a guess)</span></div>
         </div>
-        <button type="button" className="btn-primary" onClick={() => copy(s === 'px-to-rem' ? `${rem}rem` : clampCss)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(out)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(out, 'size.css', 'text/css')}>Download .css</button>
+        </div>
       </div>
     );
   }
 
-  if (s === 'aspect-ratio' || s === 'resolution-calculator' || s === 'viewport-calculator' || s === 'dpi-calculator' || s === 'grid-calculator') {
+  if (s === 'type-scale') {
+    const steps = typeScale(basePx, ratio);
+    const css = steps.map((st) => `.text-${st.name.toLowerCase()} { font-size: ${st.clamp}; /* ${st.px}px / ${st.rem}rem */ }`).join('\n');
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Base size (px) <input type="number" value={basePx} onChange={(e) => setBasePx(Number(e.target.value))} className="input-field" /></label>
+          <label>Ratio
+            <select value={ratio} onChange={(e) => setRatio(Number(e.target.value))} className="input-field mt-1">
+              <option value={1.125}>1.125 — Minor second</option>
+              <option value={1.25}>1.25 — Major third</option>
+              <option value={1.333}>1.333 — Perfect fourth</option>
+              <option value={1.5}>1.5 — Perfect fifth</option>
+              <option value={1.618}>1.618 — Golden ratio</option>
+            </select>
+          </label>
+        </div>
+        <div className="rounded-xl border divide-y">
+          {steps.map((st) => (
+            <div key={st.name} className="flex items-center justify-between gap-3 p-2.5">
+              <span className="font-bold w-16">{st.name}</span>
+              <span style={{ fontSize: Math.min(32, st.px) }} className="flex-1 truncate">Aa</span>
+              <span className="font-mono text-neutral-500">{st.px}px / {st.rem}rem</span>
+              <span className="font-mono hidden sm:inline">{st.clamp}</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy scale CSS'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(css, 'type-scale.css', 'text/css')}>Download .css</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (s === 'spacing-calculator') {
+    const tokens = spacingScale(spacingBase);
+    const css = `:root {\n${tokens.map((t) => `  ${t.name}: ${t.px}px; /* ${t.rem}rem */`).join('\n')}\n}`;
+    return (
+      <div className="space-y-4 text-xs">
+        <label>Base spacing (px) <input type="number" value={spacingBase} onChange={(e) => setSpacingBase(Number(e.target.value))} className="input-field" /></label>
+        <div className="rounded-xl border divide-y">
+          {tokens.map((t) => (
+            <div key={t.name} className="flex items-center gap-3 p-2.5">
+              <span className="font-mono w-24">{t.name}</span>
+              <span className="inline-block rounded bg-indigo-500/20" style={{ width: Math.max(4, t.px), height: 12 }} />
+              <span className="font-mono text-neutral-500">{t.px}px / {t.rem}rem</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS variables'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(css, 'spacing.css', 'text/css')}>Download .css</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (s === 'responsive-font-calculator') {
+    const c = clampCss(minPx, maxPx, minVw, maxVw);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Min font size (px) <input type="number" value={minPx} onChange={(e) => setMinPx(Number(e.target.value))} className="input-field" /></label>
+          <label>Max font size (px) <input type="number" value={maxPx} onChange={(e) => setMaxPx(Number(e.target.value))} className="input-field" /></label>
+          <label>Min viewport (px) <input type="number" value={minVw} onChange={(e) => setMinVw(Number(e.target.value))} className="input-field" /></label>
+          <label>Max viewport (px) <input type="number" value={maxVw} onChange={(e) => setMaxVw(Number(e.target.value))} className="input-field" /></label>
+        </div>
+        <div className="rounded-xl border p-4 font-mono space-y-1">
+          <div>font-size: <strong>{c.clamp}</strong></div>
+          <div className="text-neutral-500">slope {c.slope.toFixed(2)}vw + intercept {c.intercept.toFixed(2)}px — at {minVw}px the font is {minPx}px, at {maxVw}px it is {maxPx}px.</div>
+          <div style={{ fontSize: `clamp(${minPx}px, ${c.intercept.toFixed(2)}px + ${c.slope.toFixed(2)}vw, ${maxPx}px)` }}>Live preview — this text scales with your window.</div>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(`font-size: ${c.clamp};`)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(`font-size: ${c.clamp};`, 'fluid-type.css', 'text/css')}>Download .css</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (s === 'aspect-ratio' || s === 'resolution-calculator') {
     const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
     const g = gcd(Math.max(1, w), Math.max(1, h));
+    const out = `Aspect ratio ${w / g}:${h / g} • ${(w * h / 1e6).toFixed(2)} MP • ${w}×${h}px`;
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
           <label>Width (px) <input type="number" value={w} onChange={(e) => setW(Number(e.target.value))} className="input-field" /></label>
           <label>Height (px) <input type="number" value={h} onChange={(e) => setH(Number(e.target.value))} className="input-field" /></label>
         </div>
-        <div className="rounded-xl border p-4 font-mono">
-          Aspect Ratio: <strong>{w / g}:{h / g}</strong> • Megapixels: <strong>{((w * h) / 1e6).toFixed(2)} MP</strong> • Viewport: {window.innerWidth}×{window.innerHeight} (DPR {window.devicePixelRatio})
+        <div className="rounded-xl border p-4 font-mono space-y-1">
+          <div>Aspect Ratio: <strong>{w / g}:{h / g}</strong></div>
+          <div>Megapixels: <strong>{((w * h) / 1e6).toFixed(2)} MP</strong></div>
+          <div>Total pixels: <strong>{(w * h).toLocaleString()}</strong></div>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(out)}>{copied ? 'Copied!' : 'Copy result'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(out, 'aspect-ratio.txt')}>Download report</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (s === 'viewport-calculator') {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 0;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 0;
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio : 1;
+    const pxVal = px;
+    const toVw = vw > 0 ? ((pxVal / vw) * 100).toFixed(2) : '—';
+    const toVh = vh > 0 ? ((pxVal / vh) * 100).toFixed(2) : '—';
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="rounded-xl border p-4 font-mono space-y-1">
+          <div>Your viewport: <strong>{vw}×{vh}px</strong> • DPR: <strong>{dpr}</strong> • CSS pixels: <strong>{vw}×{vh}</strong></div>
+        </div>
+        <label>Pixels to convert <input type="number" value={px} onChange={(e) => setPx(Number(e.target.value))} className="input-field" /></label>
+        <div className="rounded-xl border p-4 font-mono space-y-1">
+          <div>{pxVal}px = <strong>{toVw}vw</strong> (of {vw}px width)</div>
+          <div>{pxVal}px = <strong>{toVh}vh</strong> (of {vh}px height)</div>
+          <div>100vw = {vw}px • 100vh = {vh}px</div>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => copy(`${pxVal}px = ${toVw}vw = ${toVh}vh`)}>{copied ? 'Copied!' : 'Copy conversion'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'dpi-calculator') {
+    const r = ppiCalc(w, h, diag);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label>Width (px) <input type="number" value={w} onChange={(e) => setW(Number(e.target.value))} className="input-field" /></label>
+          <label>Height (px) <input type="number" value={h} onChange={(e) => setH(Number(e.target.value))} className="input-field" /></label>
+          <label>Diagonal (inches) <input type="number" value={diag} onChange={(e) => setDiag(Number(e.target.value))} className="input-field" /></label>
+        </div>
+        <div className="rounded-xl border p-4 font-mono space-y-1">
+          <div>Pixels per inch: <strong>{r.ppi.toFixed(1)} PPI</strong></div>
+          <div>Print size at 300 DPI: <strong>{r.printWIn.toFixed(2)} × {r.printHIn.toFixed(2)} in</strong></div>
+          <div>Diagonal pixels: <strong>{Math.round(Math.sqrt(w * w + h * h)).toLocaleString()}px</strong></div>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => copy(`${r.ppi.toFixed(1)} PPI — print ${r.printWIn.toFixed(2)} × ${r.printHIn.toFixed(2)} in at 300 DPI`)}>{copied ? 'Copied!' : 'Copy result'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'grid-calculator') {
+    const g = gridCalc(w, cols, gap);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label>Container width (px) <input type="number" value={w} onChange={(e) => setW(Number(e.target.value))} className="input-field" /></label>
+          <label>Columns <input type="number" value={cols} onChange={(e) => setCols(Number(e.target.value))} className="input-field" /></label>
+          <label>Gap (px) <input type="number" value={gap} onChange={(e) => setGap(Number(e.target.value))} className="input-field" /></label>
+        </div>
+        <div className="rounded-xl border p-4 font-mono space-y-1">
+          <div>Column width: <strong>{g.colWidth.toFixed(1)}px</strong> each ({cols} columns, {gap}px gaps)</div>
+          <div>Total gaps: {(cols - 1) * gap}px</div>
+        </div>
+        <div className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{g.css}</div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(g.css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(g.css, 'grid.css', 'text/css')}>Download .css</button>
+        </div>
+        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gap }}>
+          {Array.from({ length: cols }).map((_, i) => (
+            <div key={i} className="rounded bg-indigo-500/30 py-3 text-center font-mono">{i + 1}</div>
+          ))}
         </div>
       </div>
     );
   }
 
   if (s === 'css-formatter' || s === 'css-minifier') {
+    const isMin = s === 'css-minifier';
+    const out = isMin ? minifyCss(cssInput) : formatCss(cssInput);
+    const saved = Math.max(0, Math.round(((cssInput.length - out.length) / Math.max(1, cssInput.length)) * 100));
     return (
       <div className="space-y-3 text-xs">
-        <textarea rows={7} value={svgInput} onChange={(e) => setSvgInput(e.target.value)} placeholder="Paste CSS..." className="input-field font-mono" />
-        <button type="button" className="btn-primary" onClick={() => copy(s === 'css-minifier' ? svgInput.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ').trim() : svgInput.replace(/;/g, ';\n  ').replace(/\{/g, ' {\n  ').replace(/\}/g, '\n}\n'))}>
-          {copied ? 'Copied!' : `Copy ${s === 'css-minifier' ? 'Minified' : 'Formatted'} CSS`}
-        </button>
+        <textarea rows={7} value={cssInput} onChange={(e) => setCssInput(e.target.value)} placeholder="Paste CSS..." className="input-field font-mono" />
+        <div className="rounded-xl border p-3 font-mono">
+          {isMin ? `In ${cssInput.length} B → ${out.length} B • ${saved}% smaller` : `Formatted ${cssInput.length} B → ${out.length} B (one declaration per line, missing semicolons restored)`}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(out)}>{copied ? 'Copied!' : `Copy ${isMin ? 'Minified' : 'Formatted'} CSS`}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(out, isMin ? 'minified.css' : 'formatted.css', 'text/css')}>Download .css</button>
+        </div>
+        <pre className="rounded-xl border p-3 font-mono overflow-auto max-h-64 whitespace-pre-wrap">{out}</pre>
       </div>
     );
   }
 
-  // Visual CSS / Color / Gradient / Glassmorphism / Neumorphism / Shadow / Palette studio
+  if (s === 'palette-generator') {
+    const palette = paletteFrom(c1, paletteScheme);
+    const css = `:root {\n${palette.map((hex, i) => `  --color-${i + 1}: ${hex};`).join('\n')}\n}`;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Base color <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-full rounded border" /></label>
+          <label>Scheme
+            <select value={paletteScheme} onChange={(e) => setPaletteScheme(e.target.value as PaletteScheme)} className="input-field mt-1">
+              <option value="analogous">Analogous</option>
+              <option value="complementary">Complementary</option>
+              <option value="triadic">Triadic</option>
+              <option value="split">Split complementary</option>
+              <option value="mono">Monochrome</option>
+            </select>
+          </label>
+        </div>
+        <div className="grid grid-cols-5 gap-2">
+          {palette.map((hex) => (
+            <button key={hex} type="button" onClick={() => copy(hex)} className="rounded-xl border p-2 text-center" title="Click to copy hex">
+              <span className="block h-14 rounded-lg" style={{ backgroundColor: hex }} />
+              <span className="font-mono mt-1 block">{hex}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS variables'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(css, 'palette.css', 'text/css')}>Download .css</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (s === 'color-blindness-simulator') {
+    const types = ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const;
+    return (
+      <div className="space-y-4 text-xs">
+        <label>Color to test <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-full rounded border" /></label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border p-4 text-center">
+            <div className="h-16 rounded-lg" style={{ backgroundColor: c1 }} />
+            <div className="font-mono mt-2">Original {c1}</div>
+          </div>
+          {types.map((t) => (
+            <div key={t} className="rounded-xl border p-4 text-center">
+              <div className="h-16 rounded-lg" style={{ backgroundColor: simulateColorBlindness(c1, t) }} />
+              <div className="font-mono mt-2 capitalize">{t}: {simulateColorBlindness(c1, t)}</div>
+            </div>
+          ))}
+        </div>
+        <p className="text-neutral-500">Simulated with the Machado matrices (protanopia / deuteranopia / tritanopia / achromatopsia). Check that text on this color stays readable in every view — pair it with the contrast checker.</p>
+        <button type="button" className="btn-primary" onClick={() => copy(types.map((t) => `${t}: ${simulateColorBlindness(c1, t)}`).join('\n'))}>{copied ? 'Copied!' : 'Copy all simulations'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'css-blob-generator') {
+    const br = blobCss(blobTl, blobTr, blobBr, blobBl);
+    const css = `border-radius: ${br};`;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Top-left ({blobTl}%) <input type="range" min={0} max={100} value={blobTl} onChange={(e) => setBlobTl(Number(e.target.value))} className="w-full" /></label>
+          <label>Top-right ({blobTr}%) <input type="range" min={0} max={100} value={blobTr} onChange={(e) => setBlobTr(Number(e.target.value))} className="w-full" /></label>
+          <label>Bottom-right ({blobBr}%) <input type="range" min={0} max={100} value={blobBr} onChange={(e) => setBlobBr(Number(e.target.value))} className="w-full" /></label>
+          <label>Bottom-left ({blobBl}%) <input type="range" min={0} max={100} value={blobBl} onChange={(e) => setBlobBl(Number(e.target.value))} className="w-full" /></label>
+        </div>
+        <div className="flex items-center justify-center rounded-xl border bg-neutral-100 dark:bg-neutral-900 p-8">
+          <div className="flex h-40 w-40 items-center justify-center bg-indigo-500 text-white font-bold" style={{ borderRadius: br }}>Blob</div>
+        </div>
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'css-noise-generator' || s === 'noise-texture-generator') {
+    const uri = noiseDataUri(noiseFreq, noiseOct, noiseSeed, noiseOp);
+    const css = `background-image: url("${uri}");`;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Frequency ({noiseFreq}) <input type="range" min={0.1} max={3} step={0.1} value={noiseFreq} onChange={(e) => setNoiseFreq(Number(e.target.value))} className="w-full" /></label>
+          <label>Octaves ({noiseOct}) <input type="range" min={1} max={8} value={noiseOct} onChange={(e) => setNoiseOct(Number(e.target.value))} className="w-full" /></label>
+          <label>Seed ({noiseSeed}) <input type="range" min={1} max={10} value={noiseSeed} onChange={(e) => setNoiseSeed(Number(e.target.value))} className="w-full" /></label>
+          <label>Opacity ({noiseOp}) <input type="range" min={0.05} max={1} step={0.05} value={noiseOp} onChange={(e) => setNoiseOp(Number(e.target.value))} className="w-full" /></label>
+        </div>
+        <div className="h-40 rounded-xl border" style={{ backgroundImage: `url("${uri}")`, backgroundColor: '#e5e7eb' }} />
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap break-all">{css}</pre>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+          <button type="button" className="btn-secondary" onClick={() => copy(uri)}>Copy data URI only</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (s === 'css-pattern-generator' || s === 'pattern-generator') {
+    const css = patternCss(patternKind, patternSize, c1, c3);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label>Pattern
+            <select value={patternKind} onChange={(e) => setPatternKind(e.target.value as PatternKind)} className="input-field mt-1">
+              <option value="dots">Dots</option>
+              <option value="grid">Grid</option>
+              <option value="stripes">Stripes</option>
+              <option value="checker">Checker</option>
+              <option value="diagonal">Diagonal</option>
+            </select>
+          </label>
+          <label>Size ({patternSize}px) <input type="range" min={8} max={64} value={patternSize} onChange={(e) => setPatternSize(Number(e.target.value))} className="w-full" /></label>
+          <label>Pattern color <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-9 w-full" /></label>
+        </div>
+        <div className="h-40 rounded-xl border" style={{ background: css }} />
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{`background: ${css};`}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(`background: ${css};`)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'mesh-gradient-generator') {
+    const css = `background: ${meshGradientCss([
+      { color: mesh1, x: 20, y: 20, size: 70 },
+      { color: mesh2, x: 80, y: 30, size: 80 },
+      { color: mesh3, x: 50, y: 85, size: 75 },
+    ])}`;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-3">
+          <label>Stop 1 <input type="color" value={mesh1} onChange={(e) => setMesh1(e.target.value)} className="block h-9 w-16" /></label>
+          <label>Stop 2 <input type="color" value={mesh2} onChange={(e) => setMesh2(e.target.value)} className="block h-9 w-16" /></label>
+          <label>Stop 3 <input type="color" value={mesh3} onChange={(e) => setMesh3(e.target.value)} className="block h-9 w-16" /></label>
+        </div>
+        <div className="h-48 rounded-xl border" style={{ background: meshGradientCss([
+          { color: mesh1, x: 20, y: 20, size: 70 },
+          { color: mesh2, x: 80, y: 30, size: 80 },
+          { color: mesh3, x: 50, y: 85, size: 75 },
+        ]) }} />
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'neumorphism-generator') {
+    const css = neumorphismCss(c3, neuDist, neuBlur, neuInt, neuInset);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Background <input type="color" value={c3} onChange={(e) => setC3(e.target.value)} className="block h-10 w-full rounded border" /></label>
+          <label>Distance ({neuDist}px) <input type="range" min={2} max={40} value={neuDist} onChange={(e) => setNeuDist(Number(e.target.value))} className="w-full" /></label>
+          <label>Blur ({neuBlur}px) <input type="range" min={0} max={80} value={neuBlur} onChange={(e) => setNeuBlur(Number(e.target.value))} className="w-full" /></label>
+          <label>Intensity ({neuInt}) <input type="range" min={2} max={30} value={neuInt} onChange={(e) => setNeuInt(Number(e.target.value))} className="w-full" /></label>
+        </div>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={neuInset} onChange={(e) => setNeuInset(e.target.checked)} /> Pressed (inset shadows)</label>
+        <div className="flex items-center justify-center rounded-xl border p-10" style={{ backgroundColor: c3 }}>
+          <div className="flex h-32 w-48 items-center justify-center font-bold" style={{ background: c3, borderRadius: 24, boxShadow: neuInset ? `inset ${neuDist}px ${neuDist}px ${neuBlur}px rgba(0,0,0,0.15), inset -${neuDist}px -${neuDist}px ${neuBlur}px rgba(255,255,255,0.7)` : undefined, ...(neuInset ? {} : { boxShadow: css.split('box-shadow: ')[1]?.replace(';', '') }) }}>Neumorphic</div>
+        </div>
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'glassmorphism-generator') {
+    const css = glassCss(glassOp, blur, radius);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label>Opacity ({Math.round(glassOp * 100)}%) <input type="range" min={0.05} max={0.6} step={0.01} value={glassOp} onChange={(e) => setGlassOp(Number(e.target.value))} className="w-full" /></label>
+          <label>Blur ({blur}px) <input type="range" min={0} max={40} value={blur} onChange={(e) => setBlur(Number(e.target.value))} className="w-full" /></label>
+          <label>Radius ({radius}px) <input type="range" min={0} max={48} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full" /></label>
+        </div>
+        <div className="flex items-center justify-center rounded-xl border p-10" style={{ background: 'linear-gradient(135deg, #f472b6, #818cf8, #34d399)' }}>
+          <div className="flex h-32 w-64 items-center justify-center font-bold text-neutral-900" style={{ background: `rgba(255,255,255,${glassOp})`, backdropFilter: `blur(${blur}px)`, WebkitBackdropFilter: `blur(${blur}px)`, borderRadius: radius, border: '1px solid rgba(255,255,255,0.3)', boxShadow: '0 8px 32px rgba(0,0,0,0.15)' }}>Glass card — the color behind shows through</div>
+        </div>
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'neo-brutalism-generator') {
+    const css = neoBrutalismCss(c2, neoX, neoY, blur, radius, neoBorder);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Color <input type="color" value={c2} onChange={(e) => setC2(e.target.value)} className="block h-10 w-full rounded border" /></label>
+          <label>Offset X ({neoX}px) <input type="range" min={0} max={20} value={neoX} onChange={(e) => setNeoX(Number(e.target.value))} className="w-full" /></label>
+          <label>Offset Y ({neoY}px) <input type="range" min={0} max={20} value={neoY} onChange={(e) => setNeoY(Number(e.target.value))} className="w-full" /></label>
+          <label>Blur ({blur}px) <input type="range" min={0} max={20} value={blur} onChange={(e) => setBlur(Number(e.target.value))} className="w-full" /></label>
+          <label>Radius ({radius}px) <input type="range" min={0} max={32} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full" /></label>
+          <label>Border ({neoBorder}px) <input type="range" min={1} max={6} value={neoBorder} onChange={(e) => setNeoBorder(Number(e.target.value))} className="w-full" /></label>
+        </div>
+        <div className="flex items-center justify-center rounded-xl border bg-amber-100 dark:bg-amber-950 p-10">
+          <div className="flex h-24 w-48 items-center justify-center font-black" style={{ background: c2, border: `${neoBorder}px solid #000`, borderRadius: radius, boxShadow: `${neoX}px ${neoY}px ${blur}px #000` }}>BRUTAL</div>
+        </div>
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'css-button-generator') {
+    const b = buttonCss(c1, c2, '#ffffff', btnPadX, btnPadY, radius, 12);
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Button text <input value={btnText} onChange={(e) => setBtnText(e.target.value)} className="input-field" /></label>
+          <label>Radius ({radius}px) <input type="range" min={0} max={32} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full" /></label>
+          <label>Padding X ({btnPadX}px) <input type="range" min={4} max={48} value={btnPadX} onChange={(e) => setBtnPadX(Number(e.target.value))} className="w-full" /></label>
+          <label>Padding Y ({btnPadY}px) <input type="range" min={4} max={32} value={btnPadY} onChange={(e) => setBtnPadY(Number(e.target.value))} className="w-full" /></label>
+          <label>Gradient start <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-9 w-full" /></label>
+          <label>Gradient end <input type="color" value={c2} onChange={(e) => setC2(e.target.value)} className="block h-9 w-full" /></label>
+        </div>
+        <div className="flex items-center gap-4 rounded-xl border p-8">
+          <button type="button" style={{ background: `linear-gradient(135deg, ${c1}, ${c2})`, color: '#fff', padding: `${btnPadY}px ${btnPadX}px`, border: 'none', borderRadius: radius, fontWeight: 600, cursor: 'pointer' }}>{btnText}</button>
+          <span className="text-neutral-500">Hover state darkens the gradient and lifts the button — see CSS below.</span>
+        </div>
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{`.btn {\n${b.css}\n}\n.btn:hover {\n${b.hoverCss}\n}`}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(`.btn {\n${b.css}\n}\n.btn:hover {\n${b.hoverCss}\n}`)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'text-shadow-generator') {
+    const css = textShadowCss(layers);
+    return (
+      <div className="space-y-4 text-xs">
+        <label>Text <input value={shadowText} onChange={(e) => setShadowText(e.target.value)} className="input-field" /></label>
+        {layers.map((l, i) => (
+          <div key={i} className="flex flex-wrap items-end gap-2 rounded-xl border p-3">
+            <span className="font-bold">Layer {i + 1}</span>
+            <label>X <input type="number" value={l.x} onChange={(e) => setLayers(layers.map((x, j) => j === i ? { ...x, x: Number(e.target.value) } : x))} className="input-field w-16" /></label>
+            <label>Y <input type="number" value={l.y} onChange={(e) => setLayers(layers.map((x, j) => j === i ? { ...x, y: Number(e.target.value) } : x))} className="input-field w-16" /></label>
+            <label>Blur <input type="number" value={l.blur} onChange={(e) => setLayers(layers.map((x, j) => j === i ? { ...x, blur: Number(e.target.value) } : x))} className="input-field w-16" /></label>
+            <input type="color" value={l.color} onChange={(e) => setLayers(layers.map((x, j) => j === i ? { ...x, color: e.target.value } : x))} className="h-9 w-12" />
+            <button type="button" className="btn-secondary" onClick={() => setLayers(layers.filter((_, j) => j !== i))}>Remove</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary" onClick={() => setLayers([...layers, { x: 0, y: 2, blur: 4, color: '#000000' }])}>+ Add layer</button>
+        <div className="rounded-xl border bg-neutral-100 dark:bg-neutral-900 p-8 text-center text-4xl font-black" style={{ textShadow: layers.map((l) => `${l.x}px ${l.y}px ${l.blur}px ${l.color}`).join(', ') }}>{shadowText}</div>
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'font-pairing') {
+    const p = FONT_PAIRINGS[pairingIdx];
+    const css = `h1, h2, h3 { font-family: ${p.heading}; }\nbody { font-family: ${p.body}; }`;
+    return (
+      <div className="space-y-4 text-xs">
+        <label>Pairing
+          <select value={pairingIdx} onChange={(e) => setPairingIdx(Number(e.target.value))} className="input-field mt-1">
+            {FONT_PAIRINGS.map((f, i) => <option key={f.name} value={i}>{f.name}</option>)}
+          </select>
+        </label>
+        <div className="rounded-xl border p-6 space-y-2">
+          <div className="text-3xl font-bold" style={{ fontFamily: p.heading }}>The quick brown fox</div>
+          <div className="text-base" style={{ fontFamily: p.body }}>Jumps over the lazy dog. Body copy in {p.body} — readable at small sizes, pairs with the heading above.</div>
+          <div className="font-mono text-neutral-500">Heading: {p.heading} • Body: {p.body}</div>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(css, 'font-pairing.css', 'text/css')}>Download .css</button>
+        </div>
+      </div>
+    );
+  }
+
+  if (s === 'font-inspector') {
+    const p = FONT_PAIRINGS[pairingIdx];
+    return (
+      <div className="space-y-4 text-xs">
+        <label>Sample text <input value={fontSample} onChange={(e) => setFontSample(e.target.value)} className="input-field" /></label>
+        <label>Font stack
+          <select value={pairingIdx} onChange={(e) => setPairingIdx(Number(e.target.value))} className="input-field mt-1">
+            {FONT_PAIRINGS.map((f, i) => <option key={f.name} value={i}>{f.name} — {f.heading}</option>)}
+          </select>
+        </label>
+        <div className="rounded-xl border p-6 space-y-3">
+          <div style={{ fontFamily: p.heading, fontSize: 32, fontWeight: 700 }}>{fontSample}</div>
+          <div style={{ fontFamily: p.body, fontSize: 18 }}>{fontSample}</div>
+          <div style={{ fontFamily: p.body, fontSize: 14 }}>{fontSample}</div>
+          <div style={{ fontFamily: p.body, fontSize: 12, fontStyle: 'italic' }}>{fontSample}</div>
+          <div className="font-mono text-neutral-500">Heading stack: {p.heading} • Body stack: {p.body}</div>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => copy(`font-family: ${p.body};`)}>{copied ? 'Copied!' : 'Copy body font CSS'}</button>
+      </div>
+    );
+  }
+
+  if (s === 'css-playground') {
+    const styleObj: Record<string, string> = {};
+    playgroundCss.split(';').forEach((decl) => {
+      const [prop, ...rest] = decl.split(':');
+      if (!prop || !rest.length) return;
+      const camel = prop.trim().replace(/-([a-z])/g, (_, ch) => ch.toUpperCase());
+      styleObj[camel] = rest.join(':').trim();
+    });
+    return (
+      <div className="space-y-4 text-xs">
+        <textarea rows={7} value={playgroundCss} onChange={(e) => setPlaygroundCss(e.target.value)} className="input-field font-mono" placeholder="background: ...; color: ...; border-radius: ...;" />
+        <div className="rounded-xl border p-8">
+          <div className="p-6" style={styleObj as React.CSSProperties}>Live preview — edit the CSS above and watch this box change.</div>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => copy(playgroundCss)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+      </div>
+    );
+  }
+
+  // Visual CSS / Color / Gradient / Shadow studio (border-radius, color-tools,
+  // css-shadow, gradient-generator — the slugs that already worked).
   const cssCode =
     s === 'glassmorphism-generator'
       ? `background: rgba(255, 255, 255, 0.18);\nbackdrop-filter: blur(${blur}px);\nborder-radius: ${radius}px;\nborder: 1px solid rgba(255, 255, 255, 0.3);`
