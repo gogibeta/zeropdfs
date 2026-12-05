@@ -111,7 +111,7 @@ const llms = [
   '## Flagship & High-Demand Workflows',
   `- [Pro Photo Editor Studio](${SITE}/photo-editor/): Dark multi-layer studio with blend modes, Camera Raw sliders, presets, RGB histogram, brush/text, and before/after split.`,
   `- [Merge PDF Pro](${SITE}/merge-pdf/): Unlimited PDF merge with page ranges, A4/Letter size standardization, blank-page separators, and duplex interleave.`,
-  `- [Interactive PDF Text Editor](${SITE}/edit-pdf-text/): Live page canvas with clickable text-run editing and scanned-page detection.`,
+  `- [Interactive PDF Text Editor](${SITE}/pdf-editor/): Live page canvas with clickable text-run editing and scanned-page detection.`,
   `- [Bulk UPI Split QR Generator](${SITE}/bulk-upi-qr/): Auto-splits large INR amounts into fee-free UPI QR batches.`,
   `- [Pix QR Code Generator (Brazil)](${SITE}/gerador-qr-code-pix/): Official EMVCo BR Code with CRC-16 verification.`,
   `- [E-Invoice XML Viewer (ZUGFeRD/Factur-X/XRechnung)](${SITE}/e-invoice-xml-viewer/): Inspect EU B2B electronic invoices privately.`,
