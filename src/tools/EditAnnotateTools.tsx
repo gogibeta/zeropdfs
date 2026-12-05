@@ -1519,6 +1519,19 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 (pan-y); drawing modes need touch-none so a drag draws. */}
             <div ref={pageWrapRef} className="relative inline-block" style={{ touchAction: toolMode === 'select' || toolMode === 'delete-image' ? 'pan-y' : 'none' }} onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={onCanvasPointerUp}>
               <canvas ref={editCanvasRef} className="block max-w-full" />
+              {/* Patches over the old spots of moved lines — the preview
+                  must show the old text gone, not a ghost copy, until
+                  Apply. Colour is sampled at the ORIGINAL box (synthetic
+                  cache key so it never pollutes the line's own colours). */}
+              {pdfTextRuns.map((r) => {
+                const mv = (lineMovesByPage[editPage] || {})[r.id];
+                if (!mv) return null;
+                const origLine = (linesByPageRef.current[editPage] || []).find((l) => l.id === r.id);
+                if (!origLine || (origLine.x === r.x && origLine.baseline === r.y)) return null;
+                return (
+                  <div key={`vac-${r.id}`} aria-hidden className="absolute pointer-events-none" style={{ ...linePatchRect({ x: origLine.x, y: origLine.baseline, w: origLine.w, fontSize: origLine.fontSize }), background: sampleLineColors({ x: origLine.x, y: origLine.baseline, w: origLine.w, fontSize: origLine.fontSize, id: origLine.id + 1000000 }, editPage)[0] }} />
+                );
+              })}
               {pdfTextRuns.map((r) => {
                 const st = (lineStylesByPage[editPage] || {})[r.id] || {};
                 const sizePt = st.size || r.fontSize;
