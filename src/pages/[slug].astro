@@ -79,7 +79,7 @@ const jsonLd = [
 ];
 ---
 <BaseLayout title={title} description={description} canonicalPath={`/${tool.slug}/`} jsonLd={jsonLd}>
-  <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+  <main class={tool.module === 'edit' ? 'mx-auto w-full px-3 py-6 sm:px-4' : 'mx-auto max-w-5xl px-4 py-8 sm:px-6'}>
     <nav aria-label="Breadcrumb" class="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
       <a href="/" class="hover:text-indigo-500">← Home</a>
       <span>/</span>
@@ -103,7 +103,7 @@ const jsonLd = [
       </div>
     </div>
 
-    <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#fffdf9] dark:bg-[#22211f] p-5 sm:p-7 shadow-sm">
+    <div class={tool.module === 'edit' ? 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#fffdf9] dark:bg-[#22211f] p-3 sm:p-4 shadow-sm' : 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#fffdf9] dark:bg-[#22211f] p-5 sm:p-7 shadow-sm'}>
       <div id="tool-loading" class="py-10 text-center text-sm text-neutral-500">
         <div class="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-neutral-300 border-t-indigo-600"></div>
         Loading {tool.name}…
