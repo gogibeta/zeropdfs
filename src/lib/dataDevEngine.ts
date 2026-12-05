@@ -10,10 +10,18 @@ export function formatSql(sql: string): string {
 }
 
 export function flattenJson(obj: unknown, prefix = '', res: Record<string, unknown> = {}): Record<string, unknown> {
-  if (obj && typeof obj === 'object' && !Array.isArray(obj)) {
+  if (Array.isArray(obj)) {
+    // Arrays flatten with [i] indices (was: arrays passed through untouched).
+    obj.forEach((v, i) => {
+      const key = `${prefix}[${i}]`;
+      if (v && typeof v === 'object') flattenJson(v, key, res);
+      else res[key] = v;
+    });
+    if (!obj.length) res[prefix || 'value'] = obj;
+  } else if (obj && typeof obj === 'object') {
     for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
       const key = prefix ? `${prefix}.${k}` : k;
-      if (v && typeof v === 'object' && !Array.isArray(v)) flattenJson(v, key, res);
+      if (v && typeof v === 'object') flattenJson(v, key, res);
       else res[key] = v;
     }
   } else {
