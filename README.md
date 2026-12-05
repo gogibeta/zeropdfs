@@ -6,6 +6,30 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 8)
+
+Eighth batch, the Calculators & Time family — 39 tools (28 jk-calc + 11
+jk-hcalc) plus 1 new tool, `scientific-calculator-pro` — see
+[`muse changes/8th-changes.md`](muse%20changes/8th-changes.md). Headlines:
+a new shared engine (`src/lib/calcEngine.ts`) and a new `NumField` input
+component that fixes the two silent input bugs behind the whole family —
+negative numbers could not be typed (`-5` became `5`) and an empty field
+silently counted as 0 (GPA 4.0+3.0 came out 2.33 instead of 3.50). Now:
+real scientific calculators with keypad + expression + DEG/RAD + factorial,
+number/amount-to-words, roman numerals both ways, fractions, durations,
+timezone conversion, add-days, relative-time, timestamp both ways, real unit
+converters, calorie/BMR with selectors, log-base, percentile + quartiles,
+weighted mean, savings-goal with real compound interest (84 months, not
+100), annualized ROI, GPA/CGPA with empty rows ignored, pregnancy and
+ovulation dates, Ohm's law solve-for, debt payoff avalanche/snowball, GST
+add AND remove, live currency rates with manual fallback, military time both
+ways, and an on-page amortization table. 39 tools live-verified PASS
+(deployment `488804d8`), including two cases where the tool caught errors
+in the test brief itself (LCM(12,18,24) = 72, not 24; Dec 15 2026 is a
+Tuesday). Fix-list Totals now: DONE 155 · FIXED 55 · UNPROVEN 40 · OPEN 178.
+
+---
+
 ## Muse fixes — 2026-12-05 (batch 7)
 
 Seventh batch, the Developer & Data family — 97 tools (79 DEV + 23
