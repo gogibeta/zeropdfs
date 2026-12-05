@@ -19,7 +19,7 @@ const W = 640;
 const H = 420;
 const M = { l: 58, r: 18, t: 38, b: 50 };
 
-async function svgToPng(svgEl: SVGSVGElement, scale = 2): Promise<Blob> {
+async function svgToPng(svgEl: SVGSVGElement, scale = 2, format: 'png' | 'jpeg' = 'png'): Promise<Blob> {
   const xml = new XMLSerializer().serializeToString(svgEl);
   const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
   const img = new Image();
@@ -37,7 +37,7 @@ async function svgToPng(svgEl: SVGSVGElement, scale = 2): Promise<Blob> {
   ctx.drawImage(img, 0, 0, c.width, c.height);
   URL.revokeObjectURL(url);
   return new Promise<Blob>((res, rej) =>
-    c.toBlob((b) => (b ? res(b) : rej(new Error('PNG export failed'))), 'image/png')
+    c.toBlob((b) => (b ? res(b) : rej(new Error('Graph export failed'))), format === 'jpeg' ? 'image/jpeg' : 'image/png', 0.92)
   );
 }
 
@@ -138,7 +138,7 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
     setStatus('Generating PDF…');
     try {
       const { jsPDF } = await import('jspdf');
-      const png = await svgToPng(svgRef.current, 2);
+      const png = await svgToPng(svgRef.current, 2, 'jpeg');
       const imgUrl = URL.createObjectURL(png);
       const landscape = pdfPreset === 'graph';
       const doc = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
@@ -162,7 +162,7 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
       }
       const imgW = pageW - margin * 2;
       const imgH = (imgW * H) / W;
-      doc.addImage(imgUrl, 'PNG', margin, y, imgW, imgH);
+      doc.addImage(imgUrl, 'JPEG', margin, y, imgW, imgH);
       y += imgH + 8;
       URL.revokeObjectURL(imgUrl);
       if (pdfPreset !== 'graph') {
