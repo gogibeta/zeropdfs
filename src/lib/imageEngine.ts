@@ -456,10 +456,16 @@ export async function removeFastBackground(
   const maskCanvas = document.createElement('canvas');
   maskCanvas.width = SIZE; maskCanvas.height = SIZE;
   const mctx = maskCanvas.getContext('2d')!;
+  // rembg normalises the raw u2netp scores by min-max — they are NOT
+  // probabilities, so a sigmoid puts nearly every pixel near 1 (the live
+  // test on 2026-12-05 showed 0.0% transparent: the background scored
+  // ~2-3 and the subject ~6, both sigmoiding to ~0.9-1.0).
+  let mn = Infinity; let mx = -Infinity;
+  for (let i = 0; i < SIZE * SIZE; i++) { if (mask[i] < mn) mn = mask[i]; if (mask[i] > mx) mx = mask[i]; }
+  const range = mx - mn || 1;
   const mimg = mctx.createImageData(SIZE, SIZE);
   for (let i = 0; i < SIZE * SIZE; i++) {
-    const v = 1 / (1 + Math.exp(-mask[i]));
-    mimg.data[i * 4 + 3] = Math.round(v * 255);
+    mimg.data[i * 4 + 3] = Math.round(((mask[i] - mn) / range) * 255);
   }
   mctx.putImageData(mimg, 0, 0);
   const full = document.createElement('canvas');
