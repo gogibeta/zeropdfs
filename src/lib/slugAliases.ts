@@ -90,6 +90,7 @@ export const BUSINESS_ALIAS: Record<string, string> = {
 export const DEAD_SLUG_REDIRECTS: Record<string, string> = {
   'qr-code-generator': 'qr-generator',
   'image-to-pdf': 'images-to-pdf',
+  'xlsx-to-pdf': 'excel-to-pdf',
 };
 
 /** Search synonyms: phrases users actually type that don't appear in a
