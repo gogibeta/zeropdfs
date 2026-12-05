@@ -1,0 +1,89 @@
+import React from 'react';
+
+/**
+ * LoadingState — the one shared loading UI for every tool's async job
+ * (TOP TO-DO #1, user order 2026-12-05).
+ *
+ * Every Run/Generate click renders this while the job is running:
+ *  - a shimmer skeleton mirroring the expected result layout (variant),
+ *  - a live status line (aria-live, so screen readers hear progress),
+ *  - a progress bar when a 0-100 value is measurable, indeterminate otherwise.
+ * 150 ms fade-in on mount; all animation stops under prefers-reduced-motion
+ * (see src/index.css).
+ *
+ * Usage (each async tool family already owns busy/progress/status state):
+ *   {busy && <LoadingState status={status} progress={progress} variant="document" />}
+ * Files without a numeric progress just omit it and get the indeterminate bar.
+ */
+export type LoadingVariant = 'document' | 'image' | 'lines' | 'table' | 'cards';
+
+function Block({ className, style }: { className?: string; style?: React.CSSProperties }) {
+  return <div aria-hidden="true" className={`zp-shimmer ${className || ''}`} style={style} />;
+}
+
+export default function LoadingState({
+  status,
+  progress,
+  variant = 'lines',
+  label,
+}: {
+  /** Live status text, e.g. "Compressing… 45%" — shown next to the spinner. */
+  status?: string;
+  /** 0-100 when measurable; null/undefined = indeterminate bar. */
+  progress?: number | null;
+  /** Skeleton shape mirroring the result layout. */
+  variant?: LoadingVariant;
+  /** Accessible label for the region. */
+  label?: string;
+}) {
+  const pct = progress == null ? null : Math.max(0, Math.min(100, Math.round(progress)));
+  return (
+    <div className="zp-loading" role="status" aria-live="polite" aria-label={label || 'Working'}>
+      <div className="flex items-center gap-2 text-xs">
+        <span className="zp-spinner" aria-hidden="true" />
+        <span className="font-medium text-neutral-600 dark:text-neutral-300">{status || 'Working…'}</span>
+        {pct != null && <span className="font-mono font-bold">{pct}%</span>}
+      </div>
+      <div className="zp-progress" aria-hidden="true">
+        <div className={pct != null ? 'zp-progress-bar' : 'zp-progress-bar zp-progress-indeterminate'} style={pct != null ? { width: `${pct}%` } : undefined} />
+      </div>
+      <div aria-hidden="true" className="mt-3 space-y-2">
+        {variant === 'document' && (
+          <>
+            <Block className="h-44 rounded-xl" />
+            <Block className="h-3 w-3/4 rounded" />
+            <Block className="h-3 w-1/2 rounded" />
+          </>
+        )}
+        {variant === 'image' && (
+          <>
+            <Block className="aspect-video w-full rounded-xl" />
+            <Block className="h-3 w-2/3 rounded" />
+          </>
+        )}
+        {variant === 'table' && (
+          <>
+            <Block className="h-8 rounded-lg" />
+            <Block className="h-8 rounded-lg" />
+            <Block className="h-8 w-5/6 rounded-lg" />
+            <Block className="h-3 w-1/3 rounded" />
+          </>
+        )}
+        {variant === 'cards' && (
+          <div className="grid grid-cols-3 gap-2">
+            <Block className="h-20 rounded-xl" />
+            <Block className="h-20 rounded-xl" />
+            <Block className="h-20 rounded-xl" />
+          </div>
+        )}
+        {variant === 'lines' && (
+          <>
+            <Block className="h-4 w-full rounded" />
+            <Block className="h-4 w-11/12 rounded" />
+            <Block className="h-4 w-2/3 rounded" />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
