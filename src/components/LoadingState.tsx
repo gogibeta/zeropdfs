@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 
 /**
  * LoadingState — the one shared loading UI for every tool's async job
@@ -35,6 +35,35 @@ export function yieldToPaint(): Promise<void> {
       requestAnimationFrame(() => requestAnimationFrame(finish));
     }
   });
+}
+
+/**
+ * useBusyJob — the busy state for an async tool job, with a minimum display
+ * time. `begin()` sets busy and yields to a paint (see yieldToPaint);
+ * `end()` clears busy, but never sooner than `minMs` after `begin()`, so a
+ * 100 ms job still shows its loading state instead of flashing past it.
+ * Use it instead of a raw `useState(false)` + setBusy pair:
+ *   const { busy, begin, end } = useBusyJob();
+ *   const run = async () => { await begin(); try { ... } finally { end(); } };
+ */
+export function useBusyJob(minMs = 600): {
+  busy: boolean;
+  begin: () => Promise<void>;
+  end: () => void;
+} {
+  const [busy, setBusyState] = useState(false);
+  const startedRef = useRef(0);
+  const begin = useCallback(async () => {
+    startedRef.current = Date.now();
+    setBusyState(true);
+    await yieldToPaint();
+  }, []);
+  const end = useCallback(() => {
+    const elapsed = Date.now() - startedRef.current;
+    if (elapsed >= minMs) setBusyState(false);
+    else window.setTimeout(() => setBusyState(false), minMs - elapsed);
+  }, [minMs]);
+  return { busy, begin, end };
 }
 
 function Block({ className, style }: { className?: string; style?: React.CSSProperties }) {
