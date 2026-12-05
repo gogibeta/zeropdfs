@@ -1,8 +1,28 @@
-# ZeroPDFs — 929 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 872 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **929 client-side tools across 964 static HTML pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **872 client-side tools across 969 static HTML pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
+
+---
+
+## Muse fixes — 2026-12-05 (batch 10)
+
+Tenth batch, the whole PDF-editor arc — see
+[`muse changes/10th-changes.md`](muse%20changes/10th-changes.md). Headlines:
+59 duplicate listings removed (931 → 872 tools, old URLs still render the
+canonical tool); the editor rebuilt around true line removal from the content
+stream (`src/lib/pdfTextEdit.ts`) with per-change Revert, Find & Replace and
+an honest "truly removed" status; sign-PDF bugs fixed (auto-verify tick,
+stale-signature detection, already-signed warning, amber checker heading);
+Sejda-parity expansion (zoom, page ops, 20 tools, links/forms/images); link
+crash + style-only-edit fixes; mobile optimisation; and Sejda-style in-place
+text editing — click a line and type right on the page, on an opaque patch
+sampled from the background, at the right display size, with bold
+auto-detected by ink density — all live-verified PASS on the user's own
+chemistry PDF (old line 0×, new text 1× in the file; replacement drawn with
+Helvetica-Bold at 21.9pt). Fix-list Totals now: DONE 213 · FIXED 55 ·
+UNPROVEN 40 · OPEN 120 (of 428).
 
 ---
 
@@ -148,7 +168,7 @@ updated as the fixes land.
 ## Key Highlights
 
 - **100% Local & Private:** Files never leave the user's device. Zero backend servers, zero file uploads, zero watermarks.
-- **929 Tools / 964 Static Pages:** Covers PDF editing & security, Photo Studio (PhotoBaer-inspired dark workspace), Audio/Video processing, Image conversion, Developer/Data utilities, Global & Brazil (`pt-BR`) calculators, and 18 localized SEO hubs with `hreflang` + JSON-LD structured data.
+- **872 Tools / 969 Static Pages:** Covers PDF editing & security, Photo Studio (PhotoBaer-inspired dark workspace), Audio/Video processing, Image conversion, Developer/Data utilities, Global & Brazil (`pt-BR`) calculators, and 18 localized SEO hubs with `hreflang` + JSON-LD structured data.
 - **Real Cryptographic PDF Signing & Verification:**
   - `/sign-pdf/` embeds ISO 32000-1 `/adbe.pkcs7.detached` PKCS#7/CMS digital signatures (auto-generated RSA-2048 X.509 certificate or custom `.p12`/`.pfx` upload) alongside visual drawn/typed/photo stamps.
   - `/pdf-signature-checker/` parses PKCS#7 ASN.1 certificates, verifies `/ByteRange` whole-file coverage, and validates SHA-256/SHA-384/SHA-512/SHA-1 tamper integrity.
@@ -213,10 +233,10 @@ Browser (100% Local Execution)
 └── src/
     ├── components/
     │   ├── Layout.tsx            # Shared tool layout, DropZone, navigation
-    │   ├── SearchIsland.tsx      # Instant client-side search across all 929 tools
+    │   ├── SearchIsland.tsx      # Instant client-side search across all 872 tools
     │   └── SmartDropIsland.tsx   # Auto-detect file drop router on homepage
     ├── data/
-    │   └── tools.ts              # Master registry of all 929 tool definitions & categories
+    │   └── tools.ts              # Master registry of all 872 tool definitions & categories
     ├── layouts/                  # Base Astro HTML layout & SEO metadata
     ├── lib/
     │   ├── pdfEngine.ts          # Merge, split, compress, rotate, n-up, watermark, redact, repair, pdf.js loader
@@ -232,7 +252,7 @@ Browser (100% Local Execution)
     │   └── catMeta.ts            # Category metadata & labels
     ├── pages/
     │   ├── index.astro           # Homepage
-    │   ├── [slug].astro          # Dynamic SSG route generating all 929 tool pages
+    │   ├── [slug].astro          # Dynamic SSG route generating all 872 tool pages
     │   ├── [lang]/index.astro    # 18 multilingual SEO hub pages
     │   ├── category/[cat].astro  # Category directory pages
     │   └── *-alternative.astro   # Comparison landing pages
