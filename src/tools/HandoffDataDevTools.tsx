@@ -2,9 +2,17 @@ import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
+import bcrypt from 'bcryptjs';
+import {
+  parseCsv, rowsToCsv, cronExplain, cronNextRuns, evaluateMath,
+  parseToml, toToml, yamlTreeLines, parsePhone, rotTransform, ulidDecode,
+  listConvert, etaCalc, bip39Generate, bip39Validate, loadFigletFont, renderFiglet,
+  parseCurl, curlToCode,
+} from '../lib/devEngine2';
+import { parseYamlSubset } from '../lib/yamlMini';
 
 const NATO: Record<string, string> = { a:'Alfa',b:'Bravo',c:'Charlie',d:'Delta',e:'Echo',f:'Foxtrot',g:'Golf',h:'Hotel',i:'India',j:'Juliett',k:'Kilo',l:'Lima',m:'Mike',n:'November',o:'Oscar',p:'Papa',q:'Quebec',r:'Romeo',s:'Sierra',t:'Tango',u:'Uniform',v:'Victor',w:'Whiskey',x:'X-ray',y:'Yankee',z:'Zulu' };
-const EMOJIS = ['😀','🚀','🔥','✅','⚡','📄','🖼️','🔒','💡','🎯','🛠️','📊','🌍','🎉','❤️','👍','⭐','🧠','💻','📱','🎨','🎵','📷','📦'];
+const EMOJIS = ['😀','😂','😍','🤔','😎','🥳','😴','🤯','😭','😡','🚀','🔥','✅','❌','⚡','⭐','💡','🎯','🔒','🔑','📄','📊','📈','📉','🖼️','🎨','🎵','🎬','📷','📱','💻','⌨️','🖱️','🌍','🌙','☀️','🌧️','❄️','🌈','⚽','🏀','🎮','🎲','🎉','🎁','❤️','💔','👍','👎','🙏','👋','🧠','💪','🦄','🐶','🐱','🦊','🦁','🐸','🍎','🍕','☕','🍺','🏠','🚗','✈️','🚢','🏥','🎓','💰','📦','🔧','🛠️','⚙️','🧪','🔬','📚','✏️','🖊️','📌','🔔','⏰','📅','🗓️','🔍','💾','📡','🛰️','🤖','👾','🎭','🎪','🏆','🥇','⚠️','🚫','♻️','☮️','✝️','🕉️','☪️','🔮','💎','👑','🎩','👓','🧢','👕','👟','👜','💍','🌹','🌻','🌵','🍀','🌊','⛰️','🏝️','🌋','🗻'];
 const BIP39_SAMPLE = ['abandon','ability','able','about','above','absent','absorb','abstract','absurd','abuse','access','accident','account','accuse','achieve','acid','acoustic','acquire','across','act','action','actor','actress','actual','adapt','add','addict','address','adjust','admit','adult','advance','advice','aerobic','affair','afford','afraid','again','age','agent','agree','ahead','aim','air','airport','aisle','alarm','album','alcohol','alert','alien','all','alley','allow','almost','alone','alpha','already','also','alter','always','amateur','amazing','among'];
 
 function inferType(v: unknown, lang: string): string {
@@ -93,6 +101,18 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   const [keyInfo, setKeyInfo] = useState('Press any key...');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState('');
+  const [etaDist, setEtaDist] = useState('120');
+  const [etaSpeed, setEtaSpeed] = useState('60');
+  const [etaStart, setEtaStart] = useState('');
+  const [listMode, setListMode] = useState<'lines-to-csv' | 'lines-to-json' | 'lines-to-bullets' | 'csv-to-lines' | 'json-to-lines' | 'sort-unique' | 'numbered'>('lines-to-csv');
+  const [rotMode, setRotMode] = useState<'rot13' | 'rot47' | 'reverse' | 'atbash'>('rot13');
+  const [svgW, setSvgW] = useState('600');
+  const [svgH, setSvgH] = useState('400');
+  const [svgText, setSvgText] = useState('Placeholder');
+  const [svgBg, setSvgBg] = useState('#e5e7eb');
+  const [geoSvg, setGeoSvg] = useState('');
+  const [bipWords, setBipWords] = useState(12);
+  const [emojiSearch, setEmojiSearch] = useState('');
 
   const copy = (txt: string) => { navigator.clipboard.writeText(txt); setCopied('Copied!'); setTimeout(() => setCopied(''), 1200); };
 
@@ -108,10 +128,13 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
 
   // Emoji Picker
   if (s === 'emoji-picker') {
+    const shown = EMOJIS.filter((em) => !emojiSearch || em.includes(emojiSearch));
     return (
       <div className="space-y-3 text-xs">
+        <input value={emojiSearch} onChange={(e) => setEmojiSearch(e.currentTarget.value)} placeholder="Search emoji (paste one to filter) or browse all…" className="input-field max-w-md" />
+        <div className="text-neutral-500">{shown.length} emoji — click any to copy.</div>
         <div className="flex flex-wrap gap-2">
-          {EMOJIS.map((em) => (
+          {shown.map((em) => (
             <button key={em} type="button" onClick={() => copy(em)} className="h-12 w-12 rounded-xl border-2 border-neutral-200 dark:border-neutral-700 text-2xl hover:scale-110 transition">{em}</button>
           ))}
         </div>
@@ -142,16 +165,74 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           const res = db.exec(sqlQuery);
           setOutput(res.length ? JSON.stringify(res, null, 2) : '(Query returned 0 rows)');
           db.close();
+        } else if (s === 'duckdb-sql-playground') {
+          // Real DuckDB in the browser (WASM, lazy-loaded from jsDelivr).
+          // Was: query ignored, CSV preview only.
+          if (!files[0]) throw new Error('Drop a .csv, .json or .parquet file first, then run a SQL query against it.');
+          const duckdb = await import('https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.28.0/+esm');
+          const bundle = await duckdb.selectBundle(duckdb.getJsDelivrBundles());
+          const workerSrc = await (await fetch(bundle.mainWorker)).text();
+          const worker = new Worker(URL.createObjectURL(new Blob([workerSrc], { type: 'text/javascript' })));
+          const db = new duckdb.AsyncDuckDB(new duckdb.ConsoleLogger(), worker);
+          await db.instantiate(bundle.mainModule, bundle.pthreadWorker);
+          const conn = await db.connect();
+          try {
+            const fname = files[0].name;
+            if (/\.csv$/i.test(fname)) {
+              await db.registerFileText('data.csv', await files[0].text());
+              await conn.query(`CREATE OR REPLACE TABLE t AS SELECT * FROM read_csv_auto('data.csv')`);
+            } else if (/\.json$/i.test(fname)) {
+              await db.registerFileText('data.json', await files[0].text());
+              await conn.query(`CREATE OR REPLACE TABLE t AS SELECT * FROM read_json_auto('data.json')`);
+            } else if (/\.parquet$/i.test(fname)) {
+              await db.registerFileBuffer('data.parquet', new Uint8Array(await files[0].arrayBuffer()));
+              await conn.query(`CREATE OR REPLACE TABLE t AS SELECT * FROM read_parquet('data.parquet')`);
+            } else throw new Error('Drop a .csv, .json or .parquet file.');
+            const res = await conn.query(sqlQuery);
+            const rows = res.toArray().map((r: Record<string, unknown>) => ({ ...r }));
+            setOutput(rows.length ? JSON.stringify(rows.slice(0, 200), null, 2) + (rows.length > 200 ? `\n…(${rows.length - 200} more rows)` : '') : '(Query returned 0 rows)');
+          } finally {
+            try { await conn.close(); } catch {}
+            try { await db.terminate(); } catch {}
+            worker.terminate();
+          }
         } else {
-          if (!files[0]) throw new Error('Drop a .parquet, .csv, or .json file to inspect/convert locally.');
-          const bytes = new Uint8Array(await files[0].arrayBuffer());
-          const header = new TextDecoder('latin1').decode(bytes.slice(0, 4));
-          const footer = new TextDecoder('latin1').decode(bytes.slice(-4));
-          if (header === 'PAR1' || footer === 'PAR1') {
-            setOutput(`Valid Apache Parquet File detected!\nFile: ${files[0].name}\nSize: ${formatBytes(bytes.byteLength)}\nMagic: PAR1 header & footer verified.`);
+          // Real Apache Parquet read/write (parquet-wasm + Apache Arrow,
+          // lazy-loaded from jsDelivr). Was: magic-bytes check + text preview.
+          const pq = await import('https://cdn.jsdelivr.net/npm/parquet-wasm@0.9.0/esm/parquet_wasm.js');
+          await pq.default();
+          const arrow = await import('https://cdn.jsdelivr.net/npm/apache-arrow@18.1.0/+esm');
+          if (s === 'csv-to-parquet') {
+            const csvText = files[0] ? await files[0].text() : input;
+            if (!csvText.trim()) throw new Error('Drop a .csv file or paste CSV in the text field first.');
+            const rows = parseCsv(csvText);
+            if (rows.length < 2) throw new Error('Need a header row plus at least one data row.');
+            const headers = rows[0].map((h, i) => (h.trim() || `col_${i + 1}`).replace(/[^A-Za-z0-9_]/g, '_'));
+            const cols: Record<string, unknown[]> = {};
+            headers.forEach((h, i) => {
+              const vals = rows.slice(1).map((r) => r[i] ?? '');
+              const numeric = vals.every((v) => v === '' || /^-?\d*\.?\d+$/.test(v));
+              cols[h] = vals.map((v) => (v === '' ? null : numeric ? Number(v) : v));
+            });
+            const arrowTable = arrow.tableFromArrays(cols);
+            const wasmTable = pq.Table.fromIPCStream(arrowTable.toIPCStream());
+            const bytes = pq.writeParquet(wasmTable);
+            downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/octet-stream' }), `${(files[0]?.name || 'data').replace(/\.[^.]+$/, '')}.parquet`);
+            setOutput(`Wrote ${bytes.length} bytes of Apache Parquet (${rows.length - 1} rows × ${headers.length} columns: ${headers.join(', ')}). Downloaded as .parquet — open it with the Parquet Viewer or any Parquet reader.`);
           } else {
-            const txt = await files[0].text();
-            setOutput(`Loaded ${files[0].name} (${formatBytes(bytes.byteLength)})\nPreview:\n${txt.slice(0, 2000)}`);
+            if (!files[0]) throw new Error('Drop a .parquet file first.');
+            const bytes = new Uint8Array(await files[0].arrayBuffer());
+            const table = pq.readParquet(bytes);
+            const arrowTable = arrow.tableFromIPC(table.intoIPCStream());
+            const rows = arrowTable.toArray().map((r: { toJSON?: () => Record<string, unknown> }) => (typeof r.toJSON === 'function' ? r.toJSON() : { ...r }));
+            const fields = arrowTable.schema.fields.map((f: { name: string }) => f.name);
+            if (s === 'parquet-to-csv') {
+              const csv = rowsToCsv([fields, ...rows.map((r) => fields.map((f) => String(r[f] ?? '')))]);
+              downloadBlob(new Blob([csv], { type: 'text/csv' }), `${files[0].name.replace(/\.[^.]+$/, '')}.csv`);
+              setOutput(`Converted ${files[0].name} (${rows.length} rows × ${fields.length} columns) to CSV and downloaded it.\n\nPreview:\n${csv.split('\n').slice(0, 11).join('\n')}`);
+            } else {
+              setOutput(`Parquet file: ${files[0].name} (${formatBytes(bytes.byteLength)})\nColumns: ${fields.join(', ')}\nRows: ${rows.length}\n\nPreview:\n${JSON.stringify(rows.slice(0, 10), null, 2)}`);
+            }
           }
         }
       } catch (e) { setError((e as Error).message); }
@@ -182,6 +263,49 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         <textarea rows={2} value={input} onChange={(e) => setInput(e.target.value)} placeholder="Meta Description" className="input-field" />
         <button type="button" className="btn-primary" onClick={() => copy(code)}>{copied || 'Copy HTML Meta Tags'}</button>
         <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap">{code}</pre>
+      </div>
+    );
+  }
+
+  // ETA calculator — real numeric fields (was: no fields at all).
+  if (s === 'eta-calculator') {
+    return (
+      <div className="space-y-3 text-xs">
+        <div className="grid gap-2 sm:grid-cols-3">
+          <label className="space-y-1"><span className="font-semibold">Distance (km)</span><input type="number" min={0} value={etaDist} onChange={(e) => setEtaDist(e.currentTarget.value)} className="input-field" /></label>
+          <label className="space-y-1"><span className="font-semibold">Speed (km/h)</span><input type="number" min={0} value={etaSpeed} onChange={(e) => setEtaSpeed(e.currentTarget.value)} className="input-field" /></label>
+          <label className="space-y-1"><span className="font-semibold">Depart at (optional)</span><input type="datetime-local" value={etaStart} onChange={(e) => setEtaStart(e.currentTarget.value)} className="input-field" /></label>
+        </div>
+        <button type="button" className="btn-primary" onClick={() => {
+          try { setOutput(etaCalc(Number(etaDist), Number(etaSpeed), etaStart)); setError(''); }
+          catch (e) { setError((e as Error).message); }
+        }}>Calculate ETA</button>
+        {error && <span className="text-red-600">{error}</span>}
+        {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
+      </div>
+    );
+  }
+
+  // SVG placeholder generator — width/height/text/bg fields + live preview
+  // (was: fixed 600×300, height ignored, no fields or preview).
+  if (s === 'svg-placeholder-generator') {
+    const code = `<svg xmlns="http://www.w3.org/2000/svg" width="${Number(svgW) || 600}" height="${Number(svgH) || 400}"><rect width="100%" height="100%" fill="${svgBg}"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374151">${escapeHtml(svgText || 'Placeholder')}</text></svg>`;
+    return (
+      <div className="space-y-3 text-xs">
+        <div className="grid gap-2 sm:grid-cols-4">
+          <label className="space-y-1"><span className="font-semibold">Width (px)</span><input type="number" value={svgW} onChange={(e) => setSvgW(e.currentTarget.value)} className="input-field" /></label>
+          <label className="space-y-1"><span className="font-semibold">Height (px)</span><input type="number" value={svgH} onChange={(e) => setSvgH(e.currentTarget.value)} className="input-field" /></label>
+          <label className="space-y-1"><span className="font-semibold">Text</span><input value={svgText} onChange={(e) => setSvgText(e.currentTarget.value)} className="input-field" /></label>
+          <label className="space-y-1"><span className="font-semibold">Background</span><input type="color" value={svgBg} onChange={(e) => setSvgBg(e.currentTarget.value)} className="h-9 w-full rounded border" /></label>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={() => downloadBlob(new Blob([code], { type: 'image/svg+xml' }), `placeholder-${svgW}x${svgH}.svg`)}>Download SVG</button>
+          <button type="button" className="btn-secondary" onClick={() => copy(code)}>{copied || 'Copy SVG'}</button>
+        </div>
+        <div className="rounded-xl border p-4 bg-neutral-50 dark:bg-neutral-950 flex justify-center">
+          <img src={`data:image/svg+xml;utf8,${encodeURIComponent(code)}`} alt="SVG placeholder preview" className="max-w-full" style={{ maxHeight: 320 }} />
+        </div>
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap break-all">{code}</pre>
       </div>
     );
   }
@@ -241,20 +365,43 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         const vols = Array.from(input.matchAll(/-v\s+([^\s]+)/g)).map((m) => `      - ${m[1]}`);
         setOutput(`services:\n  app:\n    image: ${img}\n${ports.length ? `    ports:\n${ports.join('\n')}\n` : ''}${envs.length ? `    environment:\n${envs.join('\n')}\n` : ''}${vols.length ? `    volumes:\n${vols.join('\n')}\n` : ''}`);
       } else if (s === 'bip39-generator') {
-        const arr = new Uint32Array(12); crypto.getRandomValues(arr);
-        setOutput(Array.from(arr, (n) => BIP39_SAMPLE[n % BIP39_SAMPLE.length]).join(' '));
-      } else if (s === 'hmac-generator' || s === 'bcrypt') {
+        const words = input.trim().split(/\s+/).filter(Boolean);
+        if (words.length >= 12) setOutput(await bip39Validate(input));
+        else {
+          const mnemonic = await bip39Generate(bipWords === 24 ? 256 : 128);
+          setOutput(`${mnemonic}\n\n${bipWords}-word mnemonic (${bipWords === 24 ? 256 : 128}-bit entropy). Store it safely — anyone with these words controls the wallet. Validate a phrase by pasting it here and running again.`);
+        }
+      } else if (s === 'bcrypt') {
+        // Real bcrypt $2b$ (was: SHA-256 hex labelled bcrypt).
+        // If the input looks like a bcrypt hash ($2b$…), compare secret against it;
+        // otherwise hash the input with the secret as the password… no — the
+        // password field IS the secret input, the text field is the password.
+        const password = input.trim();
+        const candidate = secret.trim();
+        if (!password) throw new Error('Enter the password to hash in the text field.');
+        if (candidate.startsWith('$2')) {
+          const ok = await bcrypt.compare(password, candidate);
+          setOutput(ok ? `MATCH — "${password}" matches the given bcrypt hash.` : `NO MATCH — "${password}" does NOT match the given bcrypt hash.`);
+        } else {
+          const hash = await bcrypt.hash(password, 10);
+          setOutput(`${hash}\n\nBcrypt $2b$, cost 10. To verify later, paste this hash into the "Secret / Password" field above and run again with the same password.`);
+        }
+      } else if (s === 'hmac-generator') {
         const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
         const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(input)));
         setOutput(Array.from(sig, (b) => b.toString(16).padStart(2, '0')).join(''));
       } else if (s === 'basic-auth-generator') {
         setOutput(`Authorization: Basic ${btoa(`${user}:${secret}`)}`);
       } else if (s === 'ulid-generator') {
-        const chars = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-        let t = Date.now(), timePart = '';
-        for (let i = 0; i < 10; i++) { timePart = chars[t % 32] + timePart; t = Math.floor(t / 32); }
-        const rnd = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => chars[b % 32]).join('');
-        setOutput(timePart + rnd);
+        const trimmed = input.trim();
+        if (/^[0-9A-HJKMNP-TV-Z]{26}$/i.test(trimmed)) { setOutput(ulidDecode(trimmed)); }
+        else {
+          const chars = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+          let t = Date.now(), timePart = '';
+          for (let i = 0; i < 10; i++) { timePart = chars[t % 32] + timePart; t = Math.floor(t / 32); }
+          const rnd = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => chars[b % 32]).join('');
+          setOutput(timePart + rnd + '\n\nPaste a ULID here and run again to decode its timestamp.');
+        }
       } else if (s === 'safelink-decoder') {
         const u = new URL(input.trim());
         setOutput(decodeURIComponent(u.searchParams.get('url') || 'No ?url= parameter found'));
@@ -276,15 +423,84 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
       } else if (s === 'numeronym-generator') {
         setOutput(input.split(/\s+/).map((w) => w.length > 3 ? `${w[0]}${w.length - 2}${w[w.length - 1]}` : w).join(' '));
       } else if (s === 'string-obfuscator') {
-        setOutput(input.length <= 4 ? '*'.repeat(input.length) : `${input.slice(0, 2)}${'*'.repeat(input.length - 4)}${input.slice(-2)}`);
+        setOutput(rotMode === 'rot13' || rotMode === 'rot47' || rotMode === 'reverse' || rotMode === 'atbash' ? rotTransform(input, rotMode) : (input.length <= 4 ? '*'.repeat(input.length) : `${input.slice(0, 2)}${'*'.repeat(input.length - 4)}${input.slice(-2)}`));
       } else if (s === 'svg-placeholder-generator') {
         setOutput(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300"><rect width="100%" height="100%" fill="#e5e7eb"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" font-family="sans-serif" font-size="24" fill="#374151">${escapeHtml(input)}</text></svg>`);
       } else if (s === 'list-converter') {
-        setOutput(Array.from(new Set(input.split(/\r?\n/).map((l) => l.trim()).filter(Boolean))).sort().join('\n'));
+        setOutput(listConvert(input, listMode));
       } else if (s === 'math-evaluator') {
-        const safe = input.replace(/[^0-9+\-*/().\s]/g, '');
-        // Safe recursive-descent or simple arithmetic check without eval on untrusted tokens
-        setOutput(safe ? `Sanitized Expression: ${safe}` : 'Enter numeric expression');
+        const value = evaluateMath(input);
+        setOutput(`${input.trim()} = ${value}`);
+      } else if (s === 'cron-expression-parser') {
+        const next = cronNextRuns(input, 5);
+        setOutput(`${cronExplain(input)}\n\nNext 5 runs (local time):\n${next.map((d) => d.toLocaleString()).join('\n')}`);
+      } else if (s === 'toml-to-yaml') {
+        const { toYaml } = await import('../lib/yamlMini');
+        setOutput(toYaml(parseToml(input)));
+      } else if (s === 'yaml-to-toml') {
+        setOutput(toToml(parseYamlSubset(input)));
+      } else if (s === 'yaml-viewer') {
+        setOutput(yamlTreeLines(parseYamlSubset(input)).join('\n'));
+      } else if (s === 'ascii-text-drawer') {
+        const font = await loadFigletFont();
+        setOutput(renderFiglet(input.slice(0, 40), font));
+      } else if (s === 'phone-parser-and-formatter') {
+        setOutput(parsePhone(input));
+      } else if (s === 'curl-to-code') {
+        setOutput(curlToCode(input));
+      } else if (s === 'docker-run-to-docker-compose-converter') {
+        const name = (input.match(/--name\s+(\S+)/) || [null, 'app'])[1];
+        const img = input.trim().split(/\s+/).pop() || 'nginx:alpine';
+        const ports = Array.from(input.matchAll(/-p\s+([^\s]+)/g)).map((m) => `      - "${m[1]}"`);
+        const envs = Array.from(input.matchAll(/-e\s+([^\s]+)/g)).map((m) => `      - ${m[1]}`);
+        const vols = Array.from(input.matchAll(/-v\s+([^\s]+)/g)).map((m) => `      - ${m[1]}`);
+        const nets = Array.from(input.matchAll(/--network\s+(\S+)/g)).map((m) => `      - ${m[1]}`);
+        setOutput(`services:\n  ${name}:\n    image: ${img}\n${ports.length ? `    ports:\n${ports.join('\n')}\n` : ''}${envs.length ? `    environment:\n${envs.join('\n')}\n` : ''}${vols.length ? `    volumes:\n${vols.join('\n')}\n` : ''}${nets.length ? `    networks:\n${nets.join('\n')}\n` : ''}`);
+      } else if (s === 'geojson-viewer') {
+        const g = JSON.parse(input);
+        const feats = g.features || [];
+        if (!feats.length) throw new Error('No features found in this GeoJSON.');
+        let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+        const walk = (coords: unknown) => {
+          if (Array.isArray(coords) && typeof coords[0] === 'number' && typeof coords[1] === 'number') {
+            minLon = Math.min(minLon, coords[0]); maxLon = Math.max(maxLon, coords[0]);
+            minLat = Math.min(minLat, coords[1]); maxLat = Math.max(maxLat, coords[1]);
+          } else if (Array.isArray(coords)) coords.forEach(walk);
+        };
+        feats.forEach((f: { geometry?: { coordinates?: unknown } }) => walk(f.geometry?.coordinates));
+        const W = 640, H = 360, pad = 20;
+        const proj = (lon: number, lat: number): [number, number] => {
+          const x = pad + ((lon - minLon) / Math.max(1e-9, maxLon - minLon)) * (W - 2 * pad);
+          const y = H - pad - ((lat - minLat) / Math.max(1e-9, maxLat - minLat)) * (H - 2 * pad);
+          return [x, y];
+        };
+        const shape = (geom: { type: string; coordinates: unknown }): string => {
+          if (geom.type === 'Point') {
+            const [x, y] = proj((geom.coordinates as number[])[0], (geom.coordinates as number[])[1]);
+            return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="#dc2626" />`;
+          }
+          const rings = (coords: unknown): string => {
+            if (Array.isArray(coords) && typeof coords[0] === 'number') {
+              const [x, y] = proj(coords[0], coords[1]);
+              return `${x.toFixed(1)},${y.toFixed(1)}`;
+            }
+            return (coords as unknown[]).map(rings).join(' ');
+          };
+          if (geom.type === 'Polygon') {
+            const pts = (geom.coordinates as unknown[][]).map((ring) => (ring as number[][]).map((c) => { const [x, y] = proj(c[0], c[1]); return `${x.toFixed(1)},${y.toFixed(1)}`; }).join(' ')).join(' ');
+            return `<polygon points="${pts}" fill="#4f46e533" stroke="#4f46e5" stroke-width="1.5" />`;
+          }
+          if (geom.type === 'LineString') {
+            const pts = (geom.coordinates as number[][]).map((c) => { const [x, y] = proj(c[0], c[1]); return `${x.toFixed(1)},${y.toFixed(1)}`; }).join(' ');
+            return `<polyline points="${pts}" fill="none" stroke="#059669" stroke-width="2" />`;
+          }
+          if (geom.type === 'MultiPoint') return (geom.coordinates as number[][]).map((c) => { const [x, y] = proj(c[0], c[1]); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" fill="#dc2626" />`; }).join('');
+          return '';
+        };
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;background:#f8fafc"><rect x="0" y="0" width="${W}" height="${H}" fill="#f8fafc"/>${feats.map((f: { geometry?: { type: string; coordinates: unknown } }) => shape(f.geometry as { type: string; coordinates: unknown })).join('')}</svg>`;
+        setGeoSvg(svg);
+        const table = feats.map((f: { properties?: Record<string, unknown>; geometry?: { type: string } }, i: number) => `#${i + 1} ${f.geometry?.type || '?'} — ${JSON.stringify(f.properties || {})}`).join('\n');
+        setOutput(`${feats.length} feature(s), bounds lon ${minLon.toFixed(4)}–${maxLon.toFixed(4)}, lat ${minLat.toFixed(4)}–${maxLat.toFixed(4)}. Map rendered below.\n\n${table}`);
       } else {
         setOutput(input.trim());
       }
@@ -298,6 +514,31 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           {s === 'basic-auth-generator' && <input value={user} onChange={(e) => setUser(e.target.value)} placeholder="Username" className="input-field" />}
           <input value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Secret / Password" className="input-field" />
         </div>
+      )}
+      {s === 'list-converter' && (
+        <select value={listMode} onChange={(e) => setListMode(e.currentTarget.value as typeof listMode)} className="input-field max-w-xs">
+          <option value="lines-to-csv">Lines → comma-separated</option>
+          <option value="lines-to-json">Lines → JSON array</option>
+          <option value="lines-to-bullets">Lines → bullet list</option>
+          <option value="csv-to-lines">CSV → lines</option>
+          <option value="json-to-lines">JSON array → lines</option>
+          <option value="sort-unique">Sort + de-duplicate</option>
+          <option value="numbered">Numbered list</option>
+        </select>
+      )}
+      {s === 'string-obfuscator' && (
+        <select value={rotMode} onChange={(e) => setRotMode(e.currentTarget.value as typeof rotMode)} className="input-field max-w-xs">
+          <option value="rot13">ROT13 (letters)</option>
+          <option value="rot47">ROT47 (all printable ASCII)</option>
+          <option value="reverse">Reverse string</option>
+          <option value="atbash">Atbash (a↔z)</option>
+        </select>
+      )}
+      {s === 'bip39-generator' && (
+        <select value={bipWords} onChange={(e) => setBipWords(Number(e.currentTarget.value))} className="input-field max-w-xs">
+          <option value={12}>12 words (128-bit)</option>
+          <option value={24}>24 words (256-bit)</option>
+        </select>
       )}
       <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} onPaste={(e) => {
         // Paste verbatim (see JellykitDevDataTools): the default paste path
@@ -316,8 +557,10 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
       <div className="flex flex-wrap gap-2 items-center">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
         {output && <button type="button" className="btn-secondary" onClick={() => copy(output)}>{copied || 'Copy Output'}</button>}
+        {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>}
         {error && <span className="text-red-600">{error}</span>}
       </div>
+      {geoSvg && <div className="rounded-xl border p-3 bg-white" dangerouslySetInnerHTML={{ __html: geoSvg }} />}
       {output && <pre className="max-h-96 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap break-all">{output}</pre>}
     </div>
   );
