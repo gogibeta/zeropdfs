@@ -3,6 +3,7 @@ import React, { useRef, useState } from 'react';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import LoadingState from '../components/LoadingState';
 import {
   addWatermark,
   addPageNumbersOrHeaders,
@@ -768,6 +769,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
+
+      {busy && <LoadingState status={status || 'Processing…'} variant="document" />}
     </div>
   );
 }
