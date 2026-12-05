@@ -189,7 +189,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
               await conn.query(`CREATE OR REPLACE TABLE t AS SELECT * FROM read_parquet('data.parquet')`);
             } else throw new Error('Drop a .csv, .json or .parquet file.');
             const res = await conn.query(sqlQuery);
-            const rows = res.toArray().map((r: Record<string, unknown>) => ({ ...r }));
+            const rows = res.toArray().map((r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'bigint' ? Number(v) : v])));
             setOutput(rows.length ? JSON.stringify(rows.slice(0, 200), null, 2) + (rows.length > 200 ? `\n…(${rows.length - 200} more rows)` : '') : '(Query returned 0 rows)');
           } finally {
             try { await conn.close(); } catch {}
@@ -215,7 +215,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
               cols[h] = vals.map((v) => (v === '' ? null : numeric ? Number(v) : v));
             });
             const arrowTable = arrow.tableFromArrays(cols);
-            const wasmTable = pq.Table.fromIPCStream(arrowTable.toIPCStream());
+            const wasmTable = pq.Table.fromIPCStream(arrow.tableToIPC(arrowTable, 'stream'));
             const bytes = pq.writeParquet(wasmTable);
             downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/octet-stream' }), `${(files[0]?.name || 'data').replace(/\.[^.]+$/, '')}.parquet`);
             setOutput(`Wrote ${bytes.length} bytes of Apache Parquet (${rows.length - 1} rows × ${headers.length} columns: ${headers.join(', ')}). Downloaded as .parquet — open it with the Parquet Viewer or any Parquet reader.`);
@@ -343,10 +343,13 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           } catch { errs.push(`Line ${i + 1}: invalid JSON`); }
         });
         setOutput(errs.length ? `Found ${errs.length} error(s):\n${errs.join('\n')}` : `VALID! Checked ${lines.length} fine-tuning example(s) with 0 errors.`);
-      } else if (s === 'geojson-viewer' || s === 'geojson-to-csv') {
+      } else if (s === 'geojson-to-csv') {
+        // CSV only — the viewer has its own SVG-map branch further down.
+        // (Was combined with geojson-viewer here, which shadowed that branch
+        // and made the viewer echo pretty-printed JSON.)
         const g = JSON.parse(input);
         const feats = g.features || [];
-        setOutput(s === 'geojson-to-csv' ? ['lon,lat,properties', ...feats.map((f: any) => `${f.geometry?.coordinates?.[0] ?? ''},${f.geometry?.coordinates?.[1] ?? ''},${JSON.stringify(f.properties || {})}`)].join('\n') : JSON.stringify(g, null, 2));
+        setOutput(['lon,lat,properties', ...feats.map((f: any) => `${f.geometry?.coordinates?.[0] ?? ''},${f.geometry?.coordinates?.[1] ?? ''},${JSON.stringify(f.properties || {})}`)].join('\n'));
       } else if (s === 'env-to-json') {
         const out: Record<string, string> = {};
         input.split(/\r?\n/).forEach((l) => { const m = l.match(/^\s*([A-Za-z0-9_]+)\s*=\s*(.*)\s*$/); if (m) out[m[1]] = m[2].replace(/^["']|["']$/g, ''); });
@@ -354,16 +357,6 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
       } else if (s === 'android-strings-to-csv') {
         const pairs = Array.from(input.matchAll(/<string\s+name="([^"]+)">([^<]*)<\/string>/g)).map((m) => `${m[1]},${JSON.stringify(m[2])}`);
         setOutput(['key,value', ...pairs].join('\n'));
-      } else if (s === 'curl-to-code') {
-        const url = (input.match(/https?:\/\/[^\s'"]+/) || ['https://api.example.com'])[0];
-        const method = (input.match(/-X\s+(\w+)/) || [, 'GET'])[1];
-        setOutput(`// JavaScript fetch\nconst res = await fetch("${url}", { method: "${method}" });\n\n# Python requests\nimport requests\nres = requests.request("${method}", "${url}")`);
-      } else if (s === 'docker-run-to-docker-compose-converter') {
-        const img = input.trim().split(/\s+/).pop() || 'nginx:alpine';
-        const ports = Array.from(input.matchAll(/-p\s+([^\s]+)/g)).map((m) => `      - "${m[1]}"`);
-        const envs = Array.from(input.matchAll(/-e\s+([^\s]+)/g)).map((m) => `      - ${m[1]}`);
-        const vols = Array.from(input.matchAll(/-v\s+([^\s]+)/g)).map((m) => `      - ${m[1]}`);
-        setOutput(`services:\n  app:\n    image: ${img}\n${ports.length ? `    ports:\n${ports.join('\n')}\n` : ''}${envs.length ? `    environment:\n${envs.join('\n')}\n` : ''}${vols.length ? `    volumes:\n${vols.join('\n')}\n` : ''}`);
       } else if (s === 'bip39-generator') {
         const words = input.trim().split(/\s+/).filter(Boolean);
         if (words.length >= 12) setOutput(await bip39Validate(input));
