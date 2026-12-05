@@ -179,9 +179,11 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
 
       {sigReport && (
         <div className="space-y-4 text-xs">
-          <div className={`rounded-xl border p-4 ${sigReport.hasCryptographicSignature ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30' : 'border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30'}`}>
+          <div className={`rounded-xl border p-4 ${sigReport.signatures.some((s) => s.integrityValid === false) ? 'border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30' : sigReport.hasCryptographicSignature ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30' : 'border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30'}`}>
             <div className="font-bold text-sm">
-              {sigReport.hasCryptographicSignature
+              {sigReport.signatures.some((s) => s.integrityValid === false)
+                ? `⚠️ ${sigReport.signatures.length} Cryptographic Digital Signature(s) Found — ${sigReport.signatures.filter((s) => s.integrityValid === false).length} Invalid`
+                : sigReport.hasCryptographicSignature
                 ? `✅ ${sigReport.signatures.length} Cryptographic Digital Signature(s) Found`
                 : '⚠️ No Cryptographic Digital Signature Found'}
             </div>
