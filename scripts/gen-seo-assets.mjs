@@ -151,21 +151,43 @@ fs.writeFileSync(
 `
 );
 
-// 6. Service Worker v3
+// 6. Service Worker v3 — includes the durable AI-model cache (zeropdf-ai-models-v1):
+// the ~42 MB background-removal model + the person-segmentation model are
+// stored permanently in Cache Storage after the first download, so repeat
+// cutouts never re-download. The activate filter must keep AI_CACHE.
 fs.writeFileSync(
   path.join(PUB, 'sw.js'),
   `const STATIC_CACHE = 'zeropdf-astro-v3';
 const RUNTIME_CACHE = 'zeropdf-astro-rt-v3';
+const AI_CACHE = 'zeropdf-ai-models-v1';
+const AI_PREFIXES = [
+  'https://staticimgly.com/@imgly/background-removal-data/',
+  'https://storage.googleapis.com/mediapipe-models/image_segmenter/',
+];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(['/', '/manifest.json', '/favicon.svg']))); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CACHE && k !== AI_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  if (AI_PREFIXES.some((p) => e.request.url.startsWith(p))) {
+    e.respondWith(
+      caches.open(AI_CACHE).then((cache) =>
+        cache.match(e.request).then(
+          (hit) =>
+            hit ||
+            fetch(e.request).then((r) => {
+              if (r && (r.ok || r.type === 'opaque')) cache.put(e.request, r.clone());
+              return r;
+            })
+        )
+      )
+    );
+    return;
+  }
   if (u.pathname.startsWith('/_astro/') || u.hostname.includes('fonts.gstatic.com') || u.hostname.includes('cdn.jsdelivr.net')) {
     e.respondWith(caches.match(e.request).then((c) => c || fetch(e.request).then((r) => { if (r && r.ok) { const cp = r.clone(); caches.open(RUNTIME_CACHE).then((ca) => ca.put(e.request, cp)); } return r; })));
   }
-});
-`
+});`
 );
 
 console.log(`Generated search-index.json, sitemap.xml (${urls.length} URLs), robots.txt, llms.txt, _headers, sw.js!`);
