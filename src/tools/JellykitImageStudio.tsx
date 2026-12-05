@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractPalette, fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground } from '../lib/imageEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 
@@ -94,7 +94,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const [metaText, setMetaText] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
   // Last produced file: rendered as a real Download button (a user gesture).
   // Auto-download from inside an async job is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
@@ -210,8 +210,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (!files.length) return;
-    setBusy(true);
-    await yieldToPaint();
+    await beginJob();
     setError('');
     setStatus('');
     try {
@@ -381,7 +380,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
