@@ -715,7 +715,10 @@ Online: ${navigator.onLine}`}
         } else if (s === 'csv-sort-filter') {
           const colIdx = csvCol ? headers.findIndex((h) => h.trim().toLowerCase() === csvCol.trim().toLowerCase()) : 0;
           if (colIdx < 0) throw new Error(`Column not found: ${csvCol} (headers: ${headers.join(', ')})`);
-          let out = data.filter((r) => !csvFilter || (r[colIdx] || '').toLowerCase().includes(csvFilter.toLowerCase()));
+          // Filter matches ANY cell in the row (was: only the sort column, so
+          // filtering 'Mumbai' with no sort column — or a different sort column —
+          // dropped every row).
+          let out = data.filter((r) => !csvFilter || r.some((c) => (c || '').toLowerCase().includes(csvFilter.toLowerCase())));
           out = [...out].sort((a, b) => {
             const x = a[colIdx] || '', y = b[colIdx] || '';
             const nx = Number(x), ny = Number(y);
