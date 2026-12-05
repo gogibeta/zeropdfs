@@ -13,7 +13,7 @@ import {
   applyDestructiveRedaction,
   loadPdfJs,
 } from '../lib/pdfEngine';
-import { signPdfCryptographically, inspectPdfSignatures, type PdfSignatureReport } from '../lib/pdfCryptoSign';
+import { signPdfCryptographically, signPdfIncrementally, inspectPdfSignatures, getOrCreateSigningIdentity, storedIdentityCertDer, type PdfSignatureReport, type StoredSigningIdentity } from '../lib/pdfCryptoSign';
 import { groupTextItemsIntoLines, removeTextInDoc, removeImageAtPoint, type TextLine } from '../lib/pdfTextEdit';
 import { processImageCanvas } from '../lib/imageEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
@@ -335,7 +335,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       const page = await doc.getPage(pNum);
       // On phones the page displays ~330px wide — a 1.0x bitmap is already
       // 2.4x the display size, so render cheaper and paint faster there.
-      const baseScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.0 : 1.35;
+      // Desktop base 1.5: the editor is full-width now, so the page shows
+      // much bigger — the bitmap stays crisp at that size.
+      const baseScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.0 : 1.5;
       const vp = page.getViewport({ scale: baseScale * (zoomOverride ?? zoom) });
       const origVp = page.getViewport({ scale: 1.0 });
       // Keep the scale-1 viewport transform so buttons, clicks and overlays
@@ -823,6 +825,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [inputSigReport, setInputSigReport] = useState<PdfSignatureReport | null>(null);
   const [signedSigReport, setSignedSigReport] = useState<PdfSignatureReport | null>(null);
   const [signedWasCrypto, setSignedWasCrypto] = useState(false);
+  // The persistent self-signed identity used for this signing (for the
+  // "Download my certificate" box — Adobe trusts it once, then ticks).
+  const [signingIdentity, setSigningIdentity] = useState<StoredSigningIdentity | null>(null);
   const [inkChoice, setInkChoice] = useState<'black' | 'blue' | 'red' | 'violet'>('blue');
   const [tolerance, setTolerance] = useState(45);
   const [thumbPreview, setThumbPreview] = useState('');
@@ -1166,6 +1171,62 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           : sigTarget === 'first' ? [0]
           : sigTarget === 'last' ? [total - 1]
           : [Math.max(0, Math.min(total - 1, editPage - 1))];
+        const lastTargetIdx = pageIdxs[pageIdxs.length - 1] ?? (total - 1);
+        const alreadySigned = !!inputSigReport?.hasCryptographicSignature;
+
+        if (embedCryptoSig && alreadySigned) {
+          // Incremental signing — the file already carries signature(s), so
+          // NOTHING is rewritten: the new signature is appended, and every
+          // earlier signature keeps verifying. The visual signature rides
+          // in the widget's appearance, not in a rewritten page.
+          setStatus('Adding your signature incrementally — earlier signatures stay valid...');
+          const p12Bytes = p12File ? new Uint8Array(await p12File.arrayBuffer()) : undefined;
+          const identity = p12Bytes ? undefined : getOrCreateSigningIdentity({
+            signerName: signerName.trim() || sigText.trim() || 'Document Signer',
+            organization: signerOrg.trim() || 'Self-Signed Digital ID',
+            email: signerEmail.trim() || undefined,
+          });
+          const boxW = 200;
+          const boxH = pngBytes ? 78 : 60;
+          const { width: pw } = doc.getPage(lastTargetIdx).getSize();
+          const sx = sigPosition === 'bottom-right' ? pw - boxW - 48 : sigPosition === 'bottom-center' ? (pw - boxW) / 2 : sigPosition === 'bottom-left' ? 48 : editX;
+          const sy = sigPosition === 'custom' ? editY : 48;
+          const rect: [number, number, number, number] = [Math.max(0, sx), Math.max(0, sy), Math.max(0, sx) + boxW, Math.max(0, sy) + boxH];
+          let appearanceImage: { width: number; height: number; rgba: Uint8Array } | undefined;
+          if (pngBytes) {
+            try {
+              const bmp = await createImageBitmap(new Blob([pngBytes as unknown as BlobPart], { type: 'image/png' }));
+              const scale = Math.min(1, 400 / Math.max(bmp.width, bmp.height));
+              const w = Math.max(1, Math.round(bmp.width * scale));
+              const h = Math.max(1, Math.round(bmp.height * scale));
+              const c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              const ctx = c.getContext('2d')!;
+              ctx.drawImage(bmp, 0, 0, w, h);
+              const data = ctx.getImageData(0, 0, w, h).data;
+              appearanceImage = { width: w, height: h, rgba: new Uint8Array(data) };
+            } catch { appearanceImage = undefined; }
+          }
+          const res = await signPdfIncrementally(bytes0, {
+            signerName: signerName.trim() || sigText.trim() || 'Document Signer',
+            organization: signerOrg.trim() || 'Self-Signed Digital ID',
+            reason: signerReason.trim() || 'Digitally signed',
+            location: signerLocation.trim() || 'Local Browser',
+            email: signerEmail.trim() || undefined,
+            p12Bytes,
+            p12Password: p12Pass,
+            identity,
+            pageIndex: lastTargetIdx,
+            rect,
+            appearanceImage,
+          });
+          saveBytes(res.signedBytes, `${base}_signed.pdf`);
+          setSignedSigReport(inspectPdfSignatures(res.signedBytes));
+          setSignedWasCrypto(true);
+          if (identity) setSigningIdentity(identity);
+          setStatus(`Signed incrementally (${res.signerCN}, SHA-256 cert ${res.certFingerprint.slice(0, 12)}…) — the ${res.preservedSignatures} earlier signature(s) still verify, and your new one is on page ${lastTargetIdx + 1} (${formatBytes(res.signedBytes.byteLength)}).`);
+          return;
+        }
 
         if (pngBytes) {
           const img = await doc.embedPng(pngBytes);
@@ -1188,6 +1249,13 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           setStatus('Generating cryptographic digital signature & certificate...');
           const p12Bytes = p12File ? new Uint8Array(await p12File.arrayBuffer()) : undefined;
           const lastTargetIdx = pageIdxs[pageIdxs.length - 1] ?? (total - 1);
+          // One identity per browser: the same certificate signs every file,
+          // so trusting it once in Adobe makes every later file tick green.
+          const identity = p12Bytes ? undefined : getOrCreateSigningIdentity({
+            signerName: signerName.trim() || sigText.trim() || 'Document Signer',
+            organization: signerOrg.trim() || 'Self-Signed Digital ID',
+            email: signerEmail.trim() || undefined,
+          });
           const { signedBytes, certFingerprint, signerCN } = await signPdfCryptographically(visualPdf, {
             signerName: signerName.trim() || sigText.trim() || 'Document Signer',
             organization: signerOrg.trim() || 'Self-Signed Digital ID',
@@ -1196,6 +1264,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             email: signerEmail.trim() || undefined,
             p12Bytes,
             p12Password: p12Pass,
+            identity,
             pageIndex: lastTargetIdx,
           });
           saveBytes(signedBytes, `${base}_signed.pdf`);
@@ -1203,6 +1272,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           // own, the user never has to open the checker to confirm it.
           setSignedSigReport(inspectPdfSignatures(signedBytes));
           setSignedWasCrypto(true);
+          if (identity) setSigningIdentity(identity);
           setStatus(`Cryptographically signed (${signerCN}, SHA-256 cert ${certFingerprint.slice(0, 12)}…) + visual stamp on ${pageIdxs.length} page(s) (${formatBytes(signedBytes.byteLength)}).`);
         } else {
           saveBytes(visualPdf, `${base}_signed.pdf`);
@@ -1242,7 +1312,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       {slug === 'sign-pdf' && inputSigReport?.hasCryptographicSignature && (
         <div className="rounded-xl border border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30 p-4 text-xs">
           <div className="font-bold text-amber-800 dark:text-amber-200">⚠️ This PDF already has {inputSigReport.signatures.length} digital signature(s)</div>
-          <p className="mt-1 text-neutral-700 dark:text-neutral-300">Signing rewrites the whole file, so the existing signature(s) will no longer verify afterwards — the file will only carry your new signature. If this is an official / DSC-signed document, keep the original safe and sign a copy instead.</p>
+          <p className="mt-1 text-neutral-700 dark:text-neutral-300">With cryptographic signing ON (below), your signature is added incrementally — the existing signature(s) keep verifying, exactly like Adobe does it. Visual stamp only (crypto OFF) still rewrites the file and breaks them, so keep crypto ON for official / DSC-signed documents.</p>
         </div>
       )}
 
@@ -1418,7 +1488,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           <div className="flex flex-col md:flex-row">
             {/* Page thumbnails — the left rail. */}
             {thumbUrls.length > 0 && (
-              <aside className="hidden lg:block w-28 shrink-0 border-r border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 p-2 space-y-2 overflow-y-auto max-h-[560px]">
+              <aside className="hidden lg:block w-28 shrink-0 border-r border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 p-2 space-y-2 overflow-y-auto max-h-[calc(100vh-260px)]">
                 <div className="font-medium opacity-60 px-1">Pages</div>
                 {thumbUrls.map((u, i) => (
                   <button key={i} type="button" onClick={() => { const n = i + 1; setEditPage(n); if (files[0]) loadEditPage(files[0], n); }} className={`block w-full rounded border p-1 ${editPage === i + 1 ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40' : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-400'}`} title={`Go to page ${i + 1}`}>
@@ -1514,7 +1584,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               Image / Scanned Page detected — no embedded text operators exist on this page. Click "Add text" above, then click on the page to place a text overlay, or use our OCR PDF tool to make it searchable.
             </div>
           )}
-          <div className="relative overflow-auto max-h-[480px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900">
+          <div className="relative overflow-auto min-h-[480px] max-h-[calc(100vh-260px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900">
             {/* In select/delete-image mode the page must scroll on a phone
                 (pan-y); drawing modes need touch-none so a drag draws. */}
             <div ref={pageWrapRef} className="relative inline-block" style={{ touchAction: toolMode === 'select' || toolMode === 'delete-image' ? 'pan-y' : 'none' }} onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={onCanvasPointerUp}>
@@ -1929,6 +1999,25 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               <span><strong>{s.name}</strong> — {s.reason} · {s.integrityDetail}</span>
             </div>
           ))}
+        </div>
+      )}
+
+      {slug === 'sign-pdf' && signingIdentity && (
+        <div className="rounded-xl border border-sky-300 bg-sky-50/70 dark:border-sky-800 dark:bg-sky-950/30 p-4 text-xs">
+          <div className="font-bold text-sky-900 dark:text-sky-200">Why does Adobe show "?" on my signature?</div>
+          <p className="mt-1 text-neutral-700 dark:text-neutral-300">
+            Adobe only ticks signatures from certificates it trusts. This site signs with <strong>your own certificate</strong> (created once in this browser, CN "{signingIdentity.commonName}") — Adobe doesn't know it yet, so it shows "?" (validity unknown). The signature itself is cryptographically intact — see the verification above.
+          </p>
+          <p className="mt-1 text-neutral-700 dark:text-neutral-300">
+            To get the green tick in Adobe: download the certificate below, then in Acrobat go to Preferences → Signatures → Identities &amp; Trusted Certificates → Import, pick the .cer file, and trust it for certified documents. Every file you sign from this browser will tick green after that — or sign with your DSC .p12 instead, which Adobe already trusts.
+          </p>
+          <button
+            type="button"
+            className="btn-secondary mt-2 !py-1.5 text-xs"
+            onClick={() => saveBytes(storedIdentityCertDer(signingIdentity), 'zeropdf-signing-certificate.cer')}
+          >
+            Download my signing certificate (.cer)
+          </button>
         </div>
       )}
 
