@@ -29,7 +29,7 @@ export type ToolModule =
   | 'jk-calc'
   | 'jk-extra'
   | 'jk-viral'
-  | 'jk-social' | 'jk-hmisc' | 'jk-trends' | 'jk-studio' | 'jk-hmedia' | 'jk-hcalc' | 'jk-hdev';
+  | 'jk-social' | 'jk-hmisc' | 'jk-trends' | 'jk-studio' | 'jk-hmedia' | 'jk-hcalc' | 'jk-hdev' | 'graph-studio';
 
 export interface ToolDef {
   slug: string;
@@ -3640,6 +3640,13 @@ export const TOOLS: ToolDef[] = [
     "desc": "Pro scientific calculator — inverse & hyperbolic trig, log base 2, cube root, memory, history, degrees/radians.",
     "category": "Calculators & Time",
     "module": "jk-calc"
+  },
+  {
+    "slug": "student-graph-studio",
+    "name": "Student Graph Studio",
+    "desc": "Paste X and Y values, plot scatter / line / scatter+line graphs, inspect points, export a lab-report PDF — all on your device.",
+    "category": "Calculators & Time",
+    "module": "graph-studio"
   },
   {
     "slug": "screen-recorder",
