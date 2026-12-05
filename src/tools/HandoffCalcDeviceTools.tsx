@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
+import NumField from '../components/NumField';
 
 export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
@@ -63,6 +64,51 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const [a, setA] = useState(def[0]);
   const [b, setB] = useState(def[1]);
   const [c, setC] = useState(def[2]);
+  // Batch 8 branch state
+  const [gpaRows, setGpaRows] = useState<Array<{ grade: string; credits: string }>>([
+    { grade: 'A', credits: '3' }, { grade: 'B+', credits: '4' }, { grade: 'A-', credits: '3' }, { grade: '', credits: '' },
+  ]);
+  const [cgpaRows, setCgpaRows] = useState<Array<{ sgpa: string; credits: string }>>([
+    { sgpa: '8.4', credits: '20' }, { sgpa: '8.8', credits: '22' }, { sgpa: '9.1', credits: '20' }, { sgpa: '', credits: '' },
+  ]);
+  const [pregLmp, setPregLmp] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 84); return d.toISOString().slice(0, 10); });
+  const [ovuLmp, setOvuLmp] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 10); return d.toISOString().slice(0, 10); });
+  const [ovuCycle, setOvuCycle] = useState(28);
+  const [ohmSolve, setOhmSolve] = useState<'V' | 'I' | 'R' | 'P'>('R');
+  const [ohmX, setOhmX] = useState(12);
+  const [ohmY, setOhmY] = useState(2);
+  const [debts, setDebts] = useState<Array<{ name: string; balance: string; apr: string; min: string }>>([
+    { name: 'Credit Card', balance: '8000', apr: '24', min: '200' },
+    { name: 'Personal Loan', balance: '12000', apr: '12', min: '300' },
+    { name: '', balance: '', apr: '', min: '' },
+  ]);
+  const [debtExtra, setDebtExtra] = useState(200);
+  const [debtMethod, setDebtMethod] = useState<'avalanche' | 'snowball'>('avalanche');
+  const [gstMode, setGstMode] = useState<'add' | 'remove'>('add');
+  const [ccFrom, setCcFrom] = useState('USD');
+  const [ccTo, setCcTo] = useState('INR');
+  const [ccRate, setCcRate] = useState<number | null>(null);
+  const [ccLive, setCcLive] = useState(false);
+  const [ccManual, setCcManual] = useState('');
+  const [milMode, setMilMode] = useState<'to12' | 'to24'>('to12');
+  const [milHour12, setMilHour12] = useState(6);
+  const [milMin, setMilMin] = useState(30);
+  const [milAmPm, setMilAmPm] = useState<'AM' | 'PM'>('PM');
+  useEffect(() => {
+    if (s !== 'currency-converter') return;
+    let alive = true;
+    setCcLive(false);
+    setCcRate(null);
+    fetch(`https://api.exchangerate-api.com/v4/latest/${ccFrom}`)
+      .then((r) => r.json())
+      .then((j) => {
+        if (!alive) return;
+        const rate = j?.rates?.[ccTo];
+        if (typeof rate === 'number') { setCcRate(rate); setCcLive(true); }
+      })
+      .catch(() => { /* live rate unavailable — manual rate fallback below */ });
+    return () => { alive = false; };
+  }, [s, ccFrom, ccTo]);
   const [targetDate, setTargetDate] = useState('2026-12-31');
 
   useEffect(() => {
@@ -207,6 +253,337 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
         <label className="block max-w-xs">Target Date <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} className="input-field mt-1" /></label>
         <div className="rounded-xl border p-5 font-mono text-base font-bold">
           {diff >= 0 ? `${diff} days remaining (${(diff / 7).toFixed(1)} weeks)` : `${Math.abs(diff)} days ago`}
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Batch 8: dedicated branches (were generic-template echoes) ----
+
+  // GPA calculator — per-course grade + credit hours, EMPTY rows excluded
+  // (was: (4.0+3.0)/3 = 2.33 — the empty third course counted as 0).
+  if (s === 'gpa-calculator') {
+    const POINTS: Record<string, number> = { 'A': 4.0, 'A-': 3.7, 'B+': 3.3, 'B': 3.0, 'B-': 2.7, 'C+': 2.3, 'C': 2.0, 'C-': 1.7, 'D': 1.0, 'F': 0 };
+    const filled = gpaRows.filter((r) => r.grade && Number(r.credits) > 0);
+    const totalCredits = filled.reduce((sum, r) => sum + Number(r.credits), 0);
+    const totalPoints = filled.reduce((sum, r) => sum + POINTS[r.grade] * Number(r.credits), 0);
+    const gpa = totalCredits > 0 ? totalPoints / totalCredits : 0;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="space-y-2">
+          {gpaRows.map((r, i) => (
+            <div key={i} className="grid gap-2 grid-cols-[1fr_1fr_1fr] items-center">
+              <span>Course {i + 1}</span>
+              <select value={r.grade} onChange={(e) => setGpaRows(gpaRows.map((x, j) => j === i ? { ...x, grade: e.target.value } : x))} className="input-field">
+                <option value="">— no grade —</option>
+                {Object.keys(POINTS).map((g) => <option key={g} value={g}>{g} ({POINTS[g].toFixed(1)})</option>)}
+              </select>
+              <input type="text" inputMode="decimal" value={r.credits} placeholder="Credits" onChange={(e) => setGpaRows(gpaRows.map((x, j) => j === i ? { ...x, credits: e.target.value } : x))} className="input-field font-mono" />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary" onClick={() => setGpaRows([...gpaRows, { grade: '', credits: '' }])}>+ Add Course</button>
+          <button type="button" className="btn-secondary" onClick={() => setGpaRows(gpaRows.slice(0, -1))} disabled={gpaRows.length <= 1}>− Remove</button>
+        </div>
+        <div className="rounded-xl border p-5 font-mono text-sm font-bold">
+          {filled.length === 0 ? 'Enter at least one course with a grade and credits.' : (
+            <>Term GPA: <strong>{gpa.toFixed(2)} / 4.00</strong> over {totalCredits} credit hours ({filled.length} course{filled.length === 1 ? '' : 's'} counted; empty rows ignored) — {gpa >= 3.5 ? "Dean's List Standing" : gpa >= 2.0 ? 'Good Standing' : 'Academic Review'}</>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // CGPA calculator — per-semester SGPA + credits, EMPTY semesters excluded.
+  if (s === 'cgpa-calculator') {
+    const filled = cgpaRows.filter((r) => r.sgpa !== '' && Number(r.credits) > 0);
+    const totalCredits = filled.reduce((sum, r) => sum + Number(r.credits), 0);
+    const cgpa = totalCredits > 0 ? filled.reduce((sum, r) => sum + Number(r.sgpa) * Number(r.credits), 0) / totalCredits : 0;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="space-y-2">
+          {cgpaRows.map((r, i) => (
+            <div key={i} className="grid gap-2 grid-cols-[1fr_1fr_1fr] items-center">
+              <span>Semester {i + 1}</span>
+              <input type="text" inputMode="decimal" value={r.sgpa} placeholder="SGPA (0–10)" onChange={(e) => setCgpaRows(cgpaRows.map((x, j) => j === i ? { ...x, sgpa: e.target.value } : x))} className="input-field font-mono" />
+              <input type="text" inputMode="decimal" value={r.credits} placeholder="Credits" onChange={(e) => setCgpaRows(cgpaRows.map((x, j) => j === i ? { ...x, credits: e.target.value } : x))} className="input-field font-mono" />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary" onClick={() => setCgpaRows([...cgpaRows, { sgpa: '', credits: '' }])}>+ Add Semester</button>
+          <button type="button" className="btn-secondary" onClick={() => setCgpaRows(cgpaRows.slice(0, -1))} disabled={cgpaRows.length <= 1}>− Remove</button>
+        </div>
+        <div className="rounded-xl border p-5 font-mono text-sm font-bold">
+          {filled.length === 0 ? 'Enter at least one semester with an SGPA and credits.' : (
+            <>CGPA: <strong>{cgpa.toFixed(2)} / 10</strong> over {totalCredits} credits ({filled.length} semester{filled.length === 1 ? '' : 's'} counted; empty rows ignored) • Approx. Percentage (×9.5): {(cgpa * 9.5).toFixed(2)}%</>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Pregnancy calculator — LMP date in, real due date out (was: weeks only,
+  // no date input, never a due date).
+  if (s === 'pregnancy-calculator') {
+    const lmp = new Date(pregLmp + 'T00:00:00');
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const valid = !Number.isNaN(lmp.getTime()) && lmp <= today;
+    const gestDays = valid ? Math.floor((today.getTime() - lmp.getTime()) / 86400000) : 0;
+    const gestWeeks = Math.floor(gestDays / 7);
+    const due = new Date(lmp.getTime() + 280 * 86400000);
+    const rem = Math.max(0, 280 - gestDays);
+    const tri = gestWeeks <= 13 ? '1st Trimester' : gestWeeks <= 27 ? '2nd Trimester' : '3rd Trimester';
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+    return (
+      <div className="space-y-4 text-xs">
+        <label className="block max-w-xs">First Day of Last Menstrual Period <input type="date" value={pregLmp} onChange={(e) => setPregLmp(e.target.value)} className="input-field mt-1" /></label>
+        <div className="rounded-xl border p-5 font-mono text-sm font-semibold space-y-1">
+          {!valid ? <span className="text-red-600">Pick a valid LMP date (today or earlier).</span> : (
+            <>
+              <div>Estimated Due Date: <strong>{fmt(due)}</strong></div>
+              <div>Gestation: <strong>Week {gestWeeks} of 40</strong> ({tri}) — {gestDays} days in</div>
+              <div>Time remaining: <strong>{rem} days ({Math.floor(rem / 7)} weeks)</strong></div>
+            </>
+          )}
+        </div>
+        <div className="text-neutral-500">Naegele&apos;s rule (LMP + 280 days). An estimate only — your clinician&apos;s dating scan is the authority.</div>
+      </div>
+    );
+  }
+
+  // Ovulation calculator — calendar dates out (was: day-of-month only).
+  if (s === 'ovulation-calculator') {
+    const lmp = new Date(ovuLmp + 'T00:00:00');
+    const valid = !Number.isNaN(lmp.getTime());
+    const ovDay = Math.max(1, Math.round(ovuCycle) - 14);
+    const ov = new Date(lmp.getTime() + ovDay * 86400000);
+    const fStart = new Date(ov.getTime() - 5 * 86400000);
+    const fEnd = new Date(ov.getTime() + 1 * 86400000);
+    const fmt = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>First Day of Last Period <input type="date" value={ovuLmp} onChange={(e) => setOvuLmp(e.target.value)} className="input-field mt-1" /></label>
+          <NumField label="Average Cycle Length (Days)" value={ovuCycle} onChange={setOvuCycle} />
+        </div>
+        <div className="rounded-xl border p-5 font-mono text-sm font-semibold space-y-1">
+          {!valid ? <span className="text-red-600">Pick a valid LMP date.</span> : (
+            <>
+              <div>Estimated Ovulation: <strong>{fmt(ov)}</strong> (Cycle Day {ovDay})</div>
+              <div>Fertile Window: <strong>{fmt(fStart)} – {fmt(fEnd)}</strong></div>
+              <div>Next Period (est.): <strong>{fmt(new Date(lmp.getTime() + Math.round(ovuCycle) * 86400000))}</strong></div>
+            </>
+          )}
+        </div>
+        <div className="text-neutral-500">Assumes a {Math.round(ovuCycle)}-day cycle with ovulation 14 days before the next period. An estimate only.</div>
+      </div>
+    );
+  }
+
+  // Ohm's Law — solve for V, I, R or P (was: resistance only).
+  if (s === 'ohms-law-calculator') {
+    const labels: Record<string, [string, string]> = {
+      V: ['Current (A)', 'Resistance (Ω)'], I: ['Voltage (V)', 'Resistance (Ω)'],
+      R: ['Voltage (V)', 'Current (A)'], P: ['Voltage (V)', 'Current (A)'],
+    };
+    const [lx, ly] = labels[ohmSolve];
+    const V = ohmSolve === 'V' ? ohmX * ohmY : ohmSolve === 'I' ? ohmX : ohmSolve === 'R' ? ohmX : ohmX;
+    const I = ohmSolve === 'I' ? (ohmY !== 0 ? ohmX / ohmY : 0) : ohmSolve === 'V' ? ohmX : ohmY;
+    const R = ohmSolve === 'R' ? (ohmY !== 0 ? ohmX / ohmY : 0) : ohmSolve === 'V' ? ohmY : ohmSolve === 'I' ? ohmY : (ohmY !== 0 ? ohmX / ohmY : 0);
+    const P = V * I;
+    const solveVal = ohmSolve === 'V' ? V : ohmSolve === 'I' ? I : ohmSolve === 'R' ? R : P;
+    const solveUnit = ohmSolve === 'V' ? 'V' : ohmSolve === 'I' ? 'A' : ohmSolve === 'R' ? 'Ω' : 'W';
+    return (
+      <div className="space-y-4 text-xs">
+        <label>Solve for
+          <select value={ohmSolve} onChange={(e) => setOhmSolve(e.target.value as 'V' | 'I' | 'R' | 'P')} className="input-field mt-1">
+            <option value="V">Voltage (V)</option>
+            <option value="I">Current (I)</option>
+            <option value="R">Resistance (R)</option>
+            <option value="P">Power (P)</option>
+          </select>
+        </label>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NumField label={lx} value={ohmX} onChange={setOhmX} />
+          <NumField label={ly} value={ohmY} onChange={setOhmY} />
+        </div>
+        <div className="rounded-xl border p-5 font-mono text-sm font-semibold space-y-1">
+          <div>{ohmSolve} = <strong>{solveVal.toFixed(3)} {solveUnit}</strong></div>
+          <div>Voltage: {V.toFixed(2)} V • Current: {I.toFixed(3)} A • Resistance: {R.toFixed(2)} Ω • Power: {P.toFixed(2)} W</div>
+        </div>
+      </div>
+    );
+  }
+
+  // Debt payoff — multiple debts + avalanche/snowball (was: single debt only).
+  if (s === 'debt-payoff-calculator') {
+    const filled = debts.filter((d) => d.name && Number(d.balance) > 0 && Number(d.apr) >= 0 && Number(d.min) > 0);
+    const totalMin = filled.reduce((sum, d) => sum + Number(d.min), 0);
+    const monthlyBudget = totalMin + Math.max(0, debtExtra);
+    let sim: { order: string[]; months: number; totalPaid: number; totalInterest: number } | null = null;
+    let simErr = '';
+    if (filled.length > 0) {
+      const order = [...filled].sort((x, y) => debtMethod === 'avalanche' ? Number(y.apr) - Number(x.apr) : Number(x.balance) - Number(y.balance));
+      const balances = order.map((d) => ({ name: d.name, bal: Number(d.balance), r: Number(d.apr) / 1200, min: Number(d.min) }));
+      if (monthlyBudget <= totalMin) simErr = 'Monthly budget must exceed the sum of minimum payments.';
+      else {
+        let months = 0;
+        let totalInterest = 0;
+        let guard = 0;
+        while (balances.some((b) => b.bal > 0.005) && guard < 600) {
+          guard++;
+          months++;
+          let extra = monthlyBudget - totalMin;
+          for (const b of balances) { if (b.bal <= 0) continue; const intr = b.bal * b.r; totalInterest += intr; b.bal += intr; }
+          for (const b of balances) { if (b.bal <= 0) continue; const pay = Math.min(b.bal, b.min); b.bal -= pay; }
+          for (const b of balances) {
+            if (extra <= 0) break;
+            if (b.bal <= 0) continue;
+            const pay = Math.min(b.bal, extra);
+            b.bal -= pay;
+            extra -= pay;
+          }
+        }
+        if (guard >= 600) simErr = 'Payoff takes over 50 years at this budget — raise the monthly payment.';
+        else sim = { order: order.map((d) => d.name), months, totalPaid: filled.reduce((sum, d) => sum + Number(d.balance), 0) + totalInterest, totalInterest };
+      }
+    }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="space-y-2">
+          {debts.map((d, i) => (
+            <div key={i} className="grid gap-2 grid-cols-2 sm:grid-cols-4">
+              <input type="text" value={d.name} placeholder="Debt name" onChange={(e) => setDebts(debts.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} className="input-field font-mono" />
+              <input type="text" inputMode="decimal" value={d.balance} placeholder="Balance" onChange={(e) => setDebts(debts.map((x, j) => j === i ? { ...x, balance: e.target.value } : x))} className="input-field font-mono" />
+              <input type="text" inputMode="decimal" value={d.apr} placeholder="APR %" onChange={(e) => setDebts(debts.map((x, j) => j === i ? { ...x, apr: e.target.value } : x))} className="input-field font-mono" />
+              <input type="text" inputMode="decimal" value={d.min} placeholder="Min /mo" onChange={(e) => setDebts(debts.map((x, j) => j === i ? { ...x, min: e.target.value } : x))} className="input-field font-mono" />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary" onClick={() => setDebts([...debts, { name: '', balance: '', apr: '', min: '' }])}>+ Add Debt</button>
+          <button type="button" className="btn-secondary" onClick={() => setDebts(debts.slice(0, -1))} disabled={debts.length <= 1}>− Remove</button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Strategy
+            <select value={debtMethod} onChange={(e) => setDebtMethod(e.target.value as 'avalanche' | 'snowball')} className="input-field mt-1">
+              <option value="avalanche">Avalanche — highest APR first (cheapest)</option>
+              <option value="snowball">Snowball — smallest balance first (fastest win)</option>
+            </select>
+          </label>
+          <NumField label="Extra payment / month (above minimums)" value={debtExtra} onChange={setDebtExtra} />
+        </div>
+        <div className="rounded-xl border p-5 font-mono text-sm font-semibold space-y-1">
+          {filled.length === 0 ? 'Enter at least one debt with a name, balance, APR and minimum payment.' : simErr ? <span className="text-red-600">{simErr}</span> : sim ? (
+            <>
+              <div>Payoff order ({debtMethod}): <strong>{sim.order.join(' → ')}</strong></div>
+              <div>Debt-free in <strong>{sim.months} months ({(sim.months / 12).toFixed(1)} years)</strong> at {monthlyBudget.toFixed(0)}/mo</div>
+              <div>Total interest: <strong>{sim.totalInterest.toFixed(2)}</strong> • Total paid: <strong>{sim.totalPaid.toFixed(2)}</strong></div>
+            </>
+          ) : ''}
+        </div>
+      </div>
+    );
+  }
+
+  // GST calculator — Add AND Remove modes (was: add-only).
+  if (s === 'gst-calculator') {
+    const rate = b / 100;
+    const qty = Math.max(1, Math.round(c || 1));
+    const gst = gstMode === 'add' ? a * rate : a - a / (1 + rate);
+    const net = gstMode === 'add' ? a : a / (1 + rate);
+    const total = gstMode === 'add' ? a + gst : a;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          <button type="button" className={gstMode === 'add' ? 'btn-primary' : 'btn-secondary'} onClick={() => setGstMode('add')}>Add GST (net → gross)</button>
+          <button type="button" className={gstMode === 'remove' ? 'btn-primary' : 'btn-secondary'} onClick={() => setGstMode('remove')}>Remove GST (gross → net)</button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <NumField label={gstMode === 'add' ? 'Base Amount (₹, excl. GST)' : 'Gross Amount (₹, incl. GST)'} value={a} onChange={setA} />
+          <NumField label="GST Rate (%)" value={b} onChange={setB} />
+          <NumField label="Quantity" value={c} onChange={setC} />
+        </div>
+        <div className="rounded-xl border p-5 font-mono text-sm font-semibold space-y-1">
+          <div>Net: <strong>₹{net.toFixed(2)}</strong> • GST ({b}%): <strong>₹{gst.toFixed(2)}</strong> (CGST ₹{(gst / 2).toFixed(2)} + SGST ₹{(gst / 2).toFixed(2)}) • Total: <strong>₹{total.toFixed(2)}</strong></div>
+          {qty > 1 && <div>For {qty} units: Net ₹{(net * qty).toFixed(2)} • GST ₹{(gst * qty).toFixed(2)} • Total ₹{(total * qty).toFixed(2)}</div>}
+        </div>
+      </div>
+    );
+  }
+
+  // Currency converter — currency selectors + live rate, manual fallback
+  // (was: manual rate only, no selectors).
+  if (s === 'currency-converter') {
+    const CURR = ['USD', 'EUR', 'GBP', 'INR', 'JPY', 'AUD', 'CAD', 'SGD', 'AED', 'CHF', 'CNY'];
+    const manualRate = Number(ccManual);
+    const rate = ccLive && ccRate ? ccRate : (Number.isFinite(manualRate) && manualRate > 0 ? manualRate : null);
+    const fee = c / 100;
+    const net = rate ? a * rate * (1 - fee) : null;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <NumField label="Amount" value={a} onChange={setA} />
+          <label>From
+            <select value={ccFrom} onChange={(e) => setCcFrom(e.target.value)} className="input-field mt-1">
+              {CURR.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+          <label>To
+            <select value={ccTo} onChange={(e) => setCcTo(e.target.value)} className="input-field mt-1">
+              {CURR.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+          <NumField label="Bank Fee (%)" value={c} onChange={setC} />
+        </div>
+        <label className="block max-w-xs">Manual rate (1 {ccFrom} → {ccTo}) — used when the live rate is unavailable
+          <input type="text" inputMode="decimal" value={ccManual} placeholder={ccRate ? String(ccRate) : 'e.g. 84.5'} onChange={(e) => setCcManual(e.target.value)} className="input-field mt-1 font-mono" />
+        </label>
+        <div className="rounded-xl border p-5 font-mono text-sm font-semibold space-y-1">
+          {rate === null ? <span className="text-red-600">No rate available — enter a manual rate above.</span> : (
+            <>
+              <div>{a.toLocaleString()} {ccFrom} × {rate} = <strong>{net!.toFixed(2)} {ccTo}</strong>{fee > 0 ? ` (after ${c}% fee)` : ''}</div>
+              <div className="text-neutral-500">{ccLive ? `Live rate from exchangerate-api.com (1 ${ccFrom} = ${ccRate} ${ccTo})` : `Manual rate (live rate unavailable right now)`}</div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // Military time — both directions (was: 24h→12h only).
+  if (s === 'military-time-converter') {
+    const h24 = ((Math.floor(a) % 24) + 24) % 24;
+    const mm = String(Math.min(59, Math.max(0, Math.floor(b)))).padStart(2, '0');
+    const h12out = `${h24 % 12 || 12}:${mm} ${h24 >= 12 ? 'PM' : 'AM'}`;
+    const h24out = ((milHour12 % 12) + (milAmPm === 'PM' ? 12 : 0));
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          <button type="button" className={milMode === 'to12' ? 'btn-primary' : 'btn-secondary'} onClick={() => setMilMode('to12')}>24-hour → 12-hour</button>
+          <button type="button" className={milMode === 'to24' ? 'btn-primary' : 'btn-secondary'} onClick={() => setMilMode('to24')}>12-hour → 24-hour</button>
+        </div>
+        {milMode === 'to12' ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <NumField label="24-Hour (0–23)" value={a} onChange={setA} />
+            <NumField label="Minutes (0–59)" value={b} onChange={setB} />
+          </div>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <NumField label="Hour (1–12)" value={milHour12} onChange={setMilHour12} />
+            <NumField label="Minutes (0–59)" value={milMin} onChange={setMilMin} />
+            <label>AM / PM
+              <select value={milAmPm} onChange={(e) => setMilAmPm(e.target.value as 'AM' | 'PM')} className="input-field mt-1">
+                <option value="AM">AM</option>
+                <option value="PM">PM</option>
+              </select>
+            </label>
+          </div>
+        )}
+        <div className="rounded-xl border p-5 font-mono text-sm font-semibold">
+          {milMode === 'to12' ? `${String(h24).padStart(2, '0')}:${mm} (24h) = ${h12out} (12h)` : `${milHour12 % 12 || 12}:${String(Math.min(59, Math.max(0, Math.floor(milMin)))).padStart(2, '0')} ${milAmPm} (12h) = ${String(h24out).padStart(2, '0')}:${String(Math.min(59, Math.max(0, Math.floor(milMin)))).padStart(2, '0')} (24h)`}
         </div>
       </div>
     );
@@ -418,13 +795,41 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-4 text-xs">
       <div className="grid gap-3 sm:grid-cols-3">
-        <label>{lblA}<input type="number" step="0.1" value={a} onChange={(e) => setA(Number(e.target.value))} className="input-field font-mono mt-1" /></label>
-        <label>{lblB}<input type="number" step="0.1" value={b} onChange={(e) => setB(Number(e.target.value))} className="input-field font-mono mt-1" /></label>
-        <label>{lblC}<input type="number" step="0.1" value={c} onChange={(e) => setC(Number(e.target.value))} className="input-field font-mono mt-1" /></label>
+        <NumField label={lblA} value={a} onChange={setA} />
+        <NumField label={lblB} value={b} onChange={setB} />
+        <NumField label={lblC} value={c} onChange={setC} />
       </div>
       <div className="rounded-xl border-2 border-[#1a1917]/20 dark:border-[#e8e2d5]/20 bg-neutral-50 dark:bg-[#191816] p-5 font-mono text-sm font-bold">
         {compute()}
       </div>
+      {s === 'amortization-schedule' && (() => {
+        const r = b / 1200, n = Math.max(1, c * 12);
+        const pmt = r > 0 ? (a * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1) : a / n;
+        const rows: Array<[number, number, number, number, number]> = [];
+        let bal = a;
+        for (let i = 1; i <= Math.min(360, n); i++) {
+          const intr = bal * r, prin = pmt - intr; bal = Math.max(0, bal - prin);
+          rows.push([i, pmt, prin, intr, bal]);
+        }
+        const shown = rows.length <= 24 ? rows : [...rows.slice(0, 12), ...rows.slice(-12)];
+        return (
+          <div className="rounded-xl border p-4">
+            <div className="font-bold mb-2">Payment Schedule {rows.length > 24 ? `(first 12 + last 12 of ${rows.length} months — full schedule in the CSV)` : `(${rows.length} months)`}</div>
+            <div className="max-h-96 overflow-auto font-mono">
+              <table className="w-full text-left">
+                <thead><tr><th className="pr-2">Month</th><th className="pr-2">Payment</th><th className="pr-2">Principal</th><th className="pr-2">Interest</th><th>Balance</th></tr></thead>
+                <tbody>
+                  {shown.map(([m, pay, prin, intr, balance], i) => (
+                    <tr key={i} className={m === rows[rows.length - 1][0] && rows.length > 24 && i === shown.length - 1 ? 'border-t' : ''}>
+                      <td className="pr-2">{m}</td><td className="pr-2">{pay.toFixed(2)}</td><td className="pr-2">{prin.toFixed(2)}</td><td className="pr-2">{intr.toFixed(2)}</td><td>{balance.toFixed(2)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        );
+      })()}
       {s === 'amortization-schedule' && (
         <button type="button" className="btn-secondary" onClick={() => {
           const rows = ['Month,Payment,Principal,Interest,Balance'];
