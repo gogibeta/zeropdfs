@@ -6,7 +6,7 @@ import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
-import { removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, type CutoutProgress } from '../lib/imageEngine';
+import { removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, warmupFastModel, warmupGeneralModel, warmupPersonModel, type CutoutProgress } from '../lib/imageEngine';
 
 const SOCIAL_PRESETS: Record<string, [number, number]> = {
   'instagram-post-image': [1080, 1080],
@@ -102,6 +102,15 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // (service-worker Cache Storage) — shown next to the method picker.
   const [modelCached, setModelCached] = useState<{ general: boolean; person: boolean; fast: boolean }>({ general: false, person: false, fast: false });
   useEffect(() => { checkModelCache().then(setModelCached); }, []);
+  // Warm up the selected cutout model as soon as the tool opens, so the
+  // (one-time) download is already done when the user picks a photo. Only
+  // the selected method warms — never download 42 MB unprompted.
+  useEffect(() => {
+    if (s !== 'remove-background') return;
+    if (removeMethod === 'fast') warmupFastModel();
+    else if (removeMethod === 'general') warmupGeneralModel();
+    else if (removeMethod === 'ai') warmupPersonModel();
+  }, [s, removeMethod]);
   // Maps the engine's stage/byte progress onto the status line + loading bar.
   const cutoutStage = (p: CutoutProgress, method: 'ai' | 'general' | 'fast') => {
     const isPerson = method === 'ai';
