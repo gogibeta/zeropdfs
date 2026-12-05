@@ -296,6 +296,13 @@ Tally: **Jellykit deeper 7, ours broken 2, not-a-tool 4, equal 0, ours deeper 0.
 **Jellykit deeper (7):** tsv-to-csv (delimiters, quoting, counts, download — ours Copy only, and its sample is CSV not TSV), uppercase (13 variants on one page), url-decoder (URL-parts table, toggle, "+ as space"), url-encoder (modes: component / full URL / form), uuid-generator (v4/v7/Nano ID, count, toggles, export, validate), word-counter (full stats — ours only 5 stats), yaml-json (bidirectional, live, validity badge).
 **Cross-cutting:** only Uppercase's .txt download was verified working on ZeroPDF; most tools are Copy-only. Full per-tool detail in full-fix-list.md (Competitor gaps → DEV-7).
 
+### Jellykit live depth audit — MISC-3 (2026-12-05 15:48–15:55 IST, 20 tools, test.pdf + photo.jpg + sample.txt, tested live)
+Tally: **Jellykit deeper 14, not-a-tool 3, ours broken 3, equal 0, ours deeper 0.** ZeroPDF won nothing — never deeper, never equal.
+**Not-a-tool (3):** font-inspector + font-pairing (both are the same gradient/shadow CSS generator — no fonts at all), http-client (no URL/method/headers — echoes the URL back).
+**Ours broken (3):** git-branch-name, github-url-parser, gitignore-generator (all echo the input verbatim).
+**Jellykit deeper (14):** file-size-analyzer (multi-file totals, By type/By folder), file-type-detector (PDF 1.4, 3 pages, A4, ReportLab producer — ours prints the same generic hash block), film-grain + gamma-correction + halftone (no named effect at all on ours — generic convert template), find-replace (regex/case/count), folder-inspector (multi-file/folder picker — ours is single-file only), frequency-sweep (ours is a fixed 440 Hz tone), gcd-lcm (ours ignores its third field), git-commands (38 entries vs our 7 bare chips), glassmorphism-generator (transparency/saturation/shadow/-webkit prefix), golden-ratio (100 → 61.8 + 38.2 split + type scale), green-screen-remover (methods, edge softness, replace-with-colour — ours Tolerance slider is the model image tool), hex-viewer (offsets, ASCII, search, export — ours dump itself works).
+**Pattern:** ZeroPDF's file tools and text tools share one generic template whose Run echoes the input or prints the same hash block; its image tools mostly share one convert template. Full per-tool detail in full-fix-list.md (Competitor gaps → MISC-3).
+
 ### Sejda — compared live 11:40–11:54 IST (editors + 8 tools, incl. the user's chemistry PDF)
 **The "breaks down all layers" defect, confirmed exactly:** on the chemistry cover
 our editor loads "39 clickable text runs" — the curved "THE UNIVERSITY OF BURDWAN"
