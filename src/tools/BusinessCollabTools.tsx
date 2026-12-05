@@ -2,7 +2,7 @@ import { BUSINESS_ALIAS } from '../lib/slugAliases';
 import React, { useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import { mergePdfs, compressPdf, addPageNumbersOrHeaders } from '../lib/pdfEngine';
 import { textToPdf, imagesToPdf } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
@@ -52,6 +52,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
 
   const exportInvoicePdf = async () => {
     setBusy(true);
+    await yieldToPaint();
     setError('');
     try {
       const gstValid = GSTIN_REGEX.test(gstin.trim().toUpperCase());
@@ -81,6 +82,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
   const runGstFilingPrep = async () => {
     if (!files.length) return;
     setBusy(true);
+    await yieldToPaint();
     setError('');
     try {
       let merged = files.length > 1 ? await mergePdfs(files) : new Uint8Array(await files[0].arrayBuffer());
