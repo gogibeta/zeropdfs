@@ -6,6 +6,18 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 5)
+
+Fifth batch, the global loading animation (TOP TO-DO #1) — see
+[`muse changes/5th-changes.md`](muse%20changes/5th-changes.md). Headlines:
+one shared `LoadingState` component (shimmer skeleton in 5 variants, live
+status line, progress bar, 150 ms fade-in, reduced-motion aware) plus a
+`useBusyJob` hook that guarantees the loading UI shows for at least 600 ms,
+wired into all 12 async tool families (20 run sites). Live-verified on
+OCR PDF, Merge PDF and Audio Spectrogram — the spectrogram's 300 ms FFT
+needed the yield + minimum-display fixes before its loading state was
+visible at all.
+
 ## Muse fixes — 2026-12-05 (batch 4)
 
 Fourth batch, the whole Audio & Video + Convert-to-PDF set — see
