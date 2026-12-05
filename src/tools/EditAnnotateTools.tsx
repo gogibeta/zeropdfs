@@ -1,6 +1,6 @@
 import { PDF_EDIT_ALIAS } from '../lib/slugAliases';
 import React, { useRef, useState } from 'react';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
@@ -14,7 +14,7 @@ import {
   loadPdfJs,
 } from '../lib/pdfEngine';
 import { signPdfCryptographically, inspectPdfSignatures, type PdfSignatureReport } from '../lib/pdfCryptoSign';
-import { groupTextItemsIntoLines, removeTextInDoc, type TextLine } from '../lib/pdfTextEdit';
+import { groupTextItemsIntoLines, removeTextInDoc, removeImageAtPoint, type TextLine } from '../lib/pdfTextEdit';
 import { processImageCanvas } from '../lib/imageEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 
@@ -55,6 +55,50 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [editX, setEditX] = useState(72);
   const [editY, setEditY] = useState(720);
   const [whiteout, setWhiteout] = useState(true);
+  // Zoom: render scale multiplier on top of the base 1.35. Buttons and
+  // overlays are positioned in % of the page, so they follow automatically.
+  const [zoom, setZoom] = useState(1);
+  // The pdf.js viewport transform at scale 1 ([a,b,c,d,e,f], PDF coords ->
+  // display coords) + viewport size, so buttons/clicks stay correct when
+  // the page is rotated. Identity-ish for normal pages.
+  const [vpTransform, setVpTransform] = useState<number[]>([1, 0, 0, -1, 0, 792]);
+  const [vpSize, setVpSize] = useState({ w: 612, h: 792 });
+  // PDF point -> display % (left, bottom) for buttons/overlays/SVG.
+  const toDisplay = (x: number, y: number): [number, number] => {
+    const [a, b, c, d, e, f] = vpTransform;
+    const vx = a * x + c * y + e;
+    const vy = b * x + d * y + f;
+    return [(vx / vpSize.w) * 100, ((vpSize.h - vy) / vpSize.h) * 100];
+  };
+  // Display fraction (0..1 from top-left of the page) -> PDF point.
+  const toPdfPoint = (fx: number, fy: number): [number, number] => {
+    const [a, b, c, d, e, f] = vpTransform;
+    const vx = fx * vpSize.w;
+    const vy = fy * vpSize.h;
+    const det = a * d - b * c;
+    if (!det) return [fx * editPageSize.w, (1 - fy) * editPageSize.h];
+    const x = (d * (vx - e) - c * (vy - f)) / det;
+    const y = (-b * (vx - e) + a * (vy - f)) / det;
+    return [x, y];
+  };
+  // PDF rect -> absolute-position style (% of the page) for buttons, overlay
+  // divs and the draft preview. Rotation-proof via toDisplay.
+  const pctRect = (x: number, y: number, w: number, h: number) => {
+    const [lx, by] = toDisplay(x, y);
+    const [rx, ty] = toDisplay(x + w, y + h);
+    return {
+      position: 'absolute' as const,
+      left: `${Math.min(lx, rx)}%`,
+      bottom: `${Math.min(by, ty)}%`,
+      width: `${Math.abs(rx - lx)}%`,
+      height: `${Math.abs(ty - by)}%`,
+    };
+  };
+  // PDF point -> SVG % coords (top-based) for the shape layer.
+  const toSvgPct = (x: number, y: number): [number, number] => {
+    const [lx, by] = toDisplay(x, y);
+    return [lx, 100 - by];
+  };
   const [pdfTextRuns, setPdfTextRuns] = useState<{ id: number; str: string; orig: string; x: number; y: number; w: number; h: number; fontSize: number; pageH: number; pageW: number; edited: boolean }[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
   const [isImagePage, setIsImagePage] = useState(false);
@@ -74,24 +118,54 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // Find & Replace state (editor only).
   const [findText, setFindText] = useState('');
   const [replaceText, setReplaceText] = useState('');
-  // Click-placed overlays per page (add text / rectangle / highlight /
-  // whiteout) — the path that makes image-only pages editable.
-  type EditOverlay = { id: number; kind: 'text' | 'rect' | 'highlight' | 'whiteout'; x: number; y: number; w: number; h: number; text: string; size: number };
+  // Click-placed overlays per page. Kinds cover Sejda's full set: text /
+  // rectangle / highlight / whiteout / ellipse / line / arrow /
+  // strike-through / underline / freehand draw / link / image / stamp /
+  // signature / form fields (text, checkbox, dropdown, radio). `points`
+  // holds a freehand path (PDF coords, x,y pairs); `color` the stroke or
+  // fill; `url` a link target; `fieldName` the AcroForm field name;
+  // `imageKey` looks up bytes in overlayDataRef (images + signatures).
+  type EditOverlay = { id: number; kind: 'text' | 'rect' | 'highlight' | 'whiteout' | 'ellipse' | 'line' | 'arrow' | 'strike' | 'underline' | 'draw' | 'link' | 'image' | 'stamp' | 'signature' | 'field-text' | 'field-check' | 'field-dropdown' | 'field-radio'; x: number; y: number; w: number; h: number; text: string; size: number; points?: number[]; color?: string; url?: string; fieldName?: string; imageKey?: string };
   const [overlaysByPage, setOverlaysByPage] = useState<Record<number, EditOverlay[]>>({});
-  const [toolMode, setToolMode] = useState<'select' | 'add-text' | 'rect' | 'highlight' | 'whiteout'>('select');
+  const [toolMode, setToolMode] = useState<'select' | 'add-text' | 'rect' | 'highlight' | 'whiteout' | 'ellipse' | 'line' | 'arrow' | 'strike' | 'underline' | 'draw' | 'link' | 'image' | 'stamp' | 'signature' | 'field-text' | 'field-check' | 'field-dropdown' | 'field-radio' | 'delete-image'>('select');
   const [overlayText, setOverlayText] = useState('New text');
+  const [overlaySize, setOverlaySize] = useState(12);
+  const [overlayColor, setOverlayColor] = useState('#111827');
+  const [linkUrl, setLinkUrl] = useState('https://');
+  const [fieldName, setFieldName] = useState('Field 1');
+  const [fieldOptions, setFieldOptions] = useState('Yes, No');
+  const [stampText, setStampText] = useState('APPROVED');
+  const [sigStampName, setSigStampName] = useState('');
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  // Non-serializable overlay payloads (image/signature PNG bytes).
+  const overlayDataRef = useRef<Record<number, { bytes: Uint8Array; mime: string }>>({});
+  // Preview data-URLs for image/signature overlays (refs don't re-render).
+  const [overlayPreviews, setOverlayPreviews] = useState<Record<number, string>>({});
+  // Per-line text style overrides (size / bold / italic / colour) for the
+  // selected line — Sejda's floating-toolbar formatting.
+  const [lineStylesByPage, setLineStylesByPage] = useState<Record<number, Record<number, { size?: number; bold?: boolean; italic?: boolean; color?: string }>>>({});
+  const lineStylesRef = useRef<Record<number, Record<number, { size?: number; bold?: boolean; italic?: boolean; color?: string }>>>({});
+  // Redo stack: reverted line edits + removed overlays come back here.
+  const redoStackRef = useRef<Array<{ type: 'line'; page: number; id: number; value: string } | { type: 'overlay'; page: number; overlay: EditOverlay }>>([]);
+  const [redoCount, setRedoCount] = useState(0);
+  // Clicked overlay selection (move / duplicate / delete toolbar).
+  const [selectedOverlayId, setSelectedOverlayId] = useState<number | null>(null);
   const overlaySeq = useRef(1);
   const totalEdits = Object.values(editsByPage).reduce((n, p) => n + Object.keys(p).length, 0)
     + Object.values(overlaysByPage).reduce((n, o) => n + o.length, 0);
 
-  const loadEditPage = async (file: File, pageNum: number) => {
+  const loadEditPage = async (file: File, pageNum: number, zoomOverride?: number) => {
     try {
       const doc = await loadPdfJs(new Uint8Array(await file.arrayBuffer()));
       setPdfPageCount(doc.numPages);
       const pNum = Math.max(1, Math.min(doc.numPages, pageNum));
       const page = await doc.getPage(pNum);
-      const vp = page.getViewport({ scale: 1.35 });
+      const vp = page.getViewport({ scale: 1.35 * (zoomOverride ?? zoom) });
       const origVp = page.getViewport({ scale: 1.0 });
+      // Keep the scale-1 viewport transform so buttons, clicks and overlays
+      // stay correct when the page is rotated.
+      setVpTransform([...(origVp as any).transform]);
+      setVpSize({ w: origVp.width, h: origVp.height });
       if (editCanvasRef.current) {
         editCanvasRef.current.width = vp.width;
         editCanvasRef.current.height = vp.height;
@@ -178,28 +252,162 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     }
   };
 
-  const onCanvasClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (toolMode === 'select' || !files[0]) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const { w: pageW, h: pageH } = editPageSize;
-    const x = ((e.clientX - rect.left) / rect.width) * pageW;
-    const y = (1 - (e.clientY - rect.top) / rect.height) * pageH;
+  // Pointer machinery (Sejda-style drag): drag to place any shape/field,
+  // freehand draw, or drag an existing overlay to move it. Coordinates come
+  // from the wrapping container's rect + the viewport transform, so placement
+  // lands where the pointer is (the old drag code measured against the wrong
+  // box and overlays landed ~300–400 px right of the drag).
+  const dragRef = useRef<null | { mode: 'place' | 'draw' | 'move'; startX: number; startY: number; curX: number; curY: number; points?: number[]; overlayId?: number; origX?: number; origY?: number }>(null);
+  const [draft, setDraft] = useState<null | { x0: number; y0: number; x1: number; y1: number; points?: number[] }>(null);
+  const pageTouchedRef = useRef(false);
+  const pointFromEvent = (e: React.PointerEvent, target: HTMLElement): [number, number] => {
+    const rect = target.getBoundingClientRect();
+    return toPdfPoint((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+  };
+  const commitOverlay = (kind: EditOverlay['kind'], x: number, y: number, w: number, h: number, points?: number[]) => {
     const id = overlaySeq.current++;
-    const base = { id, x: Math.max(0, x), y: Math.max(0, Math.min(pageH, y)), text: overlayText, size: 12 };
-    const ov: EditOverlay = toolMode === 'add-text'
-      ? { ...base, kind: 'text', w: 200, h: 24 }
-      : toolMode === 'rect'
-      ? { ...base, kind: 'rect', w: 180, h: 60, text: '' }
-      : toolMode === 'highlight'
-      ? { ...base, kind: 'highlight', w: 180, h: 24, text: '' }
-      : { ...base, kind: 'whiteout', w: 180, h: 24, text: '' };
-    setOverlaysByPage((prev) => ({ ...prev, [editPage]: [...(prev[editPage] || []), ov] }));
+    const base = { id, x: Math.max(0, x), y: Math.max(0, y), w: Math.max(4, w), h: Math.max(4, h), text: '', size: overlaySize, color: overlayColor, points };
+    let ov: EditOverlay | null = null;
+    if (kind === 'add-text') ov = { ...base, kind: 'text', w: Math.max(w, 200), h: 24, text: overlayText };
+    else if (kind === 'rect') ov = { ...base, kind: 'rect', text: '' };
+    else if (kind === 'highlight') ov = { ...base, kind: 'highlight', text: '' };
+    else if (kind === 'whiteout') ov = { ...base, kind: 'whiteout', text: '' };
+    else if (kind === 'ellipse') ov = { ...base, kind: 'ellipse', text: '' };
+    else if (kind === 'line') ov = { ...base, kind: 'line', text: '', size: 2 };
+    else if (kind === 'arrow') ov = { ...base, kind: 'arrow', text: '', size: 2 };
+    else if (kind === 'strike') ov = { ...base, kind: 'strike', text: '' };
+    else if (kind === 'underline') ov = { ...base, kind: 'underline', text: '' };
+    else if (kind === 'draw') ov = { ...base, kind: 'draw', text: '', size: 2 };
+    else if (kind === 'link') ov = { ...base, kind: 'link', text: '', url: linkUrl };
+    else if (kind === 'stamp') ov = { ...base, kind: 'stamp', text: stampText };
+    else if (kind === 'field-text' || kind === 'field-check' || kind === 'field-dropdown' || kind === 'field-radio') {
+      const used = new Set(Object.values(overlaysByPage).flat().map((o) => o.fieldName).filter(Boolean));
+      let fname = fieldName.trim() || 'Field 1';
+      let n = 2;
+      while (used.has(fname)) fname = `${fieldName.trim() || 'Field 1'} ${n++}`;
+      ov = { ...base, kind, text: '', fieldName: fname, w: kind === 'field-text' ? Math.max(w, 180) : 18, h: kind === 'field-text' ? 24 : 18 };
+    } else if (kind === 'image') {
+      if (!imageFile) { setStatus('Choose an image file first (PNG or JPG).'); return; }
+      void imageFile.arrayBuffer().then((buf) => {
+        overlayDataRef.current[id] = { bytes: new Uint8Array(buf), mime: imageFile.type || 'image/png' };
+        setOverlayPreviews((prev) => ({ ...prev, [id]: URL.createObjectURL(new Blob([buf], { type: imageFile.type || 'image/png' })) }));
+      });
+      ov = { ...base, kind: 'image', text: '', imageKey: String(id), w: Math.max(w, 200), h: Math.max(h, 120) };
+    } else if (kind === 'signature') {
+      if (!sigStampName.trim()) { setStatus('Type your name for the signature stamp first.'); return; }
+      const c = document.createElement('canvas'); c.width = 560; c.height = 160;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = overlayColor;
+      ctx.font = 'italic 54px "Segoe Script", "Brush Script MT", "Times New Roman", serif';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(sigStampName.trim(), 16, 82);
+      overlayDataRef.current[id] = { bytes: Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]), (ch) => ch.charCodeAt(0)), mime: 'image/png' };
+      setOverlayPreviews((prev) => ({ ...prev, [id]: c.toDataURL('image/png') }));
+      ov = { ...base, kind: 'signature', text: sigStampName.trim(), imageKey: String(id), w: 160, h: 46 };
+    }
+    if (!ov) return;
+    setOverlaysByPage((prev) => ({ ...prev, [editPage]: [...(prev[editPage] || []), ov!] }));
     setStatus((s) => (s.startsWith('Applied') ? '' : s));
+  };
+  // Delete the image drawn at a clicked point (Sejda's "Delete existing
+  // image") — removes the image's Do op from the content stream, so the
+  // image is genuinely gone from the file, not painted over.
+  const deleteImageAt = async (x: number, y: number) => {
+    if (!files[0]) return;
+    try {
+      const doc = await PDFDocument.load(new Uint8Array(await files[0].arrayBuffer()), { ignoreEncryption: true });
+      const { removed } = await removeImageAtPoint(doc, editPage - 1, x, y);
+      if (!removed) { setStatus('No image at that point — click directly on an image.'); return; }
+      const out = await doc.save({ useObjectStreams: true });
+      pageTouchedRef.current = true;
+      const nf = new File([out as unknown as BlobPart], files[0].name, { type: 'application/pdf' });
+      setFiles([nf]);
+      await loadEditPage(nf, editPage);
+      setStatus(`Removed image ${removed} from page ${editPage}. Click Apply to download.`);
+    } catch (e) { setError((e as Error).message); }
+  };
+
+  const onCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!files[0]) return;
+    if ((e.target as HTMLElement).closest('button')) return;
+    const [x, y] = pointFromEvent(e, e.currentTarget);
+    if (toolMode === 'delete-image') { void deleteImageAt(x, y); return; }
+    if (toolMode === 'select') {
+      const ovEl = (e.target as HTMLElement).closest('[data-ov-id]') as HTMLElement | null;
+      if (ovEl) {
+        const overlayId = Number(ovEl.dataset.ovId);
+        const ov = (overlaysByPage[editPage] || []).find((o) => o.id === overlayId);
+        if (ov) {
+          setSelectedOverlayId(overlayId);
+          dragRef.current = { mode: 'move', startX: x, startY: y, curX: x, curY: y, overlayId, origX: ov.x, origY: ov.y };
+          (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+        }
+      }
+      return;
+    }
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    if (toolMode === 'draw') {
+      dragRef.current = { mode: 'draw', startX: x, startY: y, curX: x, curY: y, points: [x, y] };
+      setDraft({ x0: x, y0: y, x1: x, y1: y, points: [x, y] });
+    } else {
+      dragRef.current = { mode: 'place', startX: x, startY: y, curX: x, curY: y };
+      setDraft({ x0: x, y0: y, x1: x, y1: y });
+    }
+  };
+  const onCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const [x, y] = pointFromEvent(e, e.currentTarget);
+    d.curX = x; d.curY = y;
+    if (d.mode === 'draw' && d.points) {
+      const last = d.points.slice(-2);
+      if (Math.hypot(x - last[0], y - last[1]) > 2) d.points.push(x, y);
+      setDraft({ x0: d.startX, y0: d.startY, x1: x, y1: y, points: [...d.points] });
+    } else if (d.mode === 'place') {
+      setDraft({ x0: d.startX, y0: d.startY, x1: x, y1: y });
+    } else if (d.mode === 'move' && d.overlayId !== undefined) {
+      const dx = x - d.startX;
+      const dy = y - d.startY;
+      const ox = d.origX ?? 0;
+      const oy = d.origY ?? 0;
+      setOverlaysByPage((prev) => ({ ...prev, [editPage]: (prev[editPage] || []).map((o) => (o.id === d.overlayId ? { ...o, x: Math.max(0, ox + dx), y: Math.max(0, oy + dy) } : o)) }));
+    }
+  };
+  const onCanvasPointerUp = () => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    setDraft(null);
+    if (!d) return;
+    if (d.mode === 'draw') {
+      if (d.points && d.points.length >= 4) {
+        const xs = d.points.filter((_, i) => i % 2 === 0);
+        const ys = d.points.filter((_, i) => i % 2 === 1);
+        commitOverlay('draw', Math.min(...xs), Math.min(...ys), Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), d.points);
+      }
+      return;
+    }
+    if (d.mode === 'place') {
+      const w = Math.abs(d.curX - d.startX);
+      const h = Math.abs(d.curY - d.startY);
+      const x = Math.min(d.startX, d.curX);
+      const y = Math.min(d.startY, d.curY);
+      if (w < 4 && h < 4) {
+        // Plain click: default size per tool (old click-to-place behaviour).
+        const defaults: Record<string, [number, number]> = { 'add-text': [200, 24], rect: [180, 60], highlight: [180, 24], whiteout: [180, 24], ellipse: [180, 120], line: [180, 24], arrow: [180, 24], strike: [180, 24], underline: [180, 24], link: [180, 60], image: [200, 120], stamp: [160, 40], signature: [160, 46], 'field-text': [180, 24], 'field-check': [18, 18], 'field-dropdown': [180, 24], 'field-radio': [18, 18] };
+        const [dw, dh] = defaults[toolMode] || [180, 60];
+        commitOverlay(toolMode as EditOverlay['kind'], x, y - dh / 2, dw, dh);
+      } else {
+        commitOverlay(toolMode as EditOverlay['kind'], x, y, w, h, (toolMode === 'line' || toolMode === 'arrow') ? [d.startX, d.startY, d.curX, d.curY] : undefined);
+      }
+    }
   };
 
   const undoLast = () => {
     const ovs = overlaysByPage[editPage] || [];
     if (ovs.length) {
+      const last = ovs[ovs.length - 1];
+      redoStackRef.current.push({ type: 'overlay', page: editPage, overlay: last });
+      setRedoCount(redoStackRef.current.length);
       setOverlaysByPage((prev) => ({ ...prev, [editPage]: ovs.slice(0, -1) }));
       return;
     }
@@ -207,6 +415,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     const ids = Object.keys(pageEdits);
     if (!ids.length) return;
     const lastId = Number(ids[ids.length - 1]);
+    redoStackRef.current.push({ type: 'line', page: editPage, id: lastId, value: pageEdits[lastId] });
+    setRedoCount(redoStackRef.current.length);
     setPdfTextRuns((prev) => prev.map((r) => (r.id === lastId ? { ...r, str: r.orig, edited: false } : r)));
     setEditsByPage((prev) => {
       const page = { ...(prev[editPage] || {}) };
@@ -214,6 +424,68 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       editsRef.current = { ...editsRef.current, [editPage]: page };
       return { ...prev, [editPage]: page };
     });
+  };
+  const redoLast = () => {
+    const item = redoStackRef.current.pop();
+    if (!item) return;
+    setRedoCount(redoStackRef.current.length);
+    if (item.type === 'line') {
+      setEditsByPage((prev) => {
+        const page = { ...(prev[item.page] || {}), [item.id]: item.value };
+        editsRef.current = { ...editsRef.current, [item.page]: page };
+        return { ...prev, [item.page]: page };
+      });
+      if (item.page === editPage) setPdfTextRuns((prev) => prev.map((r) => (r.id === item.id ? { ...r, str: item.value, edited: item.value !== r.orig } : r)));
+    } else {
+      setOverlaysByPage((prev) => ({ ...prev, [item.page]: [...(prev[item.page] || []), item.overlay] }));
+    }
+    setStatus('Redone.');
+  };
+
+  // Per-line style override (size / bold / italic / colour) for the
+  // selected text line — Sejda's floating-toolbar formatting.
+  const setLineStyle = (lineId: number, patch: Partial<{ size?: number; bold?: boolean; italic?: boolean; color?: string }>) => {
+    const cur = (lineStylesRef.current[editPage] || {})[lineId] || {};
+    const page = { ...(lineStylesRef.current[editPage] || {}), [lineId]: { ...cur, ...patch } };
+    lineStylesRef.current = { ...lineStylesRef.current, [editPage]: page };
+    setLineStylesByPage((prev) => ({ ...prev, [editPage]: page }));
+  };
+
+  // Page operations (Sejda's page tools): delete / rotate / insert blank /
+  // duplicate. Applied to the file in memory immediately; the user still
+  // downloads via Apply. Page indices shift on delete/insert/duplicate, so
+  // per-page edits are dropped (the status says so).
+  const pageOp = async (op: 'delete' | 'rotateL' | 'rotateR' | 'insert' | 'duplicate') => {
+    if (!files[0]) { setStatus('Upload a PDF first.'); return; }
+    try {
+      const doc = await PDFDocument.load(new Uint8Array(await files[0].arrayBuffer()), { ignoreEncryption: true });
+      const total = doc.getPageCount();
+      const idx = Math.max(0, Math.min(total - 1, editPage - 1));
+      if (op === 'delete') {
+        if (total <= 1) { setStatus('Cannot delete the only page.'); return; }
+        doc.removePage(idx);
+      } else if (op === 'rotateL' || op === 'rotateR') {
+        const p = doc.getPage(idx);
+        p.setRotation(degrees((p.getRotation().angle + (op === 'rotateL' ? 270 : 90)) % 360));
+      } else if (op === 'insert') {
+        doc.insertPage(idx + 1);
+      } else {
+        const [copy] = await doc.copyPages(doc, [idx]);
+        doc.insertPage(idx + 1, copy);
+      }
+      const out = await doc.save({ useObjectStreams: true });
+      setEditsByPage({}); editsRef.current = {};
+      setLineStylesByPage({}); lineStylesRef.current = {};
+      setOverlaysByPage({});
+      linesByPageRef.current = {};
+      pageTouchedRef.current = true;
+      const nf = new File([out as unknown as BlobPart], files[0].name, { type: 'application/pdf' });
+      setFiles([nf]);
+      const newPage = op === 'delete' ? Math.max(1, Math.min(total - 1, editPage)) : (op === 'insert' || op === 'duplicate') ? editPage + 1 : editPage;
+      setEditPage(newPage);
+      await loadEditPage(nf, newPage);
+      setStatus(`Page ${op === 'delete' ? 'deleted' : op === 'insert' ? 'inserted (blank)' : op === 'duplicate' ? 'duplicated' : 'rotated'} — now ${doc.getPageCount()} page(s). Per-page edits were cleared (page numbers shifted). Click Apply to download.`);
+    } catch (e) { setError((e as Error).message); }
   };
 
   // Signature / Thumbmark
@@ -266,7 +538,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     if (slug === 'pdf-editor' && selected[0]) {
       setEditsByPage({});
       editsRef.current = {};
+      setLineStylesByPage({});
+      lineStylesRef.current = {};
       setOverlaysByPage({});
+      setOverlayPreviews({});
+      redoStackRef.current = [];
+      setRedoCount(0);
+      setSelectedOverlayId(null);
+      pageTouchedRef.current = false;
       setPdfTextRuns([]);
       setEditPage(1);
       await loadEditPage(selected[0], 1);
@@ -344,10 +623,20 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         // runs, which is why edits vanished when the page changed.
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const font = await doc.embedFont(StandardFonts.Helvetica);
+        const fontB = await doc.embedFont(StandardFonts.HelveticaBold);
+        const fontI = await doc.embedFont(StandardFonts.HelveticaOblique);
+        const fontBI = await doc.embedFont(StandardFonts.HelveticaBoldOblique);
+        const hexRgb = (hex?: string) => {
+          const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+          if (!m) return rgb(0, 0, 0);
+          const n = parseInt(m[1], 16);
+          return rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255);
+        };
         let applied = 0;
         let removedLines = 0;
         const fallbackLines: string[] = [];
         let nonLatinLines = 0;
+        let fieldsAdded = false;
         // Non-Latin replacement text can't be drawn with the built-in font,
         // so render it to a transparent PNG (same trick as the sign tool)
         // instead of silently replacing the characters with spaces.
@@ -392,34 +681,106 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 p.drawRectangle({ x: line.x - 1, y: line.baseline - line.fontSize * 0.22, width: padW, height: line.h * 1.15, color: rgb(1, 1, 1) });
               }
               if (newStr.trim()) {
+                const st = (lineStylesRef.current[pNum] || {})[line.id] || {};
+                const drawSize = st.size || line.fontSize;
+                const drawFont = st.bold && st.italic ? fontBI : st.bold ? fontB : st.italic ? fontI : font;
+                const drawColor = hexRgb(st.color);
                 if (/[^\x20-\x7E]/.test(newStr)) {
                   nonLatinLines++;
-                  const png = renderTextPng(newStr, line.fontSize);
+                  const png = renderTextPng(newStr, drawSize);
                   const img = await doc.embedPng(png.bytes);
-                  p.drawImage(img, { x: line.x, y: line.baseline - line.fontSize * 0.25, width: png.w, height: png.h });
+                  p.drawImage(img, { x: line.x, y: line.baseline - drawSize * 0.25, width: png.w, height: png.h });
                 } else {
-                  p.drawText(newStr, { x: line.x, y: line.baseline, size: line.fontSize, font, color: rgb(0, 0, 0) });
+                  p.drawText(newStr, { x: line.x, y: line.baseline, size: drawSize, font: drawFont, color: drawColor });
                 }
               }
               applied++;
             }
           }
           for (const ov of overlaysByPage[pNum] || []) {
+            const c = hexRgb(ov.color);
             if (ov.kind === 'whiteout') {
               p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, color: rgb(1, 1, 1) });
             } else if (ov.kind === 'highlight') {
               p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, color: rgb(1, 0.95, 0.4), opacity: 0.5 });
             } else if (ov.kind === 'rect') {
-              p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, borderColor: rgb(0, 0, 0), borderWidth: 1.5 });
+              p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, borderColor: c, borderWidth: 1.5 });
+            } else if (ov.kind === 'ellipse') {
+              p.drawEllipse({ x: ov.x + ov.w / 2, y: ov.y + ov.h / 2, xScale: ov.w / 2, yScale: ov.h / 2, borderColor: c, borderWidth: 2 });
+            } else if (ov.kind === 'line' || ov.kind === 'arrow') {
+              const [x0, y0, x1, y1] = ov.points && ov.points.length >= 4 ? ov.points : [ov.x, ov.y + ov.h / 2, ov.x + ov.w, ov.y + ov.h / 2];
+              p.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y1 }, thickness: ov.size || 2, color: c });
+              if (ov.kind === 'arrow') {
+                const ang = Math.atan2(y1 - y0, x1 - x0);
+                const L = 12;
+                for (const a of [ang + 2.6, ang - 2.6]) {
+                  p.drawLine({ start: { x: x1, y: y1 }, end: { x: x1 + L * Math.cos(a), y: y1 + L * Math.sin(a) }, thickness: ov.size || 2, color: c });
+                }
+              }
+            } else if (ov.kind === 'strike') {
+              p.drawLine({ start: { x: ov.x, y: ov.y + ov.h / 2 }, end: { x: ov.x + ov.w, y: ov.y + ov.h / 2 }, thickness: 1.5, color: c });
+            } else if (ov.kind === 'underline') {
+              p.drawLine({ start: { x: ov.x, y: ov.y + 2 }, end: { x: ov.x + ov.w, y: ov.y + 2 }, thickness: 1.5, color: c });
+            } else if (ov.kind === 'draw' && ov.points && ov.points.length >= 4) {
+              for (let i = 0; i + 3 < ov.points.length; i += 2) {
+                p.drawLine({ start: { x: ov.points[i], y: ov.points[i + 1] }, end: { x: ov.points[i + 2], y: ov.points[i + 3] }, thickness: ov.size || 2, color: c });
+              }
+            } else if (ov.kind === 'link') {
+              const linkAnnot = doc.context.register(doc.context.obj({
+                Type: PDFName.of('Annot'), Subtype: PDFName.of('Link'),
+                Rect: [ov.x, ov.y, ov.x + ov.w, ov.y + ov.h],
+                Border: [0, 0, 0],
+                A: { Type: PDFName.of('Action'), S: PDFName.of('URI'), URI: PDFString.of(ov.url || 'https://') },
+              }));
+              const annots = p.node.lookup(PDFName.of('Annots'), PDFArray);
+              if (annots) annots.push(linkAnnot);
+              else p.node.set(PDFName.of('Annots'), doc.context.obj([linkAnnot]));
+              // A visible hint so the link is findable on the page.
+              p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, borderColor: rgb(0.1, 0.3, 0.9), borderWidth: 1 });
+            } else if ((ov.kind === 'image' || ov.kind === 'signature') && ov.imageKey) {
+              const data = overlayDataRef.current[Number(ov.imageKey)];
+              if (data) {
+                const isPng = data.mime.includes('png') || (data.bytes[0] === 0x89 && data.bytes[1] === 0x50);
+                const img = isPng ? await doc.embedPng(data.bytes) : await doc.embedJpg(data.bytes);
+                p.drawImage(img, { x: ov.x, y: ov.y, width: ov.w, height: ov.h });
+              }
+            } else if (ov.kind === 'stamp') {
+              p.drawRectangle({ x: ov.x, y: ov.y, width: ov.w, height: ov.h, borderColor: c, borderWidth: 2 });
+              p.drawText(ov.text.replace(/[^\x20-\x7E]/g, ' '), { x: ov.x + 8, y: ov.y + ov.h / 2 - 7, size: 14, font: fontB, color: c });
+            } else if (ov.kind.startsWith('field-')) {
+              const form = doc.getForm();
+              const fname = ov.fieldName || 'Field 1';
+              try {
+                if (ov.kind === 'field-text') {
+                  const tf = form.createTextField(fname);
+                  tf.addToPage(p, { x: ov.x, y: ov.y, width: ov.w, height: ov.h, borderWidth: 1 });
+                } else if (ov.kind === 'field-check') {
+                  const cb = form.createCheckBox(fname);
+                  cb.addToPage(p, { x: ov.x, y: ov.y, width: 18, height: 18, borderWidth: 1 });
+                } else if (ov.kind === 'field-dropdown') {
+                  const dd = form.createDropdown(fname);
+                  dd.addOptions(fieldOptions.split(',').map((s) => s.trim()).filter(Boolean));
+                  dd.addToPage(p, { x: ov.x, y: ov.y, width: ov.w, height: ov.h, borderWidth: 1 });
+                } else if (ov.kind === 'field-radio') {
+                  const rg = form.createRadioGroup(fname);
+                  const opts = fieldOptions.split(',').map((s) => s.trim()).filter(Boolean);
+                  opts.forEach((opt, i) => rg.addOptionToPage(opt, p, { x: ov.x + i * 22, y: ov.y, width: 14, height: 14, borderWidth: 1 }));
+                }
+                fieldsAdded = true;
+              } catch (e) {
+                setStatus(`Form field "${fname}" could not be added (${(e as Error).message}).`);
+              }
             } else {
               if (whiteout) p.drawRectangle({ x: ov.x - 2, y: ov.y - 2, width: ov.w, height: ov.h, color: rgb(1, 1, 1) });
-              p.drawText(ov.text.replace(/[^\x20-\x7E]/g, ' '), { x: ov.x, y: ov.y + 2, size: ov.size, font, color: rgb(0, 0, 0) });
+              p.drawText(ov.text.replace(/[^\x20-\x7E]/g, ' '), { x: ov.x, y: ov.y + 2, size: ov.size, font, color: c });
             }
             applied++;
           }
           // Legacy single-overlay fallback (kept when nothing else was set
-          // on this page, preserving the old default-text behaviour).
-          if (applied === 0 && pNum === editPage && !Object.keys(stored).length && !(overlaysByPage[pNum] || []).length) {
+          // on this page, preserving the old default-text behaviour). Never
+          // fires after a page operation — that would stamp default text
+          // onto an already-modified file.
+          if (applied === 0 && pNum === editPage && !Object.keys(stored).length && !(overlaysByPage[pNum] || []).length && !pageTouchedRef.current) {
             if (whiteout) {
               const w = Math.max(80, font.widthOfTextAtSize(editText, 12) + 12);
               p.drawRectangle({ x: editX - 4, y: editY - 4, width: w, height: 18, color: rgb(1, 1, 1) });
@@ -427,6 +788,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             p.drawText(editText.replace(/[^\x20-\x7E]/g, ' '), { x: editX, y: editY, size: 12, font, color: rgb(0, 0, 0) });
             applied++;
           }
+        }
+        if (fieldsAdded) {
+          try { doc.getForm().updateFieldAppearances(font); } catch {}
         }
         const out = await doc.save({ useObjectStreams: true });
         saveBytes(out, `${base}_edited.pdf`);
@@ -438,7 +802,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         setFiles([editedFile]);
         setEditsByPage({});
         editsRef.current = {};
+        setLineStylesByPage({});
+        lineStylesRef.current = {};
         setOverlaysByPage({});
+        pageTouchedRef.current = false;
         await loadEditPage(editedFile, editPage);
         setStatus(`Applied ${applied} edit(s) across ${pagesToApply.size} page(s). ${removedLines} line(s) truly removed from the file and rewritten${fallbackLines.length ? `; ${fallbackLines.length} line(s) could not be removed from the content stream and were covered with a white patch instead` : ''}${nonLatinLines ? `; ${nonLatinLines} non-Latin replacement(s) drawn as images (not selectable text)` : ''}. Preview refreshed from the edited file. Download your edited PDF below.`);
       } else if (slug === 'sign-pdf') {
@@ -709,14 +1076,64 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             <button type="button" className="btn-secondary text-xs" onClick={() => files[0] && loadEditPage(files[0], editPage)}>Inspect & Load Clickable Text</button>
             <span className="opacity-70">{totalEdits} edit(s) kept across pages</span>
           </div>
-          {/* Toolbar: click a tool, then click on the page to place it. */}
+          {/* Toolbar: click a tool, then drag (or click) on the page. */}
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
-            {([['select', 'Select'], ['add-text', 'Add text'], ['rect', 'Rectangle'], ['highlight', 'Highlight'], ['whiteout', 'Whiteout']] as const).map(([m, label]) => (
+            {([['select', 'Select'], ['add-text', 'Add text'], ['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['highlight', 'Highlight'], ['strike', 'Strike'], ['underline', 'Underline'], ['draw', 'Draw'], ['whiteout', 'Whiteout'], ['link', 'Link'], ['image', 'Image'], ['delete-image', 'Delete image'], ['stamp', 'Stamp'], ['signature', 'Signature'], ['field-text', 'Field: Text'], ['field-check', 'Field: Check'], ['field-dropdown', 'Field: Dropdown'], ['field-radio', 'Field: Radio']] as const).map(([m, label]) => (
               <button key={m} type="button" onClick={() => setToolMode(m)} className={toolMode === m ? 'btn-primary !py-1 text-xs' : 'btn-secondary !py-1 text-xs'}>{label}</button>
             ))}
-            <input value={overlayText} onChange={(e) => setOverlayText(e.target.value)} placeholder="Text for Add text" className="input-field !w-44 !py-1" />
+            <span className="opacity-60">{toolMode === 'select' ? 'Click a text line to edit it, or drag an overlay to move it.' : toolMode === 'draw' ? 'Drag on the page to draw.' : toolMode === 'delete-image' ? 'Click an image on the page to remove it from the file.' : 'Drag on the page to place it (or click for default size).'}</span>
+          </div>
+          {/* Contextual inputs for the active tool. */}
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+            {toolMode === 'add-text' && (<>
+              <input value={overlayText} onChange={(e) => setOverlayText(e.target.value)} placeholder="Text for Add text" className="input-field !w-44 !py-1" />
+              <label className="flex items-center gap-1">Size <input type="number" min={6} max={72} value={overlaySize} onChange={(e) => setOverlaySize(Number(e.target.value))} className="input-field !w-16 !py-1" /></label>
+              <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" title="Text colour" />
+            </>)}
+            {['rect', 'ellipse', 'line', 'arrow', 'strike', 'underline', 'draw'].includes(toolMode) && (<>
+              <span className="opacity-70">Colour</span>
+              <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
+              {toolMode === 'draw' && <span className="opacity-60">Freehand pen — drag to draw a path.</span>}
+            </>)}
+            {toolMode === 'link' && (<>
+              <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://example.com" className="input-field !w-64 !py-1" />
+              <span className="opacity-60">Drag a rectangle — it becomes a clickable link.</span>
+            </>)}
+            {toolMode === 'image' && (<>
+              <input type="file" accept="image/png,image/jpeg" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="input-field !py-1" />
+              <span className="opacity-60">{imageFile ? `Ready: ${imageFile.name}` : 'Choose a PNG/JPG, then drag a box on the page.'}</span>
+            </>)}
+            {toolMode === 'stamp' && (<>
+              <input value={stampText} onChange={(e) => setStampText(e.target.value)} placeholder="Stamp text" className="input-field !w-44 !py-1" />
+              <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
+            </>)}
+            {toolMode === 'signature' && (<>
+              <input value={sigStampName} onChange={(e) => setSigStampName(e.target.value)} placeholder="Type your name for the signature" className="input-field !w-56 !py-1" />
+              <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
+            </>)}
+            {toolMode.startsWith('field-') && (<>
+              <input value={fieldName} onChange={(e) => setFieldName(e.target.value)} placeholder="Field name" className="input-field !w-40 !py-1" />
+              {(toolMode === 'field-dropdown' || toolMode === 'field-radio') && <input value={fieldOptions} onChange={(e) => setFieldOptions(e.target.value)} placeholder="Options, comma separated" className="input-field !w-56 !py-1" />}
+              <span className="opacity-60">Creates a real fillable AcroForm field on the page.</span>
+            </>)}
+            {toolMode === 'select' && <span className="opacity-60">Tip: drag any shape to place it exactly; click a text line to rewrite it.</span>}
+          </div>
+          {/* Zoom + page tools + undo/redo. */}
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+            <span className="font-medium">Zoom</span>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => { const z = Math.max(0.5, +(zoom - 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>−</button>
+            <span className="w-10 text-center">{Math.round(zoom * 100)}%</span>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => { const z = Math.min(3, +(zoom + 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>+</button>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => { setZoom(1); if (files[0]) loadEditPage(files[0], editPage, 1); }}>Fit</button>
+            <span className="opacity-40">|</span>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('delete')}>Delete page</button>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('rotateL')}>Rotate ←</button>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('rotateR')}>Rotate →</button>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('insert')}>Insert blank page</button>
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('duplicate')}>Duplicate page</button>
+            <span className="opacity-40">|</span>
             <button type="button" className="btn-secondary !py-1 text-xs" onClick={undoLast}>Undo last</button>
-            <span className="opacity-60">{toolMode === 'select' ? 'Click a text line to edit it.' : 'Now click on the page to place it.'}</span>
+            <button type="button" className="btn-secondary !py-1 text-xs" disabled={!redoCount} onClick={redoLast}>Redo ({redoCount})</button>
           </div>
           {/* Find & Replace across all loaded pages (line-based, like Sejda). */}
           <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
@@ -753,9 +1170,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 if (line && val !== line.text) lineEdits.push({ pNum: Number(p), id: Number(id), orig: line.text, next: val });
               }
             }
-            const ovs: Array<{ pNum: number; id: number; label: string }> = [];
+            const ovs: Array<{ pNum: number; id: number; label: string; overlay: EditOverlay }> = [];
+            const ovLabel = (ov: EditOverlay) => ov.kind === 'text' ? `Added text "${ov.text}"` : ov.kind === 'whiteout' ? 'Whiteout box' : ov.kind === 'highlight' ? 'Highlight' : ov.kind === 'ellipse' ? 'Ellipse' : ov.kind === 'line' ? 'Line' : ov.kind === 'arrow' ? 'Arrow' : ov.kind === 'strike' ? 'Strikethrough' : ov.kind === 'underline' ? 'Underline' : ov.kind === 'draw' ? 'Freehand drawing' : ov.kind === 'link' ? `Link → ${ov.url}` : ov.kind === 'image' ? 'Inserted image' : ov.kind === 'stamp' ? `Stamp "${ov.text}"` : ov.kind === 'signature' ? `Signature "${ov.text}"` : ov.kind.startsWith('field-') ? `Form field ${ov.fieldName} (${ov.kind.replace('field-', '')})` : 'Rectangle';
             for (const [p, list] of Object.entries(overlaysByPage)) {
-              for (const ov of list) ovs.push({ pNum: Number(p), id: ov.id, label: ov.kind === 'text' ? `Added text "${ov.text}"` : ov.kind === 'whiteout' ? 'Whiteout box' : ov.kind === 'highlight' ? 'Highlight' : 'Rectangle' });
+              for (const ov of list) ovs.push({ pNum: Number(p), id: ov.id, label: ovLabel(ov), overlay: ov });
             }
             if (!lineEdits.length && !ovs.length) return null;
             return (
@@ -765,6 +1183,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   <div key={`l-${c.pNum}-${c.id}`} className="flex items-center justify-between gap-2 px-1 py-0.5">
                     <span className="truncate">p{c.pNum} — "{c.orig}" → "{c.next}"</span>
                     <button type="button" className="btn-secondary !py-0.5 !px-2 text-xs shrink-0" onClick={() => {
+                      redoStackRef.current.push({ type: 'line', page: c.pNum, id: c.id, value: c.next });
+                      setRedoCount(redoStackRef.current.length);
                       const page = { ...(editsRef.current[c.pNum] || {}) };
                       delete page[c.id];
                       editsRef.current = { ...editsRef.current, [c.pNum]: page };
@@ -778,6 +1198,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   <div key={`o-${o.pNum}-${o.id}`} className="flex items-center justify-between gap-2 px-1 py-0.5">
                     <span className="truncate">p{o.pNum} — {o.label}</span>
                     <button type="button" className="btn-secondary !py-0.5 !px-2 text-xs shrink-0" onClick={() => {
+                      redoStackRef.current.push({ type: 'overlay', page: o.pNum, overlay: o.overlay });
+                      setRedoCount(redoStackRef.current.length);
                       setOverlaysByPage((prev) => ({ ...prev, [o.pNum]: (prev[o.pNum] || []).filter((x) => x.id !== o.id) }));
                       setStatus('Removed that overlay.');
                     }}>Revert</button>
@@ -792,46 +1214,124 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             </div>
           )}
           <div className="relative overflow-auto max-h-[480px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900">
-            <div className="relative inline-block" onClick={onCanvasClick}>
+            <div className="relative inline-block touch-none" onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={onCanvasPointerUp}>
               <canvas ref={editCanvasRef} className="block max-w-full" />
-              {pdfTextRuns.map((r) => (
+              {pdfTextRuns.map((r) => {
+                const st = (lineStylesByPage[editPage] || {})[r.id] || {};
+                return (
                 <button
                   key={r.id}
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setSelectedRunId(r.id); }}
                   title={r.str}
-                  style={{
-                    position: 'absolute',
-                    left: `${(r.x / r.pageW) * 100}%`,
-                    bottom: `${(r.y / r.pageH) * 100}%`,
-                    width: `${(r.w / r.pageW) * 100}%`,
-                    height: `${(r.h / r.pageH) * 100}%`,
-                  }}
+                  style={pctRect(r.x, r.y, r.w, r.h)}
                   className={`border transition-colors overflow-hidden ${selectedRunId === r.id ? 'border-rose-500 bg-rose-500/20' : r.edited ? 'border-emerald-500 bg-emerald-500/20' : 'border-sky-400/40 hover:bg-sky-400/20'}`}
                 >
-                  {r.edited && <span className="block bg-white/90 text-black px-0.5 text-left leading-tight truncate" style={{ fontSize: `${Math.max(8, r.fontSize * 0.9)}px` }}>{r.str}</span>}
+                  {r.edited && <span className="block bg-white/90 px-0.5 text-left leading-tight truncate" style={{ fontSize: `${Math.max(8, (st.size || r.fontSize) * 0.9)}px`, fontWeight: st.bold ? 700 : 400, fontStyle: st.italic ? 'italic' : 'normal', color: st.color || '#000' }}>{r.str}</span>}
                 </button>
-              ))}
-              {(overlaysByPage[editPage] || []).map((ov) => (
+                );
+              })}
+              {/* Shape layer: lines, arrows, strike/underline, freehand paths, ellipses. */}
+              <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+                {(overlaysByPage[editPage] || []).map((ov) => {
+                  const col = ov.color || '#111827';
+                  if (ov.kind === 'ellipse') {
+                    const [cx, cy] = toSvgPct(ov.x + ov.w / 2, ov.y + ov.h / 2);
+                    const [rx] = [Math.abs(toDisplay(ov.x + ov.w, ov.y)[0] - toDisplay(ov.x, ov.y)[0]) / 2];
+                    const [, ryTop] = toSvgPct(ov.x, ov.y + ov.h);
+                    const [, ryBot] = toSvgPct(ov.x, ov.y);
+                    return <ellipse key={ov.id} cx={cx} cy={cy} rx={rx} ry={Math.abs(ryBot - ryTop) / 2} fill="none" stroke={col} strokeWidth={2} vectorEffect="non-scaling-stroke" />;
+                  }
+                  if (ov.kind === 'line' || ov.kind === 'arrow') {
+                    const [x0, y0, x1, y1] = ov.points && ov.points.length >= 4 ? ov.points : [ov.x, ov.y + ov.h / 2, ov.x + ov.w, ov.y + ov.h / 2];
+                    const [sx, sy] = toSvgPct(x0, y0);
+                    const [ex, ey] = toSvgPct(x1, y1);
+                    const ang = Math.atan2(y1 - y0, x1 - x0);
+                    return (
+                      <g key={ov.id}>
+                        <line x1={sx} y1={sy} x2={ex} y2={ey} stroke={col} strokeWidth={ov.size || 2} vectorEffect="non-scaling-stroke" />
+                        {ov.kind === 'arrow' && [ang + 2.6, ang - 2.6].map((a, i) => {
+                          const [hx, hy] = toSvgPct(x1 + 12 * Math.cos(a), y1 + 12 * Math.sin(a));
+                          return <line key={i} x1={ex} y1={ey} x2={hx} y2={hy} stroke={col} strokeWidth={ov.size || 2} vectorEffect="non-scaling-stroke" />;
+                        })}
+                      </g>
+                    );
+                  }
+                  if (ov.kind === 'strike' || ov.kind === 'underline') {
+                    const yy = ov.kind === 'strike' ? ov.y + ov.h / 2 : ov.y + 2;
+                    const [sx, sy] = toSvgPct(ov.x, yy);
+                    const [ex, ey] = toSvgPct(ov.x + ov.w, yy);
+                    return <line key={ov.id} x1={sx} y1={sy} x2={ex} y2={ey} stroke={col} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />;
+                  }
+                  if (ov.kind === 'draw' && ov.points && ov.points.length >= 4) {
+                    const pts = [];
+                    for (let i = 0; i + 1 < ov.points.length; i += 2) { const [px, py] = toSvgPct(ov.points[i], ov.points[i + 1]); pts.push(`${px},${py}`); }
+                    return <polyline key={ov.id} points={pts.join(' ')} fill="none" stroke={col} strokeWidth={ov.size || 2} vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round" />;
+                  }
+                  return null;
+                })}
+                {draft?.points && draft.points.length >= 4 && (() => {
+                  const pts = [];
+                  for (let i = 0; i + 1 < draft.points.length; i += 2) { const [px, py] = toSvgPct(draft.points[i], draft.points[i + 1]); pts.push(`${px},${py}`); }
+                  return <polyline points={pts.join(' ')} fill="none" stroke={overlayColor} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeDasharray="4 2" strokeLinecap="round" />;
+                })()}
+              </svg>
+              {/* Draft rectangle while dragging to place. */}
+              {draft && !draft.points && (
+                <div style={{ ...pctRect(Math.min(draft.x0, draft.x1), Math.min(draft.y0, draft.y1), Math.abs(draft.x1 - draft.x0), Math.abs(draft.y1 - draft.y0)), border: '2px dashed #6366f1', background: 'rgba(99,102,241,0.08)' }} />
+              )}
+              {(overlaysByPage[editPage] || []).map((ov) => {
+                if (['line', 'arrow', 'strike', 'underline', 'draw', 'ellipse'].includes(ov.kind)) return null;
+                const isField = ov.kind.startsWith('field-');
+                return (
                 <div
                   key={ov.id}
+                  data-ov-id={ov.id}
                   style={{
-                    position: 'absolute',
-                    left: `${(ov.x / editPageSize.w) * 100}%`,
-                    bottom: `${(ov.y / editPageSize.h) * 100}%`,
-                    width: `${(ov.w / editPageSize.w) * 100}%`,
-                    height: `${(ov.h / editPageSize.h) * 100}%`,
-                    background: ov.kind === 'highlight' ? 'rgba(250, 204, 21, 0.45)' : ov.kind === 'whiteout' ? '#ffffff' : ov.kind === 'rect' ? 'transparent' : 'rgba(255,255,255,0.9)',
-                    border: ov.kind === 'rect' ? '2px solid #111827' : ov.kind === 'text' ? '1px dashed #6366f1' : 'none',
+                    ...pctRect(ov.x, ov.y, ov.w, ov.h),
+                    background: ov.kind === 'highlight' ? 'rgba(250, 204, 21, 0.45)' : ov.kind === 'whiteout' ? '#ffffff' : ov.kind === 'rect' ? 'transparent' : isField ? 'rgba(59,130,246,0.12)' : ov.kind === 'link' ? 'rgba(37,99,235,0.08)' : 'rgba(255,255,255,0.9)',
+                    border: ov.kind === 'rect' ? `2px solid ${ov.color || '#111827'}` : ov.kind === 'text' ? '1px dashed #6366f1' : isField ? '1px dashed #2563eb' : ov.kind === 'link' ? '1px solid #2563eb' : ov.kind === 'stamp' ? `2px solid ${ov.color || '#111827'}` : selectedOverlayId === ov.id ? '2px solid #f43f5e' : 'none',
+                    pointerEvents: toolMode === 'select' ? 'auto' : 'none',
+                    cursor: toolMode === 'select' ? 'move' : 'default',
                   }}
                   className="flex items-center overflow-hidden text-black px-0.5 text-[10px] leading-tight"
-                  title={ov.text}
+                  title={isField ? ov.fieldName : ov.kind === 'link' ? ov.url : ov.text}
+                  onClick={(e) => { e.stopPropagation(); if (toolMode === 'select') setSelectedOverlayId(ov.id); }}
                 >
-                  {ov.kind === 'text' ? ov.text : ''}
+                  {ov.kind === 'text' ? <span style={{ fontSize: `${Math.max(8, ov.size * 0.9)}px`, color: ov.color || '#000' }}>{ov.text}</span>
+                    : isField ? <span className="text-blue-700 font-medium truncate">{ov.fieldName}</span>
+                    : ov.kind === 'link' ? <span className="text-blue-700 truncate">{ov.url}</span>
+                    : ov.kind === 'stamp' ? <span className="font-bold truncate" style={{ color: ov.color || '#111827' }}>{ov.text}</span>
+                    : ov.kind === 'image' || ov.kind === 'signature' ? (overlayPreviews[ov.id] ? <img src={overlayPreviews[ov.id]} alt="" className="w-full h-full object-contain" draggable={false} /> : <span className="opacity-60">{ov.kind === 'image' ? 'Image…' : 'Signature…'}</span>)
+                    : ''}
                 </div>
-              ))}
+                );
+              })}
             </div>
           </div>
+          {/* Selected overlay: move / duplicate / delete (Sejda's floating toolbar). */}
+          {selectedOverlayId !== null && (overlaysByPage[editPage] || []).some((o) => o.id === selectedOverlayId) && (
+            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 p-2">
+              <span className="font-medium">Selected overlay — drag it on the page to move.</span>
+              <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
+                const ov = (overlaysByPage[editPage] || []).find((o) => o.id === selectedOverlayId);
+                if (!ov) return;
+                const id = overlaySeq.current++;
+                const copy = { ...ov, id, x: ov.x + 10, y: ov.y - 10 };
+                if (ov.imageKey) { overlayDataRef.current[id] = overlayDataRef.current[ov.id]; if (overlayPreviews[ov.id]) setOverlayPreviews((prev) => ({ ...prev, [id]: overlayPreviews[ov.id] })); }
+                setOverlaysByPage((prev) => ({ ...prev, [editPage]: [...(prev[editPage] || []), copy] }));
+                setSelectedOverlayId(id);
+                setStatus('Duplicated the overlay.');
+              }}>Duplicate</button>
+              <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
+                const ov = (overlaysByPage[editPage] || []).find((o) => o.id === selectedOverlayId);
+                if (ov) { redoStackRef.current.push({ type: 'overlay', page: editPage, overlay: ov }); setRedoCount(redoStackRef.current.length); }
+                setOverlaysByPage((prev) => ({ ...prev, [editPage]: (prev[editPage] || []).filter((o) => o.id !== selectedOverlayId) }));
+                setSelectedOverlayId(null);
+                setStatus('Deleted the overlay.');
+              }}>Delete</button>
+            </div>
+          )}
           {selectedRunId !== null && pdfTextRuns[selectedRunId] && (
             <div className="grid sm:grid-cols-4 gap-2 items-center p-3 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
               <div className="sm:col-span-3">
@@ -862,6 +1362,17 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 });
                 setStatus('');
               }}>Revert Line</button>
+              {/* Text formatting for the selected line (Sejda's toolbar). */}
+              <div className="sm:col-span-4 flex flex-wrap items-center gap-2 pt-1">
+                <span className="opacity-60">Style:</span>
+                <label className="flex items-center gap-1">Size
+                  <input type="number" min={6} max={72} value={(lineStylesByPage[editPage] || {})[selectedRunId]?.size ?? Math.round(pdfTextRuns[selectedRunId].fontSize)} onChange={(e) => setLineStyle(selectedRunId, { size: Number(e.target.value) })} className="input-field !w-16 !py-1" />
+                </label>
+                <button type="button" onClick={() => setLineStyle(selectedRunId, { bold: !((lineStylesByPage[editPage] || {})[selectedRunId]?.bold) })} className={`${(lineStylesByPage[editPage] || {})[selectedRunId]?.bold ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs font-bold`}>B</button>
+                <button type="button" onClick={() => setLineStyle(selectedRunId, { italic: !((lineStylesByPage[editPage] || {})[selectedRunId]?.italic) })} className={`${(lineStylesByPage[editPage] || {})[selectedRunId]?.italic ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs italic`}>I</button>
+                <input type="color" value={(lineStylesByPage[editPage] || {})[selectedRunId]?.color || '#000000'} onChange={(e) => setLineStyle(selectedRunId, { color: e.target.value })} className="h-7 w-9 rounded border" title="Text colour" />
+                <span className="opacity-60">Applies when you click Apply.</span>
+              </div>
             </div>
           )}
         </div>
