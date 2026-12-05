@@ -7,6 +7,7 @@ import { DropZone } from '../components/Layout';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import LoadingState from '../components/LoadingState';
 
 const OCR_LANGS = [
   ['eng', 'English'],
@@ -351,6 +352,8 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
         )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
+
+      {busy && <LoadingState status={status || 'Working…'} variant="lines" />}
 
       {output && (
         <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-4 text-xs leading-relaxed">
