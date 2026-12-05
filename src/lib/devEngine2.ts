@@ -821,14 +821,40 @@ export function toToml(value: unknown, prefix = ''): string {
   }
   return lines.join('\n').trim();
 }
-export function yamlTreeLines(value: unknown, indent = 0): string[] {
-  const pad = '  '.repeat(indent);
-  if (value === null || typeof value !== 'object') return [`${pad}${String(value)}`];
-  if (Array.isArray(value)) return value.flatMap((v, i) => yamlTreeLines(v, indent).map((l, j) => (j === 0 ? `${pad}- ${l.slice(pad.length)}` : l)));
-  return Object.entries(value as Record<string, unknown>).flatMap(([k, v]) => {
-    if (v !== null && typeof v === 'object') return [`${pad}${k}:`, ...yamlTreeLines(v, indent + 1)];
-    return [`${pad}${k}: ${String(v)}`];
-  });
+export function yamlTreeLines(value: unknown, prefix = ''): string[] {
+  // Tree glyphs (├─ └─ │) so the viewer is visibly a tree, not the input echo.
+  // (First version printed plain "key: value" lines — identical to the input
+  // for flat YAML, which the live re-test rightly called an echo.)
+  const lines: string[] = [];
+  const walk = (v: unknown, pfx: string): void => {
+    if (v === null || typeof v !== 'object') { lines.push(`${pfx}${String(v)}`); return; }
+    if (Array.isArray(v)) {
+      if (!v.length) { lines.push(`${pfx}[]`); return; }
+      v.forEach((item, i) => {
+        const isLast = i === v.length - 1;
+        const bp = pfx + (isLast ? '└─ ' : '├─ ');
+        const cp = pfx + (isLast ? '   ' : '│  ');
+        if (item !== null && typeof item === 'object') walk(item, cp);
+        else lines.push(`${bp}${String(item)}`);
+      });
+      return;
+    }
+    const entries = Object.entries(v as Record<string, unknown>);
+    if (!entries.length) { lines.push(`${pfx}{}`); return; }
+    entries.forEach(([k, val], i) => {
+      const isLast = i === entries.length - 1;
+      const bp = pfx + (isLast ? '└─ ' : '├─ ');
+      const cp = pfx + (isLast ? '   ' : '│  ');
+      if (val !== null && typeof val === 'object') {
+        lines.push(`${bp}${k}:`);
+        walk(val, cp);
+      } else {
+        lines.push(`${bp}${k}: ${String(val)}`);
+      }
+    });
+  };
+  walk(value, prefix);
+  return lines;
 }
 
 // -------------------------------------------------------- GraphQL / API --
