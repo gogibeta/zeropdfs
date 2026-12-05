@@ -4,7 +4,7 @@ import React, { useState, useRef } from 'react';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
 import { shaHex } from '../lib/cryptoEngine';
 import { processImageCanvas } from '../lib/imageEngine';
@@ -74,7 +74,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [tfEnd, setTfEnd] = useState(0);
   const [tfFadeIn, setTfFadeIn] = useState(0.5);
   const [tfFadeOut, setTfFadeOut] = useState(0.5);
-  const [tfBusy, setTfBusy] = useState(false);
+  const { busy: tfBusy, begin: beginTfJob, end: endTfJob } = useBusyJob();
   const tfBufRef = useRef<AudioBuffer | null>(null);
 
   // PDF-based new tools
@@ -423,8 +423,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
             <button type="button" disabled={tfBusy || !tfBufRef.current} className="btn-primary" onClick={async () => {
               const buf = tfBufRef.current;
               if (!buf || !files[0]) return;
-              setTfBusy(true); setError('');
-              await yieldToPaint();
+              await beginTfJob(); setError('');
               try {
                 const sr = buf.sampleRate;
                 const startSample = Math.max(0, Math.floor(tfStart * sr));
@@ -447,7 +446,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
                 downloadBlob(wav, `${stripExt(files[0].name)}_trimmed.wav`);
                 setStatus(`Exported trimmed WAV: ${(len / sr).toFixed(2)}s (${tfStart.toFixed(1)}s–${tfEnd.toFixed(1)}s, fade in ${tfFadeIn}s / out ${tfFadeOut}s, ${formatBytes(wav.size)}).`);
               } catch (e) { setError((e as Error).message); }
-              setTfBusy(false);
+              endTfJob();
             }}>{tfBusy ? 'Exporting...' : `Trim & Export WAV (${(tfEnd - tfStart).toFixed(1)}s)`}</button>
           </div>
         )}
