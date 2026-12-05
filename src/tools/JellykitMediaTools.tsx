@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { getLazyFFmpeg } from '../lib/lazyWasm';
@@ -64,7 +64,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [thumbUrl, setThumbUrl] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
 
   // Audio processing controls (real trim, speed, fade, normalize, preview)
   const [audDur, setAudDur] = useState(0);
@@ -461,8 +461,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
 
     const exportProcessedVideo = async () => {
       if (!files[0]) return;
-      setBusy(true); setError(''); setStatus('Trimming & encoding video locally in your browser...');
-      await yieldToPaint();
+      await beginJob(); setError(''); setStatus('Trimming & encoding video locally in your browser...');
       try {
         // video-compress: try the WebCodecs MP4 path first (real rate
         // control); fall through to the MediaRecorder path when unavailable.
@@ -470,7 +469,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           setStatus('Compressing with hardware encoder…');
           setMp4FailReason('');
           const mp4res = await exportCompressedMp4();
-          if (mp4res.ok) { setBusy(false); return; }
+          if (mp4res.ok) { endJob(); return; }
           // Persist the reason on screen: the fallback's final status would
           // otherwise overwrite it and the failure would stay invisible.
           setMp4FailReason(mp4res.reason || 'unknown');
@@ -562,7 +561,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         setStatus(`Exported ${outDur.toFixed(1)}s video (${c.width}×${c.height}, ${formatBytes(blob.size)}).${sizeNote}`);
         URL.revokeObjectURL(u);
       } catch (e) { setError((e as Error).message || 'Could not process video in this browser.'); }
-      setBusy(false);
+      endJob();
     };
 
     const captureFrame = async () => {
@@ -586,8 +585,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       if (!files[0]) return;
       // The old tool captured exactly one frame. This captures one frame per
       // interval across the whole video and offers them as a grid + ZIP.
-      setBusy(true); setError(''); setFrameUrls([]);
-      await yieldToPaint();
+      await beginJob(); setError(''); setFrameUrls([]);
       try {
         const url = URL.createObjectURL(files[0]);
         const v = document.createElement('video');
@@ -610,7 +608,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         setStatus(`Captured ${urls.length} frame(s) at ${frameInterval}s intervals from a ${v.duration.toFixed(1)}s video.`);
         URL.revokeObjectURL(url);
       } catch (e) { setError((e as Error).message); }
-      setBusy(false);
+      endJob();
     };
 
     const downloadFramesZip = async () => {
@@ -716,8 +714,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           {vidRotate === 0 && vidScale === 1 && vidSpeed === 1 && !muteOut && (
             <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={async () => {
               if (!files[0]) return;
-              setBusy(true); setError('');
-              await yieldToPaint();
+              await beginJob(); setError('');
               try {
                 const ff = await getLazyFFmpeg(setStatus);
                 const ext = files[0].name.slice(files[0].name.lastIndexOf('.')) || '.mp4';
@@ -735,7 +732,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
                 setStatus('Falling back to hardware re-encode trim...');
                 await exportProcessedVideo();
               }
-              setBusy(false);
+              endJob();
             }}>⚡ Instant Lossless Trim (No Re-encode)</button>
           )}
           <button type="button" disabled={!files[0] || busy} className="btn-secondary" onClick={exportProcessedVideo}>
@@ -868,8 +865,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
 
   const processAudio = async () => {
     if (!files[0]) return;
-    setBusy(true); setError(''); setStatus('Processing audio locally...');
-    await yieldToPaint();
+    await beginJob(); setError(''); setStatus('Processing audio locally...');
     try {
       const ctx = new AudioContext();
       // audio-joiner: the old tool took ONE file and "joined" nothing.
@@ -1016,7 +1012,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message || 'This file does not appear to be a valid audio file (MP3, WAV, OGG, M4A).');
     }
-    setBusy(false);
+    endJob();
   };
 
   // audio-inspector: true file metadata, read from the file header.
@@ -1055,8 +1051,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   if (s === 'audio-spectrogram' || s === 'audio-waveform') {
     const analyzeViz = async () => {
       if (!files[0]) return;
-      setBusy(true); setError(''); setVizUrl('');
-      await yieldToPaint();
+      await beginJob(); setError(''); setVizUrl('');
       try {
         const ctx = new AudioContext();
         const buf = await ctx.decodeAudioData(await files[0].arrayBuffer());
@@ -1070,7 +1065,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       } catch (e) {
         setError((e as Error).message || 'Could not analyse this audio file.');
       }
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4 text-xs">
