@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { epubToPdf, excelOrCsvToPdf, htmlOrMarkdownToPdf, imagesToPdf, pptxToPdf, textToPdf, wordToPdf } from '../lib/convertEngine';
 import { fileToImage, processImageCanvas } from '../lib/imageEngine';
@@ -12,7 +12,7 @@ import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanit
 export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [files, setFiles] = useState<File[]>([]);
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [output, setOutput] = useState('');
@@ -34,8 +34,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
   if (s === 'anything-to-pdf') {
     const convertAny = async () => {
       if (!files.length) return;
-      setBusy(true); setError(''); setStatus('');
-      await yieldToPaint();
+      await beginJob(); setError(''); setStatus('');
       try {
         const results: Array<{ name: string; bytes: Uint8Array }> = [];
         for (const f of files) {
@@ -60,7 +59,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           downloadBlob(blob, `converted_${results.length}_pdfs.zip`);
           setStatus(`Batch converted ${results.length} files to PDFs in ZIP (${formatBytes(blob.size)}).`);
         }
-      } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      } catch (e) { setError((e as Error).message); } finally { endJob(); }
     };
     return (
       <div className="space-y-4 text-xs">
@@ -79,8 +78,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
   if (s === 'smart-pdf-parser') {
     const parseAll = async () => {
       if (!files.length) return;
-      setBusy(true); setError('');
-      await yieldToPaint();
+      await beginJob(); setError('');
       try {
         const blocks: string[] = [];
         for (const f of files) {
@@ -93,7 +91,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
         const combined = blocks.join('\n\n---\n\n');
         setOutput(combined);
         setStatus(`Parsed ${files.length} PDF(s) into structured Markdown.`);
-      } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      } catch (e) { setError((e as Error).message); } finally { endJob(); }
     };
     return (
       <div className="space-y-4 text-xs">
@@ -113,8 +111,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
   if (s === 'zero-ink-pdf') {
     const cleanInk = async () => {
       if (!files.length) return;
-      setBusy(true); setError('');
-      await yieldToPaint();
+      await beginJob(); setError('');
       try {
         const zip = new JSZip();
         let singleOut: Uint8Array | null = null;
@@ -153,7 +150,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
         if (singleOut) downloadBytes(singleOut, `${stripExt(files[0].name)}_zeroink.pdf`);
         else downloadBlob(await zip.generateAsync({ type: 'blob' }), `zeroink_${files.length}_pdfs.zip`);
         setStatus(`Created ink-saving white-background print PDF(s) for ${files.length} file(s)!`);
-      } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+      } catch (e) { setError((e as Error).message); } finally { endJob(); }
     };
     return (
       <div className="space-y-4 text-xs">
