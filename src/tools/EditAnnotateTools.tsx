@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import {
   addWatermark,
   addPageNumbersOrHeaders,
@@ -21,7 +21,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_EDIT_ALIAS[tool.slug] || tool.slug;
 
   const [files, setFiles] = useState<File[]>([]);
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   // Last produced file: rendered as a real Download button (a user gesture).
@@ -261,8 +261,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (!files.length && slug !== 'thumbmark-generator') return;
-    setBusy(true);
-    await yieldToPaint();
+    await beginJob();
     setError('');
     setStatus('');
     try {
@@ -454,7 +453,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message || 'Edit failed.');
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
