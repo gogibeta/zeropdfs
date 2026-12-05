@@ -106,6 +106,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const [frameUrls, setFrameUrls] = useState<string[]>([]);
   const [fpsEstimate, setFpsEstimate] = useState('');
   const [codecInfo, setCodecInfo] = useState('');
+  const [mp4FailReason, setMp4FailReason] = useState('');
 
   // Recorder state (real start/stop/download + webcam photo capture)
   const [recording, setRecording] = useState(false);
@@ -342,9 +343,14 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         const targetBitrate = Math.max(24000, Math.min(Math.round(sourceBitrate * qualityFactor), Math.round(sourceBitrate * 0.95)));
         const baseCfg: any = { codec: 'avc1.42001f', width: ew, height: eh, bitrate: targetBitrate, framerate: 24 };
         let cfg: any = { ...baseCfg, bitrateMode: 'constant' };
-        if (!(await (VideoEncoder as any).isConfigSupported(cfg))?.supported) {
+        // NOTE: do NOT write this as `!(await …)?.supported` — the `!` binds
+        // first, so the check is always falsy and configure() is then called
+        // with an unsupported bitrateMode and throws. Assign first, negate after.
+        const constSupported = (await (VideoEncoder as any).isConfigSupported(cfg))?.supported;
+        if (!constSupported) {
           cfg = baseCfg;
-          if (!(await (VideoEncoder as any).isConfigSupported(cfg))?.supported) { URL.revokeObjectURL(u); return { ok: false, reason: 'H.264 config not supported (even without bitrateMode)' }; }
+          const plainSupported = (await (VideoEncoder as any).isConfigSupported(cfg))?.supported;
+          if (!plainSupported) { URL.revokeObjectURL(u); return { ok: false, reason: 'H.264 config not supported (even without bitrateMode)' }; }
         }
         const startT = Math.max(0, Math.min(trimStart, dur - 0.1));
         const endT = Math.max(startT + 0.1, Math.min(trimEnd, dur));
@@ -462,8 +468,12 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         // control); fall through to the MediaRecorder path when unavailable.
         if (s === 'video-compress') {
           setStatus('Compressing with hardware encoder…');
+          setMp4FailReason('');
           const mp4res = await exportCompressedMp4();
           if (mp4res.ok) { setBusy(false); return; }
+          // Persist the reason on screen: the fallback's final status would
+          // otherwise overwrite it and the failure would stay invisible.
+          setMp4FailReason(mp4res.reason || 'unknown');
           setStatus(`Hardware encoder unavailable (${mp4res.reason || 'unknown'}) — falling back to browser re-encode…`);
         }
         const u = URL.createObjectURL(files[0]);
@@ -736,6 +746,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         </div>
         {busy && <LoadingState status={status || 'Encoding video…'} variant="image" />}
         {status && <div className="text-emerald-600 dark:text-emerald-400">{status}</div>}
+        {s === 'video-compress' && mp4FailReason && <div className="text-xs opacity-60">MP4 hardware encoder unavailable: {mp4FailReason} — used the browser re-encoder instead.</div>}
         {error && <div className="text-red-600 dark:text-red-400">{error}</div>}
         {outVidUrl && <video controls src={outVidUrl} className="max-h-72 rounded-xl border" />}
         {thumbUrl && <img src={thumbUrl} alt="Video frame" className="max-h-72 rounded-xl border" />}
