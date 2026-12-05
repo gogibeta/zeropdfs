@@ -6,9 +6,10 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 
 - **428 tools need work** out of 929.
 - FAIL: 150 · PARTIAL: 232 · UNPROVEN (needs fixture/key/hardware): 42 · PASS with caveats: 4
-- Status: DONE (verified live): 155 · FIXED (code, re-test pending): 55 · UNPROVEN: 40 · OPEN: 178
+- Status: DONE (verified live): 211 · FIXED (code, re-test pending): 55 · UNPROVEN: 40 · OPEN: 122
 - Batch 7 DONE 2026-12-05: 75 tools moved to DONE (46 DEV + 19 Handoff-DEV + 8 extra + 2 parquet, all live re-tested PASS — 73 from OPEN, 2 from UNPROVEN) and 32 tools moved OPEN → FIXED (code done, re-test owed). See `muse changes/7th-changes.md`. Batch 6 (QR) also DONE 2026-12-05 (TOP TO-DO #2 checked).
 - Batch 8 DONE 2026-12-05: 38 tools moved to DONE (27 CALC + 11 Handoff-CALC, all live re-tested PASS — 38 from OPEN) and 2 tools moved OPEN → FIXED (proportion-calculator, unix-timestamp — code done, re-test owed). New tool scientific-calculator-pro added + live-verified PASS. See `muse changes/8th-changes.md`.
+- Batch 9 DONE 2026-12-05: 56 tools moved to DONE (30 DESIGN + 26 TEXT, all live re-tested PASS — 24/26 verified in 3 parallel runs on deployment `e5672ef3`, 2 partials fixed + re-verified on `d8372ad3`: contrast-checker + palette-generator hex fields). Also in this round: Student Graph Studio (TOP TO-DO #5) built + live-verified + PDF export slimmed 4.1 MB → 52 KB (JPEG embed); fast AI cutout (u2netp 4.4 MB) added, mask bug fixed + live-verified 41.3% transparent; text-cleaner email/URL guard; neo-brutalism blur fix. See `muse changes/9th-changes.md`.
 - Batch 4 DONE 2026-12-05: 36 tools moved OPEN → DONE (32 Audio & Video + 4 Convert to PDF), all live re-tested PASS. See `muse changes/4th-changes.md`.
 - Merge PDF: "Merge pdf working skip it" — never re-tested, not in this list.
 
@@ -20,7 +21,7 @@ User order 2026-12-05: the newest requirements go first, then everything else he
 2. [x] **QR generator rebuild (top-level, own customised version)** — rebuild on qr-code-styling (proven standard) with our own top-level UI: types, error correction, dot + corner styles, colours + gradients, quiet zone, size, logo upload with auto error-correction bump to H, frame/border templates, live version/modules readout, SVG + PNG downloads, scan-safety check. **DONE 2026-12-05 ~18:29 IST** (`muse changes/6th-changes.md`, deployment `5dc6725a`): new `src/components/QrGenerator.tsx`; live-verified PASS 5/5 — 8 types, EC levels, dot/corner styles, colours + gradient, size/quiet-zone, logo with auto-H, frames, live version readout (v2 25×25 for a link, v3 29×29 for Wi-Fi), scan-safety check (decodes back, contrast 17.7:1, quiet zone 4.5 modules), PNG download 25 KB.
 3. [ ] **Design polish pass** — many small areas of the design are bad: cramped controls, inconsistent spacing, tiny text on mobile, unclear primary action, missing empty states. One shared design pass after the functional fixes.
 4. [ ] **Research the world for better/faster systems and implement them** — Lamina PDF (Rust/WASM, test vs pdf-lib first), Indra OCR WASM (test vs Tesseract), liteparse-wasm, ZeroDrop techniques. Adopt only after testing on our own fixtures. See the research section below.
-5. [ ] **Student Graph Studio — NEW TOOL to add** (user order 2026-12-05, spec saved as `muse changes/student-graph-studio-spec.md`). Browser-only graphing workspace for students: paste all X values in one box, all Y in another, pair validation with row-by-row preview table, scatter/line/scatter+line graph on a labelled Cartesian plane, settings (title, labels, units, colours, grid, axis limits), pan/zoom/point inspection, PDF export (graph-only / graph + values / lab report) via jsPDF, CSV/TSV import, project JSON save/load, example datasets, local-first, no backend. P0 first: bulk X/Y entry + exact pairing + accurate graph + flawless PDF export. Engines: JSXGraph (math plane) + ECharts (general charts), lazy-loaded; jsPDF already a dependency. New slug: `student-graph-studio`, category Calculators & Time.
+5. [x] **Student Graph Studio — NEW TOOL to add** (user order 2026-12-05, spec saved as `muse changes/student-graph-studio-spec.md`). Browser-only graphing workspace for students: paste all X values in one box, all Y in another, pair validation with row-by-row preview table, scatter/line/scatter+line graph on a labelled Cartesian plane, settings (title, labels, units, colours, grid, axis limits), pan/zoom/point inspection, PDF export (graph-only / graph + values / lab report) via jsPDF, CSV/TSV import, project JSON save/load, example datasets, local-first, no backend. P0 first: bulk X/Y entry + exact pairing + accurate graph + flawless PDF export. Engines: JSXGraph (math plane) + ECharts (general charts), lazy-loaded; jsPDF already a dependency. New slug: `student-graph-studio`, category Calculators & Time.
 6. [x] **Batch 4 — AV + Convert-to-PDF failures** [DONE 2026-12-05 — all 32 AV + 4 C2P tools live-verified PASS; see `muse changes/4th-changes.md`] (tiff-to-pdf, gif-to-mp4/webp-to-gif/gif-compressor hangs, WAV-not-MP3, pitch, spectrogram, waveform, joiner, sample rate, epub/cbz downloads — full list in the batch-4 plan).
 7. [ ] **PDF editor rebuild** — drag placement bug, per-letter text runs, double-render, zoom/thumbnails/page tools/search, signature/forms/image/links/draw, shapes, per-object toolbar, undo/redo, text formatting, blank start, scanned pages. (Sejda gap list, ranked.)
 8. [ ] **Family batches 5–10** — DEV DONE (batch 7), CALC DONE (batch 8); remaining: DESIGN/TEXT templates, IMG missing features, PDF family, MISC/Business.
@@ -81,7 +82,7 @@ against our current engine on the same fixtures; never swap on a benchmark page 
 
 ## New tools to add (user orders)
 
-- [ ] **Student Graph Studio** (spec: `muse changes/student-graph-studio-spec.md`, 2026-12-05). P0: bulk X/Y paste, parser (newline/comma/tab/semicolon/space, decimals, negatives, scientific notation), pair validation (never silently truncate; mismatch blocks Generate until resolved), preview table (editable rows, add/delete), scatter / line / scatter+line on a labelled Cartesian plane, title/labels/units/colours/grid/axis limits, pan/zoom/reset/point inspection, PDF export (graph-only, graph + values, lab report) via jsPDF, CSV/TSV import, project JSON save/load, examples, local-first, no backend, no tracking. Engines: JSXGraph + ECharts (lazy-loaded). Slug: `student-graph-studio`, category Calculators & Time. P1 later: multiple series, bar/pie/area/histogram/boxplot, regression + R², log axes, error bars, CSV/PNG export, PWA. P2 later: equation workspace (Math.js, MathLive), 3D, heatmap.
+- [x] **Student Graph Studio** (spec: `muse changes/student-graph-studio-spec.md`, 2026-12-05). P0: bulk X/Y paste, parser (newline/comma/tab/semicolon/space, decimals, negatives, scientific notation), pair validation (never silently truncate; mismatch blocks Generate until resolved), preview table (editable rows, add/delete), scatter / line / scatter+line on a labelled Cartesian plane, title/labels/units/colours/grid/axis limits, pan/zoom/reset/point inspection, PDF export (graph-only, graph + values, lab report) via jsPDF, CSV/TSV import, project JSON save/load, examples, local-first, no backend, no tracking. Engines: JSXGraph + ECharts (lazy-loaded). Slug: `student-graph-studio`, category Calculators & Time. P1 later: multiple series, bar/pie/area/histogram/boxplot, regression + R², log axes, error bars, CSV/PNG export, PWA. P2 later: equation workspace (Math.js, MathLive), 3D, heatmap. [DONE — built + live-verified 2026-12-05: own dependency-free SVG engine, PDF export 52 KB]
 
 ## Systemic fixes (fix once, fix everywhere)
 
@@ -1164,65 +1165,65 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 ## CSS & Color Design — 30 tools need work
 
-- [ ] **color-blindness-simulator** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [OPEN]
-- [ ] **css-blob-generator** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [OPEN]
-- [ ] **css-formatter** (FAIL, DESIGN-1) — copy button copies input unchanged, no formatting/minifying Fix: find the stall (missing error/timeout path) and fix it. [OPEN]
-- [ ] **css-minifier** (FAIL, DESIGN-1) — copy button copies input unchanged, no formatting/minifying Fix: find the stall (missing error/timeout path) and fix it. [OPEN]
-- [ ] **css-noise-generator** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [OPEN]
-- [ ] **css-pattern-generator** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [OPEN]
-- [ ] **css-playground** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [OPEN]
-- [ ] **dpi-calculator** (FAIL, DESIGN-1) — identical to aspect-ratio, no PPI computation [OPEN]
-- [ ] **font-inspector** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [OPEN]
-- [ ] **font-pairing** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [OPEN]
-- [ ] **grid-calculator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [OPEN]
-- [ ] **mesh-gradient-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [OPEN]
-- [ ] **neumorphism-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [OPEN]
-- [ ] **noise-texture-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [OPEN]
-- [ ] **palette-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [OPEN]
-- [ ] **pattern-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [OPEN]
-- [ ] **spacing-calculator** (FAIL, DESIGN-2) — px-to-rem duplicates, no scale/ratio [OPEN]
-- [ ] **svg-inspector** (FAIL, DESIGN-2) — is an optimiser/exporter, no element tree/attributes — PNG export itself works, 17 KB [OPEN]
-- [ ] **type-scale** (FAIL, DESIGN-2) — px-to-rem duplicates, no scale/ratio [OPEN]
-- [ ] **aspect-ratio** (PARTIAL, DESIGN-1) — correct 16:9/4:3 but no copy/download [OPEN]
-- [ ] **contrast-checker** (PARTIAL, DESIGN-1) — 17.74:1 correct, no copy/download [OPEN]
-- [ ] **css-button-generator** (PARTIAL, DESIGN-1) — valid gradient button CSS, no text/padding/hover controls Fix: add the missing control/input. [OPEN]
-- [ ] **glassmorphism-generator** (PARTIAL, DESIGN-1) — genuine glass CSS + blur slider, but preview renders opaque dark box, no opacity control Fix: add the missing control/input. [OPEN]
-- [ ] **neo-brutalism-generator** (PARTIAL, DESIGN-2) — core hard-shadow CSS present, but Angle/Blur/Offset sliders do nothing; preview gradient ≠ solid CSS [OPEN]
-- [ ] **resolution-calculator** (PARTIAL, DESIGN-2) — correct MP math, no copy/download [OPEN]
-- [ ] **responsive-font-calculator** (PARTIAL, DESIGN-2) — clamp works, min/max/viewport inputs missing [OPEN]
-- [ ] **svg-optimizer** (PARTIAL, DESIGN-2) — 131 B → 123 B, shallow — no hex shortening, no self-closing, no % saved [OPEN]
-- [ ] **svg-tools** (PARTIAL, DESIGN-2) — same single SVG widget, no suite [OPEN]
-- [ ] **text-shadow-generator** (PARTIAL, DESIGN-2) — real text-shadow, no offset-X/text input/layers Fix: add the missing control/input. [OPEN]
-- [ ] **viewport-calculator** (PARTIAL, DESIGN-2) — live 1920×1000 readout correct, no px↔vw/vh conversion [OPEN]
+- [x] **color-blindness-simulator** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [DONE (verified live 2026-12-05)]
+- [x] **css-blob-generator** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [DONE (verified live 2026-12-05)]
+- [x] **css-formatter** (FAIL, DESIGN-1) — copy button copies input unchanged, no formatting/minifying Fix: find the stall (missing error/timeout path) and fix it. [DONE (verified live 2026-12-05)]
+- [x] **css-minifier** (FAIL, DESIGN-1) — copy button copies input unchanged, no formatting/minifying Fix: find the stall (missing error/timeout path) and fix it. [DONE (verified live 2026-12-05)]
+- [x] **css-noise-generator** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [DONE (verified live 2026-12-05)]
+- [x] **css-pattern-generator** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [DONE (verified live 2026-12-05)]
+- [x] **css-playground** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [DONE (verified live 2026-12-05)]
+- [x] **dpi-calculator** (FAIL, DESIGN-1) — identical to aspect-ratio, no PPI computation [DONE (verified live 2026-12-05)]
+- [x] **font-inspector** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [DONE (verified live 2026-12-05)]
+- [x] **font-pairing** (FAIL, DESIGN-1) — all just the generic gradient/radius/shadow panel — named feature entirely absent [DONE (verified live 2026-12-05)]
+- [x] **grid-calculator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [DONE (verified live 2026-12-05)]
+- [x] **mesh-gradient-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [DONE (verified live 2026-12-05)]
+- [x] **neumorphism-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [DONE (verified live 2026-12-05)]
+- [x] **noise-texture-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [DONE (verified live 2026-12-05)]
+- [x] **palette-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [DONE (verified live 2026-12-05)]
+- [x] **pattern-generator** (FAIL, DESIGN-2) — all the generic gradient panel — named feature absent [DONE (verified live 2026-12-05)]
+- [x] **spacing-calculator** (FAIL, DESIGN-2) — px-to-rem duplicates, no scale/ratio [DONE (verified live 2026-12-05)]
+- [x] **svg-inspector** (FAIL, DESIGN-2) — is an optimiser/exporter, no element tree/attributes — PNG export itself works, 17 KB [DONE (verified live 2026-12-05)]
+- [x] **type-scale** (FAIL, DESIGN-2) — px-to-rem duplicates, no scale/ratio [DONE (verified live 2026-12-05)]
+- [x] **aspect-ratio** (PARTIAL, DESIGN-1) — correct 16:9/4:3 but no copy/download [DONE (verified live 2026-12-05)]
+- [x] **contrast-checker** (PARTIAL, DESIGN-1) — 17.74:1 correct, no copy/download [DONE (verified live 2026-12-05)]
+- [x] **css-button-generator** (PARTIAL, DESIGN-1) — valid gradient button CSS, no text/padding/hover controls Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **glassmorphism-generator** (PARTIAL, DESIGN-1) — genuine glass CSS + blur slider, but preview renders opaque dark box, no opacity control Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **neo-brutalism-generator** (PARTIAL, DESIGN-2) — core hard-shadow CSS present, but Angle/Blur/Offset sliders do nothing; preview gradient ≠ solid CSS [DONE (verified live 2026-12-05)]
+- [x] **resolution-calculator** (PARTIAL, DESIGN-2) — correct MP math, no copy/download [DONE (verified live 2026-12-05)]
+- [x] **responsive-font-calculator** (PARTIAL, DESIGN-2) — clamp works, min/max/viewport inputs missing [DONE (verified live 2026-12-05)]
+- [x] **svg-optimizer** (PARTIAL, DESIGN-2) — 131 B → 123 B, shallow — no hex shortening, no self-closing, no % saved [DONE (verified live 2026-12-05)]
+- [x] **svg-tools** (PARTIAL, DESIGN-2) — same single SVG widget, no suite [DONE (verified live 2026-12-05)]
+- [x] **text-shadow-generator** (PARTIAL, DESIGN-2) — real text-shadow, no offset-X/text input/layers Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **viewport-calculator** (PARTIAL, DESIGN-2) — live 1920×1000 readout correct, no px↔vw/vh conversion [DONE (verified live 2026-12-05)]
 
 ## Text & Markdown — 26 tools need work
 
-- [ ] **duplicate-word-finder** (FAIL, TEXT-1) — output = input verbatim, no duplicates found Fix: add the missing control/input. [OPEN]
-- [ ] **line-break-formatter** (FAIL, TEXT-1) — DELETES all line breaks, glues lines without a space — destructive [OPEN]
-- [ ] **paragraph-counter** (FAIL, TEXT-2) — no paragraph count anywhere — stats show words/chars/lines only [OPEN]
-- [ ] **quote-generator** (FAIL, TEXT-2) — echoes input, never generates a quote Fix: implement the real logic — no echo. [OPEN]
-- [ ] **repeated-phrase-finder** (FAIL, TEXT-2) — echoes input, "the cat sat" ×3 not listed Fix: implement the real logic — no echo. [OPEN]
-- [ ] **small-caps-text** (FAIL, TEXT-3) — output identical to input — no small-caps glyphs Fix: add the missing control/input. [OPEN]
-- [ ] **text-cleaner** (FAIL, TEXT-3) — messy input returned byte-identical — no cleaning at all Fix: add the missing control/input. [OPEN]
-- [ ] **caption-formatter** (PARTIAL, TEXT-1) — barely formats — collapses blank lines, glues words [OPEN]
-- [ ] **constant-case** (PARTIAL, TEXT-1) — punctuation "," and "!" retained instead of stripped [OPEN]
-- [ ] **dot-case** (PARTIAL, TEXT-1) — punctuation "," and "!" retained instead of stripped [OPEN]
-- [ ] **extract-mentions** (PARTIAL, TEXT-1) — false positive "@example" from emails [OPEN]
-- [ ] **extract-phone-numbers** (PARTIAL, TEXT-1) — US formats work, Indian "+91 98765 43210" missed [OPEN]
-- [ ] **fancy-text-generator** (PARTIAL, TEXT-1) — single bold style only, identical to bold-text-generator, no variants [OPEN]
-- [ ] **html-to-markdown** (PARTIAL, TEXT-1) — headings/bold ok, but list items run together with no bullets and links lose their URL [OPEN]
-- [ ] **lorem-ipsum** (PARTIAL, TEXT-2) — correct classic text, no paragraph/word controls, no Generate button Fix: add the missing control/input. [OPEN]
-- [ ] **markdown-diff** (PARTIAL, TEXT-2) — diff correct, no Copy/Download to export it [OPEN]
-- [ ] **markdown-formatter** (PARTIAL, TEXT-2) — only renders a preview, no reformatted source [OPEN]
-- [ ] **markdown-toc** (PARTIAL, TEXT-2) — headings listed but flat — no indentation, no anchor links [OPEN]
-- [ ] **path-case** (PARTIAL, TEXT-2) — punctuation not stripped [OPEN]
-- [ ] **snake-case** (PARTIAL, TEXT-3) — punctuation kept — "hello_world,_this_is_a_zeropdf_test_123!" [OPEN]
-- [ ] **social-character-counter** (PARTIAL, TEXT-3) — no platform limits at all — just the generic counter [OPEN]
-- [ ] **text-analyzer** (PARTIAL, TEXT-3) — counts only, no analysis [OPEN]
-- [ ] **text-diff** (PARTIAL, TEXT-3) — line-level only, no Copy/Download despite claiming it [OPEN]
-- [ ] **text-redactor** (PARTIAL, TEXT-3) — email redacted, phone left visible, no custom patterns [OPEN]
-- [ ] **thread-splitter** (PARTIAL, TEXT-3) — splits mid-word "…this is a Z" / "eroPDF…" [OPEN]
-- [ ] **upside-down-text** (PARTIAL, TEXT-3) — plain reversal, no flipped glyphs [OPEN]
+- [x] **duplicate-word-finder** (FAIL, TEXT-1) — output = input verbatim, no duplicates found Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **line-break-formatter** (FAIL, TEXT-1) — DELETES all line breaks, glues lines without a space — destructive [DONE (verified live 2026-12-05)]
+- [x] **paragraph-counter** (FAIL, TEXT-2) — no paragraph count anywhere — stats show words/chars/lines only [DONE (verified live 2026-12-05)]
+- [x] **quote-generator** (FAIL, TEXT-2) — echoes input, never generates a quote Fix: implement the real logic — no echo. [DONE (verified live 2026-12-05)]
+- [x] **repeated-phrase-finder** (FAIL, TEXT-2) — echoes input, "the cat sat" ×3 not listed Fix: implement the real logic — no echo. [DONE (verified live 2026-12-05)]
+- [x] **small-caps-text** (FAIL, TEXT-3) — output identical to input — no small-caps glyphs Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **text-cleaner** (FAIL, TEXT-3) — messy input returned byte-identical — no cleaning at all Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **caption-formatter** (PARTIAL, TEXT-1) — barely formats — collapses blank lines, glues words [DONE (verified live 2026-12-05)]
+- [x] **constant-case** (PARTIAL, TEXT-1) — punctuation "," and "!" retained instead of stripped [DONE (verified live 2026-12-05)]
+- [x] **dot-case** (PARTIAL, TEXT-1) — punctuation "," and "!" retained instead of stripped [DONE (verified live 2026-12-05)]
+- [x] **extract-mentions** (PARTIAL, TEXT-1) — false positive "@example" from emails [DONE (verified live 2026-12-05)]
+- [x] **extract-phone-numbers** (PARTIAL, TEXT-1) — US formats work, Indian "+91 98765 43210" missed [DONE (verified live 2026-12-05)]
+- [x] **fancy-text-generator** (PARTIAL, TEXT-1) — single bold style only, identical to bold-text-generator, no variants [DONE (verified live 2026-12-05)]
+- [x] **html-to-markdown** (PARTIAL, TEXT-1) — headings/bold ok, but list items run together with no bullets and links lose their URL [DONE (verified live 2026-12-05)]
+- [x] **lorem-ipsum** (PARTIAL, TEXT-2) — correct classic text, no paragraph/word controls, no Generate button Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **markdown-diff** (PARTIAL, TEXT-2) — diff correct, no Copy/Download to export it [DONE (verified live 2026-12-05)]
+- [x] **markdown-formatter** (PARTIAL, TEXT-2) — only renders a preview, no reformatted source [DONE (verified live 2026-12-05)]
+- [x] **markdown-toc** (PARTIAL, TEXT-2) — headings listed but flat — no indentation, no anchor links [DONE (verified live 2026-12-05)]
+- [x] **path-case** (PARTIAL, TEXT-2) — punctuation not stripped [DONE (verified live 2026-12-05)]
+- [x] **snake-case** (PARTIAL, TEXT-3) — punctuation kept — "hello_world,_this_is_a_zeropdf_test_123!" [DONE (verified live 2026-12-05)]
+- [x] **social-character-counter** (PARTIAL, TEXT-3) — no platform limits at all — just the generic counter [DONE (verified live 2026-12-05)]
+- [x] **text-analyzer** (PARTIAL, TEXT-3) — counts only, no analysis [DONE (verified live 2026-12-05)]
+- [x] **text-diff** (PARTIAL, TEXT-3) — line-level only, no Copy/Download despite claiming it [DONE (verified live 2026-12-05)]
+- [x] **text-redactor** (PARTIAL, TEXT-3) — email redacted, phone left visible, no custom patterns [DONE (verified live 2026-12-05)]
+- [x] **thread-splitter** (PARTIAL, TEXT-3) — splits mid-word "…this is a Z" / "eroPDF…" [DONE (verified live 2026-12-05)]
+- [x] **upside-down-text** (PARTIAL, TEXT-3) — plain reversal, no flipped glyphs [DONE (verified live 2026-12-05)]
 
 ## None — 26 tools need work
 
