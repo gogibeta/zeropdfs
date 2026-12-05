@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import {
   addWatermark,
   addPageNumbersOrHeaders,
@@ -262,6 +262,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const run = async () => {
     if (!files.length && slug !== 'thumbmark-generator') return;
     setBusy(true);
+    await yieldToPaint();
     setError('');
     setStatus('');
     try {
