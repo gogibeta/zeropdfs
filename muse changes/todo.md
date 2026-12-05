@@ -4,25 +4,51 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-06 ~02:02 IST.
+Updated: 2026-12-06 ~04:10 IST.
 
 ## Batch 14 (ordered 2026-12-06 00:03 IST)
 
 - [ ] **Passport Photo Maker — eye line still wrong.** Rebuilt with AI cutout,
   outfits, sizes, 4x6 sheet. Preview + suit fixed. Eye line sat on the
-  forehead in 6 live tests. ROOT CAUSE FOUND 2026-12-06 ~02:58 IST: the
-  cutout worker set ONNX `numThreads = 4`, which loads the threaded WASM
-  needing SharedArrayBuffer (cross-origin isolation — the site has COOP but
-  no COEP, so it is NOT isolated) — the worker threw on EVERY run and the
-  main-thread fallback silently skipped face detection. FIXED (numThreads = 1
-  + the fallback now still awaits the face worker); re-deployed, re-test
-  running. NOT DONE until the re-test shows the line through the eyes.
+  forehead in 8 live tests. What the re-tests proved, step by step: (1) the
+  numThreads=4 theory was WRONG — the worker still fell back after numThreads
+  = 1 (033dda8e). (2) The tool now prints the REAL worker error in the status:
+  `U2NETP_URL is not defined` — the constant was referenced in bgWorker.ts
+  but never defined there. FIXED 2026-12-06 ~03:20 IST. (3) Face detection
+  still said "ModuleFactory not set" even CPU-only: MediaPipe's WASM glue
+  never evaluates inside a module worker, so the factory is unset on the
+  very first call. FIXED by moving face detection to the main thread
+  (the only vision task there, CPU-only). RE-TEST 2026-12-06 ~03:39 IST
+  (454e159c): face detection WORKS — status says "Face detected — eye line
+  from the detected eyes" — but NO eye line and NO eye dots are DRAWN in
+  the preview (only the head-box top/bottom). AND the worker threw a NEW
+  missing name: "normalizeScores is not defined" — the worker was adapted
+  from imageEngine but 6 helpers were never carried over. FIXED 2026-12-06
+  ~03:45 IST: all 6 helpers (normalizeScores, bilinearResize, boxBlur,
+  guidedFilter, decontaminate, subjectBox) copied into bgWorker.ts
+  (transitive closure verified clean). Eye line: the status now prints the
+  detected eye coords (diagnostic), and the line/dots clamp into the head
+  box with a 47% fallback so a mis-scaled keypoint can't make them vanish
+  silently. RE-TEST 2026-12-06 ~03:48 IST (c49aff3f): eyes came back
+  (0, 0) — the detector returns the box correctly but zero keypoints
+  (the library reads them with `?? 0` fallbacks, so missing fields print
+  as 0). AND the worker threw the NEXT missing name, "subjectBox is not
+  defined": the helper extraction was fooled by OBJECT RETURN TYPES —
+  `decontaminate`/`subjectBox` return `{ ... }`, so the first `{` found
+  was inside the return type and only the bare signature (no body) was
+  copied. FIXED 2026-12-06 ~03:52 IST: both re-extracted with the
+  body-brace = last `{` on the signature line, verified in the bundle.
+  Eye line: when the keypoints are unusable the eyes are now derived
+  from the BOX (42% of the face-box height, centred) and the status
+  prints the RAW keypoints (x, y, label, score) so the next test shows
+  exactly what the detector returns. Re-test pending. NOT DONE until
+  the re-test shows the line through the eyes.
 - [x] **Remove Background — mobile freeze.** Background worker built;
   live-verified the page stays responsive. NOTE: the earlier "worker PASS"
-  was actually the main-thread fallback (no path diagnostic then) — the
-  worker itself never worked until the numThreads fix above. DONE (page
-  responsive; worker now genuinely runs — re-verify with the passport
-  re-test).
+  was actually the main-thread fallback — the worker itself never ran
+  (first numThreads, then the missing U2NETP_URL constant; both fixed
+  2026-12-06 ~03:20 IST). DONE for responsiveness; the worker genuinely
+  running is re-verified with the passport re-test.
 - [x] **ALL PDF tools — live interactive preview below the upload.**
   Shared `PdfPreview` component + wired into Essential, ConvertFromPdf,
   SecurityPrivacy, AiSmart, ConvertToPdf (output) and EditAnnotate. DEPLOYED
@@ -37,8 +63,61 @@ Updated: 2026-12-06 ~02:02 IST.
   SHA-256 cert E87B4888F489…) — the 1 earlier signature(s) still verify",
   panel "2 cryptographic signature(s), integrity intact" — eMudhra ✅ +
   Test ✅, verified OFFLINE too (both ByteRange digests match). DONE.
+- [ ] **Manual eraser for background removal (asked 2026-12-06 ~03:15 IST).**
+  In the background remover, passport maker, and anywhere bg removal is
+  needed: let the user erase manually too — before the automatic removal
+  (from the beginning, on the original photo), after it (touch up the AI
+  result), or manual-only. Erase paints transparent, Restore paints the
+  original photo back. BUILT 2026-12-06 ~03:25 IST: shared `ManualErase`
+  component (brush size, undo, reset, checkerboard preview, touch support),
+  wired into remove-background (opens after the AI cutout + "Erase manually
+  first" button) and passport-photo-maker ("Touch up manually" after the
+  cutout). LIVE-TESTED 2026-12-06 ~03:39–03:40 IST (454e159c): PASSPORT
+  ERASER PASS (panel, stroke as checkerboard, Apply updates preview,
+  download works). REMOVE-BACKGROUND: UI PASS but TWO result bugs — (1) a
+  manual-first erase stroke came back from the AI as a SOLID BLACK diagonal:
+  transparent PNG pixels read as BLACK rgb in the model input. FIXED by
+  flattening the cutout input onto white (worker + main-thread fast/person
+  paths). (2) Restore painted the EDITED image, not the true original
+  (the AI branch overwrote the restore source with the edited file).
+  FIXED: the restore source is set at upload time and never overwritten.
+  NOTE: the tester's "grey stripe" restore was actually CORRECT — it
+  painted the original grey wall back over AI-removed background; Restore
+  is for bringing back subject parts the AI ate, not background.
+  RE-TEST 2026-12-06 ~03:52 IST (c49aff3f): TEST 1 PASS (background erase
+  → transparent, no black stroke) and TEST 2 Restore PASS (hat pixels
+  came back — true original confirmed). BUT the erased HAT came back from
+  the AI as a solid BLACK stripe: the main-thread fallback's output
+  canvas had no white fill, and the model resurrects erased pixels as
+  subject. FIXED 2026-12-06 ~03:55 IST: white fill on the main-thread
+  work canvas + input-alpha forcing in BOTH fast paths (worker and
+  main thread) — a manually erased pixel now stays transparent, the AI
+  cannot bring it back. Re-test pending. NOT DONE until both tools
+  verify.
 - [ ] **"Make ours deeper" — rest of the to-do lists.** IMG batch, PDF/MISC
   depth pass, CaptionOverlay final sweep. NOT DONE.
+
+## Full UI overhaul (ordered 2026-12-06 ~04:00 IST — do AFTER Batch 14)
+
+- [ ] **Home page — complete rewrite of looks.** Take the best parts of
+  https://utils.sbs/ and https://backbencher.site/ combined. NOT DONE.
+- [ ] **Every tool's UI — compare against the equivalents and fix ours.**
+  Sources: (1) https://github.com/itstheanurag/utils.git — clone it and
+  take ideas from any tool of ours that is not fully working, plus its
+  better UI, look, FAQs and texts; (2) https://backbencher.site/ — download
+  the source of EVERY page (not just the examples below) and compare each
+  one against our matching tool, on mobile + desktop + tablet. Examples
+  the user named: /tools/pdf-organizer, /tools/photo-editor (make ours
+  similar in UI — do NOT duplicate anything, fix OUR existing photo
+  editor's UI), /tools/image-resize, /tools/grayscale-image,
+  /tools/color-tools, /tools/audio-trimmer. Fix the UI features and bugs
+  found across all pages. NOT DONE.
+- [ ] **Download toast / DownloadBar is ugly** (screenshot 2026-12-06
+  ~04:00 IST, remove-background on c49aff3f): the "Your file is ready"
+  card is oversized, the filename wraps mid-word across 4 lines, the
+  button inside is cramped, and the card covers the preview and the
+  "Touch up manually" button. Redesign it as part of the UI overhaul.
+  NOT DONE.
 
 ## Sign PDF "?" (asked 2026-12-05 23:54 IST — "the ? mark is still ?")
 
@@ -54,6 +133,24 @@ Updated: 2026-12-06 ~02:02 IST.
   self-signed cert — trust the cert once (the tool offers "Download my
   certificate" + Acrobat steps) and it ticks. DONE — with the caveat that your
   twice-signed file itself stays broken; re-sign the original.
+
+- [ ] **Get the Adobe green tick WITHOUT users leaving the website**
+  (ordered 2026-12-06 ~04:10 IST — "i want users to do it in my website
+  right so that i can fully get the traffic"). Today the tool signs with a
+  per-browser self-signed cert, so Adobe shows "?" and the only fixes are
+  trusting the cert once inside Adobe or signing with the user's own
+  eMudhra DSC — both send users away from the site. DEEP RESEARCH
+  RUNNING (started 2026-12-06 ~04:10 IST, report in
+  `~/workspace/research_notes/adobe-tick-on-site-20261205-2238/`): can a
+  static, browser-only site make Adobe tick with zero user action
+  (AATL/EUTL CA cert — who issues, what it costs, can ONE shared cert
+  sign every visitor's PDF or does each visitor need their own; any free
+  AATL cert; RFC 3161 timestamping from the browser; LTV; what Sejda /
+  iLovePDF / Smallpdf / DocuSign actually do), and what on-site
+  alternatives keep the traffic (in-browser verification with a green
+  tick on the site + shareable verification link, an on-site trust
+  walkthrough, upload-your-own .p12 guidance). Implement the best plan
+  from the research. NOT DONE.
 
 ## GTA tools (ordered 2026-12-06 01:50 IST — "buggy, half the options missing")
 
