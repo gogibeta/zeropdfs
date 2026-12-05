@@ -51,6 +51,13 @@ From Jellykit (10 tools compared; deeper in 8, ours wins remove-background), iHa
 - [ ] **Scientific Calculator Pro** (Jellykit-only tool) — full keypad, DEG/RAD/GRAD, trig + hyperbolic, logs, powers/roots, factorial/Gamma, nCr/nPr, constants + physical constants, memory, History panel.
 - [ ] **Audio trimmer** (Jellykit) — draggable waveform selection with edge handles, Play selection, Start/End fields, Fade In/Out, Volume, Save WAV 16-bit 44.1 kHz.
 - [ ] **Deskew, grayscale PDF, bookmark editor, form creator, split-down-the-middle, rename-pdf** (Sejda) — tools we do not have at all.
+- [ ] **Editor rebuild — drag placement bug (P0)** — drag-drawn rectangle/highlight/whiteout land ~300–400 px right of the drag on the user's chemistry PDF (verified by 2× crop). Fix: correct the canvas coordinate transform (scroll/offset) before anything else.
+- [ ] **Editor rebuild — text runs shattered into per-letter fragments (P0)** — chemistry cover: 39 clickable runs, the curved title is 22 single-letter buttons. Fix: group raw PDF text operators into words/lines before exposing them as editable runs.
+- [ ] **Editor rebuild — edited-text preview double-renders (P0)** — replacement drawn small, truncated, original showing through. Fix: redraw the run at its own font size/position and cover the original.
+- [ ] **Editor rebuild — zoom, thumbnails, page tools, search/Find & Replace** — no zoom, no thumbnail rail/multi-page view, no per-page delete/rotate/insert/reorder, no search. Fix: add all four.
+- [ ] **Editor rebuild — signature, form fields, image insert, links, draw/pen** — none exist in the editor (signature and form-fill exist only as separate tools). Fix: add to the toolbar.
+- [ ] **Editor rebuild — shapes, highlight colours, per-object toolbar, undo/redo, text formatting, blank start** — only a black Rectangle; fixed-yellow highlight; no object selection/move/delete; single-step Undo only; added text has no formatting; no blank-document start. Fix: ellipse/line/arrow + style/fill/opacity, 5 highlight colours + underline/strike-out, floating per-object toolbar, selective-revert undo list + redo, text formatting controls, blank-page start.
+- [ ] **Editor rebuild — image/scanned pages degrade** — "Image / Scanned Page detected" warning + blank-looking canvas (Polymers p1, test.pdf p2 after Apply). Fix: render the page image properly and allow annotation over it; keep our edge (text-run editing works where Sejda's is blocked on scans).
 - [ ] **New-feature ideas (neither site has them)** — fix-blurry-pdf (deblur/sharpen), multi-file protect/watermark/split (batch PDF ops).
 
 ## Reverse-engineering notes (how the competitors do it — from their public client bundles, not copied code)
