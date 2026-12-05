@@ -8,7 +8,7 @@ import { getLazyFFmpeg } from '../lib/lazyWasm';
 import JSZip from 'jszip';
 import {
   pitchShift, tempoStretch, renderSpectrogram, renderWaveform,
-  getAudioFileInfo, encodeMp3, measureLoudness,
+  getAudioFileInfo, encodeMp3, measureLoudness, loadMp4Muxer,
 } from '../lib/audioWork';
 import type { AudioFileInfo } from '../lib/audioWork';
 
@@ -315,11 +315,150 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       v.onerror = () => { setError('This file does not appear to be a playable video (MP4, WebM, MOV).'); URL.revokeObjectURL(u); };
     };
 
+    const exportCompressedMp4 = async (): Promise<boolean> => {
+      // video-compress via WebCodecs (real rate control) + mp4-muxer.
+      // MediaRecorder VP9 overshoots low bitrate targets by ~2.4x, so the
+      // "compressor" returned LARGER files. Returns false when WebCodecs or
+      // the muxer is unavailable — the caller then falls back to MediaRecorder.
+      try {
+        if (typeof VideoEncoder === 'undefined' || !files[0]) return false;
+        const mod = await loadMp4Muxer();
+        if (!mod) return false;
+        const u = URL.createObjectURL(files[0]);
+        const v = document.createElement('video');
+        v.src = u; v.muted = true; v.playsInline = true; v.playbackRate = vidSpeed;
+        await new Promise<void>((res, rej) => { v.onloadedmetadata = () => res(); v.onerror = () => rej(new Error('Could not decode video file.')); });
+        const vw = v.videoWidth || 640, vh = v.videoHeight || 360;
+        const qScale = vidQuality === 'low' ? 0.6 : vidQuality === 'high' ? 1 : 0.8;
+        const w = Math.max(160, Math.round(vw * vidScale * qScale));
+        const h = Math.max(90, Math.round(vh * vidScale * qScale));
+        const swap = vidRotate === 90 || vidRotate === 270;
+        const ew = (swap ? h : w) + ((swap ? h : w) % 2);
+        const eh = (swap ? w : h) + ((swap ? w : h) % 2);
+        const dur = v.duration || vidDur || 10;
+        const sourceBitrate = files[0].size > 0 && dur > 0 ? (files[0].size * 8) / dur : 2500000;
+        const qualityFactor = vidQuality === 'low' ? 0.4 : vidQuality === 'high' ? 0.8 : 0.6;
+        const targetBitrate = Math.max(24000, Math.min(Math.round(sourceBitrate * qualityFactor), Math.round(sourceBitrate * 0.95)));
+        const baseCfg: any = { codec: 'avc1.42001f', width: ew, height: eh, bitrate: targetBitrate, framerate: 24 };
+        let cfg: any = { ...baseCfg, bitrateMode: 'constant' };
+        if (!(await (VideoEncoder as any).isConfigSupported(cfg))?.supported) {
+          cfg = baseCfg;
+          if (!(await (VideoEncoder as any).isConfigSupported(cfg))?.supported) { URL.revokeObjectURL(u); return false; }
+        }
+        const startT = Math.max(0, Math.min(trimStart, dur - 0.1));
+        const endT = Math.max(startT + 0.1, Math.min(trimEnd, dur));
+        const target = new mod.ArrayBufferTarget();
+        const muxerOpts: any = { target, video: { codec: 'avc', width: ew, height: eh }, fastStart: 'in-memory' };
+        // Audio: decode the source track so the compressed file keeps sound.
+        let audioBuf: AudioBuffer | null = null;
+        if (!muteOut) {
+          try {
+            const actx = new (window.AudioContext || (window as any).webkitAudioContext)();
+            audioBuf = await actx.decodeAudioData(await files[0].arrayBuffer());
+            if (audioBuf && audioBuf.numberOfChannels > 0 && audioBuf.duration > 0) {
+              muxerOpts.audio = { codec: 'aac', numberOfChannels: Math.min(2, audioBuf.numberOfChannels), sampleRate: audioBuf.sampleRate };
+            } else audioBuf = null;
+            await actx.close();
+          } catch { audioBuf = null; }
+        }
+        const muxer = new mod.Muxer(muxerOpts);
+        const encoder = new VideoEncoder({
+          output: (chunk: any, meta: any) => muxer.addVideoChunk(chunk, meta),
+          error: (e: any) => { throw e; },
+        });
+        encoder.configure(cfg);
+        const c = document.createElement('canvas');
+        c.width = ew; c.height = eh;
+        const ctx = c.getContext('2d')!;
+        v.currentTime = startT;
+        await new Promise<void>((res) => { v.onseeked = () => res(); });
+        let framesEncoded = 0;
+        let finished = false;
+        const finish = () => { if (finished) return; finished = true; try { v.pause(); } catch {} };
+        const watchdog = window.setTimeout(finish, Math.max(8000, (endT - startT) * 1000 + 8000));
+        await new Promise<void>((resolve) => {
+          const tick = (_now: number, metadata: any) => {
+            if (finished || v.currentTime >= endT || v.ended) { finish(); resolve(); return; }
+            const ts = Math.max(0, Math.round(((metadata?.mediaTime ?? v.currentTime) - startT) * 1e6));
+            ctx.save();
+            if (vidRotate) {
+              ctx.translate(c.width / 2, c.height / 2);
+              ctx.rotate((vidRotate * Math.PI) / 180);
+              ctx.drawImage(v, -w / 2, -h / 2, w, h);
+            } else {
+              ctx.drawImage(v, 0, 0, ew, eh);
+            }
+            ctx.restore();
+            const vf = new VideoFrame(c, { timestamp: ts });
+            encoder.encode(vf, { keyFrame: framesEncoded === 0 });
+            vf.close();
+            framesEncoded++;
+            (v as any).requestVideoFrameCallback(tick);
+          };
+          (v as any).requestVideoFrameCallback(tick);
+          v.play().catch(() => { finish(); resolve(); });
+          const iv = window.setInterval(() => { if (finished) { window.clearInterval(iv); resolve(); } }, 250);
+        });
+        window.clearTimeout(watchdog);
+        await encoder.flush();
+        encoder.close();
+        // Audio track (best effort — a failed audio encode must not lose the video).
+        let audioNote = '';
+        if (audioBuf && muxerOpts.audio && typeof AudioEncoder !== 'undefined') {
+          try {
+            const aEnc = new AudioEncoder({
+              output: (chunk: any, meta: any) => muxer.addAudioChunk(chunk, meta),
+              error: (e: any) => { throw e; },
+            });
+            const aCfg: any = { codec: 'mp4a.40.2', sampleRate: audioBuf.sampleRate, numberOfChannels: Math.min(2, audioBuf.numberOfChannels), bitrate: 128000 };
+            if ((await (AudioEncoder as any).isConfigSupported(aCfg))?.supported) {
+              aEnc.configure(aCfg);
+              const chs = Math.min(2, audioBuf.numberOfChannels);
+              const s0 = Math.floor(startT * audioBuf.sampleRate);
+              const s1 = Math.min(audioBuf.length, Math.floor(endT * audioBuf.sampleRate));
+              const FRAME = 1024;
+              for (let s = s0; s < s1; s += FRAME) {
+                const n = Math.min(FRAME, s1 - s);
+                const planes = new Float32Array(n * chs);
+                for (let ch = 0; ch < chs; ch++) {
+                  planes.set(audioBuf.getChannelData(ch).subarray(s, s + n), ch * n);
+                }
+                const ad = new AudioData({ format: 'f32-planar', sampleRate: audioBuf.sampleRate, numberOfFrames: n, numberOfChannels: chs, timestamp: Math.round(((s - s0) / audioBuf.sampleRate) * 1e6), data: planes });
+                aEnc.encode(ad);
+                ad.close();
+              }
+              await aEnc.flush();
+              aEnc.close();
+            }
+          } catch { audioNote = ' (audio track could not be preserved)'; }
+        }
+        muxer.finalize();
+        const blob = new Blob([target.buffer], { type: 'video/mp4' });
+        setOutVidUrl(URL.createObjectURL(blob));
+        downloadBlob(blob, `${stripExt(files[0].name)}_${s}.mp4`);
+        const pct = Math.round((1 - blob.size / files[0].size) * 100);
+        const change = pct >= 0 ? `${pct}% smaller` : `${-pct}% larger`;
+        const advice = blob.size > files[0].size ? ' Try Low quality for a smaller file.' : '';
+        setStatus(`Exported ${(endT - startT).toFixed(1)}s video (${ew}×${eh}, ${formatBytes(blob.size)}). Input ${formatBytes(files[0].size)} → output ${formatBytes(blob.size)} (${change}, ${vidQuality} quality, ~${Math.round(targetBitrate / 1000)} kbps from a ~${Math.round(sourceBitrate / 1000)} kbps source).${advice}${audioNote}`);
+        URL.revokeObjectURL(u);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
     const exportProcessedVideo = async () => {
       if (!files[0]) return;
       setBusy(true); setError(''); setStatus('Trimming & encoding video locally in your browser...');
       await yieldToPaint();
       try {
+        // video-compress: try the WebCodecs MP4 path first (real rate
+        // control); fall through to the MediaRecorder path when unavailable.
+        if (s === 'video-compress') {
+          setStatus('Compressing with hardware encoder…');
+          if (await exportCompressedMp4()) { setBusy(false); return; }
+          setStatus('Hardware encoder unavailable — falling back to browser re-encode…');
+        }
         const u = URL.createObjectURL(files[0]);
         const v = document.createElement('video');
         v.src = u; v.muted = muteOut; v.playsInline = true; v.playbackRate = vidSpeed;
@@ -583,7 +722,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
             }}>⚡ Instant Lossless Trim (No Re-encode)</button>
           )}
           <button type="button" disabled={!files[0] || busy} className="btn-secondary" onClick={exportProcessedVideo}>
-            {busy ? 'Encoding Video...' : s === 'video-trim' ? 'Trim & Export Video (.webm)' : `Export ${tool.name} (.webm)`}
+            {busy ? 'Encoding Video...' : s === 'video-trim' ? 'Trim & Export Video (.webm)' : s === 'video-compress' ? `Export ${tool.name}` : `Export ${tool.name} (.webm)`}
           </button>
           <button type="button" disabled={!files[0] || busy} className="btn-secondary" onClick={captureFrame}>Capture Frame PNG</button>
           {thumbUrl && <button type="button" className="btn-secondary" onClick={() => { const a = document.createElement('a'); a.href = thumbUrl; a.download = 'video_frame.png'; a.click(); }}>Download Frame</button>}
