@@ -12,6 +12,29 @@ import {
 const SAMPLE_CSS = `.card {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  padding: 24px;\n  border-radius: 16px;\n  background: #ffffff;\n  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);\n}`;
 const SAMPLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="#111"/></svg>';
 
+/** Editable hex field next to a native colour swatch — the swatch alone
+ * cannot be typed into, so exact colours (#000000, #4f46e5) were
+ * unenterable and untestable. Commits on blur/Enter when the value is a
+ * valid 6-digit hex; otherwise restores the current value. */
+function HexField({ value, onCommit }: { value: string; onCommit: (hex: string) => void }) {
+  return (
+    <input
+      type="text"
+      key={value}
+      defaultValue={value}
+      spellCheck={false}
+      onBlur={(e) => {
+        const v = e.target.value.trim();
+        if (/^#?[0-9a-fA-F]{6}$/.test(v)) onCommit(v.startsWith('#') ? v : `#${v}`);
+        else e.target.value = value;
+      }}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
+      className="input-field font-mono"
+      aria-label="Hex color"
+    />
+  );
+}
+
 export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [c1, setC1] = useState('#111827');
@@ -20,6 +43,7 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   const [angle, setAngle] = useState(135);
   const [radius, setRadius] = useState(16);
   const [blur, setBlur] = useState(24);
+  const [neoBlur, setNeoBlur] = useState(0);
   const [offsetY, setOffsetY] = useState(12);
   const [px, setPx] = useState(16);
   const [basePx, setBasePx] = useState(16);
@@ -83,8 +107,18 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>Foreground <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-full rounded border" /></label>
-          <label>Background <input type="color" value={c3} onChange={(e) => setC3(e.target.value)} className="block h-10 w-full rounded border" /></label>
+          <label>Foreground
+            <span className="flex gap-2">
+              <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+              <HexField value={c1} onCommit={setC1} />
+            </span>
+          </label>
+          <label>Background
+            <span className="flex gap-2">
+              <input type="color" value={c3} onChange={(e) => setC3(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+              <HexField value={c3} onCommit={setC3} />
+            </span>
+          </label>
         </div>
         <div style={{ backgroundColor: c3, color: c1 }} className="rounded-xl border p-8 text-center">
           <div className="text-3xl font-bold">{ratio.toFixed(2)}:1</div>
@@ -401,7 +435,12 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>Base color <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-full rounded border" /></label>
+          <label>Base color
+            <span className="flex gap-2">
+              <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+              <HexField value={c1} onCommit={setC1} />
+            </span>
+          </label>
           <label>Scheme
             <select value={paletteScheme} onChange={(e) => setPaletteScheme(e.target.value as PaletteScheme)} className="input-field mt-1">
               <option value="analogous">Analogous</option>
@@ -432,7 +471,12 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
     const types = ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const;
     return (
       <div className="space-y-4 text-xs">
-        <label>Color to test <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-full rounded border" /></label>
+        <label>Color to test
+          <span className="flex gap-2">
+            <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+            <HexField value={c1} onCommit={setC1} />
+          </span>
+        </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border p-4 text-center">
             <div className="h-16 rounded-lg" style={{ backgroundColor: c1 }} />
@@ -579,19 +623,19 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   }
 
   if (s === 'neo-brutalism-generator') {
-    const css = neoBrutalismCss(c2, neoX, neoY, blur, radius, neoBorder);
+    const css = neoBrutalismCss(c2, neoX, neoY, neoBlur, radius, neoBorder);
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
           <label>Color <input type="color" value={c2} onChange={(e) => setC2(e.target.value)} className="block h-10 w-full rounded border" /></label>
           <label>Offset X ({neoX}px) <input type="range" min={0} max={20} value={neoX} onChange={(e) => setNeoX(Number(e.target.value))} className="w-full" /></label>
           <label>Offset Y ({neoY}px) <input type="range" min={0} max={20} value={neoY} onChange={(e) => setNeoY(Number(e.target.value))} className="w-full" /></label>
-          <label>Blur ({blur}px) <input type="range" min={0} max={20} value={blur} onChange={(e) => setBlur(Number(e.target.value))} className="w-full" /></label>
+          <label>Blur ({neoBlur}px) <input type="range" min={0} max={20} value={neoBlur} onChange={(e) => setNeoBlur(Number(e.target.value))} className="w-full" /></label>
           <label>Radius ({radius}px) <input type="range" min={0} max={32} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full" /></label>
           <label>Border ({neoBorder}px) <input type="range" min={1} max={6} value={neoBorder} onChange={(e) => setNeoBorder(Number(e.target.value))} className="w-full" /></label>
         </div>
         <div className="flex items-center justify-center rounded-xl border bg-amber-100 dark:bg-amber-950 p-10">
-          <div className="flex h-24 w-48 items-center justify-center font-black" style={{ background: c2, border: `${neoBorder}px solid #000`, borderRadius: radius, boxShadow: `${neoX}px ${neoY}px ${blur}px #000` }}>BRUTAL</div>
+          <div className="flex h-24 w-48 items-center justify-center font-black" style={{ background: c2, border: `${neoBorder}px solid #000`, borderRadius: radius, boxShadow: `${neoX}px ${neoY}px ${neoBlur}px #000` }}>BRUTAL</div>
         </div>
         <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
         <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
