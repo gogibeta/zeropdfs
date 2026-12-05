@@ -6,6 +6,7 @@ import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import { removePersonBackground, removeGeneralBackground, checkModelCache, type CutoutProgress } from '../lib/imageEngine';
 
 const SOCIAL_PRESETS: Record<string, [number, number]> = {
   'instagram-post-image': [1080, 1080],
@@ -94,6 +95,27 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const [metaText, setMetaText] = useState('');
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // Detailed cutout progress (stage + MB + %) for the shared loading bar.
+  // Null when no cutout is running, so other tools keep the indeterminate bar.
+  const [cutoutProgress, setCutoutProgress] = useState<{ pct: number | null; detail: string } | null>(null);
+  // Whether each AI model is already stored permanently on this device
+  // (service-worker Cache Storage) — shown next to the method picker.
+  const [modelCached, setModelCached] = useState<{ general: boolean; person: boolean }>({ general: false, person: false });
+  useEffect(() => { checkModelCache().then(setModelCached); }, []);
+  // Maps the engine's stage/byte progress onto the status line + loading bar.
+  const cutoutStage = (p: CutoutProgress, method: 'ai' | 'general') => {
+    const isPerson = method === 'ai';
+    if (p.stage === 'runtime') {
+      setStatus(isPerson ? 'Loading person-segmentation engine…' : 'Loading AI engine (ONNX runtime)…');
+      setCutoutProgress({ pct: null, detail: isPerson ? 'Person model ~2 MB · one-time download, stored on this device' : 'Engine ~11 MB + model ~42 MB · one-time download, stored on this device' });
+    } else if (p.stage === 'model') {
+      setStatus(`Downloading AI model… ${p.pct}%`);
+      setCutoutProgress({ pct: p.pct, detail: p.total > 0 ? `${formatBytes(p.loaded)} / ${formatBytes(p.total)} · one-time download, stored on this device` : 'Downloading AI model…' });
+    } else {
+      setStatus('Model ready — segmenting your photo…');
+      setCutoutProgress({ pct: 100, detail: 'Running on your device — no upload' });
+    }
+  };
   const { busy, begin: beginJob, end: endJob } = useBusyJob();
   // Last produced file: rendered as a real Download button (a user gesture).
   // Auto-download from inside an async job is unreliable, so the button is
@@ -218,6 +240,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     await beginJob();
     setError('');
     setStatus('');
+    setCutoutProgress(null);
     try {
       const f0 = files[0];
       const base = stripExt(f0.name);
@@ -330,12 +353,11 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           /Failed to decode|Could not identify|JPEG XL|HEIC decoder/i.test(msg);
         if (isRemoveBg && s === 'remove-background' && (removeMethod === 'ai' || removeMethod === 'general')) {
           try {
-            setStatus(removeMethod === 'ai'
-              ? 'Loading AI person model (~2 MB, once — cached after)…'
-              : 'Downloading AI model (~30 MB, once — cached after)…');
             const r = removeMethod === 'ai'
-              ? await removePersonBackground(f0)
-              : await removeGeneralBackground(f0, (pct) => setStatus(`AI cutout working… ${pct}% (model downloads once, then cached)`));
+              ? await removePersonBackground(f0, (p) => cutoutStage(p, 'ai'))
+              : await removeGeneralBackground(f0, (p) => cutoutStage(p, 'general'));
+            setCutoutProgress(null);
+            checkModelCache().then(setModelCached);
             setPreview(r.dataUrl);
             saveBlob(r.blob, `${base}_${s}.png`);
             setStatus(`${removeMethod === 'ai' ? 'Person' : 'Subject'} cut out with AI (${(r.removed * 100).toFixed(1)}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}).`);
@@ -426,9 +448,16 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           <label>Method
             <select value={removeMethod} onChange={(e) => setRemoveMethod(e.target.value as typeof removeMethod)} className="input-field mt-1">
               <option value="ai">AI person cutout — real photos, fastest (~2 MB once)</option>
-              <option value="general">AI general cutout — any object, product, pet (~30 MB once)</option>
+              <option value="general">AI general cutout — any object, product, pet (~42 MB model + ~11 MB engine, once)</option>
               <option value="color">Solid color — logos, products, green screen</option>
             </select>
+            {removeMethod !== 'color' && (
+              <span className="mt-1 block text-[11px] text-neutral-500">
+                {(removeMethod === 'ai' ? modelCached.person : modelCached.general)
+                  ? '✓ Model stored on this device — no download, runs instantly.'
+                  : 'First run downloads once, then stored permanently on this device (only cleared if you clear site data).'}
+              </span>
+            )}
           </label>
         )}
         {(s.includes('remove-') || s.includes('green-screen') || s.includes('signature')) && !(s === 'remove-background' && removeMethod !== 'color') && (
@@ -462,7 +491,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      {busy && <LoadingState status={status || 'Working…'} variant="image" />}
+      {busy && <LoadingState status={status || 'Working…'} progress={cutoutProgress?.pct ?? null} detail={cutoutProgress?.detail} variant="image" />}
 
       {preview && <img src={preview} alt="Result preview" className="max-h-72 rounded-xl border object-contain" />}
       {metaText && <pre className="max-h-60 overflow-auto rounded-xl border p-3 font-mono whitespace-pre-wrap break-all">{metaText}</pre>}
