@@ -4,6 +4,12 @@ import { DropZone } from '../components/Layout';
 import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { getLazyFFmpeg } from '../lib/lazyWasm';
+import JSZip from 'jszip';
+import {
+  pitchShift, tempoStretch, renderSpectrogram, renderWaveform,
+  getAudioFileInfo, encodeMp3, measureLoudness,
+} from '../lib/audioWork';
+import type { AudioFileInfo } from '../lib/audioWork';
 
 const DTMF_TABLE: Record<string, [number, number]> = {
   '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
@@ -35,6 +41,17 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const [fadeOut, setFadeOut] = useState(s === 'audio-fade' ? 1.5 : 0);
   const [normalizePeak, setNormalizePeak] = useState(s === 'audio-normalize');
   const [outAudUrl, setOutAudUrl] = useState('');
+  // Batch-4 audio controls
+  const [semitones, setSemitones] = useState(0);
+  const [lufsTarget, setLufsTarget] = useState<-14 | -16 | -23>(-14);
+  const [peakOnly, setPeakOnly] = useState(false);
+  const [silenceThresholdDb, setSilenceThresholdDb] = useState(-40);
+  const [silenceMinSec, setSilenceMinSec] = useState(0.5);
+  const [outFormat, setOutFormat] = useState<'wav' | 'mp3'>('wav');
+  const [fileInfo, setFileInfo] = useState<AudioFileInfo | null>(null);
+  const [vizUrl, setVizUrl] = useState('');
+  const [sweepEnd, setSweepEnd] = useState(1760);
+  const [sweepDur, setSweepDur] = useState(5);
 
   // Real Video Trim / Mute / Speed / Rotate / Resize controls
   const [vidDur, setVidDur] = useState(0);
@@ -45,6 +62,15 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const [vidScale, setVidScale] = useState(1.0);
   const [muteOut, setMuteOut] = useState(s === 'mute-video');
   const [outVidUrl, setOutVidUrl] = useState('');
+  // Batch-4 video controls
+  const [vidQuality, setVidQuality] = useState<'low' | 'medium' | 'high'>('medium');
+  const [cropX, setCropX] = useState(0);
+  const [cropY, setCropY] = useState(0);
+  const [cropW, setCropW] = useState(1);
+  const [cropH, setCropH] = useState(1);
+  const [frameInterval, setFrameInterval] = useState(1);
+  const [frameUrls, setFrameUrls] = useState<string[]>([]);
+  const [fpsEstimate, setFpsEstimate] = useState('');
 
   // Recorder state (real start/stop/download + webcam photo capture)
   const [recording, setRecording] = useState(false);
@@ -151,7 +177,13 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       g.gain.value = 0.2;
       osc.connect(g); g.connect(ctx.destination);
       osc.start();
-      if (s === 'frequency-sweep') osc.frequency.exponentialRampToValueAtTime(Math.min(8000, freq * 4), ctx.currentTime + 5);
+      // Frequency sweep: the old code ignored the UI and always ramped to
+      // freq*4 over 5s. The sweep now goes from the Start slider to the End
+      // slider over the chosen duration, then stops.
+      if (s === 'frequency-sweep') {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, Math.min(20000, sweepEnd)), ctx.currentTime + sweepDur);
+        timerRef.current = window.setTimeout(() => stopSynth(), sweepDur * 1000 + 200);
+      }
       oscRef.current = osc;
       setPlaying(true);
     };
@@ -175,17 +207,24 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
           {s !== 'noise-generator' && (
-            <label>Frequency ({freq} Hz)<input type="range" min={80} max={2000} value={freq} onChange={(e) => setFreq(Number(e.target.value))} className="w-full" /></label>
+            <label>Frequency ({freq} Hz)<input type="range" min={80} max={2000} value={freq} onChange={(e) => setFreq(Number(e.currentTarget.value))} className="w-full" /></label>
           )}
           {s === 'binaural-beats' && (
-            <label>Binaural Beat Offset ({beatHz} Hz — L: {freq} Hz / R: {freq + beatHz} Hz)<input type="range" min={1} max={40} value={beatHz} onChange={(e) => setBeatHz(Number(e.target.value))} className="w-full" /></label>
+            <label>Binaural Beat Offset ({beatHz} Hz — L: {freq} Hz / R: {freq + beatHz} Hz)<input type="range" min={1} max={40} value={beatHz} onChange={(e) => setBeatHz(Number(e.currentTarget.value))} className="w-full" /></label>
           )}
           {s === 'metronome' && (
-            <label>Tempo ({bpm} BPM)<input type="range" min={40} max={220} value={bpm} onChange={(e) => setBpm(Number(e.target.value))} className="w-full" /></label>
+            <label>Tempo ({bpm} BPM)<input type="range" min={40} max={220} value={bpm} onChange={(e) => setBpm(Number(e.currentTarget.value))} className="w-full" /></label>
+          )}
+          {s === 'frequency-sweep' && (
+            <>
+              <label>Start Frequency ({freq} Hz)<input type="range" min={20} max={4000} value={freq} onChange={(e) => setFreq(Number(e.currentTarget.value))} className="w-full" /></label>
+              <label>End Frequency ({sweepEnd} Hz)<input type="range" min={20} max={8000} value={sweepEnd} onChange={(e) => setSweepEnd(Number(e.currentTarget.value))} className="w-full" /></label>
+              <label>Sweep Duration ({sweepDur}s)<input type="range" min={1} max={30} value={sweepDur} onChange={(e) => setSweepDur(Number(e.currentTarget.value))} className="w-full" /></label>
+            </>
           )}
           {s === 'noise-generator' && (
             <label className="space-y-1">Noise Color
-              <select value={noiseType} onChange={(e) => setNoiseType(e.target.value as any)} className="input-field">
+              <select value={noiseType} onChange={(e) => setNoiseType(e.currentTarget.value as any)} className="input-field">
                 <option value="white">White Noise</option>
                 <option value="pink">Pink Noise</option>
                 <option value="brown">Brown Noise</option>
@@ -211,6 +250,25 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         setVidDur(d); setTrimStart(0); setTrimEnd(d);
         setStatus(`Loaded ${fl[0].name} (${v.videoWidth}×${v.videoHeight}, ${d}s, ${formatBytes(fl[0].size)})`);
         URL.revokeObjectURL(u);
+        // FPS estimate for the inspector: count real frames for up to 2s.
+        if (s === 'video-inspector' && 'requestVideoFrameCallback' in v) {
+          let frames = 0;
+          const t0 = performance.now();
+          const tick = () => {
+            frames++;
+            if (performance.now() - t0 < 2000 && !v.ended) {
+              (v as any).requestVideoFrameCallback(tick);
+            } else {
+              const secs = (performance.now() - t0) / 1000;
+              setFpsEstimate(`${(frames / Math.max(0.1, secs)).toFixed(1)} fps (measured over ${secs.toFixed(1)}s)`);
+              v.pause();
+              v.currentTime = 0;
+            }
+          };
+          v.play().then(() => (v as any).requestVideoFrameCallback(tick)).catch(() => setFpsEstimate('fps: could not measure (autoplay blocked)'));
+        } else if (s === 'video-inspector') {
+          setFpsEstimate('fps: not measurable in this browser');
+        }
       };
       v.onerror = () => { setError('This file does not appear to be a playable video (MP4, WebM, MOV).'); URL.revokeObjectURL(u); };
     };
@@ -232,7 +290,12 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         const w = Math.max(160, Math.round((v.videoWidth || 640) * vidScale));
         const h = Math.max(90, Math.round((v.videoHeight || 360) * vidScale));
         const c = document.createElement('canvas');
-        c.width = swap ? h : w; c.height = swap ? w : h;
+        // video-crop: the canvas is the crop region, not the full frame.
+        const crop = s === 'video-crop';
+        const cropWpx = crop ? Math.max(16, Math.round((v.videoWidth || 640) * cropW)) : w;
+        const cropHpx = crop ? Math.max(16, Math.round((v.videoHeight || 360) * cropH)) : h;
+        c.width = swap ? (crop ? cropHpx : h) : (crop ? cropWpx : w);
+        c.height = swap ? (crop ? cropWpx : w) : (crop ? cropHpx : h);
         const ctx = c.getContext('2d')!;
 
         const stream = c.captureStream(25);
@@ -243,7 +306,12 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           } catch {}
         }
         const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
-        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: s === 'video-compress' ? 900_000 : 2_500_000 });
+        // video-compress: bitrate derived from the SOURCE bitrate, not a fixed
+        // 900 kbps — the fixed rate produced output LARGER than the input.
+        const sourceBitrate = files[0].size > 0 && vidDur > 0 ? (files[0].size * 8) / vidDur : 2500000;
+        const qualityFactor = vidQuality === 'low' ? 0.4 : vidQuality === 'high' ? 0.8 : 0.6;
+        const compressBitrate = Math.max(250000, Math.round(sourceBitrate * qualityFactor));
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: s === 'video-compress' ? compressBitrate : 2_500_000 });
         const chunks: Blob[] = [];
         rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
         const done = new Promise<void>((res) => { rec.onstop = () => res(); });
@@ -253,9 +321,15 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           if (v.paused || v.ended || v.currentTime >= endT) { v.pause(); rec.stop(); return; }
           ctx.save();
           ctx.clearRect(0, 0, c.width, c.height);
-          ctx.translate(c.width / 2, c.height / 2);
-          ctx.rotate((vidRotate * Math.PI) / 180);
-          ctx.drawImage(v, -w / 2, -h / 2, w, h);
+          if (crop) {
+            const sx = Math.round((v.videoWidth || 640) * cropX);
+            const sy = Math.round((v.videoHeight || 360) * cropY);
+            ctx.drawImage(v, sx, sy, cropWpx, cropHpx, 0, 0, c.width, c.height);
+          } else {
+            ctx.translate(c.width / 2, c.height / 2);
+            ctx.rotate((vidRotate * Math.PI) / 180);
+            ctx.drawImage(v, -w / 2, -h / 2, w, h);
+          }
           ctx.restore();
           requestAnimationFrame(draw);
         };
@@ -265,7 +339,13 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         const outU = URL.createObjectURL(blob);
         setOutVidUrl(outU);
         downloadBlob(blob, `${stripExt(files[0].name)}_${s}.webm`);
-        setStatus(`Exported ${(endT - startT).toFixed(1)}s video (${c.width}×${c.height}, ${formatBytes(blob.size)}).`);
+        // video-speed: the old status printed the INPUT duration ("5.0s" for
+        // a 2.5s output). The output is (end-start)/speed long.
+        const outDur = (endT - startT) / (s === 'video-speed' ? vidSpeed : 1);
+        const sizeNote = s === 'video-compress'
+          ? ` Input ${formatBytes(files[0].size)} → output ${formatBytes(blob.size)} (${Math.round((1 - blob.size / files[0].size) * 100)}% smaller, ${vidQuality} quality, ~${Math.round(compressBitrate / 1000)} kbps from a ~${Math.round(sourceBitrate / 1000)} kbps source).`
+          : '';
+        setStatus(`Exported ${outDur.toFixed(1)}s video (${c.width}×${c.height}, ${formatBytes(blob.size)}).${sizeNote}`);
         URL.revokeObjectURL(u);
       } catch (e) { setError((e as Error).message || 'Could not process video in this browser.'); }
       setBusy(false);
@@ -288,31 +368,132 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       } catch (e) { setError((e as Error).message); }
     };
 
+    const captureFrames = async () => {
+      if (!files[0]) return;
+      // The old tool captured exactly one frame. This captures one frame per
+      // interval across the whole video and offers them as a grid + ZIP.
+      setBusy(true); setError(''); setFrameUrls([]);
+      try {
+        const url = URL.createObjectURL(files[0]);
+        const v = document.createElement('video');
+        v.src = url; v.muted = true; v.preload = 'metadata';
+        await new Promise<void>((res, rej) => { v.onloadeddata = () => res(); v.onerror = () => rej(new Error('Invalid video file.')); });
+        const times: number[] = [];
+        for (let t = 0; t < v.duration; t += Math.max(0.25, frameInterval)) times.push(t);
+        if (!times.length) times.push(0);
+        const urls: string[] = [];
+        const c = document.createElement('canvas');
+        c.width = v.videoWidth || 640; c.height = v.videoHeight || 360;
+        const ctx = c.getContext('2d')!;
+        for (const t of times.slice(0, 60)) {
+          v.currentTime = Math.min(t, v.duration - 0.05);
+          await new Promise<void>((res) => { v.onseeked = () => res(); });
+          ctx.drawImage(v, 0, 0, c.width, c.height);
+          urls.push(c.toDataURL('image/png'));
+        }
+        setFrameUrls(urls);
+        setStatus(`Captured ${urls.length} frame(s) at ${frameInterval}s intervals from a ${v.duration.toFixed(1)}s video.`);
+        URL.revokeObjectURL(url);
+      } catch (e) { setError((e as Error).message); }
+      setBusy(false);
+    };
+
+    const downloadFramesZip = async () => {
+      if (!frameUrls.length) return;
+      const zip = new JSZip();
+      for (let i = 0; i < frameUrls.length; i++) {
+        const raw = Uint8Array.from(atob(frameUrls[i].split(',')[1]), (ch) => ch.charCodeAt(0));
+        zip.file(`frame_${String(i + 1).padStart(3, '0')}.png`, raw);
+      }
+      const blob = await zip.generateAsync({ type: 'blob' });
+      downloadBlob(blob, `${stripExt(files[0]?.name || 'video')}_frames.zip`);
+      setStatus(`Downloaded ${frameUrls.length} frames as ZIP (${formatBytes(blob.size)}).`);
+    };
+
     return (
       <div className="space-y-4 text-xs">
         <DropZone accept="video/*" files={files} onFiles={onSelectVideo} label="Drop a video file (MP4, WebM, MOV)" />
+        {(s === 'video-inspector') && files[0] && (
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
+            <div className="font-semibold mb-2">Video metadata</div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+              <dt className="opacity-60">File</dt><dd className="font-mono break-all">{files[0].name}</dd>
+              <dt className="opacity-60">Size</dt><dd className="font-mono">{formatBytes(files[0].size)}</dd>
+              <dt className="opacity-60">Duration</dt><dd className="font-mono">{vidDur.toFixed(2)}s</dd>
+              <dt className="opacity-60">Average bitrate</dt><dd className="font-mono">{vidDur > 0 ? `${Math.round((files[0].size * 8) / vidDur / 1000)} kbps` : '—'}</dd>
+              <dt className="opacity-60">Frame rate</dt><dd className="font-mono">{fpsEstimate || 'measuring...'}</dd>
+              <dt className="opacity-60">Codec / container</dt><dd className="font-mono">{files[0].type || 'unknown'} (codec detail is not exposed by browsers for local files)</dd>
+            </dl>
+          </div>
+        )}
+        {(s === 'video-frames' || s === 'video-thumbnails') && files[0] && (
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50 space-y-3">
+            <label>Frame interval ({frameInterval}s)
+              <input type="range" min={0.25} max={5} step={0.25} value={frameInterval} onChange={(e) => setFrameInterval(Number(e.currentTarget.value))} className="w-full" />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy} className="btn-primary" onClick={captureFrames}>{busy ? 'Capturing...' : `Capture Frames (every ${frameInterval}s)`}</button>
+              {frameUrls.length > 0 && <button type="button" className="btn-secondary" onClick={downloadFramesZip}>Download All as ZIP ({frameUrls.length} PNGs)</button>}
+            </div>
+            {frameUrls.length > 0 && (
+              <div className="grid grid-cols-3 gap-2">
+                {frameUrls.map((u, i) => (
+                  <a key={i} href={u} download={`frame_${String(i + 1).padStart(3, '0')}.png`} title={`Frame ${i + 1} — click to download`}>
+                    <img src={u} alt={`Frame ${i + 1}`} className="rounded-lg border w-full" />
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {files[0] && (
           <div className="grid gap-3 sm:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
             <label>Start Time (s): <strong>{trimStart.toFixed(1)}s</strong>
-              <input type="range" min={0} max={Math.max(0.5, vidDur - 0.1)} step={0.1} value={trimStart} onChange={(e) => setTrimStart(Number(e.target.value))} className="w-full" />
+              <input type="range" min={0} max={Math.max(0.5, vidDur - 0.1)} step={0.1} value={trimStart} onChange={(e) => setTrimStart(Number(e.currentTarget.value))} className="w-full" />
             </label>
             <label>End Time (s): <strong>{trimEnd.toFixed(1)}s</strong>
-              <input type="range" min={0.1} max={Math.max(0.5, vidDur)} step={0.1} value={trimEnd} onChange={(e) => setTrimEnd(Number(e.target.value))} className="w-full" />
+              <input type="range" min={0.1} max={Math.max(0.5, vidDur)} step={0.1} value={trimEnd} onChange={(e) => setTrimEnd(Number(e.currentTarget.value))} className="w-full" />
             </label>
             <label>Speed: <strong>{vidSpeed}×</strong>
-              <input type="range" min={0.5} max={2} step={0.25} value={vidSpeed} onChange={(e) => setVidSpeed(Number(e.target.value))} className="w-full" />
+              <input type="range" min={0.5} max={2} step={0.25} value={vidSpeed} onChange={(e) => setVidSpeed(Number(e.currentTarget.value))} className="w-full" />
             </label>
             <label>Scale: <strong>{Math.round(vidScale * 100)}%</strong>
-              <input type="range" min={0.25} max={1} step={0.25} value={vidScale} onChange={(e) => setVidScale(Number(e.target.value))} className="w-full" />
+              <input type="range" min={0.25} max={1} step={0.25} value={vidScale} onChange={(e) => setVidScale(Number(e.currentTarget.value))} className="w-full" />
             </label>
             <div className="sm:col-span-4 flex flex-wrap gap-4 items-center pt-1">
               <label className="flex items-center gap-1.5">Rotate:
-                <select value={vidRotate} onChange={(e) => setVidRotate(Number(e.target.value))} className="input-field py-1">
+                <select value={vidRotate} onChange={(e) => setVidRotate(Number(e.currentTarget.value))} className="input-field py-1">
                   <option value={0}>0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>
                 </select>
               </label>
               <label className="flex items-center gap-1.5"><input type="checkbox" checked={muteOut} onChange={(e) => setMuteOut(e.target.checked)} /> Mute Audio Track</label>
+              {s === 'video-compress' && (
+                <label className="flex items-center gap-1.5">Quality:
+                  <select value={vidQuality} onChange={(e) => setVidQuality(e.currentTarget.value as any)} className="input-field py-1">
+                    <option value="low">Low (~40% of source bitrate)</option>
+                    <option value="medium">Medium (~60%)</option>
+                    <option value="high">High (~80%)</option>
+                  </select>
+                </label>
+              )}
             </div>
+            {s === 'video-crop' && (
+              <div className="sm:col-span-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 space-y-2">
+                <div className="font-semibold">Crop region (percent of frame)</div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <label>Left ({Math.round(cropX * 100)}%)<input type="range" min={0} max={0.8} step={0.05} value={cropX} onChange={(e) => setCropX(Math.min(Number(e.currentTarget.value), 1 - cropW))} className="w-full" /></label>
+                  <label>Top ({Math.round(cropY * 100)}%)<input type="range" min={0} max={0.8} step={0.05} value={cropY} onChange={(e) => setCropY(Math.min(Number(e.currentTarget.value), 1 - cropH))} className="w-full" /></label>
+                  <label>Width ({Math.round(cropW * 100)}%)<input type="range" min={0.1} max={1} step={0.05} value={cropW} onChange={(e) => setCropW(Math.min(Number(e.currentTarget.value), 1 - cropX))} className="w-full" /></label>
+                  <label>Height ({Math.round(cropH * 100)}%)<input type="range" min={0.1} max={1} step={0.05} value={cropH} onChange={(e) => setCropH(Math.min(Number(e.currentTarget.value), 1 - cropY))} className="w-full" /></label>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn-secondary" onClick={() => { setCropX(0); setCropY(0); setCropW(1); setCropH(1); }}>Full frame</button>
+                  <button type="button" className="btn-secondary" onClick={() => { setCropX(0.25); setCropY(0); setCropW(0.5); setCropH(1); }}>Center vertical half</button>
+                  <button type="button" className="btn-secondary" onClick={() => { setCropX(0.125); setCropY(0.2); setCropW(0.75); setCropH(0.6); }}>Center 16:9-ish</button>
+                  <button type="button" className="btn-secondary" onClick={() => { setCropX(0.2); setCropY(0.1); setCropW(0.6); setCropH(0.8); }}>Center 4:3-ish</button>
+                </div>
+              </div>
+            )}
           </div>
         )}
         <div className="flex flex-wrap gap-2">
@@ -448,14 +629,18 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
 
   // Real Audio Processing (Trim, Speed, Gain, Peak Normalize, Fade In/Out, True Stereo→Mono Mix, Reverse)
   const onSelectAudio = async (fl: File[]) => {
-    setFiles(fl); setError(''); setStatus(''); setOutAudUrl('');
+    setFiles(fl); setError(''); setStatus(''); setOutAudUrl(''); setFileInfo(null); setVizUrl('');
     if (!fl[0]) return;
     try {
       const ctx = new AudioContext();
       const buf = await ctx.decodeAudioData(await fl[0].arrayBuffer());
       const d = Number(buf.duration.toFixed(2));
       setAudDur(d); setAudStart(0); setAudEnd(d);
-      setStatus(`Loaded ${fl[0].name} (${d}s, ${buf.sampleRate} Hz, ${buf.numberOfChannels} ch)`);
+      // True file info from the header, not the AudioContext rate (the old
+      // inspector reported the device rate, e.g. 48000 Hz, for every file).
+      setFileInfo(await getAudioFileInfo(fl[0], buf));
+      const names = fl.map((f) => f.name).join(', ');
+      setStatus(`Loaded ${s === 'audio-joiner' ? `${fl.length} file(s): ${names}` : `${fl[0].name} (${d}s, ${buf.sampleRate} Hz, ${buf.numberOfChannels} ch)`}`);
       await ctx.close();
     } catch {
       setError('This file does not appear to be a valid audio file (MP3, WAV, OGG, M4A).');
@@ -467,30 +652,105 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     setBusy(true); setError(''); setStatus('Processing audio locally...');
     try {
       const ctx = new AudioContext();
-      const buf = await ctx.decodeAudioData(await files[0].arrayBuffer());
+      // audio-joiner: the old tool took ONE file and "joined" nothing.
+      // Decode every selected file and concatenate them in order.
+      const bufs: AudioBuffer[] = [];
+      for (const f of files) {
+        bufs.push(await ctx.decodeAudioData(await f.arrayBuffer()));
+      }
+      const buf = bufs[0];
       const sr = buf.sampleRate;
-      const startSample = Math.max(0, Math.floor(audStart * sr));
-      const endSample = Math.min(buf.length, Math.max(startSample + 1, Math.floor((audEnd || buf.duration) * sr)));
-      const sliceLen = endSample - startSample;
-      const outLen = Math.max(1, Math.floor(sliceLen / audSpeed));
       const outCh = s === 'stereo-to-mono' ? 1 : buf.numberOfChannels;
-      const outBuf = ctx.createBuffer(outCh, outLen, sr);
 
+      // Slice (trim) each channel, or the whole join for the joiner.
+      let sliced: Float32Array[];
+      if (s === 'audio-joiner') {
+        sliced = Array.from({ length: outCh }, (_, ch) => {
+          const total = bufs.reduce((a, b) => a + b.length, 0);
+          const dst = new Float32Array(total);
+          let off = 0;
+          for (const b of bufs) {
+            const src0 = b.getChannelData(Math.min(ch, b.numberOfChannels - 1));
+            const src1 = outCh === 1 && b.numberOfChannels > 1 ? b.getChannelData(1) : null;
+            for (let i = 0; i < b.length; i++) dst[off + i] = src1 ? (src0[i] + src1[i]) * 0.5 : src0[i];
+            off += b.length;
+          }
+          return dst;
+        });
+      } else {
+        const startSample = Math.max(0, Math.floor(audStart * sr));
+        const endSample = Math.min(buf.length, Math.max(startSample + 1, Math.floor((audEnd || buf.duration) * sr)));
+        const sliceLen = endSample - startSample;
+        sliced = Array.from({ length: outCh }, (_, ch) => {
+          const dst = new Float32Array(sliceLen);
+          const src0 = buf.getChannelData(ch);
+          const src1 = s === 'stereo-to-mono' && buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
+          for (let i = 0; i < sliceLen; i++) {
+            const srcIdx = s === 'reverse-audio' ? endSample - 1 - i : startSample + i;
+            dst[i] = src1 ? (src0[srcIdx] + src1[srcIdx]) * 0.5 : src0[srcIdx];
+          }
+          return dst;
+        });
+      }
+
+      // Per-tool DSP. audio-speed resamples (pitch shifts, like a tape);
+      // audio-tempo is pitch-preserving (phase vocoder); audio-pitch shifts
+      // pitch with duration preserved (vocoder stretch + resample).
+      let processed = sliced;
+      if (s === 'audio-pitch') {
+        processed = sliced.map((d) => pitchShift(d, semitones));
+      } else if (s === 'audio-tempo') {
+        processed = sliced.map((d) => tempoStretch(d, audSpeed));
+      } else if (s !== 'audio-joiner') {
+        const outLen = Math.max(1, Math.floor(sliced[0].length / audSpeed));
+        processed = sliced.map((d) => {
+          const dst = new Float32Array(outLen);
+          for (let i = 0; i < outLen; i++) dst[i] = d[Math.min(d.length - 1, Math.floor(i * audSpeed))];
+          return dst;
+        });
+      }
+
+      // remove-silence: drop runs of near-silence longer than the minimum.
+      if (s === 'remove-silence') {
+        const thresh = Math.pow(10, silenceThresholdDb / 20);
+        const win = Math.max(1, Math.floor(sr * 0.01)); // 10 ms windows
+        const minRun = Math.max(1, Math.floor(silenceMinSec / 0.01));
+        const mix = processed[0];
+        const silent = new Array(Math.ceil(mix.length / win)).fill(false);
+        for (let w = 0; w < silent.length; w++) {
+          let e = 0;
+          for (let i = w * win; i < Math.min(mix.length, (w + 1) * win); i++) e += mix[i] * mix[i];
+          silent[w] = Math.sqrt(e / win) < thresh;
+        }
+        const keep = new Array(mix.length).fill(true);
+        let run = 0;
+        for (let w = 0; w < silent.length; w++) {
+          if (silent[w]) { run++; } else {
+            if (run >= minRun) for (let k = w - run; k < w; k++) for (let i = k * win; i < Math.min(mix.length, (k + 1) * win); i++) keep[i] = false;
+            run = 0;
+          }
+        }
+        if (run >= minRun) for (let k = silent.length - run; k < silent.length; k++) for (let i = k * win; i < Math.min(mix.length, (k + 1) * win); i++) keep[i] = false;
+        const keptCount = keep.reduce((a, k) => a + (k ? 1 : 0), 0);
+        processed = processed.map((d) => {
+          const dst = new Float32Array(Math.max(1, keptCount));
+          let o = 0;
+          for (let i = 0; i < d.length; i++) if (keep[i]) dst[o++] = d[i];
+          return dst.slice(0, o);
+        });
+      }
+
+      const outLen = processed[0].length;
+      const outBuf = ctx.createBuffer(outCh, outLen, sr);
       const fadeInSamples = Math.floor(fadeIn * sr);
       const fadeOutSamples = Math.floor(fadeOut * sr);
-
-      // Compute peak for normalization if enabled
       let peak = 0;
       const tempChannels: Float32Array[] = [];
       for (let ch = 0; ch < outCh; ch++) {
         const dst = new Float32Array(outLen);
-        const src0 = buf.getChannelData(ch);
-        const src1 = s === 'stereo-to-mono' && buf.numberOfChannels > 1 ? buf.getChannelData(1) : null;
+        const src = processed[ch];
         for (let i = 0; i < outLen; i++) {
-          const srcIdx = s === 'reverse-audio'
-            ? endSample - 1 - Math.min(sliceLen - 1, Math.floor(i * audSpeed))
-            : startSample + Math.min(sliceLen - 1, Math.floor(i * audSpeed));
-          let v = src1 ? (src0[srcIdx] + src1[srcIdx]) * 0.5 : src0[srcIdx];
+          let v = src[i];
           if (fadeInSamples > 0 && i < fadeInSamples) v *= i / fadeInSamples;
           if (fadeOutSamples > 0 && i >= outLen - fadeOutSamples) v *= (outLen - i) / fadeOutSamples;
           dst[i] = v;
@@ -500,7 +760,19 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         tempChannels.push(dst);
       }
 
-      const normScale = normalizePeak && peak > 0.0001 ? 0.94 / peak : gain;
+      // Normalization: peak mode (old behaviour) or LUFS mode for
+      // normalize-audio, which had no loudness target at all.
+      let normScale = normalizePeak && peak > 0.0001 ? 0.94 / peak : gain;
+      let normNote = '';
+      if (s === 'normalize-audio' && !peakOnly) {
+        const { lufs } = measureLoudness(tempChannels, sr);
+        const targetGain = Math.pow(10, (lufsTarget - lufs) / 20);
+        const peakLimited = peak * targetGain > 0.99 ? 0.99 / Math.max(peak, 1e-6) : targetGain;
+        normScale = peakLimited;
+        normNote = Number.isFinite(lufs)
+          ? ` Measured ${lufs.toFixed(1)} LUFS → ${lufsTarget} LUFS target (${peakLimited < targetGain ? 'limited by peak to avoid clipping' : 'no clipping'}).`
+          : ' Loudness could not be measured for this file.';
+      }
       for (let ch = 0; ch < outCh; ch++) {
         const dst = outBuf.getChannelData(ch);
         const tmp = tempChannels[ch];
@@ -509,35 +781,147 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         }
       }
 
-      const wav = audioBufferToWav(outBuf);
-      setOutAudUrl(URL.createObjectURL(wav));
-      downloadBlob(wav, `${stripExt(files[0].name)}_${s}.wav`);
-      setStatus(`Exported ${(outLen / sr).toFixed(2)}s (${sr} Hz, ${outCh} ch) → ${formatBytes(wav.size)} WAV.`);
+      if (s === 'audio-converter' && outFormat === 'mp3') {
+        const mp3 = await encodeMp3(outBuf, 192);
+        setOutAudUrl(URL.createObjectURL(mp3));
+        downloadBlob(mp3, `${stripExt(files[0].name)}_${s}.mp3`);
+        setStatus(`Converted to real MP3 (${(outLen / sr).toFixed(2)}s, ${formatBytes(mp3.size)}).${normNote}`);
+      } else {
+        const wav = audioBufferToWav(outBuf);
+        setOutAudUrl(URL.createObjectURL(wav));
+        downloadBlob(wav, `${stripExt(files[0].name)}_${s}.wav`);
+        setStatus(`Exported ${(outLen / sr).toFixed(2)}s (${sr} Hz, ${outCh} ch) → ${formatBytes(wav.size)} WAV.${normNote}`);
+      }
       await ctx.close();
-    } catch {
-      setError('This file does not appear to be a valid audio file (MP3, WAV, OGG, M4A).');
+    } catch (e) {
+      setError((e as Error).message || 'This file does not appear to be a valid audio file (MP3, WAV, OGG, M4A).');
     }
     setBusy(false);
   };
 
+  // audio-inspector: true file metadata, read from the file header.
+  // The old version reported the AudioContext rate (48000 Hz) for every file.
+  if (s === 'audio-inspector') {
+    return (
+      <div className="space-y-4 text-xs">
+        <DropZone accept="audio/*" files={files} onFiles={onSelectAudio} label="Drop an audio file to inspect" />
+        {fileInfo && files[0] && (
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
+            <div className="font-semibold mb-2">File metadata — {files[0].name}</div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+              <dt className="opacity-60">Format</dt><dd className="font-mono">{fileInfo.format}</dd>
+              <dt className="opacity-60">Sample rate</dt><dd className="font-mono">{fileInfo.sampleRate ? `${fileInfo.sampleRate} Hz` : 'unknown'}</dd>
+              <dt className="opacity-60">Channels</dt><dd className="font-mono">{fileInfo.channels ?? 'unknown'}</dd>
+              <dt className="opacity-60">Bit depth</dt><dd className="font-mono">{fileInfo.bitDepth ? `${fileInfo.bitDepth}-bit` : 'n/a (lossy codec)'}</dd>
+              <dt className="opacity-60">Bitrate</dt><dd className="font-mono">{fileInfo.bitrateKbps ? `${fileInfo.bitrateKbps} kbps` : 'unknown'}</dd>
+              <dt className="opacity-60">Duration</dt><dd className="font-mono">{fileInfo.durationSec != null ? `${fileInfo.durationSec.toFixed(2)}s` : 'unknown'}</dd>
+              <dt className="opacity-60">File size</dt><dd className="font-mono">{formatBytes(files[0].size)}</dd>
+            </dl>
+            <p className="mt-2 opacity-70">
+              {fileInfo.source === 'header'
+                ? 'Sample rate, bit depth and bitrate were read from the file header — this is the file\u2019s true rate, not your device\u2019s playback rate.'
+                : 'This format has no readable header, so the rate shown comes from the decoded audio and may be your device\u2019s playback rate.'}
+            </p>
+          </div>
+        )}
+        {status && <span className="text-emerald-600 dark:text-emerald-400">{status}</span>}
+        {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
+      </div>
+    );
+  }
+
+  // audio-spectrogram / audio-waveform: real FFT / peak rendering + PNG download.
+  // The old tools had no output at all.
+  if (s === 'audio-spectrogram' || s === 'audio-waveform') {
+    const analyzeViz = async () => {
+      if (!files[0]) return;
+      setBusy(true); setError(''); setVizUrl('');
+      try {
+        const ctx = new AudioContext();
+        const buf = await ctx.decodeAudioData(await files[0].arrayBuffer());
+        const data = buf.getChannelData(0);
+        const canvas = s === 'audio-spectrogram' ? renderSpectrogram(data, buf.sampleRate) : renderWaveform(data);
+        setVizUrl(canvas.toDataURL('image/png'));
+        setStatus(s === 'audio-spectrogram'
+          ? `Spectrogram rendered (${buf.duration.toFixed(1)}s, log-frequency 40 Hz–${Math.round(buf.sampleRate / 2000)} kHz).`
+          : `Waveform rendered (${buf.duration.toFixed(1)}s, min/max peaks per pixel column).`);
+        await ctx.close();
+      } catch (e) {
+        setError((e as Error).message || 'Could not analyse this audio file.');
+      }
+      setBusy(false);
+    };
+    return (
+      <div className="space-y-4 text-xs">
+        <DropZone accept="audio/*" files={files} onFiles={onSelectAudio} label="Drop an audio file to analyse" />
+        <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={analyzeViz}>
+          {busy ? 'Analysing...' : s === 'audio-spectrogram' ? 'Render Spectrogram' : 'Render Waveform'}
+        </button>
+        {vizUrl && (
+          <div className="space-y-2">
+            <img src={vizUrl} alt={s === 'audio-spectrogram' ? 'Spectrogram' : 'Waveform'} className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800" />
+            <a href={vizUrl} download={`${stripExt(files[0]?.name || 'audio')}_${s}.png`} className="btn-secondary inline-block">Download PNG</a>
+          </div>
+        )}
+        {status && <span className="text-emerald-600 dark:text-emerald-400">{status}</span>}
+        {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 text-xs">
-      <DropZone accept="audio/*" files={files} onFiles={onSelectAudio} label="Drop MP3, WAV, OGG, or M4A audio" />
+      <DropZone accept="audio/*" multiple={s === 'audio-joiner'} files={files} onFiles={onSelectAudio} label={s === 'audio-joiner' ? 'Drop audio files to join (in order)' : 'Drop MP3, WAV, OGG, or M4A audio'} />
+      {s === 'audio-joiner' && files.length > 1 && (
+        <ol className="list-decimal pl-5 space-y-0.5 opacity-80">
+          {files.map((f, i) => <li key={i}>{f.name} ({formatBytes(f.size)})</li>)}
+        </ol>
+      )}
       <div className="grid gap-3 sm:grid-cols-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
         {audDur > 0 && (
           <>
-            <label>Trim Start ({audStart.toFixed(1)}s)<input type="range" min={0} max={Math.max(0.1, audDur - 0.1)} step={0.1} value={audStart} onChange={(e) => setAudStart(Number(e.target.value))} className="w-full" /></label>
-            <label>Trim End ({audEnd.toFixed(1)}s)<input type="range" min={0.1} max={audDur} step={0.1} value={audEnd} onChange={(e) => setAudEnd(Number(e.target.value))} className="w-full" /></label>
+            <label>Trim Start ({audStart.toFixed(1)}s)<input type="range" min={0} max={Math.max(0.1, audDur - 0.1)} step={0.1} value={audStart} onChange={(e) => setAudStart(Number(e.currentTarget.value))} className="w-full" /></label>
+            <label>Trim End ({audEnd.toFixed(1)}s)<input type="range" min={0.1} max={audDur} step={0.1} value={audEnd} onChange={(e) => setAudEnd(Number(e.currentTarget.value))} className="w-full" /></label>
           </>
         )}
-        <label>Speed ({audSpeed}×)<input type="range" min={0.5} max={2} step={0.1} value={audSpeed} onChange={(e) => setAudSpeed(Number(e.target.value))} className="w-full" /></label>
-        <label>Gain / Volume ({Math.round(gain * 100)}%)<input type="range" min={0.1} max={3} step={0.1} value={gain} onChange={(e) => setGain(Number(e.target.value))} className="w-full" /></label>
-        <label>Fade In ({fadeIn}s)<input type="range" min={0} max={5} step={0.5} value={fadeIn} onChange={(e) => setFadeIn(Number(e.target.value))} className="w-full" /></label>
-        <label>Fade Out ({fadeOut}s)<input type="range" min={0} max={5} step={0.5} value={fadeOut} onChange={(e) => setFadeOut(Number(e.target.value))} className="w-full" /></label>
-        <label className="flex items-center gap-2 sm:col-span-3"><input type="checkbox" checked={normalizePeak} onChange={(e) => setNormalizePeak(e.target.checked)} /> Auto Peak Normalize (-0.5 dB)</label>
+        <label>{s === 'audio-tempo' ? `Tempo (${audSpeed}×, pitch preserved)` : `Speed (${audSpeed}×)`}<input type="range" min={0.5} max={2} step={0.1} value={audSpeed} onChange={(e) => setAudSpeed(Number(e.currentTarget.value))} className="w-full" /></label>
+        {s === 'audio-speed' && <p className="sm:col-span-3 opacity-70">Speed changes pitch too, like a tape. For pitch-preserving tempo, use Audio Tempo.</p>}
+        {s === 'audio-pitch' && (
+          <label>Pitch shift ({semitones > 0 ? `+${semitones}` : semitones} semitones — duration preserved)<input type="range" min={-12} max={12} step={1} value={semitones} onChange={(e) => setSemitones(Number(e.currentTarget.value))} className="w-full" /></label>
+        )}
+        {s === 'normalize-audio' && (
+          <>
+            <label className="space-y-1">Loudness target (LUFS)
+              <select value={lufsTarget} onChange={(e) => setLufsTarget(Number(e.currentTarget.value) as any)} className="input-field w-full">
+                <option value={-14}>-14 LUFS (streaming)</option>
+                <option value={-16}>-16 LUFS (podcast)</option>
+                <option value={-23}>-23 LUFS (broadcast EBU R128)</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={peakOnly} onChange={(e) => setPeakOnly(e.target.checked)} /> Peak-only mode (no LUFS measurement)</label>
+          </>
+        )}
+        {s === 'remove-silence' && (
+          <>
+            <label>Silence threshold ({silenceThresholdDb} dB)<input type="range" min={-60} max={-10} step={1} value={silenceThresholdDb} onChange={(e) => setSilenceThresholdDb(Number(e.currentTarget.value))} className="w-full" /></label>
+            <label>Min. silence to remove ({silenceMinSec}s)<input type="range" min={0.1} max={2} step={0.1} value={silenceMinSec} onChange={(e) => setSilenceMinSec(Number(e.currentTarget.value))} className="w-full" /></label>
+          </>
+        )}
+        {s === 'audio-converter' && (
+          <label className="space-y-1">Output format
+            <select value={outFormat} onChange={(e) => setOutFormat(e.currentTarget.value as any)} className="input-field w-full">
+              <option value="wav">WAV (uncompressed)</option>
+              <option value="mp3">MP3 (192 kbps, real encoder)</option>
+            </select>
+          </label>
+        )}
+        <label>Gain / Volume ({Math.round(gain * 100)}%)<input type="range" min={0.1} max={3} step={0.1} value={gain} onChange={(e) => setGain(Number(e.currentTarget.value))} className="w-full" /></label>
+        <label>Fade In ({fadeIn}s)<input type="range" min={0} max={5} step={0.5} value={fadeIn} onChange={(e) => setFadeIn(Number(e.currentTarget.value))} className="w-full" /></label>
+        <label>Fade Out ({fadeOut}s)<input type="range" min={0} max={5} step={0.5} value={fadeOut} onChange={(e) => setFadeOut(Number(e.currentTarget.value))} className="w-full" /></label>
+        {s !== 'normalize-audio' && <label className="flex items-center gap-2 sm:col-span-3"><input type="checkbox" checked={normalizePeak} onChange={(e) => setNormalizePeak(e.target.checked)} /> Auto Peak Normalize (-0.5 dB)</label>}
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={processAudio}>{busy ? 'Processing...' : 'Process & Export WAV'}</button>
+        <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={processAudio}>{busy ? 'Processing...' : s === 'audio-joiner' ? 'Join & Export WAV' : s === 'audio-converter' ? 'Convert' : 'Process & Export WAV'}</button>
         {status && <span className="text-emerald-600 dark:text-emerald-400">{status}</span>}
         {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
       </div>
