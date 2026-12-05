@@ -54,7 +54,7 @@ export default function QrGenerator() {
   const containerRef = useRef<HTMLDivElement>(null);
   const qrRef = useRef<QRCodeStyling | null>(null);
   const [qrType, setQrType] = useState<QrType>('link');
-  const [link, setLink] = useState('https://zeropdf.pages.dev');
+  const [link, setLink] = useState('https://zeropdfs.pages.dev');
   const [text, setText] = useState('');
   const [ssid, setSsid] = useState('');
   const [wifiPass, setWifiPass] = useState('');
@@ -86,7 +86,7 @@ export default function QrGenerator() {
   const [gradColor2, setGradColor2] = useState('#2563eb');
   const [gradType, setGradType] = useState<'linear' | 'radial'>('linear');
   const [gradRotation, setGradRotation] = useState(0);
-  const [margin, setMargin] = useState(80);
+  const [margin, setMargin] = useState(90);
   const [size, setSize] = useState(512);
   const [logo, setLogo] = useState('');
   const [logoSize, setLogoSize] = useState(0.4);
@@ -219,7 +219,7 @@ export default function QrGenerator() {
           quietModules: margin / modulePx,
           logoCoverage: logo ? logoSize * logoSize : 0,
         });
-      }, 250);
+      }, 400);
     }, 150);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -516,7 +516,14 @@ export default function QrGenerator() {
         <div className="rounded-xl border p-3">
           <p className="mb-2 font-semibold">Live preview</p>
           <div style={frameWrapStyle} className="mx-auto w-fit max-w-full">
-            <div ref={containerRef} className="qr-preview mx-auto w-full max-w-[320px] bg-white" />
+            <div style={{ display: payload ? undefined : 'none' }}>
+              <div ref={containerRef} className="qr-preview mx-auto w-full max-w-[320px] bg-white" />
+            </div>
+            {!payload && (
+              <div className="flex h-64 w-64 max-w-[320px] items-center justify-center rounded-xl border border-dashed bg-white p-4 text-center text-neutral-500">
+                Enter content to preview the QR code.
+              </div>
+            )}
             {frame === 'label' && frameLabel.trim() && (
               <p className="mt-2 text-center text-sm font-bold" style={{ color: fg }}>{frameLabel.trim()}</p>
             )}
