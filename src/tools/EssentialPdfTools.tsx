@@ -24,7 +24,7 @@ import {
   flattenPdf,
 } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 
 export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_ESSENTIAL_ALIAS[tool.slug] || tool.slug;
@@ -106,6 +106,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const run = async () => {
     if (!files.length) return;
     setBusy(true);
+    await yieldToPaint();
     setError('');
     setStatus('');
     setDl(null);
