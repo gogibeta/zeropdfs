@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { epubToPdf, excelOrCsvToPdf, htmlOrMarkdownToPdf, imagesToPdf, pptxToPdf, textToPdf, wordToPdf } from '../lib/convertEngine';
 import { fileToImage, processImageCanvas } from '../lib/imageEngine';
@@ -35,6 +35,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
     const convertAny = async () => {
       if (!files.length) return;
       setBusy(true); setError(''); setStatus('');
+      await yieldToPaint();
       try {
         const results: Array<{ name: string; bytes: Uint8Array }> = [];
         for (const f of files) {
@@ -79,6 +80,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
     const parseAll = async () => {
       if (!files.length) return;
       setBusy(true); setError('');
+      await yieldToPaint();
       try {
         const blocks: string[] = [];
         for (const f of files) {
@@ -112,6 +114,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
     const cleanInk = async () => {
       if (!files.length) return;
       setBusy(true); setError('');
+      await yieldToPaint();
       try {
         const zip = new JSZip();
         let singleOut: Uint8Array | null = null;
