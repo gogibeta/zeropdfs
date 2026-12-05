@@ -18,6 +18,17 @@ import { groupTextItemsIntoLines, removeTextInDoc, removeImageAtPoint, type Text
 import { processImageCanvas } from '../lib/imageEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 
+// One-tap colour swatches (the native colour picker is unreliable under
+// automation and slow to use — swatches are plain buttons that always work).
+const SWATCHES = ['#111827', '#2563eb', '#dc2626', '#16a34a', '#7c3aed', '#ea580c'];
+const Swatches = ({ value, onPick }: { value: string; onPick: (c: string) => void }) => (
+  <span className="flex items-center gap-1">
+    {SWATCHES.map((c) => (
+      <button key={c} type="button" aria-label={`Colour ${c}`} title={c} onClick={() => onPick(c)} className={`w-5 h-5 rounded-full border ${value?.toLowerCase() === c ? 'ring-2 ring-offset-1 ring-neutral-400' : 'border-neutral-300'}`} style={{ backgroundColor: c }} />
+    ))}
+  </span>
+);
+
 export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_EDIT_ALIAS[tool.slug] || tool.slug;
 
@@ -449,6 +460,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     const page = { ...(lineStylesRef.current[editPage] || {}), [lineId]: { ...cur, ...patch } };
     lineStylesRef.current = { ...lineStylesRef.current, [editPage]: page };
     setLineStylesByPage((prev) => ({ ...prev, [editPage]: page }));
+    // A style-only change must reach the file too: register the line as
+    // edited (with its current text) so run() removes + redraws it styled.
+    const run = pdfTextRuns.find((r) => r.id === lineId);
+    if (run) {
+      const ep = { ...(editsRef.current[editPage] || {}), [lineId]: run.str };
+      editsRef.current = { ...editsRef.current, [editPage]: ep };
+      setEditsByPage((prev) => ({ ...prev, [editPage]: ep }));
+    }
   };
 
   // Page operations (Sejda's page tools): delete / rotate / insert blank /
@@ -667,31 +686,36 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           if (Object.keys(stored).length && lines.length) {
             for (const line of lines) {
               const newStr = stored[line.id];
-              if (newStr === undefined || newStr === line.text) continue;
+              const st = (lineStylesRef.current[pNum] || {})[line.id] || {};
+              const hasStyle = !!(st.size || st.bold || st.italic || st.color);
+              if (newStr === undefined && !hasStyle) continue;
+              if (newStr === line.text && !hasStyle) continue;
+              const text = newStr ?? line.text;
               // TRUE edit (Sejda-style): remove the old line from the page
               // content stream first, then draw the replacement. The old
               // text is genuinely gone from the file — not painted over.
+              // (A style-only change removes + redraws the same text.)
               const rep = await removeTextInDoc(doc, pNum - 1, { x: line.x, y: line.y, w: line.w, h: line.h });
               if (rep.removedGlyphs > 0) removedLines++;
               else {
                 // Removal found nothing (unusual font/encoding) — fall back
                 // to covering the line, and SAY SO in the status.
                 fallbackLines.push(line.text);
-                const padW = Math.max(line.w, font.widthOfTextAtSize(newStr.replace(/[^\x20-\x7E]/g, ' '), line.fontSize)) + 4;
-                p.drawRectangle({ x: line.x - 1, y: line.baseline - line.fontSize * 0.22, width: padW, height: line.h * 1.15, color: rgb(1, 1, 1) });
+                const drawSize0 = st.size || line.fontSize;
+                const padW = Math.max(line.w, font.widthOfTextAtSize(text.replace(/[^\x20-\x7E]/g, ' '), drawSize0)) + 4;
+                p.drawRectangle({ x: line.x - 1, y: line.baseline - drawSize0 * 0.22, width: padW, height: line.h * 1.15, color: rgb(1, 1, 1) });
               }
-              if (newStr.trim()) {
-                const st = (lineStylesRef.current[pNum] || {})[line.id] || {};
+              if (text.trim()) {
                 const drawSize = st.size || line.fontSize;
                 const drawFont = st.bold && st.italic ? fontBI : st.bold ? fontB : st.italic ? fontI : font;
                 const drawColor = hexRgb(st.color);
-                if (/[^\x20-\x7E]/.test(newStr)) {
+                if (/[^\x20-\x7E]/.test(text)) {
                   nonLatinLines++;
-                  const png = renderTextPng(newStr, drawSize);
+                  const png = renderTextPng(text, drawSize);
                   const img = await doc.embedPng(png.bytes);
                   p.drawImage(img, { x: line.x, y: line.baseline - drawSize * 0.25, width: png.w, height: png.h });
                 } else {
-                  p.drawText(newStr, { x: line.x, y: line.baseline, size: drawSize, font: drawFont, color: drawColor });
+                  p.drawText(text, { x: line.x, y: line.baseline, size: drawSize, font: drawFont, color: drawColor });
                 }
               }
               applied++;
@@ -732,7 +756,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 Border: [0, 0, 0],
                 A: { Type: PDFName.of('Action'), S: PDFName.of('URI'), URI: PDFString.of(ov.url || 'https://') },
               }));
-              const annots = p.node.lookup(PDFName.of('Annots'), PDFArray);
+              // lookup() THROWS on a missing key — a loaded page usually has
+              // no /Annots, so the safe lookupMaybe() is required here.
+              const annots = p.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
               if (annots) annots.push(linkAnnot);
               else p.node.set(PDFName.of('Annots'), doc.context.obj([linkAnnot]));
               // A visible hint so the link is findable on the page.
@@ -1089,10 +1115,12 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               <input value={overlayText} onChange={(e) => setOverlayText(e.target.value)} placeholder="Text for Add text" className="input-field !w-44 !py-1" />
               <label className="flex items-center gap-1">Size <input type="number" min={6} max={72} value={overlaySize} onChange={(e) => setOverlaySize(Number(e.target.value))} className="input-field !w-16 !py-1" /></label>
               <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" title="Text colour" />
+              <Swatches value={overlayColor} onPick={setOverlayColor} />
             </>)}
             {['rect', 'ellipse', 'line', 'arrow', 'strike', 'underline', 'draw'].includes(toolMode) && (<>
               <span className="opacity-70">Colour</span>
               <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
+              <Swatches value={overlayColor} onPick={setOverlayColor} />
               {toolMode === 'draw' && <span className="opacity-60">Freehand pen — drag to draw a path.</span>}
             </>)}
             {toolMode === 'link' && (<>
@@ -1106,10 +1134,12 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             {toolMode === 'stamp' && (<>
               <input value={stampText} onChange={(e) => setStampText(e.target.value)} placeholder="Stamp text" className="input-field !w-44 !py-1" />
               <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
+              <Swatches value={overlayColor} onPick={setOverlayColor} />
             </>)}
             {toolMode === 'signature' && (<>
               <input value={sigStampName} onChange={(e) => setSigStampName(e.target.value)} placeholder="Type your name for the signature" className="input-field !w-56 !py-1" />
               <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
+              <Swatches value={overlayColor} onPick={setOverlayColor} />
             </>)}
             {toolMode.startsWith('field-') && (<>
               <input value={fieldName} onChange={(e) => setFieldName(e.target.value)} placeholder="Field name" className="input-field !w-40 !py-1" />
@@ -1163,11 +1193,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           </div>
           {/* Changes so far — per-change revert, like Sejda's undo panel. */}
           {(() => {
-            const lineEdits: Array<{ pNum: number; id: number; orig: string; next: string }> = [];
+            const lineEdits: Array<{ pNum: number; id: number; orig: string; next: string; styled: boolean }> = [];
             for (const [p, map] of Object.entries(editsByPage)) {
               for (const [id, val] of Object.entries(map)) {
                 const line = (linesByPageRef.current[Number(p)] || []).find((l) => l.id === Number(id));
-                if (line && val !== line.text) lineEdits.push({ pNum: Number(p), id: Number(id), orig: line.text, next: val });
+                if (!line) continue;
+                const st = (lineStylesByPage[Number(p)] || {})[Number(id)];
+                const styled = !!(st && (st.size || st.bold || st.italic || st.color));
+                if (val !== line.text || styled) lineEdits.push({ pNum: Number(p), id: Number(id), orig: line.text, next: val, styled });
               }
             }
             const ovs: Array<{ pNum: number; id: number; label: string; overlay: EditOverlay }> = [];
@@ -1181,7 +1214,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 <div className="font-medium">Changes ({lineEdits.length + ovs.length}) — revert any one:</div>
                 {lineEdits.map((c) => (
                   <div key={`l-${c.pNum}-${c.id}`} className="flex items-center justify-between gap-2 px-1 py-0.5">
-                    <span className="truncate">p{c.pNum} — "{c.orig}" → "{c.next}"</span>
+                    <span className="truncate">p{c.pNum} — "{c.orig}"{c.next !== c.orig ? ` → "${c.next}"` : ' (restyled)'}</span>
                     <button type="button" className="btn-secondary !py-0.5 !px-2 text-xs shrink-0" onClick={() => {
                       redoStackRef.current.push({ type: 'line', page: c.pNum, id: c.id, value: c.next });
                       setRedoCount(redoStackRef.current.length);
@@ -1189,6 +1222,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                       delete page[c.id];
                       editsRef.current = { ...editsRef.current, [c.pNum]: page };
                       setEditsByPage((prev) => ({ ...prev, [c.pNum]: page }));
+                      const spage = { ...(lineStylesRef.current[c.pNum] || {}) };
+                      delete spage[c.id];
+                      lineStylesRef.current = { ...lineStylesRef.current, [c.pNum]: spage };
+                      setLineStylesByPage((prev) => ({ ...prev, [c.pNum]: spage }));
                       if (c.pNum === editPage) setPdfTextRuns((prev) => prev.map((r) => (r.id === c.id ? { ...r, str: r.orig, edited: false } : r)));
                       setStatus(`Reverted p${c.pNum} line back to "${c.orig}".`);
                     }}>Revert</button>
@@ -1360,6 +1397,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   editsRef.current = { ...editsRef.current, [editPage]: page };
                   return { ...prev, [editPage]: page };
                 });
+                const spage = { ...(lineStylesRef.current[editPage] || {}) };
+                delete spage[selectedRunId];
+                lineStylesRef.current = { ...lineStylesRef.current, [editPage]: spage };
+                setLineStylesByPage((prev) => ({ ...prev, [editPage]: spage }));
                 setStatus('');
               }}>Revert Line</button>
               {/* Text formatting for the selected line (Sejda's toolbar). */}
@@ -1371,6 +1412,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 <button type="button" onClick={() => setLineStyle(selectedRunId, { bold: !((lineStylesByPage[editPage] || {})[selectedRunId]?.bold) })} className={`${(lineStylesByPage[editPage] || {})[selectedRunId]?.bold ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs font-bold`}>B</button>
                 <button type="button" onClick={() => setLineStyle(selectedRunId, { italic: !((lineStylesByPage[editPage] || {})[selectedRunId]?.italic) })} className={`${(lineStylesByPage[editPage] || {})[selectedRunId]?.italic ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs italic`}>I</button>
                 <input type="color" value={(lineStylesByPage[editPage] || {})[selectedRunId]?.color || '#000000'} onChange={(e) => setLineStyle(selectedRunId, { color: e.target.value })} className="h-7 w-9 rounded border" title="Text colour" />
+                <Swatches value={(lineStylesByPage[editPage] || {})[selectedRunId]?.color || '#000000'} onPick={(c) => setLineStyle(selectedRunId, { color: c })} />
                 <span className="opacity-60">Applies when you click Apply.</span>
               </div>
             </div>
