@@ -7,7 +7,7 @@ import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from 
 import { inspectPdfSignatures, encryptPdfWithPassword, type PdfSignatureReport } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
 import { downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 
 export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_SECURITY_ALIAS[tool.slug] || tool.slug;
@@ -67,6 +67,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const run = async () => {
     if (!files[0]) return;
     setBusy(true);
+    await yieldToPaint();
     setError('');
     setStatus('');
     try {
