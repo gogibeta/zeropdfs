@@ -4,7 +4,7 @@ import React, { useState, useRef } from 'react';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
 import { shaHex } from '../lib/cryptoEngine';
 import { processImageCanvas } from '../lib/imageEngine';
@@ -424,6 +424,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
               const buf = tfBufRef.current;
               if (!buf || !files[0]) return;
               setTfBusy(true); setError('');
+              await yieldToPaint();
               try {
                 const sr = buf.sampleRate;
                 const startSample = Math.max(0, Math.floor(tfStart * sr));
