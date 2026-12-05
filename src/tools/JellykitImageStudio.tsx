@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
-import { extractPalette, fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground } from '../lib/imageEngine';
+import QrGenerator from '../components/QrGenerator';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 
 const SOCIAL_PRESETS: Record<string, [number, number]> = {
@@ -120,8 +120,13 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     return () => { URL.revokeObjectURL(u0); URL.revokeObjectURL(u1); };
   }, [s, files]);
 
-  // QR / WiFi QR / vCard QR
-  if (s === 'qr-generator' || s === 'wifi-qr' || s === 'vcard-qr') {
+  // QR generator — rebuilt top-level on qr-code-styling (TOP TO-DO #2).
+  if (s === 'qr-generator') {
+    return <QrGenerator />;
+  }
+
+  // WiFi QR / vCard QR (simple single-purpose pages, unchanged)
+  if (s === 'wifi-qr' || s === 'vcard-qr') {
     return (
       <div className="space-y-4 text-xs">
         <textarea rows={4} value={qrInput} onChange={(e) => setQrInput(e.target.value)} className="input-field font-mono" />
