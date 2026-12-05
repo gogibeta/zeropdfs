@@ -1,0 +1,1046 @@
+/** Batch 5 shared engine — real logic for the Developer & Data tools.
+ * Pure functions (no DOM except where noted) so they can be unit-checked
+ * in node. Nothing here echoes input back: every function computes. */
+
+import { BIP39_WORDS } from './bip39Words';
+
+// ---------------------------------------------------------------- CSV ----
+export function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = '';
+  let inQuotes = false;
+  const s = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inQuotes) {
+      if (c === '"') {
+        if (s[i + 1] === '"') { field += '"'; i++; }
+        else inQuotes = false;
+      } else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n') { row.push(field); field = ''; rows.push(row); row = []; }
+    else field += c;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter((r) => !(r.length === 1 && r[0] === ''));
+}
+
+export function csvEscape(v: string): string {
+  return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v;
+}
+export function rowsToCsv(rows: string[][]): string {
+  return rows.map((r) => r.map(csvEscape).join(',')).join('\n');
+}
+export function inferSqlType(values: string[]): string {
+  const vs = values.filter((v) => v !== '');
+  if (!vs.length) return 'TEXT';
+  if (vs.every((v) => /^-?\d+$/.test(v))) return 'INTEGER';
+  if (vs.every((v) => /^-?\d*\.?\d+$/.test(v))) return 'REAL';
+  if (vs.every((v) => /^(true|false)$/i.test(v))) return 'BOOLEAN';
+  return 'TEXT';
+}
+export function sqlLiteral(v: string, type: string): string {
+  if (v === '') return 'NULL';
+  if (type === 'TEXT') return `'${v.replace(/'/g, "''")}'`;
+  return v;
+}
+export function csvToSql(text: string, table = 'data'): string {
+  const rows = parseCsv(text);
+  if (rows.length < 2) throw new Error('Need a header row plus at least one data row.');
+  const headers = rows[0].map((h, i) => (h.trim() || `col_${i + 1}`).replace(/[^A-Za-z0-9_]/g, '_'));
+  const data = rows.slice(1);
+  const types = headers.map((_, i) => inferSqlType(data.map((r) => r[i] || '')));
+  const create = `CREATE TABLE ${table} (\n${headers.map((h, i) => `  ${h} ${types[i]}`).join(',\n')}\n);`;
+  const inserts = data.map((r) => `INSERT INTO ${table} (${headers.join(', ')}) VALUES (${headers.map((_, i) => sqlLiteral(r[i] || '', types[i])).join(', ')});`);
+  return [create, '', ...inserts].join('\n');
+}
+export function csvAnalyze(text: string): string {
+  const rows = parseCsv(text);
+  if (!rows.length) return 'Empty CSV.';
+  const headers = rows[0];
+  const data = rows.slice(1);
+  const lines = [`Rows: ${data.length} (plus header)`, `Columns: ${headers.length}`, `Headers: ${headers.join(', ')}`];
+  headers.forEach((h, i) => {
+    const vals = data.map((r) => r[i] ?? '');
+    const missing = vals.filter((v) => v === '').length;
+    const distinct = new Set(vals).size;
+    const numeric = vals.filter((v) => v !== '' && /^-?\d*\.?\d+$/.test(v));
+    let extra = `missing ${missing}, distinct ${distinct}`;
+    if (numeric.length) {
+      const nums = numeric.map(Number);
+      extra += `, numeric ${numeric.length}, min ${Math.min(...nums)}, max ${Math.max(...nums)}, avg ${(nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2)}`;
+    }
+    lines.push(`- ${h}: ${extra}`);
+  });
+  return lines.join('\n');
+}
+export function csvValidate(text: string): string {
+  const rows = parseCsv(text);
+  if (!rows.length) return 'INVALID: empty input.';
+  const n = rows[0].length;
+  const errs: string[] = [];
+  rows.forEach((r, i) => { if (r.length !== n) errs.push(`Row ${i + 1}: ${r.length} fields, expected ${n}`); });
+  if (!errs.length) return `VALID: ${rows.length} rows, ${n} columns, consistent field counts.`;
+  return `INVALID: ${errs.length} problem(s):\n${errs.slice(0, 20).join('\n')}`;
+}
+
+// ------------------------------------------------------- base32 / misc ---
+const B32 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+export function base32Encode(bytes: Uint8Array): string {
+  let out = '';
+  let bits = 0, val = 0;
+  for (const b of bytes) {
+    val = (val << 8) | b; bits += 8;
+    while (bits >= 5) { out += B32[(val >>> (bits - 5)) & 31]; bits -= 5; }
+  }
+  if (bits > 0) out += B32[(val << (5 - bits)) & 31];
+  while (out.length % 8) out += '=';
+  return out;
+}
+export function base32Decode(str: string): Uint8Array {
+  const clean = str.trim().replace(/=+$/, '').toUpperCase().replace(/\s/g, '');
+  const out: number[] = [];
+  let bits = 0, val = 0;
+  for (const c of clean) {
+    const idx = B32.indexOf(c);
+    if (idx < 0) throw new Error(`Invalid base32 character: ${c}`);
+    val = (val << 5) | idx; bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return new Uint8Array(out);
+}
+export function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+export function textToBinary(text: string): string {
+  return Array.from(new TextEncoder().encode(text), (b) => b.toString(2).padStart(8, '0')).join(' ');
+}
+export function binaryToText(bin: string): string {
+  const bits = bin.replace(/[^01]/g, '');
+  if (bits.length % 8) throw new Error('Binary length must be a multiple of 8 bits.');
+  const bytes = new Uint8Array(bits.length / 8);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(bits.slice(i * 8, i * 8 + 8), 2);
+  return new TextDecoder().decode(bytes);
+}
+export function asciiTable(text: string): string {
+  return Array.from(text).map((c) => {
+    const cp = c.codePointAt(0)!;
+    return `${c === ' ' ? 'space' : c}  decimal ${cp}  hex 0x${cp.toString(16).toUpperCase().padStart(2, '0')}  binary ${cp.toString(2).padStart(8, '0')}`;
+  }).join('\n');
+}
+export function codePointTable(text: string): string {
+  return Array.from(text).map((c) => {
+    const cp = c.codePointAt(0)!;
+    return `${c}  U+${cp.toString(16).toUpperCase().padStart(4, '0')}  (decimal ${cp}, UTF-8 ${bytesToHex(new TextEncoder().encode(c))})`;
+  }).join('\n');
+}
+export function unicodeConvert(text: string, mode: 'escapes' | 'upoints' | 'utf8hex' | 'html'): string {
+  return Array.from(text).map((c) => {
+    const cp = c.codePointAt(0)!;
+    if (mode === 'escapes') return cp <= 0xffff ? `\\u${cp.toString(16).padStart(4, '0')}` : `\\u{${cp.toString(16)}}`;
+    if (mode === 'upoints') return `U+${cp.toString(16).toUpperCase().padStart(4, '0')}`;
+    if (mode === 'utf8hex') return bytesToHex(new TextEncoder().encode(c));
+    return `&#${cp};`;
+  }).join(mode === 'escapes' || mode === 'upoints' ? ' ' : ' ');
+}
+
+// ------------------------------------------------------------------ IP ---
+export function ipToInt(ip: string): number {
+  const p = ip.trim().split('.').map(Number);
+  if (p.length !== 4 || p.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) throw new Error(`Invalid IPv4 address: ${ip}`);
+  return (((p[0] << 24) >>> 0) + (p[1] << 16) + (p[2] << 8) + p[3]) >>> 0;
+}
+export function intToIp(n: number): string {
+  return `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`;
+}
+export function subnetInfo(cidr: string): string {
+  const [ipStr, maskStr] = cidr.trim().split('/');
+  const bits = maskStr === undefined ? 32 : parseInt(maskStr, 10);
+  if (!Number.isInteger(bits) || bits < 0 || bits > 32) throw new Error('CIDR mask must be 0–32.');
+  const ip = ipToInt(ipStr);
+  const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+  const net = (ip & mask) >>> 0;
+  const bcast = (net | (~mask >>> 0)) >>> 0;
+  const total = Math.pow(2, 32 - bits);
+  const usable = bits >= 31 ? total : total - 2;
+  const bin = (n: number) => n.toString(2).padStart(32, '0').replace(/(.{8})/g, '$1 ').trim();
+  return [
+    `CIDR: ${ipStr}/${bits}`,
+    `Netmask: ${intToIp(mask)} (${bin(mask)})`,
+    `Wildcard: ${intToIp(~mask >>> 0)}`,
+    `Network: ${intToIp(net)}`,
+    `Broadcast: ${intToIp(bcast)}`,
+    `First usable: ${bits >= 31 ? intToIp(net) : intToIp(net + 1)}`,
+    `Last usable: ${bits >= 31 ? intToIp(bcast) : intToIp(bcast - 1)}`,
+    `Total addresses: ${total}`,
+    `Usable hosts: ${usable}`,
+    `IP as integer: ${ip}`,
+    `IP binary: ${bin(ip)}`,
+  ].join('\n');
+}
+export function cidrSplit(cidr: string, newPrefix: number): string {
+  const [ipStr, maskStr] = cidr.trim().split('/');
+  const bits = parseInt(maskStr, 10);
+  if (newPrefix <= bits || newPrefix > 32) throw new Error(`New prefix must be ${bits + 1}–32.`);
+  const net = (ipToInt(ipStr) & (bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0)) >>> 0;
+  const count = Math.pow(2, newPrefix - bits);
+  if (count > 1024) throw new Error(`That split makes ${count} subnets — too many to list (max 1024).`);
+  const step = Math.pow(2, 32 - newPrefix);
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) out.push(`${intToIp((net + i * step) >>> 0)}/${newPrefix}`);
+  return `${count} subnets of /${newPrefix}:\n${out.join('\n')}`;
+}
+export function ipRangeToCidr(startIp: string, endIp: string): string {
+  let start = ipToInt(startIp);
+  const end = ipToInt(endIp);
+  if (start > end) throw new Error('Start IP must be <= end IP.');
+  const out: string[] = [];
+  while (start <= end) {
+    // Largest power-of-two block aligned at `start`: limited by the trailing
+    // zero bits of `start` (alignment) and by the remaining range size.
+    let tz = 0;
+    if (start === 0) tz = 32;
+    else { let n = start; while ((n & 1) === 0) { tz++; n >>>= 1; } }
+    const remaining = end - start + 1;
+    const size = Math.min(Math.pow(2, tz), Math.pow(2, Math.floor(Math.log2(remaining))));
+    const prefix = 32 - Math.log2(size);
+    out.push(`${intToIp(start)}/${prefix}`);
+    start += size;
+    if (out.length > 1024) throw new Error('Range too large to summarize (max 1024 CIDR blocks).');
+  }
+  return `${out.length} CIDR block(s):\n${out.join('\n')}`;
+}
+export function ipv6Info(addr: string): string {
+  const a = addr.trim();
+  // Expand :: and each hextet
+  const halves = a.split('::');
+  if (halves.length > 2) throw new Error('Invalid IPv6: more than one ::');
+  const left = halves[0] ? halves[0].split(':') : [];
+  const right = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  if (halves.length === 1 && left.length !== 8) throw new Error('Invalid IPv6: expected 8 hextets.');
+  const missing = 8 - left.length - right.length;
+  if (missing < 0) throw new Error('Invalid IPv6: too many hextets.');
+  const full = [...left, ...Array(missing).fill('0'), ...right].map((h) => {
+    if (!/^[0-9a-fA-F]{1,4}$/.test(h)) throw new Error(`Invalid hextet: ${h}`);
+    return h.toLowerCase().padStart(4, '0');
+  });
+  const expanded = full.join(':');
+  // Compress: longest run of 0000
+  let bestStart = -1, bestLen = 0, curStart = -1, curLen = 0;
+  full.forEach((h, i) => {
+    if (h === '0000') { if (curStart < 0) { curStart = i; curLen = 1; } else curLen++; if (curLen > bestLen) { bestLen = curLen; bestStart = curStart; } }
+    else { curStart = -1; curLen = 0; }
+  });
+  let compressed: string;
+  if (bestLen >= 2) {
+    const before = full.slice(0, bestStart).map((h) => h.replace(/^0+/, '') || '0').join(':');
+    const after = full.slice(bestStart + bestLen).map((h) => h.replace(/^0+/, '') || '0').join(':');
+    compressed = `${before}::${after}`;
+  } else {
+    compressed = full.map((h) => h.replace(/^0+/, '') || '0').join(':');
+  }
+  const first = full[0];
+  const type = first.startsWith('ff') ? 'Multicast' : first >= 'fe80' && first < 'fec0' ? 'Link-local unicast' : first.startsWith('fc') || first.startsWith('fd') ? 'Unique local (ULA)' : first === '0000' ? 'Unspecified' : first === '0001' && full.slice(1).every((h) => h === '0000') ? 'Loopback' : 'Global unicast';
+  return `Expanded: ${expanded}\nCompressed: ${compressed}\nType: ${type}\nHextets: 8 × 16-bit (128-bit address)`;
+}
+
+// -------------------------------------------------------------- semver ---
+export function semverParse(v: string): { major: number; minor: number; patch: number; prerelease: string; build: string; valid: boolean } {
+  const m = v.trim().match(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/);
+  if (!m) return { major: 0, minor: 0, patch: 0, prerelease: '', build: '', valid: false };
+  return { major: +m[1], minor: +m[2], patch: +m[3], prerelease: m[4] || '', build: m[5] || '', valid: true };
+}
+export function semverCompare(a: string, b: string): number {
+  const pa = semverParse(a), pb = semverParse(b);
+  for (const k of ['major', 'minor', 'patch'] as const) if (pa[k] !== pb[k]) return pa[k] - pb[k];
+  if (pa.prerelease === pb.prerelease) return 0;
+  if (!pa.prerelease) return 1;
+  if (!pb.prerelease) return -1;
+  const aa = pa.prerelease.split('.'), bb = pb.prerelease.split('.');
+  for (let i = 0; i < Math.max(aa.length, bb.length); i++) {
+    if (aa[i] === undefined) return -1;
+    if (bb[i] === undefined) return 1;
+    if (aa[i] === bb[i]) continue;
+    const na = /^\d+$/.test(aa[i]), nb = /^\d+$/.test(bb[i]);
+    if (na && nb) return +aa[i] - +bb[i];
+    if (na) return -1;
+    if (nb) return 1;
+    return aa[i] < bb[i] ? -1 : 1;
+  }
+  return 0;
+}
+export function semverBump(v: string, part: 'major' | 'minor' | 'patch' | 'premajor' | 'preminor' | 'prepatch' | 'prerelease'): string {
+  const p = semverParse(v);
+  if (!p.valid) throw new Error(`Not a valid semver: ${v}`);
+  if (part === 'major') return `${p.major + 1}.0.0`;
+  if (part === 'minor') return `${p.major}.${p.minor + 1}.0`;
+  if (part === 'patch') return `${p.major}.${p.minor}.${p.patch + 1}`;
+  if (part === 'premajor') return `${p.major + 1}.0.0-0`;
+  if (part === 'preminor') return `${p.major}.${p.minor + 1}.0-0`;
+  if (part === 'prepatch') return `${p.major}.${p.minor}.${p.patch + 1}-0`;
+  if (!p.prerelease) return `${p.major}.${p.minor}.${p.patch + 1}-0`;
+  const ids = p.prerelease.split('.');
+  const last = ids[ids.length - 1];
+  ids[ids.length - 1] = /^\d+$/.test(last) ? String(+last + 1) : `${last}.1`;
+  return `${p.major}.${p.minor}.${p.patch}-${ids.join('.')}`;
+}
+
+// ----------------------------------------------------------- JSON / SQL ---
+export function jsonToSql(jsonText: string, table = 'data'): string {
+  const parsed = JSON.parse(jsonText);
+  const arr = Array.isArray(parsed) ? parsed : [parsed];
+  if (!arr.length || typeof arr[0] !== 'object' || arr[0] === null) throw new Error('Expected a JSON object or array of objects.');
+  const keys = Array.from(new Set(arr.flatMap((r) => Object.keys(r as Record<string, unknown>))));
+  const types = keys.map((k) => inferSqlType(arr.map((r) => String((r as Record<string, unknown>)[k] ?? ''))));
+  const create = `CREATE TABLE ${table} (\n${keys.map((k, i) => `  ${k} ${types[i]}`).join(',\n')}\n);`;
+  const inserts = arr.map((r) => {
+    const rec = r as Record<string, unknown>;
+    return `INSERT INTO ${table} (${keys.join(', ')}) VALUES (${keys.map((k, i) => {
+      const v = rec[k];
+      if (v === null || v === undefined) return 'NULL';
+      if (typeof v === 'object') return `'${JSON.stringify(v).replace(/'/g, "''")}'`;
+      return sqlLiteral(String(v), types[i]);
+    }).join(', ')});`;
+  });
+  return [create, '', ...inserts].join('\n');
+}
+export function unflattenJson(obj: Record<string, unknown>): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const [flatKey, value] of Object.entries(obj)) {
+    const parts = flatKey.split('.');
+    let cur: Record<string, unknown> = out;
+    for (let i = 0; i < parts.length - 1; i++) {
+      const p = parts[i];
+      if (typeof cur[p] !== 'object' || cur[p] === null) cur[p] = {};
+      cur = cur[p] as Record<string, unknown>;
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+  return out;
+}
+export function jsonSchemaFrom(value: unknown, name = 'Root'): Record<string, unknown> {
+  if (value === null) return { type: 'null' };
+  if (Array.isArray(value)) return { type: 'array', items: value.length ? jsonSchemaFrom(value[0]) : {} };
+  if (typeof value === 'object') {
+    const props: Record<string, unknown> = {};
+    const required: string[] = [];
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) { props[k] = jsonSchemaFrom(v); required.push(k); }
+    return { type: 'object', title: name, properties: props, required };
+  }
+  if (typeof value === 'string') return { type: 'string' };
+  if (typeof value === 'number') return { type: Number.isInteger(value) ? 'integer' : 'number' };
+  return { type: 'boolean' };
+}
+export function jsonPathQuery(doc: unknown, path: string): unknown[] {
+  const p = path.trim();
+  if (!p.startsWith('$')) throw new Error('JSONPath must start with $.');
+  let current: unknown[] = [doc];
+  const tokens = p.slice(1).match(/(\.\.|\.)?([A-Za-z0-9_*$-]+)|\[(\d+|\*|'[^']*'|"[^"]*")\]/g) || [];
+  for (const tok of tokens) {
+    const next: unknown[] = [];
+    if (tok.startsWith('..')) {
+      const key = tok.slice(2);
+      const walk = (v: unknown) => {
+        if (v && typeof v === 'object') {
+          if (!Array.isArray(v) && key in (v as Record<string, unknown>)) next.push((v as Record<string, unknown>)[key]);
+          Object.values(v as Record<string, unknown>).forEach(walk);
+        }
+      };
+      current.forEach(walk);
+    } else if (tok.startsWith('[')) {
+      const inner = tok.slice(1, -1);
+      for (const v of current) {
+        if (Array.isArray(v)) {
+          if (inner === '*') next.push(...v);
+          else if (/^\d+$/.test(inner)) { if (+inner < v.length) next.push(v[+inner]); }
+        } else if (v && typeof v === 'object') {
+          const k = inner.replace(/^['"]|['"]$/g, '');
+          if (k in (v as Record<string, unknown>)) next.push((v as Record<string, unknown>)[k]);
+        }
+      }
+    } else {
+      const key = tok.replace(/^\./, '');
+      for (const v of current) {
+        if (v && typeof v === 'object' && !Array.isArray(v)) {
+          if (key === '*') next.push(...Object.values(v as Record<string, unknown>));
+          else if (key in (v as Record<string, unknown>)) next.push((v as Record<string, unknown>)[key]);
+        } else if (Array.isArray(v) && key === '*') next.push(...v);
+      }
+    }
+    current = next;
+  }
+  return current;
+}
+export function slugifyBranch(text: string): string {
+  return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'feature-branch';
+}
+export function parseGithubUrl(url: string): string {
+  const u = new URL(url.trim());
+  const parts = u.pathname.split('/').filter(Boolean);
+  const out: Record<string, string> = { host: u.hostname, owner: parts[0] || '', repo: parts[1] || '', kind: parts[2] || '', ref: parts[3] || '', path: parts.slice(4).join('/') || '' };
+  if (u.hostname === 'github.com' && parts.length >= 2) {
+    const kindMap: Record<string, string> = { tree: 'branch', blob: 'file', issues: 'issue', pull: 'pull request', releases: 'releases', commits: 'commits' };
+    out.kind = kindMap[parts[2]] || parts[2] || 'repository';
+  }
+  return Object.entries(out).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join('\n');
+}
+const GITIGNORE_PRESETS: Record<string, string[]> = {
+  node: ['node_modules/', 'dist/', 'build/', '.env', 'npm-debug.log*', 'coverage/', '.DS_Store'],
+  python: ['__pycache__/', '*.py[cod]', '.venv/', 'venv/', '*.egg-info/', 'dist/', 'build/', '.env'],
+  java: ['target/', '*.class', '*.jar', '.idea/', '*.iml', 'build/', '.gradle/'],
+  go: ['*.exe', '*.test', 'vendor/', 'dist/', '.env'],
+  rust: ['/target', 'Cargo.lock', '*.rs.bk'],
+  generic: ['.DS_Store', 'Thumbs.db', '.env', '*.log', 'dist/', 'build/'],
+};
+export function gitignoreFor(lang: string): string {
+  const key = Object.keys(GITIGNORE_PRESETS).find((k) => lang.toLowerCase().includes(k)) || 'generic';
+  return `# ${key}\n${GITIGNORE_PRESETS[key].join('\n')}`;
+}
+
+// ---------------------------------------------------------- XML / HTML ---
+export function formatXml(xml: string): string {
+  const tokens = xml.replace(/>\s+</g, '><').match(/<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<\/?[^>]+>|[^<]+/g) || [];
+  let depth = 0;
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i].trim();
+    if (!t) continue;
+    const isClose = t.startsWith('</');
+    const isSelfClose = t.endsWith('/>') || t.startsWith('<!--') || t.startsWith('<?') || t.startsWith('<!');
+    const isOpen = t.startsWith('<') && !isClose && !isSelfClose;
+    // Inline text: <a>1</a> stays on one line instead of three.
+    if (isOpen) {
+      const next = (tokens[i + 1] || '').trim();
+      const after = (tokens[i + 2] || '').trim();
+      const tagName = t.match(/^<([A-Za-z0-9_.-]+)/)?.[1];
+      if (next && !next.startsWith('<') && after === `</${tagName}>`) {
+        out.push('  '.repeat(depth) + t + next + after);
+        i += 2;
+        continue;
+      }
+    }
+    if (isClose) depth = Math.max(0, depth - 1);
+    out.push('  '.repeat(depth) + t);
+    if (isOpen) depth++;
+  }
+  return out.join('\n');
+}
+export function validateXml(xml: string): string {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xml, 'text/xml');
+  const err = doc.querySelector('parsererror');
+  if (err) return `INVALID: ${err.textContent?.trim() || 'parse error'}`;
+  const countEls = (el: Element): number => 1 + Array.from(el.children).reduce((a, c) => a + countEls(c), 0);
+  return `VALID XML. Root element: <${doc.documentElement.tagName}>, ${countEls(doc.documentElement)} element(s), ${doc.documentElement.attributes.length} attribute(s) on root.`;
+}
+export function jsonToXml(value: unknown, root = 'root', indent = 0): string {
+  const pad = '  '.repeat(indent);
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (value === null || value === undefined) return `${pad}<${root}/>`;
+  if (Array.isArray(value)) return value.map((v) => jsonToXml(v, root, indent)).join('\n');
+  if (typeof value === 'object') {
+    const kids = Object.entries(value as Record<string, unknown>).map(([k, v]) => jsonToXml(v, k.replace(/[^A-Za-z0-9_.-]/g, '_') || 'item', indent + 1)).join('\n');
+    return `${pad}<${root}>\n${kids}\n${pad}</${root}>`;
+  }
+  return `${pad}<${root}>${esc(String(value))}</${root}>`;
+}
+export function xmlToJson(xml: string): unknown {
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(xml, 'text/xml');
+  const err = doc.querySelector('parsererror');
+  if (err) throw new Error(`Invalid XML: ${err.textContent?.trim()}`);
+  const conv = (el: Element): unknown => {
+    const obj: Record<string, unknown> = {};
+    for (const a of Array.from(el.attributes)) obj[`@${a.name}`] = a.value;
+    const kids = Array.from(el.children);
+    if (!kids.length) {
+      const text = el.textContent?.trim() ?? '';
+      if (!Object.keys(obj).length) return text;
+      if (text) obj['#text'] = text;
+      return obj;
+    }
+    for (const k of kids) {
+      const v = conv(k);
+      if (k.tagName in obj) {
+        if (!Array.isArray(obj[k.tagName])) obj[k.tagName] = [obj[k.tagName]];
+        (obj[k.tagName] as unknown[]).push(v);
+      } else obj[k.tagName] = v;
+    }
+    return obj;
+  };
+  return { [doc.documentElement.tagName]: conv(doc.documentElement) };
+}
+export function formatHtml(html: string): string {
+  const tokens = html.replace(/>\s+</g, '><').match(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g) || [];
+  const voidEls = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr']);
+  let depth = 0;
+  const out: string[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i].trim();
+    if (!t) continue;
+    const tag = t.match(/^<\/?([a-zA-Z0-9-]+)/)?.[1]?.toLowerCase();
+    const isClose = t.startsWith('</');
+    const isOpen = t.startsWith('<') && !isClose && !t.startsWith('<!--') && !t.endsWith('/>') && tag !== undefined && !voidEls.has(tag);
+    // Inline text: <p>hi</p> stays on one line instead of three.
+    if (isOpen && tag) {
+      const next = (tokens[i + 1] || '').trim();
+      const after = (tokens[i + 2] || '').trim();
+      if (next && !next.startsWith('<') && after.toLowerCase() === `</${tag}>`) {
+        out.push('  '.repeat(depth) + t + next + after);
+        i += 2;
+        continue;
+      }
+    }
+    if (isClose) depth = Math.max(0, depth - 1);
+    out.push('  '.repeat(depth) + t);
+    if (isOpen) depth++;
+  }
+  return out.join('\n');
+}
+export function minifyHtml(html: string): string {
+  return html.replace(/<!--[\s\S]*?-->/g, '').replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+}
+export function decodeHtmlEntities(str: string): string {
+  const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', copy: '©', reg: '®', trade: '™', hellip: '…', mdash: '—', ndash: '–', laquo: '«', raquo: '»', euro: '€', pound: '£', yen: '¥', cent: '¢', deg: '°', plusmn: '±', times: '×', divide: '÷', frac12: '½', frac14: '¼', frac34: '¾' };
+  return str.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-zA-Z]+);/g, (_, ent: string) => {
+    if (ent.startsWith('#x')) return String.fromCodePoint(parseInt(ent.slice(2), 16));
+    if (ent.startsWith('#')) return String.fromCodePoint(parseInt(ent.slice(1), 10));
+    return named[ent] ?? `&${ent};`;
+  });
+}
+
+// ------------------------------------------------------ JWT / query ------
+export function b64uEncode(str: string): string {
+  return btoa(unescape(encodeURIComponent(str))).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+export async function jwtSign(payloadText: string, secret: string): Promise<string> {
+  let payload: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(payloadText);
+    payload = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : { sub: String(parsed) };
+  } catch { payload = { sub: payloadText || 'user_123' }; }
+  if (payload.iat === undefined) payload.iat = Math.floor(Date.now() / 1000);
+  const h = b64uEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const p = b64uEncode(JSON.stringify(payload));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${h}.${p}`)));
+  return `${h}.${p}.${btoa(String.fromCharCode(...sig)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_')}`;
+}
+export function queryStringBuild(jsonText: string): string {
+  const obj = JSON.parse(jsonText);
+  if (typeof obj !== 'object' || obj === null || Array.isArray(obj)) throw new Error('Expected a JSON object like {"a":1,"b":2}.');
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(obj)) params.append(k, String(v));
+  return `?${params.toString()}`;
+}
+export function parseQueryString(qs: string): Record<string, string | string[]> {
+  const q = qs.trim();
+  const search = q.startsWith('?') ? q.slice(1) : q.includes('?') ? q.split('?')[1] : q;
+  const params = new URLSearchParams(search);
+  const out: Record<string, string | string[]> = {};
+  for (const [k, v] of params.entries()) {
+    if (k in out) {
+      const cur = out[k];
+      out[k] = Array.isArray(cur) ? [...cur, v] : [cur, v];
+    } else out[k] = v;
+  }
+  return out;
+}
+export function utmBuild(url: string, params: Record<string, string>): string {
+  const u = new URL(url.trim());
+  for (const [k, v] of Object.entries(params)) if (v) u.searchParams.set(k, v);
+  return u.toString();
+}
+
+// ------------------------------------------------------------ curl -------
+export interface ParsedCurl { method: string; url: string; headers: [string, string][]; body: string }
+export function parseCurl(cmd: string): ParsedCurl {
+  const tokens: string[] = [];
+  const re = /"([^"]*)"|'([^']*)'|(\S+)/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(cmd))) tokens.push(m[1] ?? m[2] ?? m[3]);
+  let method = 'GET', url = '', body = '';
+  const headers: [string, string][] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t === '-X' || t === '--request') method = tokens[++i] || method;
+    else if (t === '-H' || t === '--header') {
+      const h = tokens[++i] || '';
+      const idx = h.indexOf(':');
+      if (idx > 0) headers.push([h.slice(0, idx).trim(), h.slice(idx + 1).trim()]);
+    } else if (t === '-d' || t === '--data' || t === '--data-raw' || t === '--data-binary') { body = tokens[++i] || ''; if (method === 'GET') method = 'POST'; }
+    else if (/^https?:\/\//.test(t)) url = t;
+    else if (t.startsWith('--data')) body = t.split('=')[1] || '';
+  }
+  if (!url) throw new Error('No URL found in the curl command.');
+  return { method, url, headers, body };
+}
+export function curlToCode(cmd: string): string {
+  const c = parseCurl(cmd);
+  const hdrs = c.headers.map(([k, v]) => `  "${k}": "${v}"`).join(',\n');
+  const fetchCode = `const res = await fetch("${c.url}", {\n  method: "${c.method}",${c.headers.length ? `\n  headers: {\n${hdrs}\n  },` : ''}${c.body ? `\n  body: ${JSON.stringify(c.body)},` : ''}\n});\nconst data = await res.json();`;
+  const pyHeaders = c.headers.map(([k, v]) => `    "${k}": "${v}"`).join(',\n');
+  const pyCode = `import requests\nres = requests.request("${c.method}", "${c.url}"${c.headers.length ? `,\n    headers={\n${pyHeaders}\n    }` : ''}${c.body ? `,\n    data=${JSON.stringify(c.body)}` : ''})`;
+  return `// JavaScript fetch\n${fetchCode}\n\n# Python requests\n${pyCode}`;
+}
+export function httpieCommand(method: string, url: string, headers: [string, string][], body: string): string {
+  const parts = ['http', method.toUpperCase(), url];
+  for (const [k, v] of headers) parts.push(`${k}:${v}`);
+  if (body) parts.push(`--raw=${JSON.stringify(body)}`);
+  return parts.join(' ');
+}
+
+// ------------------------------------------------------ math evaluator ---
+export function evaluateMath(expr: string): number {
+  let pos = 0;
+  const s = expr;
+  const skip = () => { while (pos < s.length && /\s/.test(s[pos])) pos++; };
+  const parseExpr = (): number => {
+    let v = parseTerm();
+    for (;;) {
+      skip();
+      if (s[pos] === '+') { pos++; v += parseTerm(); }
+      else if (s[pos] === '-') { pos++; v -= parseTerm(); }
+      else break;
+    }
+    return v;
+  };
+  const parseTerm = (): number => {
+    let v = parseFactor();
+    for (;;) {
+      skip();
+      if (s[pos] === '*') { pos++; v *= parseFactor(); }
+      else if (s[pos] === '/') { pos++; v /= parseFactor(); }
+      else if (s[pos] === '%') { pos++; v %= parseFactor(); }
+      else break;
+    }
+    return v;
+  };
+  const parseFactor = (): number => {
+    skip();
+    if (s[pos] === '-') { pos++; return -parseFactor(); }
+    if (s[pos] === '+') { pos++; return parseFactor(); }
+    let v = parsePrimary();
+    skip();
+    if (s[pos] === '^') { pos++; v = Math.pow(v, parseFactor()); }
+    return v;
+  };
+  const parsePrimary = (): number => {
+    skip();
+    if (s[pos] === '(') { pos++; const v = parseExpr(); skip(); if (s[pos] !== ')') throw new Error('Missing closing parenthesis.'); pos++; return v; }
+    const fn = s.slice(pos).match(/^(sqrt|abs|sin|cos|tan|log|ln|exp|floor|ceil|round)\s*\(/);
+    if (fn) {
+      pos += fn[0].length; // past "sqrt(" — the match includes the open paren
+      const arg = parseExpr();
+      skip();
+      if (s[pos] !== ')') throw new Error(`Missing ) after ${fn[1]}(.`);
+      pos++;
+      const fns: Record<string, (x: number) => number> = { sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, log: Math.log10, ln: Math.log, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round };
+      return fns[fn[1]](arg);
+    }
+    const num = s.slice(pos).match(/^\d*\.?\d+(?:[eE][+-]?\d+)?/);
+    if (num) { pos += num[0].length; return parseFloat(num[0]); }
+    const word = s.slice(pos).match(/^(pi|e)\b/);
+    if (word) { pos += word[0].length; return word[0] === 'pi' ? Math.PI : Math.E; }
+    throw new Error(`Unexpected token at position ${pos}: "${s.slice(pos, pos + 10)}"`);
+  };
+  const v = parseExpr();
+  skip();
+  if (pos < s.length) throw new Error(`Unexpected trailing input: "${s.slice(pos)}"`);
+  if (!Number.isFinite(v)) throw new Error('Result is not a finite number.');
+  return v;
+}
+
+// ---------------------------------------------------------------- cron ---
+const CRON_RANGES: [number, number][] = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
+const CRON_NAMES: [string[], string[]] = [
+  ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
+  ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'],
+];
+function parseCronField(field: string, idx: number): Set<number> {
+  const [lo, hi] = CRON_RANGES[idx];
+  const out = new Set<number>();
+  const names = idx === 3 ? CRON_NAMES[0] : idx === 4 ? CRON_NAMES[1] : null;
+  const norm = (tok: string): number => {
+    const t = tok.toLowerCase();
+    if (names) { const ni = names.indexOf(t.slice(0, 3)); if (ni >= 0) return idx === 3 ? ni + 1 : ni; }
+    const n = parseInt(t, 10);
+    if (Number.isNaN(n)) throw new Error(`Bad cron token: ${tok}`);
+    return n;
+  };
+  for (const part of field.split(',')) {
+    let [range, stepStr] = part.split('/');
+    const step = stepStr ? parseInt(stepStr, 10) : 1;
+    if (!step || step < 1) throw new Error(`Bad cron step in: ${part}`);
+    let a: number, b: number;
+    if (range === '*') { a = lo; b = hi; }
+    else if (range.includes('-')) { const [x, y] = range.split('-'); a = norm(x); b = norm(y); }
+    else { a = norm(range); b = a; }
+    for (let v = a; v <= b; v += step) out.add(idx === 4 && v === 7 ? 0 : v);
+  }
+  return out;
+}
+export function parseCron(expr: string): Set<number>[] {
+  const fields = expr.trim().split(/\s+/);
+  if (fields.length !== 5) throw new Error('Cron needs exactly 5 fields: minute hour day-of-month month day-of-week.');
+  return fields.map((f, i) => parseCronField(f, i));
+}
+export function cronExplain(expr: string): string {
+  const sets = parseCron(expr);
+  const [mins, hours, doms, months, dows] = sets;
+  const fmtSet = (set: Set<number>, lo: number, hi: number, names?: string[]): string => {
+    if (set.size === hi - lo + 1) return 'every';
+    const arr = [...set].sort((a, b) => a - b);
+    return arr.map((v) => (names ? names[v] : String(v))).join(', ');
+  };
+  const parts: string[] = [];
+  parts.push(`minute: ${fmtSet(mins, 0, 59)}`);
+  parts.push(`hour: ${fmtSet(hours, 0, 23)}`);
+  parts.push(`day of month: ${fmtSet(doms, 1, 31)}`);
+  parts.push(`month: ${fmtSet(months, 1, 12, ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'])}`);
+  parts.push(`day of week: ${fmtSet(dows, 0, 6, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'])}`);
+  return parts.join(' · ');
+}
+export function cronNextRuns(expr: string, count = 5, from = new Date()): Date[] {
+  const [mins, hours, doms, months, dows] = parseCron(expr);
+  const out: Date[] = [];
+  const d = new Date(from.getTime() + 60000);
+  d.setSeconds(0, 0);
+  let guard = 0;
+  while (out.length < count && guard++ < 525600) {
+    if (mins.has(d.getMinutes()) && hours.has(d.getHours()) && doms.has(d.getDate()) && months.has(d.getMonth() + 1) && dows.has(d.getDay())) out.push(new Date(d));
+    d.setMinutes(d.getMinutes() + 1);
+  }
+  if (out.length < count) throw new Error('No upcoming runs found in the next year — check the expression.');
+  return out;
+}
+
+// ---------------------------------------------------------------- TOTP ---
+export async function totpCode(secretB32: string, digits = 6, period = 30, at = Date.now()): Promise<{ code: string; secondsLeft: number }> {
+  const keyBytes = base32Decode(secretB32);
+  const counter = Math.floor(at / 1000 / period);
+  const msg = new DataView(new ArrayBuffer(8));
+  msg.setUint32(0, Math.floor(counter / 0x100000000));
+  msg.setUint32(4, counter >>> 0);
+  const key = await crypto.subtle.importKey('raw', keyBytes as unknown as ArrayBuffer, { name: 'HMAC', hash: 'SHA-1' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, msg.buffer));
+  const off = sig[sig.length - 1] & 0x0f;
+  const code = ((sig[off] & 0x7f) << 24 | (sig[off + 1] & 0xff) << 16 | (sig[off + 2] & 0xff) << 8 | (sig[off + 3] & 0xff)) % Math.pow(10, digits);
+  return { code: String(code).padStart(digits, '0'), secondsLeft: period - Math.floor(at / 1000) % period };
+}
+
+// ------------------------------------------------------------- TOML ------
+export function parseToml(text: string): Record<string, unknown> {
+  const root: Record<string, unknown> = {};
+  let cur: Record<string, unknown> = root;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) continue;
+    const sec = line.match(/^\[([^\]]+)\]$/);
+    if (sec) {
+      cur = root;
+      for (const part of sec[1].split('.')) { if (typeof cur[part] !== 'object' || cur[part] === null) cur[part] = {}; cur = cur[part] as Record<string, unknown>; }
+      continue;
+    }
+    const m = line.match(/^([A-Za-z0-9_-]+)\s*=\s*(.+)$/);
+    if (!m) throw new Error(`Cannot parse TOML line: ${line}`);
+    const [, k, vRaw] = m;
+    const v = vRaw.trim();
+    let val: unknown;
+    if (v.startsWith('"') && v.endsWith('"')) val = JSON.parse(v);
+    else if (v.startsWith("'") && v.endsWith("'")) val = v.slice(1, -1);
+    else if (v.startsWith('[') && v.endsWith(']')) val = v.slice(1, -1).split(',').map((x) => parseTomlScalar(x.trim()));
+    else val = parseTomlScalar(v);
+    cur[k] = val;
+  }
+  return root;
+}
+function parseTomlScalar(v: string): unknown {
+  if (v === 'true') return true;
+  if (v === 'false') return false;
+  if (/^-?\d+$/.test(v)) return parseInt(v, 10);
+  if (/^-?\d*\.\d+$/.test(v)) return parseFloat(v);
+  return v;
+}
+export function toToml(value: unknown, prefix = ''): string {
+  if (typeof value !== 'object' || value === null) return '';
+  const lines: string[] = [];
+  const sections: [string, Record<string, unknown>][] = [];
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (v !== null && typeof v === 'object' && !Array.isArray(v)) sections.push([prefix ? `${prefix}.${k}` : k, v as Record<string, unknown>]);
+    else if (Array.isArray(v)) lines.push(`${k} = [${v.map((x) => typeof x === 'string' ? `"${x}"` : String(x)).join(', ')}]`);
+    else if (typeof v === 'string') lines.push(`${k} = "${v.replace(/"/g, '\\"')}"`);
+    else lines.push(`${k} = ${String(v)}`);
+  }
+  for (const [name, obj] of sections) {
+    lines.push('', `[${name}]`, toToml(obj, name));
+  }
+  return lines.join('\n').trim();
+}
+export function yamlTreeLines(value: unknown, indent = 0): string[] {
+  const pad = '  '.repeat(indent);
+  if (value === null || typeof value !== 'object') return [`${pad}${String(value)}`];
+  if (Array.isArray(value)) return value.flatMap((v, i) => yamlTreeLines(v, indent).map((l, j) => (j === 0 ? `${pad}- ${l.slice(pad.length)}` : l)));
+  return Object.entries(value as Record<string, unknown>).flatMap(([k, v]) => {
+    if (v !== null && typeof v === 'object') return [`${pad}${k}:`, ...yamlTreeLines(v, indent + 1)];
+    return [`${pad}${k}: ${String(v)}`];
+  });
+}
+
+// -------------------------------------------------------- GraphQL / API --
+export function formatGraphql(q: string): string {
+  const min = q.replace(/\s+/g, ' ').trim();
+  let depth = 0;
+  let out = '';
+  for (let i = 0; i < min.length; i++) {
+    const c = min[i];
+    if (c === '{') { depth++; out += ' {\n' + '  '.repeat(depth); }
+    else if (c === '}') { depth = Math.max(0, depth - 1); out += '\n' + '  '.repeat(depth) + '}'; }
+    else if (c === ' ' && (min[i - 1] === '{' || min[i - 1] === '}' || min[i + 1] === '}')) continue;
+    else out += c;
+  }
+  return out.replace(/\n\s*\n/g, '\n').trim();
+}
+export function inspectOpenApi(specText: string): string {
+  const spec = JSON.parse(specText);
+  const info = spec.info || {};
+  const lines = [`${info.title || 'API'} ${info.version ? `v${info.version}` : ''}${info.description ? ` — ${info.description}` : ''}`];
+  const paths = spec.paths || {};
+  const methods = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options'];
+  let count = 0;
+  for (const [path, ops] of Object.entries(paths as Record<string, Record<string, Record<string, unknown>>>)) {
+    for (const m of methods) {
+      if (ops[m]) {
+        const op = ops[m];
+        count++;
+        const params = Array.isArray(op.parameters) ? ` [${(op.parameters as { name: string }[]).map((p) => p.name).join(', ')}]` : '';
+        lines.push(`${m.toUpperCase().padEnd(6)} ${path}${op.summary ? ` — ${op.summary}` : ''}${params}`);
+      }
+    }
+  }
+  lines.unshift(`Endpoints: ${count}`);
+  return lines.join('\n');
+}
+
+// ------------------------------------------------------------- phone -----
+const COUNTRY_CODES: [string, string, number[]][] = [
+  ['1', 'United States / Canada (NANP)', [10]],
+  ['44', 'United Kingdom', [10]],
+  ['91', 'India', [10]],
+  ['61', 'Australia', [9]],
+  ['81', 'Japan', [10]],
+  ['49', 'Germany', [10, 11]],
+  ['33', 'France', [9]],
+  ['39', 'Italy', [9, 10]],
+  ['34', 'Spain', [9]],
+  ['31', 'Netherlands', [9]],
+  ['41', 'Switzerland', [9]],
+  ['46', 'Sweden', [9]],
+  ['47', 'Norway', [8]],
+  ['45', 'Denmark', [8]],
+  ['351', 'Portugal', [9]],
+  ['353', 'Ireland', [9]],
+  ['61', 'Australia', [9]],
+  ['64', 'New Zealand', [8, 9]],
+  ['82', 'South Korea', [9, 10]],
+  ['86', 'China', [11]],
+  ['7', 'Russia / Kazakhstan', [10]],
+  ['55', 'Brazil', [10, 11]],
+  ['52', 'Mexico', [10]],
+  ['27', 'South Africa', [9]],
+  ['971', 'UAE', [9]],
+  ['966', 'Saudi Arabia', [9]],
+  ['65', 'Singapore', [8]],
+  ['60', 'Malaysia', [9, 10]],
+  ['62', 'Indonesia', [9, 10, 11]],
+  ['63', 'Philippines', [10]],
+  ['84', 'Vietnam', [9, 10]],
+  ['66', 'Thailand', [9]],
+  ['90', 'Turkey', [10]],
+  ['48', 'Poland', [9]],
+  ['380', 'Ukraine', [9]],
+  ['972', 'Israel', [9]],
+  ['20', 'Egypt', [9, 10]],
+  ['234', 'Nigeria', [10]],
+  ['254', 'Kenya', [9]],
+];
+export function parsePhone(input: string): string {
+  const raw = input.trim();
+  let digits = raw.replace(/[^\d+]/g, '');
+  if (!digits.startsWith('+')) {
+    if (digits.startsWith('00')) digits = '+' + digits.slice(2);
+    else throw new Error('Enter an international number starting with + (e.g. +1 415 555 0132).');
+  }
+  const num = digits.slice(1);
+  let match: [string, string, number[]] | null = null;
+  for (const cc of COUNTRY_CODES) if (num.startsWith(cc[0]) && (!match || cc[0].length > match[0].length)) match = cc;
+  if (!match) return `E.164: +${num}\nCountry: unknown calling code (not in the built-in table)\nNational number: ${num}`;
+  const [code, name, lens] = match;
+  const national = num.slice(code.length);
+  const valid = lens.includes(national.length);
+  const intl = `+${code} ${national.replace(/(\d{3})(?=\d)/g, '$1 ')}`.trim();
+  return [
+    `E.164: +${code}${national}`,
+    `International: ${intl}`,
+    `National: ${national}`,
+    `Country: ${name} (+${code})`,
+    `National length: ${national.length} digits (expected ${lens.join(' or ')})`,
+    `Valid: ${valid ? 'YES — length matches' : 'NO — length does not match the expected length(s)'}`,
+  ].join('\n');
+}
+
+// ------------------------------------------------------- misc transforms -
+export function rotTransform(text: string, mode: 'rot13' | 'rot47' | 'reverse' | 'atbash'): string {
+  if (mode === 'reverse') return Array.from(text).reverse().join('');
+  if (mode === 'atbash') return Array.from(text).map((c) => {
+    if (/[a-z]/.test(c)) return String.fromCharCode(122 - (c.charCodeAt(0) - 97));
+    if (/[A-Z]/.test(c)) return String.fromCharCode(90 - (c.charCodeAt(0) - 65));
+    return c;
+  }).join('');
+  const base = mode === 'rot13' ? 13 : 47;
+  return Array.from(text).map((c) => {
+    const code = c.charCodeAt(0);
+    if (mode === 'rot13') {
+      if (code >= 97 && code <= 122) return String.fromCharCode(((code - 97 + 13) % 26) + 97);
+      if (code >= 65 && code <= 90) return String.fromCharCode(((code - 65 + 13) % 26) + 65);
+      return c;
+    }
+    if (code >= 33 && code <= 126) return String.fromCharCode(33 + ((code - 33 + 47) % 94));
+    return c;
+  }).join('');
+}
+export function ulidDecode(ulid: string): string {
+  const chars = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+  const u = ulid.trim().toUpperCase();
+  if (!/^[0-9A-HJKMNP-TV-Z]{26}$/.test(u)) throw new Error('Not a valid ULID (26 chars, Crockford base32).');
+  let ms = 0;
+  for (let i = 0; i < 10; i++) ms = ms * 32 + chars.indexOf(u[i]);
+  const d = new Date(ms);
+  return `Timestamp: ${ms} ms since epoch\nDate (UTC): ${d.toISOString()}\nDate (local): ${d.toString()}\nRandom part: ${u.slice(10)}`;
+}
+const FIRST_NAMES = ['Aarav', 'Maya', 'Liam', 'Sofia', 'Noah', 'Aisha', 'Ethan', 'Zoe', 'Lucas', 'Ivy', 'Arjun', 'Nora', 'Felix', 'Lena', 'Omar', 'Ruby', 'Kai', 'Elena', 'Ravi', 'Clara', 'Diego', 'Amara', 'Hugo', 'Tara', 'Jonas', 'Priya', 'Marco', 'Lila', 'Sana', 'Owen'];
+const LAST_NAMES = ['Sharma', 'Patel', 'Garcia', 'Kim', 'Novak', 'Ali', 'Singh', 'Muller', 'Rossi', 'Tanaka', 'Dubois', 'Silva', 'Khan', 'Okafor', 'Larsen', 'Costa', 'Mehta', 'Ivanov', 'Nakamura', 'Fischer'];
+export function randomNames(count: number): string {
+  const out: string[] = [];
+  for (let i = 0; i < Math.min(count, 50); i++) {
+    out.push(`${FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)]} ${LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)]}`);
+  }
+  return out.join('\n');
+}
+export function listConvert(input: string, mode: 'lines-to-csv' | 'lines-to-json' | 'lines-to-bullets' | 'csv-to-lines' | 'json-to-lines' | 'sort-unique' | 'numbered'): string {
+  const lines = input.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  if (mode === 'lines-to-csv') return lines.join(', ');
+  if (mode === 'lines-to-json') return JSON.stringify(lines, null, 2);
+  if (mode === 'lines-to-bullets') return lines.map((l) => `- ${l}`).join('\n');
+  if (mode === 'csv-to-lines') return input.split(',').map((x) => x.trim()).filter(Boolean).join('\n');
+  if (mode === 'json-to-lines') {
+    const arr = JSON.parse(input);
+    if (!Array.isArray(arr)) throw new Error('Expected a JSON array.');
+    return arr.map((x) => String(x)).join('\n');
+  }
+  if (mode === 'sort-unique') return Array.from(new Set(lines)).sort().join('\n');
+  return lines.map((l, i) => `${i + 1}. ${l}`).join('\n');
+}
+export function etaCalc(distanceKm: number, speedKmh: number, startIso = ''): string {
+  if (!(distanceKm > 0) || !(speedKmh > 0)) throw new Error('Distance and speed must both be positive numbers.');
+  const hours = distanceKm / speedKmh;
+  const totalMin = Math.round(hours * 60);
+  const h = Math.floor(totalMin / 60), m = totalMin % 60;
+  const lines = [`Distance: ${distanceKm} km`, `Speed: ${speedKmh} km/h`, `Travel time: ${h}h ${m}m (${totalMin} minutes)`];
+  if (startIso) {
+    const start = new Date(startIso);
+    if (!Number.isNaN(start.getTime())) lines.push(`Depart: ${start.toLocaleString()}`, `Arrive: ${new Date(start.getTime() + totalMin * 60000).toLocaleString()}`);
+  } else {
+    lines.push(`Arrive (from now): ${new Date(Date.now() + totalMin * 60000).toLocaleString()}`);
+  }
+  return lines.join('\n');
+}
+export function emailSignatureHtml(fields: { name: string; title: string; company: string; email: string; phone: string; website: string }): string {
+  const { name, title, company, email, phone, website } = fields;
+  return `<table cellpadding="0" cellspacing="0" style="font-family: Arial, sans-serif; font-size: 14px; color: #222;">
+  <tr><td style="font-size: 16px; font-weight: bold;">${name}</td></tr>
+  <tr><td style="color: #555;">${title}${company ? ` · ${company}` : ''}</td></tr>
+  <tr><td style="padding-top: 6px;">${email ? `<a href="mailto:${email}" style="color: #1a73e8; text-decoration: none;">${email}</a>` : ''}${phone ? ` · ${phone}` : ''}</td></tr>
+  ${website ? `<tr><td><a href="${website}" style="color: #1a73e8; text-decoration: none;">${website}</a></td></tr>` : ''}
+</table>`;
+}
+
+// ------------------------------------------------------------- BIP39 -----
+export async function bip39Generate(strengthBits = 128): Promise<string> {
+  if (![128, 160, 192, 224, 256].includes(strengthBits)) throw new Error('Strength must be 128/160/192/224/256 bits.');
+  const entropy = crypto.getRandomValues(new Uint8Array(strengthBits / 8));
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', entropy as unknown as ArrayBuffer));
+  const csBits = strengthBits / 32;
+  const bits: number[] = [];
+  for (const b of entropy) for (let i = 7; i >= 0; i--) bits.push((b >> i) & 1);
+  for (let i = 0; i < csBits; i++) bits.push((hash[0] >> (7 - i)) & 1);
+  const words: string[] = [];
+  for (let i = 0; i < bits.length; i += 11) {
+    let idx = 0;
+    for (let j = 0; j < 11; j++) idx = (idx << 1) | bits[i + j];
+    words.push(BIP39_WORDS[idx]);
+  }
+  return words.join(' ');
+}
+export async function bip39Validate(mnemonic: string): Promise<string> {
+  const words = mnemonic.trim().toLowerCase().split(/\s+/);
+  if (![12, 15, 18, 21, 24].includes(words.length)) return `INVALID: ${words.length} words — a mnemonic has 12, 15, 18, 21 or 24 words.`;
+  const bad = words.filter((w) => !BIP39_WORDS.includes(w));
+  if (bad.length) return `INVALID: not in the BIP-39 wordlist: ${bad.join(', ')}`;
+  const bits: number[] = [];
+  for (const w of words) {
+    const idx = BIP39_WORDS.indexOf(w);
+    for (let i = 10; i >= 0; i--) bits.push((idx >> i) & 1);
+  }
+  const entBits = Math.floor(bits.length * 32 / 33);
+  const csBits = bits.length - entBits;
+  const entropy = new Uint8Array(entBits / 8);
+  for (let i = 0; i < entBits; i++) if (bits[i]) entropy[Math.floor(i / 8)] |= 1 << (7 - (i % 8));
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', entropy as unknown as ArrayBuffer));
+  let ok = true;
+  for (let i = 0; i < csBits; i++) if (bits[entBits + i] !== ((hash[0] >> (7 - i)) & 1)) { ok = false; break; }
+  return ok
+    ? `VALID BIP-39 mnemonic: ${words.length} words (${entBits}-bit entropy, checksum OK).`
+    : 'INVALID: checksum mismatch — one or more words are wrong or out of order.';
+}
+
+// ------------------------------------------------------------ FIGlet -----
+export interface FigletFont { height: number; hardblank: string; glyphs: Map<number, string[]> }
+export function parseFigletFont(flfText: string): FigletFont {
+  const lines = flfText.split(/\r?\n/);
+  const header = lines[0].match(/^flf2a\$ (\d+) (\d+) (\d+) (\d+) (\d+)/);
+  if (!header) throw new Error('Not a FIGlet font file.');
+  const height = parseInt(header[1], 10);
+  const hardblank = String.fromCharCode(parseInt(header[2], 10) === 0 ? 32 : parseInt(header[2], 10));
+  const commentLines = parseInt(header[5], 10);
+  const endmark = lines[commentLines + 1 + height - 1]?.slice(-1) || '@';
+  const glyphs = new Map<number, string[]>();
+  let idx = commentLines + 1;
+  for (let code = 32; code <= 126; code++) {
+    const rows: string[] = [];
+    for (let r = 0; r < height; r++) {
+      const raw = lines[idx++] ?? '';
+      rows.push(raw.endsWith(endmark) ? raw.slice(0, -1) : raw);
+    }
+    glyphs.set(code, rows);
+  }
+  return { height, hardblank, glyphs };
+}
+export function renderFiglet(text: string, font: FigletFont): string {
+  const rows: string[] = Array(font.height).fill('');
+  for (const ch of text) {
+    const glyph = font.glyphs.get(ch.charCodeAt(0)) || font.glyphs.get(63)!;
+    for (let r = 0; r < font.height; r++) rows[r] += glyph[r].replaceAll(font.hardblank, ' ') + '  ';
+  }
+  return rows.map((r) => r.replace(/\s+$/, '')).join('\n');
+}
+let figletCache: FigletFont | null = null;
+export async function loadFigletFont(): Promise<FigletFont> {
+  if (figletCache) return figletCache;
+  const res = await fetch('https://cdn.jsdelivr.net/npm/figlet@1.7.0/fonts/Standard.flf');
+  if (!res.ok) throw new Error('Could not load the FIGlet Standard font.');
+  figletCache = parseFigletFont(await res.text());
+  return figletCache;
+}
