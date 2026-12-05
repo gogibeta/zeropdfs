@@ -77,6 +77,36 @@ existing export unchanged. Shared component built: `src/components/CaptionOverla
 (CaptionOverlay + CaptionControls + drawCaptionOnCanvas + defaultCaption). Wiring into
 each visual tool happens in the fix pass.
 
+## Competitor comparison — live, 2026-12-05 (UI-wise + feature-wise)
+
+Inventory diff (sitemaps, 2026-12-05 11:38 IST): Jellykit 547 tools, shared 546 —
+only **scientific-calculator-pro** is missing from ours; we have 383 they don't.
+iHatePDF 224 sitemap URLs, shared 91. Sejda 79 paths, shared 22 (rest are language
+codes and site pages). Inventory-wise we beat Jellykit; the gap is depth.
+
+### iHatePDF — compared live 11:40–11:44 IST (7 shared tools)
+Biggest gaps, ranked: (1) **Split modes** — Custom visual cut points, Every page,
+Equal parts, Pick pages, By size, In half, Chapters, By text (ours: one range box);
+(2) **PDF-to-Word modes** — Editable (structure recovery), Exact layout, Picture
+perfect (ours: zero options); (3) **Visual PDF editor** — in-place editing in native
+fonts, Sign/Draw/Insert, per-page rotate/duplicate/delete, Find & Replace; (4) **Chat
+with PDF** — multi-turn, multi-PDF up to 10 (ours: one-shot Q&A; same Gemini BYOK key
+both sides); (5) **OCR depth** — 20 languages + auto-detect + page ranges (ours: 10,
+no auto-detect/range); (6) Merge-page editing (visual organise + crop Fit/Fill);
+(7) Compress guidance (tiers, presets, multi-file batch). Where we are deeper:
+Merge mechanics (duplex interleave, reverse, ranges, blank pages, metadata strip)
+and Compress manual controls (quality, scale, grayscale).
+**Correction:** the 8 "missing" iHatePDF URLs from the sitemap diff
+(batch-ocr-pdf-files, batch-process-pdf-files, password-protect-multiple-pdf-files,
+split-multiple-pdfs-at-once, watermark-multiple-pdfs, fix-blurry-pdf,
+merge-front-and-back-scans, compress-pdf-for-government-portal) are ALL 404 — they
+do not exist on iHatePDF. Multi-file protect/watermark/split and fix-blurry-pdf are
+new-feature ideas for both sites, not gaps; front-and-back merge and gov-portal
+compress are already covered on both sides.
+
+### Sejda — live comparison running (launched 11:38 IST)
+### Jellykit — live comparison running (launched 11:38 IST)
+
 ## Per-wave detail (waves 1–7)
 
 
