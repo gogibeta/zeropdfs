@@ -89,30 +89,30 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         </div>
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3">
-            <input value={scName} onChange={(e) => setScName(e.target.value)} placeholder="Name / Headline / Job Title" className="input-field" />
-            <textarea rows={2} value={scDesc} onChange={(e) => setScDesc(e.target.value)} placeholder="Description" className="input-field" />
+            <input value={scName} onChange={(e) => setScName(e.currentTarget.value)} placeholder="Name / Headline / Job Title" className="input-field" />
+            <textarea rows={2} value={scDesc} onChange={(e) => setScDesc(e.currentTarget.value)} placeholder="Description" className="input-field" />
             <div className="grid gap-2 sm:grid-cols-2">
-              <input value={scUrl} onChange={(e) => setScUrl(e.target.value)} placeholder="URL" className="input-field" />
-              <input value={scImg} onChange={(e) => setScImg(e.target.value)} placeholder="Image / Logo URL" className="input-field" />
-              <input value={scAuthor} onChange={(e) => setScAuthor(e.target.value)} placeholder="Author / Brand / Org" className="input-field" />
-              <input type="date" value={scDate} onChange={(e) => setScDate(e.target.value)} className="input-field" />
+              <input value={scUrl} onChange={(e) => setScUrl(e.currentTarget.value)} placeholder="URL" className="input-field" />
+              <input value={scImg} onChange={(e) => setScImg(e.currentTarget.value)} placeholder="Image / Logo URL" className="input-field" />
+              <input value={scAuthor} onChange={(e) => setScAuthor(e.currentTarget.value)} placeholder="Author / Brand / Org" className="input-field" />
+              <input type="date" value={scDate} onChange={(e) => setScDate(e.currentTarget.value)} className="input-field" />
               {['Product', 'Event', 'JobPosting'].includes(schemaType) && (
                 <>
-                  <input value={scPrice} onChange={(e) => setScPrice(e.target.value)} placeholder="Price / Salary" className="input-field" />
-                  <input value={scCurrency} onChange={(e) => setScCurrency(e.target.value)} placeholder="Currency (USD/INR/EUR)" className="input-field" />
+                  <input value={scPrice} onChange={(e) => setScPrice(e.currentTarget.value)} placeholder="Price / Salary" className="input-field" />
+                  <input value={scCurrency} onChange={(e) => setScCurrency(e.currentTarget.value)} placeholder="Currency (USD/INR/EUR)" className="input-field" />
                 </>
               )}
               {schemaType === 'Product' && (
                 <>
-                  <input value={scRating} onChange={(e) => setScRating(e.target.value)} placeholder="Rating (e.g. 4.9)" className="input-field" />
-                  <input value={scReviewCount} onChange={(e) => setScReviewCount(e.target.value)} placeholder="Review Count" className="input-field" />
+                  <input value={scRating} onChange={(e) => setScRating(e.currentTarget.value)} placeholder="Rating (e.g. 4.9)" className="input-field" />
+                  <input value={scReviewCount} onChange={(e) => setScReviewCount(e.currentTarget.value)} placeholder="Review Count" className="input-field" />
                 </>
               )}
               {['Event', 'LocalBusiness', 'JobPosting'].includes(schemaType) && (
-                <input value={scLocation} onChange={(e) => setScLocation(e.target.value)} placeholder="Address / Location" className="input-field" />
+                <input value={scLocation} onChange={(e) => setScLocation(e.currentTarget.value)} placeholder="Address / Location" className="input-field" />
               )}
               {['LocalBusiness', 'Organization'].includes(schemaType) && (
-                <input value={scPhone} onChange={(e) => setScPhone(e.target.value)} placeholder="Phone" className="input-field" />
+                <input value={scPhone} onChange={(e) => setScPhone(e.currentTarget.value)} placeholder="Phone" className="input-field" />
               )}
             </div>
             {['FAQPage', 'HowTo', 'BreadcrumbList', 'Recipe'].includes(schemaType) && (
@@ -120,8 +120,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
                 <div className="font-semibold">{schemaType} Items</div>
                 {scList.map((it, idx) => (
                   <div key={idx} className="grid gap-2 sm:grid-cols-2">
-                    <input value={it.a} onChange={(e) => setScList((l) => l.map((x, i) => i === idx ? { ...x, a: e.target.value } : x))} placeholder="Question / Step / Name" className="input-field" />
-                    <input value={it.b} onChange={(e) => setScList((l) => l.map((x, i) => i === idx ? { ...x, b: e.target.value } : x))} placeholder="Answer / Details / URL" className="input-field" />
+                    <input value={it.a} onChange={(e) => setScList((l) => l.map((x, i) => i === idx ? { ...x, a: e.currentTarget.value } : x))} placeholder="Question / Step / Name" className="input-field" />
+                    <input value={it.b} onChange={(e) => setScList((l) => l.map((x, i) => i === idx ? { ...x, b: e.currentTarget.value } : x))} placeholder="Answer / Details / URL" className="input-field" />
                   </div>
                 ))}
                 <button type="button" className="btn-secondary" onClick={() => setScList([...scList, { a: '', b: '' }])}>+ Add Row</button>
@@ -171,12 +171,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       <div className="grid gap-5 lg:grid-cols-2 text-xs">
         <div className="space-y-3">
           <div className="grid gap-2 sm:grid-cols-2">
-            <label className="space-y-1"><span className="font-semibold">Sitemap URL</span><input value={rbSitemap} onChange={(e) => setRbSitemap(e.target.value)} className="input-field font-mono" /></label>
-            <label className="space-y-1"><span className="font-semibold">Crawl-delay (sec, 0 = none)</span><input type="number" min={0} value={rbCrawlDelay} onChange={(e) => setRbCrawlDelay(e.target.value)} className="input-field" /></label>
+            <label className="space-y-1"><span className="font-semibold">Sitemap URL</span><input value={rbSitemap} onChange={(e) => setRbSitemap(e.currentTarget.value)} className="input-field font-mono" /></label>
+            <label className="space-y-1"><span className="font-semibold">Crawl-delay (sec, 0 = none)</span><input type="number" min={0} value={rbCrawlDelay} onChange={(e) => setRbCrawlDelay(e.currentTarget.value)} className="input-field" /></label>
           </div>
           <label className="block space-y-1">
             <span className="font-semibold">AI Search Crawlers (GPTBot, ClaudeBot, PerplexityBot)</span>
-            <select value={rbAiPolicy} onChange={(e) => setRbAiPolicy(e.target.value as 'allow' | 'disallow')} className="input-field">
+            <select value={rbAiPolicy} onChange={(e) => setRbAiPolicy(e.currentTarget.value as 'allow' | 'disallow')} className="input-field">
               <option value="allow">Allow AI Search Indexing (Recommended for GEO)</option>
               <option value="disallow">Block All AI Crawlers</option>
             </select>
@@ -184,11 +184,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           <div className="space-y-2">
             {rbRules.map((r, i) => (
               <div key={i} className="grid grid-cols-3 gap-2">
-                <input value={r.agent} onChange={(e) => setRbRules((arr) => arr.map((x, idx) => idx === i ? { ...x, agent: e.target.value } : x))} placeholder="User-agent" className="input-field font-mono" />
-                <select value={r.type} onChange={(e) => setRbRules((arr) => arr.map((x, idx) => idx === i ? { ...x, type: e.target.value as 'Allow' | 'Disallow' } : x))} className="input-field">
+                <input value={r.agent} onChange={(e) => setRbRules((arr) => arr.map((x, idx) => idx === i ? { ...x, agent: e.currentTarget.value } : x))} placeholder="User-agent" className="input-field font-mono" />
+                <select value={r.type} onChange={(e) => setRbRules((arr) => arr.map((x, idx) => idx === i ? { ...x, type: e.currentTarget.value as 'Allow' | 'Disallow' } : x))} className="input-field">
                   <option value="Allow">Allow</option><option value="Disallow">Disallow</option>
                 </select>
-                <input value={r.path} onChange={(e) => setRbRules((arr) => arr.map((x, idx) => idx === i ? { ...x, path: e.target.value } : x))} placeholder="/path/" className="input-field font-mono" />
+                <input value={r.path} onChange={(e) => setRbRules((arr) => arr.map((x, idx) => idx === i ? { ...x, path: e.currentTarget.value } : x))} placeholder="/path/" className="input-field font-mono" />
               </div>
             ))}
             <button type="button" className="btn-secondary" onClick={() => setRbRules([...rbRules, { agent: 'Googlebot', type: 'Allow', path: '/' }])}>+ Add Rule</button>
@@ -225,7 +225,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="flex flex-wrap gap-3 items-end">
-          <label className="space-y-1"><span className="font-semibold">Pick Date &amp; Time (Your Local Timezone)</span><input type="datetime-local" value={dtLocal} onChange={(e) => setDtLocal(e.target.value)} className="input-field font-mono" /></label>
+          <label className="space-y-1"><span className="font-semibold">Pick Date &amp; Time (Your Local Timezone)</span><input type="datetime-local" value={dtLocal} onChange={(e) => setDtLocal(e.currentTarget.value)} className="input-field font-mono" /></label>
           <div className="rounded-xl border px-3.5 py-2.5 font-mono">Unix: <strong>{unix}</strong></div>
           {copied && <span className="text-emerald-600 font-semibold">{copied}</span>}
         </div>
@@ -256,8 +256,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
-          <input value={waPhone} onChange={(e) => setWaPhone(e.target.value)} placeholder="Phone with country code (no +)" className="input-field font-mono" />
-          <input value={waMsg} onChange={(e) => setWaMsg(e.target.value)} placeholder="Pre-filled message" className="input-field" />
+          <input value={waPhone} onChange={(e) => setWaPhone(e.currentTarget.value)} placeholder="Phone with country code (no +)" className="input-field font-mono" />
+          <input value={waMsg} onChange={(e) => setWaMsg(e.currentTarget.value)} placeholder="Pre-filled message" className="input-field" />
         </div>
         <div className="rounded-xl border p-3 font-mono break-all">{waUrl}</div>
         <div className="flex flex-wrap gap-2">
@@ -303,7 +303,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
             <div key={String(l)} className="rounded-2xl border p-4"><div className="text-3xl sm:text-4xl font-extrabold font-mono">{v}</div><div className="text-neutral-500 mt-1">{l}</div></div>
           ))}
         </div>
-        <label className="inline-block space-y-1"><span>Target Launch Timestamp (editable)</span><input value={gtaDate} onChange={(e) => setGtaDate(e.target.value)} className="input-field font-mono text-center max-w-xs" /></label>
+        <label className="inline-block space-y-1"><span>Target Launch Timestamp (editable)</span><input value={gtaDate} onChange={(e) => setGtaDate(e.currentTarget.value)} className="input-field font-mono text-center max-w-xs" /></label>
       </div>
     );
   }
@@ -342,12 +342,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
-          <select value={gpuTier} onChange={(e) => setGpuTier(e.target.value)} className="input-field">
+          <select value={gpuTier} onChange={(e) => setGpuTier(e.currentTarget.value)} className="input-field">
             <option value="rtx3060">RTX 3060 / RX 6600 XT</option><option value="rtx4060">RTX 4060 / RX 7600</option>
             <option value="rtx4070">RTX 4070 Super</option><option value="rx7800xt">AMD RX 7800 XT</option>
             <option value="rtx4080">RTX 4080 Super</option><option value="rtx5090">RTX 5090 / Flagship</option>
           </select>
-          <select value={resChoice} onChange={(e) => setResChoice(e.target.value)} className="input-field">
+          <select value={resChoice} onChange={(e) => setResChoice(e.currentTarget.value)} className="input-field">
             <option value="1080p">1080p High + Upscaling</option><option value="1440p">1440p High + Upscaling</option><option value="4K">4K Ultra + Ray Tracing</option>
           </select>
         </div>
@@ -364,9 +364,9 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-3">
-          <label>Gross Take ($)<input type="number" value={heistTotal} onChange={(e) => setHeistTotal(Number(e.target.value))} className="input-field font-mono" /></label>
-          <label>Crew Size<input type="number" min={1} max={8} value={heistCrew} onChange={(e) => setHeistCrew(Number(e.target.value))} className="input-field font-mono" /></label>
-          <label>Support / Fence Fee (%)<input type="number" min={0} max={50} value={heistFeePct} onChange={(e) => setHeistFeePct(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>Gross Take ($)<input type="number" value={heistTotal} onChange={(e) => setHeistTotal(Number(e.currentTarget.value))} className="input-field font-mono" /></label>
+          <label>Crew Size<input type="number" min={1} max={8} value={heistCrew} onChange={(e) => setHeistCrew(Number(e.currentTarget.value))} className="input-field font-mono" /></label>
+          <label>Support / Fence Fee (%)<input type="number" min={0} max={50} value={heistFeePct} onChange={(e) => setHeistFeePct(Number(e.currentTarget.value))} className="input-field font-mono" /></label>
         </div>
         <div className="rounded-xl border p-4 font-mono">
           Net Crew Pool: <strong>${Math.round(net).toLocaleString()}</strong> • Equal Cut per Player: <strong className="text-emerald-600">${Math.round(each).toLocaleString()}</strong>
@@ -389,8 +389,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-3 text-xs">
         <div className="grid gap-2 sm:grid-cols-3">
-          <input value={pinLabel} onChange={(e) => setPinLabel(e.target.value)} placeholder="Pin Name" className="input-field" />
-          <input value={pinCoord} onChange={(e) => setPinCoord(e.target.value)} placeholder="Coords (e.g. X: 120, Y: -45)" className="input-field font-mono" />
+          <input value={pinLabel} onChange={(e) => setPinLabel(e.currentTarget.value)} placeholder="Pin Name" className="input-field" />
+          <input value={pinCoord} onChange={(e) => setPinCoord(e.currentTarget.value)} placeholder="Coords (e.g. X: 120, Y: -45)" className="input-field font-mono" />
           <button type="button" className="btn-primary" onClick={() => { if (pinLabel) { setPins([...pins, { label: pinLabel, coord: pinCoord || 'Custom', cat: 'Loot' }]); setPinLabel(''); setPinCoord(''); } }}>Add Custom Pin</button>
         </div>
         <div className="space-y-1.5">
@@ -410,6 +410,38 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [jdTxt, setJdTxt] = useState('');
   const [teleText, setTeleText] = useState('Paste your video script here and click Scroll to read smoothly on camera...');
   const [teleSpeed, setTeleSpeed] = useState(32);
+  const [telePlaying, setTelePlaying] = useState(false);
+  const [teleScrollSpeed, setTeleScrollSpeed] = useState(30); // px per second
+  const [teleMirror, setTeleMirror] = useState(false);
+  const teleAreaRef = useRef<HTMLTextAreaElement | null>(null);
+  const teleRafRef = useRef<number | null>(null);
+
+  const toggleTeleScroll = () => {
+    if (telePlaying) {
+      if (teleRafRef.current) cancelAnimationFrame(teleRafRef.current);
+      teleRafRef.current = null;
+      setTelePlaying(false);
+      return;
+    }
+    const el = teleAreaRef.current;
+    if (!el) return;
+    setTelePlaying(true);
+    let last = performance.now();
+    const step = (now: number) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      el.scrollTop += teleScrollSpeed * dt;
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) {
+        setTelePlaying(false);
+        teleRafRef.current = null;
+        return;
+      }
+      teleRafRef.current = requestAnimationFrame(step);
+    };
+    teleRafRef.current = requestAnimationFrame(step);
+  };
+
+  useEffect(() => () => { if (teleRafRef.current) cancelAnimationFrame(teleRafRef.current); }, []);
 
   if (s === 'typing-speed-test') {
     const mins = startT ? Math.max(0.02, (Date.now() - startT) / 60000) : 0;
@@ -417,7 +449,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="rounded-xl border bg-neutral-50 dark:bg-neutral-900 p-4 font-mono leading-relaxed">{samplePara}</div>
-        <textarea rows={4} value={typed} onChange={(e) => { if (!startT) setStartT(Date.now()); setTyped(e.target.value); }} placeholder="Start typing the sentence above..." className="input-field font-mono" />
+        <textarea rows={4} value={typed} onChange={(e) => { if (!startT) setStartT(Date.now()); setTyped(e.currentTarget.value); }} placeholder="Start typing the sentence above..." className="input-field font-mono" />
         <div className="flex items-center justify-between font-mono">
           <span className="text-base font-bold">Live Speed: {wpm} WPM</span>
           <button type="button" className="btn-secondary" onClick={() => { setTyped(''); setStartT(null); }}>Reset</button>
@@ -453,8 +485,15 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   if (s === 'teleprompter-online') {
     return (
       <div className="space-y-3 text-xs">
-        <label className="block">Font Size ({teleSpeed}px)<input type="range" min={18} max={64} value={teleSpeed} onChange={(e) => setTeleText((t) => { setTeleSpeed(Number(e.target.value)); return t; })} className="w-full" /></label>
-        <textarea rows={8} value={teleText} onChange={(e) => setTeleText(e.target.value)} style={{ fontSize: `${teleSpeed}px`, lineHeight: 1.4 }} className="input-field bg-black text-white" />
+        <div className="flex flex-wrap gap-2 items-center">
+          <button type="button" className="btn-primary" onClick={toggleTeleScroll}>{telePlaying ? '⏸ Pause' : '▶ Scroll'}</button>
+          <button type="button" className="btn-secondary" onClick={() => { if (teleAreaRef.current) teleAreaRef.current.scrollTop = 0; }}>↺ Restart</button>
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={teleMirror} onChange={(e) => setTeleMirror(e.target.checked)} /> Mirror (for teleprompter glass)</label>
+        </div>
+        <label className="block">Scroll Speed ({teleScrollSpeed} px/s)<input type="range" min={5} max={120} value={teleScrollSpeed} onChange={(e) => setTeleScrollSpeed(Number(e.currentTarget.value))} className="w-full" /></label>
+        <label className="block">Font Size ({teleSpeed}px)<input type="range" min={18} max={64} value={teleSpeed} onChange={(e) => setTeleSpeed(Number(e.currentTarget.value))} className="w-full" /></label>
+        <textarea ref={teleAreaRef} rows={8} value={teleText} onChange={(e) => setTeleText(e.currentTarget.value)} style={{ fontSize: `${teleSpeed}px`, lineHeight: 1.4, transform: teleMirror ? 'scaleX(-1)' : undefined }} className="input-field bg-black text-white" />
+        <p className="opacity-70">Paste your script, set the scroll speed, press Scroll and read along. Mirror mode flips the text for use with a teleprompter glass.</p>
       </div>
     );
   }
@@ -468,8 +507,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
-          <textarea rows={7} value={resumeTxt} onChange={(e) => setResumeTxt(e.target.value)} placeholder="Paste your Resume text..." className="input-field" />
-          <textarea rows={7} value={jdTxt} onChange={(e) => setJdTxt(e.target.value)} placeholder="Paste target Job Description..." className="input-field" />
+          <textarea rows={7} value={resumeTxt} onChange={(e) => setResumeTxt(e.currentTarget.value)} placeholder="Paste your Resume text..." className="input-field" />
+          <textarea rows={7} value={jdTxt} onChange={(e) => setJdTxt(e.currentTarget.value)} placeholder="Paste target Job Description..." className="input-field" />
         </div>
         <div className="rounded-xl border p-4 space-y-2">
           <div className="text-base font-bold">ATS Keyword Match Score: <span className="text-indigo-500">{score}%</span> ({matched.length}/{jdWords.length} terms)</div>
@@ -594,7 +633,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       <DropZone accept="image/*,.heic,.heif,.jfif,.ico,.tif,.tiff,.svg" files={files} onFiles={setFiles} label={`Drop image(s) for ${tool.name}`} />
       {s === 'passport-photo-maker' && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
-          <select value={passportPreset} onChange={(e) => setPassportPreset(e.target.value)} className="input-field sm:col-span-2">
+          <select value={passportPreset} onChange={(e) => setPassportPreset(e.currentTarget.value)} className="input-field sm:col-span-2">
             <option value="us">USA Passport / Visa / Green Card (2×2 in • 600×600)</option>
             <option value="india">India Passport / OCI / Visa (35×45 mm • 413×531)</option>
             <option value="pan">India PAN / Exam Form Photo (25×35 mm • 295×413)</option>
@@ -612,11 +651,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
             {['#ffffff', '#dbeafe', '#f3f4f6', '#dc2626'].map((col) => (
               <button key={col} type="button" onClick={() => setPassportBg(col)} style={{ backgroundColor: col }} className={`h-6 w-6 rounded-full border-2 ${passportBg === col ? 'border-indigo-500 scale-110' : 'border-neutral-300'}`} />
             ))}
-            <input type="color" value={passportBg} onChange={(e) => setPassportBg(e.target.value)} className="h-6 w-8 rounded border" />
+            <input type="color" value={passportBg} onChange={(e) => setPassportBg(e.currentTarget.value)} className="h-6 w-8 rounded border" />
           </div>
           <label className="flex items-center gap-2"><input type="checkbox" checked={passportRemoveBg} onChange={(e) => setPassportRemoveBg(e.target.checked)} /> Auto Clean BG</label>
-          <label className="space-y-1">BG Tolerance ({passportTol})<input type="range" min={10} max={110} value={passportTol} onChange={(e) => setPassportTol(Number(e.target.value))} className="w-full" /></label>
-          <label className="space-y-1">Brightness ({passportBright}%)<input type="range" min={80} max={135} value={passportBright} onChange={(e) => setPassportBright(Number(e.target.value))} className="w-full" /></label>
+          <label className="space-y-1">BG Tolerance ({passportTol})<input type="range" min={10} max={110} value={passportTol} onChange={(e) => setPassportTol(Number(e.currentTarget.value))} className="w-full" /></label>
+          <label className="space-y-1">Brightness ({passportBright}%)<input type="range" min={80} max={135} value={passportBright} onChange={(e) => setPassportBright(Number(e.currentTarget.value))} className="w-full" /></label>
           {passportSheetUrl && (
             <div className="sm:col-span-2 flex items-center gap-2">
               <a href={passportSheetUrl} download="passport_4x6_printable_sheet.jpg" className="btn-secondary">Download 4×6 Printable Sheet (300 DPI)</a>
@@ -625,7 +664,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
       {s.startsWith('compress-image-to-') && (
-        <label className="block max-w-xs space-y-1"><span>Target Max Size (KB)</span><input type="number" min={10} value={targetKB} onChange={(e) => setTargetKB(Number(e.target.value))} className="input-field" /></label>
+        <label className="block max-w-xs space-y-1"><span>Target Max Size (KB)</span><input type="number" min={10} value={targetKB} onChange={(e) => setTargetKB(Number(e.currentTarget.value))} className="input-field" /></label>
       )}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" disabled={!files.length} onClick={runImageAction} className="btn-primary">Run {tool.name}</button>
