@@ -135,6 +135,13 @@ exists (draggable waveform selection); batch-image-processor 404s (lives at
 batch-images); image-upscaler 404s and is absent from Jellykit's homepage — does
 not exist there.
 
+### Jellykit live depth audit — CALC-1 (2026-12-05 12:04–12:08 IST, 20 tools, all tested live on both sites)
+Tally: **Jellykit deeper 11, ours deeper 1, equal 3, ours broken 5.** Hand-verified numbers: age 27y 6m 20d, BMI 22.86, compound $16,105.10, CAGR 14.87%, break-even 2,000 units.
+**Ours broken (5):** ascii-converter, binary-converter, code-point-converter (all echo the input unchanged), countdown-timer (no way to set a target or duration), csv-delimiter-converter (no delimiter selector, echoes input).
+**Jellykit deeper (11):** age (weekday of birth, next birthday + turns N, Copy buttons), area-converter (full unit converter, 10 units, Swap, all-units table), bill-generator (live preview, bill no./date, currency, paper, discount, Print/PDF — ours better for India: GSTIN/HSN/IGST), bmi (healthy-weight range, lb/in toggle), break-even (contribution margin, formula), bytes-converter (10 units, Swap, all-units table), cagr (total growth, gained, time-to-double, formula), calorie (sex + 5 activity levels, BMR/TDEE/loss/gain targets), case-converter (all 14 cases at once + Copy each), chmod (9 checkboxes, special bits, presets, symbolic input, umask, command builder), compound-interest (monthly contribution, compounding frequency, growth chart, year-by-year table).
+**Ours deeper (1):** average-calculator (median + std dev; Jellykit mean/sum/count only). **Equal (3):** commission, cpc, cpm (Jellykit adds formula + Copy; ours has unused fields).
+**Systemic:** our calculator pages share one generic Primary/Rate/Term template with unused fields and absurd defaults (calorie 10,000 kg, CAGR ending 10, CPM 10 impressions). Jellykit's edge is per-tool UI — each calculator its own component with its own fields, a visible formula, and a Copy button on every result. Our edges: average median/std dev, bill GST fields, case stats/download, faster loading (Jellykit shows a "Loading tool…" spinner), 2-decimal BMI. Full per-tool detail in full-fix-list.md (Competitor gaps → CALC-1) and `~/workspace/zeropdfs-audit/competitor-live-audit-2026-12-05.md`.
+
 ### Sejda — compared live 11:40–11:54 IST (editors + 8 tools, incl. the user's chemistry PDF)
 **The "breaks down all layers" defect, confirmed exactly:** on the chemistry cover
 our editor loads "39 clickable text runs" — the curved "THE UNIVERSITY OF BURDWAN"
