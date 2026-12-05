@@ -11,6 +11,10 @@ export interface PdfSignOptions {
   location?: string;
   p12Bytes?: Uint8Array;
   p12Password?: string;
+  /** Persistent self-signed identity (from getOrCreateSigningIdentity) —
+   *  used instead of generating a fresh cert per signing. Ignored when a
+   *  .p12 is supplied. */
+  identity?: StoredSigningIdentity;
   /** Optional widget rect on the target page (0-based pageIndex) */
   pageIndex?: number;
   rect?: [number, number, number, number];
@@ -140,6 +144,129 @@ function indexOfSubarray(haystack: Uint8Array, needle: Uint8Array, start = 0): n
   return -1;
 }
 
+// ---- Persistent signing identity ----
+// A fresh self-signed certificate on every signing is why Adobe shows "?"
+// for our signatures AND why trusting it once never sticks: the next file
+// carries a different cert. One identity per browser (private key + cert in
+// localStorage, never uploaded) means the user can trust it once in Adobe
+// and every later file ticks green. A .p12 always wins over the identity.
+export interface StoredSigningIdentity {
+  privateKeyPem: string;
+  certPem: string;
+  createdAt: string;
+  commonName: string;
+}
+
+const IDENTITY_STORAGE_KEY = 'zeropdf.signingIdentity.v1';
+
+export function getStoredSigningIdentity(): StoredSigningIdentity | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(IDENTITY_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as StoredSigningIdentity;
+    if (!parsed.privateKeyPem || !parsed.certPem) return null;
+    // Validate that both PEMs parse before trusting the stored identity.
+    forge.pki.privateKeyFromPem(parsed.privateKeyPem);
+    forge.pki.certificateFromPem(parsed.certPem);
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function createStoredSigningIdentity(opts: PdfSignOptions): StoredSigningIdentity {
+  const { cert, privateKey } = generateSelfSignedCert(opts);
+  const identity: StoredSigningIdentity = {
+    privateKeyPem: forge.pki.privateKeyToPem(privateKey),
+    certPem: forge.pki.certificateToPem(cert),
+    createdAt: new Date().toISOString(),
+    commonName: (opts.signerName || 'Document Signer').slice(0, 64),
+  };
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(IDENTITY_STORAGE_KEY, JSON.stringify(identity));
+  } catch { /* private mode — identity just won't persist */ }
+  return identity;
+}
+
+export function getOrCreateSigningIdentity(opts: PdfSignOptions): StoredSigningIdentity {
+  return getStoredSigningIdentity() || createStoredSigningIdentity(opts);
+}
+
+export function loadStoredIdentity(identity: StoredSigningIdentity): { cert: forge.pki.Certificate; privateKey: forge.pki.rsa.PrivateKey } {
+  return {
+    cert: forge.pki.certificateFromPem(identity.certPem),
+    privateKey: forge.pki.privateKeyFromPem(identity.privateKeyPem) as forge.pki.rsa.PrivateKey,
+  };
+}
+
+/** DER bytes of the stored certificate — downloadable as a .cer so the
+ *  user can add it to Adobe's Trusted Identities once. */
+export function storedIdentityCertDer(identity: StoredSigningIdentity): Uint8Array {
+  const cert = forge.pki.certificateFromPem(identity.certPem);
+  const der = forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes();
+  const out = new Uint8Array(der.length);
+  for (let i = 0; i < der.length; i++) out[i] = der.charCodeAt(i);
+  return out;
+}
+
+/** Build a detached PKCS#7 SignedData over the given content segments
+ *  (hashed in order) and return the DER as an UPPERCASE hex string. Shared
+ *  by the full-rewrite signer and the incremental signer. */
+function createDetachedP7Hex(
+  segments: Uint8Array[],
+  cert: forge.pki.Certificate,
+  privateKey: forge.pki.rsa.PrivateKey,
+  extraCerts: forge.pki.Certificate[],
+  now: Date,
+): string {
+  const signedBuffer = forge.util.createBuffer();
+  for (const seg of segments) {
+    for (let i = 0; i < seg.length; i += 8192) {
+      const slice = seg.subarray(i, Math.min(i + 8192, seg.length));
+      let s = '';
+      for (let j = 0; j < slice.length; j++) s += String.fromCharCode(slice[j]);
+      signedBuffer.putBytes(s);
+    }
+  }
+  const p7 = forge.pkcs7.createSignedData();
+  p7.content = signedBuffer;
+  p7.addCertificate(cert);
+  for (const ec of extraCerts) p7.addCertificate(ec);
+  p7.addSigner({
+    key: privateKey,
+    certificate: cert,
+    digestAlgorithm: forge.pki.oids.sha256,
+    authenticatedAttributes: [
+      { type: forge.pki.oids.contentType, value: forge.pki.oids.data },
+      { type: forge.pki.oids.messageDigest },
+      { type: forge.pki.oids.signingTime, value: now as any },
+    ],
+  });
+  p7.sign({ detached: true });
+  return forge.util.bytesToHex(forge.asn1.toDer(p7.toAsn1()).getBytes()).toUpperCase();
+}
+
+function certFingerprint(cert: forge.pki.Certificate): string {
+  const certDer = forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes();
+  return forge.md.sha256.create().update(certDer).digest().toHex().toUpperCase();
+}
+
+function bytesToLatin1(bytes: Uint8Array): string {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 16384) {
+    const slice = bytes.subarray(i, Math.min(i + 16384, bytes.length));
+    let chunk = '';
+    for (let j = 0; j < slice.length; j++) chunk += String.fromCharCode(slice[j]);
+    s += chunk;
+  }
+  return s;
+}
+
+function escapePdfLiteral(s: string): string {
+  return s.replace(/[^\x20-\x7E]/g, '?').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+}
+
 /**
  * Embeds a real ISO 32000-1 / Adobe.PPKLite PKCS#7 detached cryptographic digital signature
  * into a PDF document. Compatible with Adobe Acrobat, IT-Tools PDF Signature Checker, and pdfsig.
@@ -155,7 +282,9 @@ export async function signPdfCryptographically(
 
   const { cert, privateKey, extraCerts } = opts.p12Bytes
     ? loadP12(opts.p12Bytes, opts.p12Password || '')
-    : generateSelfSignedCert(opts);
+    : opts.identity
+      ? { ...loadStoredIdentity(opts.identity), extraCerts: [] as forge.pki.Certificate[] }
+      : generateSelfSignedCert(opts);
 
   const now = new Date();
   const byteRange = PDFArray.withContext(doc.context);
@@ -257,53 +386,342 @@ export async function signPdfCryptographically(
   // Build signed payload = rawPdf[0..contentsStart] + rawPdf[contentsEnd..end]
   const part1 = rawPdf.subarray(0, contentsStart);
   const part2 = rawPdf.subarray(contentsEnd);
-  const signedBuffer = forge.util.createBuffer();
-  for (let i = 0; i < part1.length; i += 8192) {
-    const slice = part1.subarray(i, Math.min(i + 8192, part1.length));
-    let s = '';
-    for (let j = 0; j < slice.length; j++) s += String.fromCharCode(slice[j]);
-    signedBuffer.putBytes(s);
-  }
-  for (let i = 0; i < part2.length; i += 8192) {
-    const slice = part2.subarray(i, Math.min(i + 8192, part2.length));
-    let s = '';
-    for (let j = 0; j < slice.length; j++) s += String.fromCharCode(slice[j]);
-    signedBuffer.putBytes(s);
-  }
 
   // Create detached PKCS#7 SignedData
-  const p7 = forge.pkcs7.createSignedData();
-  p7.content = signedBuffer;
-  p7.addCertificate(cert);
-  for (const ec of extraCerts) p7.addCertificate(ec);
-  p7.addSigner({
-    key: privateKey,
-    certificate: cert,
-    digestAlgorithm: forge.pki.oids.sha256,
-    authenticatedAttributes: [
-      { type: forge.pki.oids.contentType, value: forge.pki.oids.data },
-      { type: forge.pki.oids.messageDigest },
-      { type: forge.pki.oids.signingTime, value: now as any },
-    ],
-  });
-  p7.sign({ detached: true });
-
-  const derBytes = forge.asn1.toDer(p7.toAsn1()).getBytes();
-  const sigHex = forge.util.bytesToHex(derBytes).toUpperCase();
+  const sigHex = createDetachedP7Hex([part1, part2], cert, privateKey, extraCerts, now);
   if (sigHex.length > SIGNATURE_HEX_LENGTH) {
     throw new Error(`Signature DER (${sigHex.length} hex chars) exceeded placeholder capacity (${SIGNATURE_HEX_LENGTH}).`);
   }
   const paddedHex = sigHex + '0'.repeat(SIGNATURE_HEX_LENGTH - sigHex.length);
   rawPdf.set(enc.encode(paddedHex), contentsStart + 1);
 
-  const certDer = forge.asn1.toDer(forge.pki.certificateToAsn1(cert)).getBytes();
-  const fp = forge.md.sha256.create().update(certDer).digest().toHex().toUpperCase();
+  const fp = certFingerprint(cert);
   const cnAttr = cert.subject.getField('CN');
 
   return {
     signedBytes: rawPdf,
     certFingerprint: fp,
     signerCN: (cnAttr?.value as string) || opts.signerName || 'Document Signer',
+  };
+}
+
+// ---- Incremental signing (append-only) ----
+
+export interface IncrementalSignOptions extends PdfSignOptions {
+  /** Decoded signature image for the widget appearance (from the drawn /
+   *  typed / photo PNG). Without it the appearance is text-only. */
+  appearanceImage?: { width: number; height: number; rgba: Uint8Array };
+}
+
+export interface IncrementalSignResult {
+  signedBytes: Uint8Array;
+  certFingerprint: string;
+  signerCN: string;
+  /** Signatures that were intact before and are still intact afterwards. */
+  preservedSignatures: number;
+  totalSignatures: number;
+}
+
+function insertBeforeFinalClose(dictText: string, entry: string): string {
+  const i = dictText.lastIndexOf('>>');
+  if (i < 0) return `${dictText} ${entry}`;
+  return `${dictText.slice(0, i)}${entry} ${dictText.slice(i)}`;
+}
+
+/** Replace a direct (inline) dict value `/Key << ... >>` with a replacement
+ *  value, honouring nested `<< >>` depth. Used when the catalog carries its
+ *  AcroForm inline (iText/JasperReports files do) instead of by reference. */
+function replaceDirectDict(dictText: string, key: string, replacement: string): string {
+  const keyIdx = dictText.indexOf(`/${key}`);
+  if (keyIdx < 0) return dictText;
+  let i = keyIdx + key.length + 1;
+  while (i < dictText.length && /\s/.test(dictText[i])) i++;
+  if (dictText.slice(i, i + 2) !== '<<') return dictText;
+  let depth = 0;
+  let j = i;
+  while (j < dictText.length) {
+    if (dictText.slice(j, j + 2) === '<<') { depth++; j += 2; }
+    else if (dictText.slice(j, j + 2) === '>>') {
+      depth--;
+      j += 2;
+      if (depth === 0) break;
+    } else j++;
+  }
+  return `${dictText.slice(0, keyIdx)}/${key} ${replacement}${dictText.slice(j)}`;
+}
+
+/**
+ * Adds a PKCS#7 digital signature to a PDF WITHOUT rewriting it: the new
+ * signature dict, widget, appearance and the updated AcroForm/page dicts
+ * are APPENDED as an incremental update, with the previous xref chained
+ * via /Prev. Every signature that was valid before stays valid — this is
+ * how Adobe Acrobat, DocuSign and eMudhra add a second signature to an
+ * already-signed file. The full-rewrite signer above destroys earlier
+ * signatures (their ByteRange offsets stop matching), so this is the only
+ * correct path for already-signed files.
+ *
+ * The widget gets a real visible appearance (name, date, reason, and the
+ * drawn signature image when supplied) via its /AP Form XObject, so no
+ * page content stream is ever touched.
+ */
+export async function signPdfIncrementally(
+  pdfBytes: Uint8Array,
+  opts: IncrementalSignOptions,
+): Promise<IncrementalSignResult> {
+  const enc = new TextEncoder();
+  const latin1 = bytesToLatin1(pdfBytes);
+
+  // --- 1. Trailer anchors: /Size, /Root, /ID, /Prev ---
+  const sxIdx = latin1.lastIndexOf('startxref');
+  if (sxIdx < 0) throw new Error('Cannot add a signature incrementally: this PDF has no cross-reference table.');
+  const prevXref = parseInt((latin1.slice(sxIdx + 9).match(/\d+/) || [''])[0], 10);
+  if (!Number.isFinite(prevXref)) throw new Error('Cannot add a signature incrementally: unreadable startxref.');
+  const trailerIdx = latin1.lastIndexOf('trailer', sxIdx);
+  if (trailerIdx < 0) throw new Error('Cannot add a signature incrementally: no trailer found.');
+  const trailerText = latin1.slice(trailerIdx, sxIdx);
+  if (/\/Encrypt\b/.test(trailerText)) throw new Error('Cannot add a signature incrementally to an encrypted PDF — remove the password first.');
+  const sizeM = trailerText.match(/\/Size\s+(\d+)/);
+  const rootM = trailerText.match(/\/Root\s+(\d+)\s+(\d+)\s+R/);
+  const idM = trailerText.match(/\/ID\s*\[\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\]/);
+  if (!sizeM || !rootM) throw new Error('Cannot add a signature incrementally: trailer is missing /Size or /Root.');
+  const oldSize = parseInt(sizeM[1], 10);
+  const rootRef = `${rootM[1]} ${rootM[2]} R`;
+
+  // --- 2. Read-only structure via pdf-lib (the file is never re-saved) ---
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const pages = doc.getPages();
+  const targetIdx = Math.max(0, Math.min(pages.length - 1, opts.pageIndex ?? pages.length - 1));
+  const page = pages[targetIdx];
+  const pageObjNum = page.ref.objectNumber;
+  const pageRef = page.ref.toString();
+  const acroRaw: any = doc.catalog.get(PDFName.of('AcroForm'));
+  if (!acroRaw) {
+    throw new Error('Cannot add a signature incrementally: this PDF has no AcroForm to extend.');
+  }
+  // iText/JasperReports files (like the eMudhra original) carry the AcroForm
+  // as a DIRECT dict inside the catalog — no object number to reuse. Then
+  // the AcroForm becomes a new object and the catalog gets a new version
+  // pointing at it; otherwise the AcroForm keeps its number with new bytes.
+  const acroIsIndirect = typeof acroRaw.objectNumber === 'number';
+  const acro = acroIsIndirect ? doc.context.lookup(acroRaw) : acroRaw;
+  const acroObjNum = acroIsIndirect ? (acroRaw.objectNumber as number) : -1;
+  const rootObjNum = parseInt(rootM[1], 10);
+  const catalogText = doc.catalog.toString();
+  const acroText = acro.toString();
+  const pageText = page.node.toString();
+  const fieldsArr = (acro as PDFDict).lookupMaybe(PDFName.of('Fields'), PDFArray);
+  const annotsArr = page.node.lookupMaybe(PDFName.of('Annots'), PDFArray);
+
+  const existing = inspectPdfSignatures(pdfBytes);
+  const preservedBefore = existing.signatures.filter((s) => s.integrityValid === true).length;
+
+  // --- 3. Certificate / key ---
+  const { cert, privateKey, extraCerts } = opts.p12Bytes
+    ? loadP12(opts.p12Bytes, opts.p12Password || '')
+    : opts.identity
+      ? { ...loadStoredIdentity(opts.identity), extraCerts: [] as forge.pki.Certificate[] }
+      : generateSelfSignedCert(opts);
+  const now = new Date();
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const dateStr = `${now.getUTCFullYear()}-${pad2(now.getUTCMonth() + 1)}-${pad2(now.getUTCDate())} ${pad2(now.getUTCHours())}:${pad2(now.getUTCMinutes())} UTC`;
+
+  // --- 4. Object numbers: changed objects keep theirs, new ones start at /Size ---
+  let nextObj = oldSize;
+  const sigObjNum = nextObj++;
+  const widgetObjNum = nextObj++;
+  const apObjNum = nextObj++;
+  const hasImage = !!opts.appearanceImage;
+  const imgObjNum = hasImage ? nextObj++ : -1;
+  const maskObjNum = hasImage ? nextObj++ : -1;
+  const newAcroObjNum = acroIsIndirect ? -1 : nextObj++;
+  const newSize = nextObj;
+  const widgetRefStr = `${widgetObjNum} 0 R`;
+
+  // --- 5. Appearance (Form XObject): name, date, reason, drawn image ---
+  const boxW = 200;
+  const boxH = hasImage ? 78 : 60;
+  const rect: [number, number, number, number] = opts.rect || [36, 36, 36 + boxW, 36 + boxH];
+  const name = escapePdfLiteral(opts.signerName || 'Document Signer').slice(0, 40);
+  const reason = escapePdfLiteral(opts.reason || 'Digitally signed').slice(0, 44);
+  const apLines: string[] = ['q', '1 1 1 rg', `0 0 ${boxW} ${boxH} re f`, '0.55 0.55 0.55 RG 0.5 w', `0 0 ${boxW} ${boxH} re S`];
+  if (hasImage) {
+    const img = opts.appearanceImage!;
+    const maxW = boxW - 16;
+    const maxH = 34;
+    const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+    const dw = Math.max(1, Math.round(img.width * scale));
+    const dh = Math.max(1, Math.round(img.height * scale));
+    const dx = Math.round((boxW - dw) / 2);
+    const dy = boxH - 8 - dh;
+    apLines.push(`q ${dw} 0 0 ${dh} ${dx} ${dy} cm /Im0 Do Q`);
+    apLines.push(`BT /F2 10 Tf 0.13 0.13 0.13 rg 8 ${dy - 12} Td (${name}) Tj ET`);
+    apLines.push(`BT /F1 8 Tf 0.4 0.4 0.4 rg 8 ${dy - 24} Td (${escapePdfLiteral(dateStr)}) Tj ET`);
+  } else {
+    apLines.push(`BT /F2 11 Tf 0.13 0.13 0.13 rg 8 45 Td (${name}) Tj ET`);
+    apLines.push(`BT /F1 8 Tf 0.4 0.4 0.4 rg 8 31 Td (Digitally signed) Tj ET`);
+    apLines.push(`BT /F1 8 Tf 0.4 0.4 0.4 rg 8 19 Td (${escapePdfLiteral(dateStr)}) Tj ET`);
+    apLines.push(`BT /F1 7 Tf 0.4 0.4 0.4 rg 8 8 Td (${reason}) Tj ET`);
+  }
+  apLines.push('Q');
+  const apContent = enc.encode(apLines.join('\n'));
+
+  // Image XObject (raw RGB + alpha mask) when a drawn signature is supplied.
+  let imgRgb: Uint8Array | null = null;
+  let imgAlpha: Uint8Array | null = null;
+  if (hasImage) {
+    const img = opts.appearanceImage!;
+    const n = img.width * img.height;
+    imgRgb = new Uint8Array(n * 3);
+    imgAlpha = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      imgRgb[i * 3] = img.rgba[i * 4];
+      imgRgb[i * 3 + 1] = img.rgba[i * 4 + 1];
+      imgRgb[i * 3 + 2] = img.rgba[i * 4 + 2];
+      imgAlpha[i] = img.rgba[i * 4 + 3];
+    }
+  }
+
+  // --- 6. Object texts ---
+  const fieldName = `Signature_${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+  const sigDictText =
+    `<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached ` +
+    `/ByteRange [0000000000 0000000000 0000000000 0000000000] ` +
+    `/Contents <${'0'.repeat(SIGNATURE_HEX_LENGTH)}> ` +
+    `/M (${formatPdfDate(now)}) /Name (${name}) /Reason (${reason}) ` +
+    `/Location (${escapePdfLiteral(opts.location || 'Local Browser')})` +
+    `${opts.email?.trim() ? ` /ContactInfo (${escapePdfLiteral(opts.email.trim())})` : ''} >>`;
+  const widgetText =
+    `<< /Type /Annot /Subtype /Widget /FT /Sig /Rect [${rect[0]} ${rect[1]} ${rect[2]} ${rect[3]}] ` +
+    `/V ${sigObjNum} 0 R /T (${fieldName}) /F 4 /P ${pageRef} /AP << /N ${apObjNum} 0 R >> >>`;
+  const apText =
+    `<< /Type /XObject /Subtype /Form /BBox [0 0 ${boxW} ${boxH}] ` +
+    `/Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >> ` +
+    `/F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >> >>` +
+    `${hasImage ? ` /XObject << /Im0 ${imgObjNum} 0 R >>` : ''} >> /Length ${apContent.length} >>`;
+
+  let newAcroText: string;
+  if (fieldsArr) {
+    const cur = fieldsArr.toString().trim().replace(/\]$/, ` ${widgetRefStr} ]`);
+    newAcroText = acroText.replace(/\/Fields\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/, `/Fields ${cur}`);
+  } else {
+    newAcroText = insertBeforeFinalClose(acroText, `/Fields [${widgetRefStr}]`);
+  }
+  newAcroText = /\/SigFlags\s+\d+/.test(newAcroText)
+    ? newAcroText.replace(/\/SigFlags\s+\d+/, '/SigFlags 3')
+    : insertBeforeFinalClose(newAcroText, '/SigFlags 3');
+
+  let newPageText: string;
+  if (annotsArr) {
+    const cur = annotsArr.toString().trim().replace(/\]$/, ` ${widgetRefStr} ]`);
+    newPageText = pageText.replace(/\/Annots\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/, `/Annots ${cur}`);
+  } else {
+    newPageText = insertBeforeFinalClose(pageText, `/Annots [${widgetRefStr}]`);
+  }
+
+  // --- 7. Assemble the appended section (offsets are tracked exactly) ---
+  interface AppendedObj { num: number; bytes: Uint8Array }
+  const objs: AppendedObj[] = [];
+  const objText = (num: number, text: string) => enc.encode(`${num} 0 obj\n${text}\nendobj\n`);
+  const objStream = (num: number, dict: string, data: Uint8Array) => {
+    const head = enc.encode(`${num} 0 obj\n${dict}\nstream\n`);
+    const tail = enc.encode(`\nendstream\nendobj\n`);
+    const out = new Uint8Array(head.length + data.length + tail.length);
+    out.set(head, 0);
+    out.set(data, head.length);
+    out.set(tail, head.length + data.length);
+    return out;
+  };
+  objs.push({ num: pageObjNum, bytes: objText(pageObjNum, newPageText) });
+  if (acroIsIndirect) {
+    objs.push({ num: acroObjNum, bytes: objText(acroObjNum, newAcroText) });
+  } else {
+    // Direct AcroForm: new object for it + new catalog version pointing at it.
+    objs.push({ num: newAcroObjNum, bytes: objText(newAcroObjNum, newAcroText) });
+    const newCatalogText = replaceDirectDict(catalogText, 'AcroForm', `${newAcroObjNum} 0 R`);
+    objs.push({ num: rootObjNum, bytes: objText(rootObjNum, newCatalogText) });
+  }
+  objs.push({ num: sigObjNum, bytes: objText(sigObjNum, sigDictText) });
+  objs.push({ num: widgetObjNum, bytes: objText(widgetObjNum, widgetText) });
+  objs.push({ num: apObjNum, bytes: objStream(apObjNum, apText, apContent) });
+  if (hasImage && imgRgb && imgAlpha) {
+    const img = opts.appearanceImage!;
+    objs.push({
+      num: imgObjNum,
+      bytes: objStream(imgObjNum,
+        `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask ${maskObjNum} 0 R /Length ${imgRgb.length} >>`,
+        imgRgb),
+    });
+    objs.push({
+      num: maskObjNum,
+      bytes: objStream(maskObjNum,
+        `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} /ColorSpace /DeviceGray /BitsPerComponent 8 /Length ${imgAlpha.length} >>`,
+        imgAlpha),
+    });
+  }
+  objs.sort((a, b) => a.num - b.num);
+
+  const origLen = pdfBytes.length;
+  const parts: Uint8Array[] = [pdfBytes, enc.encode('\n')];
+  let cursor = origLen + 1;
+  const objOffsets = new Map<number, number>();
+  for (const o of objs) {
+    objOffsets.set(o.num, cursor);
+    parts.push(o.bytes);
+    cursor += o.bytes.length;
+  }
+  const xrefStart = cursor;
+  const sortedNums = [...objOffsets.keys()].sort((a, b) => a - b);
+  let xrefText = 'xref\n';
+  let i = 0;
+  while (i < sortedNums.length) {
+    let j = i;
+    while (j + 1 < sortedNums.length && sortedNums[j + 1] === sortedNums[j] + 1) j++;
+    xrefText += `${sortedNums[i]} ${j - i + 1}\n`;
+    for (let k = i; k <= j; k++) {
+      xrefText += `${String(objOffsets.get(sortedNums[k])).padStart(10, '0')} 00000 n \n`;
+    }
+    i = j + 1;
+  }
+  const trailerOut =
+    `trailer\n<< /Size ${newSize} /Root ${rootRef} /Prev ${prevXref}` +
+    `${idM ? ` /ID [<${idM[1]}> <${idM[2]}>]` : ''} >>\nstartxref\n${xrefStart}\n%%EOF\n`;
+  const tailBytes = enc.encode(xrefText + trailerOut);
+  parts.push(tailBytes);
+  const totalLen = cursor + tailBytes.length;
+  const finalBytes = new Uint8Array(totalLen);
+  let woff = 0;
+  for (const p of parts) { finalBytes.set(p, woff); woff += p.length; }
+
+  // --- 8. ByteRange (fixed-width, so no offset shifts) + PKCS#7 ---
+  const sigObjOffset = objOffsets.get(sigObjNum)!;
+  const sigHeadLen = enc.encode(`${sigObjNum} 0 obj\n`).length;
+  const contentsLocal = sigDictText.indexOf('<' + '0'.repeat(16));
+  if (contentsLocal < 0) throw new Error('Incremental signing failed: Contents placeholder lost.');
+  const contentsStart = sigObjOffset + sigHeadLen + contentsLocal;
+  const contentsEnd = contentsStart + 1 + SIGNATURE_HEX_LENGTH + 1;
+  const byteRangeValues: [number, number, number, number] = [0, contentsStart, contentsEnd, totalLen - contentsEnd];
+  const brPatch = `[${byteRangeValues.map((v) => String(v).padStart(10, '0')).join(' ')}]`;
+  const brNeedle = enc.encode('[0000000000 0000000000 0000000000 0000000000]');
+  const brPos = indexOfSubarray(finalBytes, brNeedle);
+  if (brPos < 0) throw new Error('Incremental signing failed: ByteRange placeholder lost.');
+  finalBytes.set(enc.encode(brPatch), brPos);
+
+  const sigHex = createDetachedP7Hex(
+    [finalBytes.subarray(0, contentsStart), finalBytes.subarray(contentsEnd)],
+    cert, privateKey, extraCerts, now,
+  );
+  if (sigHex.length > SIGNATURE_HEX_LENGTH) {
+    throw new Error(`Signature DER (${sigHex.length} hex chars) exceeded placeholder capacity (${SIGNATURE_HEX_LENGTH}).`);
+  }
+  finalBytes.set(enc.encode(sigHex + '0'.repeat(SIGNATURE_HEX_LENGTH - sigHex.length)), contentsStart + 1);
+
+  const cnAttr = cert.subject.getField('CN');
+  return {
+    signedBytes: finalBytes,
+    certFingerprint: certFingerprint(cert),
+    signerCN: (cnAttr?.value as string) || opts.signerName || 'Document Signer',
+    preservedSignatures: preservedBefore,
+    totalSignatures: preservedBefore + 1,
   };
 }
 
