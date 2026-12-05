@@ -3,7 +3,7 @@ import JSZip from 'jszip';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import { extractPalette, fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground } from '../lib/imageEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 
@@ -211,6 +211,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const run = async () => {
     if (!files.length) return;
     setBusy(true);
+    await yieldToPaint();
     setError('');
     setStatus('');
     try {
