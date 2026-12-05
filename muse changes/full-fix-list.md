@@ -6,8 +6,9 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 
 - **428 tools need work** out of 929.
 - FAIL: 150 · PARTIAL: 232 · UNPROVEN (needs fixture/key/hardware): 42 · PASS with caveats: 4
-- Status: DONE (verified live): 117 · FIXED (code, re-test pending): 53 · UNPROVEN: 40 · OPEN: 218
+- Status: DONE (verified live): 155 · FIXED (code, re-test pending): 55 · UNPROVEN: 40 · OPEN: 178
 - Batch 7 DONE 2026-12-05: 75 tools moved to DONE (46 DEV + 19 Handoff-DEV + 8 extra + 2 parquet, all live re-tested PASS — 73 from OPEN, 2 from UNPROVEN) and 32 tools moved OPEN → FIXED (code done, re-test owed). See `muse changes/7th-changes.md`. Batch 6 (QR) also DONE 2026-12-05 (TOP TO-DO #2 checked).
+- Batch 8 DONE 2026-12-05: 38 tools moved to DONE (27 CALC + 11 Handoff-CALC, all live re-tested PASS — 38 from OPEN) and 2 tools moved OPEN → FIXED (proportion-calculator, unix-timestamp — code done, re-test owed). New tool scientific-calculator-pro added + live-verified PASS. See `muse changes/8th-changes.md`.
 - Batch 4 DONE 2026-12-05: 36 tools moved OPEN → DONE (32 Audio & Video + 4 Convert to PDF), all live re-tested PASS. See `muse changes/4th-changes.md`.
 - Merge PDF: "Merge pdf working skip it" — never re-tested, not in this list.
 
@@ -22,8 +23,8 @@ User order 2026-12-05: the newest requirements go first, then everything else he
 5. [ ] **Student Graph Studio — NEW TOOL to add** (user order 2026-12-05, spec saved as `muse changes/student-graph-studio-spec.md`). Browser-only graphing workspace for students: paste all X values in one box, all Y in another, pair validation with row-by-row preview table, scatter/line/scatter+line graph on a labelled Cartesian plane, settings (title, labels, units, colours, grid, axis limits), pan/zoom/point inspection, PDF export (graph-only / graph + values / lab report) via jsPDF, CSV/TSV import, project JSON save/load, example datasets, local-first, no backend. P0 first: bulk X/Y entry + exact pairing + accurate graph + flawless PDF export. Engines: JSXGraph (math plane) + ECharts (general charts), lazy-loaded; jsPDF already a dependency. New slug: `student-graph-studio`, category Calculators & Time.
 6. [x] **Batch 4 — AV + Convert-to-PDF failures** [DONE 2026-12-05 — all 32 AV + 4 C2P tools live-verified PASS; see `muse changes/4th-changes.md`] (tiff-to-pdf, gif-to-mp4/webp-to-gif/gif-compressor hangs, WAV-not-MP3, pitch, spectrogram, waveform, joiner, sample rate, epub/cbz downloads — full list in the batch-4 plan).
 7. [ ] **PDF editor rebuild** — drag placement bug, per-letter text runs, double-render, zoom/thumbnails/page tools/search, signature/forms/image/links/draw, shapes, per-object toolbar, undo/redo, text formatting, blank start, scanned pages. (Sejda gap list, ranked.)
-8. [ ] **Family batches 5–10** — DEV echo templates, CALC generic templates, DESIGN/TEXT templates, IMG missing features, PDF family, MISC/Business.
-9. [ ] **Competitor gaps** — Split modes, PDF-to-Word modes, visual editor depth, multi-turn Chat with PDF, OCR depth, merge-page editing, compress guidance, photo editor depth, markdown/regex/timestamp/QR/password depth, scientific-calculator-pro, deskew/grayscale/bookmarks/forms/split-middle/rename-pdf.
+8. [ ] **Family batches 5–10** — DEV DONE (batch 7), CALC DONE (batch 8); remaining: DESIGN/TEXT templates, IMG missing features, PDF family, MISC/Business.
+9. [ ] **Competitor gaps** — Split modes, PDF-to-Word modes, visual editor depth, multi-turn Chat with PDF, OCR depth, merge-page editing, compress guidance, photo editor depth, markdown/regex/timestamp/QR/password depth, scientific-calculator-pro (added + live-verified in batch 8), deskew/grayscale/bookmarks/forms/split-middle/rename-pdf.
 10. [ ] **Caption/signature overlay wiring** — into every visual-output tool (component built, off by default).
 11. [ ] **Re-test every fixed tool live** — after each batch, same fixtures, record results here and in your-audit.md. Nothing is called fixed until the re-test passes.
 
@@ -1130,36 +1131,36 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 ## Calculators & Time — 30 tools need work
 
-- [ ] **amount-in-words** (FAIL, CALC-1) — generic template, 1234 → "1357.40", never words Fix: build the tool-specific UI/logic, not the shared template. [OPEN]
-- [ ] **countdown-timer** (FAIL, CALC-1) — 00:00, no duration input, nothing counts down Fix: add the missing control/input. [OPEN]
-- [ ] **duration-calculator** (FAIL, CALC-1) — generic template only Fix: build the tool-specific UI/logic, not the shared template. [OPEN]
-- [ ] **fraction-calculator** (FAIL, CALC-1) — generic template only Fix: build the tool-specific UI/logic, not the shared template. [OPEN]
-- [ ] **number-to-words** (FAIL, CALC-2) — 1234,10 [OPEN]
-- [ ] **percentile-calculator** (FAIL, CALC-2) — stats only, no percentile [OPEN]
-- [ ] **revenue-calculator** (FAIL, CALC-2) — 20×50 → "30.00" via generic formula, not 1000 [OPEN]
-- [ ] **roman-numerals** (FAIL, CALC-3) — generic calculator, "MMXXVI" never appears [OPEN]
-- [ ] **scientific-calculator** (FAIL, CALC-3) — generic calculator, no keypad/expression/functions [OPEN]
+- [x] **amount-in-words** (FAIL, CALC-1) — generic template, 1234 → "1357.40", never words Fix: build the tool-specific UI/logic, not the shared template. [DONE (verified live 2026-12-05)]
+- [x] **countdown-timer** (FAIL, CALC-1) — 00:00, no duration input, nothing counts down Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **duration-calculator** (FAIL, CALC-1) — generic template only Fix: build the tool-specific UI/logic, not the shared template. [DONE (verified live 2026-12-05)]
+- [x] **fraction-calculator** (FAIL, CALC-1) — generic template only Fix: build the tool-specific UI/logic, not the shared template. [DONE (verified live 2026-12-05)]
+- [x] **number-to-words** (FAIL, CALC-2) — 1234,10 [DONE (verified live 2026-12-05)]
+- [x] **percentile-calculator** (FAIL, CALC-2) — stats only, no percentile [DONE (verified live 2026-12-05)]
+- [x] **revenue-calculator** (FAIL, CALC-2) — 20×50 → "30.00" via generic formula, not 1000 [DONE (verified live 2026-12-05)]
+- [x] **roman-numerals** (FAIL, CALC-3) — generic calculator, "MMXXVI" never appears [DONE (verified live 2026-12-05)]
+- [x] **scientific-calculator** (FAIL, CALC-3) — generic calculator, no keypad/expression/functions [DONE (verified live 2026-12-05)]
 - [ ] **stereo-to-mono** (FAIL, CALC-3) — generic calculator — no file upload, no audio at all [OPEN]
-- [ ] **timer** (FAIL, CALC-3) — starts but display stays 00:00, no duration setting [OPEN]
-- [ ] **timezone-converter** (FAIL, CALC-3) — date-difference tool, no timezone selectors Fix: add the missing control/input. [OPEN]
-- [ ] **weighted-average** (FAIL, CALC-4) — plain average calculator — no weights input at all; 80,90 → mean 85, not the weighted 86 Fix: add the missing control/input. [OPEN]
-- [ ] **add-days** (PARTIAL, CALC-1) — is really date-difference — no add-N-days input Fix: add the missing control/input. [OPEN]
-- [ ] **area-converter** (PARTIAL, CALC-1) — maths right, no unit selectors Fix: add the missing control/input. [OPEN]
-- [ ] **bytes-converter** (PARTIAL, CALC-1) — maths right, no unit selectors Fix: add the missing control/input. [OPEN]
-- [ ] **calorie-calculator** (PARTIAL, CALC-1) — no gender/activity selectors, absurd defaults 10000 kg / 10 cm Fix: add the missing control/input. [OPEN]
-- [ ] **gcd-lcm** (PARTIAL, CALC-2) — third number ignored [OPEN]
-- [ ] **length-converter** (PARTIAL, CALC-2) — km-only, no unit selectors Fix: add the missing control/input. [OPEN]
-- [ ] **logarithm-calculator** (PARTIAL, CALC-2) — no log-base input Fix: add the missing control/input. [OPEN]
-- [ ] **markup-calculator** (PARTIAL, CALC-2) — Units ignored [OPEN]
-- [ ] **profit-margin** (PARTIAL, CALC-2) — Units ignored [OPEN]
-- [ ] **proportion-calculator** (PARTIAL, CALC-2) — "Simplified Ratio" not simplified — shows 2:4 / 6:9 [OPEN]
-- [ ] **quadratic-solver** (PARTIAL, CALC-2) — negative coefficients cannot be typed — "-5" becomes "5" [OPEN]
-- [ ] **ratio-calculator** (PARTIAL, CALC-2) — "Simplified Ratio" not simplified — shows 2:4 / 6:9 [OPEN]
-- [ ] **relative-time** (PARTIAL, CALC-2) — date difference only, never "in 10 days" phrasing [OPEN]
-- [ ] **roi-calculator** (PARTIAL, CALC-2) — Years Held ignored, no annualized ROI [OPEN]
-- [ ] **savings-goal** (PARTIAL, CALC-3) — interest rate ignored — plain target ÷ monthly [OPEN]
-- [ ] **timestamp-converter** (PARTIAL, CALC-3) — date→Unix works, no timestamp→date input Fix: add the missing control/input. [OPEN]
-- [ ] **unix-timestamp** (PARTIAL, CALC-3) — date→Unix works, no timestamp→date input Fix: add the missing control/input. [OPEN]
+- [x] **timer** (FAIL, CALC-3) — starts but display stays 00:00, no duration setting [DONE (verified live 2026-12-05)]
+- [x] **timezone-converter** (FAIL, CALC-3) — date-difference tool, no timezone selectors Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **weighted-average** (FAIL, CALC-4) — plain average calculator — no weights input at all; 80,90 → mean 85, not the weighted 86 Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **add-days** (PARTIAL, CALC-1) — is really date-difference — no add-N-days input Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **area-converter** (PARTIAL, CALC-1) — maths right, no unit selectors Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **bytes-converter** (PARTIAL, CALC-1) — maths right, no unit selectors Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **calorie-calculator** (PARTIAL, CALC-1) — no gender/activity selectors, absurd defaults 10000 kg / 10 cm Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **gcd-lcm** (PARTIAL, CALC-2) — third number ignored [DONE (verified live 2026-12-05)]
+- [x] **length-converter** (PARTIAL, CALC-2) — km-only, no unit selectors Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **logarithm-calculator** (PARTIAL, CALC-2) — no log-base input Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **markup-calculator** (PARTIAL, CALC-2) — Units ignored [DONE (verified live 2026-12-05)]
+- [x] **profit-margin** (PARTIAL, CALC-2) — Units ignored [DONE (verified live 2026-12-05)]
+- [ ] **proportion-calculator** (PARTIAL, CALC-2) — "Simplified Ratio" not simplified — shows 2:4 / 6:9 [FIXED — code done, re-test pending] FIXED batch 8 (code), live re-test owed.
+- [x] **quadratic-solver** (PARTIAL, CALC-2) — negative coefficients cannot be typed — "-5" becomes "5" [DONE (verified live 2026-12-05)]
+- [x] **ratio-calculator** (PARTIAL, CALC-2) — "Simplified Ratio" not simplified — shows 2:4 / 6:9 [DONE (verified live 2026-12-05)]
+- [x] **relative-time** (PARTIAL, CALC-2) — date difference only, never "in 10 days" phrasing [DONE (verified live 2026-12-05)]
+- [x] **roi-calculator** (PARTIAL, CALC-2) — Years Held ignored, no annualized ROI [DONE (verified live 2026-12-05)]
+- [x] **savings-goal** (PARTIAL, CALC-3) — interest rate ignored — plain target ÷ monthly [DONE (verified live 2026-12-05)]
+- [x] **timestamp-converter** (PARTIAL, CALC-3) — date→Unix works, no timestamp→date input Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [ ] **unix-timestamp** (PARTIAL, CALC-3) — date→Unix works, no timestamp→date input Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 8 (code), live re-test owed.
 
 ## CSS & Color Design — 30 tools need work
 
@@ -1301,17 +1302,17 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 ## Calculators & Time (Handoff) — 13 tools need work
 
-- [ ] **pregnancy-calculator** (FAIL, HCALC-1) — no last-period date input, never outputs a due date — only trimester/weeks-remaining Fix: add the missing control/input. [OPEN]
-- [ ] **amortization-schedule** (PARTIAL, HCALC-2) — figures correct, CSV verified, but no on-page schedule table [OPEN]
-- [ ] **cgpa-calculator** (PARTIAL, HCALC-2) — empty Semester 3 counts as 0 — 9.0+8.0 → 5.67 not 8.5 [OPEN]
-- [ ] **currency-converter** (PARTIAL, HCALC-2) — no currency selectors, no live rate — manual rate only Fix: add the missing control/input. [OPEN]
-- [ ] **debt-payoff-calculator** (PARTIAL, HCALC-1) — single debt only, no avalanche/snowball despite the title [OPEN]
-- [ ] **gpa-calculator** (PARTIAL, HCALC-1) — no credit hours; empty course counts as 0 — 4.0+3.0 → 2.33 not 3.5 [OPEN]
-- [ ] **gst-calculator** (PARTIAL, HCALC-1) — add-GST only, no remove mode [OPEN]
-- [ ] **military-time-converter** (PARTIAL, HCALC-2) — 24h→12h only, no reverse [OPEN]
-- [ ] **ohms-law-calculator** (PARTIAL, HCALC-1) — no solve-for-current mode [OPEN]
-- [ ] **ovulation-calculator** (PARTIAL, HCALC-1) — day-of-month only, no calendar date output [OPEN]
-- [ ] **timezone-meeting-planner** (PARTIAL, HCALC-2) — negative offsets stripped — "-5" becomes "5" [OPEN]
+- [x] **pregnancy-calculator** (FAIL, HCALC-1) — no last-period date input, never outputs a due date — only trimester/weeks-remaining Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **amortization-schedule** (PARTIAL, HCALC-2) — figures correct, CSV verified, but no on-page schedule table [DONE (verified live 2026-12-05)]
+- [x] **cgpa-calculator** (PARTIAL, HCALC-2) — empty Semester 3 counts as 0 — 9.0+8.0 → 5.67 not 8.5 [DONE (verified live 2026-12-05)]
+- [x] **currency-converter** (PARTIAL, HCALC-2) — no currency selectors, no live rate — manual rate only Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
+- [x] **debt-payoff-calculator** (PARTIAL, HCALC-1) — single debt only, no avalanche/snowball despite the title [DONE (verified live 2026-12-05)]
+- [x] **gpa-calculator** (PARTIAL, HCALC-1) — no credit hours; empty course counts as 0 — 4.0+3.0 → 2.33 not 3.5 [DONE (verified live 2026-12-05)]
+- [x] **gst-calculator** (PARTIAL, HCALC-1) — add-GST only, no remove mode [DONE (verified live 2026-12-05)]
+- [x] **military-time-converter** (PARTIAL, HCALC-2) — 24h→12h only, no reverse [DONE (verified live 2026-12-05)]
+- [x] **ohms-law-calculator** (PARTIAL, HCALC-1) — no solve-for-current mode [DONE (verified live 2026-12-05)]
+- [x] **ovulation-calculator** (PARTIAL, HCALC-1) — day-of-month only, no calendar date output [DONE (verified live 2026-12-05)]
+- [x] **timezone-meeting-planner** (PARTIAL, HCALC-2) — negative offsets stripped — "-5" becomes "5" [DONE (verified live 2026-12-05)]
 - [ ] **mic-test** (UNPROVEN, HCALC-2) — need camera/mic hardware the cloud browser lacks [UNPROVEN — needs fixture/key/hardware]
 - [ ] **webcam-test** (UNPROVEN, HCALC-2) — need camera/mic hardware the cloud browser lacks [UNPROVEN — needs fixture/key/hardware]
 
