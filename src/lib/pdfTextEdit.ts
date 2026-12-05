@@ -523,10 +523,12 @@ export async function removeTextInDoc(
           const entry = xo.get(PDFName.of(d.name));
           if (!(entry instanceof PDFRef)) continue;
           const xobj = doc.context.lookup(entry);
-          if (!xobj || (xobj as PDFDict).get(PDFName.of('Subtype'))?.toString() !== '/Form') continue;
+          if (!xobj) continue;
+          const xdict = (xobj as unknown as { dict?: PDFDict }).dict ?? (xobj as unknown as PDFDict);
+          if (xdict.get(PDFName.of('Subtype'))?.toString() !== '/Form') continue;
           const xstream = xobj as unknown as PDFRawStream;
           if (typeof xstream.getContents !== 'function') continue;
-          const matrixRaw = (xobj as unknown as PDFDict).lookup(PDFName.of('Matrix'));
+          const matrixRaw = xdict.lookup(PDFName.of('Matrix'));
           let xmat: Matrix = IDENT;
           if (matrixRaw && typeof (matrixRaw as unknown as { asArray?: unknown }).asArray === 'function') {
             const arr = (matrixRaw as unknown as { asArray(): unknown[] }).asArray().map((v: unknown) => Number(v));
@@ -548,6 +550,76 @@ export async function removeTextInDoc(
   }
 
   return { removedGlyphs, removedBlocks, streamsRewritten, xobjectsRewritten };
+}
+
+/**
+ * Remove the image XObject drawn at PDF point (x, y) on page `pageIndex`
+ * (0-based) — Sejda's "Delete existing image". Finds the Do op whose
+ * unit-square placement box (CTM) contains the point, splices that op out
+ * of the content stream, and leaves the (now unused) resource alone.
+ * Returns the removed XObject name, or null when no image is at the point.
+ */
+export async function removeImageAtPoint(
+  doc: PDFDocument, pageIndex: number, x: number, y: number,
+): Promise<{ removed: string | null }> {
+  const page = doc.getPage(pageIndex);
+  const node = page.node;
+
+  const swapStream = (ref: PDFRef, stream: PDFRawStream, text: string) => {
+    const dict = stream.dict.clone();
+    dict.delete(PDFName.of('Filter'));
+    dict.delete(PDFName.of('DecodeParms'));
+    const bytes = latin1ToBytes(text);
+    dict.set(PDFName.of('Length'), PDFNumber.of(bytes.length));
+    const fresh = PDFRawStream.of(dict, bytes);
+    doc.context.assign(ref, fresh);
+  };
+
+  const contents = node.Contents();
+  const contentRefs: PDFRef[] = [];
+  if (contents instanceof PDFRef) contentRefs.push(contents);
+  else if (contents instanceof PDFArray) {
+    for (const c of contents.asArray()) if (c instanceof PDFRef) contentRefs.push(c);
+  } else if (contents) {
+    const ref = doc.context.nextRef();
+    doc.context.assign(ref, contents);
+    node.set(PDFName.of('Contents'), ref);
+    contentRefs.push(ref);
+  }
+
+  // XObject name -> is it an image (not a Form)?
+  const isImage = (name: string): boolean => {
+    try {
+      const res = node.Resources();
+      const xo = res.lookup(PDFName.of('XObject'), PDFDict);
+      if (!xo) return false;
+      const entry = xo.get(PDFName.of(name));
+      if (!(entry instanceof PDFRef)) return false;
+      const xobj = doc.context.lookup(entry) as unknown as { dict?: PDFDict } | PDFDict | undefined;
+      // Streams carry their dict in .dict; plain dicts are the dict.
+      const dict = (xobj as { dict?: PDFDict })?.dict ?? (xobj as PDFDict | undefined);
+      return dict?.get?.(PDFName.of('Subtype'))?.toString() === '/Image';
+    } catch { return false; }
+  };
+
+  for (const ref of contentRefs) {
+    const stream = doc.context.lookup(ref) as PDFRawStream | undefined;
+    if (!stream || typeof (stream as PDFRawStream).getContents !== 'function') continue;
+    const raw = (stream as PDFRawStream).getContents();
+    const decoded = await inflateIfNeeded(raw);
+    const walk = walkContentStream(decoded, IDENT);
+    for (const d of walk.doOps) {
+      if (!isImage(d.name)) continue;
+      const corners = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([px, py]) => matApply(d.ctm, px, py));
+      const xs = corners.map((c) => c[0]);
+      const ys = corners.map((c) => c[1]);
+      if (x >= Math.min(...xs) && x <= Math.max(...xs) && y >= Math.min(...ys) && y <= Math.max(...ys)) {
+        swapStream(ref, stream, decoded.slice(0, d.start) + decoded.slice(d.end));
+        return { removed: d.name };
+      }
+    }
+  }
+  return { removed: null };
 }
 
 /**
