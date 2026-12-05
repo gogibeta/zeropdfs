@@ -1066,6 +1066,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     const analyzeViz = async () => {
       if (!files[0]) return;
       await beginJob(); setError(''); setVizUrl('');
+      setStatus(s === 'audio-spectrogram' ? 'Rendering spectrogram…' : 'Rendering waveform…');
       try {
         const ctx = new AudioContext();
         const buf = await ctx.decodeAudioData(await files[0].arrayBuffer());
