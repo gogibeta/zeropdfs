@@ -11,7 +11,7 @@ import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
 import { downloadBlob } from '../lib/sanitize';
 import LoadingState, { yieldToPaint } from '../components/LoadingState';
-import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, rgbaToCanvas } from '../lib/audioWork';
+import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, encodeGifFramesToMp4, rgbaToCanvas } from '../lib/audioWork';
 import { epubToPdf } from '../lib/convertEngine';
 type Props = { tool: ToolDef };
 
@@ -1057,6 +1057,16 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         const isImageInput = (f: File) => f.type.startsWith('image/') || /\.(gif|webp)$/i.test(f.name);
         if (slug === 'gif-to-mp4' && isImageInput(files[0])) {
           const frames = await decodeGifFrames(await files[0].arrayBuffer());
+          // Real MP4 first (WebCodecs H.264 + mp4-muxer, no ffmpeg needed).
+          // The old code always exported WebM while the tool promises MP4.
+          const mp4 = await encodeGifFramesToMp4(frames);
+          if (mp4) {
+            dlBlob(mp4, `${files[0].name.replace(/\.[^.]+$/, '')}.mp4`);
+            setStatus(`Converted ${frames.length} GIF frames to MP4 (${(mp4.size / 1024).toFixed(0)} KB).`);
+            setBusy(false);
+            return;
+          }
+          // Fallback: WebM via MediaRecorder, labelled honestly.
           const c = document.createElement('canvas');
           c.width = frames[0].width; c.height = frames[0].height;
           const ctx = c.getContext('2d')!;
@@ -1074,7 +1084,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           await done;
           const out = new Blob(chunks, { type: 'video/webm' });
           dlBlob(out, `${files[0].name.replace(/\.[^.]+$/, '')}.webm`);
-          setStatus(`Converted ${frames.length} GIF frames to video (${(out.size / 1024).toFixed(0)} KB). Note: this browser exports WebM, not MP4 — rename only if your player accepts it.`);
+          setStatus(`Converted ${frames.length} GIF frames to video (${(out.size / 1024).toFixed(0)} KB). Note: this browser could not encode MP4 (WebCodecs H.264 unavailable), so it exported WebM instead — rename only if your player accepts it.`);
           setBusy(false);
           return;
         }
