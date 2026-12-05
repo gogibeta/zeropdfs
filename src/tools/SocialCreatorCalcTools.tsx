@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import LoadingState from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { epubToPdf, excelOrCsvToPdf, htmlOrMarkdownToPdf, imagesToPdf, pptxToPdf, textToPdf, wordToPdf } from '../lib/convertEngine';
 import { fileToImage, processImageCanvas } from '../lib/imageEngine';
@@ -68,6 +69,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           {status && <span className="text-emerald-600">{status}</span>}
           {error && <span className="text-red-600">{error}</span>}
         </div>
+        {busy && <LoadingState status={status || 'Converting…'} variant="document" />}
       </div>
     );
   }
@@ -99,6 +101,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/markdown' }), 'parsed_docs.md')}>Download .md</button>}
           {status && <span className="text-emerald-600">{status}</span>}
         </div>
+        {busy && <LoadingState status={status || 'Parsing…'} variant="lines" />}
         {output && <pre className="max-h-96 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
       </div>
     );
@@ -157,6 +160,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           {status && <span className="text-emerald-600">{status}</span>}
           {error && <span className="text-red-600">{error}</span>}
         </div>
+        {busy && <LoadingState status={status || 'Cleaning ink…'} variant="document" />}
       </div>
     );
   }
