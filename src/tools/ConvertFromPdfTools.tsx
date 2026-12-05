@@ -2,7 +2,7 @@ import { PDF_FROM_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import { extractAllPagesText } from '../lib/pdfEngine';
 import {
   pdfToDocx,
@@ -41,6 +41,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     setBusy(true);
+    await yieldToPaint();
     setError('');
     setStatus('');
     setDl(null);
