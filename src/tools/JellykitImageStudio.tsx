@@ -6,7 +6,7 @@ import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
-import { removePersonBackground, removeGeneralBackground, checkModelCache, type CutoutProgress } from '../lib/imageEngine';
+import { removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, type CutoutProgress } from '../lib/imageEngine';
 
 const SOCIAL_PRESETS: Record<string, [number, number]> = {
   'instagram-post-image': [1080, 1080],
@@ -68,7 +68,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // Remove-background method: AI person cutout (real photos, any background,
   // fastest, ~2 MB model once), AI general cutout (any object, ~30 MB once),
   // or the classic solid-color removal. AI is the default for person photos.
-  const [removeMethod, setRemoveMethod] = useState<'ai' | 'general' | 'color'>('ai');
+  const [removeMethod, setRemoveMethod] = useState<'ai' | 'general' | 'fast' | 'color'>('fast');
 
   const sampleCornerColor = async (file: File): Promise<[number, number, number]> => {
     const img = await fileToImage(file);
@@ -100,19 +100,20 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const [cutoutProgress, setCutoutProgress] = useState<{ pct: number | null; detail: string } | null>(null);
   // Whether each AI model is already stored permanently on this device
   // (service-worker Cache Storage) — shown next to the method picker.
-  const [modelCached, setModelCached] = useState<{ general: boolean; person: boolean }>({ general: false, person: false });
+  const [modelCached, setModelCached] = useState<{ general: boolean; person: boolean; fast: boolean }>({ general: false, person: false, fast: false });
   useEffect(() => { checkModelCache().then(setModelCached); }, []);
   // Maps the engine's stage/byte progress onto the status line + loading bar.
-  const cutoutStage = (p: CutoutProgress, method: 'ai' | 'general') => {
+  const cutoutStage = (p: CutoutProgress, method: 'ai' | 'general' | 'fast') => {
     const isPerson = method === 'ai';
+    const isFast = method === 'fast';
     if (p.stage === 'runtime') {
       setStatus(isPerson ? 'Loading person-segmentation engine…' : 'Loading AI engine (ONNX runtime)…');
-      setCutoutProgress({ pct: null, detail: isPerson ? 'Person model ~2 MB · one-time download, stored on this device' : 'Engine ~11 MB + model ~42 MB · one-time download, stored on this device' });
+      setCutoutProgress({ pct: null, detail: isPerson ? 'Person model ~2 MB · one-time download, stored on this device' : isFast ? 'Fast model 4.4 MB · one-time download, stored on this device' : 'Engine ~11 MB + model ~42 MB · one-time download, stored on this device' });
     } else if (p.stage === 'model') {
-      setStatus(`Downloading AI model… ${p.pct}%`);
+      setStatus(isFast ? `Downloading fast model… ${p.pct}%` : `Downloading AI model… ${p.pct}%`);
       setCutoutProgress({ pct: p.pct, detail: p.total > 0 ? `${formatBytes(p.loaded)} / ${formatBytes(p.total)} · one-time download, stored on this device` : 'Downloading AI model…' });
     } else {
-      setStatus('Model ready — segmenting your photo…');
+      setStatus('Model ready — cutting out your photo…');
       setCutoutProgress({ pct: 100, detail: 'Running on your device — no upload' });
     }
   };
@@ -351,16 +352,18 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         // failure (e.g. a very slow connection) falls back to colour.
         const isDecodeError = (msg: string) =>
           /Failed to decode|Could not identify|JPEG XL|HEIC decoder/i.test(msg);
-        if (isRemoveBg && s === 'remove-background' && (removeMethod === 'ai' || removeMethod === 'general')) {
+        if (isRemoveBg && s === 'remove-background' && (removeMethod === 'ai' || removeMethod === 'general' || removeMethod === 'fast')) {
           try {
             const r = removeMethod === 'ai'
               ? await removePersonBackground(f0, (p) => cutoutStage(p, 'ai'))
+              : removeMethod === 'fast'
+              ? await removeFastBackground(f0, (p) => cutoutStage(p, 'fast'))
               : await removeGeneralBackground(f0, (p) => cutoutStage(p, 'general'));
             setCutoutProgress(null);
             checkModelCache().then(setModelCached);
             setPreview(r.dataUrl);
             saveBlob(r.blob, `${base}_${s}.png`);
-            setStatus(`${removeMethod === 'ai' ? 'Person' : 'Subject'} cut out with AI (${(r.removed * 100).toFixed(1)}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}).`);
+            setStatus(`${removeMethod === 'ai' ? 'Person' : removeMethod === 'fast' ? 'Subject (fast)' : 'Subject'} cut out with AI (${(r.removed * 100).toFixed(1)}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}).`);
             return;
           } catch (e) {
             const msg = (e as Error).message;
@@ -447,13 +450,14 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         {s === 'remove-background' && (
           <label>Method
             <select value={removeMethod} onChange={(e) => setRemoveMethod(e.target.value as typeof removeMethod)} className="input-field mt-1">
+              <option value="fast">AI fast cutout — most photos, ~1 second (4 MB model, once)</option>
               <option value="ai">AI person cutout — real photos, fastest (~2 MB once)</option>
-              <option value="general">AI general cutout — any object, product, pet (~42 MB model + ~11 MB engine, once)</option>
+              <option value="general">AI general cutout — any object, best edges (~42 MB model + ~11 MB engine, once)</option>
               <option value="color">Solid color — logos, products, green screen</option>
             </select>
             {removeMethod !== 'color' && (
               <span className="mt-1 block text-[11px] text-neutral-500">
-                {(removeMethod === 'ai' ? modelCached.person : modelCached.general)
+                {(removeMethod === 'ai' ? modelCached.person : removeMethod === 'fast' ? modelCached.fast : modelCached.general)
                   ? '✓ Model stored on this device — no download, runs instantly.'
                   : 'First run downloads once, then stored permanently on this device (only cleared if you clear site data).'}
               </span>
