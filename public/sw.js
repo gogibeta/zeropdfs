@@ -4,6 +4,7 @@ const AI_CACHE = 'zeropdf-ai-models-v1';
 const AI_PREFIXES = [
   'https://staticimgly.com/@imgly/background-removal-data/',
   'https://storage.googleapis.com/mediapipe-models/image_segmenter/',
+  'https://huggingface.co/edgetools/u2netp/resolve/main/',
 ];
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(['/', '/manifest.json', '/favicon.svg']))); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CACHE && k !== AI_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
