@@ -12,6 +12,39 @@ import {
 } from '../lib/audioWork';
 import type { AudioFileInfo } from '../lib/audioWork';
 
+const VIDEO_CODEC_SIGS: [string, string][] = [
+  ['V_MPEG4/ISO/AVC', 'H.264 (AVC)'],
+  ['avc1', 'H.264 (AVC)'], ['avc3', 'H.264 (AVC)'],
+  ['hev1', 'H.265 (HEVC)'], ['hvc1', 'H.265 (HEVC)'],
+  ['vp09', 'VP9'], ['vp08', 'VP8'], ['av01', 'AV1'],
+  ['mp4v', 'MPEG-4 Part 2'],
+  ['V_VP9', 'VP9'], ['V_VP8', 'VP8'], ['V_AV1', 'AV1'],
+];
+
+/**
+ * Read the real video codec from a file's header: MP4/MOV sample-entry
+ * fourccs (avc1, hev1, vp09, …) in the stsd box, WebM EBML codec IDs, and
+ * the ftyp major brand for the container. Browsers do not expose this for
+ * local files, so the old panel just printed the MIME type.
+ */
+function parseVideoCodec(ab: ArrayBuffer): string | null {
+  const head = new Uint8Array(ab.slice(0, Math.min(ab.byteLength, 1024 * 1024)));
+  let container = '';
+  if (head.length >= 4 && head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) container = 'WebM';
+  const text = new TextDecoder('latin1').decode(head);
+  if (!container) {
+    const ftyp = text.indexOf('ftyp');
+    if (ftyp >= 0) {
+      const brand = text.slice(ftyp + 4, ftyp + 8).replace(/[^ -~]/g, '').trim();
+      container = brand === 'qt  ' ? 'QuickTime/MOV' : brand ? `MP4 (${brand})` : 'MP4';
+    }
+  }
+  const video = VIDEO_CODEC_SIGS.find(([sig]) => text.includes(sig));
+  const audio = text.includes('mp4a') ? 'AAC' : text.includes('A_OPUS') ? 'Opus' : text.includes('A_VORBIS') ? 'Vorbis' : '';
+  if (!video && !audio) return container ? `${container} — codec not found in header` : null;
+  return [video ? video[1] : '', audio ? `${audio} audio` : '', container].filter(Boolean).join(' · ');
+}
+
 const DTMF_TABLE: Record<string, [number, number]> = {
   '1': [697, 1209], '2': [697, 1336], '3': [697, 1477],
   '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
@@ -72,6 +105,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const [frameInterval, setFrameInterval] = useState(1);
   const [frameUrls, setFrameUrls] = useState<string[]>([]);
   const [fpsEstimate, setFpsEstimate] = useState('');
+  const [codecInfo, setCodecInfo] = useState('');
 
   // Recorder state (real start/stop/download + webcam photo capture)
   const [recording, setRecording] = useState(false);
@@ -241,8 +275,15 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   // Real Video Trim / Edit / Mute / Speed / Rotate / Resize / Frame Extractor
   if (s.includes('video') || s === 'gif-maker-media') {
     const onSelectVideo = (fl: File[]) => {
-      setFiles(fl); setError(''); setStatus(''); setOutVidUrl('');
+      setFiles(fl); setError(''); setStatus(''); setOutVidUrl(''); setCodecInfo('');
       if (!fl[0]) return;
+      // video-inspector: parse the real codec from the file header.
+      if (s === 'video-inspector') {
+        setCodecInfo('reading file header…');
+        fl[0].slice(0, 1024 * 1024).arrayBuffer()
+          .then((ab) => setCodecInfo(parseVideoCodec(ab) || 'codec not found in file header'))
+          .catch(() => setCodecInfo('codec not readable'));
+      }
       const u = URL.createObjectURL(fl[0]);
       const v = document.createElement('video');
       v.src = u; v.muted = true; v.preload = 'metadata';
@@ -289,8 +330,11 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         await new Promise<void>((res) => { v.onseeked = () => res(); });
 
         const swap = vidRotate === 90 || vidRotate === 270;
-        const w = Math.max(160, Math.round((v.videoWidth || 640) * vidScale));
-        const h = Math.max(90, Math.round((v.videoHeight || 360) * vidScale));
+        // video-compress downscales at lower qualities (see the bitrate note
+        // above): Low 60% of frame size, Medium 80%, High full size.
+        const qScale = s === 'video-compress' ? (vidQuality === 'low' ? 0.6 : vidQuality === 'high' ? 1 : 0.8) : 1;
+        const w = Math.max(160, Math.round((v.videoWidth || 640) * vidScale * qScale));
+        const h = Math.max(90, Math.round((v.videoHeight || 360) * vidScale * qScale));
         const c = document.createElement('canvas');
         // video-crop: the canvas is the crop region, not the full frame.
         const crop = s === 'video-crop';
@@ -309,10 +353,14 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         }
         const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9' : 'video/webm';
         // video-compress: bitrate derived from the SOURCE bitrate, not a fixed
-        // 900 kbps — the fixed rate produced output LARGER than the input.
+        // rate — the old Math.max(250000, ...) floor was HIGHER than the source
+        // bitrate of small files (~132 kbps), so the "compressor" encoded at
+        // ~250 kbps and returned a LARGER file. Target below the source, with
+        // a low floor, and downscale at lower qualities (VP9 at full res
+        // cannot go below the source bitrate on small files).
         const sourceBitrate = files[0].size > 0 && vidDur > 0 ? (files[0].size * 8) / vidDur : 2500000;
         const qualityFactor = vidQuality === 'low' ? 0.4 : vidQuality === 'high' ? 0.8 : 0.6;
-        const compressBitrate = Math.max(250000, Math.round(sourceBitrate * qualityFactor));
+        const compressBitrate = Math.max(24000, Math.min(Math.round(sourceBitrate * qualityFactor), Math.round(sourceBitrate * 0.95)));
         const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: s === 'video-compress' ? compressBitrate : 2_500_000 });
         const chunks: Blob[] = [];
         rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
@@ -345,7 +393,15 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         // a 2.5s output). The output is (end-start)/speed long.
         const outDur = (endT - startT) / (s === 'video-speed' ? vidSpeed : 1);
         const sizeNote = s === 'video-compress'
-          ? ` Input ${formatBytes(files[0].size)} → output ${formatBytes(blob.size)} (${Math.round((1 - blob.size / files[0].size) * 100)}% smaller, ${vidQuality} quality, ~${Math.round(compressBitrate / 1000)} kbps from a ~${Math.round(sourceBitrate / 1000)} kbps source).`
+          ? (() => {
+              // The old note printed the raw signed percent with the word
+              // "smaller" unconditionally, so a LARGER output was reported
+              // as "-61% smaller". Say what actually happened.
+              const pct = Math.round((1 - blob.size / files[0].size) * 100);
+              const change = pct >= 0 ? `${pct}% smaller` : `${-pct}% larger`;
+              const advice = blob.size > files[0].size ? ' Try Low quality for a smaller file.' : '';
+              return ` Input ${formatBytes(files[0].size)} → output ${formatBytes(blob.size)} (${change}, ${vidQuality} quality, ~${Math.round(compressBitrate / 1000)} kbps from a ~${Math.round(sourceBitrate / 1000)} kbps source).${advice}`;
+            })()
           : '';
         setStatus(`Exported ${outDur.toFixed(1)}s video (${c.width}×${c.height}, ${formatBytes(blob.size)}).${sizeNote}`);
         URL.revokeObjectURL(u);
@@ -425,7 +481,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
               <dt className="opacity-60">Duration</dt><dd className="font-mono">{vidDur.toFixed(2)}s</dd>
               <dt className="opacity-60">Average bitrate</dt><dd className="font-mono">{vidDur > 0 ? `${Math.round((files[0].size * 8) / vidDur / 1000)} kbps` : '—'}</dd>
               <dt className="opacity-60">Frame rate</dt><dd className="font-mono">{fpsEstimate || 'measuring...'}</dd>
-              <dt className="opacity-60">Codec / container</dt><dd className="font-mono">{files[0].type || 'unknown'} (codec detail is not exposed by browsers for local files)</dd>
+              <dt className="opacity-60">Codec / container</dt><dd className="font-mono">{codecInfo || 'reading file header…'}</dd>
             </dl>
           </div>
         )}
