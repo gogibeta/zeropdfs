@@ -6,6 +6,27 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 11)
+
+Eleventh batch, the editor made Sejda-style — see
+[`muse changes/11th-changes.md`](muse%20changes/11th-changes.md). Headlines:
+the editor UI rebuilt the Sejda way (top bar with file name, Undo/Redo,
+zoom and Apply changes; page thumbnails rail; icon + label tool rail grouped
+EDIT / DRAW / INSERT / ERASE; hint bar; right properties panel with a
+"How to use" guide, so no prompt is needed; footer page navigation) and
+**drag any text line to move it** — a real move in the file (glyphs removed
+at the original box, redrawn at the new spot, offline bbox-proven on the
+user's chemistry PDF: the line moved 123pt right, 202pt down, old spot
+empty), with a vacated-spot patch so the preview shows no ghost copy.
+Live-verified PASS 8/8 plus ghost re-test PASS. Sign-PDF re-verified fresh
+the same night on the live site: the Prantik PDF signs and shows the green
+"Signed — verified automatically" tick, and the eMudhra-signed Preview PDF
+shows "1 Cryptographic Digital Signature(s) Found, hash intact" in the
+checker. Fix-list Totals unchanged: DONE 213 · FIXED 55 · UNPROVEN 40 ·
+OPEN 120 (of 428).
+
+---
+
 ## Muse fixes — 2026-12-05 (batch 10)
 
 Tenth batch, the whole PDF-editor arc — see
