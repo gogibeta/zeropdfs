@@ -26,6 +26,7 @@ import HandoffMediaViewerTools from '../tools/HandoffMediaViewerTools';
 import HandoffStudentMiscTools from '../tools/HandoffStudentMiscTools';
 import PhotoBaerStudio from '../tools/PhotoBaerStudio';
 import TrendsGlobalTools from '../tools/TrendsGlobalTools';
+import StudentGraphStudio from '../tools/StudentGraphStudio';
 
 export function getStaticPaths() {
   const paths = TOOLS.map((tool) => ({
@@ -141,6 +142,7 @@ const jsonLd = [
       {tool.module === 'jk-hmisc' && <HandoffStudentMiscTools client:only="preact" tool={tool} />}
       {tool.module === 'jk-studio' && <PhotoBaerStudio client:only="preact" tool={tool} />}
       {tool.module === 'jk-trends' && <TrendsGlobalTools client:only="preact" tool={tool} />}
+      {tool.module === 'graph-studio' && <StudentGraphStudio client:only="preact" tool={tool} />}
     </div>
 
     {/* Static 0-JS Technical Specs & How-To HTML for Googlebot & AI Search */}
