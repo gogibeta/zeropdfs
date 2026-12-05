@@ -377,6 +377,9 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
   const brRegex = /\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/g;
   let match: RegExpExecArray | null;
   let idx = 0;
+  // ByteRange positions of signatures that parsed successfully — used below
+  // to tell a live signature apart from a stale signature dictionary.
+  const parsedByteRangeIndexes: number[] = [];
 
   while ((match = brRegex.exec(latin1)) !== null) {
     const br: [number, number, number, number] = [
@@ -530,6 +533,59 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
       integrityDetail,
       certificates: parsedCerts,
       rawDerSize,
+    });
+    parsedByteRangeIndexes.push(match.index);
+  }
+
+  // Signature dictionaries whose ByteRange no longer matches this file — the
+  // file was rewritten after signing (e.g. a full pdf-lib save), so the
+  // original signature's offsets are stale and its digest can never verify.
+  // Report them as broken instead of silently dropping them, or the checker
+  // undercounts signatures on re-signed files.
+  const sigDictRe = /\/Type\s*\/Sig\b/g;
+  let sigM: RegExpExecArray | null;
+  while ((sigM = sigDictRe.exec(latin1)) !== null) {
+    const pos = sigM.index;
+    const covered = parsedByteRangeIndexes.some((bi) => bi >= pos - 100 && bi <= pos + 3000);
+    if (covered) continue;
+    const ctxStart = Math.max(0, pos - 200);
+    const ctxEnd = Math.min(latin1.length, pos + 1200);
+    const dictCtx = latin1.slice(ctxStart, ctxEnd);
+    // An unsigned signature field has no /ByteRange — skip it, it is not a
+    // broken signature, just an empty field waiting to be signed. (Do NOT
+    // test for /Contents here: some signers keep the hex in a separate
+    // object, so a real signature dict may carry no /Contents entry itself.)
+    if (!/\/ByteRange\s*\[/.test(dictCtx)) continue;
+    const brM = dictCtx.match(/\/ByteRange\s*\[\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s*\]/);
+    const br: [number, number, number, number] = brM
+      ? [Number(brM[1]), Number(brM[2]), Number(brM[3]), Number(brM[4])]
+      : [0, 0, 0, 0];
+    const name = extractDictString(dictCtx, 'Name');
+    const reason = extractDictString(dictCtx, 'Reason');
+    const location = extractDictString(dictCtx, 'Location');
+    const contactInfo = extractDictString(dictCtx, 'ContactInfo');
+    const filter = extractDictString(dictCtx, 'Filter') || 'Adobe.PPKLite';
+    const subFilter = extractDictString(dictCtx, 'SubFilter') || 'adbe.pkcs7.detached';
+    const rawM = extractDictString(dictCtx, 'M');
+    const signingTime = rawM ? parsePdfDate(rawM) : '';
+    idx++;
+    signatures.push({
+      index: idx,
+      name: name || `Signature #${idx}`,
+      reason: reason || '—',
+      location: location || '—',
+      contactInfo: contactInfo || '—',
+      filter,
+      subFilter,
+      signingTime: signingTime || '—',
+      byteRange: br,
+      coversWholeDocument: false,
+      digestAlgorithm: '—',
+      integrityValid: false,
+      integrityDetail:
+        'Signature dictionary found, but its ByteRange does not match this file — the file was rewritten after it was signed, so this signature can no longer be verified.',
+      certificates: [],
+      rawDerSize: 0,
     });
   }
 
