@@ -135,8 +135,26 @@ exists (draggable waveform selection); batch-image-processor 404s (lives at
 batch-images); image-upscaler 404s and is absent from Jellykit's homepage — does
 not exist there.
 
-### Sejda — live comparison running (launched 11:38 IST; updated 11:46 IST to use
-the user's own INORGANIC chemistry practical PDF in both editors)
+### Sejda — compared live 11:40–11:54 IST (editors + 8 tools, incl. the user's chemistry PDF)
+**The "breaks down all layers" defect, confirmed exactly:** on the chemistry cover
+our editor loads "39 clickable text runs" — the curved "THE UNIVERSITY OF BURDWAN"
+title is 22 separate single-letter buttons, each with its own blue outline. **Drag
+tools land ~300–400 px right of the drag** (rectangle, highlight and whiteout all
+misplaced, often off-page). **Edited text double-renders** small and truncated over
+the original heading. Ranked editor gaps: no zoom, no thumbnails/multi-page view,
+no page tools (delete/rotate/insert/reorder), no search/Find & Replace, no
+signature, no form fields, no image insert, no links, no draw/pen, only a black
+Rectangle, fixed-yellow highlight, no per-object toolbar, single-step Undo only,
+no text formatting, no blank-document start; image/scanned pages degrade (blank
+canvas on Polymers p1 and test.pdf p2 after Apply). Missing tools: deskew-pdf,
+grayscale-pdf, pdf-bookmarks, pdf-forms (creator — ours only fills), split-pdf-
+down-the-middle, rename-pdf (by content); html-to-pdf exists (only URL-to-PDF
+missing); jpg-to-pdf is only a missing slug (Images to PDF covers it). **Sejda's
+own limits found live:** existing-text editing blocked on scans by design, rotate
+refused on edited pages, whiteout only partly hides text, no redo, no comment tool,
+3 free tasks/hour. **Our edges to keep:** true in-place text-run editing (works
+where Sejda's double-click did not), no hourly limit, 100% local, no watermark.
+Full detail in the audit workspace file competitor-inventory-diff.md.
 
 ## Per-wave detail (waves 1–7)
 
@@ -548,6 +566,7 @@ re-tested PASS.
 
 ## Update log — this file keeps being updated with the work
 
-- **2026-12-05 ~11:52 IST** — Full fix list compiled: `muse changes/full-fix-list.md` — 428 tools need work (150 FAIL, 232 PARTIAL, 42 UNPROVEN, 4 PASS*); counts reconcile exactly with the wave totals. Reverse-engineering done (see full-fix-list.md RE notes): iHatePDF is fully client-side on pdf.js + pdf-lib + mammoth + docx; Jellykit is a Next.js bundle with no pdf.js/pdf-lib client-side (PDF work is server-side); Sejda is server-side. Fix pass (batch 4) starts now. — this file keeps being updated with the work
+- **2026-12-05 ~11:52 IST** — Full fix list compiled: `muse changes/full-fix-list.md` — 428 tools need work (150 FAIL, 232 PARTIAL, 42 UNPROVEN, 4 PASS*); counts reconcile exactly with the wave totals. Reverse-engineering done (see full-fix-list.md RE notes): iHatePDF is fully client-side on pdf.js + pdf-lib + mammoth + docx; Jellykit is a Next.js bundle with no pdf.js/pdf-lib client-side (PDF work is server-side); Sejda is server-side. Fix pass (batch 4) starts now.
+- **2026-12-05 ~11:55 IST** — Sejda comparison complete (chemistry PDF in both editors). The "breaks down all layers" defect confirmed exactly: 39 clickable text runs, title shattered into 22 single-letter buttons; drag overlays land ~300–400 px right; edited text double-renders small and truncated. Ranked 19-item editor gap list + 8 missing-tool gaps added to full-fix-list.md. Sejda's own limits found (text editing blocked on scans, rotate refused on edited pages, whiteout partial, no redo, 3 tasks/hour) — our in-place text editing and no-limit local processing are edges to keep. — this file keeps being updated with the work
 
 - **2026-12-05 ~11:36 IST** — File created. Full audit complete: 929 tools live-tested (Dec 4: 55, Dec 5 83-tool test, waves 1–7: 793 — 434 PASS / 186 PARTIAL / 136 FAIL / 37 UNPROVEN). Fix pass (batch 4 onward) not yet started. Caption/signature component built, not yet wired in.
