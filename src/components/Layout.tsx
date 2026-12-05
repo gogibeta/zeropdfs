@@ -17,6 +17,9 @@ export const DropZone: React.FC<{
   };
 
   // Support Ctrl+V clipboard screenshot/file paste directly into any tool!
+  // NOTE: onFiles MUST be in the deps — without it the listener keeps the
+  // mount-time handler, so a file pasted after typing a passphrase (e.g. in
+  // Encrypt File) was processed with the initial state, not the typed value.
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const items = e.clipboardData?.files;
@@ -26,7 +29,7 @@ export const DropZone: React.FC<{
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [files, multiple]);
+  }, [files, multiple, onFiles]);
 
   return (
     <div className="space-y-4">
