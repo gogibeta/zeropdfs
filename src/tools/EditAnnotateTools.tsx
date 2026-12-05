@@ -14,6 +14,7 @@ import {
   loadPdfJs,
 } from '../lib/pdfEngine';
 import { signPdfCryptographically, inspectPdfSignatures, type PdfSignatureReport } from '../lib/pdfCryptoSign';
+import { groupTextItemsIntoLines, removeTextInDoc, type TextLine } from '../lib/pdfTextEdit';
 import { processImageCanvas } from '../lib/imageEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 
@@ -65,6 +66,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // the state for use inside loadEditPage without stale closures.
   const [editsByPage, setEditsByPage] = useState<Record<number, Record<number, string>>>({});
   const editsRef = useRef<Record<number, Record<number, string>>>({});
+  // Grouped text LINES per page (pdf.js items grouped by baseline) — the
+  // geometry Apply needs, keyed by the same line id the runs carry. Filled
+  // by loadEditPage for every page the user visits; edits can only exist
+  // for visited pages, so this is always populated where it matters.
+  const linesByPageRef = useRef<Record<number, TextLine[]>>({});
+  // Find & Replace state (editor only).
+  const [findText, setFindText] = useState('');
+  const [replaceText, setReplaceText] = useState('');
   // Click-placed overlays per page (add text / rectangle / highlight /
   // whiteout) — the path that makes image-only pages editable.
   type EditOverlay = { id: number; kind: 'text' | 'rect' | 'highlight' | 'whiteout'; x: number; y: number; w: number; h: number; text: string; size: number };
@@ -89,24 +98,27 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         await page.render({ canvasContext: editCanvasRef.current.getContext('2d')!, viewport: vp }).promise;
       }
       const tc = await page.getTextContent();
-      const runs = (tc.items as any[])
-        .filter((it) => it.str && it.str.trim().length > 0)
-        .map((it, idx) => {
-          const fs = Math.max(6, Math.hypot(it.transform[0], it.transform[1]) || it.height || 12);
-          return {
-            id: idx,
-            str: it.str,
-            orig: it.str,
-            x: it.transform[4],
-            y: it.transform[5],
-            w: Math.max(20, it.width || it.str.length * fs * 0.55),
-            h: Math.max(fs * 1.15, it.height || fs),
-            fontSize: fs,
-            pageH: origVp.height,
-            pageW: origVp.width,
-            edited: false,
-          };
-        });
+      // Group the raw items into LINES by baseline (Sejda-style: one click
+      // selects the whole line). Canva-style PDFs hand pdf.js one item per
+      // glyph; grouping turns those fragments back into readable lines.
+      // Rotated/curved glyphs stay single-item lines (they have no
+      // horizontal baseline to share).
+      const lines = groupTextItemsIntoLines(tc.items as any[]);
+      linesByPageRef.current = { ...linesByPageRef.current, [pNum]: lines };
+      const runs = lines.map((l) => ({
+        id: l.id,
+        str: l.text,
+        orig: l.text,
+        x: l.x,
+        y: l.baseline,
+        baseline: l.baseline,
+        w: Math.max(20, l.w),
+        h: Math.max(l.h, l.fontSize * 1.15),
+        fontSize: l.fontSize,
+        pageH: origVp.height,
+        pageW: origVp.width,
+        edited: false,
+      }));
       // Re-apply this page's stored edits (kept across page changes).
       const stored = editsRef.current[pNum] || {};
       const kept = Object.keys(stored).length;
@@ -116,7 +128,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       setIsImagePage(runs.length === 0);
       setSelectedRunId(runs.length ? runs[0].id : null);
       setStatus(runs.length
-        ? `Loaded page ${pNum}/${doc.numPages} with ${runs.length} clickable text runs.${kept ? ` ${kept} earlier edit(s) on this page kept.` : ''}`
+        ? `Loaded page ${pNum}/${doc.numPages} with ${runs.length} clickable text lines.${kept ? ` ${kept} earlier edit(s) on this page kept.` : ''}`
         : `Page ${pNum} is an image/scanned page (no embedded text operators). Click "Add text" above, then click on the page to place a text overlay.`);
     } catch (e: any) {
       setError(`Preview load failed: ${e.message}`);
@@ -251,7 +263,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     // Editor: load page 1 as soon as a file arrives (previously the canvas
     // stayed blank until "Inspect & Load Clickable Text" was clicked), and
     // drop any edits from a previous file.
-    if (slug === 'edit-pdf-text' && selected[0]) {
+    if (slug === 'pdf-editor' && selected[0]) {
       setEditsByPage({});
       editsRef.current = {};
       setOverlaysByPage({});
@@ -326,14 +338,34 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         ]);
         saveBytes(out, `${base}_redacted.pdf`);
         setStatus(`Destructively redacted page ${redPage} (${formatBytes(out.byteLength)}).`);
-      } else if (slug === 'edit-pdf-text') {
+      } else if (slug === 'pdf-editor') {
         // Applies ALL kept edits + overlays across ALL pages (not just the
         // page on screen) — the old code only applied the current page's
         // runs, which is why edits vanished when the page changed.
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const font = await doc.embedFont(StandardFonts.Helvetica);
-        const pdf = await loadPdfJs(bytes0);
         let applied = 0;
+        let removedLines = 0;
+        const fallbackLines: string[] = [];
+        let nonLatinLines = 0;
+        // Non-Latin replacement text can't be drawn with the built-in font,
+        // so render it to a transparent PNG (same trick as the sign tool)
+        // instead of silently replacing the characters with spaces.
+        const renderTextPng = (text: string, fontSize: number) => {
+          const scale = 3;
+          const c = document.createElement('canvas');
+          const m = c.getContext('2d')!;
+          m.font = `${fontSize * scale}px sans-serif`;
+          const w = Math.ceil(m.measureText(text).width) + 8;
+          const h = Math.ceil(fontSize * scale * 1.3);
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d')!;
+          ctx.font = `${fontSize * scale}px sans-serif`;
+          ctx.fillStyle = '#000000';
+          ctx.textBaseline = 'alphabetic';
+          ctx.fillText(text, 4, fontSize * scale);
+          return { bytes: Uint8Array.from(atob(c.toDataURL('image/png').split(',')[1]), (ch) => ch.charCodeAt(0)), w: w / scale, h: h / scale };
+        };
         const pagesToApply = new Set<number>([
           ...Object.keys(editsByPage).map(Number).filter((p) => Object.keys(editsByPage[p] || {}).length > 0),
           ...Object.keys(overlaysByPage).map(Number).filter((p) => (overlaysByPage[p] || []).length > 0),
@@ -342,23 +374,35 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         for (const pNum of [...pagesToApply].sort((a, b) => a - b)) {
           const p = doc.getPage(Math.max(0, Math.min(doc.getPageCount() - 1, pNum - 1)));
           const stored = editsByPage[pNum] || {};
-          if (Object.keys(stored).length) {
-            const page = await pdf.getPage(pNum);
-            const tc = await page.getTextContent();
-            const items = (tc.items as any[]).filter((it) => it.str && it.str.trim().length > 0);
-            items.forEach((it, idx) => {
-              const newStr = stored[idx];
-              if (newStr === undefined || newStr === it.str) return;
-              const fs = Math.max(6, Math.hypot(it.transform[0], it.transform[1]) || it.height || 12);
-              const w = Math.max(20, it.width || it.str.length * fs * 0.55);
-              const h = Math.max(fs * 1.15, it.height || fs);
-              const padW = Math.max(w, font.widthOfTextAtSize(newStr.replace(/[^\x20-\x7E]/g, ' '), fs)) + 4;
-              p.drawRectangle({ x: it.transform[4] - 1, y: it.transform[5] - fs * 0.22, width: padW, height: h * 1.15, color: rgb(1, 1, 1) });
+          const lines = linesByPageRef.current[pNum] || [];
+          if (Object.keys(stored).length && lines.length) {
+            for (const line of lines) {
+              const newStr = stored[line.id];
+              if (newStr === undefined || newStr === line.text) continue;
+              // TRUE edit (Sejda-style): remove the old line from the page
+              // content stream first, then draw the replacement. The old
+              // text is genuinely gone from the file — not painted over.
+              const rep = await removeTextInDoc(doc, pNum - 1, { x: line.x, y: line.y, w: line.w, h: line.h });
+              if (rep.removedGlyphs > 0) removedLines++;
+              else {
+                // Removal found nothing (unusual font/encoding) — fall back
+                // to covering the line, and SAY SO in the status.
+                fallbackLines.push(line.text);
+                const padW = Math.max(line.w, font.widthOfTextAtSize(newStr.replace(/[^\x20-\x7E]/g, ' '), line.fontSize)) + 4;
+                p.drawRectangle({ x: line.x - 1, y: line.baseline - line.fontSize * 0.22, width: padW, height: line.h * 1.15, color: rgb(1, 1, 1) });
+              }
               if (newStr.trim()) {
-                p.drawText(newStr.replace(/[^\x20-\x7E]/g, ' '), { x: it.transform[4], y: it.transform[5], size: fs, font, color: rgb(0, 0, 0) });
+                if (/[^\x20-\x7E]/.test(newStr)) {
+                  nonLatinLines++;
+                  const png = renderTextPng(newStr, line.fontSize);
+                  const img = await doc.embedPng(png.bytes);
+                  p.drawImage(img, { x: line.x, y: line.baseline - line.fontSize * 0.25, width: png.w, height: png.h });
+                } else {
+                  p.drawText(newStr, { x: line.x, y: line.baseline, size: line.fontSize, font, color: rgb(0, 0, 0) });
+                }
               }
               applied++;
-            });
+            }
           }
           for (const ov of overlaysByPage[pNum] || []) {
             if (ov.kind === 'whiteout') {
@@ -386,7 +430,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         }
         const out = await doc.save({ useObjectStreams: true });
         saveBytes(out, `${base}_edited.pdf`);
-        setStatus(`Applied ${applied} edit(s) across ${pagesToApply.size} page(s). Download your edited PDF below.`);
+        setStatus(`Applied ${applied} edit(s) across ${pagesToApply.size} page(s). ${removedLines} line(s) truly removed from the file and rewritten${fallbackLines.length ? `; ${fallbackLines.length} line(s) could not be removed from the content stream and were covered with a white patch instead` : ''}${nonLatinLines ? `; ${nonLatinLines} non-Latin replacement(s) drawn as images (not selectable text)` : ''}. Download your edited PDF below.`);
       } else if (slug === 'sign-pdf') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         let pngBytes: Uint8Array | null = null;
@@ -645,7 +689,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         </label>
       )}
 
-      {slug === 'edit-pdf-text' && (
+      {slug === 'pdf-editor' && (
         <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
           <div className="flex flex-wrap items-center gap-2">
             <label className="flex items-center gap-1.5">Page
@@ -662,8 +706,76 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             ))}
             <input value={overlayText} onChange={(e) => setOverlayText(e.target.value)} placeholder="Text for Add text" className="input-field !w-44 !py-1" />
             <button type="button" className="btn-secondary !py-1 text-xs" onClick={undoLast}>Undo last</button>
-            <span className="opacity-60">{toolMode === 'select' ? 'Click a text run to edit it.' : 'Now click on the page to place it.'}</span>
+            <span className="opacity-60">{toolMode === 'select' ? 'Click a text line to edit it.' : 'Now click on the page to place it.'}</span>
           </div>
+          {/* Find & Replace across all loaded pages (line-based, like Sejda). */}
+          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+            <input value={findText} onChange={(e) => setFindText(e.target.value)} placeholder="Find in text" className="input-field !w-44 !py-1" />
+            <input value={replaceText} onChange={(e) => setReplaceText(e.target.value)} placeholder="Replace with" className="input-field !w-44 !py-1" />
+            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
+              const find = findText;
+              if (!find || !files[0]) { setStatus(find ? 'Upload a PDF first.' : 'Type something to find.'); return; }
+              const next = { ...editsRef.current };
+              let count = 0;
+              for (const pNum of Object.keys(linesByPageRef.current).map(Number)) {
+                for (const line of linesByPageRef.current[pNum] || []) {
+                  if (!line.text.includes(find)) continue;
+                  const replaced = line.text.split(find).join(replaceText);
+                  if (replaced === line.text) continue;
+                  count++;
+                  next[pNum] = { ...(next[pNum] || {}), [line.id]: replaced };
+                }
+              }
+              if (!count) { setStatus(`No matches for "${find}" on the loaded pages. Visit a page first to load its text.`); return; }
+              editsRef.current = next;
+              setEditsByPage(next);
+              loadEditPage(files[0], editPage);
+              setStatus(`Find & Replace: replaced "${find}" in ${count} line(s). Apply to save.`);
+            }}>Replace all</button>
+            <span className="opacity-60">Searches pages you have visited. Case-sensitive.</span>
+          </div>
+          {/* Changes so far — per-change revert, like Sejda's undo panel. */}
+          {(() => {
+            const lineEdits: Array<{ pNum: number; id: number; orig: string; next: string }> = [];
+            for (const [p, map] of Object.entries(editsByPage)) {
+              for (const [id, val] of Object.entries(map)) {
+                const line = (linesByPageRef.current[Number(p)] || []).find((l) => l.id === Number(id));
+                if (line && val !== line.text) lineEdits.push({ pNum: Number(p), id: Number(id), orig: line.text, next: val });
+              }
+            }
+            const ovs: Array<{ pNum: number; id: number; label: string }> = [];
+            for (const [p, list] of Object.entries(overlaysByPage)) {
+              for (const ov of list) ovs.push({ pNum: Number(p), id: ov.id, label: ov.kind === 'text' ? `Added text "${ov.text}"` : ov.kind === 'whiteout' ? 'Whiteout box' : ov.kind === 'highlight' ? 'Highlight' : 'Rectangle' });
+            }
+            if (!lineEdits.length && !ovs.length) return null;
+            return (
+              <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-2 space-y-1">
+                <div className="font-medium">Changes ({lineEdits.length + ovs.length}) — revert any one:</div>
+                {lineEdits.map((c) => (
+                  <div key={`l-${c.pNum}-${c.id}`} className="flex items-center justify-between gap-2 px-1 py-0.5">
+                    <span className="truncate">p{c.pNum} — "{c.orig}" → "{c.next}"</span>
+                    <button type="button" className="btn-secondary !py-0.5 !px-2 text-xs shrink-0" onClick={() => {
+                      const page = { ...(editsRef.current[c.pNum] || {}) };
+                      delete page[c.id];
+                      editsRef.current = { ...editsRef.current, [c.pNum]: page };
+                      setEditsByPage((prev) => ({ ...prev, [c.pNum]: page }));
+                      if (c.pNum === editPage) setPdfTextRuns((prev) => prev.map((r) => (r.id === c.id ? { ...r, str: r.orig, edited: false } : r)));
+                      setStatus(`Reverted p${c.pNum} line back to "${c.orig}".`);
+                    }}>Revert</button>
+                  </div>
+                ))}
+                {ovs.map((o) => (
+                  <div key={`o-${o.pNum}-${o.id}`} className="flex items-center justify-between gap-2 px-1 py-0.5">
+                    <span className="truncate">p{o.pNum} — {o.label}</span>
+                    <button type="button" className="btn-secondary !py-0.5 !px-2 text-xs shrink-0" onClick={() => {
+                      setOverlaysByPage((prev) => ({ ...prev, [o.pNum]: (prev[o.pNum] || []).filter((x) => x.id !== o.id) }));
+                      setStatus('Removed that overlay.');
+                    }}>Revert</button>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
           {isImagePage && (
             <div className="rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 px-3 py-2 font-medium">
               Image / Scanned Page detected — no embedded text operators exist on this page. Click "Add text" above, then click on the page to place a text overlay, or use our OCR PDF tool to make it searchable.
@@ -713,7 +825,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           {selectedRunId !== null && pdfTextRuns[selectedRunId] && (
             <div className="grid sm:grid-cols-4 gap-2 items-center p-3 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
               <div className="sm:col-span-3">
-                <label className="block opacity-60 mb-1">Selected Text Run (font ~{pdfTextRuns[selectedRunId].fontSize.toFixed(1)}pt · original: "{pdfTextRuns[selectedRunId].orig}")</label>
+                <label className="block opacity-60 mb-1">Selected Text Line (font ~{pdfTextRuns[selectedRunId].fontSize.toFixed(1)}pt · original: "{pdfTextRuns[selectedRunId].orig}")</label>
                 <input
                   value={pdfTextRuns[selectedRunId].str}
                   onInput={(e) => {
@@ -739,7 +851,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   return { ...prev, [editPage]: page };
                 });
                 setStatus('');
-              }}>Revert Run</button>
+              }}>Revert Line</button>
             </div>
           )}
         </div>
