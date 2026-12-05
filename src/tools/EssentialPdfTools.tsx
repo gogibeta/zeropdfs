@@ -24,6 +24,7 @@ import {
   flattenPdf,
 } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
+import LoadingState from '../components/LoadingState';
 
 export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_ESSENTIAL_ALIAS[tool.slug] || tool.slug;
@@ -464,6 +465,8 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
+
+      {busy && <LoadingState status={status || 'Processing…'} progress={progress} variant="document" />}
 
       {analysis && (
         <div className="grid gap-3 sm:grid-cols-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
