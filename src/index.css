@@ -142,3 +142,7 @@
   .zp-shimmer::after { animation: none; }
   .zp-progress-bar { transition: none; }
 }
+
+/* QR generator preview: the qr-code-styling canvas renders at export size;
+   scale it to the preview column. */
+.qr-preview canvas { width: 100% !important; height: auto !important; display: block; }
