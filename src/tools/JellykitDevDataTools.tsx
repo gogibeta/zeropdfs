@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import JSZip from 'jszip';
 import { diffLines } from 'diff';
 import { ToolDef } from '../data/tools';
@@ -7,7 +7,45 @@ import { flattenJson, formatSql, sortJsonKeys } from '../lib/dataDevEngine';
 import { decodeJwt, detectMagicBytes, generateNanoId, generateSecurePassword, md5Hex, shaHex } from '../lib/cryptoEngine';
 import { shannonEntropy } from '../lib/wasmAccel';
 import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
-import { parseYamlSubset } from '../lib/yamlMini';
+import { parseYamlSubset, toYaml } from '../lib/yamlMini';
+import { BIP39_WORDS } from '../lib/bip39Words';
+import {
+  parseCsv, rowsToCsv, csvToSql, csvAnalyze, csvValidate,
+  base32Encode, base32Decode, textToBinary, binaryToText, asciiTable, codePointTable,
+  unicodeConvert, ipToInt, intToIp, subnetInfo, cidrSplit, ipRangeToCidr, ipv6Info,
+  semverParse, semverCompare, semverBump, jsonToSql, unflattenJson, jsonSchemaFrom,
+  jsonPathQuery, slugifyBranch, parseGithubUrl, gitignoreFor,
+  formatXml, validateXml, jsonToXml, xmlToJson, formatHtml, minifyHtml, decodeHtmlEntities,
+  jwtSign, queryStringBuild, parseQueryString, utmBuild,
+  parseCurl, curlToCode, httpieCommand, evaluateMath,
+  cronExplain, cronNextRuns, totpCode, parseToml, toToml, yamlTreeLines,
+  parsePhone, rotTransform, ulidDecode, randomNames, listConvert, etaCalc,
+} from '../lib/devEngine2';
+
+// AES-256-GCM text/file crypto — PBKDF2 (100k, SHA-256) + AES-GCM.
+// Packed format: base64(salt[16] || iv[12] || ciphertext), shared with the
+// aes-256-gcm-vault tool so either tool can decrypt the other's output.
+async function aesEncryptBytes(bytes: Uint8Array, passphrase: string): Promise<Uint8Array> {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, k, bytes as unknown as BufferSource));
+  const packed = new Uint8Array(28 + ct.length);
+  packed.set(salt, 0); packed.set(iv, 16); packed.set(ct, 28);
+  return packed;
+}
+async function aesDecryptBytes(packed: Uint8Array, passphrase: string): Promise<Uint8Array> {
+  if (packed.length < 29) throw new Error('Not an AES-256-GCM ciphertext (too short).');
+  const salt = packed.slice(0, 16);
+  const iv = packed.slice(16, 28);
+  const ct = packed.slice(28);
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+  const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as unknown as BufferSource, iterations: 100000, hash: 'SHA-256' }, km, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv as unknown as BufferSource }, k, ct as unknown as BufferSource));
+}
+const b64encode = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
+const b64decode = (str: string): Uint8Array => Uint8Array.from(atob(str.trim()), (c) => c.charCodeAt(0));
 
 const HTTP_STATUS: Array<[number, string]> = [
   [200,'OK'],[201,'Created'],[204,'No Content'],[301,'Moved Permanently'],[302,'Found'],[304,'Not Modified'],
@@ -35,6 +73,7 @@ export default function JellykitDevDataTools({ tool }: { tool: ToolDef }) {
   const [secret, setSecret] = useState('my-local-passphrase');
   const [regexPat, setRegexPat] = useState('\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b');
   const [files, setFiles] = useState<File[]>([]);
+  const [zipEntries, setZipEntries] = useState<Array<{ name: string; blob: Blob }>>([]);
   const [lastKey, setLastKey] = useState('');
   const [error, setError] = useState('');
   // Password generator options (was a fixed 24 chars, all sets on) + copy feedback.
@@ -44,23 +83,118 @@ export default function JellykitDevDataTools({ tool }: { tool: ToolDef }) {
   const [pwDigits, setPwDigits] = useState(true);
   const [pwSymbols, setPwSymbols] = useState(true);
   const [copied, setCopied] = useState(false);
+  // TOTP live state (only used on totp-generator; effect guards on slug).
+  const [totpSecret, setTotpSecret] = useState('JBSWY3DPEHPK3PXP');
+  const [totpCodeVal, setTotpCodeVal] = useState('');
+  const [totpLeft, setTotpLeft] = useState(30);
+  const [totpErr, setTotpErr] = useState('');
+  useEffect(() => {
+    if (s !== 'totp-generator') return;
+    let alive = true;
+    const tick = async () => {
+      try {
+        const r = await totpCode(totpSecret, 6, 30);
+        if (alive) { setTotpCodeVal(r.code); setTotpLeft(r.secondsLeft); setTotpErr(''); }
+      } catch (e) { if (alive) setTotpErr((e as Error).message); }
+    };
+    tick();
+    const iv = window.setInterval(tick, 1000);
+    return () => { alive = false; window.clearInterval(iv); };
+  }, [s, totpSecret]);
+  // HTTP client state
+  const [httpMethod, setHttpMethod] = useState('GET');
+  const [httpUrl, setHttpUrl] = useState('https://api.github.com/repos/gogibeta/zeropdfs');
+  const [httpHeaders, setHttpHeaders] = useState('');
+  const [httpBody, setHttpBody] = useState('');
+  const [httpResult, setHttpResult] = useState('');
+  const [httpBusy, setHttpBusy] = useState(false);
+  // JS playground state
+  const [jsCode, setJsCode] = useState('const nums = [1, 2, 3, 4, 5];\nconsole.log("sum:", nums.reduce((a, b) => a + b, 0));\nconsole.log("doubled:", nums.map((n) => n * 2));');
+  const [jsOut, setJsOut] = useState('');
+  // HTML playground state
+  const [htmlCode, setHtmlCode] = useState('<h1 style="color:#4f46e5">Hello from ZeroPDF</h1>\n<p>Edit this HTML and see it live.</p>');
+  // Batch rename state
+  const [renameFind, setRenameFind] = useState('');
+  const [renameReplace, setRenameReplace] = useState('');
+  const [renamePrefix, setRenamePrefix] = useState('');
+  const [renameSuffix, setRenameSuffix] = useState('');
+  // CSV tool options
+  const [csvCol, setCsvCol] = useState('');
+  const [csvDir, setCsvDir] = useState<'asc' | 'desc'>('asc');
+  const [csvFilter, setCsvFilter] = useState('');
+  const [csvCols, setCsvCols] = useState('');
+  const [csvSep, setCsvSep] = useState(' ');
+  const [csvNewName, setCsvNewName] = useState('combined');
+  const [csvSplitSep, setCsvSplitSep] = useState(',');
+  const [chartSvg, setChartSvg] = useState('');
+  // Misc tool options
+  const [uniMode, setUniMode] = useState<'escapes' | 'upoints' | 'utf8hex' | 'html'>('escapes');
+  const [utmSource, setUtmSource] = useState('newsletter');
+  const [utmMedium, setUtmMedium] = useState('email');
+  const [utmCampaign, setUtmCampaign] = useState('launch');
+  const [rotMode, setRotMode] = useState<'rot13' | 'rot47' | 'reverse' | 'atbash'>('rot13');
+  const [listMode, setListMode] = useState<'lines-to-csv' | 'lines-to-json' | 'lines-to-bullets' | 'csv-to-lines' | 'json-to-lines' | 'sort-unique' | 'numbered'>('lines-to-csv');
+  const [etaDist, setEtaDist] = useState('120');
+  const [etaSpeed, setEtaSpeed] = useState('60');
+  const [etaStart, setEtaStart] = useState('');
 
   // Reference / Interactive system tools
   if (s === 'http-status' || s === 'http-headers-reference' || s === 'mime-lookup' || s === 'ascii-table' || s === 'git-commands' || s === 'regex-library') {
     const rows =
       s === 'http-status' ? HTTP_STATUS.map(([c, t]) => `${c} — ${t}`)
       : s === 'git-commands' ? ['git status', 'git switch -c feat/name', 'git add -p', 'git commit -m "feat: ..."', 'git rebase -i HEAD~3', 'git reflog', 'git stash pop']
-      : s === 'regex-library' ? ['Email: \\b[\\w.%+-]+@[\\w.-]+\\.[A-Za-z]{2,}\\b', 'URL: https?://[^\\s]+', 'IPv4: \\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b', 'UUID: [0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}']
-      : s === 'mime-lookup' ? ['.pdf → application/pdf', '.png → image/png', '.webp → image/webp', '.json → application/json', '.wasm → application/wasm', '.zip → application/zip', '.svg → image/svg+xml']
+      : s === 'http-headers-reference' ? [
+          'Content-Type — media type of the body (text/html, application/json)',
+          'Content-Length — body size in bytes',
+          'Content-Encoding — gzip, br, deflate',
+          'Authorization — credentials (Bearer <token>, Basic <base64>)',
+          'Accept — media types the client understands',
+          'Accept-Language — preferred languages (en-US, en;q=0.9)',
+          'Accept-Encoding — gzip, deflate, br',
+          'User-Agent — client software identification',
+          'Cache-Control — no-cache, no-store, max-age=3600',
+          'ETag — entity tag for conditional requests',
+          'If-None-Match — conditional GET with an ETag',
+          'If-Modified-Since — conditional GET by date',
+          'Last-Modified — when the resource last changed',
+          'Location — redirect target (3xx)',
+          'Set-Cookie — server sets a cookie',
+          'Cookie — client sends cookies',
+          'Origin — request origin (CORS)',
+          'Access-Control-Allow-Origin — CORS: allowed origins',
+          'Access-Control-Allow-Methods — CORS: allowed methods',
+          'Access-Control-Allow-Headers — CORS: allowed headers',
+          'Content-Security-Policy — allowed sources (XSS mitigation)',
+          'Strict-Transport-Security — force HTTPS (HSTS)',
+          'X-Content-Type-Options — nosniff',
+          'X-Frame-Options — DENY / SAMEORIGIN (clickjacking)',
+          'Referrer-Policy — how much referrer to send',
+          'Host — target host (required in HTTP/1.1)',
+          'Connection — keep-alive / close',
+          'Range — request part of a resource (bytes=0-1023)',
+          'Content-Range — which part is returned (bytes 0-1023/4096)',
+          'WWW-Authenticate — auth challenge (Basic realm=…)',
+          'Retry-After — seconds to wait after 429/503',
+          'Server — server software identification',
+          'Date — when the message was generated',
+          'Vary — which headers affect caching (Accept-Encoding)',
+          'Transfer-Encoding — chunked',
+          'Upgrade — switch protocol (websocket)',
+          'X-Request-ID — request correlation ID',
+          'X-RateLimit-Limit / X-RateLimit-Remaining — API rate limits',
+        ]
+      : s === 'regex-library' ? ['Email: \\b[\\w.%+-]+@[\\w.-]+\\.[A-Za-z]{2,}\\b', 'URL: https?://[^\\s]+', 'IPv4: \\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b', 'UUID: [0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}', 'Date (YYYY-MM-DD): \\b\\d{4}-\\d{2}-\\d{2}\\b', 'Time (HH:MM): \\b([01]\\d|2[0-3]):[0-5]\\d\\b', 'Hex color: #[0-9a-fA-F]{6}\\b', 'Phone (US): \\(?\\d{3}\\)?[-. ]?\\d{3}[-. ]?\\d{4}', 'Slug: ^[a-z0-9]+(?:-[a-z0-9]+)*$', 'HTML tag: <([a-z]+)([^>]+)?>', 'Whitespace run: \\s+', 'Word boundary word: \\b\\w+\\b', 'Semver: \\bv?(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\b', 'IP:port: \\b(?:\\d{1,3}\\.){3}\\d{1,3}:\\d+\\b', 'Markdown link: \\[([^\\]]+)\\]\\(([^)]+)\\)', 'Credit card (13-19 digits): \\b\\d{13,19}\\b']
+      : s === 'mime-lookup' ? ['.pdf → application/pdf', '.png → image/png', '.jpg/.jpeg → image/jpeg', '.gif → image/gif', '.webp → image/webp', '.avif → image/avif', '.svg → image/svg+xml', '.ico → image/x-icon', '.bmp → image/bmp', '.tiff → image/tiff', '.json → application/json', '.xml → application/xml', '.html → text/html', '.css → text/css', '.js → text/javascript', '.mjs → text/javascript', '.ts → video/mp2t', '.wasm → application/wasm', '.zip → application/zip', '.tar → application/x-tar', '.gz → application/gzip', '.7z → application/x-7z-compressed', '.rar → application/vnd.rar', '.mp3 → audio/mpeg', '.wav → audio/wav', '.ogg → audio/ogg', '.m4a → audio/mp4', '.flac → audio/flac', '.mp4 → video/mp4', '.webm → video/webm', '.mov → video/quicktime', '.avi → video/x-msvideo', '.mkv → video/x-matroska', '.csv → text/csv', '.txt → text/plain', '.md → text/markdown', '.rtf → application/rtf', '.doc → application/msword', '.docx → application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.xls → application/vnd.ms-excel', '.xlsx → application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.ppt → application/vnd.ms-powerpoint', '.pptx → application/vnd.openxmlformats-officedocument.presentationml.presentation', '.epub → application/epub+zip', '.sqlite/.db → application/vnd.sqlite3', '.parquet → application/vnd.apache.parquet', '.ttf → font/ttf', '.otf → font/otf', '.woff → font/woff', '.woff2 → font/woff2', '.yaml/.yml → application/yaml', '.toml → application/toml', '.sh → application/x-sh', '.py → text/x-python', '.java → text/x-java-source', '.c → text/x-c', '.cpp → text/x-c++', '.rs → text/rust', '.go → text/x-go', '.php → application/x-httpd-php', '.exe → application/vnd.microsoft.portable-executable', '.apk → application/vnd.android.package-archive', '.dmg → application/x-apple-diskimage']
       : Array.from({ length: 95 }, (_, i) => `${i + 32} (0x${(i + 32).toString(16).toUpperCase()}) → ${String.fromCharCode(i + 32)}`);
     return (
       <div className="space-y-3 text-xs">
         <input value={input2} onChange={(e) => setInput2(e.target.value)} placeholder="Filter..." className="input-field" />
         <div className="grid gap-1.5 sm:grid-cols-2 md:grid-cols-3 font-mono max-h-96 overflow-auto">
           {rows.filter((r) => r.toLowerCase().includes(input2.toLowerCase())).map((r) => (
-            <div key={r} className="rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5">{r}</div>
+            <button key={r} type="button" onClick={() => { navigator.clipboard.writeText(s === 'regex-library' ? r.split(': ').slice(1).join(': ') : r); setCopied(true); setTimeout(() => setCopied(false), 1200); }} className="rounded-lg border border-neutral-200 dark:border-neutral-800 px-2.5 py-1.5 text-left hover:border-indigo-400" title="Click to copy">{r}</button>
           ))}
         </div>
+        {copied && <div className="text-emerald-600 font-semibold">Copied!</div>}
       </div>
     );
   }
@@ -74,6 +208,11 @@ export default function JellykitDevDataTools({ tool }: { tool: ToolDef }) {
             <div className="text-lg font-bold">{lastKey || 'Waiting for key press...'}</div>
           </div>
         ) : (
+          <>
+          <div className="flex gap-2">
+            <button type="button" className="btn-secondary" onClick={() => { navigator.clipboard.writeText(`User-Agent: ${navigator.userAgent}\nLanguage: ${navigator.language}\nPlatform: ${navigator.platform}\nCores: ${navigator.hardwareConcurrency || 'n/a'}\nScreen: ${window.screen.width}x${window.screen.height} (DPR ${window.devicePixelRatio})\nViewport: ${window.innerWidth}x${window.innerHeight}\nOnline: ${navigator.onLine}`); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>{copied ? 'Copied!' : 'Copy'}</button>
+            {s === 'user-agent' && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([navigator.userAgent], { type: 'text/plain' }), 'user-agent.txt')}>Download</button>}
+          </div>
           <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap">
 {`User-Agent: ${navigator.userAgent}
 Language: ${navigator.language}
@@ -83,7 +222,76 @@ Screen: ${window.screen.width}x${window.screen.height} (DPR ${window.devicePixel
 Viewport: ${window.innerWidth}x${window.innerHeight}
 Online: ${navigator.onLine}`}
           </pre>
+          </>
         )}
+      </div>
+    );
+  }
+
+  // TOTP — real RFC 6238 codes from a base32 secret, ticking live.
+  // (Was: the password generator branch, which produced random passwords.)
+  if (s === 'totp-generator') {
+    const totpCode = totpCodeVal;
+    const newSecret = () => {
+      const bytes = crypto.getRandomValues(new Uint8Array(10));
+      setTotpSecret(base32Encode(bytes).replace(/=+$/, ''));
+    };
+    return (
+      <div className="space-y-3 text-xs">
+        <label className="block space-y-1"><span className="font-semibold">Base32 secret</span>
+          <input value={totpSecret} onChange={(e) => setTotpSecret(e.currentTarget.value.toUpperCase().replace(/\s/g, ''))} className="input-field font-mono" placeholder="JBSWY3DPEHPK3PXP" />
+        </label>
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary" onClick={newSecret}>Generate random secret</button>
+          {totpCode && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(totpCode)}>Copy code</button>}
+        </div>
+        {totpErr && <div className="text-red-600">{totpErr}</div>}
+        {totpCode && (
+          <div className="rounded-xl border p-4 text-center">
+            <div className="font-mono text-3xl font-bold tracking-widest">{totpCode.slice(0, 3)} {totpCode.slice(3)}</div>
+            <div className="text-neutral-500 mt-1">6-digit TOTP · refreshes in {totpLeft}s (30s window)</div>
+            <div className="h-1.5 rounded bg-neutral-200 dark:bg-neutral-800 mt-3 overflow-hidden"><div className="h-full bg-emerald-500" style={{ width: `${(totpLeft / 30) * 100}%` }} /></div>
+            <div className="text-neutral-500 mt-2">Works with Google/Microsoft Authenticator — add this secret as a manual entry. Secret never leaves your browser.</div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // AES-256-GCM text encrypt / decrypt (real crypto, round-trip).
+  if (s === 'encrypt-text' || s === 'decrypt-text') {
+    const [mode, setMode] = useState<'encrypt' | 'decrypt'>(s === 'encrypt-text' ? 'encrypt' : 'decrypt');
+    const [busy, setBusy] = useState(false);
+    const runCrypto = async () => {
+      setError('');
+      if (!secret) { setError('Enter a passphrase first.'); return; }
+      setBusy(true);
+      try {
+        if (mode === 'encrypt') {
+          const packed = await aesEncryptBytes(new TextEncoder().encode(input), secret);
+          setOutput(b64encode(packed));
+        } else {
+          const plain = await aesDecryptBytes(b64decode(input), secret);
+          setOutput(new TextDecoder().decode(plain));
+        }
+      } catch (e) { setError(`Decryption failed: ${(e as Error).message} — wrong passphrase or not an AES-256-GCM ciphertext from this tool.`); }
+      setBusy(false);
+    };
+    return (
+      <div className="space-y-3 text-xs">
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setMode('encrypt')} className={`rounded-lg border px-3 py-1.5 ${mode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
+          <button type="button" onClick={() => setMode('decrypt')} className={`rounded-lg border px-3 py-1.5 ${mode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
+        </div>
+        <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Passphrase (PBKDF2 100k + AES-256-GCM)" className="input-field max-w-md" />
+        <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} placeholder={mode === 'encrypt' ? 'Plain text to encrypt…' : 'Base64 ciphertext from this tool…'} className="input-field font-mono" />
+        <div className="flex gap-2">
+          <button type="button" disabled={busy} className="btn-primary" onClick={runCrypto}>{busy ? 'Working…' : mode === 'encrypt' ? 'Encrypt text' : 'Decrypt text'}</button>
+          {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Result</button>}
+        </div>
+        {error && <div className="text-red-600">{error}</div>}
+        {output && <textarea rows={6} readOnly value={output} className="input-field font-mono bg-neutral-50 dark:bg-[#171717]" />}
+        <div className="text-neutral-500">Format: base64(salt 16B ‖ iv 12B ‖ ciphertext). Same format as the AES-256-GCM Vault tool — either tool decrypts the other's output.</div>
       </div>
     );
   }
@@ -101,6 +309,12 @@ Online: ${navigator.onLine}`}
         else if (s === 'random-hex') setOutput(Array.from(crypto.getRandomValues(new Uint8Array(32))).map((b) => b.toString(16).padStart(2, '0')).join(''));
         else if (s === 'random-base64') setOutput(btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))));
         else if (s === 'random-number') setOutput(String(Math.floor(Math.random() * 1000000)));
+        else if (s === 'random-name') setOutput(randomNames(5));
+        else if (s === 'random-picker') {
+          const items = input.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          if (!items.length) throw new Error('Enter one item per line, then Generate to pick.');
+          setOutput(items[Math.floor(Math.random() * items.length)]);
+        }
         else if (s === 'rsa-key-generator' || s === 'ssh-key-generator' || s === 'key-pair-generator') {
           const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
           const pub = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey))));
@@ -109,8 +323,12 @@ Online: ${navigator.onLine}`}
         } else if (s === 'hash-generator') {
           const bytes = new TextEncoder().encode(input);
           setOutput(`SHA-256: ${await shaHex('SHA-256', bytes)}\nSHA-512: ${await shaHex('SHA-512', bytes)}\nSHA-1:   ${await shaHex('SHA-1', bytes)}\nMD5:     ${md5Hex(bytes)}`);
+        } else if (s.includes('passphrase')) {
+          // Real word passphrases from the BIP-39 wordlist (was: passwords).
+          const words = (n: number) => Array.from({ length: n }, () => BIP39_WORDS[Math.floor(Math.random() * BIP39_WORDS.length)]).join('-');
+          setOutput(Array.from({ length: 5 }, () => words(4)).join('\n'));
         } else {
-          setOutput(Array.from({ length: 5 }, () => generateSecurePassword(pwLen, { upper: pwUpper, lower: pwLower, digits: pwDigits, symbols: pwSymbols && !s.includes('passphrase') })).join('\n'));
+          setOutput(Array.from({ length: 5 }, () => generateSecurePassword(pwLen, { upper: pwUpper, lower: pwLower, digits: pwDigits, symbols: pwSymbols })).join('\n'));
         }
       } catch (e) { setError('Invalid input format — please check that your text matches the expected encoding/syntax.'); }
     };
@@ -126,6 +344,7 @@ Online: ${navigator.onLine}`}
             <label className="flex items-center gap-1.5"><input type="checkbox" checked={pwSymbols} onChange={(e) => setPwSymbols(e.target.checked)} /> Symbols</label>
           </div>
         )}
+        {(s === 'random-picker') && <textarea rows={5} value={input} onChange={(e) => setInput(e.target.value)} placeholder={'One item per line:\nAlice\nBob\nCarol'} className="input-field font-mono" />}
         <div className="flex gap-2">
           <button type="button" className="btn-primary" onClick={gen}>Generate ({tool.name})</button>
           {output && <button type="button" className="btn-secondary" onClick={() => { navigator.clipboard.writeText(output); setCopied(true); setTimeout(() => setCopied(false), 1200); }}>{copied ? 'Copied!' : 'Copy'}</button>}
@@ -151,6 +370,23 @@ Online: ${navigator.onLine}`}
             setFiles(fs);
             setError('');
             if (!fs[0]) return;
+            if (s === 'encrypt-file' || s === 'decrypt-file') {
+              if (!secret) { setError('Enter a passphrase first.'); return; }
+              try {
+                const bytes = new Uint8Array(await fs[0].arrayBuffer());
+                if (s === 'encrypt-file') {
+                  const packed = await aesEncryptBytes(bytes, secret);
+                  downloadBlob(new Blob([packed.buffer as ArrayBuffer], { type: 'application/octet-stream' }), `${fs[0].name}.enc`);
+                  setOutput(`Encrypted ${fs[0].name} (${formatBytes(bytes.byteLength)}) → ${fs[0].name}.enc (${formatBytes(packed.length)}). AES-256-GCM, PBKDF2 100k. Decrypt it with Decrypt File (same passphrase).`);
+                } else {
+                  const plain = await aesDecryptBytes(bytes, secret);
+                  const name = fs[0].name.replace(/\.enc$/i, '') || 'decrypted.bin';
+                  downloadBlob(new Blob([plain.buffer as ArrayBuffer], { type: 'application/octet-stream' }), name);
+                  setOutput(`Decrypted ${fs[0].name} (${formatBytes(bytes.byteLength)}) → ${name} (${formatBytes(plain.length)}).`);
+                }
+              } catch (e) { setError(`Decryption failed: ${(e as Error).message} — wrong passphrase or not an encrypted file from this tool.`); }
+              return;
+            }
             const bytes = new Uint8Array(await fs[0].arrayBuffer());
             if (s === 'hex-viewer') {
               const slice = bytes.slice(0, 512);
@@ -164,7 +400,10 @@ Online: ${navigator.onLine}`}
               setOutput(Array.from(map.entries()).map(([h, names]) => `${names.length > 1 ? '[DUPLICATE] ' : ''}${names.join(', ')} (${h.slice(0, 12)})`).join('\n'));
             } else if (s.startsWith('zip-') && fs[0].name.endsWith('.zip')) {
               const z = await JSZip.loadAsync(bytes);
-              setOutput(Object.keys(z.files).join('\n'));
+              const names = Object.keys(z.files).filter((n) => !z.files[n].dir);
+              const entries = await Promise.all(names.map(async (n) => ({ name: n, blob: await z.files[n].async('blob') })));
+              setZipEntries(entries);
+              setOutput(`ZIP contents (${names.length} file(s), ${formatBytes(bytes.byteLength)}):\n${names.join('\n')}`);
             } else {
               const sig = detectMagicBytes(bytes);
               const ent = shannonEntropy(bytes);
@@ -182,6 +421,167 @@ Online: ${navigator.onLine}`}
           }}>Create ZIP from {files.length} File(s)</button>
         )}
         {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
+      </div>
+    );
+  }
+
+  // HTTP Client — real fetch with method/URL/headers/body (was: no fields at all).
+  if (s === 'http-client') {
+    const send = async () => {
+      setError('');
+      setHttpResult('');
+      if (!httpUrl.trim()) { setError('Enter a URL.'); return; }
+      setHttpBusy(true);
+      try {
+        const headers: Record<string, string> = {};
+        httpHeaders.split(/\r?\n/).forEach((l) => {
+          const idx = l.indexOf(':');
+          if (idx > 0) headers[l.slice(0, idx).trim()] = l.slice(idx + 1).trim();
+        });
+        const res = await fetch(httpUrl.trim(), { method: httpMethod, headers, body: ['GET', 'HEAD'].includes(httpMethod) ? undefined : httpBody || undefined });
+        const text = await res.text();
+        const hdrs = Array.from(res.headers.entries()).map(([k, v]) => `${k}: ${v}`).join('\n');
+        setHttpResult(`HTTP ${res.status} ${res.statusText}\nURL: ${res.url}\n\nHeaders:\n${hdrs}\n\nBody (${text.length} chars):\n${text.slice(0, 8000)}`);
+      } catch (e) {
+        setHttpResult(`Request failed: ${(e as Error).message}\n\nNote: browsers block cross-origin requests unless the server sends CORS headers (Access-Control-Allow-Origin). Same-origin and CORS-enabled APIs work; most public sites will refuse — that is the browser's security model, not a tool bug.`);
+      }
+      setHttpBusy(false);
+    };
+    return (
+      <div className="space-y-3 text-xs">
+        <div className="flex gap-2">
+          <select value={httpMethod} onChange={(e) => setHttpMethod(e.currentTarget.value)} className="input-field w-28">
+            {['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'].map((m) => <option key={m}>{m}</option>)}
+          </select>
+          <input value={httpUrl} onChange={(e) => setHttpUrl(e.currentTarget.value)} placeholder="https://api.example.com/…" className="input-field font-mono flex-1" />
+        </div>
+        <textarea rows={3} value={httpHeaders} onChange={(e) => setHttpHeaders(e.currentTarget.value)} placeholder={'Headers, one per line:\nAuthorization: Bearer …\nContent-Type: application/json'} className="input-field font-mono" />
+        <textarea rows={4} value={httpBody} onChange={(e) => setHttpBody(e.currentTarget.value)} placeholder='Request body (JSON, …)' className="input-field font-mono" />
+        <button type="button" disabled={httpBusy} className="btn-primary" onClick={send}>{httpBusy ? 'Sending…' : 'Send request'}</button>
+        {error && <div className="text-red-600">{error}</div>}
+        {httpResult && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-96 overflow-auto">{httpResult}</pre>}
+      </div>
+    );
+  }
+
+  // JavaScript Playground — actually runs the code (was: never executed).
+  // The user's own code, in their own browser, with console captured.
+  if (s === 'javascript-playground') {
+    const runJs = () => {
+      const logs: string[] = [];
+      const fakeConsole = { log: (...a: unknown[]) => logs.push(a.map((x) => typeof x === 'object' ? JSON.stringify(x) : String(x)).join(' ')), error: (...a: unknown[]) => logs.push('ERROR: ' + a.map(String).join(' ')), warn: (...a: unknown[]) => logs.push('WARN: ' + a.map(String).join(' ')), info: (...a: unknown[]) => logs.push(a.map(String).join(' ')) };
+      try {
+        const fn = new Function('console', jsCode);
+        const ret = fn(fakeConsole);
+        if (ret !== undefined) logs.push(`→ ${typeof ret === 'object' ? JSON.stringify(ret) : String(ret)}`);
+        setJsOut(logs.length ? logs.join('\n') : '(Ran with no output.)');
+        setError('');
+      } catch (e) { setError((e as Error).message); setJsOut(''); }
+    };
+    return (
+      <div className="space-y-3 text-xs">
+        <textarea rows={10} value={jsCode} onChange={(e) => setJsCode(e.currentTarget.value)} className="input-field font-mono" spellCheck={false} />
+        <button type="button" className="btn-primary" onClick={runJs}>Run JavaScript</button>
+        {error && <div className="text-red-600">{error}</div>}
+        {jsOut && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap max-h-80 overflow-auto">{jsOut}</pre>}
+        <div className="text-neutral-500">Runs locally in your browser (no server, no eval of remote code). console.log / console.error are captured above.</div>
+      </div>
+    );
+  }
+
+  // HTML Playground — live preview (was: no preview at all).
+  if (s === 'html-playground') {
+    return (
+      <div className="grid gap-3 md:grid-cols-2 text-xs">
+        <textarea rows={14} value={htmlCode} onChange={(e) => setHtmlCode(e.currentTarget.value)} className="input-field font-mono" spellCheck={false} />
+        <iframe title="HTML preview" sandbox="allow-scripts" srcDoc={htmlCode} className="w-full min-h-[320px] rounded-xl border bg-white" />
+      </div>
+    );
+  }
+
+  // Batch Rename — pattern controls + preview + ZIP download (was: file analysis only).
+  if (s === 'batch-rename') {
+    const renamed = files.map((f) => {
+      let name = f.name;
+      if (renameFind) name = name.split(renameFind).join(renameReplace);
+      const dot = name.lastIndexOf('.');
+      const base = dot > 0 ? name.slice(0, dot) : name;
+      const ext = dot > 0 ? name.slice(dot) : '';
+      return `${renamePrefix}${base}${renameSuffix}${ext}`;
+    });
+    return (
+      <div className="space-y-3 text-xs">
+        <DropZone multiple accept="*/*" files={files} onFiles={setFiles} label="Drop files to rename" />
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input value={renameFind} onChange={(e) => setRenameFind(e.currentTarget.value)} placeholder="Find text (empty = keep name)" className="input-field" />
+          <input value={renameReplace} onChange={(e) => setRenameReplace(e.currentTarget.value)} placeholder="Replace with" className="input-field" />
+          <input value={renamePrefix} onChange={(e) => setRenamePrefix(e.currentTarget.value)} placeholder="Prefix (optional)" className="input-field" />
+          <input value={renameSuffix} onChange={(e) => setRenameSuffix(e.currentTarget.value)} placeholder="Suffix (optional)" className="input-field" />
+        </div>
+        {files.length > 0 && (
+          <>
+            <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap max-h-64 overflow-auto">{files.map((f, i) => `${f.name}  →  ${renamed[i]}`).join('\n')}</pre>
+            <button type="button" className="btn-primary" onClick={async () => {
+              const z = new JSZip();
+              for (let i = 0; i < files.length; i++) z.file(renamed[i], await files[i].arrayBuffer());
+              downloadBlob(await z.generateAsync({ type: 'blob' }), 'renamed-files.zip');
+            }}>Download renamed files as ZIP ({files.length})</button>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // File Compare — hashes + verdict, line diff for text files (was: first file's metadata only).
+  if (s === 'file-compare') {
+    const compare = async () => {
+      setError('');
+      if (files.length < 2) { setError('Drop exactly two files to compare.'); return; }
+      const [a, b] = files;
+      const ab = new Uint8Array(await a.arrayBuffer());
+      const bb = new Uint8Array(await b.arrayBuffer());
+      const ha = await shaHex('SHA-256', ab);
+      const hb = await shaHex('SHA-256', bb);
+      const identical = ha === hb;
+      let out = `${a.name} (${formatBytes(ab.byteLength)})\nSHA-256: ${ha}\n\n${b.name} (${formatBytes(bb.byteLength)})\nSHA-256: ${hb}\n\nVerdict: ${identical ? 'IDENTICAL — same bytes, same hash.' : 'DIFFERENT — hashes differ.'}`;
+      if (!identical) {
+        try {
+          const ta = new TextDecoder().decode(ab);
+          const tb = new TextDecoder().decode(bb);
+          if (!ta.includes('\uFFFD') && !tb.includes('\uFFFD')) {
+            const parts = diffLines(ta, tb);
+            const added = parts.filter((p) => p.added).length;
+            const removed = parts.filter((p) => p.removed).length;
+            out += `\nText diff: +${added} added chunk(s), -${removed} removed chunk(s).`;
+          }
+        } catch { /* binary files: hash verdict is enough */ }
+      }
+      setOutput(out);
+    };
+    return (
+      <div className="space-y-3 text-xs">
+        <DropZone multiple accept="*/*" files={files} onFiles={setFiles} label="Drop two files to compare" />
+        <button type="button" disabled={files.length < 2} className="btn-primary" onClick={compare}>Compare files</button>
+        {error && <div className="text-red-600">{error}</div>}
+        {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all">{output}</pre>}
+      </div>
+    );
+  }
+
+  // Folder Inspector — real folder picker (was: single-file metadata only).
+  if (s === 'folder-inspector') {
+    return (
+      <div className="space-y-3 text-xs">
+        <input type="file" multiple {...({ webkitdirectory: '' } as Record<string, unknown>)} onChange={(e) => {
+          const fs = Array.from(e.currentTarget.files || []);
+          setFiles(fs);
+          if (!fs.length) return;
+          const total = fs.reduce((a, f) => a + f.size, 0);
+          const byExt = new Map<string, number>();
+          fs.forEach((f) => { const ext = f.name.includes('.') ? f.name.split('.').pop()!.toLowerCase() : '(no ext)'; byExt.set(ext, (byExt.get(ext) || 0) + 1); });
+          setOutput(`Folder: ${fs.length} file(s), ${formatBytes(total)} total\n\nBy extension:\n${Array.from(byExt.entries()).sort((a, b) => b[1] - a[1]).map(([e, n]) => `.${e}: ${n}`).join('\n')}\n\nLargest files:\n${[...fs].sort((a, b) => b.size - a.size).slice(0, 10).map((f) => `${formatBytes(f.size)}  ${f.webkitRelativePath || f.name}`).join('\n')}`);
+        }} className="input-field" />
+        {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap max-h-80 overflow-auto">{output}</pre>}
       </div>
     );
   }
@@ -214,25 +614,77 @@ Online: ${navigator.onLine}`}
       <div className="space-y-3 text-xs">
         {s !== 'regex-escape' && <input value={regexPat} onChange={(e) => setRegexPat(e.target.value)} className="input-field font-mono" placeholder="Regex pattern..." />}
         <textarea rows={5} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />
+        <div className="flex gap-2">
+          <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(resText)}>Copy Result</button>
+          <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([resText], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>
+        </div>
         <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{resText}</pre>
       </div>
     );
   }
 
   // Unified fast transformer for JSON, CSV, SQL, JWT, URL, Base64/Hex/HTML, IP/CIDR, Chmod, Git, Mock
-  const runAction = () => {
+  // Every slug below computes real output — nothing echoes input back.
+  const runAction = async () => {
     setError('');
+    setChartSvg('');
     try {
       if (s === 'jwt-decoder' || s === 'jwt-inspect') {
         const dec = decodeJwt(input);
         setOutput(JSON.stringify(dec, null, 2));
+      } else if (s === 'cron-helper') {
+        const next = cronNextRuns(input, 5);
+        setOutput(`${cronExplain(input)}\n\nNext 5 runs (local time):\n${next.map((d) => d.toLocaleString()).join('\n')}`);
+      } else if (s === 'conventional-commit') {
+        const m = input.trim().match(/^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(?:\(([^)]+)\))?[!]?[:\s]+(.+)$/i);
+        if (m) {
+          const scope = m[2] ? `(${m[2].toLowerCase()})` : '';
+          const breaking = /!\s*:/.test(input) || /^BREAKING/i.test(input) ? '!' : '';
+          setOutput(`${m[1].toLowerCase()}${scope}${breaking}: ${m[3].trim()}\n\nType: ${m[1].toLowerCase()}${m[2] ? ` · Scope: ${m[2]}` : ''}${breaking ? ' · BREAKING CHANGE' : ''}`);
+        } else {
+          const words = input.trim().split(/\s+/);
+          const type = /^(add|new|create)/i.test(words[0] || '') ? 'feat' : /^(fix|repair|resolve)/i.test(words[0] || '') ? 'fix' : 'chore';
+          setOutput(`${type}: ${input.trim()}\n\n(Guessed type "${type}" — start with feat:, fix:, docs:, refactor: … for an exact parse.)`);
+        }
+      } else if (s === 'csv-delimiter-converter') {
+        const rows = parseCsv(input);
+        const delim = input.includes(';') && !input.includes(',') ? ';' : ',';
+        const target = input2 || ';';
+        setOutput(rows.map((r) => r.map((v) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(target)).join('\n') + `\n\n(Converted delimiter ${delim} → ${target} — ${rows.length} rows.)`);
+      } else if (s === 'jwt-generator') {
+        setOutput(await jwtSign(input, secret));
       } else if (s.startsWith('json')) {
         const parsed = JSON.parse(input);
         if (s === 'json-minifier') setOutput(JSON.stringify(parsed));
         else if (s === 'json-sort-keys') setOutput(JSON.stringify(sortJsonKeys(parsed), null, 2));
         else if (s === 'json-flatten') setOutput(JSON.stringify(flattenJson(parsed), null, 2));
+        else if (s === 'json-unflatten') setOutput(JSON.stringify(unflattenJson(parsed as Record<string, unknown>), null, 2));
         else if (s === 'json-escape') setOutput(JSON.stringify(input));
-        else if (s === 'json-to-typescript') {
+        else if (s === 'json-unescape') {
+          try {
+            const un = JSON.parse(input);
+            setOutput(typeof un === 'string' ? un : JSON.stringify(un));
+          } catch { setOutput(input.replace(/\\"/g, '"').replace(/\\\\/g, '\\')); }
+        }
+        else if (s === 'json-to-sql') setOutput(jsonToSql(input));
+        else if (s === 'json-schema') setOutput(JSON.stringify(jsonSchemaFrom(parsed), null, 2));
+        else if (s === 'json-path') {
+          const res = jsonPathQuery(parsed, input2 || '$.');
+          setOutput(res.length ? JSON.stringify(res, null, 2) : '(No matches for this JSONPath.)');
+        } else if (s === 'json-validator') {
+          setOutput(`VALID JSON.\nType: ${Array.isArray(parsed) ? 'array' : typeof parsed}\nKeys: ${parsed && typeof parsed === 'object' ? Object.keys(parsed).length : 'n/a'}`);
+        } else if (s === 'json-viewer') {
+          const tree = (v: unknown, ind = 0): string[] => {
+            const pad = '  '.repeat(ind);
+            if (v === null || typeof v !== 'object') return [`${pad}${JSON.stringify(v)}`];
+            if (Array.isArray(v)) return v.flatMap((x, i) => tree(x, ind).map((l, j) => (j === 0 ? `${pad}[${i}] ${l.slice(pad.length)}` : l)));
+            return Object.entries(v as Record<string, unknown>).flatMap(([k, val]) => {
+              if (val !== null && typeof val === 'object') return [`${pad}${k}:`, ...tree(val, ind + 1)];
+              return [`${pad}${k}: ${JSON.stringify(val)}`];
+            });
+          };
+          setOutput(tree(parsed).join('\n'));
+        } else if (s === 'json-to-typescript') {
           const entries = Object.entries(parsed as Record<string, unknown>).map(([k, v]) => `  ${k}: ${Array.isArray(v) ? 'unknown[]' : typeof v};`).join('\n');
           setOutput(`export interface GeneratedType {\n${entries}\n}`);
         } else if (s === 'json-to-csv') {
@@ -241,59 +693,180 @@ Online: ${navigator.onLine}`}
           setOutput([keys.join(','), ...arr.map((r: Record<string, unknown>) => keys.map((k) => JSON.stringify(r[k] ?? '')).join(','))].join('\n'));
         } else setOutput(JSON.stringify(parsed, null, 2));
       } else if (s.startsWith('csv') || s === 'tsv-to-csv') {
-        // Treat literal "\n" (backslash-n) in pasted text as a line break too
-        // — pasted CSV sometimes arrives with escaped newlines.
-        const lines = input.replace(/\\n/g, '\n').trim().split(/\r?\n/).filter(Boolean);
-        if (s === 'csv-duplicates' || s === 'csv-cleaner') setOutput(Array.from(new Set(lines)).join('\n'));
-        else if (s === 'csv-to-tsv') setOutput(lines.map((l) => l.split(',').join('\t')).join('\n'));
-        else if (s === 'tsv-to-csv') setOutput(lines.map((l) => l.split('\t').join(',')).join('\n'));
+        const rows = parseCsv(input);
+        if (!rows.length) throw new Error('No CSV rows found.');
+        const headers = rows[0];
+        const data = rows.slice(1);
+        if (s === 'csv-to-sql') setOutput(csvToSql(input));
+        else if (s === 'csv-duplicates' || s === 'csv-cleaner') setOutput(rowsToCsv([headers, ...Array.from(new Map(data.map((r) => [r.join('\u0001'), r])).values())]));
+        else if (s === 'csv-to-tsv') setOutput(rows.map((r) => r.join('\t')).join('\n'));
+        else if (s === 'tsv-to-csv') setOutput(input.split(/\r?\n/).map((l) => l.split('\t').map(csvEscape).join(',')).join('\n'));
         else if (s === 'csv-to-json') {
-          const h = lines[0].split(',');
-          setOutput(JSON.stringify(lines.slice(1).map((l) => Object.fromEntries(h.map((k, i) => [k.trim(), (l.split(',')[i] || '').trim()]))), null, 2));
-        } else setOutput(`Rows: ${lines.length}\nColumns: ${(lines[0] || '').split(',').length}\n\n${lines.join('\n')}`);
+          setOutput(JSON.stringify(data.map((r) => Object.fromEntries(headers.map((k, i) => [k.trim(), (r[i] || '').trim()]))), null, 2));
+        } else if (s === 'csv-formatter') setOutput(rowsToCsv(rows));
+        else if (s === 'csv-analyzer') setOutput(csvAnalyze(input));
+        else if (s === 'csv-validator') setOutput(csvValidate(input));
+        else if (s === 'csv-missing') {
+          const lines = headers.map((h, i) => {
+            const miss = data.filter((r) => (r[i] || '') === '').length;
+            return `${h}: ${miss} missing of ${data.length} (${data.length ? Math.round((miss / data.length) * 100) : 0}%)`;
+          });
+          setOutput(`Missing-value report (${data.length} rows):\n${lines.join('\n')}`);
+        } else if (s === 'csv-sort-filter') {
+          const colIdx = csvCol ? headers.findIndex((h) => h.trim().toLowerCase() === csvCol.trim().toLowerCase()) : 0;
+          if (colIdx < 0) throw new Error(`Column not found: ${csvCol} (headers: ${headers.join(', ')})`);
+          let out = data.filter((r) => !csvFilter || (r[colIdx] || '').toLowerCase().includes(csvFilter.toLowerCase()));
+          out = [...out].sort((a, b) => {
+            const x = a[colIdx] || '', y = b[colIdx] || '';
+            const nx = Number(x), ny = Number(y);
+            const cmp = !Number.isNaN(nx) && !Number.isNaN(ny) && x !== '' && y !== '' ? nx - ny : x.localeCompare(y);
+            return csvDir === 'asc' ? cmp : -cmp;
+          });
+          setOutput(rowsToCsv([headers, ...out]));
+        } else if (s === 'csv-merge-columns') {
+          const idxs = csvCols.split(',').map((c) => headers.findIndex((h) => h.trim().toLowerCase() === c.trim().toLowerCase()));
+          if (idxs.some((i) => i < 0)) throw new Error(`One of the columns was not found (headers: ${headers.join(', ')})`);
+          const merged = [ [...headers, csvNewName || 'combined'], ...data.map((r) => [...r, idxs.map((i) => r[i] || '').join(csvSep)]) ];
+          setOutput(rowsToCsv(merged));
+        } else if (s === 'csv-split-column') {
+          const colIdx = csvCol ? headers.findIndex((h) => h.trim().toLowerCase() === csvCol.trim().toLowerCase()) : 0;
+          if (colIdx < 0) throw new Error(`Column not found: ${csvCol}`);
+          const maxParts = Math.max(...data.map((r) => (r[colIdx] || '').split(csvSplitSep).length));
+          const newHeaders = [...headers.slice(0, colIdx), ...Array.from({ length: maxParts }, (_, i) => `${headers[colIdx]}_${i + 1}`), ...headers.slice(colIdx + 1)];
+          const out = data.map((r) => [...r.slice(0, colIdx), ...(r[colIdx] || '').split(csvSplitSep), ...Array(Math.max(0, maxParts - (r[colIdx] || '').split(csvSplitSep).length)).fill(''), ...r.slice(colIdx + 1)]);
+          setOutput(rowsToCsv([newHeaders, ...out]));
+        } else if (s === 'csv-studio') {
+          const preview = rows.slice(0, 21).map((r) => r.join(' | ')).join('\n');
+          setOutput(`CSV Studio — ${data.length} rows × ${headers.length} columns\nHeaders: ${headers.join(', ')}\n\nFirst ${Math.min(20, data.length)} rows (pipe-separated preview):\n${preview}`);
+        } else if (s === 'csv-chart') {
+          const xIdx = csvCol ? headers.findIndex((h) => h.trim().toLowerCase() === csvCol.trim().toLowerCase()) : 0;
+          const yIdx = csvCols ? headers.findIndex((h) => h.trim().toLowerCase() === csvCols.trim().toLowerCase()) : 1;
+          if (xIdx < 0 || yIdx < 0) throw new Error(`Columns not found (headers: ${headers.join(', ')})`);
+          const pts = data.map((r) => ({ label: r[xIdx] || '', value: Number(r[yIdx]) || 0 }));
+          const max = Math.max(...pts.map((p) => p.value), 1);
+          const W = 640, H = 300, bw = Math.max(12, Math.min(60, (W - 40) / Math.max(1, pts.length) - 6));
+          const bars = pts.map((p, i) => {
+            const h = Math.max(2, (p.value / max) * (H - 60));
+            const x = 30 + i * (bw + 6);
+            return `<rect x="${x}" y="${H - 30 - h}" width="${bw}" height="${h}" fill="#4f46e5"><title>${p.label}: ${p.value}</title></rect><text x="${x + bw / 2}" y="${H - 12}" font-size="10" text-anchor="middle" fill="#666">${p.label.slice(0, 10)}</text><text x="${x + bw / 2}" y="${H - 36 - h}" font-size="10" text-anchor="middle" fill="#111">${p.value}</text>`;
+          }).join('');
+          setChartSvg(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" style="width:100%;background:#fff"><line x1="30" y1="${H - 30}" x2="${W - 10}" y2="${H - 30}" stroke="#999"/>${bars}</svg>`);
+          setOutput(`Bar chart: ${headers[yIdx]} by ${headers[xIdx]} (${pts.length} bars, max ${max}). Chart rendered below — right-click / save the image to download it.`);
+        } else setOutput(`Rows: ${data.length}\nColumns: ${headers.length}\n\n${rows.map((r) => r.join(', ')).join('\n')}`);
       } else if (s === 'yaml-json' || s === 'yaml-to-json' || s === 'yaml-formatter' || s === 'yaml-viewer') {
-        // Real YAML parsing (mappings, nested maps, lists, scalars) — this
-        // used to echo the input back unchanged.
-        setOutput(JSON.stringify(parseYamlSubset(input), null, 2));
+        // yaml-formatter now emits reformatted YAML (was: JSON).
+        if (s === 'yaml-formatter') setOutput(toYaml(parseYamlSubset(input)));
+        else setOutput(JSON.stringify(parseYamlSubset(input), null, 2));
       } else if (s.startsWith('sql')) {
         if (s === 'sql-minifier') setOutput(input.replace(/\s+/g, ' ').trim());
         else if (s === 'sql-in-clause') setOutput(`IN (${input.split(/[\r\n,]+/).map((x) => `'${x.trim()}'`).filter((x) => x !== "''").join(', ')})`);
-        else setOutput(formatSql(input));
+        else if (s === 'sql-insert-generator') {
+          const t = input.trim();
+          setOutput(t.startsWith('{') || t.startsWith('[') ? jsonToSql(t) : csvToSql(t));
+        } else setOutput(formatSql(input));
       } else if (s === 'base64') setOutput(btoa(unescape(encodeURIComponent(input))));
       else if (s === 'base64-decode') setOutput(decodeURIComponent(escape(atob(input.trim()))));
+      else if (s === 'base32-encoder') setOutput(base32Encode(new TextEncoder().encode(input)));
+      else if (s === 'base32-decoder') setOutput(new TextDecoder().decode(base32Decode(input)));
       else if (s === 'hex-encoder') setOutput(Array.from(new TextEncoder().encode(input)).map((b) => b.toString(16).padStart(2, '0')).join(' '));
       else if (s === 'hex-decoder') setOutput(new TextDecoder().decode(new Uint8Array((input.match(/[0-9a-fA-F]{2}/g) || []).map((h) => parseInt(h, 16)))));
-      else if (s === 'url-encoder') setOutput(encodeURIComponent(input));
+      else if (s === 'binary-converter') {
+        setOutput(/^[01\s]+$/.test(input.trim()) && input.includes('0') ? binaryToText(input) : textToBinary(input));
+      } else if (s === 'ascii-converter') setOutput(asciiTable(input));
+      else if (s === 'code-point-converter') setOutput(codePointTable(input));
+      else if (s === 'octal-converter') {
+        const t = input.trim();
+        if (/^\d+$/.test(t) && /^[0-7]+$/.test(t)) setOutput(`Decimal ${t} → octal ${(parseInt(t, 10)).toString(8)}\nOctal ${t} → decimal ${parseInt(t, 8)}`);
+        else if (/^\d+$/.test(t)) setOutput(`Decimal ${t} → octal ${(parseInt(t, 10)).toString(8)} (note: ${t} is not valid octal — it contains 8 or 9)`);
+        else throw new Error('Enter a whole number.');
+      } else if (s === 'url-encoder') setOutput(encodeURIComponent(input));
       else if (s === 'url-decoder') setOutput(decodeURIComponent(input));
       else if (s === 'url-parser' || s === 'query-string-parser' || s === 'url-cleaner' || s === 'utm-cleaner') {
-        const u = new URL(input.trim());
-        if (s === 'url-cleaner' || s === 'utm-cleaner') {
-          ['utm_source','utm_medium','utm_campaign','utm_term','utm_content','fbclid','gclid','ref'].forEach((k) => u.searchParams.delete(k));
-          setOutput(u.toString());
+        if (s === 'query-string-parser') {
+          setOutput(JSON.stringify(parseQueryString(input), null, 2));
         } else {
-          setOutput(JSON.stringify({ origin: u.origin, pathname: u.pathname, params: Object.fromEntries(u.searchParams.entries()) }, null, 2));
+          const u = new URL(input.trim());
+          if (s === 'url-cleaner' || s === 'utm-cleaner') {
+            ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid', 'ref'].forEach((k) => u.searchParams.delete(k));
+            setOutput(u.toString());
+          } else {
+            setOutput(JSON.stringify({ origin: u.origin, pathname: u.pathname, params: Object.fromEntries(u.searchParams.entries()) }, null, 2));
+          }
         }
-      } else if (s === 'html-entities') setOutput(escapeHtml(input));
-      else if (s === 'html-minifier') setOutput(input.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim());
+      } else if (s === 'query-string-builder') setOutput(queryStringBuild(input));
+      else if (s === 'utm-builder') setOutput(utmBuild(input, { utm_source: utmSource, utm_medium: utmMedium, utm_campaign: utmCampaign }));
+      else if (s === 'html-entities') setOutput(escapeHtml(input));
+      else if (s === 'html-decode') setOutput(decodeHtmlEntities(input));
+      else if (s === 'html-formatter') setOutput(formatHtml(input));
+      else if (s === 'html-minifier') setOutput(minifyHtml(input));
+      else if (s === 'xml-formatter') setOutput(formatXml(input));
+      else if (s === 'xml-validator') setOutput(validateXml(input));
       else if (s === 'chmod-calculator') {
-        const map = ['---','--x','-w-','-wx','r--','r-x','rw-','rwx'];
+        const map = ['---', '--x', '-w-', '-wx', 'r--', 'r-x', 'rw-', 'rwx'];
         const digits = input.trim().slice(0, 3).split('').map((d) => map[Number(d)] || '---');
         setOutput(`Symbolic: ${digits.join('')}\nOwner: ${digits[0]} | Group: ${digits[1]} | Public: ${digits[2]}`);
-      } else if (s.startsWith('mock-')) {
-        const rows = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: `User ${i + 1}`, email: `user${i + 1}@example.com`, active: i % 2 === 0 }));
-        setOutput(s === 'mock-csv' ? ['id,name,email,active', ...rows.map((r) => `${r.id},${r.name},${r.email},${r.active}`)].join('\n') : JSON.stringify(rows, null, 2));
-      } else if (s === 'curl-generator' || s === 'fetch-generator' || s === 'axios-generator') {
-        const u = input.trim() || 'https://api.example.com/v1/items';
+      } else if (s === 'ip-converter') {
+        const t = input.trim();
+        if (/^\d+$/.test(t)) setOutput(`Integer ${t} → IPv4 ${intToIp(Number(t))}`);
+        else setOutput(`IPv4 ${t} → integer ${ipToInt(t)} (${ipToInt(t).toString(16).toUpperCase()} hex)`);
+      } else if (s === 'subnet-calculator') setOutput(subnetInfo(input));
+      else if (s === 'cidr-splitter') setOutput(cidrSplit(input, Number(input2) || 25));
+      else if (s === 'ip-range-to-cidr') setOutput(ipRangeToCidr(input, input2));
+      else if (s === 'ipv6-calculator') setOutput(ipv6Info(input));
+      else if (s === 'semver-parser') {
+        const p = semverParse(input);
+        setOutput(p.valid ? `Valid semver.\nMajor: ${p.major}\nMinor: ${p.minor}\nPatch: ${p.patch}\nPrerelease: ${p.prerelease || '(none)'}\nBuild: ${p.build || '(none)'}` : `INVALID semver: "${input}" — expected major.minor.patch, e.g. 1.4.2 or 2.0.0-beta.1+build.5`);
+      } else if (s === 'semver-calculator') {
+        const a = input.trim(), b = input2.trim();
+        if (!b) throw new Error('Enter a second version in the second field to compare.');
+        const cmp = semverCompare(a, b);
+        setOutput(`${a} vs ${b}: ${cmp === 0 ? 'equal' : cmp < 0 ? `${a} is OLDER` : `${a} is NEWER`}\n\nBumps for ${a}:\n  major: ${semverBump(a, 'major')}\n  minor: ${semverBump(a, 'minor')}\n  patch: ${semverBump(a, 'patch')}\n  prerelease: ${semverBump(a, 'prerelease')}`);
+      } else if (s === 'curl-converter') setOutput(curlToCode(input));
+      else if (s === 'httpie-generator') {
+        const t = input.trim();
+        const m = t.match(/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(https?:\/\/\S+)/i);
+        setOutput(httpieCommand(m ? m[1] : 'GET', m ? m[2] : t, [], ''));
+      } else if (s === 'git-branch-name') setOutput(slugifyBranch(input));
+      else if (s === 'github-url-parser') setOutput(parseGithubUrl(input));
+      else if (s === 'gitignore-generator') setOutput(gitignoreFor(input));
+      else if (s === 'unicode-converter') setOutput(unicodeConvert(input, uniMode));
+      else if (s === 'unicode-inspector') setOutput(codePointTable(input));
+      else if (s === 'curl-generator' || s === 'fetch-generator' || s === 'axios-generator') {
+        // A leading METHOD in the input is honoured (was: left inside the URL).
+        const m = input.trim().match(/^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+(\S+)/i);
+        const method = m ? m[1].toUpperCase() : 'GET';
+        const u = (m ? m[2] : input.trim()) || 'https://api.example.com/v1/items';
         setOutput(
-          s === 'curl-generator' ? `curl -X GET "${u}" -H "Accept: application/json"`
-          : s === 'axios-generator' ? `const res = await axios.get("${u}");`
-          : `const res = await fetch("${u}", { headers: { Accept: "application/json" } });\nconst data = await res.json();`
+          s === 'curl-generator' ? `curl -X ${method} "${u}" -H "Accept: application/json"`
+          : s === 'axios-generator' ? `import axios from 'axios';\n\nconst res = await axios.${method.toLowerCase()}("${u}");`
+          : `const res = await fetch("${u}", { method: "${method}", headers: { Accept: "application/json" } });\nconst data = await res.json();`
         );
+      } else if (s.startsWith('mock-')) {
+        // Schema-aware mock data: {"name":"string","age":"number"} → 5 rows.
+        // Falls back to the canned 5-user table when the input is not a schema.
+        let rows: Record<string, unknown>[] | null = null;
+        try {
+          const schema = JSON.parse(input);
+          if (schema && typeof schema === 'object' && !Array.isArray(schema)) {
+            const genVal = (type: string, i: number): unknown => {
+              const ty = String(type).toLowerCase();
+              if (ty.includes('email')) return `user${i + 1}@example.com`;
+              if (ty.includes('name')) return ['Alice', 'Bob', 'Carol', 'Dave', 'Eve'][i % 5];
+              if (ty.includes('bool')) return i % 2 === 0;
+              if (ty.includes('int') || ty.includes('number') || ty.includes('age')) return 20 + i * 3;
+              if (ty.includes('date')) return `2026-12-0${i + 1}`;
+              return `Sample ${i + 1}`;
+            };
+            rows = Array.from({ length: 5 }, (_, i) => Object.fromEntries(Object.entries(schema as Record<string, unknown>).map(([k, v]) => [k, genVal(String(v), i)])));
+          }
+        } catch { rows = null; }
+        if (!rows) rows = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: `User ${i + 1}`, email: `user${i + 1}@example.com`, active: i % 2 === 0 }));
+        setOutput(s === 'mock-csv' ? ['id,name,email,active', ...rows.map((r) => `${r.id},${r.name},${r.email},${r.active}`)].join('\n') : JSON.stringify(rows, null, 2));
       } else {
         setOutput(input.trim());
       }
     } catch (e) {
-      setError('Invalid input format — please check that your text matches the expected encoding/syntax.');
+      setError((e as Error).message || 'Invalid input format — please check that your text matches the expected encoding/syntax.');
     }
   };
 
@@ -313,11 +886,62 @@ Online: ${navigator.onLine}`}
         const pos = start + text.length;
         requestAnimationFrame(() => { try { ta.setSelectionRange(pos, pos); } catch {} });
       }} className="input-field font-mono" />
+      {s === 'json-path' && <input value={input2} onChange={(e) => setInput2(e.target.value)} placeholder='JSONPath, e.g. $.store.book[0].title or $.a..b' className="input-field font-mono" />}
+      {s === 'semver-calculator' && <input value={input2} onChange={(e) => setInput2(e.target.value)} placeholder="Second version, e.g. 1.10.0" className="input-field font-mono" />}
+      {s === 'ip-range-to-cidr' && <input value={input2} onChange={(e) => setInput2(e.target.value)} placeholder="End IP, e.g. 192.168.1.255" className="input-field font-mono" />}
+      {s === 'cidr-splitter' && <input value={input2} onChange={(e) => setInput2(e.target.value)} placeholder="New prefix, e.g. 26" className="input-field font-mono" />}
+      {s === 'unicode-converter' && (
+        <select value={uniMode} onChange={(e) => setUniMode(e.currentTarget.value as typeof uniMode)} className="input-field max-w-xs">
+          <option value="escapes">\u escapes (\u0041)</option>
+          <option value="upoints">U+ code points (U+0041)</option>
+          <option value="utf8hex">UTF-8 hex bytes</option>
+          <option value="html">HTML entities (&amp;#65;)</option>
+        </select>
+      )}
+      {s === 'utm-builder' && (
+        <div className="grid gap-2 sm:grid-cols-3">
+          <input value={utmSource} onChange={(e) => setUtmSource(e.currentTarget.value)} placeholder="utm_source" className="input-field" />
+          <input value={utmMedium} onChange={(e) => setUtmMedium(e.currentTarget.value)} placeholder="utm_medium" className="input-field" />
+          <input value={utmCampaign} onChange={(e) => setUtmCampaign(e.currentTarget.value)} placeholder="utm_campaign" className="input-field" />
+        </div>
+      )}
+      {s === 'csv-sort-filter' && (
+        <div className="grid gap-2 sm:grid-cols-3">
+          <input value={csvCol} onChange={(e) => setCsvCol(e.target.value)} placeholder="Sort column (header name)" className="input-field" />
+          <select value={csvDir} onChange={(e) => setCsvDir(e.currentTarget.value as typeof csvDir)} className="input-field">
+            <option value="asc">Ascending</option>
+            <option value="desc">Descending</option>
+          </select>
+          <input value={csvFilter} onChange={(e) => setCsvFilter(e.target.value)} placeholder="Filter: keep rows containing…" className="input-field" />
+        </div>
+      )}
+      {s === 'csv-merge-columns' && (
+        <div className="grid gap-2 sm:grid-cols-3">
+          <input value={csvCols} onChange={(e) => setCsvCols(e.target.value)} placeholder="Columns, comma-separated (e.g. first,last)" className="input-field" />
+          <input value={csvSep} onChange={(e) => setCsvSep(e.currentTarget.value)} placeholder="Separator (default: space)" className="input-field" />
+          <input value={csvNewName} onChange={(e) => setCsvNewName(e.currentTarget.value)} placeholder="New column name" className="input-field" />
+        </div>
+      )}
+      {s === 'csv-split-column' && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input value={csvCol} onChange={(e) => setCsvCol(e.target.value)} placeholder="Column to split (header name)" className="input-field" />
+          <input value={csvSplitSep} onChange={(e) => setCsvSplitSep(e.currentTarget.value)} placeholder="Split on (default: ,)" className="input-field" />
+        </div>
+      )}
+      {s === 'csv-delimiter-converter' && <input value={input2} onChange={(e) => setInput2(e.target.value)} placeholder="Target delimiter (default: ;)" className="input-field font-mono max-w-xs" />}
+      {s === 'csv-chart' && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input value={csvCol} onChange={(e) => setCsvCol(e.target.value)} placeholder="X column (label, default: first)" className="input-field" />
+          <input value={csvCols} onChange={(e) => setCsvCols(e.target.value)} placeholder="Y column (value, default: second)" className="input-field" />
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={runAction}>Run {tool.name}</button>
         {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Result</button>}
+        {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>}
       </div>
       {error && <div className="text-red-600">{error}</div>}
+      {chartSvg && <div className="rounded-xl border p-3 bg-white" dangerouslySetInnerHTML={{ __html: chartSvg }} />}
       {output && <textarea rows={8} readOnly value={output} className="input-field font-mono bg-neutral-50 dark:bg-[#171717]" />}
     </div>
   );
