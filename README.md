@@ -1,8 +1,49 @@
-# ZeroPDFs — 872 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 868 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **872 client-side tools across 969 static HTML pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **868 client-side tools across 969 static HTML pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
+
+---
+
+## Muse fixes — 2026-12-06 (batch 13)
+
+Thirteenth batch, incremental PDF signing — see
+[`muse changes/13th-changes.md`](muse%20changes/13th-changes.md). Headlines:
+signing an already-signed PDF no longer destroys the earlier signatures —
+the new signature is appended incrementally (ByteRange + xref `/Prev`,
+same as Adobe), including files whose AcroForm is a direct dict inside the
+catalog (the eMudhra original — it becomes a new object and the catalog gets
+a new version pointing at it). One persistent self-signed certificate per
+browser (localStorage), so trusting it once in Adobe makes every later file
+tick green; a new "Why does Adobe show '?'" box explains the trust model and
+offers a **Download my signing certificate (.cer)** button. Live-verified
+PASS 7/7 on the user's eMudhra-signed Preview PDF (status "Signed
+incrementally… the 1 earlier signature(s) still verify", panel "2
+cryptographic signature(s), integrity intact", eMudhra ✅ and Satwik ✅)
+and the downloaded file verified offline by independent digest check
+(eMudhra ByteRangeEnd=210379/411445 digestMatch=true, Satwik
+411445/411445 digestMatch=true). Fix-list Totals unchanged: DONE 213 ·
+FIXED 55 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
+## Muse fixes — 2026-12-06 (batch 12)
+
+Twelfth batch, editor full width + duplicate-tool merges — see
+[`muse changes/12th-changes.md`](muse%20changes/12th-changes.md). Headlines:
+the PDF editor now uses the full browser width (the `max-w-5xl` wrapper is
+conditional — only the edit module goes full width; canvas
+`max-h-[480px]` → `calc(100vh-260px)`, base scale 1.35 → 1.5), live-verified
+PASS 5/5 (shell ~97% of a 1920px viewport, page ~1,150px at 100% zoom).
+Full duplicate audit of all 872 tools (script
+`~/workspace/zeropdfs-audit/dedupe-audit.py`): no slug collisions, 4 true
+duplicates merged — yaml-json → yaml-to-json, gif-maker-media → gif-maker,
+image-filters → image-effects, utm-cleaner → url-cleaner — old URLs still
+render the canonical tool (live-verified 200 with the canonical title).
+**868 tools** now. file-hash fixed (was missing SHA-512 + SHA-1; all four
+hashes now live-verified). Fix-list Totals now: DONE 213 · FIXED 55 ·
+UNPROVEN 40 · OPEN 117 (of 425).
 
 ---
 
@@ -189,7 +230,7 @@ updated as the fixes land.
 ## Key Highlights
 
 - **100% Local & Private:** Files never leave the user's device. Zero backend servers, zero file uploads, zero watermarks.
-- **872 Tools / 969 Static Pages:** Covers PDF editing & security, Photo Studio (PhotoBaer-inspired dark workspace), Audio/Video processing, Image conversion, Developer/Data utilities, Global & Brazil (`pt-BR`) calculators, and 18 localized SEO hubs with `hreflang` + JSON-LD structured data.
+- **868 Tools / 969 Static Pages:** Covers PDF editing & security, Photo Studio (PhotoBaer-inspired dark workspace), Audio/Video processing, Image conversion, Developer/Data utilities, Global & Brazil (`pt-BR`) calculators, and 18 localized SEO hubs with `hreflang` + JSON-LD structured data.
 - **Real Cryptographic PDF Signing & Verification:**
   - `/sign-pdf/` embeds ISO 32000-1 `/adbe.pkcs7.detached` PKCS#7/CMS digital signatures (auto-generated RSA-2048 X.509 certificate or custom `.p12`/`.pfx` upload) alongside visual drawn/typed/photo stamps.
   - `/pdf-signature-checker/` parses PKCS#7 ASN.1 certificates, verifies `/ByteRange` whole-file coverage, and validates SHA-256/SHA-384/SHA-512/SHA-1 tamper integrity.
@@ -254,7 +295,7 @@ Browser (100% Local Execution)
 └── src/
     ├── components/
     │   ├── Layout.tsx            # Shared tool layout, DropZone, navigation
-    │   ├── SearchIsland.tsx      # Instant client-side search across all 872 tools
+    │   ├── SearchIsland.tsx      # Instant client-side search across all 868 tools
     │   └── SmartDropIsland.tsx   # Auto-detect file drop router on homepage
     ├── data/
     │   └── tools.ts              # Master registry of all 872 tool definitions & categories
