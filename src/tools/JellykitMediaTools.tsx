@@ -369,58 +369,67 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           } catch { audioBuf = null; }
         }
         const muxer = new mod.Muxer(muxerOpts);
+        let chunksReceived = 0;
+        let lastErr = '';
         const encoder = new VideoEncoder({
-          output: (chunk: any, meta: any) => muxer.addVideoChunk(chunk, meta),
-          error: (e: any) => { throw e; },
+          output: (chunk: any, meta: any) => {
+            try { muxer.addVideoChunk(chunk, meta); chunksReceived++; }
+            catch (e) { if (!lastErr) lastErr = `addVideoChunk: ${(e as Error).message || e}`; }
+          },
+          error: (e: any) => { if (!lastErr) lastErr = `encoder error: ${e?.message || e}`; },
         });
         encoder.configure(cfg);
         const c = document.createElement('canvas');
         c.width = ew; c.height = eh;
         const ctx = c.getContext('2d')!;
-        v.currentTime = startT;
-        // Setting currentTime to its current value fires no 'seeked' event
-        // in some browsers — race the seek against a timeout, never hang.
-        await Promise.race([
-          new Promise<void>((res) => { v.onseeked = () => res(); }),
-          new Promise<void>((res) => window.setTimeout(res, 3000)),
-        ]);
+        // Deterministic seek-stepping, NOT real-time playback callbacks:
+        // the rVFC/playback path silently produced zero chunks (exceptions
+        // inside the frame callback never surfaced, and finalize then crashed
+        // reading the codec config of a track with no samples). Seeking is
+        // deterministic, needs no playback, and every step is guarded.
         let framesEncoded = 0;
-        let finished = false;
-        const finish = () => { if (finished) return; finished = true; try { v.pause(); } catch {} };
-        const watchdog = window.setTimeout(finish, Math.max(8000, (endT - startT) * 1000 + 8000));
-        await new Promise<void>((resolve) => {
-          const tick = (_now: number, metadata: any) => {
-            if (finished || v.currentTime >= endT || v.ended) { finish(); resolve(); return; }
-            const ts = Math.max(0, Math.round(((metadata?.mediaTime ?? v.currentTime) - startT) * 1e6));
-            ctx.save();
-            if (vidRotate) {
-              ctx.translate(c.width / 2, c.height / 2);
-              ctx.rotate((vidRotate * Math.PI) / 180);
-              ctx.drawImage(v, -w / 2, -h / 2, w, h);
-            } else {
-              ctx.drawImage(v, 0, 0, ew, eh);
-            }
-            ctx.restore();
+        let lastTs = -1;
+        const frameStep = Math.max(1 / 24, (endT - startT) / 600);
+        for (let t = startT; t < endT; t += frameStep) {
+          v.currentTime = Math.min(t, dur - 0.05);
+          // Setting currentTime to its current value fires no 'seeked' event
+          // in some browsers — race the seek against a timeout, never hang.
+          await Promise.race([
+            new Promise<void>((res) => { v.onseeked = () => res(); }),
+            new Promise<void>((res) => window.setTimeout(res, 2000)),
+          ]);
+          const ts = Math.max(0, Math.round((v.currentTime - startT) * 1e6));
+          if (ts <= lastTs && framesEncoded > 0) continue; // seek didn't move
+          lastTs = ts;
+          ctx.save();
+          if (vidRotate) {
+            ctx.translate(c.width / 2, c.height / 2);
+            ctx.rotate((vidRotate * Math.PI) / 180);
+            ctx.drawImage(v, -w / 2, -h / 2, w, h);
+          } else {
+            ctx.drawImage(v, 0, 0, ew, eh);
+          }
+          ctx.restore();
+          try {
             const vf = new VideoFrame(c, { timestamp: ts });
             encoder.encode(vf, { keyFrame: framesEncoded === 0 });
             vf.close();
             framesEncoded++;
-            (v as any).requestVideoFrameCallback(tick);
-          };
-          (v as any).requestVideoFrameCallback(tick);
-          v.play().catch(() => { finish(); resolve(); });
-          const iv = window.setInterval(() => { if (finished) { window.clearInterval(iv); resolve(); } }, 250);
-        });
-        window.clearTimeout(watchdog);
+          } catch (e) { lastErr = `encode frame ${framesEncoded}: ${(e as Error).message || e}`; break; }
+        }
         await encoder.flush();
         encoder.close();
+        if (chunksReceived === 0) {
+          URL.revokeObjectURL(u);
+          return { ok: false, reason: `encoder produced no video chunks (framesEncoded: ${framesEncoded}${lastErr ? `, last error: ${lastErr}` : ''})` };
+        }
         // Audio track (best effort — a failed audio encode must not lose the video).
         let audioNote = '';
         if (audioBuf && muxerOpts.audio && typeof AudioEncoder !== 'undefined') {
           try {
             const aEnc = new AudioEncoder({
               output: (chunk: any, meta: any) => muxer.addAudioChunk(chunk, meta),
-              error: (e: any) => { throw e; },
+              error: (e: any) => { audioNote = ` (audio encoder error: ${e?.message || e})`; },
             });
             const aCfg: any = { codec: 'mp4a.40.2', sampleRate: audioBuf.sampleRate, numberOfChannels: Math.min(2, audioBuf.numberOfChannels), bitrate: 128000 };
             if ((await (AudioEncoder as any).isConfigSupported(aCfg))?.supported) {
