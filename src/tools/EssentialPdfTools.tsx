@@ -24,13 +24,13 @@ import {
   flattenPdf,
 } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 
 export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_ESSENTIAL_ALIAS[tool.slug] || tool.slug;
 
   const [files, setFiles] = useState<File[]>([]);
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [progress, setProgress] = useState(0);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -105,8 +105,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (!files.length) return;
-    setBusy(true);
-    await yieldToPaint();
+    await beginJob();
     setError('');
     setStatus('');
     setDl(null);
@@ -277,7 +276,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message || 'Processing failed.');
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
