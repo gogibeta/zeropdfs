@@ -13,7 +13,7 @@ import {
   applyDestructiveRedaction,
   loadPdfJs,
 } from '../lib/pdfEngine';
-import { signPdfCryptographically } from '../lib/pdfCryptoSign';
+import { signPdfCryptographically, inspectPdfSignatures, type PdfSignatureReport } from '../lib/pdfCryptoSign';
 import { processImageCanvas } from '../lib/imageEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 
@@ -223,6 +223,11 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [signerEmail, setSignerEmail] = useState('');
   const [p12File, setP12File] = useState<File | null>(null);
   const [p12Pass, setP12Pass] = useState('');
+  // Signature status: what the file had before signing, and what the signed
+  // output verifies as afterwards — the tick the user sees automatically.
+  const [inputSigReport, setInputSigReport] = useState<PdfSignatureReport | null>(null);
+  const [signedSigReport, setSignedSigReport] = useState<PdfSignatureReport | null>(null);
+  const [signedWasCrypto, setSignedWasCrypto] = useState(false);
   const [inkChoice, setInkChoice] = useState<'black' | 'blue' | 'red' | 'violet'>('blue');
   const [tolerance, setTolerance] = useState(45);
   const [thumbPreview, setThumbPreview] = useState('');
@@ -235,6 +240,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     setFiles(selected);
     setStatus('');
     setError('');
+    if (slug === 'sign-pdf') {
+      setSignedSigReport(null);
+      const f = selected[0];
+      if (f) {
+        try { setInputSigReport(inspectPdfSignatures(new Uint8Array(await f.arrayBuffer()))); }
+        catch { setInputSigReport(null); }
+      } else setInputSigReport(null);
+    }
     // Editor: load page 1 as soon as a file arrives (previously the canvas
     // stayed blank until "Inspect & Load Clickable Text" was clicked), and
     // drop any edits from a previous file.
@@ -432,9 +445,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             pageIndex: lastTargetIdx,
           });
           saveBytes(signedBytes, `${base}_signed.pdf`);
+          // Verify the signed output immediately — the tick appears on its
+          // own, the user never has to open the checker to confirm it.
+          setSignedSigReport(inspectPdfSignatures(signedBytes));
+          setSignedWasCrypto(true);
           setStatus(`Cryptographically signed (${signerCN}, SHA-256 cert ${certFingerprint.slice(0, 12)}…) + visual stamp on ${pageIdxs.length} page(s) (${formatBytes(signedBytes.byteLength)}).`);
         } else {
           saveBytes(visualPdf, `${base}_signed.pdf`);
+          setSignedSigReport(inspectPdfSignatures(visualPdf));
+          setSignedWasCrypto(false);
           setStatus(`Stamped visual signature on ${pageIdxs.length} page(s) (${formatBytes(visualPdf.byteLength)}).`);
         }
       } else if (slug === 'fill-pdf-form') {
@@ -465,6 +484,13 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         onFiles={onFileLoad}
         label={slug === 'thumbmark-generator' ? 'Upload a photo of your inked thumbprint' : 'Drop a PDF file here or click to browse'}
       />
+
+      {slug === 'sign-pdf' && inputSigReport?.hasCryptographicSignature && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30 p-4 text-xs">
+          <div className="font-bold text-amber-800 dark:text-amber-200">⚠️ This PDF already has {inputSigReport.signatures.length} digital signature(s)</div>
+          <p className="mt-1 text-neutral-700 dark:text-neutral-300">Signing rewrites the whole file, so the existing signature(s) will no longer verify afterwards — the file will only carry your new signature. If this is an official / DSC-signed document, keep the original safe and sign a copy instead.</p>
+        </div>
+      )}
 
       {slug === 'thumbmark-generator' && (
         <div className="grid gap-4 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
@@ -769,6 +795,27 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
+
+      {slug === 'sign-pdf' && signedSigReport && (
+        <div className={`rounded-xl border p-4 text-xs ${signedSigReport.hasCryptographicSignature && signedSigReport.signatures.every((s) => s.integrityValid === true) ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30' : 'border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30'}`}>
+          <div className="font-bold text-sm">
+            {signedSigReport.hasCryptographicSignature && signedSigReport.signatures.every((s) => s.integrityValid === true)
+              ? `✅ Signed — verified automatically: ${signedSigReport.signatures.length} cryptographic signature(s), integrity intact`
+              : signedSigReport.hasCryptographicSignature
+                ? '⚠️ Signed, but not all signatures verify — see below'
+                : signedWasCrypto
+                  ? '❌ No cryptographic signature found in the signed file — something went wrong'
+                  : '✅ Visual signature stamped — this is a visible stamp, not a cryptographic signature'}
+          </div>
+          <p className="mt-1 text-neutral-700 dark:text-neutral-300">{signedSigReport.summary}</p>
+          {signedSigReport.signatures.map((s) => (
+            <div key={s.index} className="mt-2 flex items-start gap-2">
+              <span>{s.integrityValid === true ? '✅' : s.integrityValid === false ? '❌' : '❓'}</span>
+              <span><strong>{s.name}</strong> — {s.reason} · {s.integrityDetail}</span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {busy && <LoadingState status={status || 'Processing…'} variant="document" />}
     </div>
