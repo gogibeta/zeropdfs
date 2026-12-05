@@ -471,6 +471,20 @@ export async function decodeGifFrames(ab: ArrayBuffer): Promise<GifFrame[]> {
 }
 
 /* ---------- GIF frames -> real MP4 via WebCodecs H.264 + mp4-muxer ---------- */
+/** Lazy-load mp4-muxer from jsDelivr (direct ESM build, +esm wrapper as fallback). */
+export async function loadMp4Muxer(): Promise<any | null> {
+  for (const u of [
+    'https://cdn.jsdelivr.net/npm/mp4-muxer@5/build/mp4-muxer.js',
+    'https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm',
+  ]) {
+    try {
+      const m = await esmImport(u);
+      if (m?.Muxer && m?.ArrayBufferTarget) return m;
+    } catch { /* try the next URL */ }
+  }
+  return null;
+}
+
 /**
  * Encode composited GIF frames to a real .mp4 (H.264 in an MP4 container)
  * using the browser's WebCodecs VideoEncoder and the mp4-muxer library —
@@ -488,16 +502,7 @@ export async function encodeGifFramesToMp4(frames: GifFrame[]): Promise<Blob | n
       codec: 'avc1.42001f', width, height, bitrate: 2_000_000, framerate: 24,
     });
     if (!supported?.supported) return null;
-    let mod: any = null;
-    for (const u of [
-      'https://cdn.jsdelivr.net/npm/mp4-muxer@5/build/mp4-muxer.js',
-      'https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm',
-    ]) {
-      try {
-        const m = await esmImport(u);
-        if (m?.Muxer && m?.ArrayBufferTarget) { mod = m; break; }
-      } catch { /* try the next URL */ }
-    }
+    const mod = await loadMp4Muxer();
     if (!mod) return null;
     const target = new mod.ArrayBufferTarget();
     const muxer = new mod.Muxer({
