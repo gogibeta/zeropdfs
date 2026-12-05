@@ -7,7 +7,7 @@ import { DropZone } from '../components/Layout';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 
 const OCR_LANGS = [
   ['eng', 'English'],
@@ -110,7 +110,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   const [ocrBinarize, setOcrBinarize] = useState(false);
   const [output, setOutput] = useState('');
   const [diffParts, setDiffParts] = useState<Array<{ value: string; added?: boolean; removed?: boolean }>>([]);
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   // Last produced file: rendered as a real Download button (a user gesture).
@@ -152,8 +152,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (!files.length) return;
-    setBusy(true); setError(''); setStatus(''); setOutput(''); setDiffParts([]);
-    await yieldToPaint();
+    await beginJob(); setError(''); setStatus(''); setOutput(''); setDiffParts([]);
     try {
       const f0 = files[0];
       const base = stripExt(f0.name);
@@ -274,7 +273,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message || 'Operation failed.');
     } finally {
-      setBusy(false);
+      endJob();
     }
   };
 
