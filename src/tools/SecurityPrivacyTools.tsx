@@ -7,6 +7,7 @@ import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from 
 import { inspectPdfSignatures, encryptPdfWithPassword, type PdfSignatureReport } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
 import { downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import LoadingState from '../components/LoadingState';
 
 export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_SECURITY_ALIAS[tool.slug] || tool.slug;
@@ -173,6 +174,8 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
+
+      {busy && <LoadingState status={status || 'Running…'} variant="document" />}
 
       {sigReport && (
         <div className="space-y-4 text-xs">
