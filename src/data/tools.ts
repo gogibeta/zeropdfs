@@ -58,7 +58,7 @@ export const CATEGORIES: ToolCategory[] = [
 ];
 
 export const TOOLS: ToolDef[] = [
-  {
+{
     "slug": "workflow",
     "name": "PDF Workflow",
     "desc": "Chain compress, watermark, page numbers, and flatten into one run.",
@@ -66,126 +66,126 @@ export const TOOLS: ToolDef[] = [
     "module": "essential",
     "badge": "Pipeline"
   },
-  {
+{
     "slug": "merge-pdf",
     "name": "Merge PDF",
     "desc": "Combine multiple PDFs into one file with drag-to-reorder.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "compress-pdf",
     "name": "Compress PDF",
     "desc": "Shrink PDF size up to 80% offline with quality & target-KB solver.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "pdf-size-analyzer",
     "name": "PDF Size Analyzer",
     "desc": "See why a PDF is large: images, fonts, streams, and metadata.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "split-pdf",
     "name": "Split PDF",
     "desc": "Split into individual pages or custom ranges like 1-3, 5, 7-10.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "delete-pdf-pages",
     "name": "Delete PDF Pages",
     "desc": "Remove specific pages by clicking or typing page ranges.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "extract-pdf-pages",
     "name": "Extract PDF Pages",
     "desc": "Save chosen pages as a new PDF or separate ZIP.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "organize-pages",
     "name": "Organize PDF Pages",
     "desc": "Reorder, rotate, or delete pages with live controls.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "rotate-pdf",
     "name": "Rotate PDF",
     "desc": "Rotate all or selected pages by 90, 180, or 270 degrees.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "crop-resize-pdf",
     "name": "Crop & Resize PDF",
     "desc": "Crop margins or resize every page to A4 or US Letter.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "pdf-to-zip",
     "name": "PDF to ZIP",
     "desc": "Bundle multiple PDF files into one local ZIP archive.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "split-pdf-by-size",
     "name": "Split PDF by Size",
     "desc": "Split a large PDF into measured parts under your MB/KB cap.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "split-pdf-in-half",
     "name": "Split PDF in Half",
     "desc": "Split into two halves or slice scanned book spreads down the middle.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "split-pdf-by-bookmarks",
     "name": "Split by Bookmarks",
     "desc": "Split chapters automatically at PDF outline bookmarks.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "split-pdf-by-text",
     "name": "Split PDF by Text",
     "desc": "Start a new PDF file whenever a specific keyword appears.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "multiple-pages-per-sheet",
     "name": "Multiple Pages Per Sheet",
     "desc": "Arrange 2, 4, 6, 9, or 16 pages per sheet (N-up printing).",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "flip-pdf",
     "name": "Flip / Mirror PDF",
     "desc": "Mirror every page horizontally, vertically, or both.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "alternate-mix-pdf",
     "name": "Alternate Mix PDF",
     "desc": "Interleave odd and even scanned PDFs into one document.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "compress-pdf-to-50kb",
     "name": "Compress PDF to 50KB",
     "desc": "Auto-fit your PDF under 50 KB for portals and forms.",
@@ -195,7 +195,7 @@ export const TOOLS: ToolDef[] = [
       "targetKB": 50
     }
   },
-  {
+{
     "slug": "compress-pdf-to-100kb",
     "name": "Compress PDF to 100KB",
     "desc": "Auto-fit your PDF under 100 KB locally.",
@@ -205,7 +205,7 @@ export const TOOLS: ToolDef[] = [
       "targetKB": 100
     }
   },
-  {
+{
     "slug": "compress-pdf-to-200kb",
     "name": "Compress PDF to 200KB",
     "desc": "Auto-fit your PDF under 200 KB for exam & job portals.",
@@ -215,7 +215,7 @@ export const TOOLS: ToolDef[] = [
       "targetKB": 200
     }
   },
-  {
+{
     "slug": "compress-pdf-to-300kb",
     "name": "Compress PDF to 300KB",
     "desc": "Auto-fit your PDF under 300 KB for admission portals.",
@@ -225,7 +225,7 @@ export const TOOLS: ToolDef[] = [
       "targetKB": 300
     }
   },
-  {
+{
     "slug": "compress-pdf-to-500kb",
     "name": "Compress PDF to 500KB",
     "desc": "Auto-fit your PDF under 500 KB while keeping quality high.",
@@ -235,7 +235,7 @@ export const TOOLS: ToolDef[] = [
       "targetKB": 500
     }
   },
-  {
+{
     "slug": "compress-pdf-to-1mb",
     "name": "Compress PDF to 1MB",
     "desc": "Auto-fit your PDF under 1 MB for email attachments.",
@@ -245,7 +245,7 @@ export const TOOLS: ToolDef[] = [
       "targetKB": 1024
     }
   },
-  {
+{
     "slug": "compress-pdf-to-2mb",
     "name": "Compress PDF to 2MB",
     "desc": "Auto-fit your PDF or CV under 2 MB locally.",
@@ -255,147 +255,140 @@ export const TOOLS: ToolDef[] = [
       "targetKB": 2048
     }
   },
-  {
-    "slug": "edit-pdf-text",
-    "name": "Free PDF Editor",
-    "desc": "Add text overlays, whiteout boxes, shapes, and images on any page.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
+{
     "slug": "sign-pdf",
     "name": "Sign PDF",
     "desc": "Draw, type, or upload a signature right onto any PDF.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "thumbmark-generator",
     "name": "Thumbmark Maker",
     "desc": "Convert thumbprint photo to transparent PNG in black/blue/red/violet ink.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "fill-pdf-form",
     "name": "Fill PDF Form",
     "desc": "Fill AcroForm fields and optionally lock/flatten answers.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "redact-pdf",
     "name": "Redact PDF",
     "desc": "Permanently destroy sensitive areas with destructive raster redaction.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "add-watermark",
     "name": "Add Watermark",
     "desc": "Stamp custom text watermarks with opacity, angle, and color.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "page-numbers",
     "name": "Page Numbers",
     "desc": "Add customizable page numbers to header or footer.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "headers-footers",
     "name": "Headers & Footers",
     "desc": "Insert dynamic {page}, {total}, {date}, or static text.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "flatten-pdf",
     "name": "Flatten PDF",
     "desc": "Make forms & annotations permanently non-editable and strip metadata.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "invert-pdf",
     "name": "Invert / Dark Mode PDF",
     "desc": "Smart dark mode keeping photos natural, B&W, sepia, or grayscale.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "bates-numbering",
     "name": "Bates Numbering",
     "desc": "Add continuous zero-padded legal Bates stamps across pages.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
+{
     "slug": "encrypt-pdf",
     "name": "Encrypt / Protect PDF",
     "desc": "Protect PDFs locally with strong AES-256 encryption.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "remove-password",
     "name": "Remove Password",
     "desc": "Decrypt password-protected PDFs you own right in your browser.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "unlock-pdf",
     "name": "Unlock PDF",
     "desc": "Remove printing/copying/editing restrictions from PDFs you own.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "auto-redact-pii",
     "name": "Auto-Redact PII",
     "desc": "Auto-detect Aadhaar, PAN, cards, emails & phones and permanently redact.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "privacy-scanner",
     "name": "Privacy Scanner",
     "desc": "Audit hidden metadata, scripts, attachments & revisions and strip them.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "redaction-checker",
     "name": "Redaction Checker",
     "desc": "Verify whether hidden text or incremental saves survive in a PDF.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "pdf-signature-checker",
     "name": "PDF Signature Checker",
     "desc": "Verify PDF digital signatures, X.509 certificates, and document integrity locally.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "fingerprint-pdf",
     "name": "Fingerprint PDF",
     "desc": "Compute SHA-256, SHA-1, and MD5 integrity hashes locally.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "edit-pdf-metadata",
     "name": "Edit PDF Metadata",
     "desc": "View, edit, or wipe Title, Author, Subject, Creator, and Keywords.",
     "category": "Security & Privacy",
     "module": "security"
   },
-  {
+{
     "slug": "chat-with-pdf",
     "name": "Chat with PDF",
     "desc": "Ask questions about your PDF using your own free Gemini API key (BYOK).",
@@ -403,14 +396,14 @@ export const TOOLS: ToolDef[] = [
     "module": "ai",
     "badge": "BYOK"
   },
-  {
+{
     "slug": "summarize-pdf",
     "name": "Summarize PDF",
     "desc": "Instant local extractive summary or Gemini AI summary (BYOK).",
     "category": "AI & Smart",
     "module": "ai"
   },
-  {
+{
     "slug": "ocr-pdf",
     "name": "OCR PDF",
     "desc": "Extract searchable text from scanned PDFs locally right inside your browser.",
@@ -418,105 +411,105 @@ export const TOOLS: ToolDef[] = [
     "module": "ai",
     "badge": "Private"
   },
-  {
+{
     "slug": "compare-pdfs",
     "name": "Compare PDFs",
     "desc": "Word-level diff highlighting changes, numbers & dates + redline PDF export.",
     "category": "AI & Smart",
     "module": "ai"
   },
-  {
+{
     "slug": "repair-pdf",
     "name": "Repair PDF",
     "desc": "Recover damaged or truncated PDFs with multi-strategy rebuild.",
     "category": "AI & Smart",
     "module": "ai"
   },
-  {
+{
     "slug": "images-to-pdf",
     "name": "Images to PDF",
     "desc": "Combine JPG, PNG, WebP, SVG, BMP, GIF into Fit, A4, or Letter PDF.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "word-to-pdf",
     "name": "Word to PDF",
     "desc": "Convert .docx files into clean PDFs locally.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "excel-to-pdf",
     "name": "Excel to PDF",
     "desc": "Convert .xlsx, .xls, and .csv spreadsheets into formatted PDF tables.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "pptx-to-pdf",
     "name": "PowerPoint to PDF",
     "desc": "Convert .pptx slide decks into PDF locally.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "html-to-pdf",
     "name": "HTML to PDF",
     "desc": "Convert raw HTML or .html files into PDF offline.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "create-pdf",
     "name": "Create PDF",
     "desc": "Write and format a new PDF document from scratch.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "latex-resume",
     "name": "LaTeX Resume Builder",
     "desc": "ATS-friendly resume builder exporting clean PDF and .tex source.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "markdown-to-pdf",
     "name": "Markdown to PDF",
     "desc": "Convert Markdown notes and docs into clean PDFs.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "csv-to-pdf",
     "name": "CSV to PDF",
     "desc": "Turn CSV files into clean paginated PDF tables.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "txt-to-pdf",
     "name": "TXT to PDF",
     "desc": "Convert plain text files with optional monospace & line numbers.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "ebook-to-pdf",
     "name": "Ebook to PDF",
     "desc": "Convert EPUB, HTML, and TXT ebooks into PDF locally.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "audio-to-pdf",
     "name": "Audio to PDF",
     "desc": "Transcribe speech/audio to a formatted PDF transcript in browser.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
-  {
+{
     "slug": "png-to-pdf",
     "name": "PNG to PDF",
     "desc": "Convert lossless PNG screenshots to PDF keeping sharpness.",
@@ -526,7 +519,7 @@ export const TOOLS: ToolDef[] = [
       "accept": "image/png"
     }
   },
-  {
+{
     "slug": "tiff-to-pdf",
     "name": "TIFF to PDF",
     "desc": "Convert TIFF images to PDF locally.",
@@ -536,7 +529,7 @@ export const TOOLS: ToolDef[] = [
       "accept": "image/tiff,.tif,.tiff"
     }
   },
-  {
+{
     "slug": "webp-to-pdf",
     "name": "WebP to PDF",
     "desc": "Combine WebP images into a single PDF.",
@@ -546,7 +539,7 @@ export const TOOLS: ToolDef[] = [
       "accept": "image/webp"
     }
   },
-  {
+{
     "slug": "jfif-to-pdf",
     "name": "JFIF to PDF",
     "desc": "Convert JFIF photos to PDF without server upload.",
@@ -556,7 +549,7 @@ export const TOOLS: ToolDef[] = [
       "accept": ".jfif,image/jpeg"
     }
   },
-  {
+{
     "slug": "svg-to-pdf",
     "name": "SVG to PDF",
     "desc": "Render crisp high-res SVG graphics into PDF.",
@@ -566,7 +559,7 @@ export const TOOLS: ToolDef[] = [
       "accept": "image/svg+xml,.svg"
     }
   },
-  {
+{
     "slug": "bmp-to-pdf",
     "name": "BMP to PDF",
     "desc": "Convert uncompressed BMP images into compact PDF.",
@@ -576,7 +569,7 @@ export const TOOLS: ToolDef[] = [
       "accept": "image/bmp,.bmp"
     }
   },
-  {
+{
     "slug": "gif-to-pdf",
     "name": "GIF to PDF",
     "desc": "Convert GIF frames into PDF pages locally.",
@@ -586,133 +579,133 @@ export const TOOLS: ToolDef[] = [
       "accept": "image/gif,.gif"
     }
   },
-  {
+{
     "slug": "pdf-to-word",
     "name": "PDF to Word",
     "desc": "Convert PDF pages into an editable .docx file locally.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-jpg",
     "name": "PDF to JPG",
     "desc": "Export PDF pages as high-resolution JPGs (up to 300 DPI) in ZIP.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-png",
     "name": "PDF to PNG",
     "desc": "Export PDF pages as lossless PNGs in ZIP.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-tiff",
     "name": "PDF to TIFF",
     "desc": "Export PDF pages as high-res printable raster bundle.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "extract-images",
     "name": "Extract Images",
     "desc": "Extract page images from any PDF locally.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-excel",
     "name": "PDF to Excel",
     "desc": "Extract tables and text rows into an editable .xlsx workbook.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-csv",
     "name": "PDF to CSV",
     "desc": "Extract tabular PDF rows into formula-safe CSV.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-pptx",
     "name": "PDF to PowerPoint",
     "desc": "Convert every PDF page into a PowerPoint .pptx slide.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "extract-text",
     "name": "Extract Text",
     "desc": "Copy or download all text from a PDF preserving paragraphs.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-html",
     "name": "PDF to HTML",
     "desc": "Export PDF pages into a clean standalone HTML document.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-epub",
     "name": "PDF to EPUB",
     "desc": "Convert PDF into reflowable EPUB for Kindle, Kobo & Apple Books.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-audio",
     "name": "PDF to Audio",
     "desc": "Read any PDF aloud with browser neural speech controls.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "pdf-to-handwriting",
     "name": "PDF to Handwriting",
     "desc": "Convert PDF text onto realistic ruled notebook handwriting pages.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "text-to-handwriting",
     "name": "Text to Handwriting",
     "desc": "Turn typed notes into realistic handwritten A4 PDF assignments.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "handwriting-to-pdf",
     "name": "Handwriting to PDF",
     "desc": "OCR handwritten photo/PDF notes into clean typed PDF.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
-  {
+{
     "slug": "gst-invoice",
     "name": "GST Invoice Generator",
     "desc": "CGST/SGST/IGST auto-calc, GSTIN checksum validation & PDF export.",
     "category": "Business & Collab",
     "module": "business"
   },
-  {
+{
     "slug": "gst-filing-prep",
     "name": "GST Filing Prep",
     "desc": "Label annexures, merge, and auto-compress under the 5 MB portal limit.",
     "category": "Business & Collab",
     "module": "business"
   },
-  {
+{
     "slug": "pos-billing",
     "name": "POS Billing",
     "desc": "Thermal receipt PDFs, product catalog, and cart saved locally.",
     "category": "Business & Collab",
     "module": "business"
   },
-  {
+{
     "slug": "p2p-share",
     "name": "P2P File Share",
     "desc": "Direct browser-to-browser direct peer-to-peer transfer via SDP code.",
@@ -720,3777 +713,3378 @@ export const TOOLS: ToolDef[] = [
     "module": "business",
     "badge": "Private"
   },
-  {
+{
     "slug": "collab-whiteboard",
     "name": "Collab Whiteboard",
     "desc": "Real-time drawing canvas with PNG export.",
     "category": "Business & Collab",
     "module": "business"
   },
-  {
+{
     "slug": "scan-to-pdf",
     "name": "Scan to PDF",
     "desc": "Capture pages via webcam/phone camera with contrast boost & PDF export.",
     "category": "Business & Collab",
     "module": "business"
   },
-  {
+{
     "slug": "add-caption",
     "name": "Add Caption",
     "desc": "100% browser-based Add Caption \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "add-days",
     "name": "Add Days",
     "desc": "Instant offline Add Days calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "add-text-to-image",
     "name": "Add Text To Image",
     "desc": "100% browser-based Add Text To Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "age-calculator",
     "name": "Age Calculator",
     "desc": "Instant offline Age Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "amount-in-words",
     "name": "Amount In Words",
     "desc": "Instant offline Amount In Words calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "app-icon-generator",
     "name": "App Icon Generator",
     "desc": "100% browser-based App Icon Generator \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "area-converter",
     "name": "Area Converter",
     "desc": "Instant offline Area Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "ascii-converter",
     "name": "ASCII Converter",
     "desc": "Fast local ASCII Converter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "ascii-table",
     "name": "ASCII Table",
     "desc": "Fast local ASCII Table developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "aspect-ratio",
     "name": "Aspect Ratio",
     "desc": "Interactive Aspect Ratio generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "audio-converter",
     "name": "Audio Converter",
     "desc": "Zero-upload browser Audio Converter running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-fade",
     "name": "Audio Fade",
     "desc": "Zero-upload browser Audio Fade running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-inspector",
     "name": "Audio Inspector",
     "desc": "Zero-upload browser Audio Inspector running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-joiner",
     "name": "Audio Joiner",
     "desc": "Zero-upload browser Audio Joiner running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-pitch",
     "name": "Audio Pitch",
     "desc": "Zero-upload browser Audio Pitch running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-spectrogram",
     "name": "Audio Spectrogram",
     "desc": "Zero-upload browser Audio Spectrogram running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-speed",
     "name": "Audio Speed",
     "desc": "Zero-upload browser Audio Speed running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-tempo",
     "name": "Audio Tempo",
     "desc": "Zero-upload browser Audio Tempo running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-trimmer",
     "name": "Audio Trimmer",
     "desc": "Zero-upload browser Audio Trimmer running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-volume",
     "name": "Audio Volume",
     "desc": "Zero-upload browser Audio Volume running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "audio-waveform",
     "name": "Audio Waveform",
     "desc": "Zero-upload browser Audio Waveform running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "average-calculator",
     "name": "Average Calculator",
     "desc": "Instant offline Average Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "avif-to-jpg",
     "name": "AVIF To JPG",
     "desc": "100% browser-based AVIF To JPG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "avif-to-png",
     "name": "AVIF To PNG",
     "desc": "100% browser-based AVIF To PNG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "axios-generator",
     "name": "Axios Generator",
     "desc": "Fast local Axios Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "background-generator",
     "name": "Background Generator",
     "desc": "100% browser-based Background Generator \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "barcode-generator",
     "name": "Barcode Generator",
     "desc": "100% browser-based Barcode Generator \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "base32-encoder",
     "name": "Base32 Encoder",
     "desc": "Fast local Base32 Encoder developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "base64",
     "name": "Base64",
     "desc": "Fast local Base64 developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "base64-decode",
     "name": "Base64 Decode",
     "desc": "Fast local Base64 Decode developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "batch-compress",
     "name": "Batch Compress",
     "desc": "100% browser-based Batch Compress \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "batch-convert",
     "name": "Batch Convert",
     "desc": "100% browser-based Batch Convert \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "batch-crop",
     "name": "Batch Crop",
     "desc": "100% browser-based Batch Crop \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "batch-images",
     "name": "Batch Images",
     "desc": "100% browser-based Batch Images \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "batch-rename",
     "name": "Batch Rename",
     "desc": "Fast local Batch Rename developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "batch-resize",
     "name": "Batch Resize",
     "desc": "100% browser-based Batch Resize \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "batch-rotate",
     "name": "Batch Rotate",
     "desc": "100% browser-based Batch Rotate \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
-    "slug": "bill-generator",
-    "name": "Bill Generator",
-    "desc": "Generate clean printable Bill Generator PDFs right in your browser.",
-    "category": "Business & Collab",
-    "module": "business"
-  },
-  {
+{
     "slug": "binary-converter",
     "name": "Binary Converter",
     "desc": "Fast local Binary Converter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "binaural-beats",
     "name": "Binaural Beats",
     "desc": "Zero-upload browser Binaural Beats running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "blur-image",
     "name": "Blur Image",
     "desc": "100% browser-based Blur Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "bmi-calculator",
     "name": "BMI Calculator",
     "desc": "Instant offline BMI Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "bmp-to-png",
     "name": "BMP To PNG",
     "desc": "100% browser-based BMP To PNG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "bold-text-generator",
     "name": "Bold Text Generator",
     "desc": "Instant client-side Bold Text Generator utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "border-radius",
     "name": "Border Radius",
     "desc": "Interactive Border Radius generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "break-even-calculator",
     "name": "Break Even Calculator",
     "desc": "Instant offline Break Even Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "browser-info",
     "name": "Browser Info",
     "desc": "Fast local Browser Info developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "browser-mockup",
     "name": "Browser Mockup",
     "desc": "100% browser-based Browser Mockup \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "bubble-text",
     "name": "Bubble Text",
     "desc": "Instant client-side Bubble Text utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "bytes-converter",
     "name": "Bytes Converter",
     "desc": "Instant offline Bytes Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "cagr-calculator",
     "name": "CAGR Calculator",
     "desc": "Instant offline CAGR Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "calorie-calculator",
     "name": "Calorie Calculator",
     "desc": "Instant offline Calorie Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "camel-case",
     "name": "Camel Case",
     "desc": "Instant client-side Camel Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "caption-formatter",
     "name": "Caption Formatter",
     "desc": "Instant client-side Caption Formatter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "case-converter",
     "name": "Case Converter",
     "desc": "Instant client-side Case Converter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "character-counter",
     "name": "Character Counter",
     "desc": "Instant client-side Character Counter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "chmod-calculator",
     "name": "Chmod Calculator",
     "desc": "Fast local Chmod Calculator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "cidr-splitter",
     "name": "CIDR Splitter",
     "desc": "Fast local CIDR Splitter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "circle-crop",
     "name": "Circle Crop",
     "desc": "100% browser-based Circle Crop \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "clamp-generator",
     "name": "Clamp Generator",
     "desc": "Interactive Clamp Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "code-point-converter",
     "name": "Code Point Converter",
     "desc": "Fast local Code Point Converter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "code-to-image",
     "name": "Code To Image",
     "desc": "100% browser-based Code To Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "color-blindness-simulator",
     "name": "Color Blindness Simulator",
     "desc": "Interactive Color Blindness Simulator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {"slug": "color-extractor", "name": "Color Extractor", "desc": "Upload any photo to extract its dominant color palette with HEX, RGB, and CSS codes locally.", "category": "Image & Design", "module": "jk-image"},
-  {
+{"slug": "color-extractor", "name": "Color Extractor", "desc": "Upload any photo to extract its dominant color palette with HEX, RGB, and CSS codes locally.", "category": "Image & Design", "module": "jk-image"},
+{
     "slug": "color-tools",
     "name": "Color Tools",
     "desc": "Interactive Color Tools generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "colorize-image",
     "name": "Colorize Image",
     "desc": "100% browser-based Colorize Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "commission-calculator",
     "name": "Commission Calculator",
     "desc": "Instant offline Commission Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "compound-interest",
     "name": "Compound Interest",
     "desc": "Instant offline Compound Interest calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "constant-case",
     "name": "Constant Case",
     "desc": "Instant client-side Constant Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "contact-sheet",
     "name": "Contact Sheet",
     "desc": "100% browser-based Contact Sheet \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "contrast-checker",
     "name": "Contrast Checker",
     "desc": "Interactive Contrast Checker generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "conventional-commit",
     "name": "Conventional Commit",
     "desc": "Fast local Conventional Commit developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "conversion-rate",
     "name": "Conversion Rate",
     "desc": "Instant offline Conversion Rate calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "countdown-timer",
     "name": "Countdown Timer",
     "desc": "Instant offline Countdown Timer calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "cpc-calculator",
     "name": "CPC Calculator",
     "desc": "Instant offline CPC Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "cpm-calculator",
     "name": "CPM Calculator",
     "desc": "Instant offline CPM Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
-    "slug": "credit-note",
-    "name": "Credit Note",
-    "desc": "Generate clean printable Credit Note PDFs right in your browser.",
-    "category": "Business & Collab",
-    "module": "business"
-  },
-  {
+{
     "slug": "cron-helper",
     "name": "Cron Helper",
     "desc": "Fast local Cron Helper developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "css-blob-generator",
     "name": "CSS Blob Generator",
     "desc": "Interactive CSS Blob Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "css-button-generator",
     "name": "CSS Button Generator",
     "desc": "Interactive CSS Button Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "css-formatter",
     "name": "CSS Formatter",
     "desc": "Interactive CSS Formatter generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "css-minifier",
     "name": "CSS Minifier",
     "desc": "Interactive CSS Minifier generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "css-noise-generator",
     "name": "CSS Noise Generator",
     "desc": "Interactive CSS Noise Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "css-pattern-generator",
     "name": "CSS Pattern Generator",
     "desc": "Interactive CSS Pattern Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "css-playground",
     "name": "CSS Playground",
     "desc": "Interactive CSS Playground generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "css-shadow",
     "name": "CSS Shadow",
     "desc": "Interactive CSS Shadow generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "csv-analyzer",
     "name": "CSV Analyzer",
     "desc": "Fast local CSV Analyzer developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-chart",
     "name": "CSV Chart",
     "desc": "Fast local CSV Chart developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-cleaner",
     "name": "CSV Cleaner",
     "desc": "Fast local CSV Cleaner developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-delimiter-converter",
     "name": "CSV Delimiter Converter",
     "desc": "Fast local CSV Delimiter Converter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-duplicates",
     "name": "CSV Duplicates",
     "desc": "Fast local CSV Duplicates developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-formatter",
     "name": "CSV Formatter",
     "desc": "Fast local CSV Formatter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-merge-columns",
     "name": "CSV Merge Columns",
     "desc": "Fast local CSV Merge Columns developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-missing",
     "name": "CSV Missing",
     "desc": "Fast local CSV Missing developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-sort-filter",
     "name": "CSV Sort Filter",
     "desc": "Fast local CSV Sort Filter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-split-column",
     "name": "CSV Split Column",
     "desc": "Fast local CSV Split Column developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-studio",
     "name": "CSV Studio",
     "desc": "Fast local CSV Studio developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-to-json",
     "name": "CSV To JSON",
     "desc": "Fast local CSV To JSON developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-to-sql",
     "name": "CSV To SQL",
     "desc": "Fast local CSV To SQL developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-to-tsv",
     "name": "CSV To TSV",
     "desc": "Fast local CSV To TSV developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "csv-validator",
     "name": "CSV Validator",
     "desc": "Fast local CSV Validator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "ctr-calculator",
     "name": "CTR Calculator",
     "desc": "Instant offline CTR Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "curl-converter",
     "name": "Curl Converter",
     "desc": "Fast local Curl Converter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "curl-generator",
     "name": "Curl Generator",
     "desc": "Fast local Curl Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "cursive-text-generator",
     "name": "Cursive Text Generator",
     "desc": "Instant client-side Cursive Text Generator utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "date-difference",
     "name": "Date Difference",
     "desc": "Instant offline Date Difference calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "decrypt-file",
     "name": "Decrypt File",
     "desc": "Cryptographic browser-only Decrypt File privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "decrypt-text",
     "name": "Decrypt Text",
     "desc": "Cryptographic browser-only Decrypt Text privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {"slug": "dice-roller", "name": "Dice Roller", "desc": "Roll d4, d6, d8, d10, d12, d20, and d100 tabletop dice with instant totals.", "category": "Calculators & Time", "module": "jk-calc"},
-  {
+{"slug": "dice-roller", "name": "Dice Roller", "desc": "Roll d4, d6, d8, d10, d12, d20, and d100 tabletop dice with instant totals.", "category": "Calculators & Time", "module": "jk-calc"},
+{
     "slug": "diff-checker",
     "name": "Diff Checker",
     "desc": "Fast local Diff Checker developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "discount-calculator",
     "name": "Discount Calculator",
     "desc": "Instant offline Discount Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
-    "slug": "docx-to-pdf",
-    "name": "DOCX To PDF",
-    "desc": "Convert DOCX To PDF right inside your browser.",
-    "category": "Convert to PDF",
-    "module": "to-pdf"
-  },
-  {
+{
     "slug": "dot-case",
     "name": "Dot Case",
     "desc": "Instant client-side Dot Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "dpi-calculator",
     "name": "DPI Calculator",
     "desc": "Interactive DPI Calculator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "dtmf-generator",
     "name": "DTMF Generator",
     "desc": "Zero-upload browser DTMF Generator running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "duotone-generator",
     "name": "Duotone Generator",
     "desc": "100% browser-based Duotone Generator \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "duplicate-files",
     "name": "Duplicate Files",
     "desc": "Fast local Duplicate Files developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "duplicate-word-finder",
     "name": "Duplicate Word Finder",
     "desc": "Instant client-side Duplicate Word Finder utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "duration-calculator",
     "name": "Duration Calculator",
     "desc": "Instant offline Duration Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "ean-barcode",
     "name": "EAN Barcode",
     "desc": "100% browser-based EAN Barcode \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "edge-detection",
     "name": "Edge Detection",
     "desc": "100% browser-based Edge Detection \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "electricity-cost-calculator",
     "name": "Electricity Cost Calculator",
     "desc": "Instant offline Electricity Cost Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "emboss-image",
     "name": "Emboss Image",
     "desc": "100% browser-based Emboss Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "emi-calculator",
     "name": "EMI Calculator",
     "desc": "Instant offline EMI Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "encrypt-file",
     "name": "Encrypt File",
     "desc": "Cryptographic browser-only Encrypt File privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "encrypt-text",
     "name": "Encrypt Text",
     "desc": "Cryptographic browser-only Encrypt Text privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "exif-remover",
     "name": "EXIF Remover",
     "desc": "100% browser-based EXIF Remover \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "exif-viewer",
     "name": "EXIF Viewer",
     "desc": "100% browser-based EXIF Viewer \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
-    "slug": "expense-report",
-    "name": "Expense Report",
-    "desc": "Generate clean printable Expense Report PDFs right in your browser.",
-    "category": "Business & Collab",
-    "module": "business"
-  },
-  {
+{
     "slug": "exponent-calculator",
     "name": "Exponent Calculator",
     "desc": "Instant offline Exponent Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "extract-audio",
     "name": "Extract Audio",
     "desc": "Zero-upload browser Extract Audio running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "extract-emails",
     "name": "Extract Emails",
     "desc": "Instant client-side Extract Emails utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "extract-hashtags",
     "name": "Extract Hashtags",
     "desc": "Instant client-side Extract Hashtags utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "extract-mentions",
     "name": "Extract Mentions",
     "desc": "Instant client-side Extract Mentions utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "extract-numbers",
     "name": "Extract Numbers",
     "desc": "Instant client-side Extract Numbers utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "extract-phone-numbers",
     "name": "Extract Phone Numbers",
     "desc": "Instant client-side Extract Phone Numbers utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "extract-urls",
     "name": "Extract Urls",
     "desc": "Instant client-side Extract Urls utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "factorial-calculator",
     "name": "Factorial Calculator",
     "desc": "Instant offline Factorial Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "fancy-text-generator",
     "name": "Fancy Text Generator",
     "desc": "Instant client-side Fancy Text Generator utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "fancy-to-plain-text",
     "name": "Fancy To Plain Text",
     "desc": "Instant client-side Fancy To Plain Text utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "favicon-generator",
     "name": "Favicon Generator",
     "desc": "100% browser-based Favicon Generator \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "fetch-generator",
     "name": "Fetch Generator",
     "desc": "Fast local Fetch Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "file-compare",
     "name": "File Compare",
     "desc": "Fast local File Compare developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "file-hash",
     "name": "File Hash",
     "desc": "Cryptographic browser-only File Hash privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "file-inspector",
     "name": "File Inspector",
     "desc": "Fast local File Inspector developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "file-size-analyzer",
     "name": "File Size Analyzer",
     "desc": "Fast local File Size Analyzer developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "file-type-detector",
     "name": "File Type Detector",
     "desc": "Fast local File Type Detector developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "film-grain",
     "name": "Film Grain",
     "desc": "100% browser-based Film Grain \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "find-replace",
     "name": "Find Replace",
     "desc": "Instant client-side Find Replace utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "folder-inspector",
     "name": "Folder Inspector",
     "desc": "Fast local Folder Inspector developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "font-inspector",
     "name": "Font Inspector",
     "desc": "Interactive Font Inspector generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "font-pairing",
     "name": "Font Pairing",
     "desc": "Interactive Font Pairing generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "fraction-calculator",
     "name": "Fraction Calculator",
     "desc": "Instant offline Fraction Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "freelance-rate-calculator",
     "name": "Freelance Rate Calculator",
     "desc": "Instant offline Freelance Rate Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "frequency-sweep",
     "name": "Frequency Sweep",
     "desc": "Zero-upload browser Frequency Sweep running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "fuel-cost-calculator",
     "name": "Fuel Cost Calculator",
     "desc": "Instant offline Fuel Cost Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "gamma-correction",
     "name": "Gamma Correction",
     "desc": "100% browser-based Gamma Correction \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "gcd-lcm",
     "name": "GCD LCM",
     "desc": "Instant offline GCD LCM calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "gif-frames",
     "name": "GIF Frames",
     "desc": "100% browser-based GIF Frames \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "gif-maker",
     "name": "GIF Maker",
     "desc": "100% browser-based GIF Maker \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "gif-maker-media",
     "name": "GIF Maker Media",
     "desc": "100% browser-based GIF Maker Media \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "gif-to-png",
     "name": "GIF To PNG",
     "desc": "100% browser-based GIF To PNG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "git-branch-name",
     "name": "Git Branch Name",
     "desc": "Fast local Git Branch Name developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "git-commands",
     "name": "Git Commands",
     "desc": "Fast local Git Commands developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "github-url-parser",
     "name": "Github URL Parser",
     "desc": "Fast local Github URL Parser developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "gitignore-generator",
     "name": "Gitignore Generator",
     "desc": "Fast local Gitignore Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "glassmorphism-generator",
     "name": "Glassmorphism Generator",
     "desc": "Interactive Glassmorphism Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "golden-ratio",
     "name": "Golden Ratio",
     "desc": "Instant offline Golden Ratio calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "gradient-generator",
     "name": "Gradient Generator",
     "desc": "Interactive Gradient Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "grayscale-image",
     "name": "Grayscale Image",
     "desc": "100% browser-based Grayscale Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "green-screen-remover",
     "name": "Green Screen Remover",
     "desc": "100% browser-based Green Screen Remover \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "grid-calculator",
     "name": "Grid Calculator",
     "desc": "Interactive Grid Calculator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "halftone-generator",
     "name": "Halftone Generator",
     "desc": "100% browser-based Halftone Generator \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "hash-generator",
     "name": "Hash Generator",
     "desc": "Cryptographic browser-only Hash Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "hashtag-formatter",
     "name": "Hashtag Formatter",
     "desc": "Instant client-side Hashtag Formatter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "hex-decoder",
     "name": "Hex Decoder",
     "desc": "Fast local Hex Decoder developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "hex-encoder",
     "name": "Hex Encoder",
     "desc": "Fast local Hex Encoder developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "hex-viewer",
     "name": "Hex Viewer",
     "desc": "Fast local Hex Viewer developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "html-decode",
     "name": "HTML Decode",
     "desc": "Fast local HTML Decode developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "html-entities",
     "name": "HTML Entities",
     "desc": "Fast local HTML Entities developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "html-formatter",
     "name": "HTML Formatter",
     "desc": "Fast local HTML Formatter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "html-minifier",
     "name": "HTML Minifier",
     "desc": "Fast local HTML Minifier developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "html-playground",
     "name": "HTML Playground",
     "desc": "Fast local HTML Playground developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "html-to-markdown",
     "name": "HTML To Markdown",
     "desc": "Instant client-side HTML To Markdown utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "http-client",
     "name": "HTTP Client",
     "desc": "Fast local HTTP Client developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "http-headers-reference",
     "name": "HTTP Headers Reference",
     "desc": "Fast local HTTP Headers Reference developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "http-status",
     "name": "HTTP Status",
     "desc": "Fast local HTTP Status developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "httpie-generator",
     "name": "Httpie Generator",
     "desc": "Fast local Httpie Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "hue-shift",
     "name": "Hue Shift",
     "desc": "100% browser-based Hue Shift \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-border",
     "name": "Image Border",
     "desc": "100% browser-based Image Border \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-color-blindness",
     "name": "Image Color Blindness",
     "desc": "100% browser-based Image Color Blindness \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-combine",
     "name": "Image Combine",
     "desc": "100% browser-based Image Combine \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-compare",
     "name": "Image Compare",
     "desc": "100% browser-based Image Compare \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-compress",
     "name": "Image Compress",
     "desc": "100% browser-based Image Compress \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-convert",
     "name": "Image Convert",
     "desc": "100% browser-based Image Convert \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-crop",
     "name": "Image Crop",
     "desc": "100% browser-based Image Crop \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-dimensions",
     "name": "Image Dimensions",
     "desc": "100% browser-based Image Dimensions \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-effects",
     "name": "Image Effects",
     "desc": "100% browser-based Image Effects \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-filters",
     "name": "Image Filters",
     "desc": "100% browser-based Image Filters \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-flip",
     "name": "Image Flip",
     "desc": "100% browser-based Image Flip \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-metadata",
     "name": "Image Metadata",
     "desc": "100% browser-based Image Metadata \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-optimizer",
     "name": "Image Optimizer",
     "desc": "100% browser-based Image Optimizer \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-palette",
     "name": "Image Palette",
     "desc": "100% browser-based Image Palette \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-pixelate",
     "name": "Image Pixelate",
     "desc": "100% browser-based Image Pixelate \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-redact",
     "name": "Image Redact",
     "desc": "100% browser-based Image Redact \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-resize",
     "name": "Image Resize",
     "desc": "100% browser-based Image Resize \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-rotate",
     "name": "Image Rotate",
     "desc": "100% browser-based Image Rotate \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-split",
     "name": "Image Split",
     "desc": "100% browser-based Image Split \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-to-ascii",
     "name": "Image To ASCII",
     "desc": "100% browser-based Image To ASCII \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-to-base64",
     "name": "Image To Base64",
     "desc": "100% browser-based Image To Base64 \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-to-ico",
     "name": "Image To ICO",
     "desc": "100% browser-based Image To ICO \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-transform",
     "name": "Image Transform",
     "desc": "100% browser-based Image Transform \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-viewer",
     "name": "Image Viewer",
     "desc": "100% browser-based Image Viewer \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "image-watermark",
     "name": "Image Watermark",
     "desc": "100% browser-based Image Watermark \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "inflation-calculator",
     "name": "Inflation Calculator",
     "desc": "Instant offline Inflation Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "instagram-post-image",
     "name": "Instagram Post Image",
     "desc": "100% browser-based Instagram Post Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "instagram-story-image",
     "name": "Instagram Story Image",
     "desc": "100% browser-based Instagram Story Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "invert-image",
     "name": "Invert Image",
     "desc": "100% browser-based Invert Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
-    "slug": "invoice-generator",
-    "name": "Invoice Generator",
-    "desc": "Generate clean printable Invoice Generator PDFs right in your browser.",
-    "category": "Business & Collab",
-    "module": "business"
-  },
-  {
-    "slug": "invoice-hours",
-    "name": "Invoice Hours",
-    "desc": "Generate clean printable Invoice Hours PDFs right in your browser.",
-    "category": "Business & Collab",
-    "module": "business"
-  },
-  {
+{
     "slug": "ip-converter",
     "name": "IP Converter",
     "desc": "Fast local IP Converter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "ip-range-to-cidr",
     "name": "IP Range To CIDR",
     "desc": "Fast local IP Range To CIDR developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "ipv6-calculator",
     "name": "IPV6 Calculator",
     "desc": "Fast local IPV6 Calculator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "iso-8601-formatter",
     "name": "ISO 8601 Formatter",
     "desc": "Instant offline ISO 8601 Formatter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "italic-text-generator",
     "name": "Italic Text Generator",
     "desc": "Instant client-side Italic Text Generator utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "javascript-playground",
     "name": "Javascript Playground",
     "desc": "Fast local Javascript Playground developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "jpg-to-png",
     "name": "JPG To PNG",
     "desc": "100% browser-based JPG To PNG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "jpg-to-webp",
     "name": "JPG To WEBP",
     "desc": "100% browser-based JPG To WEBP \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "json-diff",
     "name": "JSON Diff",
     "desc": "Fast local JSON Diff developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-escape",
     "name": "JSON Escape",
     "desc": "Fast local JSON Escape developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-flatten",
     "name": "JSON Flatten",
     "desc": "Fast local JSON Flatten developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-formatter",
     "name": "JSON Formatter",
     "desc": "Fast local JSON Formatter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-minifier",
     "name": "JSON Minifier",
     "desc": "Fast local JSON Minifier developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-path",
     "name": "JSON Path",
     "desc": "Fast local JSON Path developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-schema",
     "name": "JSON Schema",
     "desc": "Fast local JSON Schema developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-sort-keys",
     "name": "JSON Sort Keys",
     "desc": "Fast local JSON Sort Keys developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-studio",
     "name": "JSON Studio",
     "desc": "Fast local JSON Studio developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-to-csv",
     "name": "JSON To CSV",
     "desc": "Fast local JSON To CSV developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-to-sql",
     "name": "JSON To SQL",
     "desc": "Fast local JSON To SQL developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-to-typescript",
     "name": "JSON To Typescript",
     "desc": "Fast local JSON To Typescript developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-unescape",
     "name": "JSON Unescape",
     "desc": "Fast local JSON Unescape developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-unflatten",
     "name": "JSON Unflatten",
     "desc": "Fast local JSON Unflatten developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-validator",
     "name": "JSON Validator",
     "desc": "Fast local JSON Validator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "json-viewer",
     "name": "JSON Viewer",
     "desc": "Fast local JSON Viewer developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "jwt-decoder",
     "name": "JWT Decoder",
     "desc": "Cryptographic browser-only JWT Decoder privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "jwt-generator",
     "name": "JWT Generator",
     "desc": "Cryptographic browser-only JWT Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "jwt-inspect",
     "name": "JWT Inspect",
     "desc": "Cryptographic browser-only JWT Inspect privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "kebab-case",
     "name": "Kebab Case",
     "desc": "Instant client-side Kebab Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "key-pair-generator",
     "name": "Key Pair Generator",
     "desc": "Cryptographic browser-only Key Pair Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "keyboard-tester",
     "name": "Keyboard Tester",
     "desc": "Fast local Keyboard Tester developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "laptop-mockup",
     "name": "Laptop Mockup",
     "desc": "100% browser-based Laptop Mockup \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "length-converter",
     "name": "Length Converter",
     "desc": "Instant offline Length Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "line-break-formatter",
     "name": "Line Break Formatter",
     "desc": "Instant client-side Line Break Formatter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "line-counter",
     "name": "Line Counter",
     "desc": "Instant client-side Line Counter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "line-numbers",
     "name": "Line Numbers",
     "desc": "Instant client-side Line Numbers utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "linkedin-banner-image",
     "name": "Linkedin Banner Image",
     "desc": "100% browser-based Linkedin Banner Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "linkedin-post-image",
     "name": "Linkedin Post Image",
     "desc": "100% browser-based Linkedin Post Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "loan-calculator",
     "name": "Loan Calculator",
     "desc": "Instant offline Loan Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "logarithm-calculator",
     "name": "Logarithm Calculator",
     "desc": "Instant offline Logarithm Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "lorem-ipsum",
     "name": "Lorem Ipsum",
     "desc": "Instant client-side Lorem Ipsum utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "lowercase",
     "name": "Lowercase",
     "desc": "Instant client-side Lowercase utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "macos-window-frame",
     "name": "MACOS Window Frame",
     "desc": "100% browser-based MACOS Window Frame \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "markdown-diff",
     "name": "Markdown Diff",
     "desc": "Instant client-side Markdown Diff utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "markdown-editor",
     "name": "Markdown Editor",
     "desc": "Instant client-side Markdown Editor utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "markdown-formatter",
     "name": "Markdown Formatter",
     "desc": "Instant client-side Markdown Formatter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "markdown-link-extractor",
     "name": "Markdown Link Extractor",
     "desc": "Instant client-side Markdown Link Extractor utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "markdown-preview",
     "name": "Markdown Preview",
     "desc": "Instant client-side Markdown Preview utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "markdown-to-html",
     "name": "Markdown To HTML",
     "desc": "Instant client-side Markdown To HTML utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "markdown-toc",
     "name": "Markdown Toc",
     "desc": "Instant client-side Markdown Toc utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "markup-calculator",
     "name": "Markup Calculator",
     "desc": "Instant offline Markup Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "meme-generator",
     "name": "Meme Generator",
     "desc": "100% browser-based Meme Generator \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "mesh-gradient-generator",
     "name": "Mesh Gradient Generator",
     "desc": "Interactive Mesh Gradient Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "metronome",
     "name": "Metronome",
     "desc": "Zero-upload browser Metronome running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "mime-lookup",
     "name": "Mime Lookup",
     "desc": "Fast local Mime Lookup developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "mock-csv",
     "name": "Mock CSV",
     "desc": "Fast local Mock CSV developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "mock-data-generator",
     "name": "Mock Data Generator",
     "desc": "Fast local Mock Data Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "mock-json",
     "name": "Mock JSON",
     "desc": "Fast local Mock JSON developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "modulo-calculator",
     "name": "Modulo Calculator",
     "desc": "Instant offline Modulo Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "morse-code",
     "name": "Morse Code",
     "desc": "Instant client-side Morse Code utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "mortgage-calculator",
     "name": "Mortgage Calculator",
     "desc": "Instant offline Mortgage Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "mute-video",
     "name": "Mute Video",
     "desc": "Zero-upload browser Mute Video running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "nanoid-generator",
     "name": "Nanoid Generator",
     "desc": "Fast local Nanoid Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "neo-brutalism-generator",
     "name": "Neo Brutalism Generator",
     "desc": "Interactive Neo Brutalism Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "neumorphism-generator",
     "name": "Neumorphism Generator",
     "desc": "Interactive Neumorphism Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "noise-generator",
     "name": "Noise Generator",
     "desc": "Zero-upload browser Noise Generator running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "noise-texture-generator",
     "name": "Noise Texture Generator",
     "desc": "Interactive Noise Texture Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "normalize-audio",
     "name": "Normalize Audio",
     "desc": "Zero-upload browser Normalize Audio running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "number-base-converter",
     "name": "Number Base Converter",
     "desc": "Instant offline Number Base Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "number-to-words",
     "name": "Number To Words",
     "desc": "Instant offline Number To Words calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "octal-converter",
     "name": "Octal Converter",
     "desc": "Fast local Octal Converter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "og-image-maker",
     "name": "OG Image Maker",
     "desc": "100% browser-based OG Image Maker \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "pace-calculator",
     "name": "Pace Calculator",
     "desc": "Instant offline Pace Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "packing-slip",
     "name": "Packing Slip",
     "desc": "Generate clean printable Packing Slip PDFs right in your browser.",
     "category": "Business & Collab",
     "module": "business"
   },
-  {
+{
     "slug": "palette-generator",
     "name": "Palette Generator",
     "desc": "Interactive Palette Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "paragraph-counter",
     "name": "Paragraph Counter",
     "desc": "Instant client-side Paragraph Counter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "pascal-case",
     "name": "Pascal Case",
     "desc": "Instant client-side Pascal Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "passphrase-generator",
     "name": "Passphrase Generator",
     "desc": "Cryptographic browser-only Passphrase Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "password-generator",
     "name": "Password Generator",
     "desc": "Cryptographic browser-only Password Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "path-case",
     "name": "Path Case",
     "desc": "Instant client-side Path Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "pattern-generator",
     "name": "Pattern Generator",
     "desc": "Interactive Pattern Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
-    "slug": "pdf-add-date",
-    "name": "PDF Add Date",
-    "desc": "Add dates to PDF headers and footers on every page — set the date once, stamp the whole document.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-annotate",
-    "name": "PDF Annotate",
-    "desc": "Edit PDF text in place: click any text run, change it, and download the edited PDF — edits are kept across pages.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-attachments",
-    "name": "PDF Attachments",
-    "desc": "Inspect what is inside a PDF — embedded files, fonts, images and structure — before you edit it.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-bates",
-    "name": "PDF Bates",
-    "desc": "Apply Bates numbering (DOC-000001…) to every page for legal and discovery document sets.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-booklet",
-    "name": "PDF Booklet",
-    "desc": "Lay out PDF pages as a printable booklet — multiple pages per sheet, in reading order.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-change-password",
-    "name": "PDF Change Password",
-    "desc": "Change the password on an encrypted PDF, or set a new owner password and permissions.",
-    "category": "Security & Privacy",
-    "module": "security"
-  },
-  {
-    "slug": "pdf-color-space",
-    "name": "PDF Color Space",
-    "desc": "Inspect a PDF at a glance — size, page count, fonts, images and color usage.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-compare",
-    "name": "PDF Compare",
-    "desc": "Compare two PDFs locally with highlighted differences.",
-    "category": "AI & Smart",
-    "module": "ai"
-  },
-  {
-    "slug": "pdf-compress",
-    "name": "PDF Compress",
-    "desc": "Shrink a PDF by re-rendering pages at lower quality — set a target size in KB or a JPEG quality.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-crop",
-    "name": "PDF Crop",
-    "desc": "Crop PDF page margins or resize pages to A4 / US Letter without changing the content.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-delete-blank",
-    "name": "PDF Delete Blank",
-    "desc": "Remove blank pages from a PDF automatically.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-delete-pages",
-    "name": "PDF Delete Pages",
-    "desc": "Delete selected pages from a PDF by page number or range.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
+{
     "slug": "pdf-duplicate",
     "name": "PDF Duplicate",
     "desc": "Duplicate every page in a PDF — each page appears twice, in order.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
+{
     "slug": "pdf-editor",
     "name": "PDF Editor",
     "desc": "Free PDF editor: click text to rewrite it, add text, rectangles, highlights and whiteout — then download the edited file.",
     "category": "Edit & Annotate",
     "module": "edit"
   },
-  {
-    "slug": "pdf-extract",
-    "name": "PDF Extract",
-    "desc": "Extract selected pages from a PDF into a new PDF.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-extract-odd-even",
-    "name": "PDF Extract Odd Even",
-    "desc": "Split a PDF into odd and even pages — handy for duplex scan cleanup.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-flatten",
-    "name": "PDF Flatten",
-    "desc": "Flatten a PDF: merge annotations and form fields into the page content so nothing can be edited.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-fonts",
-    "name": "PDF Fonts",
-    "desc": "List the fonts embedded in a PDF and how many pages use each one.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-header-footer",
-    "name": "PDF Header Footer",
-    "desc": "Add headers and footers to every PDF page — supports page numbers, totals and dates.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-images",
-    "name": "PDF Images",
-    "desc": "Convert PDF Images locally with zero upload.",
-    "category": "Convert from PDF",
-    "module": "from-pdf"
-  },
-  {
-    "slug": "pdf-inspector",
-    "name": "PDF Inspector",
-    "desc": "Inspect a PDF’s internals: size, pages, fonts, images and annotations, with a compression recommendation.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-interleave",
-    "name": "PDF Interleave",
-    "desc": "Interleave two PDFs page by page — merge odd and even scans back into one document.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-margins",
-    "name": "PDF Margins",
-    "desc": "Adjust PDF page margins — crop the white space around the content on every page.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-merge",
-    "name": "PDF Merge",
-    "desc": "Merge multiple PDFs into one document, in your order, with page ranges and blank separators.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-n-up",
-    "name": "PDF N Up",
-    "desc": "Print multiple PDF pages on one sheet — 2, 4, 6, 9 or 16 pages per sheet.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-organizer",
-    "name": "PDF Organizer",
-    "desc": "Reorder, rotate and delete PDF pages visually before saving the new order.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-page-counter",
-    "name": "PDF Page Counter",
-    "desc": "Count the pages in a PDF and see the average size per page.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-page-dimensions",
-    "name": "PDF Page Dimensions",
-    "desc": "Measure every PDF page’s dimensions in points, inches and millimetres.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-page-numbers",
-    "name": "PDF Page Numbers",
-    "desc": "Stamp page numbers on every page — “Page X of Y” in the header or footer.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-presentation",
-    "name": "PDF Presentation",
-    "desc": "Reorder and rotate PDF pages for presentation, then save the new layout.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-protect",
-    "name": "PDF Protect",
-    "desc": "Password-protect a PDF with standard encryption — set user and owner passwords.",
-    "category": "Security & Privacy",
-    "module": "security"
-  },
-  {
-    "slug": "pdf-redact",
-    "name": "PDF Redact",
-    "desc": "Black out sensitive text in a PDF — search for a word, or draw a box by page and position.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-remove-metadata",
-    "name": "PDF Remove Metadata",
-    "desc": "Strip hidden metadata from a PDF — title, author, creator and custom fields.",
-    "category": "Security & Privacy",
-    "module": "security"
-  },
-  {
-    "slug": "pdf-reorder",
-    "name": "PDF Reorder",
-    "desc": "Reorder PDF pages into a new sequence before saving.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-resize",
-    "name": "PDF Resize",
-    "desc": "Resize PDF pages to a standard size (A4, US Letter) or crop the margins.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-restrict",
-    "name": "PDF Restrict",
-    "desc": "Restrict a PDF: set a password and block printing, copying or editing.",
-    "category": "Security & Privacy",
-    "module": "security"
-  },
-  {
+{
     "slug": "pdf-reverse",
     "name": "PDF Reverse",
     "desc": "Reverse the page order of a PDF — last page first.",
     "category": "Essential PDF",
     "module": "essential"
   },
-  {
-    "slug": "pdf-rotate",
-    "name": "PDF Rotate",
-    "desc": "Rotate PDF pages by 90°, 180° or 270° — all pages or a selected range.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-screenshot",
-    "name": "PDF Screenshot",
-    "desc": "Convert PDF Screenshot locally with zero upload.",
-    "category": "Convert from PDF",
-    "module": "from-pdf"
-  },
-  {
-    "slug": "pdf-sign",
-    "name": "PDF Sign",
-    "desc": "Sign a PDF: draw, type or upload a signature, and embed a verifiable cryptographic digital signature.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-split",
-    "name": "PDF Split",
-    "desc": "Split a PDF into separate files by page range, size or text.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-structure",
-    "name": "PDF Structure",
-    "desc": "See a PDF’s structure: pages, fonts, images and how the file is put together.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-studio",
-    "name": "PDF Studio",
-    "desc": "PDF workflow in one click: compress, watermark, add page numbers and flatten, in order.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-to-images",
-    "name": "PDF To Images",
-    "desc": "Convert PDF To Images locally with zero upload.",
-    "category": "Convert from PDF",
-    "module": "from-pdf"
-  },
-  {
-    "slug": "pdf-to-text",
-    "name": "PDF To Text",
-    "desc": "Convert PDF To Text locally with zero upload.",
-    "category": "Convert from PDF",
-    "module": "from-pdf"
-  },
-  {
-    "slug": "pdf-to-webp",
-    "name": "PDF To WEBP",
-    "desc": "Convert PDF To WEBP locally with zero upload.",
-    "category": "Convert from PDF",
-    "module": "from-pdf"
-  },
-  {
-    "slug": "pdf-unlock",
-    "name": "PDF Unlock",
-    "desc": "Remove the password from a PDF you own, so it opens without one.",
-    "category": "Security & Privacy",
-    "module": "security"
-  },
-  {
-    "slug": "pdf-version",
-    "name": "PDF Version",
-    "desc": "Check a PDF’s version and internals — size, pages, fonts and objects.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-viewer",
-    "name": "PDF Viewer",
-    "desc": "View and organize PDF pages — reorder, rotate and delete before saving.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
-    "slug": "pdf-watermark",
-    "name": "PDF Watermark",
-    "desc": "Add a text watermark to every page — set the text, opacity, angle and color.",
-    "category": "Edit & Annotate",
-    "module": "edit"
-  },
-  {
-    "slug": "pdf-word-counter",
-    "name": "PDF Word Counter",
-    "desc": "Count the words in a PDF — total words, words per page, and characters.",
-    "category": "Essential PDF",
-    "module": "essential"
-  },
-  {
+{
     "slug": "percentage-calculator",
     "name": "Percentage Calculator",
     "desc": "Instant offline Percentage Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "percentage-change",
     "name": "Percentage Change",
     "desc": "Instant offline Percentage Change calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "percentile-calculator",
     "name": "Percentile Calculator",
     "desc": "Instant offline Percentile Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "phone-mockup",
     "name": "Phone Mockup",
     "desc": "100% browser-based Phone Mockup \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "photo-editor",
     "name": "Photo Editor",
     "desc": "100% browser-based Photo Editor \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-studio"
   },
-  {
+{
     "slug": "photo-to-sketch",
     "name": "Photo To Sketch",
     "desc": "100% browser-based Photo To Sketch \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "pin-generator",
     "name": "PIN Generator",
     "desc": "Cryptographic browser-only PIN Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "pixel-art-maker",
     "name": "Pixel Art Maker",
     "desc": "100% browser-based Pixel Art Maker \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "placeholder-image",
     "name": "Placeholder Image",
     "desc": "100% browser-based Placeholder Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "png-to-jpg",
     "name": "PNG To JPG",
     "desc": "100% browser-based PNG To JPG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "png-to-webp",
     "name": "PNG To WEBP",
     "desc": "100% browser-based PNG To WEBP \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "pomodoro-timer",
     "name": "Pomodoro Timer",
     "desc": "Instant offline Pomodoro Timer calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "posterize-image",
     "name": "Posterize Image",
     "desc": "100% browser-based Posterize Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "prime-checker",
     "name": "Prime Checker",
     "desc": "Instant offline Prime Checker calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "profile-picture-maker",
     "name": "Profile Picture Maker",
     "desc": "100% browser-based Profile Picture Maker \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "profit-margin",
     "name": "Profit Margin",
     "desc": "Instant offline Profit Margin calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
-    "slug": "proforma-invoice",
-    "name": "Proforma Invoice",
-    "desc": "Generate clean printable Proforma Invoice PDFs right in your browser.",
-    "category": "Business & Collab",
-    "module": "business"
-  },
-  {
+{
     "slug": "proportion-calculator",
     "name": "Proportion Calculator",
     "desc": "Instant offline Proportion Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
-    "slug": "purchase-order",
-    "name": "Purchase Order",
-    "desc": "Generate clean printable Purchase Order PDFs right in your browser.",
-    "category": "Business & Collab",
-    "module": "business"
-  },
-  {
+{
     "slug": "px-to-rem",
     "name": "PX To REM",
     "desc": "Interactive PX To REM generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "qr-generator",
     "name": "QR Generator",
     "desc": "Custom QR codes in your browser — Link, Text, Wi-Fi, Email, Phone, SMS, Contact and Location types, error correction, dot and corner styles, colours and gradients, logo upload, frames, live version readout and scan-safety check, PNG + SVG download. 100% local, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "qr-scanner",
     "name": "QR Scanner",
     "desc": "100% browser-based QR Scanner \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "quadratic-solver",
     "name": "Quadratic Solver",
     "desc": "Instant offline Quadratic Solver calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "query-string-builder",
     "name": "Query String Builder",
     "desc": "Fast local Query String Builder developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "query-string-parser",
     "name": "Query String Parser",
     "desc": "Fast local Query String Parser developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "quote-generator",
     "name": "Quote Generator",
     "desc": "Instant client-side Quote Generator utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "random-base64",
     "name": "Random Base64",
     "desc": "Fast local Random Base64 developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "random-color",
     "name": "Random Color",
     "desc": "Fast local Random Color developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "random-hex",
     "name": "Random Hex",
     "desc": "Fast local Random Hex developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "random-name",
     "name": "Random Name",
     "desc": "Fast local Random Name developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "random-number",
     "name": "Random Number",
     "desc": "Fast local Random Number developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "random-picker",
     "name": "Random Picker",
     "desc": "Fast local Random Picker developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "random-string",
     "name": "Random String",
     "desc": "Fast local Random String developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "ratio-calculator",
     "name": "Ratio Calculator",
     "desc": "Instant offline Ratio Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "reading-time",
     "name": "Reading Time",
     "desc": "Instant client-side Reading Time utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "receipt-generator",
     "name": "Receipt Generator",
     "desc": "Generate clean printable Receipt Generator PDFs right in your browser.",
     "category": "Business & Collab",
     "module": "business"
   },
-  {
+{
     "slug": "regex-escape",
     "name": "Regex Escape",
     "desc": "Fast local Regex Escape developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "regex-library",
     "name": "Regex Library",
     "desc": "Fast local Regex Library developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "regex-match-extractor",
     "name": "Regex Match Extractor",
     "desc": "Fast local Regex Match Extractor developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "regex-splitter",
     "name": "Regex Splitter",
     "desc": "Fast local Regex Splitter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "regex-tester",
     "name": "Regex Tester",
     "desc": "Fast local Regex Tester developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "relative-time",
     "name": "Relative Time",
     "desc": "Instant offline Relative Time calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "remove-background",
     "name": "Remove Background",
     "desc": "100% browser-based Remove Background \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "remove-duplicate-lines",
     "name": "Remove Duplicate Lines",
     "desc": "Instant client-side Remove Duplicate Lines utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "remove-empty-lines",
     "name": "Remove Empty Lines",
     "desc": "Instant client-side Remove Empty Lines utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "remove-extra-spaces",
     "name": "Remove Extra Spaces",
     "desc": "Instant client-side Remove Extra Spaces utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "remove-metadata",
     "name": "Remove Metadata",
     "desc": "100% browser-based Remove Metadata \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "remove-silence",
     "name": "Remove Silence",
     "desc": "Zero-upload browser Remove Silence running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "remove-white-background",
     "name": "Remove White Background",
     "desc": "100% browser-based Remove White Background \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "repeated-phrase-finder",
     "name": "Repeated Phrase Finder",
     "desc": "Instant client-side Repeated Phrase Finder utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "resolution-calculator",
     "name": "Resolution Calculator",
     "desc": "Interactive Resolution Calculator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "responsive-font-calculator",
     "name": "Responsive Font Calculator",
     "desc": "Interactive Responsive Font Calculator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "revenue-calculator",
     "name": "Revenue Calculator",
     "desc": "Instant offline Revenue Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "reverse-audio",
     "name": "Reverse Audio",
     "desc": "Zero-upload browser Reverse Audio running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "reverse-lines",
     "name": "Reverse Lines",
     "desc": "Instant client-side Reverse Lines utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "roas-calculator",
     "name": "ROAS Calculator",
     "desc": "Instant offline ROAS Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "roi-calculator",
     "name": "ROI Calculator",
     "desc": "Instant offline ROI Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "roman-numerals",
     "name": "Roman Numerals",
     "desc": "Instant offline Roman Numerals calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "rot13",
     "name": "Rot13",
     "desc": "Instant client-side Rot13 utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "rounded-corners",
     "name": "Rounded Corners",
     "desc": "100% browser-based Rounded Corners \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "rsa-key-generator",
     "name": "RSA Key Generator",
     "desc": "Cryptographic browser-only RSA Key Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "rule-of-72",
     "name": "Rule Of 72",
     "desc": "Instant offline Rule Of 72 calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "salary-calculator",
     "name": "Salary Calculator",
     "desc": "Instant offline Salary Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "savings-goal",
     "name": "Savings Goal",
     "desc": "Instant offline Savings Goal calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "scientific-calculator",
     "name": "Scientific Calculator",
     "desc": "Instant offline Scientific Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "scientific-calculator-pro",
     "name": "Scientific Calculator Pro",
     "desc": "Pro scientific calculator — inverse & hyperbolic trig, log base 2, cube root, memory, history, degrees/radians.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "student-graph-studio",
     "name": "Student Graph Studio",
     "desc": "Paste X and Y values, plot scatter / line / scatter+line graphs, inspect points, export a lab-report PDF — all on your device.",
     "category": "Calculators & Time",
     "module": "graph-studio"
   },
-  {
+{
     "slug": "screen-recorder",
     "name": "Screen Recorder",
     "desc": "Zero-upload browser Screen Recorder running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "screenshot-stitch-horizontal",
     "name": "Screenshot Stitch Horizontal",
     "desc": "100% browser-based Screenshot Stitch Horizontal \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "screenshot-stitch-vertical",
     "name": "Screenshot Stitch Vertical",
     "desc": "100% browser-based Screenshot Stitch Vertical \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "screenshot-studio",
     "name": "Screenshot Studio",
     "desc": "100% browser-based Screenshot Studio \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "secret-generator",
     "name": "Secret Generator",
     "desc": "Cryptographic browser-only Secret Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "semver-calculator",
     "name": "Semver Calculator",
     "desc": "Fast local Semver Calculator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "semver-parser",
     "name": "Semver Parser",
     "desc": "Fast local Semver Parser developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "sentence-case",
     "name": "Sentence Case",
     "desc": "Instant client-side Sentence Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "sentence-counter",
     "name": "Sentence Counter",
     "desc": "Instant client-side Sentence Counter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "sepia-filter",
     "name": "Sepia Filter",
     "desc": "100% browser-based Sepia Filter \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "sharpen-image",
     "name": "Sharpen Image",
     "desc": "100% browser-based Sharpen Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "shuffle-lines",
     "name": "Shuffle Lines",
     "desc": "Instant client-side Shuffle Lines utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "signature-extractor",
     "name": "Signature Extractor",
     "desc": "100% browser-based Signature Extractor \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "simple-interest",
     "name": "Simple Interest",
     "desc": "Instant offline Simple Interest calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {"slug": "sip-calculator", "name": "SIP Calculator", "desc": "Calculate Systematic Investment Plan (SIP) future value, invested capital, and returns.", "category": "Calculators & Time", "module": "jk-calc"},
-  {
+{"slug": "sip-calculator", "name": "SIP Calculator", "desc": "Calculate Systematic Investment Plan (SIP) future value, invested capital, and returns.", "category": "Calculators & Time", "module": "jk-calc"},
+{
     "slug": "slug-generator",
     "name": "Slug Generator",
     "desc": "Instant client-side Slug Generator utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "small-caps-text",
     "name": "Small Caps Text",
     "desc": "Instant client-side Small Caps Text utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "smart-quotes",
     "name": "Smart Quotes",
     "desc": "Instant client-side Smart Quotes utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "snake-case",
     "name": "Snake Case",
     "desc": "Instant client-side Snake Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "social-character-counter",
     "name": "Social Character Counter",
     "desc": "Instant client-side Social Character Counter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "social-image-maker",
     "name": "Social Image Maker",
     "desc": "100% browser-based Social Image Maker \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "social-image-resizer",
     "name": "Social Image Resizer",
     "desc": "100% browser-based Social Image Resizer \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "solarize-image",
     "name": "Solarize Image",
     "desc": "100% browser-based Solarize Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "sort-lines",
     "name": "Sort Lines",
     "desc": "Instant client-side Sort Lines utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "spacing-calculator",
     "name": "Spacing Calculator",
     "desc": "Interactive Spacing Calculator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "speed-converter",
     "name": "Speed Converter",
     "desc": "Instant offline Speed Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "split-bill",
     "name": "Split Bill",
     "desc": "Instant offline Split Bill calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "sprite-sheet-generator",
     "name": "Sprite Sheet Generator",
     "desc": "100% browser-based Sprite Sheet Generator \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "sql-formatter",
     "name": "SQL Formatter",
     "desc": "Fast local SQL Formatter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "sql-in-clause",
     "name": "SQL In Clause",
     "desc": "Fast local SQL In Clause developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "sql-insert-generator",
     "name": "SQL Insert Generator",
     "desc": "Fast local SQL Insert Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "sql-minifier",
     "name": "SQL Minifier",
     "desc": "Fast local SQL Minifier developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "ssh-key-generator",
     "name": "SSH Key Generator",
     "desc": "Cryptographic browser-only SSH Key Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "standard-deviation",
     "name": "Standard Deviation",
     "desc": "Instant offline Standard Deviation calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "statistics-calculator",
     "name": "Statistics Calculator",
     "desc": "Instant offline Statistics Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "stereo-to-mono",
     "name": "Stereo To Mono",
     "desc": "Instant offline Stereo To Mono calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "stopwatch",
     "name": "Stopwatch",
     "desc": "Instant offline Stopwatch calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "strikethrough-text",
     "name": "Strikethrough Text",
     "desc": "Instant client-side Strikethrough Text utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "strip-html-tags",
     "name": "Strip HTML Tags",
     "desc": "Instant client-side Strip HTML Tags utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "subnet-calculator",
     "name": "Subnet Calculator",
     "desc": "Fast local Subnet Calculator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "svg-inspector",
     "name": "SVG Inspector",
     "desc": "Interactive SVG Inspector generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "svg-optimizer",
     "name": "SVG Optimizer",
     "desc": "Interactive SVG Optimizer generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "svg-to-png",
     "name": "SVG To PNG",
     "desc": "100% browser-based SVG To PNG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "svg-tools",
     "name": "SVG Tools",
     "desc": "Interactive SVG Tools generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "temperature-converter",
     "name": "Temperature Converter",
     "desc": "Instant offline Temperature Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "text-analyzer",
     "name": "Text Analyzer",
     "desc": "Instant client-side Text Analyzer utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "text-cleaner",
     "name": "Text Cleaner",
     "desc": "Instant client-side Text Cleaner utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "text-diff",
     "name": "Text Diff",
     "desc": "Instant client-side Text Diff utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "text-favicon",
     "name": "Text Favicon",
     "desc": "100% browser-based Text Favicon \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "text-redactor",
     "name": "Text Redactor",
     "desc": "Instant client-side Text Redactor utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "text-shadow-generator",
     "name": "Text Shadow Generator",
     "desc": "Interactive Text Shadow Generator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
-    "slug": "text-to-pdf",
-    "name": "Text To PDF",
-    "desc": "Convert Text To PDF right inside your browser.",
-    "category": "Convert to PDF",
-    "module": "to-pdf"
-  },
-  {
+{
     "slug": "thread-splitter",
     "name": "Thread Splitter",
     "desc": "Instant client-side Thread Splitter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "threshold-image",
     "name": "Threshold Image",
     "desc": "100% browser-based Threshold Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "time-calculator",
     "name": "Time Calculator",
     "desc": "Instant offline Time Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "timer",
     "name": "Timer",
     "desc": "Instant offline Timer calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "timestamp-converter",
     "name": "Timestamp Converter",
     "desc": "Instant offline Timestamp Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "timezone-converter",
     "name": "Timezone Converter",
     "desc": "Instant offline Timezone Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {"slug": "tip-calculator", "name": "Tip Calculator", "desc": "Calculate restaurant tips, total bill, and per-person split instantly offline.", "category": "Calculators & Time", "module": "jk-calc"},
-  {
+{"slug": "tip-calculator", "name": "Tip Calculator", "desc": "Calculate restaurant tips, total bill, and per-person split instantly offline.", "category": "Calculators & Time", "module": "jk-calc"},
+{
     "slug": "title-case",
     "name": "Title Case",
     "desc": "Instant client-side Title Case utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "tone-generator",
     "name": "Tone Generator",
     "desc": "Zero-upload browser Tone Generator running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "totp-generator",
     "name": "TOTP Generator",
     "desc": "Cryptographic browser-only TOTP Generator privately on your device.",
     "category": "Security & Privacy",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "trim-whitespace",
     "name": "Trim Whitespace",
     "desc": "Instant client-side Trim Whitespace utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "tsv-to-csv",
     "name": "TSV To CSV",
     "desc": "Fast local TSV To CSV developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "type-scale",
     "name": "Type Scale",
     "desc": "Interactive Type Scale generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "unicode-converter",
     "name": "Unicode Converter",
     "desc": "Fast local Unicode Converter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "unicode-inspector",
     "name": "Unicode Inspector",
     "desc": "Fast local Unicode Inspector developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "unit-converter",
     "name": "Unit Converter",
     "desc": "Instant offline Unit Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "unit-price",
     "name": "Unit Price",
     "desc": "Instant offline Unit Price calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "unix-timestamp",
     "name": "Unix Timestamp",
     "desc": "Instant offline Unix Timestamp calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "upc-barcode",
     "name": "UPC Barcode",
     "desc": "100% browser-based UPC Barcode \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "uppercase",
     "name": "Uppercase",
     "desc": "Instant client-side Uppercase utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "upside-down-text",
     "name": "Upside Down Text",
     "desc": "Instant client-side Upside Down Text utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "url-cleaner",
     "name": "URL Cleaner",
     "desc": "Fast local URL Cleaner developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "url-decoder",
     "name": "URL Decoder",
     "desc": "Fast local URL Decoder developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "url-encoder",
     "name": "URL Encoder",
     "desc": "Fast local URL Encoder developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "url-parser",
     "name": "URL Parser",
     "desc": "Fast local URL Parser developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "user-agent",
     "name": "User Agent",
     "desc": "Fast local User Agent developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "utm-builder",
     "name": "UTM Builder",
     "desc": "Fast local UTM Builder developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "utm-cleaner",
     "name": "UTM Cleaner",
     "desc": "Fast local UTM Cleaner developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "uuid-generator",
     "name": "UUID Generator",
     "desc": "Fast local UUID Generator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "vat-calculator",
     "name": "VAT Calculator",
     "desc": "Instant offline VAT Calculator calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "vcard-qr",
     "name": "Vcard QR",
     "desc": "100% browser-based Vcard QR \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "video-compress",
     "name": "Video Compress",
     "desc": "Zero-upload browser Video Compress running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-converter",
     "name": "Video Converter",
     "desc": "Zero-upload browser Video Converter running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-crop",
     "name": "Video Crop",
     "desc": "Zero-upload browser Video Crop running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-frames",
     "name": "Video Frames",
     "desc": "Zero-upload browser Video Frames running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-inspector",
     "name": "Video Inspector",
     "desc": "Zero-upload browser Video Inspector running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-resize",
     "name": "Video Resize",
     "desc": "Zero-upload browser Video Resize running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-rotate",
     "name": "Video Rotate",
     "desc": "Zero-upload browser Video Rotate running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-speed",
     "name": "Video Speed",
     "desc": "Zero-upload browser Video Speed running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-thumbnails",
     "name": "Video Thumbnails",
     "desc": "Zero-upload browser Video Thumbnails running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "video-to-gif",
     "name": "Video To GIF",
     "desc": "100% browser-based Video To GIF \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "video-trim",
     "name": "Video Trim",
     "desc": "Zero-upload browser Video Trim running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "viewport-calculator",
     "name": "Viewport Calculator",
     "desc": "Interactive Viewport Calculator generator with live preview and instant copy.",
     "category": "CSS & Color Design",
     "module": "jk-design"
   },
-  {
+{
     "slug": "vignette-effect",
     "name": "Vignette Effect",
     "desc": "100% browser-based Vignette Effect \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "voice-recorder",
     "name": "Voice Recorder",
     "desc": "Zero-upload browser Voice Recorder running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "volume-converter",
     "name": "Volume Converter",
     "desc": "Instant offline Volume Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "webcam-photo",
     "name": "Webcam Photo",
     "desc": "100% browser-based Webcam Photo \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "webcam-recorder",
     "name": "Webcam Recorder",
     "desc": "Zero-upload browser Webcam Recorder running privately in your browser.",
     "category": "Audio & Video",
     "module": "jk-media"
   },
-  {
+{
     "slug": "webp-to-jpg",
     "name": "WEBP To JPG",
     "desc": "100% browser-based WEBP To JPG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "webp-to-png",
     "name": "WEBP To PNG",
     "desc": "100% browser-based WEBP To PNG \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "week-number",
     "name": "Week Number",
     "desc": "Instant offline Week Number calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "weight-converter",
     "name": "Weight Converter",
     "desc": "Instant offline Weight Converter calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "weighted-average",
     "name": "Weighted Average",
     "desc": "Instant offline Weighted Average calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "whitespace-visualizer",
     "name": "Whitespace Visualizer",
     "desc": "Instant client-side Whitespace Visualizer utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "wifi-qr",
     "name": "Wifi QR",
     "desc": "100% browser-based Wifi QR \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "windows-window-frame",
     "name": "Windows Window Frame",
     "desc": "100% browser-based Windows Window Frame \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "word-counter",
     "name": "Word Counter",
     "desc": "Instant client-side Word Counter utility with copy & download.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
-  {
+{
     "slug": "working-days",
     "name": "Working Days",
     "desc": "Instant offline Working Days calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "world-clock",
     "name": "World Clock",
     "desc": "Instant offline World Clock calculator & converter.",
     "category": "Calculators & Time",
     "module": "jk-calc"
   },
-  {
+{
     "slug": "x-header-image",
     "name": "X Header Image",
     "desc": "100% browser-based X Header Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "x-post-image",
     "name": "X Post Image",
     "desc": "100% browser-based X Post Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "xml-formatter",
     "name": "XML Formatter",
     "desc": "Fast local XML Formatter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "xml-validator",
     "name": "XML Validator",
     "desc": "Fast local XML Validator developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "yaml-formatter",
     "name": "YAML Formatter",
     "desc": "Fast local YAML Formatter developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "yaml-json",
     "name": "YAML JSON",
     "desc": "Fast local YAML JSON developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "youtube-banner-image",
     "name": "Youtube Banner Image",
     "desc": "100% browser-based Youtube Banner Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "youtube-thumbnail-image",
     "name": "Youtube Thumbnail Image",
     "desc": "100% browser-based Youtube Thumbnail Image \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
-  {
+{
     "slug": "zip-browser",
     "name": "ZIP Browser",
     "desc": "Fast local ZIP Browser developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "zip-create",
     "name": "ZIP Create",
     "desc": "Fast local ZIP Create developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "zip-tool",
     "name": "ZIP Tool",
     "desc": "Fast local ZIP Tool developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
-  {
+{
     "slug": "pdf-to-markdown",
     "name": "PDF to Markdown (LLM/RAG)",
     "desc": "Extract clean structured Markdown from any PDF for ChatGPT, Claude & RAG pipelines.",
@@ -4498,28 +4092,21 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-extra",
     "badge": "AI Ready"
   },
-  {
+{
     "slug": "pdf-table-extractor",
     "name": "PDF Table Extractor",
     "desc": "Detect tabular rows in any PDF and export to CSV, JSON, or Markdown table.",
     "category": "Convert from PDF",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "pdf-bookmark-viewer",
     "name": "PDF Bookmark Inspector",
     "desc": "Inspect PDF outline hierarchy and export table of contents as Markdown/JSON.",
     "category": "Essential PDF",
     "module": "jk-extra"
   },
-  {
-    "slug": "pdf-signature-inspector",
-    "name": "PDF Signature Inspector",
-    "desc": "Verify PDF digital signatures, X.509 certificates, and byte-range integrity locally.",
-    "category": "Security & Privacy",
-    "module": "security"
-  },
-  {
+{
     "slug": "mermaid-diagram-editor",
     "name": "Mermaid Diagram Editor",
     "desc": "Write flowcharts & sequence diagrams with live SVG preview and export.",
@@ -4527,49 +4114,49 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-extra",
     "badge": "Diagrams"
   },
-  {
+{
     "slug": "latex-math-renderer",
     "name": "LaTeX Math Equation Studio",
     "desc": "Build mathematical expressions and export clean SVG/PNG formulas locally.",
     "category": "Text & Markdown",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "json-to-yaml",
     "name": "JSON to YAML Converter",
     "desc": "Convert JSON objects into clean indented YAML locally.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "yaml-to-json",
     "name": "YAML to JSON Converter",
     "desc": "Parse YAML configs into formatted JSON instantaneously.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "xml-to-json",
     "name": "XML to JSON Converter",
     "desc": "Convert XML trees into structured JSON in your browser.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "json-to-xml",
     "name": "JSON to XML Converter",
     "desc": "Convert JSON payloads into clean XML documents locally.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "toml-to-json",
     "name": "TOML to JSON Converter",
     "desc": "Parse Cargo.toml / wrangler.toml configs into JSON locally.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "jwt-hs256-signer",
     "name": "JWT HS256 Signer & Verifier",
     "desc": "Sign and verify real HMAC-SHA256 JWT tokens privately on your device.",
@@ -4577,7 +4164,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-extra",
     "badge": "Private"
   },
-  {
+{
     "slug": "aes-256-gcm-vault",
     "name": "AES-256-GCM Text Vault",
     "desc": "Encrypt and decrypt sensitive text locally with PBKDF2 + AES-256-GCM.",
@@ -4585,42 +4172,42 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-extra",
     "badge": "Private"
   },
-  {
+{
     "slug": "password-entropy-analyzer",
     "name": "Password Entropy Analyzer",
     "desc": "Calculate exact Shannon entropy bits and brute-force crack time locally.",
     "category": "Security & Privacy",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "subnet-cidr-visualizer",
     "name": "Subnet & CIDR Visualizer",
     "desc": "Compute network address, broadcast, netmask, and usable IPv4 host range.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "cron-next-runs",
     "name": "Cron Schedule Inspector",
     "desc": "Explain cron expressions in plain English and preview upcoming run times.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "graphql-formatter",
     "name": "GraphQL Query Formatter",
     "desc": "Beautify or minify GraphQL queries and schemas locally.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "openapi-inspector",
     "name": "OpenAPI / Swagger Inspector",
     "desc": "Paste OpenAPI JSON to inspect endpoints, methods, and parameters.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "robots-txt-generator",
     "name": "SEO robots.txt Generator",
     "desc": "Generate search + AI crawler (GPTBot, ClaudeBot, PerplexityBot) robots.txt.",
@@ -4628,7 +4215,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "SEO"
   },
-  {
+{
     "slug": "sitemap-xml-generator",
     "name": "SEO Sitemap.xml Generator",
     "desc": "Generate valid XML sitemaps from a list of URLs instantaneously.",
@@ -4636,7 +4223,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-extra",
     "badge": "SEO"
   },
-  {
+{
     "slug": "meta-og-serp-preview",
     "name": "Google SERP & OG Card Preview",
     "desc": "Preview how your title, description & Open Graph card appear on Google & X.",
@@ -4644,7 +4231,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-extra",
     "badge": "SEO"
   },
-  {
+{
     "slug": "schema-jsonld-generator",
     "name": "JSON-LD Schema Generator",
     "desc": "Create valid Schema.org WebApplication, Article & Organization JSON-LD.",
@@ -4652,49 +4239,49 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "SEO"
   },
-  {
+{
     "slug": "svg-wave-generator",
     "name": "SVG Wave Divider Generator",
     "desc": "Generate smooth customizable SVG section waves for landing pages.",
     "category": "CSS & Color Design",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "svg-blob-generator",
     "name": "SVG Blob Shape Generator",
     "desc": "Create organic vector SVG blobs with one-click copy & download.",
     "category": "CSS & Color Design",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "tailwind-shade-generator",
     "name": "Tailwind 50-950 Shade Scale",
     "desc": "Generate a complete 11-step Tailwind CSS color palette from any hex.",
     "category": "CSS & Color Design",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "har-network-inspector",
     "name": "HAR Network File Inspector",
     "desc": "Analyze browser .har recordings locally: status codes, sizes & slow URLs.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "ics-calendar-generator",
     "name": "ICS Calendar Invite Maker",
     "desc": "Create downloadable .ics calendar event files for Google/Apple/Outlook.",
     "category": "Business & Collab",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "email-signature-builder",
     "name": "HTML Email Signature Builder",
     "desc": "Design a clean responsive HTML email signature with one-click copy.",
     "category": "Business & Collab",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "upi-qr-generator",
     "name": "UPI Payment QR Generator",
     "desc": "Create scannable Indian UPI payment QR codes (GPay/PhonePe/Paytm) locally.",
@@ -4702,84 +4289,84 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-extra",
     "badge": "India"
   },
-  {
+{
     "slug": "luhn-card-validator",
     "name": "Luhn Checksum Validator",
     "desc": "Validate credit/debit card numbers offline using the Luhn mod-10 algorithm.",
     "category": "Security & Privacy",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "iban-format-validator",
     "name": "IBAN Format Validator",
     "desc": "Verify IBAN country structure and mod-97 checksum locally.",
     "category": "Business & Collab",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "git-diff-viewer",
     "name": "Git Unified Diff Viewer",
     "desc": "Paste any .diff or .patch file to inspect additions and deletions cleanly.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "base58-codec",
     "name": "Base58 Encoder & Decoder",
     "desc": "Encode and decode Bitcoin/Solana Base58 strings locally.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "punycode-converter",
     "name": "Punycode / IDN Converter",
     "desc": "Convert international Unicode domains to ASCII xn-- Punycode.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "pem-cert-inspector",
     "name": "PEM Certificate Inspector",
     "desc": "Inspect X.509 PEM certificate headers, length, and SHA-256 fingerprint.",
     "category": "Security & Privacy",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "markdown-slide-deck",
     "name": "Markdown Slide Deck Studio",
     "desc": "Turn --- separated Markdown into an instant keyboard-navigable slide deck.",
     "category": "Text & Markdown",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "csv-sql-filter",
     "name": "CSV Filter & Aggregator",
     "desc": "Filter CSV rows by column query and compute sum/avg/min/max locally.",
     "category": "Developer & Data",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "exif-gps-inspector",
     "name": "Image Size & EXIF Audit",
     "desc": "Check image dimensions, megapixels, and strip embedded camera metadata.",
     "category": "Image & Design",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "webp-avif-optimizer",
     "name": "WebP / Next-Gen Optimizer",
     "desc": "Batch optimize photos to lightweight WebP with exact byte-savings badge.",
     "category": "Image & Design",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "audio-trim-fade",
     "name": "Audio Trim & Fade Studio",
     "desc": "Trim start/end seconds and apply smooth fade-in/out to WAV locally.",
     "category": "Audio & Video",
     "module": "jk-extra"
   },
-  {
+{
     "slug": "bulk-upi-qr",
     "name": "Bulk UPI Split QR Generator",
     "desc": "Split large UPI amounts (e.g. \u20b91,00,000) into multiple fee-free limit-compliant QR codes with Paid tracker, ZIP & PDF export.",
@@ -4787,7 +4374,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-extra",
     "badge": "India"
   },
-  {
+{
     "slug": "heic-to-jpg",
     "name": "HEIC to JPG Converter",
     "desc": "Convert iPhone HEIC/HEIF photos to universal JPG right in your browser with zero upload.",
@@ -4795,7 +4382,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "iPhone"
   },
-  {
+{
     "slug": "heic-to-png",
     "name": "HEIC to PNG Converter",
     "desc": "Convert Apple HEIC images to lossless PNG locally with zero server upload.",
@@ -4803,91 +4390,91 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "iPhone"
   },
-  {
+{
     "slug": "heic-to-webp",
     "name": "HEIC to WebP Converter",
     "desc": "Convert HEIC photos into lightweight WebP for fast websites.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "jpg-to-avif",
     "name": "JPG to AVIF / Next-Gen",
     "desc": "Optimize JPG photos into ultra-small modern web formats locally.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "png-to-avif",
     "name": "PNG to AVIF / Next-Gen",
     "desc": "Convert PNG graphics into lightweight next-gen web images.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "webp-to-avif",
     "name": "WebP to Next-Gen Image",
     "desc": "Convert and optimize WebP photos locally without quality loss.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "avif-to-webp",
     "name": "AVIF to WebP Converter",
     "desc": "Convert AVIF images into widely supported WebP locally.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "svg-to-webp",
     "name": "SVG to WebP Converter",
     "desc": "Render crisp vector SVGs into fast WebP images locally.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "svg-to-jpg",
     "name": "SVG to JPG Converter",
     "desc": "Convert SVG vector artwork into high-res JPG images.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "ico-to-png",
     "name": "ICO to PNG Converter",
     "desc": "Convert Windows .ico favicon files into crisp PNGs.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "tiff-to-jpg",
     "name": "TIFF to JPG Converter",
     "desc": "Convert TIFF scans into compact shareable JPG images.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "tiff-to-png",
     "name": "TIFF to PNG Converter",
     "desc": "Convert TIFF images into lossless PNGs locally.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "jfif-to-jpg",
     "name": "JFIF to JPG Converter",
     "desc": "Fix .jfif downloads by converting them to standard .jpg instantly.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "jfif-to-png",
     "name": "JFIF to PNG Converter",
     "desc": "Convert .jfif photos into lossless PNGs in one click.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "compress-image-to-50kb",
     "name": "Compress Image to 50KB",
     "desc": "Shrink any photo under 50 KB for exam, visa, and portal forms.",
@@ -4895,7 +4482,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "Popular"
   },
-  {
+{
     "slug": "compress-image-to-100kb",
     "name": "Compress Image to 100KB",
     "desc": "Auto-fit photos under 100 KB locally without server upload.",
@@ -4903,14 +4490,14 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "Popular"
   },
-  {
+{
     "slug": "compress-image-to-200kb",
     "name": "Compress Image to 200KB",
     "desc": "Compress JPG/PNG images under 200 KB for online applications.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "passport-photo-maker",
     "name": "Passport & Visa Photo Maker",
     "desc": "Resize photos for US (2x2 in), India/EU/UK (35x45mm) & Canada passports locally.",
@@ -4918,14 +4505,14 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "Popular"
   },
-  {
+{
     "slug": "instagram-grid-splitter",
     "name": "Instagram 3x3 Grid Splitter",
     "desc": "Split any photo into a 9-tile 3x3 Instagram profile grid ZIP.",
     "category": "Image & Design",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "discord-timestamp-generator",
     "name": "Discord Timestamp Generator",
     "desc": "Generate all 7 dynamic Discord <t:UNIX> timezone tags with live preview.",
@@ -4933,7 +4520,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "Popular"
   },
-  {
+{
     "slug": "whatsapp-link-generator",
     "name": "WhatsApp Direct Link & QR",
     "desc": "Create wa.me click-to-chat links with pre-filled messages and QR code.",
@@ -4941,35 +4528,35 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "Popular"
   },
-  {
+{
     "slug": "typing-speed-test",
     "name": "Typing Speed Test (WPM)",
     "desc": "Test your live Words-Per-Minute typing speed right in your browser.",
     "category": "Text & Markdown",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "cps-click-speed-test",
     "name": "CPS Click Speed Test",
     "desc": "Measure your clicks per second for gaming right in your browser.",
     "category": "Calculators & Time",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "teleprompter-online",
     "name": "Online Video Teleprompter",
     "desc": "Read scripts smoothly on camera with adjustable font size and dark backdrop.",
     "category": "Audio & Video",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "screen-dead-pixel-test",
     "name": "Screen Dead Pixel Test",
     "desc": "Check your monitor or phone display for dead/stuck pixels with solid test colors.",
     "category": "Developer & Data",
     "module": "jk-viral"
   },
-  {
+{
     "slug": "resume-ats-checker",
     "name": "Resume ATS Keyword Checker",
     "desc": "Compare your resume against any job description for instant ATS match score.",
@@ -4977,7 +4564,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "Popular"
   },
-  {
+{
     "slug": "gta6-countdown-timer",
     "name": "GTA 6 Release Countdown",
     "desc": "Live countdown timer to launch with customizable timezone timestamp.",
@@ -4985,7 +4572,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "GTA 6"
   },
-  {
+{
     "slug": "gta6-100-completion-tracker",
     "name": "GTA 6 100% Completion Tracker",
     "desc": "Track story missions, collectibles, stunt jumps & side ops privately with JSON backup.",
@@ -4993,7 +4580,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "GTA 6"
   },
-  {
+{
     "slug": "gta6-pc-spec-checker",
     "name": "GTA 6 PC Spec & FPS Estimator",
     "desc": "Estimate expected FPS at 1080p, 1440p, or 4K across popular GPUs.",
@@ -5001,7 +4588,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "GTA 6"
   },
-  {
+{
     "slug": "gta6-heist-payout-calculator",
     "name": "GTA 6 Heist Payout Calculator",
     "desc": "Calculate crew cuts, fence fees, and net profit splits per player.",
@@ -5009,7 +4596,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "GTA 6"
   },
-  {
+{
     "slug": "gta6-character-bio-generator",
     "name": "GTA 6 RP Character Generator",
     "desc": "Generate Vice City & Leonida roleplay character names, crews & roles.",
@@ -5017,7 +4604,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "GTA 6"
   },
-  {
+{
     "slug": "gta6-map-pin-planner",
     "name": "GTA 6 Custom Map Pin Planner",
     "desc": "Save your personal Leonida coordinates, loot spots & notes locally.",
@@ -5025,7 +4612,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-viral",
     "badge": "GTA 6"
   },
-  {
+{
     "slug": "anything-to-pdf",
     "name": "Anything to PDF (Universal Batch)",
     "desc": "Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.",
@@ -5033,7 +4620,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Universal"
   },
-  {
+{
     "slug": "smart-pdf-parser",
     "name": "Smart PDF Layout Parser",
     "desc": "Inspect digital vs scanned PDFs and batch extract structured Markdown for AI & reading.",
@@ -5041,7 +4628,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Batch"
   },
-  {
+{
     "slug": "zero-ink-pdf",
     "name": "Zero-Ink Print Saver PDF",
     "desc": "Convert dark slides & heavy-background PDFs into crisp white ink-saving printouts (saves 70% ink).",
@@ -5049,7 +4636,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Ink Saver"
   },
-  {
+{
     "slug": "discord-embed-builder",
     "name": "Discord Embed & Webhook Builder",
     "desc": "Design rich Discord embed cards with live preview and 1-click JSON export.",
@@ -5057,7 +4644,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Discord"
   },
-  {
+{
     "slug": "discord-server-banner-resizer",
     "name": "Discord Server Banner Resizer",
     "desc": "Resize images to exact 960x540 Discord server banners locally.",
@@ -5065,7 +4652,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Discord"
   },
-  {
+{
     "slug": "twitch-emote-resizer",
     "name": "Twitch Emote & Badge Resizer",
     "desc": "Generate all 6 exact Twitch emote (28/56/112px) & badge (18/36/72px) PNGs in one ZIP.",
@@ -5073,7 +4660,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Twitch"
   },
-  {
+{
     "slug": "twitch-overlay-resizer",
     "name": "Twitch 1080p Overlay Resizer",
     "desc": "Resize stream overlays and scenes to exact 1920x1080 PNG locally.",
@@ -5081,7 +4668,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Twitch"
   },
-  {
+{
     "slug": "telegram-sticker-maker",
     "name": "Telegram 512px Sticker Maker",
     "desc": "Convert any photo into an exact 512x512 WebP ready for Telegram Sticker Bot.",
@@ -5089,7 +4676,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Telegram"
   },
-  {
+{
     "slug": "youtube-timestamp-chapters",
     "name": "YouTube Timestamp Chapter Builder",
     "desc": "Format and validate 00:00 YouTube video chapter descriptions cleanly.",
@@ -5097,7 +4684,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "YouTube"
   },
-  {
+{
     "slug": "youtube-title-tag-optimizer",
     "name": "YouTube Title Length Optimizer",
     "desc": "Check 70-character YouTube title truncation limits and optimize hooks.",
@@ -5105,7 +4692,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "YouTube"
   },
-  {
+{
     "slug": "instagram-carousel-splitter",
     "name": "Instagram Seamless Carousel Splitter",
     "desc": "Slice wide panoramas into 2 to 10 seamless 1080x1350 Instagram carousel slides in ZIP.",
@@ -5113,7 +4700,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Instagram"
   },
-  {
+{
     "slug": "instagram-bio-formatter",
     "name": "Instagram & Threads Bio Formatter",
     "desc": "Format clean line-broken bios with character limit tracker.",
@@ -5121,7 +4708,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Social"
   },
-  {
+{
     "slug": "threads-x-thread-maker",
     "name": "X & Threads Post Splitter",
     "desc": "Split long articles into numbered 280-char X or Threads posts automatically.",
@@ -5129,7 +4716,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Social"
   },
-  {
+{
     "slug": "x-tweet-card-maker",
     "name": "X / LinkedIn Post Formatter",
     "desc": "Format punchy social posts with instant character limit counter.",
@@ -5137,7 +4724,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Social"
   },
-  {
+{
     "slug": "youtube-rpm-earnings-calculator",
     "name": "YouTube RPM Earnings Calculator",
     "desc": "Estimate monthly & yearly YouTube AdSense income by views and niche RPM.",
@@ -5145,7 +4732,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Creator"
   },
-  {
+{
     "slug": "saas-mrr-arr-churn-calculator",
     "name": "SaaS MRR, ARR & Churn Calculator",
     "desc": "Calculate SaaS ARR, customer lifetime months, and LTV instantly.",
@@ -5153,7 +4740,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "SaaS"
   },
-  {
+{
     "slug": "cloudflare-aws-egress-calculator",
     "name": "Cloud Egress Bandwidth Savings Calc",
     "desc": "Compare cloud egress fees against zero-egress static hosting.",
@@ -5161,7 +4748,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "DevOps"
   },
-  {
+{
     "slug": "solar-panel-roi-calculator",
     "name": "Solar Panel ROI & Payback Calc",
     "desc": "Estimate annual electricity savings and solar installation payback years.",
@@ -5169,7 +4756,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Energy"
   },
-  {
+{
     "slug": "ev-vs-petrol-calculator",
     "name": "EV vs Petrol Cost Calculator",
     "desc": "Compare monthly and 5-year running costs of electric vs petrol vehicles.",
@@ -5177,7 +4764,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Auto"
   },
-  {
+{
     "slug": "gpa-cgpa-to-percentage",
     "name": "CGPA to Percentage & US GPA Calc",
     "desc": "Convert 10-point CGPA to CBSE Percentage and 4.0 US GPA scale instantly.",
@@ -5185,7 +4772,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Students"
   },
-  {
+{
     "slug": "concrete-paint-tile-calculator",
     "name": "Paint & Room Area Estimator",
     "desc": "Estimate exact paint gallons needed for 2-coat home wall painting.",
@@ -5193,7 +4780,7 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Home"
   },
-  {
+{
     "slug": "sleep-cycle-calculator",
     "name": "90-Minute Sleep Cycle Calculator",
     "desc": "Find optimal REM sleep durations (4, 5, or 6 cycles) to wake up refreshed.",
@@ -5201,212 +4788,213 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-social",
     "badge": "Health"
   },
-  {"slug": "transcribe-audio", "name": "Transcribe Audio / Speech to Text", "desc": "Free browser-based Transcribe Audio / Speech to Text. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
-  {"slug": "subtitle-generator", "name": "Auto Subtitle Generator (video/audio → SRT/VTT)", "desc": "Free browser-based Auto Subtitle Generator (video/audio → SRT/VTT). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
-  {"slug": "add-subtitles-to-video", "name": "Add/Burn Subtitles to Video", "desc": "Free browser-based Add/Burn Subtitles to Video. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
-  {"slug": "srt-to-vtt", "name": "SRT to VTT", "desc": "Free browser-based SRT to VTT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
-  {"slug": "vtt-to-srt", "name": "VTT to SRT", "desc": "Free browser-based VTT to SRT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
-  {"slug": "subtitle-editor", "name": "Subtitle Editor / Sync Shifter", "desc": "Free browser-based Subtitle Editor / Sync Shifter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
-  {"slug": "subtitle-translator", "name": "Subtitle Translator", "desc": "Free browser-based Subtitle Translator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
-  {"slug": "text-to-speech", "name": "Text to Speech", "desc": "Free browser-based Text to Speech. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
-  {"slug": "json-to-go", "name": "JSON to Go struct", "desc": "Free browser-based JSON to Go struct. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-python", "name": "JSON to Python (dataclass/Pydantic)", "desc": "Free browser-based JSON to Python (dataclass/Pydantic). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-rust", "name": "JSON to Rust (serde)", "desc": "Free browser-based JSON to Rust (serde). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-java", "name": "JSON to Java", "desc": "Free browser-based JSON to Java. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-csharp", "name": "JSON to C#", "desc": "Free browser-based JSON to C#. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-kotlin", "name": "JSON to Kotlin", "desc": "Free browser-based JSON to Kotlin. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-swift", "name": "JSON to Swift (Codable)", "desc": "Free browser-based JSON to Swift (Codable). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-dart", "name": "JSON to Dart", "desc": "Free browser-based JSON to Dart. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-php", "name": "JSON to PHP", "desc": "Free browser-based JSON to PHP. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-zod", "name": "JSON to Zod schema", "desc": "Free browser-based JSON to Zod schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-graphql", "name": "JSON to GraphQL schema", "desc": "Free browser-based JSON to GraphQL schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-html-table", "name": "JSON to HTML Table", "desc": "Free browser-based JSON to HTML Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-markdown-table", "name": "JSON to Markdown Table", "desc": "Free browser-based JSON to Markdown Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "jsonl-viewer", "name": "JSONL Viewer", "desc": "Free browser-based JSONL Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "json-to-jsonl", "name": "JSON to JSONL", "desc": "Free browser-based JSON to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "jsonl-to-json", "name": "JSONL to JSON", "desc": "Free browser-based JSONL to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "jsonl-to-csv", "name": "JSONL to CSV", "desc": "Free browser-based JSONL to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "csv-to-jsonl", "name": "CSV to JSONL", "desc": "Free browser-based CSV to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "openai-fine-tune-validator", "name": "OpenAI Fine-tune JSONL Validator", "desc": "Free browser-based OpenAI Fine-tune JSONL Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "anthropic-fine-tune-validator", "name": "Anthropic Fine-tune Validator", "desc": "Free browser-based Anthropic Fine-tune Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "geojson-viewer", "name": "GeoJSON Viewer/Editor", "desc": "Free browser-based GeoJSON Viewer/Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "geojson-to-csv", "name": "GeoJSON to CSV", "desc": "Free browser-based GeoJSON to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "csv-to-geojson", "name": "CSV to GeoJSON", "desc": "Free browser-based CSV to GeoJSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "toml-to-yaml", "name": "TOML to YAML", "desc": "Free browser-based TOML to YAML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "yaml-to-toml", "name": "YAML to TOML", "desc": "Free browser-based YAML to TOML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "env-to-json", "name": ".env to JSON / JSON to .env", "desc": "Free browser-based .env to JSON / JSON to .env. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "csv-to-vcf", "name": "CSV to vCard", "desc": "Free browser-based CSV to vCard. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "android-strings-to-csv", "name": "Android strings.xml to CSV", "desc": "Free browser-based Android strings.xml to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "curl-to-code", "name": "cURL to Code (Python/JS/Go/PHP)", "desc": "Free browser-based cURL to Code (Python/JS/Go/PHP). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
-  {"slug": "sqlite-viewer", "name": "SQLite Viewer (.db browser + SQL)", "desc": "Free browser-based SQLite Viewer (.db browser + SQL). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
-  {"slug": "parquet-viewer", "name": "Parquet Viewer", "desc": "Free browser-based Parquet Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
-  {"slug": "parquet-to-csv", "name": "Parquet to CSV", "desc": "Free browser-based Parquet to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
-  {"slug": "csv-to-parquet", "name": "CSV to Parquet", "desc": "Free browser-based CSV to Parquet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
-  {"slug": "duckdb-sql-playground", "name": "DuckDB SQL Playground (CSV/JSON/Parquet)", "desc": "Free browser-based DuckDB SQL Playground (CSV/JSON/Parquet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
-  {"slug": "docker-run-to-docker-compose-converter", "name": "Docker Run → Docker Compose", "desc": "Free browser-based Docker Run → Docker Compose. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "bip39-generator", "name": "BIP39 Mnemonic Generator/Checker", "desc": "Free browser-based BIP39 Mnemonic Generator/Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "bcrypt", "name": "Bcrypt Hash & Compare", "desc": "Free browser-based Bcrypt Hash & Compare. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "hmac-generator", "name": "HMAC Generator", "desc": "Free browser-based HMAC Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "basic-auth-generator", "name": "Basic Auth Header Generator", "desc": "Free browser-based Basic Auth Header Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "ulid-generator", "name": "ULID Generator + Decoder", "desc": "Free browser-based ULID Generator + Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "safelink-decoder", "name": "Outlook Safelink Decoder", "desc": "Free browser-based Outlook Safelink Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "phone-parser-and-formatter", "name": "Phone Parser & Formatter", "desc": "Free browser-based Phone Parser & Formatter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "email-normalizer", "name": "Email Normalizer", "desc": "Free browser-based Email Normalizer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "mac-address-generator", "name": "MAC Address Generator", "desc": "Free browser-based MAC Address Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "random-port-generator", "name": "Random Port Generator", "desc": "Free browser-based Random Port Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "ipv6-ula-generator", "name": "IPv6 ULA Generator", "desc": "Free browser-based IPv6 ULA Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "text-to-nato-alphabet", "name": "Text to NATO Alphabet", "desc": "Free browser-based Text to NATO Alphabet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "ascii-text-drawer", "name": "ASCII Text Banner (figlet)", "desc": "Free browser-based ASCII Text Banner (figlet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "string-obfuscator", "name": "String Obfuscator (ROT/middle-star)", "desc": "Free browser-based String Obfuscator (ROT/middle-star). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "numeronym-generator", "name": "Numeronym Generator (i18n style)", "desc": "Free browser-based Numeronym Generator (i18n style). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "emoji-picker", "name": "Emoji Picker (search + copy)", "desc": "Free browser-based Emoji Picker (search + copy). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "keycode-info", "name": "Keycode Info (JS keyboard event)", "desc": "Free browser-based Keycode Info (JS keyboard event). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "math-evaluator", "name": "Math Evaluator", "desc": "Free browser-based Math Evaluator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "eta-calculator", "name": "ETA / Pace Calculator", "desc": "Free browser-based ETA / Pace Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "svg-placeholder-generator", "name": "SVG Placeholder Generator", "desc": "Free browser-based SVG Placeholder Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "yaml-viewer", "name": "YAML Viewer (tree)", "desc": "Free browser-based YAML Viewer (tree). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "list-converter", "name": "List Converter (column ops)", "desc": "Free browser-based List Converter (column ops). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "meta-tag-generator", "name": "Meta Tag Generator (full set)", "desc": "Free browser-based Meta Tag Generator (full set). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "open-graph-generator", "name": "Open Graph Tag Generator", "desc": "Free browser-based Open Graph Tag Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "cron-expression-parser", "name": "Cron Expression Parser/Explainer", "desc": "Free browser-based Cron Expression Parser/Explainer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
-  {"slug": "gpa-calculator", "name": "GPA Calculator (semester grade entry)", "desc": "Free browser-based GPA Calculator (semester grade entry). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "grade-calculator", "name": "Grade Calculator", "desc": "Free browser-based Grade Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "test-grade-calculator", "name": "Test Grade Calculator (EZ grader)", "desc": "Free browser-based Test Grade Calculator (EZ grader). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "final-grade-calculator", "name": "Final Grade Calculator (needed score)", "desc": "Free browser-based Final Grade Calculator (needed score). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "macro-calculator", "name": "Macro Calculator (protein/carbs/fat)", "desc": "Free browser-based Macro Calculator (protein/carbs/fat). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "bac-calculator", "name": "BAC Calculator (blood alcohol)", "desc": "Free browser-based BAC Calculator (blood alcohol). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "water-intake-calculator", "name": "Water Intake Calculator", "desc": "Free browser-based Water Intake Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "one-rep-max-calculator", "name": "One Rep Max Calculator", "desc": "Free browser-based One Rep Max Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "body-fat-calculator", "name": "Body Fat Calculator (Navy method)", "desc": "Free browser-based Body Fat Calculator (Navy method). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "pregnancy-calculator", "name": "Pregnancy Due Date Calculator", "desc": "Free browser-based Pregnancy Due Date Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "ovulation-calculator", "name": "Ovulation Calculator", "desc": "Free browser-based Ovulation Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "ohms-law-calculator", "name": "Ohm's Law Calculator", "desc": "Free browser-based Ohm's Law Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "square-footage-calculator", "name": "Square Footage Calculator", "desc": "Free browser-based Square Footage Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "probability-calculator", "name": "Probability Calculator", "desc": "Free browser-based Probability Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "debt-payoff-calculator", "name": "Debt Payoff Calculator (avalanche/snowball)", "desc": "Free browser-based Debt Payoff Calculator (avalanche/snowball). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "retirement-calculator", "name": "Retirement Calculator", "desc": "Free browser-based Retirement Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "rent-vs-buy-calculator", "name": "Rent vs Buy Calculator", "desc": "Free browser-based Rent vs Buy Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "income-tax-calculator", "name": "Income Tax Calculator (generic + India new regime FY26)", "desc": "Free browser-based Income Tax Calculator (generic + India new regime FY26). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "gst-calculator", "name": "GST Calculator (add/remove GST)", "desc": "Free browser-based GST Calculator (add/remove GST). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "hra-calculator", "name": "HRA Exemption Calculator", "desc": "Free browser-based HRA Exemption Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "gratuity-calculator", "name": "Gratuity Calculator", "desc": "Free browser-based Gratuity Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "fd-calculator", "name": "FD Calculator", "desc": "Free browser-based FD Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "ppf-calculator", "name": "PPF Calculator", "desc": "Free browser-based PPF Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "nps-calculator", "name": "NPS Calculator", "desc": "Free browser-based NPS Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "cgpa-calculator", "name": "CGPA Calculator (semester entry, India)", "desc": "Free browser-based CGPA Calculator (semester entry, India). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "attendance-calculator", "name": "Attendance Calculator (75% bunk planner)", "desc": "Free browser-based Attendance Calculator (75% bunk planner). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "hours-calculator", "name": "Work Hours / Timesheet Calculator", "desc": "Free browser-based Work Hours / Timesheet Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "days-until", "name": "Days Until / Countdown to Date", "desc": "Free browser-based Days Until / Countdown to Date. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "amortization-schedule", "name": "Loan Amortization Schedule", "desc": "Free browser-based Loan Amortization Schedule. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "currency-converter", "name": "Currency Converter + pair pages (usd-to-inr...)", "desc": "Free browser-based Currency Converter + pair pages (usd-to-inr...). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "military-time-converter", "name": "Military Time Converter", "desc": "Free browser-based Military Time Converter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "etsy-fee-calculator", "name": "Etsy Fee Calculator", "desc": "Free browser-based Etsy Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "paypal-fee-calculator", "name": "PayPal Fee Calculator", "desc": "Free browser-based PayPal Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "amazon-fba-calculator", "name": "Amazon FBA Fee Calculator", "desc": "Free browser-based Amazon FBA Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "timezone-meeting-planner", "name": "Timezone Meeting Planner", "desc": "Free browser-based Timezone Meeting Planner. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-  {"slug": "webcam-test", "name": "Webcam Test", "desc": "Free browser-based Webcam Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
-  {"slug": "mic-test", "name": "Microphone Test", "desc": "Free browser-based Microphone Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
-  {"slug": "speaker-test", "name": "Speaker/Headphone Test", "desc": "Free browser-based Speaker/Headphone Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
-  {"slug": "reaction-time-test", "name": "Reaction Time Test", "desc": "Free browser-based Reaction Time Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
-  {"slug": "mouse-test", "name": "Mouse Test (buttons + polling rate)", "desc": "Free browser-based Mouse Test (buttons + polling rate). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
-  {"slug": "spacebar-counter", "name": "Spacebar Counter / CPS by key", "desc": "Free browser-based Spacebar Counter / CPS by key. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
-  {"slug": "mp4-to-mp3", "name": "MP4 to MP3", "desc": "Free browser-based MP4 to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "video-to-mp3", "name": "Video to MP3", "desc": "Free browser-based Video to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "m4a-to-mp3", "name": "M4A to MP3", "desc": "Free browser-based M4A to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "video-joiner", "name": "Video Joiner / Merger", "desc": "Free browser-based Video Joiner / Merger. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "gif-to-mp4", "name": "GIF to MP4", "desc": "Free browser-based GIF to MP4. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "webp-to-gif", "name": "WebP to GIF", "desc": "Free browser-based WebP to GIF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "gif-compressor", "name": "GIF Compressor (target size)", "desc": "Free browser-based GIF Compressor (target size). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "compress-video-for-discord", "name": "Compress Video for Discord (8/25MB targets)", "desc": "Free browser-based Compress Video for Discord (8/25MB targets). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "compress-video-for-email", "name": "Compress Video for Email", "desc": "Free browser-based Compress Video for Email. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "add-audio-to-video", "name": "Add Audio to Video (replace/mix)", "desc": "Free browser-based Add Audio to Video (replace/mix). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "audio-noise-remover", "name": "Audio Noise Remover", "desc": "Free browser-based Audio Noise Remover. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "vocal-remover", "name": "Vocal Remover (karaoke)", "desc": "Free browser-based Vocal Remover (karaoke). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "bpm-detector", "name": "BPM + Song Key Detector", "desc": "Free browser-based BPM + Song Key Detector. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "mp3-to-midi", "name": "MP3 to MIDI (melody)", "desc": "Free browser-based MP3 to MIDI (melody). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "image-upscaler", "name": "Image Upscaler 2x/4x", "desc": "Free browser-based Image Upscaler 2x/4x. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "png-to-svg", "name": "PNG to SVG", "desc": "Free browser-based PNG to SVG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "jpg-to-svg", "name": "JPG to SVG", "desc": "Free browser-based JPG to SVG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "image-to-svg", "name": "Image to SVG (color layers)", "desc": "Free browser-based Image to SVG (color layers). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "jxl-to-jpg", "name": "JPEG XL to JPG", "desc": "Free browser-based JPEG XL to JPG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "jpg-to-jxl", "name": "JPG to JPEG XL", "desc": "Free browser-based JPG to JPEG XL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "photo-collage-maker", "name": "Photo Collage Maker", "desc": "Free browser-based Photo Collage Maker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
-  {"slug": "psd-to-png", "name": "PSD to PNG / PSD Viewer + layer export", "desc": "Free browser-based PSD to PNG / PSD Viewer + layer export. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "step-viewer", "name": "STEP/IGES CAD Viewer", "desc": "Free browser-based STEP/IGES CAD Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "dwg-viewer", "name": "DWG Viewer", "desc": "Free browser-based DWG Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "dxf-viewer", "name": "DXF Viewer / DXF to PDF", "desc": "Free browser-based DXF Viewer / DXF to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "stl-viewer", "name": "STL/OBJ/3MF Viewer (3D model viewer)", "desc": "Free browser-based STL/OBJ/3MF Viewer (3D model viewer). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "dicom-viewer", "name": "DICOM Viewer", "desc": "Free browser-based DICOM Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "nifti-viewer", "name": "NIfTI (.nii) Viewer", "desc": "Free browser-based NIfTI (.nii) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "gpx-viewer", "name": "GPX/TCX/FIT Viewer", "desc": "Free browser-based GPX/TCX/FIT Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "geojson-editor", "name": "GeoJSON Editor", "desc": "Free browser-based GeoJSON Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "gerber-viewer", "name": "Gerber (PCB) Viewer", "desc": "Free browser-based Gerber (PCB) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "epub-reader", "name": "EPUB Reader", "desc": "Free browser-based EPUB Reader. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "epub-to-pdf", "name": "EPUB to PDF", "desc": "Free browser-based EPUB to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Convert to PDF", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "cbz-to-pdf", "name": "CBZ/CBR Comic to PDF", "desc": "Free browser-based CBZ/CBR Comic to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Convert to PDF", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "rar-extractor", "name": "RAR Extractor", "desc": "Free browser-based RAR Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "7z-extractor", "name": "7Z Extractor", "desc": "Free browser-based 7Z Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "bank-statement-to-csv", "name": "Bank Statement PDF to CSV", "desc": "Free browser-based Bank Statement PDF to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Convert from PDF", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "xlsx-to-csv", "name": "XLSX to CSV", "desc": "Free browser-based XLSX to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "xlsx-viewer", "name": "Excel Viewer + Excel to JSON", "desc": "Free browser-based Excel Viewer + Excel to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "json-to-excel", "name": "JSON to Excel", "desc": "Free browser-based JSON to Excel. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "docx-to-markdown", "name": "DOCX to Markdown", "desc": "Free browser-based DOCX to Markdown. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "markdown-to-docx", "name": "Markdown to Word", "desc": "Free browser-based Markdown to Word. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "pdf-to-pdfa", "name": "PDF to PDF/A", "desc": "Free browser-based PDF to PDF/A. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Convert from PDF", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "barcode-scanner", "name": "Barcode Scanner (camera, all formats)", "desc": "Free browser-based Barcode Scanner (camera, all formats). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "youtube-thumbnail-downloader", "name": "YouTube Thumbnail Downloader (HD)", "desc": "Free browser-based YouTube Thumbnail Downloader (HD). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "font-viewer", "name": "Font File Viewer (TTF/OTF/WOFF2)", "desc": "Free browser-based Font File Viewer (TTF/OTF/WOFF2). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "FileCode"},
-  {"slug": "citation-generator", "name": "Citation Generator (APA/MLA/Chicago)", "desc": "Free browser-based Citation Generator (APA/MLA/Chicago). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "plagiarism-checker", "name": "Plagiarism Checker", "desc": "Free browser-based Plagiarism Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "flashcard-maker", "name": "Flashcard Maker (Anki export)", "desc": "Free browser-based Flashcard Maker (Anki export). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "resume-builder", "name": "Resume Builder (ATS templates, local)", "desc": "Free browser-based Resume Builder (ATS templates, local). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "coin-flip", "name": "Coin Flip / Decision tools", "desc": "Free browser-based Coin Flip / Decision tools. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "random-word-generator", "name": "Random Word Generator", "desc": "Free browser-based Random Word Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "wheel-spinner", "name": "Wheel of Names Spinner", "desc": "Free browser-based Wheel of Names Spinner. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "anagram-solver", "name": "Anagram Solver", "desc": "Free browser-based Anagram Solver. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "remove-line-breaks", "name": "Remove Line Breaks", "desc": "Free browser-based Remove Line Breaks. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "text-repeater", "name": "Text Repeater", "desc": "Free browser-based Text Repeater. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "image-color-picker", "name": "Image Color Picker", "desc": "Free browser-based Image Color Picker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "javascript-minifier", "name": "JavaScript Minifier", "desc": "Free browser-based JavaScript Minifier. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "alarm-clock", "name": "Online Alarm Clock", "desc": "Free browser-based Online Alarm Clock. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "bar-chart-generator", "name": "Chart Maker (bar/line/pie → PNG/SVG)", "desc": "Free browser-based Chart Maker (bar/line/pie → PNG/SVG). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "api-key-generator", "name": "API Key Generator", "desc": "Free browser-based API Key Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmisc", "icon": "Sparkles"},
-  {"slug": "photobaer-studio", "name": "Pro Photo Editor Studio (Layers & Raw)", "desc": "Full-featured dark studio photo editor with multi-layer compositing, blend modes, Camera Raw adjustments, presets, RGB histogram, brush/text tools, and before/after split.", "category": "Image & Design", "module": "jk-studio", "icon": "Layers"},
-  {"slug": "gerador-validador-cnpj-alfanumerico", "name": "CNPJ Alfanumérico 2026 Generator & Validator", "desc": "Validate and generate 2026 Receita Federal alphanumeric CNPJ numbers (IN RFB 2.229) using Modulo-11 ASCII-48 check digits locally.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "gerador-qr-code-pix", "name": "Pix QR Code & Copia e Cola Generator (Brazil)", "desc": "Create official EMVCo BR Code Pix QR codes and Copia e Cola payloads with CRC-16 verification 100% locally in your browser.", "category": "Business & Collab", "module": "jk-trends", "icon": "QrCode"},
-  {"slug": "calculadora-salario-liquido-2026", "name": "Calculadora de Salário Líquido 2026 (INSS + IRRF)", "desc": "Calculate 2026 Brazilian net salary with updated INSS brackets and Lei 15.270/2025 IRRF exemption up to R$ 5,000.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "calculadora-rescisao-clt", "name": "Calculadora de Rescisão CLT & Multa FGTS 40%", "desc": "Estimate Brazilian CLT termination payout including aviso prévio, proportional 13th salary, vacation + 1/3, and 40% or 20% FGTS fine.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "calculadora-decimo-terceiro-2026", "name": "Calculadora de 13º Salário 2026 (1ª e 2ª Parcela)", "desc": "Calculate 1st and 2nd installment of Brazil's 13th salary with 2026 INSS and IRRF deductions.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "gerador-validador-cpf", "name": "Gerador e Validador de CPF (Mod-11 + Região Fiscal)", "desc": "Validate or generate mathematically valid Brazilian CPF numbers for QA testing and inspect the issuing fiscal region.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "leitor-gerador-boleto-febraban", "name": "Leitor de Boleto FEBRABAN (Linha Digitável)", "desc": "Decode 47-digit bank boletos and 48-digit utility bills locally to inspect bank code, due date, and amount privately.", "category": "Business & Collab", "module": "jk-trends", "icon": "FileText"},
-  {"slug": "gerador-link-whatsapp-br", "name": "Gerador de Link WhatsApp (wa.me) + QR Code", "desc": "Build click-to-chat WhatsApp links with pre-filled messages and downloadable QR codes for Brazilian businesses and creators.", "category": "Business & Collab", "module": "jk-trends", "icon": "MessageSquare"},
-  {"slug": "calculadora-ferias-2026", "name": "Calculadora de Férias CLT 2026 + 1/3 Constitucional", "desc": "Calculate Brazilian CLT vacation pay, constitutional 1/3 bonus, and 2026 INSS/IRRF deductions instantly.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "simulador-irrf-2026", "name": "Simulador IRRF 2026 (Isenção até R$ 5.000)", "desc": "Compare 2025 vs 2026 Brazilian IRRF tax under Lei 15.270/2025 including the R$ 5,001–7,350 linear reduction zone.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "e-invoice-xml-viewer", "name": "E-Invoice XML Viewer (ZUGFeRD / Factur-X / XRechnung)", "desc": "Inspect ZUGFeRD 2.5, Factur-X 1.09, XRechnung, and UBL 2.1 electronic invoices directly in your browser with zero uploads.", "category": "Business & Collab", "module": "jk-trends", "icon": "FileCode"},
-  {"slug": "epc-qr-girocode-generator", "name": "SEPA EPC-QR (GiroCode) Generator", "desc": "Generate EPC069-12 v3.1 SEPA instant payment QR codes for European invoices with live 331-byte UTF-8 verification.", "category": "Business & Collab", "module": "jk-trends", "icon": "QrCode"},
-  {"slug": "us-tariff-landed-cost-calculator", "name": "US 2026 Import Tariff & Landed Cost Calculator", "desc": "Estimate US customs duty, additional tariffs, MPF, HMF, and total landed cost per shipment locally.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "us-2026-federal-tax-calculator", "name": "US 2026 Federal Income Tax Calculator", "desc": "Estimate 2026 US federal income tax using updated standard deductions ($16,100 Single / $32,200 MFJ) and 7 brackets.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "uk-stamp-duty-calculator-2026", "name": "UK Stamp Duty (SDLT) 2026/27 Calculator", "desc": "Calculate England & Northern Ireland Stamp Duty Land Tax with 2026/27 bands, First-Time Buyer relief, and 5% surcharge.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "iban-validator-calculator", "name": "IBAN Validator & Mod-97 Check-Digit Tool", "desc": "Validate international IBAN bank account numbers offline via ISO 7064 Mod 97-10 check digits.", "category": "Business & Collab", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "wareki-seireki-converter", "name": "Japanese Era Converter (Wareki / Seireki — Reiwa 8)", "desc": "Convert Western years to Japanese Imperial Eras (Reiwa, Heisei, Showa) and Chinese/Japanese Eto zodiac signs.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calendar"},
-  {"slug": "houjin-bangou-validator", "name": "Japan Corporate Number (法人番号) & T-Number Validator", "desc": "Verify 13-digit Japanese Corporate Numbers and Qualified Invoice T-Numbers locally using official check-digit math.", "category": "Business & Collab", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "korea-4-major-insurance-salary-2026", "name": "South Korea 2026 4대보험 & Net Salary Calculator", "desc": "Calculate 2026 Korean National Pension (4.75%), Health Insurance (3.595%), Long-Term Care, and Employment deductions.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "calcolo-codice-fiscale", "name": "Italian Codice Fiscale Decoder & Validator", "desc": "Verify and decode 16-character Italian Codice Fiscale tax codes locally to extract birth date, gender, and Belfiore code.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "verificateur-siren-tva-nir", "name": "French SIREN / TVA Intracommunautaire / NIR Validator", "desc": "Compute French intra-EU VAT (TVA) from a 9-digit SIREN or validate 15-digit NIR Sécurité Sociale check keys.", "category": "Business & Collab", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "bsn-elfproef-validator", "name": "Dutch BSN (11-Proef) Validator", "desc": "Validate 9-digit Netherlands Burgerservicenummer (BSN) using the official 11-proef checksum completely offline.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "validador-dni-nie", "name": "Spanish DNI / NIE Check-Letter Calculator", "desc": "Verify or compute the official Modulo-23 control letter for Spanish DNI and NIE identification numbers.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "canada-2026-income-tax-calculator", "name": "Canada 2026 Federal Income Tax Calculator", "desc": "Estimate 2026 Canadian federal tax with the reduced 14% lowest bracket and $16,452 Basic Personal Amount.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "australia-2026-27-tax-calculator", "name": "Australia 2026–27 Resident Tax Calculator", "desc": "Calculate 2026–27 Australian resident income tax with the 15% lowest bracket plus 2% Medicare levy.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "india-gstin-validator-decoder", "name": "India GSTIN Validator & State/PAN Decoder", "desc": "Validate 15-character Indian GSTIN numbers locally and decode the state code, PAN, and entity number.", "category": "Business & Collab", "module": "jk-trends", "icon": "ShieldCheck"},
-  {"slug": "india-marginal-relief-calculator", "name": "India FY 2026–27 ₹12L Marginal Relief Calculator", "desc": "Calculate New Regime tax and Section 156/87A marginal relief for incomes just above ₹12,00,000.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
-  {"slug": "llm-token-cost-calculator", "name": "2026 LLM Token Counter & API Cost Calculator", "desc": "Estimate prompt tokens and 2026 API costs across Claude 5.5, Gemini 3.1/3.8, and Batch 50% tiers privately on-device.", "category": "Developer & Data", "module": "jk-trends", "icon": "Cpu"},
-  {"slug": "mcp-config-builder", "name": "MCP Server JSON Config Builder", "desc": "Generate valid Model Context Protocol JSON configs for Claude Desktop, Cursor (.mcp.json), and VS Code (.vscode/mcp.json).", "category": "Developer & Data", "module": "jk-trends", "icon": "Terminal"},
-  {"slug": "llms-txt-generator-validator", "name": "llms.txt Generator & Spec Validator", "desc": "Author and validate llmstxt.org compliant Markdown directories for AI search and assistant crawlers.", "category": "Developer & Data", "module": "jk-trends", "icon": "FileCode"},
-  {"slug": "reels-tiktok-shorts-safe-zone", "name": "Reels, TikTok & Shorts 9:16 Safe-Zone Checker", "desc": "Overlay 1080×1920 UI dead zones for Instagram Reels, TikTok, and YouTube Shorts onto your image before publishing.", "category": "Image & Design", "module": "jk-trends", "icon": "Smartphone"},
-  {"slug": "local-llm-vram-calculator", "name": "Local LLM VRAM & GGUF Offload Calculator", "desc": "Calculate GPU VRAM needed for quantized Q4, Q8, or FP16 local language models including KV cache overhead.", "category": "Developer & Data", "module": "jk-trends", "icon": "Cpu"},
-  {"slug": "webgpu-device-benchmark", "name": "Browser GPU & On-Device AI Readiness Checker", "desc": "Inspect your device's browser GPU adapter limits, max buffer size, CPU threads, and local memory readiness.", "category": "Developer & Data", "module": "jk-trends", "icon": "Monitor"},
-  {"slug": "social-thread-grapheme-counter", "name": "Bluesky / Threads / X Grapheme Counter", "desc": "Count exact visual graphemes (including compound emojis) against Bluesky (300), X (280), Threads (500), and LinkedIn limits.", "category": "Text & Markdown", "module": "jk-trends", "icon": "Hash"},
-  {"slug": "linkedin-post-formatter", "name": "LinkedIn Post Formatter & See More Fold Preview", "desc": "Format bold Unicode LinkedIn posts and preview the exact 140-character mobile 'See More' truncation point.", "category": "Text & Markdown", "module": "jk-trends", "icon": "Type"}
+{"slug": "transcribe-audio", "name": "Transcribe Audio / Speech to Text", "desc": "Free browser-based Transcribe Audio / Speech to Text. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
+{"slug": "subtitle-generator", "name": "Auto Subtitle Generator (video/audio → SRT/VTT)", "desc": "Free browser-based Auto Subtitle Generator (video/audio → SRT/VTT). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
+{"slug": "add-subtitles-to-video", "name": "Add/Burn Subtitles to Video", "desc": "Free browser-based Add/Burn Subtitles to Video. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
+{"slug": "srt-to-vtt", "name": "SRT to VTT", "desc": "Free browser-based SRT to VTT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
+{"slug": "vtt-to-srt", "name": "VTT to SRT", "desc": "Free browser-based VTT to SRT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
+{"slug": "subtitle-editor", "name": "Subtitle Editor / Sync Shifter", "desc": "Free browser-based Subtitle Editor / Sync Shifter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
+{"slug": "subtitle-translator", "name": "Subtitle Translator", "desc": "Free browser-based Subtitle Translator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
+{"slug": "text-to-speech", "name": "Text to Speech", "desc": "Free browser-based Text to Speech. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Mic"},
+{"slug": "json-to-go", "name": "JSON to Go struct", "desc": "Free browser-based JSON to Go struct. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-python", "name": "JSON to Python (dataclass/Pydantic)", "desc": "Free browser-based JSON to Python (dataclass/Pydantic). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-rust", "name": "JSON to Rust (serde)", "desc": "Free browser-based JSON to Rust (serde). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-java", "name": "JSON to Java", "desc": "Free browser-based JSON to Java. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-csharp", "name": "JSON to C#", "desc": "Free browser-based JSON to C#. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-kotlin", "name": "JSON to Kotlin", "desc": "Free browser-based JSON to Kotlin. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-swift", "name": "JSON to Swift (Codable)", "desc": "Free browser-based JSON to Swift (Codable). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-dart", "name": "JSON to Dart", "desc": "Free browser-based JSON to Dart. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-php", "name": "JSON to PHP", "desc": "Free browser-based JSON to PHP. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-zod", "name": "JSON to Zod schema", "desc": "Free browser-based JSON to Zod schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-graphql", "name": "JSON to GraphQL schema", "desc": "Free browser-based JSON to GraphQL schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-html-table", "name": "JSON to HTML Table", "desc": "Free browser-based JSON to HTML Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-markdown-table", "name": "JSON to Markdown Table", "desc": "Free browser-based JSON to Markdown Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "jsonl-viewer", "name": "JSONL Viewer", "desc": "Free browser-based JSONL Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "json-to-jsonl", "name": "JSON to JSONL", "desc": "Free browser-based JSON to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "jsonl-to-json", "name": "JSONL to JSON", "desc": "Free browser-based JSONL to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "jsonl-to-csv", "name": "JSONL to CSV", "desc": "Free browser-based JSONL to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "csv-to-jsonl", "name": "CSV to JSONL", "desc": "Free browser-based CSV to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "openai-fine-tune-validator", "name": "OpenAI Fine-tune JSONL Validator", "desc": "Free browser-based OpenAI Fine-tune JSONL Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "anthropic-fine-tune-validator", "name": "Anthropic Fine-tune Validator", "desc": "Free browser-based Anthropic Fine-tune Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "geojson-viewer", "name": "GeoJSON Viewer/Editor", "desc": "Free browser-based GeoJSON Viewer/Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "geojson-to-csv", "name": "GeoJSON to CSV", "desc": "Free browser-based GeoJSON to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "csv-to-geojson", "name": "CSV to GeoJSON", "desc": "Free browser-based CSV to GeoJSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "toml-to-yaml", "name": "TOML to YAML", "desc": "Free browser-based TOML to YAML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "yaml-to-toml", "name": "YAML to TOML", "desc": "Free browser-based YAML to TOML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "env-to-json", "name": ".env to JSON / JSON to .env", "desc": "Free browser-based .env to JSON / JSON to .env. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "csv-to-vcf", "name": "CSV to vCard", "desc": "Free browser-based CSV to vCard. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "android-strings-to-csv", "name": "Android strings.xml to CSV", "desc": "Free browser-based Android strings.xml to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "curl-to-code", "name": "cURL to Code (Python/JS/Go/PHP)", "desc": "Free browser-based cURL to Code (Python/JS/Go/PHP). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Code2"},
+{"slug": "sqlite-viewer", "name": "SQLite Viewer (.db browser + SQL)", "desc": "Free browser-based SQLite Viewer (.db browser + SQL). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
+{"slug": "parquet-viewer", "name": "Parquet Viewer", "desc": "Free browser-based Parquet Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
+{"slug": "parquet-to-csv", "name": "Parquet to CSV", "desc": "Free browser-based Parquet to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
+{"slug": "csv-to-parquet", "name": "CSV to Parquet", "desc": "Free browser-based CSV to Parquet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
+{"slug": "duckdb-sql-playground", "name": "DuckDB SQL Playground (CSV/JSON/Parquet)", "desc": "Free browser-based DuckDB SQL Playground (CSV/JSON/Parquet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Database"},
+{"slug": "docker-run-to-docker-compose-converter", "name": "Docker Run → Docker Compose", "desc": "Free browser-based Docker Run → Docker Compose. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "bip39-generator", "name": "BIP39 Mnemonic Generator/Checker", "desc": "Free browser-based BIP39 Mnemonic Generator/Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "bcrypt", "name": "Bcrypt Hash & Compare", "desc": "Free browser-based Bcrypt Hash & Compare. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "hmac-generator", "name": "HMAC Generator", "desc": "Free browser-based HMAC Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "basic-auth-generator", "name": "Basic Auth Header Generator", "desc": "Free browser-based Basic Auth Header Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "ulid-generator", "name": "ULID Generator + Decoder", "desc": "Free browser-based ULID Generator + Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "safelink-decoder", "name": "Outlook Safelink Decoder", "desc": "Free browser-based Outlook Safelink Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "phone-parser-and-formatter", "name": "Phone Parser & Formatter", "desc": "Free browser-based Phone Parser & Formatter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "email-normalizer", "name": "Email Normalizer", "desc": "Free browser-based Email Normalizer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "mac-address-generator", "name": "MAC Address Generator", "desc": "Free browser-based MAC Address Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "random-port-generator", "name": "Random Port Generator", "desc": "Free browser-based Random Port Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "ipv6-ula-generator", "name": "IPv6 ULA Generator", "desc": "Free browser-based IPv6 ULA Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "text-to-nato-alphabet", "name": "Text to NATO Alphabet", "desc": "Free browser-based Text to NATO Alphabet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "ascii-text-drawer", "name": "ASCII Text Banner (figlet)", "desc": "Free browser-based ASCII Text Banner (figlet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "string-obfuscator", "name": "String Obfuscator (ROT/middle-star)", "desc": "Free browser-based String Obfuscator (ROT/middle-star). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "numeronym-generator", "name": "Numeronym Generator (i18n style)", "desc": "Free browser-based Numeronym Generator (i18n style). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "emoji-picker", "name": "Emoji Picker (search + copy)", "desc": "Free browser-based Emoji Picker (search + copy). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "keycode-info", "name": "Keycode Info (JS keyboard event)", "desc": "Free browser-based Keycode Info (JS keyboard event). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "math-evaluator", "name": "Math Evaluator", "desc": "Free browser-based Math Evaluator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "eta-calculator", "name": "ETA / Pace Calculator", "desc": "Free browser-based ETA / Pace Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "svg-placeholder-generator", "name": "SVG Placeholder Generator", "desc": "Free browser-based SVG Placeholder Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "yaml-viewer", "name": "YAML Viewer (tree)", "desc": "Free browser-based YAML Viewer (tree). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "list-converter", "name": "List Converter (column ops)", "desc": "Free browser-based List Converter (column ops). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "meta-tag-generator", "name": "Meta Tag Generator (full set)", "desc": "Free browser-based Meta Tag Generator (full set). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "open-graph-generator", "name": "Open Graph Tag Generator", "desc": "Free browser-based Open Graph Tag Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "cron-expression-parser", "name": "Cron Expression Parser/Explainer", "desc": "Free browser-based Cron Expression Parser/Explainer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hdev", "icon": "Terminal"},
+{"slug": "gpa-calculator", "name": "GPA Calculator (semester grade entry)", "desc": "Free browser-based GPA Calculator (semester grade entry). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "grade-calculator", "name": "Grade Calculator", "desc": "Free browser-based Grade Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "test-grade-calculator", "name": "Test Grade Calculator (EZ grader)", "desc": "Free browser-based Test Grade Calculator (EZ grader). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "final-grade-calculator", "name": "Final Grade Calculator (needed score)", "desc": "Free browser-based Final Grade Calculator (needed score). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "macro-calculator", "name": "Macro Calculator (protein/carbs/fat)", "desc": "Free browser-based Macro Calculator (protein/carbs/fat). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "bac-calculator", "name": "BAC Calculator (blood alcohol)", "desc": "Free browser-based BAC Calculator (blood alcohol). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "water-intake-calculator", "name": "Water Intake Calculator", "desc": "Free browser-based Water Intake Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "one-rep-max-calculator", "name": "One Rep Max Calculator", "desc": "Free browser-based One Rep Max Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "body-fat-calculator", "name": "Body Fat Calculator (Navy method)", "desc": "Free browser-based Body Fat Calculator (Navy method). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "pregnancy-calculator", "name": "Pregnancy Due Date Calculator", "desc": "Free browser-based Pregnancy Due Date Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "ovulation-calculator", "name": "Ovulation Calculator", "desc": "Free browser-based Ovulation Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "ohms-law-calculator", "name": "Ohm's Law Calculator", "desc": "Free browser-based Ohm's Law Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "square-footage-calculator", "name": "Square Footage Calculator", "desc": "Free browser-based Square Footage Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "probability-calculator", "name": "Probability Calculator", "desc": "Free browser-based Probability Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "debt-payoff-calculator", "name": "Debt Payoff Calculator (avalanche/snowball)", "desc": "Free browser-based Debt Payoff Calculator (avalanche/snowball). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "retirement-calculator", "name": "Retirement Calculator", "desc": "Free browser-based Retirement Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "rent-vs-buy-calculator", "name": "Rent vs Buy Calculator", "desc": "Free browser-based Rent vs Buy Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "income-tax-calculator", "name": "Income Tax Calculator (generic + India new regime FY26)", "desc": "Free browser-based Income Tax Calculator (generic + India new regime FY26). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "gst-calculator", "name": "GST Calculator (add/remove GST)", "desc": "Free browser-based GST Calculator (add/remove GST). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "hra-calculator", "name": "HRA Exemption Calculator", "desc": "Free browser-based HRA Exemption Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "gratuity-calculator", "name": "Gratuity Calculator", "desc": "Free browser-based Gratuity Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "fd-calculator", "name": "FD Calculator", "desc": "Free browser-based FD Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "ppf-calculator", "name": "PPF Calculator", "desc": "Free browser-based PPF Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "nps-calculator", "name": "NPS Calculator", "desc": "Free browser-based NPS Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "cgpa-calculator", "name": "CGPA Calculator (semester entry, India)", "desc": "Free browser-based CGPA Calculator (semester entry, India). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "attendance-calculator", "name": "Attendance Calculator (75% bunk planner)", "desc": "Free browser-based Attendance Calculator (75% bunk planner). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "hours-calculator", "name": "Work Hours / Timesheet Calculator", "desc": "Free browser-based Work Hours / Timesheet Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "days-until", "name": "Days Until / Countdown to Date", "desc": "Free browser-based Days Until / Countdown to Date. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "amortization-schedule", "name": "Loan Amortization Schedule", "desc": "Free browser-based Loan Amortization Schedule. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "currency-converter", "name": "Currency Converter + pair pages (usd-to-inr...)", "desc": "Free browser-based Currency Converter + pair pages (usd-to-inr...). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "military-time-converter", "name": "Military Time Converter", "desc": "Free browser-based Military Time Converter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "etsy-fee-calculator", "name": "Etsy Fee Calculator", "desc": "Free browser-based Etsy Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "paypal-fee-calculator", "name": "PayPal Fee Calculator", "desc": "Free browser-based PayPal Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "amazon-fba-calculator", "name": "Amazon FBA Fee Calculator", "desc": "Free browser-based Amazon FBA Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "timezone-meeting-planner", "name": "Timezone Meeting Planner", "desc": "Free browser-based Timezone Meeting Planner. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "webcam-test", "name": "Webcam Test", "desc": "Free browser-based Webcam Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
+{"slug": "mic-test", "name": "Microphone Test", "desc": "Free browser-based Microphone Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
+{"slug": "speaker-test", "name": "Speaker/Headphone Test", "desc": "Free browser-based Speaker/Headphone Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
+{"slug": "reaction-time-test", "name": "Reaction Time Test", "desc": "Free browser-based Reaction Time Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
+{"slug": "mouse-test", "name": "Mouse Test (buttons + polling rate)", "desc": "Free browser-based Mouse Test (buttons + polling rate). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
+{"slug": "spacebar-counter", "name": "Spacebar Counter / CPS by key", "desc": "Free browser-based Spacebar Counter / CPS by key. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Monitor"},
+{"slug": "mp4-to-mp3", "name": "MP4 to MP3", "desc": "Free browser-based MP4 to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "video-to-mp3", "name": "Video to MP3", "desc": "Free browser-based Video to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "m4a-to-mp3", "name": "M4A to MP3", "desc": "Free browser-based M4A to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "video-joiner", "name": "Video Joiner / Merger", "desc": "Free browser-based Video Joiner / Merger. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "gif-to-mp4", "name": "GIF to MP4", "desc": "Free browser-based GIF to MP4. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "webp-to-gif", "name": "WebP to GIF", "desc": "Free browser-based WebP to GIF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "gif-compressor", "name": "GIF Compressor (target size)", "desc": "Free browser-based GIF Compressor (target size). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "compress-video-for-discord", "name": "Compress Video for Discord (8/25MB targets)", "desc": "Free browser-based Compress Video for Discord (8/25MB targets). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "compress-video-for-email", "name": "Compress Video for Email", "desc": "Free browser-based Compress Video for Email. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "add-audio-to-video", "name": "Add Audio to Video (replace/mix)", "desc": "Free browser-based Add Audio to Video (replace/mix). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "audio-noise-remover", "name": "Audio Noise Remover", "desc": "Free browser-based Audio Noise Remover. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "vocal-remover", "name": "Vocal Remover (karaoke)", "desc": "Free browser-based Vocal Remover (karaoke). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "bpm-detector", "name": "BPM + Song Key Detector", "desc": "Free browser-based BPM + Song Key Detector. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "mp3-to-midi", "name": "MP3 to MIDI (melody)", "desc": "Free browser-based MP3 to MIDI (melody). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Audio & Video", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "image-upscaler", "name": "Image Upscaler 2x/4x", "desc": "Free browser-based Image Upscaler 2x/4x. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "png-to-svg", "name": "PNG to SVG", "desc": "Free browser-based PNG to SVG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "jpg-to-svg", "name": "JPG to SVG", "desc": "Free browser-based JPG to SVG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "image-to-svg", "name": "Image to SVG (color layers)", "desc": "Free browser-based Image to SVG (color layers). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "jxl-to-jpg", "name": "JPEG XL to JPG", "desc": "Free browser-based JPEG XL to JPG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "jpg-to-jxl", "name": "JPG to JPEG XL", "desc": "Free browser-based JPG to JPEG XL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "photo-collage-maker", "name": "Photo Collage Maker", "desc": "Free browser-based Photo Collage Maker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "Film"},
+{"slug": "psd-to-png", "name": "PSD to PNG / PSD Viewer + layer export", "desc": "Free browser-based PSD to PNG / PSD Viewer + layer export. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "step-viewer", "name": "STEP/IGES CAD Viewer", "desc": "Free browser-based STEP/IGES CAD Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "dwg-viewer", "name": "DWG Viewer", "desc": "Free browser-based DWG Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "dxf-viewer", "name": "DXF Viewer / DXF to PDF", "desc": "Free browser-based DXF Viewer / DXF to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "stl-viewer", "name": "STL/OBJ/3MF Viewer (3D model viewer)", "desc": "Free browser-based STL/OBJ/3MF Viewer (3D model viewer). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "dicom-viewer", "name": "DICOM Viewer", "desc": "Free browser-based DICOM Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "nifti-viewer", "name": "NIfTI (.nii) Viewer", "desc": "Free browser-based NIfTI (.nii) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "gpx-viewer", "name": "GPX/TCX/FIT Viewer", "desc": "Free browser-based GPX/TCX/FIT Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "geojson-editor", "name": "GeoJSON Editor", "desc": "Free browser-based GeoJSON Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "gerber-viewer", "name": "Gerber (PCB) Viewer", "desc": "Free browser-based Gerber (PCB) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "epub-reader", "name": "EPUB Reader", "desc": "Free browser-based EPUB Reader. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "epub-to-pdf", "name": "EPUB to PDF", "desc": "Free browser-based EPUB to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Convert to PDF", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "cbz-to-pdf", "name": "CBZ/CBR Comic to PDF", "desc": "Free browser-based CBZ/CBR Comic to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Convert to PDF", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "rar-extractor", "name": "RAR Extractor", "desc": "Free browser-based RAR Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "7z-extractor", "name": "7Z Extractor", "desc": "Free browser-based 7Z Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "bank-statement-to-csv", "name": "Bank Statement PDF to CSV", "desc": "Free browser-based Bank Statement PDF to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Convert from PDF", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "xlsx-to-csv", "name": "XLSX to CSV", "desc": "Free browser-based XLSX to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "xlsx-viewer", "name": "Excel Viewer + Excel to JSON", "desc": "Free browser-based Excel Viewer + Excel to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "json-to-excel", "name": "JSON to Excel", "desc": "Free browser-based JSON to Excel. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "docx-to-markdown", "name": "DOCX to Markdown", "desc": "Free browser-based DOCX to Markdown. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "markdown-to-docx", "name": "Markdown to Word", "desc": "Free browser-based Markdown to Word. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "pdf-to-pdfa", "name": "PDF to PDF/A", "desc": "Free browser-based PDF to PDF/A. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Convert from PDF", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "barcode-scanner", "name": "Barcode Scanner (camera, all formats)", "desc": "Free browser-based Barcode Scanner (camera, all formats). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "youtube-thumbnail-downloader", "name": "YouTube Thumbnail Downloader (HD)", "desc": "Free browser-based YouTube Thumbnail Downloader (HD). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "font-viewer", "name": "Font File Viewer (TTF/OTF/WOFF2)", "desc": "Free browser-based Font File Viewer (TTF/OTF/WOFF2). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmedia", "icon": "FileCode"},
+{"slug": "citation-generator", "name": "Citation Generator (APA/MLA/Chicago)", "desc": "Free browser-based Citation Generator (APA/MLA/Chicago). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "plagiarism-checker", "name": "Plagiarism Checker", "desc": "Free browser-based Plagiarism Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "flashcard-maker", "name": "Flashcard Maker (Anki export)", "desc": "Free browser-based Flashcard Maker (Anki export). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "resume-builder", "name": "Resume Builder (ATS templates, local)", "desc": "Free browser-based Resume Builder (ATS templates, local). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "coin-flip", "name": "Coin Flip / Decision tools", "desc": "Free browser-based Coin Flip / Decision tools. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "random-word-generator", "name": "Random Word Generator", "desc": "Free browser-based Random Word Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "wheel-spinner", "name": "Wheel of Names Spinner", "desc": "Free browser-based Wheel of Names Spinner. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "anagram-solver", "name": "Anagram Solver", "desc": "Free browser-based Anagram Solver. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "remove-line-breaks", "name": "Remove Line Breaks", "desc": "Free browser-based Remove Line Breaks. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "text-repeater", "name": "Text Repeater", "desc": "Free browser-based Text Repeater. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Text & Markdown", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "image-color-picker", "name": "Image Color Picker", "desc": "Free browser-based Image Color Picker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "javascript-minifier", "name": "JavaScript Minifier", "desc": "Free browser-based JavaScript Minifier. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "alarm-clock", "name": "Online Alarm Clock", "desc": "Free browser-based Online Alarm Clock. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "bar-chart-generator", "name": "Chart Maker (bar/line/pie → PNG/SVG)", "desc": "Free browser-based Chart Maker (bar/line/pie → PNG/SVG). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Image & Design", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "api-key-generator", "name": "API Key Generator", "desc": "Free browser-based API Key Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Developer & Data", "module": "jk-hmisc", "icon": "Sparkles"},
+{"slug": "photobaer-studio", "name": "Pro Photo Editor Studio (Layers & Raw)", "desc": "Full-featured dark studio photo editor with multi-layer compositing, blend modes, Camera Raw adjustments, presets, RGB histogram, brush/text tools, and before/after split.", "category": "Image & Design", "module": "jk-studio", "icon": "Layers"},
+{"slug": "gerador-validador-cnpj-alfanumerico", "name": "CNPJ Alfanumérico 2026 Generator & Validator", "desc": "Validate and generate 2026 Receita Federal alphanumeric CNPJ numbers (IN RFB 2.229) using Modulo-11 ASCII-48 check digits locally.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "gerador-qr-code-pix", "name": "Pix QR Code & Copia e Cola Generator (Brazil)", "desc": "Create official EMVCo BR Code Pix QR codes and Copia e Cola payloads with CRC-16 verification 100% locally in your browser.", "category": "Business & Collab", "module": "jk-trends", "icon": "QrCode"},
+{"slug": "calculadora-salario-liquido-2026", "name": "Calculadora de Salário Líquido 2026 (INSS + IRRF)", "desc": "Calculate 2026 Brazilian net salary with updated INSS brackets and Lei 15.270/2025 IRRF exemption up to R$ 5,000.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "calculadora-rescisao-clt", "name": "Calculadora de Rescisão CLT & Multa FGTS 40%", "desc": "Estimate Brazilian CLT termination payout including aviso prévio, proportional 13th salary, vacation + 1/3, and 40% or 20% FGTS fine.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "calculadora-decimo-terceiro-2026", "name": "Calculadora de 13º Salário 2026 (1ª e 2ª Parcela)", "desc": "Calculate 1st and 2nd installment of Brazil's 13th salary with 2026 INSS and IRRF deductions.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "gerador-validador-cpf", "name": "Gerador e Validador de CPF (Mod-11 + Região Fiscal)", "desc": "Validate or generate mathematically valid Brazilian CPF numbers for QA testing and inspect the issuing fiscal region.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "leitor-gerador-boleto-febraban", "name": "Leitor de Boleto FEBRABAN (Linha Digitável)", "desc": "Decode 47-digit bank boletos and 48-digit utility bills locally to inspect bank code, due date, and amount privately.", "category": "Business & Collab", "module": "jk-trends", "icon": "FileText"},
+{"slug": "gerador-link-whatsapp-br", "name": "Gerador de Link WhatsApp (wa.me) + QR Code", "desc": "Build click-to-chat WhatsApp links with pre-filled messages and downloadable QR codes for Brazilian businesses and creators.", "category": "Business & Collab", "module": "jk-trends", "icon": "MessageSquare"},
+{"slug": "calculadora-ferias-2026", "name": "Calculadora de Férias CLT 2026 + 1/3 Constitucional", "desc": "Calculate Brazilian CLT vacation pay, constitutional 1/3 bonus, and 2026 INSS/IRRF deductions instantly.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "simulador-irrf-2026", "name": "Simulador IRRF 2026 (Isenção até R$ 5.000)", "desc": "Compare 2025 vs 2026 Brazilian IRRF tax under Lei 15.270/2025 including the R$ 5,001–7,350 linear reduction zone.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "e-invoice-xml-viewer", "name": "E-Invoice XML Viewer (ZUGFeRD / Factur-X / XRechnung)", "desc": "Inspect ZUGFeRD 2.5, Factur-X 1.09, XRechnung, and UBL 2.1 electronic invoices directly in your browser with zero uploads.", "category": "Business & Collab", "module": "jk-trends", "icon": "FileCode"},
+{"slug": "epc-qr-girocode-generator", "name": "SEPA EPC-QR (GiroCode) Generator", "desc": "Generate EPC069-12 v3.1 SEPA instant payment QR codes for European invoices with live 331-byte UTF-8 verification.", "category": "Business & Collab", "module": "jk-trends", "icon": "QrCode"},
+{"slug": "us-tariff-landed-cost-calculator", "name": "US 2026 Import Tariff & Landed Cost Calculator", "desc": "Estimate US customs duty, additional tariffs, MPF, HMF, and total landed cost per shipment locally.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "us-2026-federal-tax-calculator", "name": "US 2026 Federal Income Tax Calculator", "desc": "Estimate 2026 US federal income tax using updated standard deductions ($16,100 Single / $32,200 MFJ) and 7 brackets.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "uk-stamp-duty-calculator-2026", "name": "UK Stamp Duty (SDLT) 2026/27 Calculator", "desc": "Calculate England & Northern Ireland Stamp Duty Land Tax with 2026/27 bands, First-Time Buyer relief, and 5% surcharge.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "iban-validator-calculator", "name": "IBAN Validator & Mod-97 Check-Digit Tool", "desc": "Validate international IBAN bank account numbers offline via ISO 7064 Mod 97-10 check digits.", "category": "Business & Collab", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "wareki-seireki-converter", "name": "Japanese Era Converter (Wareki / Seireki — Reiwa 8)", "desc": "Convert Western years to Japanese Imperial Eras (Reiwa, Heisei, Showa) and Chinese/Japanese Eto zodiac signs.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calendar"},
+{"slug": "houjin-bangou-validator", "name": "Japan Corporate Number (法人番号) & T-Number Validator", "desc": "Verify 13-digit Japanese Corporate Numbers and Qualified Invoice T-Numbers locally using official check-digit math.", "category": "Business & Collab", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "korea-4-major-insurance-salary-2026", "name": "South Korea 2026 4대보험 & Net Salary Calculator", "desc": "Calculate 2026 Korean National Pension (4.75%), Health Insurance (3.595%), Long-Term Care, and Employment deductions.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "calcolo-codice-fiscale", "name": "Italian Codice Fiscale Decoder & Validator", "desc": "Verify and decode 16-character Italian Codice Fiscale tax codes locally to extract birth date, gender, and Belfiore code.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "verificateur-siren-tva-nir", "name": "French SIREN / TVA Intracommunautaire / NIR Validator", "desc": "Compute French intra-EU VAT (TVA) from a 9-digit SIREN or validate 15-digit NIR Sécurité Sociale check keys.", "category": "Business & Collab", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "bsn-elfproef-validator", "name": "Dutch BSN (11-Proef) Validator", "desc": "Validate 9-digit Netherlands Burgerservicenummer (BSN) using the official 11-proef checksum completely offline.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "validador-dni-nie", "name": "Spanish DNI / NIE Check-Letter Calculator", "desc": "Verify or compute the official Modulo-23 control letter for Spanish DNI and NIE identification numbers.", "category": "Developer & Data", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "canada-2026-income-tax-calculator", "name": "Canada 2026 Federal Income Tax Calculator", "desc": "Estimate 2026 Canadian federal tax with the reduced 14% lowest bracket and $16,452 Basic Personal Amount.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "australia-2026-27-tax-calculator", "name": "Australia 2026–27 Resident Tax Calculator", "desc": "Calculate 2026–27 Australian resident income tax with the 15% lowest bracket plus 2% Medicare levy.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "india-gstin-validator-decoder", "name": "India GSTIN Validator & State/PAN Decoder", "desc": "Validate 15-character Indian GSTIN numbers locally and decode the state code, PAN, and entity number.", "category": "Business & Collab", "module": "jk-trends", "icon": "ShieldCheck"},
+{"slug": "india-marginal-relief-calculator", "name": "India FY 2026–27 ₹12L Marginal Relief Calculator", "desc": "Calculate New Regime tax and Section 156/87A marginal relief for incomes just above ₹12,00,000.", "category": "Calculators & Time", "module": "jk-trends", "icon": "Calculator"},
+{"slug": "llm-token-cost-calculator", "name": "2026 LLM Token Counter & API Cost Calculator", "desc": "Estimate prompt tokens and 2026 API costs across Claude 5.5, Gemini 3.1/3.8, and Batch 50% tiers privately on-device.", "category": "Developer & Data", "module": "jk-trends", "icon": "Cpu"},
+{"slug": "mcp-config-builder", "name": "MCP Server JSON Config Builder", "desc": "Generate valid Model Context Protocol JSON configs for Claude Desktop, Cursor (.mcp.json), and VS Code (.vscode/mcp.json).", "category": "Developer & Data", "module": "jk-trends", "icon": "Terminal"},
+{"slug": "llms-txt-generator-validator", "name": "llms.txt Generator & Spec Validator", "desc": "Author and validate llmstxt.org compliant Markdown directories for AI search and assistant crawlers.", "category": "Developer & Data", "module": "jk-trends", "icon": "FileCode"},
+{"slug": "reels-tiktok-shorts-safe-zone", "name": "Reels, TikTok & Shorts 9:16 Safe-Zone Checker", "desc": "Overlay 1080×1920 UI dead zones for Instagram Reels, TikTok, and YouTube Shorts onto your image before publishing.", "category": "Image & Design", "module": "jk-trends", "icon": "Smartphone"},
+{"slug": "local-llm-vram-calculator", "name": "Local LLM VRAM & GGUF Offload Calculator", "desc": "Calculate GPU VRAM needed for quantized Q4, Q8, or FP16 local language models including KV cache overhead.", "category": "Developer & Data", "module": "jk-trends", "icon": "Cpu"},
+{"slug": "webgpu-device-benchmark", "name": "Browser GPU & On-Device AI Readiness Checker", "desc": "Inspect your device's browser GPU adapter limits, max buffer size, CPU threads, and local memory readiness.", "category": "Developer & Data", "module": "jk-trends", "icon": "Monitor"},
+{"slug": "social-thread-grapheme-counter", "name": "Bluesky / Threads / X Grapheme Counter", "desc": "Count exact visual graphemes (including compound emojis) against Bluesky (300), X (280), Threads (500), and LinkedIn limits.", "category": "Text & Markdown", "module": "jk-trends", "icon": "Hash"},
+{"slug": "linkedin-post-formatter", "name": "LinkedIn Post Formatter & See More Fold Preview", "desc": "Format bold Unicode LinkedIn posts and preview the exact 140-character mobile 'See More' truncation point.", "category": "Text & Markdown", "module": "jk-trends", "icon": "Type"}
+
 ];
 
 export const TOOL_MAP = new Map<string, ToolDef>(TOOLS.map((t) => [t.slug, t]));
