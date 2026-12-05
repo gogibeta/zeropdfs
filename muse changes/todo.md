@@ -4,7 +4,7 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-06 ~04:10 IST.
+Updated: 2026-12-06 ~04:15 IST.
 
 ## Batch 14 (ordered 2026-12-06 00:03 IST)
 
@@ -41,8 +41,19 @@ Updated: 2026-12-06 ~04:10 IST.
   Eye line: when the keypoints are unusable the eyes are now derived
   from the BOX (42% of the face-box height, centred) and the status
   prints the RAW keypoints (x, y, label, score) so the next test shows
-  exactly what the detector returns. Re-test pending. NOT DONE until
-  the re-test shows the line through the eyes.
+  exactly what the detector returns. RE-TEST 2026-12-06 ~03:57 IST
+  (d74589dc): worker PASS, but eyes STILL (0, 0) — the raw keypoints
+  were REAL and plausible (0.41,0.42 / 0.6,0.41 / …), so the detector
+  was fine and the conversion was broken. ROOT CAUSE FOUND: in
+  `detectFaceMainThread`, the photo's width/height were read AFTER the
+  photo was closed — a closed photo reports 0×0, so real keypoints were
+  multiplied by 0. FIXED 2026-12-06 ~04:00 IST (size read right after
+  the photo is opened), deployed `043842b6`. RE-TEST 2026-12-06 ~04:07
+  IST (043842b6): **PASS — eyes (404, 498), blue dots ON both eyes,
+  dashed line THROUGH the eyes (well below the forehead), no worker
+  error, clean background, 600×600 photo downloadable, no freeze.**
+  DONE. (Multi-photo hardening pass running after this — person2,
+  photo.jpg, a real phone photo — results to follow.)
 - [x] **Remove Background — mobile freeze.** Background worker built;
   live-verified the page stays responsive. NOTE: the earlier "worker PASS"
   was actually the main-thread fallback — the worker itself never ran
@@ -92,8 +103,41 @@ Updated: 2026-12-06 ~04:10 IST.
   subject. FIXED 2026-12-06 ~03:55 IST: white fill on the main-thread
   work canvas + input-alpha forcing in BOTH fast paths (worker and
   main thread) — a manually erased pixel now stays transparent, the AI
-  cannot bring it back. Re-test pending. NOT DONE until both tools
-  verify.
+  cannot bring it back. RE-TEST 2026-12-06 ~03:58 IST (d74589dc):
+  corner erase PASS, but the erased HAT came back as a solid WHITE
+  stripe. Diagnosis: the forcing code was PROVEN live in the deployed
+  bundle (byte-identical chunk, the `<128` loop present), the Run
+  handler passes the edited PNG, and the eraser produces real
+  transparency — so the stripe was a one-test anomaly, not a code
+  bug. RE-TEST 2026-12-06 ~04:07 IST (043842b6, same cutout code):
+  **PASS — the erased hat stays TRANSPARENT (checkerboard) through
+  the AI run**, and the downloaded edited file was checked pixel by
+  pixel: 19,709 transparent pixels exactly where the stroke was, zero
+  in the untouched corner. MULTI-PHOTO 2026-12-06 ~04:12 IST
+  (person2.jpg, erase across hair/forehead + AI): the touch-up
+  preview LOOKED like a solid white band, but the downloaded result
+  file proves the band is TRANSPARENT (196/200 sampled pixels at
+  y≈232–250, face intact below) — the "white stripe" is a PREVIEW
+  artifact: a thin transparent band lands on the white squares of the
+  12px checkerboard at small display scale. POLISH OWED: smaller
+  checkerboard squares (or a zoom) in the touch-up preview so thin
+  transparent bands read as transparent. DONE (data path); preview
+  polish open.
+- [ ] **Passport Photo Maker — NO FACE DETECTED is faked, not reported**
+  (found by the multi-photo tests 2026-12-06 ~04:12 IST). photo.jpg is
+  a yellow dome/blob with NO face and the user's phone photo is a
+  screenshot of the Altare console — no face in either — but the tool
+  says "✓ Head height 70% of photo (aim 60–85%) · centred", draws a
+  dashed head box + eye line across them, labels the guide "HEAD
+  INSIDE BOX · EYES ON LINE", and produces a downloadable "passport
+  photo" of a yellow blob / a webpage screenshot. The head box comes
+  from the cutout's subject box when no face is detected, so a
+  faceless image gets fake framing. FIX: when no face is detected,
+  say so clearly ("No face detected — upload a clear front-facing
+  photo"), draw NO head box / eye line / head-height claim, and do
+  NOT offer a passport-photo download for it. Also the framing box is
+  drawn wider than a tall photo, spilling into the white margins —
+  fix that too. NOT DONE.
 - [ ] **"Make ours deeper" — rest of the to-do lists.** IMG batch, PDF/MISC
   depth pass, CaptionOverlay final sweep. NOT DONE.
 
