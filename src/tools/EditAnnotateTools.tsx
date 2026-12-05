@@ -332,7 +332,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       // Re-sample this page's colours/ink (the canvas was re-rendered);
       // other pages keep their cached values so their edits stay correct.
       for (const ref of [lineColorsRef, lineInkRef, lineBoldRef]) {
-        for (const k of Object.keys(ref.current)) if (k.startsWith(`${p}:`)) delete ref.current[k];
+        for (const k of Object.keys(ref.current)) if (k.startsWith(`${pageNum}:`)) delete ref.current[k];
       }
       if (editCanvasRef.current) setDispScale(editCanvasRef.current.clientWidth / origVp.width);
       setPdfTextRuns(runsWithEdits);
