@@ -1,5 +1,5 @@
 import { PDF_EDIT_ALIAS } from '../lib/slugAliases';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
@@ -34,6 +34,12 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
 
   const [files, setFiles] = useState<File[]>([]);
   const { busy, begin: beginJob, end: endJob } = useBusyJob();
+  // Keep the display scale honest when the window resizes (phone rotate).
+  useEffect(() => {
+    const onResize = () => { if (editCanvasRef.current) setDispScale(editCanvasRef.current.clientWidth / pageWRef.current); };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   // Last produced file: rendered as a real Download button (a user gesture).
@@ -110,6 +116,71 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     const [lx, by] = toDisplay(x, y);
     return [lx, 100 - by];
   };
+  // --- In-place text editing (Sejda-style; deep research 2026-12-05) ---
+  // Display scale: CSS px per PDF point on the rendered canvas. The preview
+  // text size MUST use this — raw pt as px is ~2x too big on a phone and
+  // ~0.7x on desktop, which is why edited text never covered the old glyphs.
+  // (CSS px = points × display scale; DPR is canvas backing-store only.)
+  const [dispScale, setDispScale] = useState(1);
+  const pageWRef = useRef(612);
+  const measureCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const measureTextPx = (str: string, sizePx: number, bold: boolean, italic: boolean) => {
+    if (!measureCanvasRef.current) measureCanvasRef.current = document.createElement('canvas');
+    const ctx = measureCanvasRef.current.getContext('2d')!;
+    ctx.font = `${italic ? 'italic ' : ''}${bold ? 700 : 400} ${sizePx}px Helvetica, Arial, sans-serif`;
+    return ctx.measureText(str || ' ').width;
+  };
+  // Sampled colours for a line's patch: the most-common colour inside the
+  // line's box on the rendered page is the background (a red banner, not
+  // assumed white); the second most-common is the glyph colour. (Aivdo's
+  // method from the research.) Falls back to white/black.
+  const lineColorsRef = useRef<Record<string, [string, string]>>({});
+  const sampleLineColors = (r: { x: number; y: number; w: number; fontSize: number }): [string, string] => {
+    const canvas = editCanvasRef.current;
+    if (!canvas) return ['#ffffff', '#000000'];
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return ['#ffffff', '#000000'];
+    const sx = canvas.width / vpSize.w;
+    const sy = canvas.height / vpSize.h;
+    const x0 = Math.max(0, Math.floor((r.x - 2) * sx));
+    const x1 = Math.min(canvas.width, Math.ceil((r.x + r.w + 2) * sx));
+    const yTop = vpSize.h - (r.y + 0.85 * r.fontSize);
+    const yBot = vpSize.h - (r.y - 0.3 * r.fontSize);
+    const y0 = Math.max(0, Math.floor(yTop * sy));
+    const y1 = Math.min(canvas.height, Math.ceil(yBot * sy));
+    if (x1 - x0 < 2 || y1 - y0 < 2) return ['#ffffff', '#000000'];
+    let img: ImageData;
+    try { img = ctx.getImageData(x0, y0, x1 - x0, y1 - y0); } catch { return ['#ffffff', '#000000']; }
+    const counts = new Map<number, number>();
+    const d = img.data;
+    const step = 4 * Math.max(1, Math.floor(d.length / 4 / 400));
+    for (let i = 0; i < d.length; i += step) {
+      if (d[i + 3] < 200) continue;
+      const key = ((d[i] >> 4) << 8) | ((d[i + 1] >> 4) << 4) | (d[i + 2] >> 4);
+      counts.set(key, (counts.get(key) || 0) + 1);
+    }
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    if (!sorted.length) return ['#ffffff', '#000000'];
+    const toHex = (key: number) => `#${[((key >> 8) & 0xf) * 17, ((key >> 4) & 0xf) * 17, (key & 0xf) * 17].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+    const bg = toHex(sorted[0][0]);
+    let glyph = '#000000';
+    for (let k = 1; k < sorted.length; k++) {
+      if (sorted[k][1] >= sorted[0][1] * 0.05) { glyph = toHex(sorted[k][0]); break; }
+    }
+    const lum = (hex: string) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const la = lum(bg); const lb = lum(glyph);
+    if ((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05) < 2) glyph = la > 0.5 ? '#000000' : '#ffffff';
+    return [bg, glyph];
+  };
+  const getLineColors = (r: { id: number; x: number; y: number; w: number; fontSize: number }): [string, string] => {
+    const key = `${editPage}:${r.id}`;
+    if (!lineColorsRef.current[key]) lineColorsRef.current[key] = sampleLineColors(r);
+    return lineColorsRef.current[key];
+  };
+  // Patch rect over a line's glyphs: baseline - 0.3fs .. baseline + 0.85fs,
+  // x padded 2pt each side. % style, bottom-anchored like pctRect.
+  const linePatchRect = (r: { x: number; y: number; w: number; fontSize: number }, widthPt?: number) =>
+    pctRect(r.x - 2, r.y - 0.3 * r.fontSize, widthPt ?? r.w + 4, 1.15 * r.fontSize);
   const [pdfTextRuns, setPdfTextRuns] = useState<{ id: number; str: string; orig: string; x: number; y: number; w: number; h: number; fontSize: number; pageH: number; pageW: number; edited: boolean }[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<number | null>(null);
   const [isImagePage, setIsImagePage] = useState(false);
@@ -212,9 +283,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       const kept = Object.keys(stored).length;
       const runsWithEdits = runs.map((r) => stored[r.id] !== undefined ? { ...r, str: stored[r.id], edited: stored[r.id] !== r.orig } : r);
       setEditPageSize({ w: origVp.width, h: origVp.height });
+      pageWRef.current = origVp.width;
+      lineColorsRef.current = {};
+      if (editCanvasRef.current) setDispScale(editCanvasRef.current.clientWidth / origVp.width);
       setPdfTextRuns(runsWithEdits);
       setIsImagePage(runs.length === 0);
-      setSelectedRunId(runs.length ? runs[0].id : null);
+      // No line auto-selected: the user taps a line to edit it, so the
+      // keyboard never pops up uninvited on a phone after loading a PDF.
+      setSelectedRunId(null);
       setStatus(runs.length
         ? `Loaded page ${pNum}/${doc.numPages} with ${runs.length} clickable text lines.${kept ? ` ${kept} earlier edit(s) on this page kept.` : ''}`
         : `Page ${pNum} is an image/scanned page (no embedded text operators). Click "Add text" above, then click on the page to place a text overlay.`);
@@ -497,6 +573,44 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       setEditsByPage((prev) => ({ ...prev, [editPage]: ep }));
     }
   };
+
+  // In-place line editing: typing on the page updates the run + the stored
+  // per-page edit (same store the panel used to write).
+  const updateLineText = (lineId: number, val: string) => {
+    setPdfTextRuns((prev) => prev.map((r) => (r.id === lineId ? { ...r, str: val, edited: val !== r.orig } : r)));
+    setEditsByPage((prev) => {
+      const page = { ...(prev[editPage] || {}), [lineId]: val };
+      editsRef.current = { ...editsRef.current, [editPage]: page };
+      return { ...prev, [editPage]: page };
+    });
+    setStatus((s) => (s.startsWith('Applied') ? '' : s));
+  };
+  const revertLine = (lineId: number) => {
+    setPdfTextRuns((prev) => prev.map((r) => (r.id === lineId ? { ...r, str: r.orig, edited: false } : r)));
+    setEditsByPage((prev) => {
+      const page = { ...(prev[editPage] || {}) };
+      delete page[lineId];
+      editsRef.current = { ...editsRef.current, [editPage]: page };
+      return { ...prev, [editPage]: page };
+    });
+    const spage = { ...(lineStylesRef.current[editPage] || {}) };
+    delete spage[lineId];
+    lineStylesRef.current = { ...lineStylesRef.current, [editPage]: spage };
+    setLineStylesByPage((prev) => ({ ...prev, [editPage]: spage }));
+    setStatus('');
+  };
+  const inplaceRef = useRef<HTMLInputElement | null>(null);
+  // Focus the in-place editor when the user taps a line (caret at the end
+  // so they can append, like the "ji" case). Nothing is auto-selected on
+  // page load, so the keyboard never pops up uninvited on a phone.
+  useEffect(() => {
+    const el = inplaceRef.current;
+    if (el && selectedRunId !== null) {
+      el.focus();
+      const len = el.value.length;
+      try { el.setSelectionRange(len, len); } catch { /* noop */ }
+    }
+  }, [selectedRunId]);
 
   // Page operations (Sejda's page tools): delete / rotate / insert blank /
   // duplicate. Applied to the file in memory immediately; the user still
@@ -1285,16 +1399,49 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               <canvas ref={editCanvasRef} className="block max-w-full" />
               {pdfTextRuns.map((r) => {
                 const st = (lineStylesByPage[editPage] || {})[r.id] || {};
+                const sizePt = st.size || r.fontSize;
+                const sizePx = Math.max(6, sizePt * dispScale);
+                const [bgCol, glyphCol] = getLineColors(r);
+                const textCol = st.color || glyphCol;
+                if (selectedRunId === r.id) {
+                  // Sejda-style in-place editor: type right on the page. The
+                  // input IS the patch (opaque sampled background, so the old
+                  // glyphs never show through), sized to the text but never
+                  // narrower than the original line.
+                  const wPx = Math.max(measureTextPx(r.str, sizePx, !!st.bold, !!st.italic) + 12, r.w * dispScale + 8);
+                  return (
+                    <input
+                      key={r.id}
+                      ref={inplaceRef}
+                      value={r.str}
+                      aria-label="Edit this line of text"
+                      onInput={(e) => updateLineText(r.id, (e.target as HTMLInputElement).value)}
+                      onPointerDown={(e) => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+                        if (e.key === 'Escape') { revertLine(r.id); (e.target as HTMLInputElement).blur(); }
+                      }}
+                      style={{ ...linePatchRect(r), width: `${wPx}px`, height: `${Math.max(20, 1.15 * r.fontSize * dispScale)}px`, background: bgCol, fontSize: `${sizePx}px`, fontWeight: st.bold ? 700 : 400, fontStyle: st.italic ? 'italic' : 'normal', color: textCol, fontFamily: 'Helvetica, Arial, sans-serif', border: '1.5px solid #f43f5e', borderRadius: 2, padding: '0 3px', outline: 'none', boxShadow: '0 1px 6px rgba(0,0,0,0.3)', lineHeight: 1 }}
+                      className="absolute z-10"
+                    />
+                  );
+                }
+                // Unselected edited line: opaque sampled patch + text at the
+                // right display size, box widened when the text grew longer.
+                const extWpt = r.edited
+                  ? Math.max(r.w + 4, measureTextPx(r.str, sizePx, !!st.bold, !!st.italic) / dispScale + 6)
+                  : r.w + 4;
                 return (
                 <button
                   key={r.id}
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setSelectedRunId(r.id); }}
                   title={r.str}
-                  style={pctRect(r.x, r.y, r.w, r.h)}
-                  className={`border transition-colors overflow-hidden ${selectedRunId === r.id ? 'border-rose-500 bg-rose-500/20' : r.edited ? 'border-emerald-500 bg-emerald-500/20' : 'border-sky-400/40 hover:bg-sky-400/20'}`}
+                  style={r.edited ? { ...linePatchRect(r, extWpt), background: bgCol } : pctRect(r.x, r.y, r.w, r.h)}
+                  className={`border transition-colors ${r.edited ? 'border-emerald-500 overflow-visible' : 'border-sky-400/40 hover:bg-sky-400/20 overflow-hidden'}`}
                 >
-                  {r.edited && <span className="block bg-white/90 px-0.5 text-left leading-tight truncate" style={{ fontSize: `${Math.max(8, (st.size || r.fontSize) * 0.9)}px`, fontWeight: st.bold ? 700 : 400, fontStyle: st.italic ? 'italic' : 'normal', color: st.color || '#000' }}>{r.str}</span>}
+                  {r.edited && <span className="block w-full text-left leading-none" style={{ fontSize: `${sizePx}px`, fontWeight: st.bold ? 700 : 400, fontStyle: st.italic ? 'italic' : 'normal', color: textCol, fontFamily: 'Helvetica, Arial, sans-serif', whiteSpace: 'nowrap' }}>{r.str}</span>}
                 </button>
                 );
               })}
@@ -1405,36 +1552,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             <div className="grid sm:grid-cols-4 gap-2 items-center p-3 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
               <div className="sm:col-span-3">
                 <label className="block opacity-60 mb-1">Selected Text Line (font ~{pdfTextRuns[selectedRunId].fontSize.toFixed(1)}pt · original: "{pdfTextRuns[selectedRunId].orig}")</label>
-                <input
-                  value={pdfTextRuns[selectedRunId].str}
-                  onInput={(e) => {
-                    const val = (e.target as HTMLInputElement).value;
-                    setPdfTextRuns((prev) => prev.map((r) => r.id === selectedRunId ? { ...r, str: val, edited: val !== r.orig } : r));
-                    // Keep the edit per page so changing pages cannot lose it.
-                    setEditsByPage((prev) => {
-                      const page = { ...(prev[editPage] || {}), [selectedRunId]: val };
-                      editsRef.current = { ...editsRef.current, [editPage]: page };
-                      return { ...prev, [editPage]: page };
-                    });
-                    setStatus((s) => (s.startsWith('Applied') ? '' : s));
-                  }}
-                  className="input-field w-full"
-                />
+                <p className="text-xs">Type on the page — click the line above to edit it in place. Enter finishes, Esc reverts.</p>
+                {(() => {
+                  const r = pdfTextRuns[selectedRunId];
+                  const st = (lineStylesByPage[editPage] || {})[r.id] || {};
+                  const wide = r.edited && measureTextPx(r.str, Math.max(6, (st.size || r.fontSize) * dispScale), !!st.bold, !!st.italic) > r.w * dispScale;
+                  return wide ? <p className="text-xs text-amber-600 mt-1">Wider than the original line — it may overlap nearby text in the file.</p> : null;
+                })()}
               </div>
-              <button type="button" className="btn-secondary text-xs mt-4" onClick={() => {
-                setPdfTextRuns((prev) => prev.map((r) => r.id === selectedRunId ? { ...r, str: r.orig, edited: false } : r));
-                setEditsByPage((prev) => {
-                  const page = { ...(prev[editPage] || {}) };
-                  delete page[selectedRunId];
-                  editsRef.current = { ...editsRef.current, [editPage]: page };
-                  return { ...prev, [editPage]: page };
-                });
-                const spage = { ...(lineStylesRef.current[editPage] || {}) };
-                delete spage[selectedRunId];
-                lineStylesRef.current = { ...lineStylesRef.current, [editPage]: spage };
-                setLineStylesByPage((prev) => ({ ...prev, [editPage]: spage }));
-                setStatus('');
-              }}>Revert Line</button>
+              <button type="button" className="btn-secondary text-xs mt-4" onClick={() => revertLine(selectedRunId)}>Revert Line</button>
               {/* Text formatting for the selected line (Sejda's toolbar). */}
               <div className="sm:col-span-4 flex flex-wrap items-center gap-2 pt-1">
                 <span className="opacity-60">Style:</span>
