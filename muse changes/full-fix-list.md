@@ -8,7 +8,21 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 - FAIL: 150 · PARTIAL: 232 · UNPROVEN (needs fixture/key/hardware): 42 · PASS with caveats: 4
 - Status: DONE (verified live): 6 · FIXED (code, re-test pending): 21 · UNPROVEN: 42 · OPEN: 359
 - Merge PDF: "Merge pdf working skip it" — never re-tested, not in this list.
-- Grades: FAIL = named feature absent or errors; PARTIAL = works but wrong/incomplete; UNPROVEN = could not be tested (needs a fixture, key, voice or hardware) — not a bug, a test to run.
+
+## TOP TO-DO — priority order (read this first)
+
+User order 2026-12-05: the newest requirements go first, then everything else he asked for. Work down this list; check a box only when the fix lands AND the tool is live re-tested PASS.
+
+1. [ ] **Global loading animation on every tool** — every Run/Generate click shows a good-looking loading state until the result is done (shimmer skeleton mirroring the result layout + live status line + progress bar where measurable, 150 ms crossfade, respect reduced-motion). One shared `LoadingState` component; wire into every tool's async job.
+2. [ ] **QR generator rebuild (top-level, own customised version)** — rebuild on qr-code-styling (proven standard) with our own top-level UI: types, error correction, dot + corner styles, colours + gradients, quiet zone, size, logo upload with auto error-correction bump to H, frame/border templates, live version/modules readout, SVG + PNG downloads, scan-safety check.
+3. [ ] **Design polish pass** — many small areas of the design are bad: cramped controls, inconsistent spacing, tiny text on mobile, unclear primary action, missing empty states. One shared design pass after the functional fixes.
+4. [ ] **Research the world for better/faster systems and implement them** — Lamina PDF (Rust/WASM, test vs pdf-lib first), Indra OCR WASM (test vs Tesseract), liteparse-wasm, ZeroDrop techniques. Adopt only after testing on our own fixtures. See the research section below.
+5. [ ] **Batch 4 — AV + Convert-to-PDF failures** (tiff-to-pdf, gif-to-mp4/webp-to-gif/gif-compressor hangs, WAV-not-MP3, pitch, spectrogram, waveform, joiner, sample rate, epub/cbz downloads — full list in the batch-4 plan).
+6. [ ] **PDF editor rebuild** — drag placement bug, per-letter text runs, double-render, zoom/thumbnails/page tools/search, signature/forms/image/links/draw, shapes, per-object toolbar, undo/redo, text formatting, blank start, scanned pages. (Sejda gap list, ranked.)
+7. [ ] **Family batches 5–10** — DEV echo templates, CALC generic templates, DESIGN/TEXT templates, IMG missing features, PDF family, MISC/Business.
+8. [ ] **Competitor gaps** — Split modes, PDF-to-Word modes, visual editor depth, multi-turn Chat with PDF, OCR depth, merge-page editing, compress guidance, photo editor depth, markdown/regex/timestamp/QR/password depth, scientific-calculator-pro, deskew/grayscale/bookmarks/forms/split-middle/rename-pdf.
+9. [ ] **Caption/signature overlay wiring** — into every visual-output tool (component built, off by default).
+10. [ ] **Re-test every fixed tool live** — after each batch, same fixtures, record results here and in your-audit.md. Nothing is called fixed until the re-test passes.
 
 ## New systems research — what is better/faster in the world (2026-12-05, user order)
 
@@ -55,6 +69,8 @@ against our current engine on the same fixtures; never swap on a benchmark page 
   Audit the tool pages for: cramped controls, inconsistent spacing, tiny text on
   mobile, unclear primary action, missing empty states. Fix with one shared design
   pass (consistent buttons, spacing, section headings) after the functional fixes.
+
+- Grades: FAIL = named feature absent or errors; PARTIAL = works but wrong/incomplete; UNPROVEN = could not be tested (needs a fixture, key, voice or hardware) — not a bug, a test to run.
 
 ## Systemic fixes (fix once, fix everywhere)
 
