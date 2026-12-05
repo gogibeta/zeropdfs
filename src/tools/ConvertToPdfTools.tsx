@@ -2,7 +2,7 @@ import { PDF_TO_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import {
   imagesToPdf,
   wordToPdf,
@@ -91,6 +91,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     setBusy(true);
+    await yieldToPaint();
     setError('');
     setStatus('');
     try {
