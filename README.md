@@ -42,7 +42,10 @@ add-text on image pages, toolbar, search-and-redact), case/unit/YAML/JWT
 converters actually working, PDF-to-Word keeping page images, background
 removal that auto-detects the background colour, dead slugs redirected,
 search synonyms, real descriptions for the 45 stub pages, and a loading
-skeleton. Each later batch gets its own file in `muse changes/`
+skeleton. Each later batch gets its own file in `muse changes/`. The full
+live audit of all 929 tools — every verdict, every failure, and the fix list —
+lives in [`muse changes/your-audit.md`](muse%20changes/your-audit.md) and is
+updated as the fixes land.
 (`2nd-changes.md`, …).
 
 ---
