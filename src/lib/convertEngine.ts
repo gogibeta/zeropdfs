@@ -7,6 +7,33 @@ import { Document, Packer, Paragraph, TextRun, ImageRun } from 'docx';
 import PptxGenJS from 'pptxgenjs';
 import { loadPdfJs, renderPageToCanvas, extractAllPagesText } from './pdfEngine';
 import { escapeHtml, sanitizeHtml, csvCellSafe, stripExt } from './sanitize';
+import { decodeTiffPages, decodeGifFrames, rgbaToCanvas, isTiffFile, isGifFile } from './audioWork';
+
+/** Draw one raster canvas into the PDF, honouring the fit / A4 / letter layout. */
+async function addCanvasPage(
+  doc: PDFDocument,
+  canvas: HTMLCanvasElement,
+  pageSize: 'fit' | 'a4' | 'letter',
+  margin: number,
+  preferPng: boolean,
+): Promise<void> {
+  const w = canvas.width;
+  const h = canvas.height;
+  const dataUrl = canvas.toDataURL(preferPng ? 'image/png' : 'image/jpeg', 0.92);
+  const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+  const embedded = preferPng ? await doc.embedPng(raw) : await doc.embedJpg(raw);
+  if (pageSize === 'fit') {
+    const p = doc.addPage([w, h]);
+    p.drawImage(embedded, { x: 0, y: 0, width: w, height: h });
+  } else {
+    const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;
+    const p = doc.addPage([pw, ph]);
+    const scale = Math.min((pw - margin * 2) / w, (ph - margin * 2) / h);
+    const dw = w * scale;
+    const dh = h * scale;
+    p.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+  }
+}
 
 /** Convert any browser-decodable image (JPG, PNG, WebP, JFIF, SVG, BMP, GIF) into PDF */
 export async function imagesToPdf(
@@ -16,6 +43,25 @@ export async function imagesToPdf(
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   for (const f of files) {
+    const buf = await f.arrayBuffer();
+    // TIFF: the browser cannot decode it, so decode it ourselves (UTIF.js) —
+    // one PDF page per IFD (multi-page TIFFs keep every page).
+    if (isTiffFile(f, buf)) {
+      const pages = await decodeTiffPages(buf);
+      for (const p of pages) {
+        await addCanvasPage(doc, rgbaToCanvas(p.width, p.height, p.rgba), pageSize, margin, true);
+      }
+      continue;
+    }
+    // GIF: every frame becomes one PDF page (composited, disposal-correct),
+    // instead of just the first frame the browser shows.
+    if (isGifFile(f, buf)) {
+      const frames = await decodeGifFrames(buf);
+      for (const fr of frames) {
+        await addCanvasPage(doc, rgbaToCanvas(fr.width, fr.height, fr.rgba), pageSize, margin, true);
+      }
+      continue;
+    }
     const url = URL.createObjectURL(f);
     try {
       const imgEl = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -37,21 +83,7 @@ export async function imagesToPdf(
       }
       ctx.drawImage(imgEl, 0, 0, w, h);
       const isPng = f.type.includes('png');
-      const dataUrl = canvas.toDataURL(isPng ? 'image/png' : 'image/jpeg', 0.92);
-      const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-      const embedded = isPng ? await doc.embedPng(raw) : await doc.embedJpg(raw);
-
-      if (pageSize === 'fit') {
-        const p = doc.addPage([w, h]);
-        p.drawImage(embedded, { x: 0, y: 0, width: w, height: h });
-      } else {
-        const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;
-        const p = doc.addPage([pw, ph]);
-        const scale = Math.min((pw - margin * 2) / w, (ph - margin * 2) / h);
-        const dw = w * scale;
-        const dh = h * scale;
-        p.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
-      }
+      await addCanvasPage(doc, canvas, pageSize, margin, isPng);
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -164,10 +196,62 @@ export async function buildSearchablePdf(pages: OcrPage[]): Promise<Uint8Array> 
   return doc.save({ useObjectStreams: true });
 }
 
+/** Decode an image data URL / blob into a canvas (white background, JPEG-safe). */
+async function imageToCanvas(dataUrl: string): Promise<HTMLCanvasElement | null> {
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const im = new Image();
+      im.onload = () => resolve(im);
+      im.onerror = () => reject(new Error('decode'));
+      im.src = dataUrl;
+    });
+    if (!img.naturalWidth || !img.naturalHeight) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    return canvas;
+  } catch {
+    return null;
+  }
+}
+
+/** Append raster image pages to a PDF built from text pages. */
+async function appendImagePages(doc: PDFDocument, dataUrls: string[]): Promise<void> {
+  for (const url of dataUrls) {
+    const canvas = await imageToCanvas(url);
+    if (!canvas) continue;
+    await addCanvasPage(doc, canvas, 'fit', 16, false);
+  }
+}
+
 export async function wordToPdf(file: File): Promise<Uint8Array> {
   const buf = await file.arrayBuffer();
   const res = await mammoth.extractRawText({ arrayBuffer: buf });
-  return textToPdf(res.value || '(Empty Word document)', { title: stripExt(file.name), fontSize: 11 });
+  const textBytes = await textToPdf(res.value || '(Empty Word document)', { title: stripExt(file.name), fontSize: 11 });
+  // Keep the document's images too: the old version dropped every embedded
+  // image and came out at ~1–2 KB of plain text.
+  let imageUrls: string[] = [];
+  try {
+    const html = await mammoth.convertToHtml(
+      { arrayBuffer: buf },
+      {
+        convertImage: mammoth.images.imgElement(async (image: any) => ({
+          src: `data:${image.contentType};base64,${await image.read('base64')}`,
+        })),
+      } as any,
+    );
+    imageUrls = Array.from(html.value.matchAll(/<img[^>]+src="([^"]+)"/g)).map((m) => m[1]);
+  } catch {
+    // Text already extracted above; images are a bonus.
+  }
+  if (!imageUrls.length) return textBytes;
+  const doc = await PDFDocument.load(textBytes);
+  await appendImagePages(doc, imageUrls);
+  return doc.save({ useObjectStreams: true });
 }
 
 export async function excelOrCsvToPdf(file: File, landscape = true): Promise<Uint8Array> {
@@ -239,6 +323,45 @@ export async function pptxToPdf(file: File): Promise<Uint8Array> {
       page.drawText(safe, { x: 42, y, size: idx === 0 ? 18 : 11.5, font: idx === 0 ? bold : font, color: rgb(0.1, 0.1, 0.1) });
       y -= idx === 0 ? 28 : 18;
     });
+    // Keep the slide's images: resolve r:embed ids through the slide's rels
+    // to ppt/media/* and draw them under the text. The old version dropped
+    // every picture and came out as a ~1–2 KB text dump.
+    try {
+      const slideNo = slideFiles[i].match(/\d+/)![0];
+      const relsPath = `ppt/slides/_rels/slide${slideNo}.xml.rels`;
+      const relsXml = zip.files[relsPath] ? await zip.files[relsPath].async('string') : '';
+      const relMap = new Map<string, string>();
+      for (const m of relsXml.matchAll(/Id="([^"]+)"[^>]*Target="([^"]+)"/g)) {
+        relMap.set(m[1], m[2].replace(/^\.\.\//, 'ppt/'));
+      }
+      const embedIds = Array.from(xml.matchAll(/r:embed="(rId\d+)"/g)).map((m) => m[1]);
+      for (const rId of embedIds) {
+        const target = relMap.get(rId);
+        if (!target || !zip.files[target]) continue;
+        const blob = await zip.files[target].async('blob');
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result as string);
+          r.onerror = () => reject(new Error('read'));
+          r.readAsDataURL(blob);
+        });
+        const canvas = await imageToCanvas(dataUrl);
+        if (!canvas) continue;
+        const maxW = pw - 84;
+        const maxH = 240;
+        const scale = Math.min(1, maxW / canvas.width, maxH / canvas.height);
+        const dw = canvas.width * scale;
+        const dh = canvas.height * scale;
+        if (y - dh < 48) break;
+        const dataUrlJpg = canvas.toDataURL('image/jpeg', 0.88);
+        const raw = Uint8Array.from(atob(dataUrlJpg.split(',')[1]), (c) => c.charCodeAt(0));
+        const img = await doc.embedJpg(raw);
+        page.drawImage(img, { x: 42, y: y - dh, width: dw, height: dh });
+        y -= dh + 12;
+      }
+    } catch {
+      // A slide whose images cannot resolve still keeps its text above.
+    }
   }
   if (doc.getPageCount() === 0) doc.addPage([pw, ph]);
   return doc.save({ useObjectStreams: true });
@@ -266,7 +389,25 @@ export async function epubToPdf(file: File): Promise<Uint8Array> {
     const txt = (dom.body.textContent || '').replace(/\s+\n/g, '\n').trim();
     if (txt) chunks.push(txt);
   }
-  return textToPdf(chunks.join('\n\n---\n\n') || '(No readable chapters found)', { title: stripExt(file.name) });
+  const textBytes = await textToPdf(chunks.join('\n\n---\n\n') || '(No readable chapters found)', { title: stripExt(file.name) });
+  // Keep the book's illustrations: the old version dropped every image and
+  // came out as a ~1–2 KB text dump.
+  const imagePaths = Object.keys(zip.files).filter((k) => /\.(png|jpe?g|webp|gif|bmp)$/i.test(k)).sort();
+  if (!imagePaths.length) return textBytes;
+  const doc = await PDFDocument.load(textBytes);
+  for (const p of imagePaths) {
+    const blob = await zip.files[p].async('blob');
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result as string);
+      r.onerror = () => reject(new Error('read'));
+      r.readAsDataURL(blob);
+    });
+    const canvas = await imageToCanvas(dataUrl);
+    if (!canvas) continue;
+    await addCanvasPage(doc, canvas, 'fit', 16, false);
+  }
+  return doc.save({ useObjectStreams: true });
 }
 
 export async function pdfToImagesZip(
