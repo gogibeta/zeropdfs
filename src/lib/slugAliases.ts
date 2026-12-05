@@ -89,6 +89,11 @@ export const BUSINESS_ALIAS: Record<string, string> = {
  * resolve them too. */
 export const DEAD_SLUG_REDIRECTS: Record<string, string> = {
   'qr-code-generator': 'qr-generator',
+  // Dedupe merges (batch 12): identical tools, one canonical page each.
+  'yaml-json': 'yaml-to-json',
+  'gif-maker-media': 'gif-maker',
+  'image-filters': 'image-effects',
+  'utm-cleaner': 'url-cleaner',
   'image-to-pdf': 'images-to-pdf',
   'xlsx-to-pdf': 'excel-to-pdf',
   'bill-generator': 'pos-billing',
