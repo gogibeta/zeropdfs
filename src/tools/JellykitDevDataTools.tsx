@@ -414,7 +414,11 @@ Online: ${navigator.onLine}`}
               const sig = detectMagicBytes(bytes);
               const ent = shannonEntropy(bytes);
               const sha256 = await shaHex('SHA-256', bytes);
-              setOutput(`File: ${fs[0].name}\nSize: ${formatBytes(bytes.byteLength)}\nType: ${sig.type} (${sig.mime})\nMagic: ${sig.hexHeader}\nEntropy: ${ent.toFixed(4)} bits/byte\nSHA-256: ${sha256}\nMD5: ${md5Hex(bytes)}`);
+              // File Hash shows the full set; other file-* tools keep the short output.
+              const extra = s === 'file-hash'
+                ? `\nSHA-512: ${await shaHex('SHA-512', bytes)}\nSHA-1: ${await shaHex('SHA-1', bytes)}`
+                : '';
+              setOutput(`File: ${fs[0].name}\nSize: ${formatBytes(bytes.byteLength)}\nType: ${sig.type} (${sig.mime})\nMagic: ${sig.hexHeader}\nEntropy: ${ent.toFixed(4)} bits/byte\nSHA-256: ${sha256}${extra}\nMD5: ${md5Hex(bytes)}`);
             }
           }}
           label={`Drop file(s) for ${tool.name}`}
