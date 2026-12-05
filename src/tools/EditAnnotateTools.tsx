@@ -29,6 +29,35 @@ const Swatches = ({ value, onPick }: { value: string; onPick: (c: string) => voi
   </span>
 );
 
+// Small inline SVG icons for the tool rail (Sejda-style: icon + label, no
+// text-only buttons). Stroke-only, currentColor, 16px.
+const ToolIcon = ({ k }: { k: string }) => {
+  const common = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  switch (k) {
+    case 'select': return (<svg {...common}><path d="M6 3l6.5 17 2.3-6.8L21 11z" /></svg>);
+    case 'add-text': return (<svg {...common}><path d="M5 6V4h14v2M12 4v16M9 20h6" /></svg>);
+    case 'image': return (<svg {...common}><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M3 17l5-5 4 4 3-3 6 6" /></svg>);
+    case 'rect': return (<svg {...common}><rect x="4" y="6" width="16" height="12" rx="1" /></svg>);
+    case 'ellipse': return (<svg {...common}><ellipse cx="12" cy="12" rx="8" ry="6" /></svg>);
+    case 'line': return (<svg {...common}><path d="M5 19L19 5" /></svg>);
+    case 'arrow': return (<svg {...common}><path d="M4 20L20 4M14 4h6v6" /></svg>);
+    case 'draw': return (<svg {...common}><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z" /></svg>);
+    case 'highlight': return (<svg {...common}><rect x="3" y="12" width="14" height="5" rx="1" transform="rotate(-30 10 14)" /><path d="M17 7l4 4" /></svg>);
+    case 'strike': return (<svg {...common}><path d="M4 8h16M4 16h16" /><path d="M3 12h18" strokeWidth={2.6} /></svg>);
+    case 'underline': return (<svg {...common}><path d="M6 4v7a6 6 0 0 0 12 0V4" /><path d="M4 20h16" /></svg>);
+    case 'whiteout': return (<svg {...common}><path d="M5 19l8-8 4 4-5 5H5z" /><path d="M13 11l4-4" /></svg>);
+    case 'link': return (<svg {...common}><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></svg>);
+    case 'delete-image': return (<svg {...common}><path d="M4 4l16 16M20 4L4 20" /></svg>);
+    case 'stamp': return (<svg {...common}><rect x="5" y="9" width="14" height="10" rx="1" /><path d="M9 9V6a3 3 0 0 1 6 0v3" /><path d="M9 13.5l2 2 4-4" /></svg>);
+    case 'signature': return (<svg {...common}><path d="M3 16c3-6 5 3 8-3s5 4 8-2 3 2 2 3" /></svg>);
+    case 'field-text': return (<svg {...common}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 10h6M7 14h10" /></svg>);
+    case 'field-check': return (<svg {...common}><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8.5 12.5l2.5 2.5 4.5-5" /></svg>);
+    case 'field-dropdown': return (<svg {...common}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M8 10l4 4 4-4" /></svg>);
+    case 'field-radio': return (<svg {...common}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></svg>);
+    default: return (<svg {...common}><rect x="5" y="5" width="14" height="14" rx="2" /></svg>);
+  }
+};
+
 export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_EDIT_ALIAS[tool.slug] || tool.slug;
 
@@ -272,6 +301,23 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // selected line — Sejda's floating-toolbar formatting.
   const [lineStylesByPage, setLineStylesByPage] = useState<Record<number, Record<number, { size?: number; bold?: boolean; italic?: boolean; color?: string }>>>({});
   const lineStylesRef = useRef<Record<number, Record<number, { size?: number; bold?: boolean; italic?: boolean; color?: string }>>>({});
+  // Moved text lines, per page: line id -> new left edge + baseline (PDF
+  // points). run() removes the glyphs at the ORIGINAL box and draws the
+  // replacement at the moved position — that is what makes a drag a real
+  // move in the file, not a preview trick. Mirrored in a ref like edits.
+  const [lineMovesByPage, setLineMovesByPage] = useState<Record<number, Record<number, { x: number; y: number }>>>({});
+  const lineMovesRef = useRef<Record<number, Record<number, { x: number; y: number }>>>({});
+  // Live DOM nodes of the line buttons, so a drag moves the element under
+  // the pointer without a React re-render per pointermove (same pattern as
+  // the overlay drags). pageWrapRef is the canvas container (for
+  // pointFromEvent); suppressLineClickRef stops the click-to-edit firing
+  // after a drag.
+  const lineElsRef = useRef<Record<number, HTMLElement>>({});
+  const lineDragRef = useRef<null | { id: number; startX: number; startY: number; origX: number; origY: number; moved: boolean }>(null);
+  const suppressLineClickRef = useRef(false);
+  const pageWrapRef = useRef<HTMLDivElement | null>(null);
+  // Page thumbnails (Sejda's left rail): small PNG data URLs, one per page.
+  const [thumbUrls, setThumbUrls] = useState<string[]>([]);
   // Redo stack: reverted line edits + removed overlays come back here.
   const redoStackRef = useRef<Array<{ type: 'line'; page: number; id: number; value: string } | { type: 'overlay'; page: number; overlay: EditOverlay }>>([]);
   const [redoCount, setRedoCount] = useState(0);
@@ -323,10 +369,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         pageW: origVp.width,
         edited: false,
       }));
-      // Re-apply this page's stored edits (kept across page changes).
+      // Re-apply this page's stored edits + moves (kept across page changes).
       const stored = editsRef.current[pNum] || {};
-      const kept = Object.keys(stored).length;
-      const runsWithEdits = runs.map((r) => stored[r.id] !== undefined ? { ...r, str: stored[r.id], edited: stored[r.id] !== r.orig } : r);
+      const moves = lineMovesRef.current[pNum] || {};
+      const kept = Object.keys(stored).length + Object.keys(moves).length;
+      const runsWithEdits = runs.map((r) => {
+        let nr = stored[r.id] !== undefined ? { ...r, str: stored[r.id], edited: stored[r.id] !== r.orig } : r;
+        if (moves[r.id]) nr = { ...nr, x: moves[r.id].x, y: moves[r.id].y, edited: true };
+        return nr;
+      });
       setEditPageSize({ w: origVp.width, h: origVp.height });
       pageWRef.current = origVp.width;
       // Re-sample this page's colours/ink (the canvas was re-rendered);
@@ -583,7 +634,12 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     const lastId = Number(ids[ids.length - 1]);
     redoStackRef.current.push({ type: 'line', page: editPage, id: lastId, value: pageEdits[lastId] });
     setRedoCount(redoStackRef.current.length);
-    setPdfTextRuns((prev) => prev.map((r) => (r.id === lastId ? { ...r, str: r.orig, edited: false } : r)));
+    const origLine = (linesByPageRef.current[editPage] || []).find((l) => l.id === lastId);
+    setPdfTextRuns((prev) => prev.map((r) => (r.id === lastId ? { ...r, str: r.orig, x: origLine ? origLine.x : r.x, y: origLine ? origLine.baseline : r.y, edited: false } : r)));
+    const mpage = { ...(lineMovesRef.current[editPage] || {}) };
+    delete mpage[lastId];
+    lineMovesRef.current = { ...lineMovesRef.current, [editPage]: mpage };
+    setLineMovesByPage((prev) => ({ ...prev, [editPage]: mpage }));
     setEditsByPage((prev) => {
       const page = { ...(prev[editPage] || {}) };
       delete page[lastId];
@@ -636,8 +692,49 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     });
     setStatus((s) => (s.startsWith('Applied') ? '' : s));
   };
+  // Move a text line: store the new left edge + baseline (PDF points),
+  // update the preview, and register the line as edited so run() removes
+  // the original glyphs and draws the text at the new spot.
+  const commitLineMove = (lineId: number, nx: number, ny: number) => {
+    const run = pdfTextRuns.find((r) => r.id === lineId);
+    if (!run) return;
+    const cx = Math.max(0, Math.min(Math.max(0, editPageSize.w - run.w), nx));
+    const cy = Math.max(run.fontSize, Math.min(editPageSize.h, ny));
+    const page = { ...(lineMovesRef.current[editPage] || {}), [lineId]: { x: cx, y: cy } };
+    lineMovesRef.current = { ...lineMovesRef.current, [editPage]: page };
+    setLineMovesByPage((prev) => ({ ...prev, [editPage]: page }));
+    setPdfTextRuns((prev) => prev.map((r) => (r.id === lineId ? { ...r, x: cx, y: cy, edited: true } : r)));
+    const ep = { ...(editsRef.current[editPage] || {}), [lineId]: run.str };
+    editsRef.current = { ...editsRef.current, [editPage]: ep };
+    setEditsByPage((prev) => ({ ...prev, [editPage]: ep }));
+    setStatus(`Moved "${run.str.slice(0, 40)}" — click Apply changes to save it into the file.`);
+  };
+  // Page thumbnails for the left rail: render every page small (scale 0.16)
+  // into PNG data URLs. Capped at 60 pages so a big deck stays fast.
+  const buildThumbs = async (file: File) => {
+    try {
+      const doc = await loadPdfJs(new Uint8Array(await file.arrayBuffer()));
+      const urls: string[] = [];
+      const n = Math.min(doc.numPages, 60);
+      for (let i = 1; i <= n; i++) {
+        const page = await doc.getPage(i);
+        const vp = page.getViewport({ scale: 0.16 });
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.ceil(vp.width)); c.height = Math.max(1, Math.ceil(vp.height));
+        await page.render({ canvasContext: c.getContext('2d')!, viewport: vp }).promise;
+        urls.push(c.toDataURL('image/png'));
+      }
+      setThumbUrls(urls);
+    } catch { /* thumbnails are a nicety — the editor works without them */ }
+  };
   const revertLine = (lineId: number) => {
-    setPdfTextRuns((prev) => prev.map((r) => (r.id === lineId ? { ...r, str: r.orig, edited: false } : r)));
+    const origLine = (linesByPageRef.current[editPage] || []).find((l) => l.id === lineId);
+    setPdfTextRuns((prev) => prev.map((r) => (r.id === lineId ? { ...r, str: r.orig, x: origLine ? origLine.x : r.x, y: origLine ? origLine.baseline : r.y, edited: false } : r)));
+    // A revert also undoes a move of this line.
+    const mpage = { ...(lineMovesRef.current[editPage] || {}) };
+    delete mpage[lineId];
+    lineMovesRef.current = { ...lineMovesRef.current, [editPage]: mpage };
+    setLineMovesByPage((prev) => ({ ...prev, [editPage]: mpage }));
     setEditsByPage((prev) => {
       const page = { ...(prev[editPage] || {}) };
       delete page[lineId];
@@ -688,6 +785,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       const out = await doc.save({ useObjectStreams: true });
       setEditsByPage({}); editsRef.current = {};
       setLineStylesByPage({}); lineStylesRef.current = {};
+      setLineMovesByPage({}); lineMovesRef.current = {};
       setOverlaysByPage({});
       linesByPageRef.current = {};
       pageTouchedRef.current = true;
@@ -696,6 +794,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       const newPage = op === 'delete' ? Math.max(1, Math.min(total - 1, editPage)) : (op === 'insert' || op === 'duplicate') ? editPage + 1 : editPage;
       setEditPage(newPage);
       await loadEditPage(nf, newPage);
+      void buildThumbs(nf);
       setStatus(`Page ${op === 'delete' ? 'deleted' : op === 'insert' ? 'inserted (blank)' : op === 'duplicate' ? 'duplicated' : 'rotated'} — now ${doc.getPageCount()} page(s). Per-page edits were cleared (page numbers shifted). Click Apply to download.`);
     } catch (e) { setError((e as Error).message); }
   };
@@ -752,6 +851,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       editsRef.current = {};
       setLineStylesByPage({});
       lineStylesRef.current = {};
+      setLineMovesByPage({});
+      lineMovesRef.current = {};
       setOverlaysByPage({});
       setOverlayPreviews({});
       redoStackRef.current = [];
@@ -761,6 +862,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       setPdfTextRuns([]);
       setEditPage(1);
       await loadEditPage(selected[0], 1);
+      void buildThumbs(selected[0]);
     }
     if (slug === 'fill-pdf-form' && selected[0]) {
       try {
@@ -881,8 +983,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               const newStr = stored[line.id];
               const st = (lineStylesRef.current[pNum] || {})[line.id] || {};
               const hasStyle = !!(st.size || st.bold || st.italic || st.color);
-              if (newStr === undefined && !hasStyle) continue;
-              if (newStr === line.text && !hasStyle) continue;
+              // A moved line is redrawn at its new position even when its
+              // text is unchanged; the glyphs are still removed at the
+              // ORIGINAL box below.
+              const mv = (lineMovesRef.current[pNum] || {})[line.id];
+              const drawX = mv ? mv.x : line.x;
+              const drawBaseline = mv ? mv.y : line.baseline;
+              const hasMove = !!mv;
+              if (newStr === undefined && !hasStyle && !hasMove) continue;
+              if (newStr === line.text && !hasStyle && !hasMove) continue;
               const text = newStr ?? line.text;
               // TRUE edit (Sejda-style): remove the old line from the page
               // content stream first, then draw the replacement. The old
@@ -911,9 +1020,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   nonLatinLines++;
                   const png = renderTextPng(text, drawSize);
                   const img = await doc.embedPng(png.bytes);
-                  p.drawImage(img, { x: line.x, y: line.baseline - drawSize * 0.25, width: png.w, height: png.h });
+                  p.drawImage(img, { x: drawX, y: drawBaseline - drawSize * 0.25, width: png.w, height: png.h });
                 } else {
-                  p.drawText(text, { x: line.x, y: line.baseline, size: drawSize, font: drawFont, color: drawColor });
+                  p.drawText(text, { x: drawX, y: drawBaseline, size: drawSize, font: drawFont, color: drawColor });
                 }
               }
               applied++;
@@ -1291,114 +1400,64 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       )}
 
       {slug === 'pdf-editor' && (
-        <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
-          <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-1.5">Page
-              <input type="number" min={1} max={pdfPageCount} value={editPage} onChange={(e) => { const n = Number(e.target.value); setEditPage(n); if (files[0]) loadEditPage(files[0], n); }} className="input-field w-16" />
-              <span className="opacity-60">/ {pdfPageCount}</span>
-            </label>
-            <button type="button" className="btn-secondary text-xs" onClick={() => files[0] && loadEditPage(files[0], editPage)}>Inspect & Load Clickable Text</button>
-            <span className="opacity-70">{totalEdits} edit(s) kept across pages</span>
-          </div>
-          {/* Toolbar: click a tool, then drag (or click) on the page. */}
-          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
-            {([['select', 'Select'], ['add-text', 'Add text'], ['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['highlight', 'Highlight'], ['strike', 'Strike'], ['underline', 'Underline'], ['draw', 'Draw'], ['whiteout', 'Whiteout'], ['link', 'Link'], ['image', 'Image'], ['delete-image', 'Delete image'], ['stamp', 'Stamp'], ['signature', 'Signature'], ['field-text', 'Field: Text'], ['field-check', 'Field: Check'], ['field-dropdown', 'Field: Dropdown'], ['field-radio', 'Field: Radio']] as const).map(([m, label]) => (
-              <button key={m} type="button" onClick={() => setToolMode(m)} className={`${toolMode === m ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs shrink-0 min-h-9`}>{label}</button>
-            ))}
-            <span className="opacity-60">{toolMode === 'select' ? 'Click a text line to edit it, or drag an overlay to move it.' : toolMode === 'draw' ? 'Drag on the page to draw.' : toolMode === 'delete-image' ? 'Click an image on the page to remove it from the file.' : 'Drag on the page to place it (or click for default size).'}</span>
-          </div>
-          {/* Contextual inputs for the active tool. */}
-          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
-            {toolMode === 'add-text' && (<>
-              <input value={overlayText} onChange={(e) => setOverlayText(e.target.value)} placeholder="Text for Add text" className="input-field !w-44 !py-1" />
-              <label className="flex items-center gap-1">Size <input type="number" min={6} max={72} value={overlaySize} onChange={(e) => setOverlaySize(Number(e.target.value))} className="input-field !w-16 !py-1" /></label>
-              <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" title="Text colour" />
-              <Swatches value={overlayColor} onPick={setOverlayColor} />
-            </>)}
-            {['rect', 'ellipse', 'line', 'arrow', 'strike', 'underline', 'draw'].includes(toolMode) && (<>
-              <span className="opacity-70">Colour</span>
-              <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
-              <Swatches value={overlayColor} onPick={setOverlayColor} />
-              {toolMode === 'draw' && <span className="opacity-60">Freehand pen — drag to draw a path.</span>}
-            </>)}
-            {toolMode === 'link' && (<>
-              <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://example.com" className="input-field !w-64 !py-1" />
-              <span className="opacity-60">Drag a rectangle — it becomes a clickable link.</span>
-            </>)}
-            {toolMode === 'image' && (<>
-              <input type="file" accept="image/png,image/jpeg" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="input-field !py-1" />
-              <span className="opacity-60">{imageFile ? `Ready: ${imageFile.name}` : 'Choose a PNG/JPG, then drag a box on the page.'}</span>
-            </>)}
-            {toolMode === 'stamp' && (<>
-              <input value={stampText} onChange={(e) => setStampText(e.target.value)} placeholder="Stamp text" className="input-field !w-44 !py-1" />
-              <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
-              <Swatches value={overlayColor} onPick={setOverlayColor} />
-            </>)}
-            {toolMode === 'signature' && (<>
-              <input value={sigStampName} onChange={(e) => setSigStampName(e.target.value)} placeholder="Type your name for the signature" className="input-field !w-56 !py-1" />
-              <input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" />
-              <Swatches value={overlayColor} onPick={setOverlayColor} />
-            </>)}
-            {toolMode.startsWith('field-') && (<>
-              <input value={fieldName} onChange={(e) => setFieldName(e.target.value)} placeholder="Field name" className="input-field !w-40 !py-1" />
-              {(toolMode === 'field-dropdown' || toolMode === 'field-radio') && <input value={fieldOptions} onChange={(e) => setFieldOptions(e.target.value)} placeholder="Options, comma separated" className="input-field !w-56 !py-1" />}
-              <span className="opacity-60">Creates a real fillable AcroForm field on the page.</span>
-            </>)}
-            {toolMode === 'select' && <span className="opacity-60">Tip: drag any shape to place it exactly; click a text line to rewrite it.</span>}
-          </div>
-          {/* Zoom + page tools + undo/redo. */}
-          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
-            <span className="font-medium shrink-0">Zoom</span>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden text-xs">
+          {/* Top bar — file, undo/redo, zoom, Apply. */}
+          <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
+            <span className="font-bold text-sm">PDF Editor</span>
+            {files[0] && <span className="truncate max-w-56 opacity-70" title={files[0].name}>{files[0].name} · {pdfPageCount} page{pdfPageCount === 1 ? '' : 's'}</span>}
+            <span className="ml-auto" />
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={undoLast}>↩ Undo</button>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" disabled={!redoCount} onClick={redoLast}>↪ Redo{redoCount ? ` (${redoCount})` : ''}</button>
+            <span className="opacity-40 shrink-0">|</span>
             <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const z = Math.max(0.5, +(zoom - 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>−</button>
             <span className="w-10 text-center shrink-0">{Math.round(zoom * 100)}%</span>
             <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const z = Math.min(3, +(zoom + 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>+</button>
             <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { setZoom(1); if (files[0]) loadEditPage(files[0], editPage, 1); }}>Fit</button>
-            <span className="opacity-40 shrink-0">|</span>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('delete')}>Delete page</button>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('rotateL')}>Rotate ←</button>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('rotateR')}>Rotate →</button>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('insert')}>Insert blank page</button>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('duplicate')}>Duplicate page</button>
-            <span className="opacity-40 shrink-0">|</span>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={undoLast}>Undo last</button>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" disabled={!redoCount} onClick={redoLast}>Redo ({redoCount})</button>
+            <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary !py-1 text-xs shrink-0 min-h-9">{busy ? 'Applying…' : 'Apply changes'}</button>
           </div>
-          {/* Find & Replace across all loaded pages (line-based, like Sejda). */}
-          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
-            <input value={findText} onChange={(e) => setFindText(e.target.value)} placeholder="Find in text" className="input-field !w-44 !py-1" />
-            <input value={replaceText} onChange={(e) => setReplaceText(e.target.value)} placeholder="Replace with" className="input-field !w-44 !py-1" />
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
-              const find = findText;
-              if (!find || !files[0]) { setStatus(find ? 'Upload a PDF first.' : 'Type something to find.'); return; }
-              const next = { ...editsRef.current };
-              let count = 0;
-              for (const pNum of Object.keys(linesByPageRef.current).map(Number)) {
-                for (const line of linesByPageRef.current[pNum] || []) {
-                  if (!line.text.includes(find)) continue;
-                  const replaced = line.text.split(find).join(replaceText);
-                  if (replaced === line.text) continue;
-                  count++;
-                  next[pNum] = { ...(next[pNum] || {}), [line.id]: replaced };
-                }
-              }
-              if (!count) { setStatus(`No matches for "${find}" on the loaded pages. Visit a page first to load its text.`); return; }
-              editsRef.current = next;
-              setEditsByPage(next);
-              loadEditPage(files[0], editPage);
-              setStatus(`Find & Replace: replaced "${find}" in ${count} line(s). Apply to save.`);
-            }}>Replace all</button>
-            <span className="opacity-60">Searches pages you have visited. Case-sensitive.</span>
-          </div>
+          <div className="flex flex-col md:flex-row">
+            {/* Page thumbnails — the left rail. */}
+            {thumbUrls.length > 0 && (
+              <aside className="hidden lg:block w-28 shrink-0 border-r border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 p-2 space-y-2 overflow-y-auto max-h-[560px]">
+                <div className="font-medium opacity-60 px-1">Pages</div>
+                {thumbUrls.map((u, i) => (
+                  <button key={i} type="button" onClick={() => { const n = i + 1; setEditPage(n); if (files[0]) loadEditPage(files[0], n); }} className={`block w-full rounded border p-1 ${editPage === i + 1 ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40' : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-400'}`} title={`Go to page ${i + 1}`}>
+                    <img src={u} alt={`Page ${i + 1}`} className="w-full rounded bg-white" draggable={false} />
+                    <span className="block text-center mt-0.5 opacity-70">{i + 1}</span>
+                  </button>
+                ))}
+              </aside>
+            )}
+            {/* Tool rail — vertical on desktop, swipeable row on phones. */}
+            <nav className="flex md:flex-col gap-1 p-2 border-b md:border-b-0 md:border-r border-neutral-200 dark:border-neutral-800 overflow-x-auto md:overflow-visible shrink-0">
+              {([['Edit', [['select', 'Select'], ['add-text', 'Add text']]], ['Draw', [['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['draw', 'Draw'], ['highlight', 'Highlight'], ['strike', 'Strike'], ['underline', 'Underline'], ['whiteout', 'Whiteout']]], ['Insert', [['image', 'Image'], ['link', 'Link'], ['stamp', 'Stamp'], ['signature', 'Signature'], ['field-text', 'Field: Text'], ['field-check', 'Field: Check'], ['field-dropdown', 'Field: Dropdown'], ['field-radio', 'Field: Radio']]], ['Erase', [['delete-image', 'Remove image']]]] as const).map(([group, items]) => (
+                <div key={group} className="flex md:flex-col gap-1 shrink-0">
+                  <div className="hidden md:block text-[10px] font-semibold uppercase tracking-wide opacity-50 px-1 pt-1">{group}</div>
+                  {items.map(([m, label]) => (
+                    <button key={m} type="button" onClick={() => setToolMode(m)} title={label} className={`flex md:flex-col items-center gap-1 rounded-lg px-2 py-1.5 min-h-9 shrink-0 ${toolMode === m ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>
+                      <ToolIcon k={m} />
+                      <span className="text-[10px] leading-none whitespace-nowrap">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </nav>
+            {/* Canvas column. */}
+            <main className="flex-1 min-w-0 p-2 sm:p-3 space-y-2">
+              <div className="rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 px-3 py-1.5">
+                {toolMode === 'select' ? 'Click any text to rewrite it · Drag any text, image or shape to move it.' : toolMode === 'draw' ? 'Drag on the page to draw.' : toolMode === 'delete-image' ? 'Click an image on the page to remove it from the file.' : toolMode === 'link' ? 'Drag a rectangle — it becomes a clickable link.' : toolMode === 'image' ? 'Choose an image in the panel, then drag a box on the page.' : toolMode === 'add-text' ? 'Drag a box on the page — your text lands there.' : toolMode === 'highlight' ? 'Drag over text to highlight it.' : toolMode === 'whiteout' ? 'Drag over anything to cover it white.' : toolMode.startsWith('field-') ? 'Drag a box — a real fillable form field lands there.' : toolMode === 'stamp' || toolMode === 'signature' ? 'Drag a box — the stamp lands there.' : 'Drag on the page to place it (or click for default size).'}
+              </div>
           {/* Changes so far — per-change revert, like Sejda's undo panel. */}
           {(() => {
-            const lineEdits: Array<{ pNum: number; id: number; orig: string; next: string; styled: boolean }> = [];
+            const lineEdits: Array<{ pNum: number; id: number; orig: string; next: string; styled: boolean; moved: boolean }> = [];
             for (const [p, map] of Object.entries(editsByPage)) {
               for (const [id, val] of Object.entries(map)) {
                 const line = (linesByPageRef.current[Number(p)] || []).find((l) => l.id === Number(id));
                 if (!line) continue;
                 const st = (lineStylesByPage[Number(p)] || {})[Number(id)];
                 const styled = !!(st && (st.size || st.bold || st.italic || st.color));
-                if (val !== line.text || styled) lineEdits.push({ pNum: Number(p), id: Number(id), orig: line.text, next: val, styled });
+                const moved = !!(lineMovesByPage[Number(p)] || {})[Number(id)];
+                if (val !== line.text || styled || moved) lineEdits.push({ pNum: Number(p), id: Number(id), orig: line.text, next: val, styled, moved });
               }
             }
             const ovs: Array<{ pNum: number; id: number; label: string; overlay: EditOverlay }> = [];
@@ -1412,7 +1471,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 <div className="font-medium">Changes ({lineEdits.length + ovs.length}) — revert any one:</div>
                 {lineEdits.map((c) => (
                   <div key={`l-${c.pNum}-${c.id}`} className="flex items-center justify-between gap-2 px-1 py-0.5">
-                    <span className="truncate">p{c.pNum} — "{c.orig}"{c.next !== c.orig ? ` → "${c.next}"` : ' (restyled)'}</span>
+                    <span className="truncate">p{c.pNum} — "{c.orig}"{c.next !== c.orig ? ` → "${c.next}"` : ''}{c.moved ? ' (moved)' : ''}{c.next === c.orig && !c.moved ? ' (restyled)' : ''}</span>
                     <button type="button" className="btn-secondary !py-0.5 !px-2 text-xs shrink-0" onClick={() => {
                       redoStackRef.current.push({ type: 'line', page: c.pNum, id: c.id, value: c.next });
                       setRedoCount(redoStackRef.current.length);
@@ -1424,7 +1483,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                       delete spage[c.id];
                       lineStylesRef.current = { ...lineStylesRef.current, [c.pNum]: spage };
                       setLineStylesByPage((prev) => ({ ...prev, [c.pNum]: spage }));
-                      if (c.pNum === editPage) setPdfTextRuns((prev) => prev.map((r) => (r.id === c.id ? { ...r, str: r.orig, edited: false } : r)));
+                      const mpage = { ...(lineMovesRef.current[c.pNum] || {}) };
+                      delete mpage[c.id];
+                      lineMovesRef.current = { ...lineMovesRef.current, [c.pNum]: mpage };
+                      setLineMovesByPage((prev) => ({ ...prev, [c.pNum]: mpage }));
+                      if (c.pNum === editPage) {
+                        const ol = (linesByPageRef.current[c.pNum] || []).find((l) => l.id === c.id);
+                        setPdfTextRuns((prev) => prev.map((r) => (r.id === c.id ? { ...r, str: r.orig, x: ol ? ol.x : r.x, y: ol ? ol.baseline : r.y, edited: false } : r)));
+                      }
                       setStatus(`Reverted p${c.pNum} line back to "${c.orig}".`);
                     }}>Revert</button>
                   </div>
@@ -1451,7 +1517,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           <div className="relative overflow-auto max-h-[480px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900">
             {/* In select/delete-image mode the page must scroll on a phone
                 (pan-y); drawing modes need touch-none so a drag draws. */}
-            <div className="relative inline-block" style={{ touchAction: toolMode === 'select' || toolMode === 'delete-image' ? 'pan-y' : 'none' }} onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={onCanvasPointerUp}>
+            <div ref={pageWrapRef} className="relative inline-block" style={{ touchAction: toolMode === 'select' || toolMode === 'delete-image' ? 'pan-y' : 'none' }} onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={onCanvasPointerUp}>
               <canvas ref={editCanvasRef} className="block max-w-full" />
               {pdfTextRuns.map((r) => {
                 const st = (lineStylesByPage[editPage] || {})[r.id] || {};
@@ -1497,9 +1563,48 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 <button
                   key={r.id}
                   type="button"
-                  onClick={(e) => { e.stopPropagation(); setSelectedRunId(r.id); }}
+                  ref={(el) => { if (el) lineElsRef.current[r.id] = el; else delete lineElsRef.current[r.id]; }}
+                  onPointerDown={(e) => {
+                    // Drag a text line to move it (Sejda-style). A plain
+                    // click still opens the in-place editor.
+                    if (toolMode !== 'select') return;
+                    e.stopPropagation();
+                    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+                    const wrap = pageWrapRef.current;
+                    const [px, py] = wrap ? pointFromEvent(e, wrap) : [r.x, r.y];
+                    lineDragRef.current = { id: r.id, startX: px, startY: py, origX: r.x, origY: r.y, moved: false };
+                  }}
+                  onPointerMove={(e) => {
+                    const d = lineDragRef.current;
+                    if (!d || d.id !== r.id) return;
+                    const wrap = pageWrapRef.current;
+                    if (!wrap) return;
+                    const [px, py] = pointFromEvent(e, wrap);
+                    const dx = px - d.startX;
+                    const dy = py - d.startY;
+                    if (!d.moved && Math.hypot(dx, dy) < 4) return;
+                    d.moved = true;
+                    const el = lineElsRef.current[r.id];
+                    if (el) {
+                      const nx = Math.max(0, d.origX + dx);
+                      const ny = Math.max(0, d.origY + dy);
+                      const s = r.edited ? linePatchRect({ x: nx, y: ny, w: r.w, fontSize: r.fontSize }, extWpt) : pctRect(nx, ny, r.w, r.h);
+                      el.style.left = s.left; el.style.bottom = s.bottom;
+                    }
+                  }}
+                  onPointerUp={(e) => {
+                    const d = lineDragRef.current;
+                    lineDragRef.current = null;
+                    if (!d || d.id !== r.id || !d.moved) return;
+                    const wrap = pageWrapRef.current;
+                    if (!wrap) return;
+                    const [px, py] = pointFromEvent(e, wrap);
+                    suppressLineClickRef.current = true;
+                    commitLineMove(r.id, d.origX + (px - d.startX), d.origY + (py - d.startY));
+                  }}
+                  onClick={(e) => { e.stopPropagation(); if (suppressLineClickRef.current) { suppressLineClickRef.current = false; return; } setSelectedRunId(r.id); }}
                   title={r.str}
-                  style={r.edited ? { ...linePatchRect(r, extWpt), background: bgCol } : pctRect(r.x, r.y, r.w, r.h)}
+                  style={{ ...(r.edited ? { ...linePatchRect(r, extWpt), background: bgCol } : pctRect(r.x, r.y, r.w, r.h)), touchAction: toolMode === 'select' ? 'none' : 'auto', cursor: toolMode === 'select' ? 'move' : 'default' }}
                   className={`border transition-colors ${r.edited ? 'border-emerald-500 overflow-visible' : 'border-sky-400/40 hover:bg-sky-400/20 overflow-hidden'}`}
                 >
                   {r.edited && <span className="block w-full text-left leading-none" style={{ fontSize: `${sizePx}px`, fontWeight: isB ? 700 : 400, fontStyle: isI ? 'italic' : 'normal', color: textCol, fontFamily: 'Helvetica, Arial, sans-serif', whiteSpace: 'nowrap' }}>{r.str}</span>}
@@ -1586,56 +1691,159 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               })}
             </div>
           </div>
-          {/* Selected overlay: move / duplicate / delete (Sejda's floating toolbar). */}
-          {selectedOverlayId !== null && (overlaysByPage[editPage] || []).some((o) => o.id === selectedOverlayId) && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 p-2">
-              <span className="font-medium">Selected overlay — drag it on the page to move.</span>
-              <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
-                const ov = (overlaysByPage[editPage] || []).find((o) => o.id === selectedOverlayId);
-                if (!ov) return;
-                const id = overlaySeq.current++;
-                const copy = { ...ov, id, x: ov.x + 10, y: ov.y - 10 };
-                if (ov.imageKey) { overlayDataRef.current[id] = overlayDataRef.current[ov.id]; if (overlayPreviews[ov.id]) setOverlayPreviews((prev) => ({ ...prev, [id]: overlayPreviews[ov.id] })); }
-                setOverlaysByPage((prev) => ({ ...prev, [editPage]: [...(prev[editPage] || []), copy] }));
-                setSelectedOverlayId(id);
-                setStatus('Duplicated the overlay.');
-              }}>Duplicate</button>
-              <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
-                const ov = (overlaysByPage[editPage] || []).find((o) => o.id === selectedOverlayId);
-                if (ov) { redoStackRef.current.push({ type: 'overlay', page: editPage, overlay: ov }); setRedoCount(redoStackRef.current.length); }
-                setOverlaysByPage((prev) => ({ ...prev, [editPage]: (prev[editPage] || []).filter((o) => o.id !== selectedOverlayId) }));
-                setSelectedOverlayId(null);
-                setStatus('Deleted the overlay.');
-              }}>Delete</button>
-            </div>
-          )}
-          {selectedRunId !== null && pdfTextRuns[selectedRunId] && (
-            <div className="grid sm:grid-cols-4 gap-2 items-center p-3 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
-              <div className="sm:col-span-3">
-                <label className="block opacity-60 mb-1">Selected Text Line (font ~{pdfTextRuns[selectedRunId].fontSize.toFixed(1)}pt · original: "{pdfTextRuns[selectedRunId].orig}")</label>
-                <p className="text-xs">Type on the page — click the line above to edit it in place. Enter finishes, Esc reverts.</p>
-                {(() => {
-                  const r = pdfTextRuns[selectedRunId];
+              {/* Footer — page navigation + page tools. */}
+              <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const n = Math.max(1, editPage - 1); setEditPage(n); if (files[0]) loadEditPage(files[0], n); }}>‹ Prev</button>
+                <label className="flex items-center gap-1.5">Page
+                  <input type="number" min={1} max={pdfPageCount} value={editPage} onChange={(e) => { const n = Number(e.target.value); setEditPage(n); if (files[0]) loadEditPage(files[0], n); }} className="input-field w-16" />
+                  <span className="opacity-60">/ {pdfPageCount}</span>
+                </label>
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const n = Math.min(pdfPageCount, editPage + 1); setEditPage(n); if (files[0]) loadEditPage(files[0], n); }}>Next ›</button>
+                <span className="opacity-40 shrink-0">|</span>
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('delete')}>Delete page</button>
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('rotateL')}>Rotate ←</button>
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('rotateR')}>Rotate →</button>
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('insert')}>Insert blank page</button>
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('duplicate')}>Duplicate page</button>
+                <span className="opacity-70 ml-auto">{totalEdits} edit(s) kept across pages</span>
+              </div>
+            </main>
+            {/* Properties panel — the selected element, or the active tool + how to use it. */}
+            <aside className="w-full md:w-64 shrink-0 border-t md:border-t-0 md:border-l border-neutral-200 dark:border-neutral-800 p-3 space-y-3">
+              {(() => {
+                const selRun = selectedRunId !== null ? pdfTextRuns.find((r) => r.id === selectedRunId) : undefined;
+                if (selRun) {
+                  const r = selRun;
                   const st = (lineStylesByPage[editPage] || {})[r.id] || {};
                   const wide = r.edited && measureTextPx(r.str, Math.max(6, (st.size || r.fontSize) * dispScale), !!(st.bold ?? r.bold), !!(st.italic ?? r.italic)) > r.w * dispScale;
-                  return wide ? <p className="text-xs text-amber-600 mt-1">Wider than the original line — it may overlap nearby text in the file.</p> : null;
-                })()}
-              </div>
-              <button type="button" className="btn-secondary text-xs mt-4" onClick={() => revertLine(selectedRunId)}>Revert Line</button>
-              {/* Text formatting for the selected line (Sejda's toolbar). */}
-              <div className="sm:col-span-4 flex flex-wrap items-center gap-2 pt-1">
-                <span className="opacity-60">Style:</span>
-                <label className="flex items-center gap-1">Size
-                  <input type="number" min={6} max={72} value={(lineStylesByPage[editPage] || {})[selectedRunId]?.size ?? Math.round(pdfTextRuns[selectedRunId].fontSize)} onChange={(e) => setLineStyle(selectedRunId, { size: Number(e.target.value) })} className="input-field !w-16 !py-1" />
-                </label>
-                <button type="button" onClick={() => setLineStyle(selectedRunId, { bold: !((lineStylesByPage[editPage] || {})[selectedRunId]?.bold) })} className={`${(lineStylesByPage[editPage] || {})[selectedRunId]?.bold ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs font-bold`}>B</button>
-                <button type="button" onClick={() => setLineStyle(selectedRunId, { italic: !((lineStylesByPage[editPage] || {})[selectedRunId]?.italic) })} className={`${(lineStylesByPage[editPage] || {})[selectedRunId]?.italic ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs italic`}>I</button>
-                <input type="color" value={(lineStylesByPage[editPage] || {})[selectedRunId]?.color || '#000000'} onChange={(e) => setLineStyle(selectedRunId, { color: e.target.value })} className="h-7 w-9 rounded border" title="Text colour" />
-                <Swatches value={(lineStylesByPage[editPage] || {})[selectedRunId]?.color || '#000000'} onPick={(c) => setLineStyle(selectedRunId, { color: c })} />
-                <span className="opacity-60">Applies when you click Apply.</span>
-              </div>
-            </div>
-          )}
+                  return (
+                    <div className="space-y-2">
+                      <div className="font-bold">Text line</div>
+                      <p className="opacity-70 break-words">“{r.str}”</p>
+                      <p className="opacity-60">Original: “{r.orig}” · ~{r.fontSize.toFixed(1)}pt</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="opacity-60">Style:</span>
+                        <label className="flex items-center gap-1">Size
+                          <input type="number" min={6} max={72} value={st.size ?? Math.round(r.fontSize)} onChange={(e) => setLineStyle(r.id, { size: Number(e.target.value) })} className="input-field !w-16 !py-1" />
+                        </label>
+                        <button type="button" onClick={() => setLineStyle(r.id, { bold: !(st.bold ?? false) })} className={`${st.bold ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs font-bold`}>B</button>
+                        <button type="button" onClick={() => setLineStyle(r.id, { italic: !(st.italic ?? false) })} className={`${st.italic ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs italic`}>I</button>
+                        <input type="color" value={st.color || '#000000'} onChange={(e) => setLineStyle(r.id, { color: e.target.value })} className="h-7 w-9 rounded border" title="Text colour" />
+                        <Swatches value={st.color || '#000000'} onPick={(c) => setLineStyle(r.id, { color: c })} />
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="opacity-60">Position (pt):</span>
+                        <label className="flex items-center gap-1">X <input type="number" value={Math.round(r.x)} onChange={(e) => commitLineMove(r.id, Number(e.target.value), r.y)} className="input-field !w-20 !py-1" /></label>
+                        <label className="flex items-center gap-1">Y <input type="number" value={Math.round(r.y)} onChange={(e) => commitLineMove(r.id, r.x, Number(e.target.value))} className="input-field !w-20 !py-1" /></label>
+                      </div>
+                      <p className="opacity-60">Drag the line on the page to move it, or type X / Y here. Enter finishes typing, Esc reverts.</p>
+                      {wide && <p className="text-amber-600">Wider than the original line — it may overlap nearby text in the file.</p>}
+                      <button type="button" className="btn-secondary text-xs" onClick={() => revertLine(r.id)}>Revert line</button>
+                    </div>
+                  );
+                }
+                const selOv = selectedOverlayId !== null ? (overlaysByPage[editPage] || []).find((o) => o.id === selectedOverlayId) : undefined;
+                if (selOv) {
+                  const ov = selOv;
+                  return (
+                    <div className="space-y-2">
+                      <div className="font-bold">Selected element</div>
+                      <p className="opacity-70">Drag it on the page to move it.</p>
+                      <div className="flex gap-2">
+                        <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
+                          const id = overlaySeq.current++;
+                          const copy = { ...ov, id, x: ov.x + 10, y: ov.y - 10 };
+                          if (ov.imageKey) { overlayDataRef.current[id] = overlayDataRef.current[ov.id]; if (overlayPreviews[ov.id]) setOverlayPreviews((prev) => ({ ...prev, [id]: overlayPreviews[ov.id] })); }
+                          setOverlaysByPage((prev) => ({ ...prev, [editPage]: [...(prev[editPage] || []), copy] }));
+                          setSelectedOverlayId(id);
+                          setStatus('Duplicated the overlay.');
+                        }}>Duplicate</button>
+                        <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
+                          redoStackRef.current.push({ type: 'overlay', page: editPage, overlay: ov }); setRedoCount(redoStackRef.current.length);
+                          setOverlaysByPage((prev) => ({ ...prev, [editPage]: (prev[editPage] || []).filter((o) => o.id !== selectedOverlayId) }));
+                          setSelectedOverlayId(null);
+                          setStatus('Deleted the overlay.');
+                        }}>Delete</button>
+                      </div>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="space-y-3">
+                    <div className="space-y-2">
+                      <div className="font-bold">Tool settings</div>
+                      {toolMode === 'add-text' && (<>
+                        <input value={overlayText} onChange={(e) => setOverlayText(e.target.value)} placeholder="Text for Add text" className="input-field !py-1" />
+                        <label className="flex items-center gap-1">Size <input type="number" min={6} max={72} value={overlaySize} onChange={(e) => setOverlaySize(Number(e.target.value))} className="input-field !w-16 !py-1" /></label>
+                        <div className="flex items-center gap-2"><input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" title="Text colour" /><Swatches value={overlayColor} onPick={setOverlayColor} /></div>
+                      </>)}
+                      {['rect', 'ellipse', 'line', 'arrow', 'strike', 'underline', 'draw'].includes(toolMode) && (<>
+                        <div className="flex items-center gap-2"><span className="opacity-70">Colour</span><input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" /><Swatches value={overlayColor} onPick={setOverlayColor} /></div>
+                        {toolMode === 'draw' && <p className="opacity-60">Freehand pen — drag to draw a path.</p>}
+                      </>)}
+                      {toolMode === 'link' && (<>
+                        <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="https://example.com" className="input-field !py-1" />
+                        <p className="opacity-60">Drag a rectangle — it becomes a clickable link.</p>
+                      </>)}
+                      {toolMode === 'image' && (<>
+                        <input type="file" accept="image/png,image/jpeg" onChange={(e) => setImageFile(e.target.files?.[0] || null)} className="input-field !py-1" />
+                        <p className="opacity-60">{imageFile ? `Ready: ${imageFile.name}` : 'Choose a PNG/JPG, then drag a box on the page.'}</p>
+                      </>)}
+                      {toolMode === 'stamp' && (<>
+                        <input value={stampText} onChange={(e) => setStampText(e.target.value)} placeholder="Stamp text" className="input-field !py-1" />
+                        <div className="flex items-center gap-2"><input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" /><Swatches value={overlayColor} onPick={setOverlayColor} /></div>
+                      </>)}
+                      {toolMode === 'signature' && (<>
+                        <input value={sigStampName} onChange={(e) => setSigStampName(e.target.value)} placeholder="Type your name for the signature" className="input-field !py-1" />
+                        <div className="flex items-center gap-2"><input type="color" value={overlayColor} onChange={(e) => setOverlayColor(e.target.value)} className="h-7 w-9 rounded border" /><Swatches value={overlayColor} onPick={setOverlayColor} /></div>
+                      </>)}
+                      {toolMode.startsWith('field-') && (<>
+                        <input value={fieldName} onChange={(e) => setFieldName(e.target.value)} placeholder="Field name" className="input-field !py-1" />
+                        {(toolMode === 'field-dropdown' || toolMode === 'field-radio') && <input value={fieldOptions} onChange={(e) => setFieldOptions(e.target.value)} placeholder="Options, comma separated" className="input-field !py-1" />}
+                        <p className="opacity-60">Creates a real fillable AcroForm field on the page.</p>
+                      </>)}
+                      {toolMode === 'select' && <p className="opacity-60">Tip: drag any shape to place it exactly; click a text line to rewrite it.</p>}
+                    </div>
+                    <div className="space-y-1">
+                      <div className="font-bold">How to use</div>
+                      <ol className="list-decimal ml-4 space-y-1 opacity-80">
+                        <li>Click any text on the page to rewrite it.</li>
+                        <li>Drag any text, image or shape to move it.</li>
+                        <li>Pick a tool on the left to add text, shapes, images, links or a signature.</li>
+                        <li>Press Apply changes — a new PDF downloads with everything saved.</li>
+                      </ol>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="font-bold">Find &amp; Replace</div>
+                      <input value={findText} onChange={(e) => setFindText(e.target.value)} placeholder="Find in text" className="input-field !py-1" />
+                      <input value={replaceText} onChange={(e) => setReplaceText(e.target.value)} placeholder="Replace with" className="input-field !py-1" />
+                      <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
+                        const find = findText;
+                        if (!find || !files[0]) { setStatus(find ? 'Upload a PDF first.' : 'Type something to find.'); return; }
+                        const next = { ...editsRef.current };
+                        let count = 0;
+                        for (const pNum of Object.keys(linesByPageRef.current).map(Number)) {
+                          for (const line of linesByPageRef.current[pNum] || []) {
+                            if (!line.text.includes(find)) continue;
+                            const replaced = line.text.split(find).join(replaceText);
+                            if (replaced === line.text) continue;
+                            count++;
+                            next[pNum] = { ...(next[pNum] || {}), [line.id]: replaced };
+                          }
+                        }
+                        if (!count) { setStatus(`No matches for "${find}" on the loaded pages. Visit a page first to load its text.`); return; }
+                        editsRef.current = next;
+                        setEditsByPage(next);
+                        loadEditPage(files[0], editPage);
+                        setStatus(`Find & Replace: replaced "${find}" in ${count} line(s). Apply to save.`);
+                      }}>Replace all</button>
+                      <p className="opacity-60">Searches pages you have visited. Case-sensitive.</p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </aside>
+          </div>
         </div>
       )}
 
