@@ -1808,13 +1808,6 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-image"
   },
 {
-    "slug": "gif-maker-media",
-    "name": "GIF Maker Media",
-    "desc": "100% browser-based GIF Maker Media \u2014 instant local processing, zero upload.",
-    "category": "Image & Design",
-    "module": "jk-image"
-  },
-{
     "slug": "gif-to-png",
     "name": "GIF To PNG",
     "desc": "100% browser-based GIF To PNG \u2014 instant local processing, zero upload.",
@@ -2070,13 +2063,6 @@ export const TOOLS: ToolDef[] = [
     "slug": "image-effects",
     "name": "Image Effects",
     "desc": "100% browser-based Image Effects \u2014 instant local processing, zero upload.",
-    "category": "Image & Design",
-    "module": "jk-image"
-  },
-{
-    "slug": "image-filters",
-    "name": "Image Filters",
-    "desc": "100% browser-based Image Filters \u2014 instant local processing, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
@@ -3784,13 +3770,6 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-dev"
   },
 {
-    "slug": "utm-cleaner",
-    "name": "UTM Cleaner",
-    "desc": "Fast local UTM Cleaner developer & data tool.",
-    "category": "Developer & Data",
-    "module": "jk-dev"
-  },
-{
     "slug": "uuid-generator",
     "name": "UUID Generator",
     "desc": "Fast local UUID Generator developer & data tool.",
@@ -4039,13 +4018,6 @@ export const TOOLS: ToolDef[] = [
     "slug": "yaml-formatter",
     "name": "YAML Formatter",
     "desc": "Fast local YAML Formatter developer & data tool.",
-    "category": "Developer & Data",
-    "module": "jk-dev"
-  },
-{
-    "slug": "yaml-json",
-    "name": "YAML JSON",
-    "desc": "Fast local YAML JSON developer & data tool.",
     "category": "Developer & Data",
     "module": "jk-dev"
   },
