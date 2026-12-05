@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { getLazyFFmpeg } from '../lib/lazyWasm';
@@ -277,6 +277,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     const exportProcessedVideo = async () => {
       if (!files[0]) return;
       setBusy(true); setError(''); setStatus('Trimming & encoding video locally in your browser...');
+      await yieldToPaint();
       try {
         const u = URL.createObjectURL(files[0]);
         const v = document.createElement('video');
@@ -374,6 +375,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       // The old tool captured exactly one frame. This captures one frame per
       // interval across the whole video and offers them as a grid + ZIP.
       setBusy(true); setError(''); setFrameUrls([]);
+      await yieldToPaint();
       try {
         const url = URL.createObjectURL(files[0]);
         const v = document.createElement('video');
@@ -503,6 +505,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
             <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={async () => {
               if (!files[0]) return;
               setBusy(true); setError('');
+              await yieldToPaint();
               try {
                 const ff = await getLazyFFmpeg(setStatus);
                 const ext = files[0].name.slice(files[0].name.lastIndexOf('.')) || '.mp4';
@@ -653,6 +656,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const processAudio = async () => {
     if (!files[0]) return;
     setBusy(true); setError(''); setStatus('Processing audio locally...');
+    await yieldToPaint();
     try {
       const ctx = new AudioContext();
       // audio-joiner: the old tool took ONE file and "joined" nothing.
@@ -839,6 +843,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     const analyzeViz = async () => {
       if (!files[0]) return;
       setBusy(true); setError(''); setVizUrl('');
+      await yieldToPaint();
       try {
         const ctx = new AudioContext();
         const buf = await ctx.decodeAudioData(await files[0].arrayBuffer());
