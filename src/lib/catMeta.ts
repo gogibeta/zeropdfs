@@ -32,6 +32,7 @@ export const ENGINE_SPECS: Record<string, { engine: string; offline: string; inp
   'jk-design': { engine: 'Instant Local Design & Color Engine', offline: 'Yes (Works Offline)', input: 'Colors, CSS, SVG' },
   'jk-dev': { engine: 'Instant Local Developer & Data Engine', offline: 'Yes (Works Offline)', input: 'JSON, CSV, SQL, JWT, Files' },
   'jk-text': { engine: 'Instant Local Text & Markdown Engine', offline: 'Yes (Works Offline)', input: 'Plain Text & Markdown' },
+  'graph-studio': { engine: 'Instant Local Graph Plotter (own SVG engine)', offline: 'Yes (Works Offline)', input: 'X and Y values' },
   'jk-media': { engine: 'Private Local Audio & Video Engine', offline: 'Yes (Works Offline)', input: 'MP3, WAV, MP4, WebM, Mic/Cam' },
   'jk-calc': { engine: 'High-Precision Instant Calculator', offline: 'Yes (Works Offline)', input: 'Numbers & Dates' },
   'jk-social': { engine: 'Private On-Device Creator & Batch Engine', offline: 'Yes (Works Offline)', input: 'PDF, Images, Office Files & Text' },
