@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import JSZip from 'jszip';
 import { diffLines } from 'diff';
 import { ToolDef } from '../data/tools';
@@ -71,6 +71,12 @@ export default function JellykitDevDataTools({ tool }: { tool: ToolDef }) {
   const [input2, setInput2] = useState('');
   const [output, setOutput] = useState('');
   const [secret, setSecret] = useState('my-local-passphrase');
+  // Always-current passphrase for file handlers: the DropZone onFiles closure
+  // can outlive the render that created it (paste path), so file crypto must
+  // not read the closed-over `secret`. (Found 2026-12-05: an .enc made after
+  // typing 'test123' was actually encrypted with the default passphrase.)
+  const secretRef = useRef(secret);
+  secretRef.current = secret;
   const [regexPat, setRegexPat] = useState('\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b');
   const [files, setFiles] = useState<File[]>([]);
   const [zipEntries, setZipEntries] = useState<Array<{ name: string; blob: Blob }>>([]);
@@ -371,15 +377,15 @@ Online: ${navigator.onLine}`}
             setError('');
             if (!fs[0]) return;
             if (s === 'encrypt-file' || s === 'decrypt-file') {
-              if (!secret) { setError('Enter a passphrase first.'); return; }
+              if (!secretRef.current) { setError('Enter a passphrase first.'); return; }
               try {
                 const bytes = new Uint8Array(await fs[0].arrayBuffer());
                 if (s === 'encrypt-file') {
-                  const packed = await aesEncryptBytes(bytes, secret);
+                  const packed = await aesEncryptBytes(bytes, secretRef.current);
                   downloadBlob(new Blob([packed.buffer as ArrayBuffer], { type: 'application/octet-stream' }), `${fs[0].name}.enc`);
                   setOutput(`Encrypted ${fs[0].name} (${formatBytes(bytes.byteLength)}) → ${fs[0].name}.enc (${formatBytes(packed.length)}). AES-256-GCM, PBKDF2 100k. Decrypt it with Decrypt File (same passphrase).`);
                 } else {
-                  const plain = await aesDecryptBytes(bytes, secret);
+                  const plain = await aesDecryptBytes(bytes, secretRef.current);
                   const name = fs[0].name.replace(/\.enc$/i, '') || 'decrypted.bin';
                   downloadBlob(new Blob([plain.buffer as ArrayBuffer], { type: 'application/octet-stream' }), name);
                   setOutput(`Decrypted ${fs[0].name} (${formatBytes(bytes.byteLength)}) → ${name} (${formatBytes(plain.length)}).`);
