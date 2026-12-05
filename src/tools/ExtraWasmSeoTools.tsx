@@ -4,6 +4,7 @@ import React, { useState, useRef } from 'react';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import LoadingState from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
 import { shaHex } from '../lib/cryptoEngine';
 import { processImageCanvas } from '../lib/imageEngine';
@@ -449,6 +450,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
             }}>{tfBusy ? 'Exporting...' : `Trim & Export WAV (${(tfEnd - tfStart).toFixed(1)}s)`}</button>
           </div>
         )}
+        {tfBusy && <LoadingState status={status || 'Trimming audio…'} variant="lines" />}
         {status && <div className="text-emerald-600">{status}</div>}
         {error && <div className="text-red-600">{error}</div>}
         {output && <pre className="max-h-72 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
