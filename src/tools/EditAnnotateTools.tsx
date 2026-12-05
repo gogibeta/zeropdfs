@@ -430,7 +430,17 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         }
         const out = await doc.save({ useObjectStreams: true });
         saveBytes(out, `${base}_edited.pdf`);
-        setStatus(`Applied ${applied} edit(s) across ${pagesToApply.size} page(s). ${removedLines} line(s) truly removed from the file and rewritten${fallbackLines.length ? `; ${fallbackLines.length} line(s) could not be removed from the content stream and were covered with a white patch instead` : ''}${nonLatinLines ? `; ${nonLatinLines} non-Latin replacement(s) drawn as images (not selectable text)` : ''}. Download your edited PDF below.`);
+        // Refresh the preview from the edited file itself, so the canvas
+        // shows the true result — otherwise the pre-edit render keeps the
+        // old text visible underneath the new line and the edit looks fake.
+        // The edits are baked into the file now, so clear them.
+        const editedFile = new File([out as unknown as BlobPart], `${base}_edited.pdf`, { type: 'application/pdf' });
+        setFiles([editedFile]);
+        setEditsByPage({});
+        editsRef.current = {};
+        setOverlaysByPage({});
+        await loadEditPage(editedFile, editPage);
+        setStatus(`Applied ${applied} edit(s) across ${pagesToApply.size} page(s). ${removedLines} line(s) truly removed from the file and rewritten${fallbackLines.length ? `; ${fallbackLines.length} line(s) could not be removed from the content stream and were covered with a white patch instead` : ''}${nonLatinLines ? `; ${nonLatinLines} non-Latin replacement(s) drawn as images (not selectable text)` : ''}. Preview refreshed from the edited file. Download your edited PDF below.`);
       } else if (slug === 'sign-pdf') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         let pngBytes: Uint8Array | null = null;
