@@ -34,6 +34,8 @@ export interface PdfTextItem {
   fontSize: number;
   index: number;
   rotated?: boolean;
+  bold?: boolean; // detected from the pdf.js font name (e.g. Arial-BoldMT)
+  italic?: boolean;
 }
 
 export interface TextLine {
@@ -46,6 +48,8 @@ export interface TextLine {
   fontSize: number;
   baseline: number;
   itemIndexes: number[];
+  bold?: boolean; // any glyph in the line uses a bold face
+  italic?: boolean;
 }
 
 export interface LineBox {
@@ -57,7 +61,7 @@ export interface LineBox {
 
 /** Group pdf.js text items into lines. One line = one baseline. */
 export function groupTextItemsIntoLines(rawItems: Array<{
-  str?: string; transform?: number[]; width?: number; height?: number;
+  str?: string; transform?: number[]; width?: number; height?: number; fontName?: string;
 }>): TextLine[] {
   const items: PdfTextItem[] = [];
   rawItems.forEach((it, idx) => {
@@ -67,6 +71,7 @@ export function groupTextItemsIntoLines(rawItems: Array<{
     // Rotated / vertical text (curved titles, sideways labels) does not sit
     // on a horizontal baseline — keep each such glyph its own line.
     const rotated = Math.abs(t[1]) > fs * 0.3 || Math.abs(t[2]) > fs * 0.3;
+    const fn = it.fontName || '';
     items.push({
       str: it.str,
       x: t[4],
@@ -76,6 +81,8 @@ export function groupTextItemsIntoLines(rawItems: Array<{
       fontSize: fs,
       index: idx,
       rotated,
+      bold: /bold|black|heavy|semibold|demibold/i.test(fn),
+      italic: /italic|oblique/i.test(fn),
     });
   });
   // Sort by baseline (top of page first), then x. Baselines that differ by
@@ -124,6 +131,8 @@ export function groupTextItemsIntoLines(rawItems: Array<{
       text += p.str;
     }
     line.text = text;
+    line.bold = parts.some((p) => p.bold);
+    line.italic = parts.some((p) => p.italic);
   }
   return lines;
 }
