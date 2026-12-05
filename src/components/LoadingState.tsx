@@ -17,6 +17,26 @@ import React from 'react';
  */
 export type LoadingVariant = 'document' | 'image' | 'lines' | 'table' | 'cards';
 
+/**
+ * yieldToPaint — await this right after setBusy(true) at the top of every
+ * async tool job. Preact only commits the busy render (and the browser only
+ * paints it) once the current task yields; a job that does heavy synchronous
+ * work (FFT, canvas, pdf-lib) straight after setBusy(true) would otherwise
+ * finish before the loading UI ever gets a frame. Two animation frames give
+ * the skeleton a real paint; the setTimeout fallback covers backgrounded tabs
+ * where rAF never fires.
+ */
+export function yieldToPaint(): Promise<void> {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    setTimeout(finish, 50);
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(finish));
+    }
+  });
+}
+
 function Block({ className, style }: { className?: string; style?: React.CSSProperties }) {
   return <div aria-hidden="true" className={`zp-shimmer ${className || ''}`} style={style} />;
 }
