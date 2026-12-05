@@ -7,7 +7,7 @@ import { DropZone } from '../components/Layout';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import LoadingState from '../components/LoadingState';
+import LoadingState, { yieldToPaint } from '../components/LoadingState';
 
 const OCR_LANGS = [
   ['eng', 'English'],
@@ -153,6 +153,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   const run = async () => {
     if (!files.length) return;
     setBusy(true); setError(''); setStatus(''); setOutput(''); setDiffParts([]);
+    await yieldToPaint();
     try {
       const f0 = files[0];
       const base = stripExt(f0.name);
