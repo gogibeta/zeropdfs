@@ -411,7 +411,12 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           }
           ctx.restore();
           try {
-            const vf = new VideoFrame(c, { timestamp: ts });
+            // The frame MUST carry a duration: without it the encoder emits
+            // chunks with an undefined duration and mp4-muxer rejects the
+            // first chunk ("duration must be a non-negative real number").
+            // (The gif-to-mp4 path passes duration too — that is why it works.)
+            const frameDurUs = Math.max(1, Math.round(Math.min(frameStep, endT - t) * 1e6));
+            const vf = new VideoFrame(c, { timestamp: ts, duration: frameDurUs });
             encoder.encode(vf, { keyFrame: framesEncoded === 0 });
             vf.close();
             framesEncoded++;
