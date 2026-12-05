@@ -3635,6 +3635,13 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-calc"
   },
   {
+    "slug": "scientific-calculator-pro",
+    "name": "Scientific Calculator Pro",
+    "desc": "Pro scientific calculator — inverse & hyperbolic trig, log base 2, cube root, memory, history, degrees/radians.",
+    "category": "Calculators & Time",
+    "module": "jk-calc"
+  },
+  {
     "slug": "screen-recorder",
     "name": "Screen Recorder",
     "desc": "Zero-upload browser Screen Recorder running privately in your browser.",
