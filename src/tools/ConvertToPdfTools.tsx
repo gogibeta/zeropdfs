@@ -2,6 +2,7 @@ import { PDF_TO_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import LoadingState from '../components/LoadingState';
 import {
   imagesToPdf,
   wordToPdf,
@@ -213,6 +214,8 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
         )}
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
+
+      {busy && <LoadingState status={status || 'Converting…'} variant="document" />}
     </div>
   );
 }
