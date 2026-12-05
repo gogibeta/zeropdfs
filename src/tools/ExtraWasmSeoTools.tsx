@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
@@ -67,6 +67,14 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [slideIdx, setSlideIdx] = useState(0);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
+  // audio-trim-fade controls (the old version exported the full file on upload)
+  const [tfDur, setTfDur] = useState(0);
+  const [tfStart, setTfStart] = useState(0);
+  const [tfEnd, setTfEnd] = useState(0);
+  const [tfFadeIn, setTfFadeIn] = useState(0.5);
+  const [tfFadeOut, setTfFadeOut] = useState(0.5);
+  const [tfBusy, setTfBusy] = useState(false);
+  const tfBufRef = useRef<AudioBuffer | null>(null);
 
   // PDF-based new tools
   if (['pdf-to-markdown', 'pdf-table-extractor', 'pdf-bookmark-viewer', 'pdf-signature-inspector'].includes(s)) {
@@ -190,21 +198,21 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-5 text-xs">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="space-y-1"><span className="font-semibold">Payee UPI ID</span><input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="merchant@upi" className="input-field font-mono" /></label>
-          <label className="space-y-1"><span className="font-semibold">Payee Name</span><input value={upiName} onChange={(e) => setUpiName(e.target.value)} placeholder="Payee Name" className="input-field" /></label>
-          <label className="space-y-1"><span className="font-semibold">Total Amount (₹ INR)</span><input type="number" min={1} value={bulkTotal} onChange={(e) => setBulkTotal(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label className="space-y-1"><span className="font-semibold">Payee UPI ID</span><input value={upiId} onChange={(e) => setUpiId(e.currentTarget.value)} placeholder="merchant@upi" className="input-field font-mono" /></label>
+          <label className="space-y-1"><span className="font-semibold">Payee Name</span><input value={upiName} onChange={(e) => setUpiName(e.currentTarget.value)} placeholder="Payee Name" className="input-field" /></label>
+          <label className="space-y-1"><span className="font-semibold">Total Amount (₹ INR)</span><input type="number" min={1} value={bulkTotal} onChange={(e) => setBulkTotal(Number(e.currentTarget.value))} className="input-field font-mono" /></label>
           <label className="space-y-1">
             <span className="font-semibold">Max Amount per QR (₹)</span>
-            <input type="number" min={1} value={bulkMaxChunk} onChange={(e) => setBulkMaxChunk(Number(e.target.value))} className="input-field font-mono" />
+            <input type="number" min={1} value={bulkMaxChunk} onChange={(e) => setBulkMaxChunk(Number(e.currentTarget.value))} className="input-field font-mono" />
           </label>
           <label className="space-y-1">
             <span className="font-semibold">Split Strategy</span>
-            <select value={bulkMode} onChange={(e) => setBulkMode(e.target.value as typeof bulkMode)} className="input-field">
+            <select value={bulkMode} onChange={(e) => setBulkMode(e.currentTarget.value as typeof bulkMode)} className="input-field">
               <option value="max-limit">Max Limit Chunks (Fewest QRs)</option>
               <option value="equal">Equal Split Across All QRs</option>
             </select>
           </label>
-          <label className="space-y-1"><span className="font-semibold">Note Prefix</span><input value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} placeholder="Installment" className="input-field" /></label>
+          <label className="space-y-1"><span className="font-semibold">Note Prefix</span><input value={bulkNote} onChange={(e) => setBulkNote(e.currentTarget.value)} placeholder="Installment" className="input-field" /></label>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -267,10 +275,10 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-4">
-          <input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="UPI ID (e.g. name@upi)" className="input-field font-mono" />
-          <input value={upiName} onChange={(e) => setUpiName(e.target.value)} placeholder="Payee Name" className="input-field" />
-          <input value={upiAmt} onChange={(e) => setUpiAmt(e.target.value)} placeholder="Amount (INR)" className="input-field font-mono" />
-          <input value={bulkNote} onChange={(e) => setBulkNote(e.target.value)} placeholder="Note (optional)" className="input-field" />
+          <input value={upiId} onChange={(e) => setUpiId(e.currentTarget.value)} placeholder="UPI ID (e.g. name@upi)" className="input-field font-mono" />
+          <input value={upiName} onChange={(e) => setUpiName(e.currentTarget.value)} placeholder="Payee Name" className="input-field" />
+          <input value={upiAmt} onChange={(e) => setUpiAmt(e.currentTarget.value)} placeholder="Amount (INR)" className="input-field font-mono" />
+          <input value={bulkNote} onChange={(e) => setBulkNote(e.currentTarget.value)} placeholder="Note (optional)" className="input-field" />
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary" onClick={async () => setQrImg(await QRCode.toDataURL(upiUri, { width: 420 }))}>Generate UPI QR</button>
@@ -287,9 +295,9 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3">
-          <input value={title} onChange={(e) => setTitle(e.target.value)} className="input-field" placeholder="SEO Title (50-60 chars ideal)" />
-          <textarea rows={2} value={desc} onChange={(e) => setDesc(e.target.value)} className="input-field" placeholder="Meta Description (140-160 chars ideal)" />
-          <input value={urlVal} onChange={(e) => setUrlVal(e.target.value)} className="input-field" placeholder="Canonical URL" />
+          <input value={title} onChange={(e) => setTitle(e.currentTarget.value)} className="input-field" placeholder="SEO Title (50-60 chars ideal)" />
+          <textarea rows={2} value={desc} onChange={(e) => setDesc(e.currentTarget.value)} className="input-field" placeholder="Meta Description (140-160 chars ideal)" />
+          <input value={urlVal} onChange={(e) => setUrlVal(e.currentTarget.value)} className="input-field" placeholder="Canonical URL" />
         </div>
         <div className="rounded-xl border bg-white dark:bg-[#111] p-5 space-y-1">
           <div className="text-[11px] text-neutral-500">{urlVal} • Title: {title.length} chars • Desc: {desc.length} chars</div>
@@ -311,7 +319,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="flex items-center gap-3">
-          <input type="color" value={hex} onChange={(e) => setHex(e.target.value)} className="h-10 w-16 rounded border" />
+          <input type="color" value={hex} onChange={(e) => setHex(e.currentTarget.value)} className="h-10 w-16 rounded border" />
           <span className="font-mono font-bold">{hex}</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
@@ -337,7 +345,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <div className="flex items-center gap-3">
-          <input type="color" value={hex} onChange={(e) => setHex(e.target.value)} className="h-9 w-16" />
+          <input type="color" value={hex} onChange={(e) => setHex(e.currentTarget.value)} className="h-9 w-16" />
           <button type="button" className="btn-primary" onClick={() => downloadBlob(new Blob([svgCode], { type: 'image/svg+xml' }), `${s}.svg`)}>Download SVG</button>
           <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(svgCode)}>Copy SVG</button>
         </div>
@@ -354,7 +362,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     const cur = slides[Math.min(slideIdx, Math.max(0, slides.length - 1))] || '';
     return (
       <div className="grid gap-4 md:grid-cols-2 text-xs">
-        <textarea rows={12} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />
+        <textarea rows={12} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
         <div className="flex flex-col justify-between rounded-2xl border bg-black text-white p-8 min-h-[260px]">
           <pre className="whitespace-pre-wrap font-sans text-base leading-relaxed">{cur}</pre>
           <div className="flex items-center justify-between pt-6 text-xs text-neutral-400">
@@ -386,11 +394,14 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
                 const total = entries.reduce((a: number, e: { response?: { bodySize?: number } }) => a + Math.max(0, e.response?.bodySize || 0), 0);
                 setOutput(`Total Requests: ${entries.length}\nTotal Transfer: ${formatBytes(total)}\n\nTop Entries:\n` + entries.slice(0, 20).map((e: { request?: { method?: string; url?: string }; response?: { status?: number } }) => `${e.response?.status} ${e.request?.method} ${e.request?.url}`).join('\n'));
               } else if (s === 'audio-trim-fade') {
+                // Decode and hold — the old code exported the whole file the
+                // moment it was picked, with no trim or fade at all.
                 const ctx = new AudioContext();
                 const buf = await ctx.decodeAudioData(await fs[0].arrayBuffer());
-                const wav = audioBufferToWav(buf);
-                downloadBlob(wav, `${stripExt(fs[0].name)}_trimmed.wav`);
-                setStatus(`Exported clean WAV (${buf.duration.toFixed(1)}s, ${formatBytes(wav.size)}).`);
+                tfBufRef.current = buf;
+                const d = Number(buf.duration.toFixed(2));
+                setTfDur(d); setTfStart(0); setTfEnd(d);
+                setStatus(`Loaded ${fs[0].name} (${d}s, ${buf.sampleRate} Hz). Set trim + fades, then export.`);
                 await ctx.close();
               } else {
                 const r = await processImageCanvas(fs[0], { format: 'image/webp', quality: 0.8 });
@@ -400,6 +411,44 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
             } catch (e) { setError((e as Error).message); }
           }}
         />
+        {s === 'audio-trim-fade' && tfDur > 0 && (
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50 space-y-3">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label>Trim Start ({tfStart.toFixed(1)}s)<input type="range" min={0} max={Math.max(0.1, tfDur - 0.1)} step={0.1} value={tfStart} onChange={(e) => setTfStart(Number(e.currentTarget.value))} className="w-full" /></label>
+              <label>Trim End ({tfEnd.toFixed(1)}s)<input type="range" min={0.1} max={tfDur} step={0.1} value={tfEnd} onChange={(e) => setTfEnd(Number(e.currentTarget.value))} className="w-full" /></label>
+              <label>Fade In ({tfFadeIn}s)<input type="range" min={0} max={5} step={0.5} value={tfFadeIn} onChange={(e) => setTfFadeIn(Number(e.currentTarget.value))} className="w-full" /></label>
+              <label>Fade Out ({tfFadeOut}s)<input type="range" min={0} max={5} step={0.5} value={tfFadeOut} onChange={(e) => setTfFadeOut(Number(e.currentTarget.value))} className="w-full" /></label>
+            </div>
+            <button type="button" disabled={tfBusy || !tfBufRef.current} className="btn-primary" onClick={async () => {
+              const buf = tfBufRef.current;
+              if (!buf || !files[0]) return;
+              setTfBusy(true); setError('');
+              try {
+                const sr = buf.sampleRate;
+                const startSample = Math.max(0, Math.floor(tfStart * sr));
+                const endSample = Math.min(buf.length, Math.max(startSample + 1, Math.floor(tfEnd * sr)));
+                const len = endSample - startSample;
+                const out = new AudioContext().createBuffer(buf.numberOfChannels, len, sr);
+                const fi = Math.floor(tfFadeIn * sr);
+                const fo = Math.floor(tfFadeOut * sr);
+                for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+                  const src = buf.getChannelData(ch);
+                  const dst = out.getChannelData(ch);
+                  for (let i = 0; i < len; i++) {
+                    let v = src[startSample + i];
+                    if (fi > 0 && i < fi) v *= i / fi;
+                    if (fo > 0 && i >= len - fo) v *= (len - i) / fo;
+                    dst[i] = v;
+                  }
+                }
+                const wav = audioBufferToWav(out);
+                downloadBlob(wav, `${stripExt(files[0].name)}_trimmed.wav`);
+                setStatus(`Exported trimmed WAV: ${(len / sr).toFixed(2)}s (${tfStart.toFixed(1)}s–${tfEnd.toFixed(1)}s, fade in ${tfFadeIn}s / out ${tfFadeOut}s, ${formatBytes(wav.size)}).`);
+              } catch (e) { setError((e as Error).message); }
+              setTfBusy(false);
+            }}>{tfBusy ? 'Exporting...' : `Trim & Export WAV (${(tfEnd - tfStart).toFixed(1)}s)`}</button>
+          </div>
+        )}
         {status && <div className="text-emerald-600">{status}</div>}
         {error && <div className="text-red-600">{error}</div>}
         {output && <pre className="max-h-72 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
@@ -501,9 +550,9 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-4 text-xs">
       {(s === 'jwt-hs256-signer' || s === 'aes-256-gcm-vault') && (
-        <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="Secret / Passphrase" className="input-field max-w-md" />
+        <input type="password" value={secret} onChange={(e) => setSecret(e.currentTarget.value)} placeholder="Secret / Passphrase" className="input-field max-w-md" />
       )}
-      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" />
+      <textarea rows={6} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
       <div className="flex gap-2">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
         {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy</button>}
