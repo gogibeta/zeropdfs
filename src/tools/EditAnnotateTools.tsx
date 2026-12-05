@@ -171,7 +171,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       setPdfPageCount(doc.numPages);
       const pNum = Math.max(1, Math.min(doc.numPages, pageNum));
       const page = await doc.getPage(pNum);
-      const vp = page.getViewport({ scale: 1.35 * (zoomOverride ?? zoom) });
+      // On phones the page displays ~330px wide — a 1.0x bitmap is already
+      // 2.4x the display size, so render cheaper and paint faster there.
+      const baseScale = typeof window !== 'undefined' && window.innerWidth < 640 ? 1.0 : 1.35;
+      const vp = page.getViewport({ scale: baseScale * (zoomOverride ?? zoom) });
       const origVp = page.getViewport({ scale: 1.0 });
       // Keep the scale-1 viewport transform so buttons, clicks and overlays
       // stay correct when the page is rotated.
@@ -269,6 +272,12 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // lands where the pointer is (the old drag code measured against the wrong
   // box and overlays landed ~300–400 px right of the drag).
   const dragRef = useRef<null | { mode: 'place' | 'draw' | 'move'; startX: number; startY: number; curX: number; curY: number; points?: number[]; overlayId?: number; origX?: number; origY?: number }>(null);
+  // Direct-DOM drag refs: during a drag the preview/overlay position is
+  // written straight to the element's style (no React state per pointermove),
+  // so dragging stays smooth on phones. State is committed once on pointerup.
+  const draftElRef = useRef<HTMLDivElement | null>(null);
+  const draftPolyRef = useRef<SVGPolylineElement | null>(null);
+  const ovElsRef = useRef<Record<number, HTMLElement>>({});
   const [draft, setDraft] = useState<null | { x0: number; y0: number; x1: number; y1: number; points?: number[] }>(null);
   const pageTouchedRef = useRef(false);
   const pointFromEvent = (e: React.PointerEvent, target: HTMLElement): [number, number] => {
@@ -373,15 +382,25 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     if (d.mode === 'draw' && d.points) {
       const last = d.points.slice(-2);
       if (Math.hypot(x - last[0], y - last[1]) > 2) d.points.push(x, y);
-      setDraft({ x0: d.startX, y0: d.startY, x1: x, y1: y, points: [...d.points] });
+      // Move the preview polyline directly — no React re-render per move.
+      const poly = draftPolyRef.current;
+      if (poly) {
+        const pts = [];
+        for (let i = 0; i + 1 < d.points.length; i += 2) { const [px, py] = toSvgPct(d.points[i], d.points[i + 1]); pts.push(`${px},${py}`); }
+        poly.setAttribute('points', pts.join(' '));
+      }
     } else if (d.mode === 'place') {
-      setDraft({ x0: d.startX, y0: d.startY, x1: x, y1: y });
+      const el = draftElRef.current;
+      if (el) {
+        const s = pctRect(Math.min(d.startX, x), Math.min(d.startY, y), Math.abs(x - d.startX), Math.abs(y - d.startY));
+        el.style.left = s.left; el.style.bottom = s.bottom; el.style.width = s.width; el.style.height = s.height;
+      }
     } else if (d.mode === 'move' && d.overlayId !== undefined) {
-      const dx = x - d.startX;
-      const dy = y - d.startY;
-      const ox = d.origX ?? 0;
-      const oy = d.origY ?? 0;
-      setOverlaysByPage((prev) => ({ ...prev, [editPage]: (prev[editPage] || []).map((o) => (o.id === d.overlayId ? { ...o, x: Math.max(0, ox + dx), y: Math.max(0, oy + dy) } : o)) }));
+      const el = ovElsRef.current[d.overlayId];
+      if (el) {
+        const s = pctRect(Math.max(0, (d.origX ?? 0) + (x - d.startX)), Math.max(0, (d.origY ?? 0) + (y - d.startY)), 0, 0);
+        el.style.left = s.left; el.style.bottom = s.bottom;
+      }
     }
   };
   const onCanvasPointerUp = () => {
@@ -389,6 +408,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     dragRef.current = null;
     setDraft(null);
     if (!d) return;
+    if (d.mode === 'move' && d.overlayId !== undefined) {
+      // Commit the final position once (the drag itself moved the DOM node).
+      const dx = d.curX - d.startX;
+      const dy = d.curY - d.startY;
+      const ox = d.origX ?? 0;
+      const oy = d.origY ?? 0;
+      setOverlaysByPage((prev) => ({ ...prev, [editPage]: (prev[editPage] || []).map((o) => (o.id === d.overlayId ? { ...o, x: Math.max(0, ox + dx), y: Math.max(0, oy + dy) } : o)) }));
+      return;
+    }
     if (d.mode === 'draw') {
       if (d.points && d.points.length >= 4) {
         const xs = d.points.filter((_, i) => i % 2 === 0);
@@ -1103,14 +1131,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             <span className="opacity-70">{totalEdits} edit(s) kept across pages</span>
           </div>
           {/* Toolbar: click a tool, then drag (or click) on the page. */}
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
             {([['select', 'Select'], ['add-text', 'Add text'], ['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['highlight', 'Highlight'], ['strike', 'Strike'], ['underline', 'Underline'], ['draw', 'Draw'], ['whiteout', 'Whiteout'], ['link', 'Link'], ['image', 'Image'], ['delete-image', 'Delete image'], ['stamp', 'Stamp'], ['signature', 'Signature'], ['field-text', 'Field: Text'], ['field-check', 'Field: Check'], ['field-dropdown', 'Field: Dropdown'], ['field-radio', 'Field: Radio']] as const).map(([m, label]) => (
-              <button key={m} type="button" onClick={() => setToolMode(m)} className={toolMode === m ? 'btn-primary !py-1 text-xs' : 'btn-secondary !py-1 text-xs'}>{label}</button>
+              <button key={m} type="button" onClick={() => setToolMode(m)} className={`${toolMode === m ? 'btn-primary' : 'btn-secondary'} !py-1 text-xs shrink-0 min-h-9`}>{label}</button>
             ))}
             <span className="opacity-60">{toolMode === 'select' ? 'Click a text line to edit it, or drag an overlay to move it.' : toolMode === 'draw' ? 'Drag on the page to draw.' : toolMode === 'delete-image' ? 'Click an image on the page to remove it from the file.' : 'Drag on the page to place it (or click for default size).'}</span>
           </div>
           {/* Contextual inputs for the active tool. */}
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
             {toolMode === 'add-text' && (<>
               <input value={overlayText} onChange={(e) => setOverlayText(e.target.value)} placeholder="Text for Add text" className="input-field !w-44 !py-1" />
               <label className="flex items-center gap-1">Size <input type="number" min={6} max={72} value={overlaySize} onChange={(e) => setOverlaySize(Number(e.target.value))} className="input-field !w-16 !py-1" /></label>
@@ -1149,24 +1177,24 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             {toolMode === 'select' && <span className="opacity-60">Tip: drag any shape to place it exactly; click a text line to rewrite it.</span>}
           </div>
           {/* Zoom + page tools + undo/redo. */}
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
-            <span className="font-medium">Zoom</span>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => { const z = Math.max(0.5, +(zoom - 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>−</button>
-            <span className="w-10 text-center">{Math.round(zoom * 100)}%</span>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => { const z = Math.min(3, +(zoom + 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>+</button>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => { setZoom(1); if (files[0]) loadEditPage(files[0], editPage, 1); }}>Fit</button>
-            <span className="opacity-40">|</span>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('delete')}>Delete page</button>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('rotateL')}>Rotate ←</button>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('rotateR')}>Rotate →</button>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('insert')}>Insert blank page</button>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => pageOp('duplicate')}>Duplicate page</button>
-            <span className="opacity-40">|</span>
-            <button type="button" className="btn-secondary !py-1 text-xs" onClick={undoLast}>Undo last</button>
-            <button type="button" className="btn-secondary !py-1 text-xs" disabled={!redoCount} onClick={redoLast}>Redo ({redoCount})</button>
+          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+            <span className="font-medium shrink-0">Zoom</span>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const z = Math.max(0.5, +(zoom - 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>−</button>
+            <span className="w-10 text-center shrink-0">{Math.round(zoom * 100)}%</span>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const z = Math.min(3, +(zoom + 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>+</button>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { setZoom(1); if (files[0]) loadEditPage(files[0], editPage, 1); }}>Fit</button>
+            <span className="opacity-40 shrink-0">|</span>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('delete')}>Delete page</button>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('rotateL')}>Rotate ←</button>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('rotateR')}>Rotate →</button>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('insert')}>Insert blank page</button>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('duplicate')}>Duplicate page</button>
+            <span className="opacity-40 shrink-0">|</span>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={undoLast}>Undo last</button>
+            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" disabled={!redoCount} onClick={redoLast}>Redo ({redoCount})</button>
           </div>
           {/* Find & Replace across all loaded pages (line-based, like Sejda). */}
-          <div className="flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
+          <div className="flex flex-nowrap overflow-x-auto sm:flex-wrap sm:overflow-visible items-center gap-2 rounded-lg bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-2">
             <input value={findText} onChange={(e) => setFindText(e.target.value)} placeholder="Find in text" className="input-field !w-44 !py-1" />
             <input value={replaceText} onChange={(e) => setReplaceText(e.target.value)} placeholder="Replace with" className="input-field !w-44 !py-1" />
             <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
@@ -1251,7 +1279,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             </div>
           )}
           <div className="relative overflow-auto max-h-[480px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900">
-            <div className="relative inline-block touch-none" onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={onCanvasPointerUp}>
+            {/* In select/delete-image mode the page must scroll on a phone
+                (pan-y); drawing modes need touch-none so a drag draws. */}
+            <div className="relative inline-block" style={{ touchAction: toolMode === 'select' || toolMode === 'delete-image' ? 'pan-y' : 'none' }} onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={onCanvasPointerUp}>
               <canvas ref={editCanvasRef} className="block max-w-full" />
               {pdfTextRuns.map((r) => {
                 const st = (lineStylesByPage[editPage] || {})[r.id] || {};
@@ -1307,15 +1337,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   }
                   return null;
                 })}
-                {draft?.points && draft.points.length >= 4 && (() => {
+                {draft?.points && draft.points.length >= 2 && (() => {
                   const pts = [];
                   for (let i = 0; i + 1 < draft.points.length; i += 2) { const [px, py] = toSvgPct(draft.points[i], draft.points[i + 1]); pts.push(`${px},${py}`); }
-                  return <polyline points={pts.join(' ')} fill="none" stroke={overlayColor} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeDasharray="4 2" strokeLinecap="round" />;
+                  return <polyline ref={draftPolyRef} points={pts.join(' ')} fill="none" stroke={overlayColor} strokeWidth={2} vectorEffect="non-scaling-stroke" strokeDasharray="4 2" strokeLinecap="round" />;
                 })()}
               </svg>
               {/* Draft rectangle while dragging to place. */}
               {draft && !draft.points && (
-                <div style={{ ...pctRect(Math.min(draft.x0, draft.x1), Math.min(draft.y0, draft.y1), Math.abs(draft.x1 - draft.x0), Math.abs(draft.y1 - draft.y0)), border: '2px dashed #6366f1', background: 'rgba(99,102,241,0.08)' }} />
+                <div ref={draftElRef} style={{ ...pctRect(Math.min(draft.x0, draft.x1), Math.min(draft.y0, draft.y1), Math.abs(draft.x1 - draft.x0), Math.abs(draft.y1 - draft.y0)), border: '2px dashed #6366f1', background: 'rgba(99,102,241,0.08)' }} />
               )}
               {(overlaysByPage[editPage] || []).map((ov) => {
                 if (['line', 'arrow', 'strike', 'underline', 'draw', 'ellipse'].includes(ov.kind)) return null;
@@ -1324,12 +1354,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 <div
                   key={ov.id}
                   data-ov-id={ov.id}
+                  ref={(el) => { if (el) ovElsRef.current[ov.id] = el; else delete ovElsRef.current[ov.id]; }}
                   style={{
                     ...pctRect(ov.x, ov.y, ov.w, ov.h),
                     background: ov.kind === 'highlight' ? 'rgba(250, 204, 21, 0.45)' : ov.kind === 'whiteout' ? '#ffffff' : ov.kind === 'rect' ? 'transparent' : isField ? 'rgba(59,130,246,0.12)' : ov.kind === 'link' ? 'rgba(37,99,235,0.08)' : 'rgba(255,255,255,0.9)',
                     border: ov.kind === 'rect' ? `2px solid ${ov.color || '#111827'}` : ov.kind === 'text' ? '1px dashed #6366f1' : isField ? '1px dashed #2563eb' : ov.kind === 'link' ? '1px solid #2563eb' : ov.kind === 'stamp' ? `2px solid ${ov.color || '#111827'}` : selectedOverlayId === ov.id ? '2px solid #f43f5e' : 'none',
                     pointerEvents: toolMode === 'select' ? 'auto' : 'none',
                     cursor: toolMode === 'select' ? 'move' : 'default',
+                    touchAction: toolMode === 'select' ? 'none' : 'auto',
                   }}
                   className="flex items-center overflow-hidden text-black px-0.5 text-[10px] leading-tight"
                   title={isField ? ov.fieldName : ov.kind === 'link' ? ov.url : ov.text}
