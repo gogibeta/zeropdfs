@@ -6,6 +6,18 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 4)
+
+Fourth batch, the whole Audio & Video + Convert-to-PDF set — see
+[`muse changes/4th-changes.md`](muse%20changes/4th-changes.md). Headlines:
+every one of the 32 audio/video tools now passes live testing — real MP3
+exports instead of WAV, a pitch shifter that keeps the length, a true
+44100 Hz inspector, pitch-preserving tempo, and GIF-to-MP4 as a real MP4.
+Video Compress was the hard one (five live re-tests): it used to export a
+file 3.8× larger than the input; it now produces a real MP4 39% smaller,
+verified with ffprobe. Convert-to-PDF: TIFF decodes, animated GIFs become
+multi-page PDFs, and Word/PowerPoint exports now embed their images.
+
 ## Muse fixes — 2026-12-05 (batch 3)
 
 Third batch, from live testing and the user's own phone — see
