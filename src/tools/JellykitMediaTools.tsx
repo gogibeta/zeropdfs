@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import LoadingState from '../components/LoadingState';
 import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { getLazyFFmpeg } from '../lib/lazyWasm';
@@ -435,6 +436,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
               <button type="button" disabled={busy} className="btn-primary" onClick={captureFrames}>{busy ? 'Capturing...' : `Capture Frames (every ${frameInterval}s)`}</button>
               {frameUrls.length > 0 && <button type="button" className="btn-secondary" onClick={downloadFramesZip}>Download All as ZIP ({frameUrls.length} PNGs)</button>}
             </div>
+            {busy && <LoadingState status={status || 'Capturing frames…'} variant="image" />}
             {frameUrls.length > 0 && (
               <div className="grid grid-cols-3 gap-2">
                 {frameUrls.map((u, i) => (
@@ -527,6 +529,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           <button type="button" disabled={!files[0] || busy} className="btn-secondary" onClick={captureFrame}>Capture Frame PNG</button>
           {thumbUrl && <button type="button" className="btn-secondary" onClick={() => { const a = document.createElement('a'); a.href = thumbUrl; a.download = 'video_frame.png'; a.click(); }}>Download Frame</button>}
         </div>
+        {busy && <LoadingState status={status || 'Encoding video…'} variant="image" />}
         {status && <div className="text-emerald-600 dark:text-emerald-400">{status}</div>}
         {error && <div className="text-red-600 dark:text-red-400">{error}</div>}
         {outVidUrl && <video controls src={outVidUrl} className="max-h-72 rounded-xl border" />}
@@ -857,6 +860,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={analyzeViz}>
           {busy ? 'Analysing...' : s === 'audio-spectrogram' ? 'Render Spectrogram' : 'Render Waveform'}
         </button>
+        {busy && <LoadingState status={status || 'Analysing audio…'} variant="image" />}
         {vizUrl && (
           <div className="space-y-2">
             <img src={vizUrl} alt={s === 'audio-spectrogram' ? 'Spectrogram' : 'Waveform'} className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800" />
@@ -925,6 +929,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         {status && <span className="text-emerald-600 dark:text-emerald-400">{status}</span>}
         {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
       </div>
+      {busy && <LoadingState status={status || 'Processing audio…'} variant="lines" />}
       {outAudUrl && <audio controls src={outAudUrl} className="w-full max-w-md" />}
     </div>
   );
