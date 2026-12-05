@@ -14,7 +14,7 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 
 User order 2026-12-05: the newest requirements go first, then everything else he asked for. Work down this list; check a box only when the fix lands AND the tool is live re-tested PASS.
 
-1. [ ] **Global loading animation on every tool** — every Run/Generate click shows a good-looking loading state until the result is done (shimmer skeleton mirroring the result layout + live status line + progress bar where measurable, 150 ms crossfade, respect reduced-motion). One shared `LoadingState` component; wire into every tool's async job.
+1. [x] **Global loading animation on every tool** — every Run/Generate click shows a good-looking loading state until the result is done (shimmer skeleton mirroring the result layout + live status line + progress bar where measurable, 150 ms crossfade, respect reduced-motion). One shared `LoadingState` component; wire into every tool's async job. **DONE 2026-12-05 18:41 IST** (`muse changes/5th-changes.md`, deployments `0a89ad36` → `558100a8` → `90da99d4` → `a19c138e`): `LoadingState` + `yieldToPaint()` + `useBusyJob` (600 ms minimum display) wired into all 12 async tool families (20 run sites); live-verified PASS 3/3 — OCR PDF, Merge PDF, Audio Spectrogram (deployment `90da99d4`). Cosmetic note: on very fast tools the run message shows only during the work phase; the 600 ms hold may show the completion message instead.
 2. [ ] **QR generator rebuild (top-level, own customised version)** — rebuild on qr-code-styling (proven standard) with our own top-level UI: types, error correction, dot + corner styles, colours + gradients, quiet zone, size, logo upload with auto error-correction bump to H, frame/border templates, live version/modules readout, SVG + PNG downloads, scan-safety check.
 3. [ ] **Design polish pass** — many small areas of the design are bad: cramped controls, inconsistent spacing, tiny text on mobile, unclear primary action, missing empty states. One shared design pass after the functional fixes.
 4. [ ] **Research the world for better/faster systems and implement them** — Lamina PDF (Rust/WASM, test vs pdf-lib first), Indra OCR WASM (test vs Tesseract), liteparse-wasm, ZeroDrop techniques. Adopt only after testing on our own fixtures. See the research section below.
@@ -59,14 +59,17 @@ against our current engine on the same fixtures; never swap on a benchmark page 
   colours + gradients, quiet zone, size, logo upload with auto error-correction
   bump to H, frame/border templates, live version/modules readout, SVG + PNG
   downloads, scan-safety check. This replaces the current one-textbox generator.
-- [ ] **Global loading animation (all tools)** — NEW requirement (user order). Every
+- [x] **Global loading animation (all tools)** — NEW requirement (user order). Every
   Run/Generate click shows a good-looking loading state until the result is done:
   shimmer skeleton that mirrors the expected result layout (1.5 s loop, diagonal
   light sweep), a live status line ("Compressing… 45%") and a progress bar where
   measurable, 150 ms crossfade to the real result, respect reduced-motion. Build
   one shared `LoadingState` component in BaseLayout; wire it into every tool's
   async job. No more silent 15 s waits with no status (the batch-3 remove-background
-  quirk).
+  quirk). **DONE 2026-12-05 18:41 IST** — `muse changes/5th-changes.md`; component
+  is `src/components/LoadingState.tsx` (+ `useBusyJob` hook, 600 ms minimum),
+  wired into all 12 async tool families; live-verified PASS 3/3 (OCR / Merge /
+  Spectrogram, deployment `90da99d4`).
 - [ ] **Design polish pass** — many small areas of the design are bad (user order).
   Audit the tool pages for: cramped controls, inconsistent spacing, tiny text on
   mobile, unclear primary action, missing empty states. Fix with one shared design
