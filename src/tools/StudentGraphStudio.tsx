@@ -262,154 +262,18 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
   const parseErrors = [...xParse.errors.map((e) => `X line ${e.line}: "${e.token}" — ${e.reason}`), ...yParse.errors.map((e) => `Y line ${e.line}: "${e.token}" — ${e.reason}`)];
 
   return (
-    <div className="space-y-5 text-xs">
-      {/* 1 — Data entry */}
-      <div className="rounded-xl border p-4 space-y-3">
-        <div className="font-bold text-sm">1 · Paste your X and Y values</div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="block">X values (one per line — commas, tabs, semicolons or spaces also work)
-            <textarea rows={7} value={xText} onChange={(e) => setXText(e.target.value)} className="input-field font-mono mt-1" placeholder={'0\n1\n2\n3'} />
-          </label>
-          <label className="block">Y values (paired by row with X)
-            <textarea rows={7} value={yText} onChange={(e) => setYText(e.target.value)} className="input-field font-mono mt-1" placeholder={'0\n2\n4\n6'} />
-          </label>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 font-mono">X: {xParse.values.length} values</span>
-          <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 font-mono">Y: {yParse.values.length} values</span>
-          <span className={`rounded-full px-2.5 py-1 font-medium ${validation.valid ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'}`}>
-            {validation.message}
-          </span>
-        </div>
-        {parseErrors.length > 0 && (
-          <div className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 p-2.5 text-red-800 dark:text-red-200">
-            <div className="font-bold">Values that could not be parsed (not plotted):</div>
-            {parseErrors.slice(0, 6).map((m, i) => <div key={i}>• {m}</div>)}
-            {parseErrors.length > 6 && <div>• …and {parseErrors.length - 6} more</div>}
-          </div>
-        )}
-        {!validation.valid && validation.unmatchedSide && (
-          <div className="rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-2.5 space-y-2">
-            <div>Extra {validation.unmatchedSide.toUpperCase()} values with no pair: <strong>{validation.unmatchedValues.join(', ')}</strong></div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-primary" onClick={() => rewriteLists(allPairs)}>Remove extra values (keep first {validation.pairCount} pairs)</button>
-              <button type="button" className={limitToN ? 'btn-primary' : 'btn-secondary'} onClick={() => setLimitToN(!limitToN)}>
-                {limitToN ? '✓ Using only first ' + validation.pairCount + ' pairs' : `Use only first ${validation.pairCount} pairs (excluded: ${validation.unmatchedValues.join(', ')})`}
-              </button>
-            </div>
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-neutral-500">Examples:</span>
-          {Object.keys(EXAMPLES).map((name) => (
-            <button key={name} type="button" className="btn-secondary" onClick={() => { setXText(EXAMPLES[name].x); setYText(EXAMPLES[name].y); setLimitToN(false); setView(null); }}>{name}</button>
-          ))}
-          <button type="button" className="btn-secondary" onClick={() => { setXText(''); setYText(''); setLimitToN(false); setView(null); }}>Clear</button>
-        </div>
-        <details className="rounded-lg border p-3">
-          <summary className="cursor-pointer font-medium">Paste two-column data (from a spreadsheet)</summary>
-          <p className="mt-1 text-neutral-500">Paste tab- or comma-separated X&nbsp;Y rows (one pair per line). Decimal point + comma delimiter; a comma is never a decimal separator here.</p>
-          <textarea rows={4} value={twoCol} onChange={(e) => setTwoCol(e.target.value)} className="input-field font-mono mt-2" placeholder={'0\t0\n1\t2\n2\t4'} />
-          <button type="button" className="btn-primary mt-2" onClick={() => {
-            const r = parseTwoColumnText(twoCol);
-            if (r.x.length) { setXText(r.x.join('\n')); setYText(r.y.join('\n')); setLimitToN(false); setView(null); setStatus(`Two-column paste: ${r.x.length} pairs${r.errors.length ? `, ${r.errors.length} bad row(s) skipped` : ''}`); }
-            else setStatus(`Two-column paste failed: ${r.errors[0]?.reason || 'no valid rows'}`);
-          }}>Fill X and Y from two columns</button>
-        </details>
-        <div className="flex flex-wrap gap-2">
-          <label className="btn-secondary cursor-pointer">Import CSV / TSV file
-            <input type="file" accept=".csv,.tsv,.txt" className="hidden" onChange={async (e) => {
-              const f = e.target.files?.[0];
-              if (!f) return;
-              const text = await f.text();
-              const r = parseTwoColumnText(text);
-              if (r.x.length) { setXText(r.x.join('\n')); setYText(r.y.join('\n')); setStatus(`Imported ${r.x.length} pairs from ${f.name}`); }
-              else { const s = parseNumericList(text); if (s.values.length) { setXText(s.values.join('\n')); setStatus(`Imported ${s.values.length} X values from ${f.name} (single column)`); } else setStatus(`Could not read ${f.name}: no numbers found`); }
-              e.target.value = '';
-            }} />
-          </label>
-        </div>
-      </div>
-
-      {/* 2 — Preview table */}
+    <div className="space-y-5 text-sm">
+      {/* The graph first — the result is the first thing you see */}
       <div className="rounded-xl border p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-bold text-sm">2 · Preview table — every pair, editable</div>
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className={sortX ? 'btn-primary' : 'btn-secondary'} onClick={() => setSortX(!sortX)} title="Order matters for time series — off by default">{sortX ? '✓ Sorted by X' : 'Sort by X (opt-in)'}</button>
-            <button type="button" className="btn-secondary" onClick={() => copy(shownPairs.map((p) => `${p.x}\t${p.y}`).join('\n'))}>{copied ? 'Copied!' : 'Copy table (TSV)'}</button>
-            <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([['x', 'y'].join(',') + '\n' + shownPairs.map((p) => `${p.x},${p.y}`).join('\n')], { type: 'text/csv' }), 'student-graph-data.csv')}>Download CSV</button>
-          </div>
-        </div>
-        {shownPairs.length === 0 ? (
-          <div className="text-neutral-500 py-4 text-center">No pairs to show yet — fix the mismatch above or paste values.</div>
-        ) : (
-          <div className="max-h-72 overflow-auto rounded-lg border">
-            <table className="w-full font-mono">
-              <thead className="sticky top-0 bg-neutral-100 dark:bg-neutral-800">
-                <tr><th className="text-left p-2">#</th><th className="text-left p-2">X</th><th className="text-left p-2">Y</th><th className="p-2" /></tr>
-              </thead>
-              <tbody>
-                {shownPairs.map((p, i) => (
-                  <tr key={p.row} className={selected === i ? 'bg-indigo-100 dark:bg-indigo-900/50' : ''} onClick={() => setSelected(i)}>
-                    <td className="p-1.5 pl-2">{p.row}</td>
-                    <td className="p-1"><input value={p.x} onChange={(e) => editCell(i, 'x', e.target.value)} className="input-field !py-1 font-mono w-28" /></td>
-                    <td className="p-1"><input value={p.y} onChange={(e) => editCell(i, 'y', e.target.value)} className="input-field !py-1 font-mono w-28" /></td>
-                    <td className="p-1"><button type="button" className="btn-secondary !py-1" onClick={(e) => { e.stopPropagation(); rewriteLists(allPairs.filter((_, j) => j !== i)); }}>Delete</button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <button type="button" className="btn-secondary" onClick={() => {
-          const last = allPairs[allPairs.length - 1];
-          rewriteLists([...allPairs.map((p) => ({ x: p.x, y: p.y })), { x: last ? last.x + 1 : 0, y: last ? last.y : 0 }]);
-        }}>+ Add row</button>
-      </div>
-
-      {/* 3 — Settings */}
-      <div className="rounded-xl border p-4 space-y-3">
-        <div className="font-bold text-sm">3 · Graph settings</div>
-        <div className="flex flex-wrap gap-2">
-          {(['scatter', 'line', 'scatter-line'] as GraphType[]).map((t) => (
-            <button key={t} type="button" className={graphType === t ? 'btn-primary' : 'btn-secondary'} onClick={() => setGraphType(t)}>
-              {t === 'scatter' ? 'Scatter' : t === 'line' ? 'Line' : 'Scatter + line'}
-            </button>
-          ))}
-        </div>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label className="block">Graph title <input value={title} onChange={(e) => setTitle(e.target.value)} className="input-field mt-1" /></label>
-          <label className="block">X label <input value={xLabel} onChange={(e) => setXLabel(e.target.value)} className="input-field mt-1" /></label>
-          <label className="block">X unit <input value={xUnit} onChange={(e) => setXUnit(e.target.value)} className="input-field mt-1" placeholder="e.g. s" /></label>
-          <label className="block">Y label <input value={yLabel} onChange={(e) => setYLabel(e.target.value)} className="input-field mt-1" /></label>
-          <label className="block">Y unit <input value={yUnit} onChange={(e) => setYUnit(e.target.value)} className="input-field mt-1" placeholder="e.g. m" /></label>
-          <label className="block">Point colour <input type="color" value={pointColor} onChange={(e) => setPointColor(e.target.value)} className="block h-9 w-full mt-1" /></label>
-          <label className="block">Line colour <input type="color" value={lineColor} onChange={(e) => setLineColor(e.target.value)} className="block h-9 w-full mt-1" /></label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-4">
-          <label className="block">X min (auto) <input value={xMin} onChange={(e) => setXMin(e.target.value)} className="input-field mt-1 font-mono" placeholder="auto" /></label>
-          <label className="block">X max (auto) <input value={xMax} onChange={(e) => setXMax(e.target.value)} className="input-field mt-1 font-mono" placeholder="auto" /></label>
-          <label className="block">Y min (auto) <input value={yMin} onChange={(e) => setYMin(e.target.value)} className="input-field mt-1 font-mono" placeholder="auto" /></label>
-          <label className="block">Y max (auto) <input value={yMax} onChange={(e) => setYMax(e.target.value)} className="input-field mt-1 font-mono" placeholder="auto" /></label>
-        </div>
-        <div className="flex flex-wrap gap-4">
-          <label className="flex items-center gap-1.5"><input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} /> Grid</label>
-          <label className="flex items-center gap-1.5"><input type="checkbox" checked={showPointLabels} onChange={(e) => setShowPointLabels(e.target.checked)} /> Value labels on points</label>
-        </div>
-      </div>
-
-      {/* 4 — Graph */}
-      <div className="rounded-xl border p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="font-bold text-sm">4 · Graph {canGenerate ? `— ${shownPairs.length} points` : '— fix the data first'}</div>
+          <div className="font-bold text-base">{title || 'Your graph'}{canGenerate ? ` — ${shownPairs.length} points` : ''}</div>
           <div className="flex gap-2">
             <button type="button" className="btn-secondary" onClick={() => zoom(0.8)}>Zoom in</button>
             <button type="button" className="btn-secondary" onClick={() => zoom(1.25)}>Zoom out</button>
-            <button type="button" className="btn-secondary" onClick={() => setView(null)}>Fit / reset</button>
+            <button type="button" className="btn-secondary" onClick={() => setView(null)}>Fit</button>
           </div>
         </div>
-        <p className="text-neutral-500">Drag the graph to pan. Hover or tap a point to see its values and row — the table row highlights too.</p>
+        <p className="text-neutral-500">Drag the graph to pan. Tap a point to see its values.</p>
         {canGenerate ? (
           <svg
             ref={svgRef}
@@ -467,17 +331,13 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
             ))}
           </svg>
         ) : (
-          <div className="rounded-lg border border-dashed p-8 text-center text-neutral-500">The graph appears here once the X/Y counts match.</div>
+          <div className="rounded-lg border border-dashed p-8 text-center text-neutral-500">Your graph appears here — paste numbers below and it draws itself.</div>
         )}
         <div className="rounded-lg bg-neutral-100 dark:bg-neutral-800 px-3 py-2 font-mono">
-          {sel ? `Point row ${sel.row}: (${formatNum(sel.x)}, ${formatNum(sel.y)}) — ${xLabel} vs ${yLabel}` : 'Hover or tap a point to inspect it.'}
+          {sel ? `Point row ${sel.row}: (${formatNum(sel.x)}, ${formatNum(sel.y)}) — ${xLabel} vs ${yLabel}` : 'Tap a point to see its values.'}
         </div>
-      </div>
-
-      {/* 5 — Export */}
-      <div className="rounded-xl border p-4 space-y-3">
-        <div className="font-bold text-sm">5 · Export — PDF, image, project</div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-neutral-500">PDF:</span>
           {([['graph', 'Graph only'], ['graph-values', 'Graph + values'], ['lab', 'Lab report']] as const).map(([v, label]) => (
             <button key={v} type="button" className={pdfPreset === v ? 'btn-primary' : 'btn-secondary'} onClick={() => setPdfPreset(v)}>{label}</button>
           ))}
@@ -503,8 +363,8 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
             downloadBlob(new Blob([xml], { type: 'image/svg+xml' }), 'student-graph.svg');
             setStatus('SVG downloaded');
           }}>Download SVG</button>
-          <button type="button" className="btn-secondary" onClick={saveProject}>Save project (.json)</button>
-          <label className="btn-secondary cursor-pointer">Load project (.json)
+          <button type="button" className="btn-secondary" onClick={saveProject}>Save project</button>
+          <label className="btn-secondary cursor-pointer">Load project
             <input type="file" accept=".json" className="hidden" onChange={async (e) => {
               const f = e.target.files?.[0];
               if (f) await loadProjectFile(f);
@@ -513,8 +373,150 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
           </label>
         </div>
         {status && <div className="rounded-lg bg-neutral-100 dark:bg-neutral-800 px-3 py-2">{status}</div>}
-        <p className="text-neutral-500">Everything runs on your device — no upload, no account. Projects save as a local JSON file (schema v1) you can reopen later.</p>
+        <p className="text-neutral-500">Everything runs on your device — no upload, no account.</p>
       </div>
+
+      {/* Your numbers */}
+      <div className="rounded-xl border p-4 space-y-3">
+        <div className="font-bold text-base">Your numbers</div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="block">X values
+            <textarea rows={7} value={xText} onChange={(e) => setXText(e.target.value)} className="input-field font-mono mt-1" placeholder={'0\n1\n2\n3'} />
+          </label>
+          <label className="block">Y values
+            <textarea rows={7} value={yText} onChange={(e) => setYText(e.target.value)} className="input-field font-mono mt-1" placeholder={'0\n2\n4\n6'} />
+          </label>
+        </div>
+        <p className="text-neutral-500">One number per line. Each X row pairs with the same Y row. Commas, tabs and spaces work too.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 font-mono">X: {xParse.values.length} values</span>
+          <span className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 font-mono">Y: {yParse.values.length} values</span>
+          <span className={`rounded-full px-2.5 py-1 font-medium ${validation.valid ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200' : 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200'}`}>
+            {validation.message}
+          </span>
+        </div>
+        {parseErrors.length > 0 && (
+          <div className="rounded-lg bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 p-2.5 text-red-800 dark:text-red-200">
+            <div className="font-bold">Values that could not be parsed (not plotted):</div>
+            {parseErrors.slice(0, 6).map((m, i) => <div key={i}>• {m}</div>)}
+            {parseErrors.length > 6 && <div>• …and {parseErrors.length - 6} more</div>}
+          </div>
+        )}
+        {!validation.valid && validation.unmatchedSide && (
+          <div className="rounded-lg bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-2.5 space-y-2">
+            <div>Extra {validation.unmatchedSide.toUpperCase()} values with no pair: <strong>{validation.unmatchedValues.join(', ')}</strong></div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" onClick={() => rewriteLists(allPairs)}>Remove extra values (keep first {validation.pairCount} pairs)</button>
+              <button type="button" className={limitToN ? 'btn-primary' : 'btn-secondary'} onClick={() => setLimitToN(!limitToN)}>
+                {limitToN ? '✓ Using only first ' + validation.pairCount + ' pairs' : `Use only first ${validation.pairCount} pairs (excluded: ${validation.unmatchedValues.join(', ')})`}
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2 items-center">
+          <span className="text-neutral-500">Examples:</span>
+          {Object.keys(EXAMPLES).map((name) => (
+            <button key={name} type="button" className="btn-secondary" onClick={() => { setXText(EXAMPLES[name].x); setYText(EXAMPLES[name].y); setLimitToN(false); setView(null); }}>{name}</button>
+          ))}
+          <button type="button" className="btn-secondary" onClick={() => { setXText(''); setYText(''); setLimitToN(false); setView(null); }}>Clear</button>
+        </div>
+        <details className="rounded-lg border p-3">
+          <summary className="cursor-pointer font-medium">Paste two-column data (from a spreadsheet)</summary>
+          <p className="mt-1 text-neutral-500">Paste tab- or comma-separated X&nbsp;Y rows (one pair per line). Decimal point + comma delimiter; a comma is never a decimal separator here.</p>
+          <textarea rows={4} value={twoCol} onChange={(e) => setTwoCol(e.target.value)} className="input-field font-mono mt-2" placeholder={'0\t0\n1\t2\n2\t4'} />
+          <button type="button" className="btn-primary mt-2" onClick={() => {
+            const r = parseTwoColumnText(twoCol);
+            if (r.x.length) { setXText(r.x.join('\n')); setYText(r.y.join('\n')); setLimitToN(false); setView(null); setStatus(`Two-column paste: ${r.x.length} pairs${r.errors.length ? `, ${r.errors.length} bad row(s) skipped` : ''}`); }
+            else setStatus(`Two-column paste failed: ${r.errors[0]?.reason || 'no valid rows'}`);
+          }}>Fill X and Y from two columns</button>
+        </details>
+        <div className="flex flex-wrap gap-2">
+          <label className="btn-secondary cursor-pointer">Import CSV / TSV file
+            <input type="file" accept=".csv,.tsv,.txt" className="hidden" onChange={async (e) => {
+              const f = e.target.files?.[0];
+              if (!f) return;
+              const text = await f.text();
+              const r = parseTwoColumnText(text);
+              if (r.x.length) { setXText(r.x.join('\n')); setYText(r.y.join('\n')); setStatus(`Imported ${r.x.length} pairs from ${f.name}`); }
+              else { const s = parseNumericList(text); if (s.values.length) { setXText(s.values.join('\n')); setStatus(`Imported ${s.values.length} X values from ${f.name} (single column)`); } else setStatus(`Could not read ${f.name}: no numbers found`); }
+              e.target.value = '';
+            }} />
+          </label>
+        </div>
+      </div>
+
+      {/* Values table — hidden until needed */}
+      <details className="rounded-xl border p-4">
+        <summary className="cursor-pointer font-bold text-base">See and edit your values{shownPairs.length ? ` (${shownPairs.length} pairs)` : ''}</summary>
+        <div className="space-y-3 pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className={sortX ? 'btn-primary' : 'btn-secondary'} onClick={() => setSortX(!sortX)} title="Order matters for time series — off by default">{sortX ? '✓ Sorted by X' : 'Sort by X (opt-in)'}</button>
+            <button type="button" className="btn-secondary" onClick={() => copy(shownPairs.map((p) => `${p.x}\t${p.y}`).join('\n'))}>{copied ? 'Copied!' : 'Copy table (TSV)'}</button>
+            <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([['x', 'y'].join(',') + '\n' + shownPairs.map((p) => `${p.x},${p.y}`).join('\n')], { type: 'text/csv' }), 'student-graph-data.csv')}>Download CSV</button>
+          </div>
+        </div>
+        {shownPairs.length === 0 ? (
+          <div className="text-neutral-500 py-4 text-center">No pairs to show yet — fix the mismatch above or paste values.</div>
+        ) : (
+          <div className="max-h-72 overflow-auto rounded-lg border">
+            <table className="w-full font-mono">
+              <thead className="sticky top-0 bg-neutral-100 dark:bg-neutral-800">
+                <tr><th className="text-left p-2">#</th><th className="text-left p-2">X</th><th className="text-left p-2">Y</th><th className="p-2" /></tr>
+              </thead>
+              <tbody>
+                {shownPairs.map((p, i) => (
+                  <tr key={p.row} className={selected === i ? 'bg-indigo-100 dark:bg-indigo-900/50' : ''} onClick={() => setSelected(i)}>
+                    <td className="p-1.5 pl-2">{p.row}</td>
+                    <td className="p-1"><input value={p.x} onChange={(e) => editCell(i, 'x', e.target.value)} className="input-field !py-1 font-mono w-28" /></td>
+                    <td className="p-1"><input value={p.y} onChange={(e) => editCell(i, 'y', e.target.value)} className="input-field !py-1 font-mono w-28" /></td>
+                    <td className="p-1"><button type="button" className="btn-secondary !py-1" onClick={(e) => { e.stopPropagation(); rewriteLists(allPairs.filter((_, j) => j !== i)); }}>Delete</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <button type="button" className="btn-secondary" onClick={() => {
+          const last = allPairs[allPairs.length - 1];
+          rewriteLists([...allPairs.map((p) => ({ x: p.x, y: p.y })), { x: last ? last.x + 1 : 0, y: last ? last.y : 0 }]);
+        }}>+ Add row</button>
+        </div>
+      </details>
+
+      {/* Look & labels — hidden until needed */}
+      <details className="rounded-xl border p-4">
+        <summary className="cursor-pointer font-bold text-base">Make it look right</summary>
+        <div className="space-y-3 pt-3">
+        <div className="flex flex-wrap gap-2">
+          {(['scatter', 'line', 'scatter-line'] as GraphType[]).map((t) => (
+            <button key={t} type="button" className={graphType === t ? 'btn-primary' : 'btn-secondary'} onClick={() => setGraphType(t)}>
+              {t === 'scatter' ? 'Scatter' : t === 'line' ? 'Line' : 'Scatter + line'}
+            </button>
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="block">Graph title <input value={title} onChange={(e) => setTitle(e.target.value)} className="input-field mt-1" /></label>
+          <label className="block">X label <input value={xLabel} onChange={(e) => setXLabel(e.target.value)} className="input-field mt-1" /></label>
+          <label className="block">X unit <input value={xUnit} onChange={(e) => setXUnit(e.target.value)} className="input-field mt-1" placeholder="e.g. s" /></label>
+          <label className="block">Y label <input value={yLabel} onChange={(e) => setYLabel(e.target.value)} className="input-field mt-1" /></label>
+          <label className="block">Y unit <input value={yUnit} onChange={(e) => setYUnit(e.target.value)} className="input-field mt-1" placeholder="e.g. m" /></label>
+          <label className="block">Point colour <input type="color" value={pointColor} onChange={(e) => setPointColor(e.target.value)} className="block h-9 w-full mt-1" /></label>
+          <label className="block">Line colour <input type="color" value={lineColor} onChange={(e) => setLineColor(e.target.value)} className="block h-9 w-full mt-1" /></label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <label className="block">X min (auto) <input value={xMin} onChange={(e) => setXMin(e.target.value)} className="input-field mt-1 font-mono" placeholder="auto" /></label>
+          <label className="block">X max (auto) <input value={xMax} onChange={(e) => setXMax(e.target.value)} className="input-field mt-1 font-mono" placeholder="auto" /></label>
+          <label className="block">Y min (auto) <input value={yMin} onChange={(e) => setYMin(e.target.value)} className="input-field mt-1 font-mono" placeholder="auto" /></label>
+          <label className="block">Y max (auto) <input value={yMax} onChange={(e) => setYMax(e.target.value)} className="input-field mt-1 font-mono" placeholder="auto" /></label>
+        </div>
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={showGrid} onChange={(e) => setShowGrid(e.target.checked)} /> Grid</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={showPointLabels} onChange={(e) => setShowPointLabels(e.target.checked)} /> Value labels on points</label>
+        </div>
+        </div>
+      </details>
+
     </div>
   );
 }
