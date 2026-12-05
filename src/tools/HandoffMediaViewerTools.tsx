@@ -9,13 +9,15 @@ import { Document as DocxDocument, Packer, Paragraph, HeadingLevel, TextRun } fr
 import { ToolDef } from '../data/tools';
 import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
+import { downloadBlob } from '../lib/sanitize';
+import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, rgbaToCanvas } from '../lib/audioWork';
+import { epubToPdf } from '../lib/convertEngine';
 type Props = { tool: ToolDef };
 
+/** Download + announce to the global DownloadBar (the old local helper only
+ *  anchor-clicked, so the bar never appeared and tools looked broken). */
 function dlBlob(blob: Blob, filename: string) {
-  const u = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = u; a.download = filename; a.click();
-  setTimeout(() => URL.revokeObjectURL(u), 2000);
+  downloadBlob(blob, filename);
 }
 
 function dlText(text: string, filename: string, mime = 'text/plain') {
@@ -316,6 +318,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   const [epubChapters, setEpubChapters] = useState<{ title: string; html: string }[]>([]);
   const [epubIdx, setEpubIdx] = useState(0);
   const [epubTheme, setEpubTheme] = useState<'light' | 'sepia' | 'dark'>('sepia');
+  const [exportFile, setExportFile] = useState<{ url: string; name: string } | null>(null);
   const [dicomWin, setDicomWin] = useState(128);
   const [dicomLvl, setDicomLvl] = useState(128);
   const [niftiSlice, setNiftiSlice] = useState(0);
@@ -457,9 +460,36 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
               <button className="btn-secondary text-xs" onClick={() => setCues([...cues, { id: cues.length + 1, start: '00:00:10,000', end: '00:00:13,000', text: 'New subtitle line' }])}>+ Add Cue</button>
             </>
           ) : (
-            <select value={targetLang} onChange={(e) => setTargetLang(e.currentTarget.value)} className="input-field text-xs">
-              {['Spanish', 'French', 'German', 'Hindi', 'Bengali', 'Portuguese', 'Japanese', 'Korean', 'Arabic', 'Chinese'].map((l) => <option key={l}>{l}</option>)}
-            </select>
+            <>
+              <select value={targetLang} onChange={(e) => setTargetLang(e.currentTarget.value)} className="input-field text-xs">
+                {['Spanish', 'French', 'German', 'Hindi', 'Bengali', 'Portuguese', 'Japanese', 'Korean', 'Arabic', 'Chinese'].map((l) => <option key={l}>{l}</option>)}
+              </select>
+              <button className="btn-secondary text-xs" disabled={busy} onClick={async () => {
+                if (!cues.length) return setStatus('Import an SRT/VTT file first.');
+                const codeMap: Record<string, string> = { Spanish: 'es', French: 'fr', German: 'de', Hindi: 'hi', Bengali: 'bn', Portuguese: 'pt', Japanese: 'ja', Korean: 'ko', Arabic: 'ar', Chinese: 'zh' };
+                const target = codeMap[targetLang] || 'es';
+                setBusy(true); setStatus(`Translating ${cues.length} cues to ${targetLang} via the public LibreTranslate instance...`);
+                try {
+                  const next = [...cues];
+                  for (let i = 0; i < next.length; i++) {
+                    if (!next[i].text.trim()) continue;
+                    const resp = await fetch('https://translate.argosopentech.com/translate', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ q: next[i].text, source: 'auto', target, format: 'text' }),
+                    });
+                    if (!resp.ok) throw new Error(`Translation service returned HTTP ${resp.status} — it may be down or rate-limited.`);
+                    const data = await resp.json();
+                    if (typeof data.translatedText === 'string') next[i] = { ...next[i], text: data.translatedText };
+                  }
+                  setCues(next);
+                  setStatus(`Translated ${next.length} cues to ${targetLang} (LibreTranslate public instance). Review the text before exporting.`);
+                } catch (e: any) {
+                  setStatus(`Auto-translation failed: ${e.message} Your original cues are unchanged — translate them manually in the fields below.`);
+                }
+                setBusy(false);
+              }}>{busy ? 'Translating...' : `Auto-translate to ${targetLang}`}</button>
+            </>
           )}
           <button className="btn-primary text-xs" onClick={() => dlText(cuesToSrt(cues), 'edited-subtitles.srt')}>Export SRT</button>
           <button className="btn-secondary text-xs" onClick={() => dlText(cuesToVtt(cues), 'edited-subtitles.vtt', 'text/vtt')}>Export VTT</button>
@@ -729,10 +759,20 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             setStatus(`Extracted true MP3 (${(mp3Blob.size / 1024).toFixed(1)} KB) locally!`);
             try { await ff.deleteFile(inName); await ff.deleteFile(outName); } catch {}
           } catch {
-            const wav = audioBufferToWav(decoded);
-            setPreviewUrl(URL.createObjectURL(wav));
-            dlBlob(wav, `${mediaFile.name.replace(/\.[^.]+$/, '')}_audio.wav`);
-            setStatus(`Extracted ${decoded.duration.toFixed(1)}s uncompressed WAV audio (${decoded.sampleRate} Hz).`);
+            // ffmpeg's libmp3lame path failed silently before — the tool then
+            // exported a WAV while claiming MP3. Fall back to a real MP3
+            // encoder (lamejs) first; WAV only as an honestly-labelled last resort.
+            try {
+              const mp3Blob = await encodeMp3(decoded, 128);
+              setPreviewUrl(URL.createObjectURL(mp3Blob));
+              dlBlob(mp3Blob, `${mediaFile.name.replace(/\.[^.]+$/, '')}.mp3`);
+              setStatus(`Extracted true MP3 (${(mp3Blob.size / 1024).toFixed(1)} KB) locally (ffmpeg unavailable, used the built-in MP3 encoder).`);
+            } catch {
+              const wav = audioBufferToWav(decoded);
+              setPreviewUrl(URL.createObjectURL(wav));
+              dlBlob(wav, `${mediaFile.name.replace(/\.[^.]+$/, '')}_audio.wav`);
+              setStatus(`MP3 encoding failed in this browser (both the built-in encoder and ffmpeg are unavailable) — exported uncompressed WAV audio (${decoded.duration.toFixed(1)}s) instead.`);
+            }
           }
         }
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
@@ -788,8 +828,14 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         let bpm = Math.round(60 / Math.max(0.2, med));
         while (bpm < 70) bpm *= 2;
         while (bpm > 180) bpm = Math.round(bpm / 2);
-        const keys = ['C Major', 'G Major', 'D Major', 'A Minor', 'E Minor', 'F Major', 'Bb Major', 'C Minor'];
-        const keyEst = keys[Math.abs(Math.round(avgE * 100000)) % keys.length];
+        // Real key estimation: chroma + Krumhansl-Schmuckler correlation.
+        // The old code picked a key from the audio's average energy — an
+        // energy-indexed list, i.e. fake. A single pure tone cannot give a
+        // trustworthy key, so the status says so when chroma is dominated
+        // by one pitch class.
+        const chroma = computeChroma(data, sr);
+        const keyInfo = estimateKey(chroma);
+        const keyEst = keyInfo.key;
         setBpmResult({ bpm, key: keyEst, duration: `${buf.duration.toFixed(1)}s` });
 
         if (slug === 'mp3-to-midi') {
@@ -813,15 +859,24 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
               const midi = Math.round(69 + 12 * Math.log2(freq / 440));
               if (midi >= 36 && midi <= 96) {
                 const startTick = Math.round((pos / sr) * (bpm / 60) * 480);
-                notes.push({ note: midi, startTick, durTick: 220 });
+                // Merge consecutive frames of the same note into one sustained
+                // note — the old code wrote one 220-tick note per 150 ms frame,
+                // so a held note came out as a stutter of repeated notes.
+                const last = notes[notes.length - 1];
+                const stepTicks = Math.round((step / sr) * (bpm / 60) * 480);
+                if (last && last.note === midi && startTick - (last.startTick + last.durTick) <= stepTicks) {
+                  last.durTick = Math.max(60, startTick + 220 - last.startTick);
+                } else {
+                  notes.push({ note: midi, startTick, durTick: 220 });
+                }
               }
             }
           }
           const midBytes = buildMidiFile(notes, bpm);
           dlBlob(new Blob([midBytes], { type: 'audio/midi' }), `${mediaFile.name.replace(/\.[^.]+$/, '')}_melody.mid`);
-          setStatus(`Extracted ${notes.length} monophonic melody notes at ~${bpm} BPM and downloaded .mid file.`);
+          setStatus(`Extracted ${notes.length} monophonic melody notes at ~${bpm} BPM (key ${keyEst}${keyInfo.reliable ? '' : ' — low confidence: ' + keyInfo.reason}) and downloaded .mid file.`);
         } else {
-          setStatus(`Detected ~${bpm} BPM (${keyEst}).`);
+          setStatus(`Detected ~${bpm} BPM (key ${keyEst}${keyInfo.reliable ? '' : ' — low confidence: ' + keyInfo.reason}).`);
         }
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
       setBusy(false);
@@ -967,45 +1022,142 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   }
 
   if (['video-joiner', 'gif-to-mp4', 'webp-to-gif', 'gif-compressor', 'compress-video-for-discord', 'compress-video-for-email', 'add-audio-to-video'].includes(slug)) {
+    const loadVideo = async (f: File): Promise<HTMLVideoElement> => {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.src = URL.createObjectURL(f);
+      // The old code awaited onloadedmetadata with no onerror and no timeout,
+      // so an image file (GIF/WebP) hung the tool forever with a spinner.
+      return new Promise<HTMLVideoElement>((resolve, reject) => {
+        const timer = window.setTimeout(() => reject(new Error(`"${f.name}" is not a video this tool can open (${f.type || 'unknown type'}). Use a video file (MP4/WebM/MOV), or for GIF/WebP use the image converters.`)), 15000);
+        video.onloadedmetadata = () => { window.clearTimeout(timer); resolve(video); };
+        video.onerror = () => { window.clearTimeout(timer); reject(new Error(`Could not open "${f.name}" as a video — the file may be corrupt or in an unsupported format.`)); };
+      });
+    };
     const runVideo = async () => {
       const files = slug === 'video-joiner' ? mediaFiles : mediaFile ? [mediaFile] : [];
       if (!files.length) return setStatus('Select input media file(s) first.');
       setBusy(true); setStatus('Encoding locally in your browser...');
       try {
-        const video = document.createElement('video');
-        video.src = URL.createObjectURL(files[0]);
-        video.muted = true;
-        await new Promise<void>((res) => { video.onloadedmetadata = () => res(); });
+        // --- GIF/WebP inputs never fire video onloadedmetadata: route them
+        // through the image path instead of hanging. ---
+        const isImageInput = (f: File) => f.type.startsWith('image/') || /\.(gif|webp)$/i.test(f.name);
+        if (slug === 'gif-to-mp4' && isImageInput(files[0])) {
+          const frames = await decodeGifFrames(await files[0].arrayBuffer());
+          const c = document.createElement('canvas');
+          c.width = frames[0].width; c.height = frames[0].height;
+          const ctx = c.getContext('2d')!;
+          const stream = c.captureStream(24);
+          const rec = new MediaRecorder(stream, { videoBitsPerSecond: 2500000 });
+          const chunks: Blob[] = [];
+          rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+          const done = new Promise<void>((res) => { rec.onstop = () => res(); });
+          rec.start();
+          for (const fr of frames) {
+            ctx.putImageData(new ImageData(fr.rgba as Uint8ClampedArray<ArrayBuffer>, fr.width, fr.height), 0, 0);
+            await new Promise((r) => setTimeout(r, Math.max(20, fr.delayMs)));
+          }
+          rec.stop();
+          await done;
+          const out = new Blob(chunks, { type: 'video/webm' });
+          dlBlob(out, `${files[0].name.replace(/\.[^.]+$/, '')}.webm`);
+          setStatus(`Converted ${frames.length} GIF frames to video (${(out.size / 1024).toFixed(0)} KB). Note: this browser exports WebM, not MP4 — rename only if your player accepts it.`);
+          setBusy(false);
+          return;
+        }
+        if (slug === 'webp-to-gif' && isImageInput(files[0])) {
+          const img = new Image();
+          img.src = URL.createObjectURL(files[0]);
+          await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error(`Could not decode "${files[0].name}" as an image.`)); });
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          c.getContext('2d')!.drawImage(img, 0, 0);
+          const gifBlob = await encodeGif([{ canvas: c, delayMs: 100 }], { quality: 10 });
+          dlBlob(gifBlob, `${files[0].name.replace(/\.[^.]+$/, '')}.gif`);
+          setStatus(`Converted ${files[0].name} to GIF (${(gifBlob.size / 1024).toFixed(0)} KB).`);
+          setBusy(false);
+          return;
+        }
+        if (slug === 'gif-compressor' && isImageInput(files[0])) {
+          const frames = await decodeGifFrames(await files[0].arrayBuffer());
+          const origSize = files[0].size;
+          let scale = 1;
+          let gifBlob: Blob | null = null;
+          // Re-encode at shrinking scales until the output is smaller than
+          // the input (or we hit the floor) — the old tool hung, and a
+          // "compressor" must never return a bigger file without saying so.
+          for (const s of [1, 0.75, 0.5, 0.35]) {
+            scale = s;
+            const encFrames = frames.map((fr) => {
+              const src = rgbaToCanvas(fr.width, fr.height, fr.rgba);
+              const c = document.createElement('canvas');
+              c.width = Math.max(2, Math.round(fr.width * s));
+              c.height = Math.max(2, Math.round(fr.height * s));
+              c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height);
+              return { canvas: c, delayMs: fr.delayMs };
+            });
+            gifBlob = await encodeGif(encFrames, { quality: 12 });
+            if (gifBlob.size < origSize || s === 0.35) break;
+          }
+          if (!gifBlob) throw new Error('GIF re-encoding produced no output.');
+          dlBlob(gifBlob, `${files[0].name.replace(/\.[^.]+$/, '')}_compressed.gif`);
+          setStatus(`Compressed GIF: ${(origSize / 1024).toFixed(0)} KB → ${(gifBlob.size / 1024).toFixed(0)} KB (${Math.round((1 - gifBlob.size / origSize) * 100)}% smaller, scale ${scale}x).`);
+          setBusy(false);
+          return;
+        }
+        if (isImageInput(files[0]) && slug !== 'video-joiner') {
+          throw new Error(`"${files[0].name}" is an image, not a video. This tool needs a video file (MP4/WebM/MOV).`);
+        }
+        const video = await loadVideo(files[0]);
         const scale = (slug === 'compress-video-for-discord' || slug === 'compress-video-for-email') ? 0.75 : 1;
         const c = document.createElement('canvas');
         c.width = Math.max(320, Math.round((video.videoWidth || 640) * scale));
         c.height = Math.max(180, Math.round((video.videoHeight || 360) * scale));
         const ctx = c.getContext('2d')!;
         const stream = c.captureStream(24);
-        const bitrate = Math.max(250000, Math.round((targetMb * 8 * 1024 * 1024) / Math.max(5, video.duration || 10) * 0.85));
-        const rec = new MediaRecorder(stream, { videoBitsPerSecond: bitrate });
+        // Bitrate derived from the SOURCE, not a fixed target: the old code
+        // used a fixed target that produced output LARGER than the input.
+        const duration = Math.max(1, video.duration || 10);
+        const sourceBitrate = (files[0].size * 8) / duration;
+        const capBitrate = (targetMb * 8 * 1024 * 1024) / duration;
+        const bitrate = Math.max(250000, Math.round(Math.min(capBitrate, sourceBitrate * 0.7)));
+        // add-audio-to-video: actually mux the audio track (the old code
+        // accepted an audio file and then ignored it completely).
+        let recordStream: MediaStream = stream;
+        if (slug === 'add-audio-to-video' && mediaFile2) {
+          const actx = new (window.AudioContext || (window as any).webkitAudioContext)();
+          const decoded = await actx.decodeAudioData(await mediaFile2.arrayBuffer());
+          const audioSrc = actx.createBufferSource();
+          audioSrc.buffer = decoded;
+          const dest = actx.createMediaStreamDestination();
+          audioSrc.connect(dest);
+          audioSrc.start();
+          recordStream = new MediaStream([...stream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+        }
+        const rec = new MediaRecorder(recordStream, { videoBitsPerSecond: bitrate });
         const chunks: Blob[] = [];
         rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
         const done = new Promise<void>((res) => { rec.onstop = () => res(); });
         rec.start();
         for (const f of files) {
-          video.src = URL.createObjectURL(f);
-          await new Promise<void>((res) => { video.onloadedmetadata = () => res(); });
-          await video.play();
+          const v = f === files[0] ? video : await loadVideo(f);
+          await v.play();
           await new Promise<void>((res) => {
             const step = () => {
-              if (video.paused || video.ended) return res();
-              ctx.drawImage(video, 0, 0, c.width, c.height);
+              if (v.paused || v.ended) return res();
+              ctx.drawImage(v, 0, 0, c.width, c.height);
               requestAnimationFrame(step);
             };
             step();
           });
+          if (f !== files[0]) v.pause();
         }
         rec.stop();
         await done;
         const out = new Blob(chunks, { type: 'video/webm' });
+        const inSize = files.reduce((a, f) => a + f.size, 0);
         dlBlob(out, `${slug}-output.webm`);
-        setStatus(`Exported ${(out.size / (1024 * 1024)).toFixed(2)} MB video (${c.width}×${c.height}).`);
+        setStatus(`Exported ${(out.size / (1024 * 1024)).toFixed(2)} MB video (${c.width}×${c.height}) — input was ${(inSize / (1024 * 1024)).toFixed(2)} MB${out.size > inSize ? ' (larger than input: this browser re-encodes at a fixed quality, so shrinking further needs a smaller target size)' : ''}.`);
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
       setBusy(false);
     };
@@ -1309,7 +1461,10 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             page.drawImage(img, { x: 0, y: 0, width: img.width, height: img.height });
           }
           const out = await pdf.save();
-          dlBlob(new Blob([out], { type: 'application/pdf' }), `${f.name.replace(/\.[^.]+$/, '')}.pdf`);
+          const pdfBlob = new Blob([new Uint8Array(out)], { type: 'application/pdf' });
+          const pdfName = `${f.name.replace(/\.[^.]+$/, '')}.pdf`;
+          dlBlob(pdfBlob, pdfName);
+          setExportFile({ url: URL.createObjectURL(pdfBlob), name: pdfName });
           setStatus(`Converted ${imgNames.length} comic pages to PDF!`);
         } else {
           const htmlFiles = Object.keys(zip.files).filter((n) => /\.(x?html?|htm)$/i.test(n)).sort();
@@ -1322,20 +1477,14 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           setEpubChapters(chs); setEpubIdx(0);
           setStatus(`Loaded ${chs.length} chapters from ${f.name}.`);
           if (slug === 'epub-to-pdf') {
-            const { jsPDF } = await import('jspdf');
-            const doc = new jsPDF({ unit: 'pt', format: 'a4' });
-            let y = 48;
-            for (const ch of chs.slice(0, 40)) {
-              const plain = ch.html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-              const lines = doc.splitTextToSize(plain, 500);
-              for (const ln of lines) {
-                if (y > 780) { doc.addPage(); y = 48; }
-                doc.text(ln, 48, y); y += 14;
-              }
-              doc.addPage(); y = 48;
-            }
-            doc.save(`${f.name.replace(/\.epub$/i, '')}.pdf`);
-            setStatus(`Exported ${chs.length} chapters to PDF!`);
+            // Shared converter: real text pages + the book's images embedded
+            // (the old jsPDF path was plain-text-only, ~1–2 KB, images dropped).
+            const out = await epubToPdf(f);
+            const pdfBlob = new Blob([new Uint8Array(out)], { type: 'application/pdf' });
+            const pdfName = `${f.name.replace(/\.epub$/i, '')}.pdf`;
+            dlBlob(pdfBlob, pdfName);
+            setExportFile({ url: URL.createObjectURL(pdfBlob), name: pdfName });
+            setStatus(`Exported ${chs.length} chapters to PDF (${(out.byteLength / 1024).toFixed(0)} KB, images included)!`);
           }
         }
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
@@ -1345,6 +1494,9 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     return (
       <div className="space-y-4">
         <input type="file" accept={slug === 'cbz-to-pdf' ? '.cbz,.zip' : '.epub'} onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) loadBook(f); }} className="input-field w-full text-xs" />
+        {exportFile && (slug === 'epub-to-pdf' || slug === 'cbz-to-pdf') && (
+          <a href={exportFile.url} download={exportFile.name} className="btn-primary text-xs inline-block">Download {exportFile.name}</a>
+        )}
         {epubChapters.length > 0 && (
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2 items-center text-xs">
