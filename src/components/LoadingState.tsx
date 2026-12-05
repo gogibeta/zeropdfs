@@ -73,6 +73,7 @@ function Block({ className, style }: { className?: string; style?: React.CSSProp
 export default function LoadingState({
   status,
   progress,
+  detail,
   variant = 'lines',
   label,
 }: {
@@ -80,6 +81,8 @@ export default function LoadingState({
   status?: string;
   /** 0-100 when measurable; null/undefined = indeterminate bar. */
   progress?: number | null;
+  /** Second line of detail, e.g. "12.4 MB / 30.1 MB · one-time download, cached after". */
+  detail?: string;
   /** Skeleton shape mirroring the result layout. */
   variant?: LoadingVariant;
   /** Accessible label for the region. */
@@ -93,6 +96,7 @@ export default function LoadingState({
         <span className="font-medium text-neutral-600 dark:text-neutral-300">{status || 'Working…'}</span>
         {pct != null && <span className="font-mono font-bold">{pct}%</span>}
       </div>
+      {detail && <div className="mt-1 font-mono text-[11px] text-neutral-500 dark:text-neutral-400">{detail}</div>}
       <div className="zp-progress" aria-hidden="true">
         <div className={pct != null ? 'zp-progress-bar' : 'zp-progress-bar zp-progress-indeterminate'} style={pct != null ? { width: `${pct}%` } : undefined} />
       </div>
