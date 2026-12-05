@@ -517,7 +517,7 @@ export async function removeTextInDoc(
   if (doOps.length) {
     try {
       const res = node.Resources();
-      const xo = res.lookup(PDFName.of('XObject'), PDFDict);
+      const xo = res.lookupMaybe(PDFName.of('XObject'), PDFDict);
       if (xo) {
         for (const d of doOps) {
           const entry = xo.get(PDFName.of(d.name));
@@ -591,7 +591,7 @@ export async function removeImageAtPoint(
   const isImage = (name: string): boolean => {
     try {
       const res = node.Resources();
-      const xo = res.lookup(PDFName.of('XObject'), PDFDict);
+      const xo = res.lookupMaybe(PDFName.of('XObject'), PDFDict);
       if (!xo) return false;
       const entry = xo.get(PDFName.of(name));
       if (!(entry instanceof PDFRef)) return false;
