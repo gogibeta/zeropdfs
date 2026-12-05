@@ -3322,7 +3322,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "qr-generator",
     "name": "QR Generator",
-    "desc": "100% browser-based QR Generator \u2014 instant local processing, zero upload.",
+    "desc": "Custom QR codes in your browser — Link, Text, Wi-Fi, Email, Phone, SMS, Contact and Location types, error correction, dot and corner styles, colours and gradients, logo upload, frames, live version readout and scan-safety check, PNG + SVG download. 100% local, zero upload.",
     "category": "Image & Design",
     "module": "jk-image"
   },
