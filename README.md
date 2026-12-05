@@ -6,6 +6,19 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-05 (batch 9)
+
+Ninth batch, the Design (CSS & Color) + Text & Markdown families — 56 tools
+(30 jk-design + 26 jk-text) — see
+[`muse changes/9th-changes.md`](muse%20changes/9th-changes.md). Headlines:
+two new shared engines (`src/lib/textEngine.ts`,
+`src/lib/designEngine.ts`, own dependency-free code, node-verified 45/45)
+behind fully rewritten DESIGN and TEXT components; all 56 tools live-verified
+PASS. Student Graph Studio built (TOP TO-DO #5, own SVG engine, PDF export
+4.1 MB → 52 KB). Fast AI background cutout added (u2netp 4.4 MB model, now the
+default; mask bug fixed, live-verified 41.3% transparent). Fix-list Totals
+now: DONE 211 · FIXED 55 · UNPROVEN 40 · OPEN 122 (of 428).
+
 ## Muse fixes — 2026-12-05 (batch 8)
 
 Eighth batch, the Calculators & Time family — 39 tools (28 jk-calc + 11
