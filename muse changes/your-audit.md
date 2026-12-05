@@ -536,6 +536,18 @@ resume-builder, coin-flip, random-word-generator, wheel-spinner, anagram-solver,
 
 ---
 
+## Complete fix list — `muse changes/full-fix-list.md` (compiled 2026-12-05 ~11:52 IST)
+Every live finding from all three audits compiled into one checklist: **428 tools
+need work (150 FAIL, 232 PARTIAL, 42 UNPROVEN, 4 PASS with caveats)** — 359 OPEN,
+42 UNPROVEN, 21 FIXED (code, re-test pending), 6 DONE (verified live). Per-family
+sections with one line per tool (defect + fix hint + status), systemic fixes,
+competitor gaps, reverse-engineering notes, fixtures still needed. Counts reconcile
+exactly with the wave totals (359 from the 793-tool audit + 41 from the 83-tool test
++ Dec-4 items merged in). Check a box only when the fix lands AND the tool is live
+re-tested PASS.
+
 ## Update log — this file keeps being updated with the work
+
+- **2026-12-05 ~11:52 IST** — Full fix list compiled: `muse changes/full-fix-list.md` — 428 tools need work (150 FAIL, 232 PARTIAL, 42 UNPROVEN, 4 PASS*); counts reconcile exactly with the wave totals. Reverse-engineering done (see full-fix-list.md RE notes): iHatePDF is fully client-side on pdf.js + pdf-lib + mammoth + docx; Jellykit is a Next.js bundle with no pdf.js/pdf-lib client-side (PDF work is server-side); Sejda is server-side. Fix pass (batch 4) starts now. — this file keeps being updated with the work
 
 - **2026-12-05 ~11:36 IST** — File created. Full audit complete: 929 tools live-tested (Dec 4: 55, Dec 5 83-tool test, waves 1–7: 793 — 434 PASS / 186 PARTIAL / 136 FAIL / 37 UNPROVEN). Fix pass (batch 4 onward) not yet started. Caption/signature component built, not yet wired in.
