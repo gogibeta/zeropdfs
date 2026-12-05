@@ -10,7 +10,7 @@ import { ToolDef } from '../data/tools';
 import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
 import { downloadBlob } from '../lib/sanitize';
-import LoadingState, { yieldToPaint } from '../components/LoadingState';
+import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, encodeGifFramesToMp4, rgbaToCanvas } from '../lib/audioWork';
 import { epubToPdf } from '../lib/convertEngine';
 type Props = { tool: ToolDef };
@@ -273,7 +273,7 @@ function htmlToMd(html: string): string {
 export default function HandoffMediaViewerTools({ tool }: Props) {
   const { slug, name } = tool;
   const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
 
   /* === §1 SPEECH & SUBTITLES === */
   const [subInput, setSubInput] = useState(`1\n00:00:01,000 --> 00:00:04,500\nWelcome to ZeroPDF — 100% private in-browser tools.\n\n2\n00:00:05,000 --> 00:00:09,200\nEvery file stays on your device with zero uploads.`);
@@ -469,8 +469,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
                 if (!cues.length) return setStatus('Import an SRT/VTT file first.');
                 const codeMap: Record<string, string> = { Spanish: 'es', French: 'fr', German: 'de', Hindi: 'hi', Bengali: 'bn', Portuguese: 'pt', Japanese: 'ja', Korean: 'ko', Arabic: 'ar', Chinese: 'zh' };
                 const target = codeMap[targetLang] || 'es';
-                setBusy(true); setStatus(`Translating ${cues.length} cues to ${targetLang} via the public LibreTranslate instance...`);
-                await yieldToPaint();
+                await beginJob(); setStatus(`Translating ${cues.length} cues to ${targetLang} via the public LibreTranslate instance...`);
                 try {
                   const next = [...cues];
                   for (let i = 0; i < next.length; i++) {
@@ -489,7 +488,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
                 } catch (e: any) {
                   setStatus(`Auto-translation failed: ${e.message} Your original cues are unchanged — translate them manually in the fields below.`);
                 }
-                setBusy(false);
+                endJob();
               }}>{busy ? 'Translating...' : `Auto-translate to ${targetLang}`}</button>
             </>
           )}
@@ -575,8 +574,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     };
 
     const analyzeAudioCues = async (file: File) => {
-      setBusy(true); setStatus('Decoding audio to 16 kHz mono locally...');
-      await yieldToPaint();
+      await beginJob(); setStatus('Decoding audio to 16 kHz mono locally...');
       try {
         const ctx = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 16000 });
         const buf = await ctx.decodeAudioData(await file.arrayBuffer());
@@ -621,7 +619,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       } catch {
         setStatus('This file could not be decoded as audio. Please drop a valid MP3, WAV, FLAC, OGG, or MP4 file.');
       }
-      setBusy(false);
+      endJob();
     };
 
     return (
@@ -655,8 +653,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'add-subtitles-to-video') {
     const burnVideo = async () => {
       if (!mediaFile) return setStatus('Select a video file first.');
-      setBusy(true); setStatus('Rendering burned-in subtitles in real time...');
-      await yieldToPaint();
+      await beginJob(); setStatus('Rendering burned-in subtitles in real time...');
       try {
         const parsed = parseSubtitles(subInput);
         const video = document.createElement('video');
@@ -698,7 +695,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         dlBlob(new Blob(chunks, { type: 'video/webm' }), 'video-subtitled.webm');
         setStatus('Burned-in subtitled video exported!');
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4">
@@ -718,8 +715,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'mp4-to-mp3' || slug === 'video-to-mp3' || slug === 'm4a-to-mp3' || slug === 'audio-noise-remover' || slug === 'vocal-remover') {
     const processAudio = async () => {
       if (!mediaFile) return setStatus('Choose an audio or video file first.');
-      setBusy(true); setStatus('Decoding and processing audio locally...');
-      await yieldToPaint();
+      await beginJob(); setStatus('Decoding and processing audio locally...');
       try {
         const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
         const decoded = await ctx.decodeAudioData(await mediaFile.arrayBuffer());
@@ -782,7 +778,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           }
         }
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4">
@@ -808,8 +804,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'bpm-detector' || slug === 'mp3-to-midi') {
     const analyze = async () => {
       if (!mediaFile) return setStatus('Upload an MP3/WAV audio file first.');
-      setBusy(true); setStatus('Analyzing rhythm and pitch contour locally...');
-      await yieldToPaint();
+      await beginJob(); setStatus('Analyzing rhythm and pitch contour locally...');
       try {
         const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
         const buf = await ctx.decodeAudioData(await mediaFile.arrayBuffer());
@@ -887,7 +882,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           setStatus(`Detected ~${bpm} BPM (key ${keyEst}${keyInfo.reliable ? '' : ' — low confidence: ' + keyInfo.reason}).`);
         }
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4">
@@ -909,15 +904,14 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'png-to-svg' || slug === 'jpg-to-svg' || slug === 'image-to-svg') {
     const runTrace = async () => {
       if (!mediaFile) return setStatus('Upload an image first.');
-      setBusy(true); setStatus('Tracing color regions into vector SVG paths...');
-      await yieldToPaint();
+      await beginJob(); setStatus('Tracing color regions into vector SVG paths...');
       const img = new Image();
       img.src = URL.createObjectURL(mediaFile);
       await new Promise<void>((res) => { img.onload = () => res(); });
       const svg = traceImageToSvg(img, traceColors, 0.35);
       setSvgOut(svg);
       setStatus(`Vectorized into clean SVG paths (${(svg.length / 1024).toFixed(1)} KB).`);
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4">
@@ -939,8 +933,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'image-upscaler' || slug === 'jxl-to-jpg' || slug === 'jpg-to-jxl') {
     const runImg = async () => {
       if (!mediaFile) return setStatus('Select an image file first.');
-      setBusy(true);
-      await yieldToPaint();
+      await beginJob();
       try {
         const img = new Image();
         img.src = URL.createObjectURL(mediaFile);
@@ -966,7 +959,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           setStatus(`Exported ${c.width}×${c.height}px (${(blob.size / 1024).toFixed(1)} KB).`);
         }
       } catch (e: any) { setStatus(e.message); }
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4">
@@ -1049,8 +1042,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     const runVideo = async () => {
       const files = slug === 'video-joiner' ? mediaFiles : mediaFile ? [mediaFile] : [];
       if (!files.length) return setStatus('Select input media file(s) first.');
-      setBusy(true); setStatus('Encoding locally in your browser...');
-      await yieldToPaint();
+      await beginJob(); setStatus('Encoding locally in your browser...');
       try {
         // --- GIF/WebP inputs never fire video onloadedmetadata: route them
         // through the image path instead of hanging. ---
@@ -1063,7 +1055,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           if (mp4) {
             dlBlob(mp4, `${files[0].name.replace(/\.[^.]+$/, '')}.mp4`);
             setStatus(`Converted ${frames.length} GIF frames to MP4 (${(mp4.size / 1024).toFixed(0)} KB).`);
-            setBusy(false);
+            endJob();
             return;
           }
           // Fallback: WebM via MediaRecorder, labelled honestly.
@@ -1085,7 +1077,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           const out = new Blob(chunks, { type: 'video/webm' });
           dlBlob(out, `${files[0].name.replace(/\.[^.]+$/, '')}.webm`);
           setStatus(`Converted ${frames.length} GIF frames to video (${(out.size / 1024).toFixed(0)} KB). Note: this browser could not encode MP4 (WebCodecs H.264 unavailable), so it exported WebM instead — rename only if your player accepts it.`);
-          setBusy(false);
+          endJob();
           return;
         }
         if (slug === 'webp-to-gif' && isImageInput(files[0])) {
@@ -1098,7 +1090,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           const gifBlob = await encodeGif([{ canvas: c, delayMs: 100 }], { quality: 10 });
           dlBlob(gifBlob, `${files[0].name.replace(/\.[^.]+$/, '')}.gif`);
           setStatus(`Converted ${files[0].name} to GIF (${(gifBlob.size / 1024).toFixed(0)} KB).`);
-          setBusy(false);
+          endJob();
           return;
         }
         if (slug === 'gif-compressor' && isImageInput(files[0])) {
@@ -1125,7 +1117,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           if (!gifBlob) throw new Error('GIF re-encoding produced no output.');
           dlBlob(gifBlob, `${files[0].name.replace(/\.[^.]+$/, '')}_compressed.gif`);
           setStatus(`Compressed GIF: ${(origSize / 1024).toFixed(0)} KB → ${(gifBlob.size / 1024).toFixed(0)} KB (${Math.round((1 - gifBlob.size / origSize) * 100)}% smaller, scale ${scale}x).`);
-          setBusy(false);
+          endJob();
           return;
         }
         if (isImageInput(files[0]) && slug !== 'video-joiner') {
@@ -1182,7 +1174,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         dlBlob(out, `${slug}-output.webm`);
         setStatus(`Exported ${(out.size / (1024 * 1024)).toFixed(2)} MB video (${c.width}×${c.height}) — input was ${(inSize / (1024 * 1024)).toFixed(2)} MB${out.size > inSize ? ' (larger than input: this browser re-encodes at a fixed quality, so shrinking further needs a smaller target size)' : ''}.`);
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4">
@@ -1210,14 +1202,13 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   /* ================= §8 PROFESSIONAL FILE VIEWERS & CONVERTERS ================= */
   if (slug === 'psd-to-png') {
     const loadPsd = async (f: File) => {
-      setBusy(true); setStatus('Parsing PSD composite channels...');
-      await yieldToPaint();
+      await beginJob(); setStatus('Parsing PSD composite channels...');
       try {
         const res = parsePsdToCanvas(await f.arrayBuffer());
         setViewerInfo(`${f.name} — ${res.width}×${res.height}px · ${res.channels} channels · ${res.depth}-bit · ${res.mode}`);
         res.canvas.toBlob((b) => { if (b) { setPreviewUrl(URL.createObjectURL(b)); setStatus('PSD rendered! Click Download PNG to save.'); } }, 'image/png');
       } catch (e: any) { setStatus(`PSD error: ${e.message}`); }
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4">
@@ -1472,8 +1463,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
 
   if (slug === 'epub-reader' || slug === 'epub-to-pdf' || slug === 'cbz-to-pdf') {
     const loadBook = async (f: File) => {
-      setBusy(true); setStatus(`Unpacking ${f.name} locally...`);
-      await yieldToPaint();
+      await beginJob(); setStatus(`Unpacking ${f.name} locally...`);
       try {
         const zip = await JSZip.loadAsync(await f.arrayBuffer());
         if (slug === 'cbz-to-pdf') {
@@ -1514,7 +1504,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           }
         }
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
-      setBusy(false);
+      endJob();
     };
     const themeCls = epubTheme === 'dark' ? 'bg-neutral-900 text-neutral-100' : epubTheme === 'sepia' ? 'bg-[#f5ecd7] text-[#3a2f22]' : 'bg-white text-neutral-900';
     return (
@@ -1586,8 +1576,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
 
   if (slug === 'bank-statement-to-csv') {
     const extractBank = async (f: File) => {
-      setBusy(true); setStatus('Extracting statement rows locally...');
-      await yieldToPaint();
+      await beginJob(); setStatus('Extracting statement rows locally...');
       try {
         const doc = await loadPdfJs(new Uint8Array(await f.arrayBuffer()));
         const rows: string[][] = [['Page', 'Date', 'Description', 'Amount']];
@@ -1611,7 +1600,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         setTableRows(rows);
         setStatus(`Extracted ${rows.length - 1} transaction rows across ${doc.numPages} page(s).`);
       } catch (e: any) { setStatus(`Error: ${e.message}`); }
-      setBusy(false);
+      endJob();
     };
     const csv = tableRows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
     return (
@@ -1726,8 +1715,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
 
   if (slug === 'pdf-to-pdfa') {
     const convertPdfA = async (f: File) => {
-      setBusy(true);
-      await yieldToPaint();
+      await beginJob();
       const doc = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
       doc.setTitle(doc.getTitle() || f.name.replace(/\.pdf$/i, ''));
       doc.setProducer('ZeroPDF Archival Converter (PDF/A-1b Metadata)');
@@ -1737,7 +1725,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       const out = await doc.save({ useObjectStreams: false });
       dlBlob(new Blob([out], { type: 'application/pdf' }), `${f.name.replace(/\.pdf$/i, '')}_archival.pdf`);
       setStatus(`Saved archival-normalized PDF (${doc.getPageCount()} pages, uncompressed cross-reference structure).`);
-      setBusy(false);
+      endJob();
     };
     return (
       <div className="space-y-4">
