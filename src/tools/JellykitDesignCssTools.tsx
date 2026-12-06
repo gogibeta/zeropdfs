@@ -53,6 +53,7 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   const [cssInput, setCssInput] = useState(SAMPLE_CSS);
   const [favText, setFavText] = useState('ZP');
   const [copied, setCopied] = useState(false);
+  const [copiedLine, setCopiedLine] = useState(-1);
   const [diag, setDiag] = useState(24);
   const [cols, setCols] = useState(12);
   const [gap, setGap] = useState(24);
@@ -764,32 +765,53 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
       : `border-radius: ${radius}px;\nbackground: linear-gradient(${angle}deg, ${c1}, ${c2});\nbox-shadow: 0 ${offsetY}px ${blur}px rgba(0, 0, 0, 0.25);`;
 
   return (
-    <div className="grid gap-6 md:grid-cols-2 text-xs">
-      <div className="space-y-3">
-        <div className="flex gap-3">
-          <label>Color 1 <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-9 w-16" /></label>
-          <label>Color 2 <input type="color" value={c2} onChange={(e) => setC2(e.target.value)} className="block h-9 w-16" /></label>
+    <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
+      <div className="space-y-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Settings</div>
+        <div className="space-y-3">
+          <label className="block space-y-1"><span className="font-medium">Color 1</span>
+            <span className="flex gap-2">
+              <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+              <HexField value={c1} onCommit={setC1} />
+            </span>
+          </label>
+          <label className="block space-y-1"><span className="font-medium">Color 2</span>
+            <span className="flex gap-2">
+              <input type="color" value={c2} onChange={(e) => setC2(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+              <HexField value={c2} onCommit={setC2} />
+            </span>
+          </label>
+          <label className="block">Angle ({angle}°) <input type="range" min={0} max={360} value={angle} onChange={(e) => setAngle(Number(e.target.value))} className="w-full" /></label>
+          <label className="block">Border Radius ({radius}px) <input type="range" min={0} max={64} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full" /></label>
+          <label className="block">Blur ({blur}px) <input type="range" min={0} max={80} value={blur} onChange={(e) => setBlur(Number(e.target.value))} className="w-full" /></label>
+          <label className="block">Offset Y ({offsetY}px) <input type="range" min={0} max={50} value={offsetY} onChange={(e) => setOffsetY(Number(e.target.value))} className="w-full" /></label>
         </div>
-        <label className="block">Angle ({angle}°) <input type="range" min={0} max={360} value={angle} onChange={(e) => setAngle(Number(e.target.value))} className="w-full" /></label>
-        <label className="block">Border Radius ({radius}px) <input type="range" min={0} max={64} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full" /></label>
-        <label className="block">Blur ({blur}px) <input type="range" min={0} max={80} value={blur} onChange={(e) => setBlur(Number(e.target.value))} className="w-full" /></label>
-        <label className="block">Offset Y ({offsetY}px) <input type="range" min={0} max={50} value={offsetY} onChange={(e) => setOffsetY(Number(e.target.value))} className="w-full" /></label>
-        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{cssCode}</pre>
-        <button type="button" className="btn-primary" onClick={() => copy(cssCode)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
       </div>
-      <div className="flex items-center justify-center rounded-xl border border-neutral-200 dark:border-neutral-800 p-10 bg-neutral-100 dark:bg-neutral-950">
-        <div
-          style={{
-            width: 210,
-            height: 130,
-            borderRadius: radius,
-            background: `linear-gradient(${angle}deg, ${c1}, ${c2})`,
-            boxShadow: s === 'neo-brutalism-generator' ? '6px 6px 0px #000' : `0 ${offsetY}px ${blur}px rgba(0,0,0,0.25)`,
-            border: s === 'neo-brutalism-generator' ? '3px solid #000' : undefined,
-          }}
-          className="flex items-center justify-center text-white font-bold text-sm"
-        >
-          {tool.name}
+      <div className="space-y-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Values — copy any line</div>
+        <div className="space-y-1.5">
+          {cssCode.split('\n').map((line, i) => (
+            <div key={i} className="flex items-center justify-between gap-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/50 px-3 py-2">
+              <code className="min-w-0 flex-1 truncate font-mono">{line}</code>
+              <button type="button" className="shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400" onClick={() => { copy(line); setCopiedLine(i); }}>{copied && copiedLine === i ? 'Copied!' : 'Copy'}</button>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn-primary w-full" onClick={() => copy(cssCode)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+        <div className="flex items-center justify-center rounded-xl border border-neutral-200 dark:border-neutral-800 p-10 bg-neutral-100 dark:bg-neutral-950">
+          <div
+            style={{
+              width: 210,
+              height: 130,
+              borderRadius: radius,
+              background: `linear-gradient(${angle}deg, ${c1}, ${c2})`,
+              boxShadow: s === 'neo-brutalism-generator' ? '6px 6px 0px #000' : `0 ${offsetY}px ${blur}px rgba(0,0,0,0.25)`,
+              border: s === 'neo-brutalism-generator' ? '3px solid #000' : undefined,
+            }}
+            className="flex items-center justify-center text-white font-bold text-sm"
+          >
+            {tool.name}
+          </div>
         </div>
       </div>
     </div>
