@@ -5,7 +5,7 @@ import { diffWords } from 'diff';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
-import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
+import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas, localPdfAnswer } from '../lib/pdfEngine';
 import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
@@ -182,9 +182,15 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
           setStatus('Generated 100% offline summary (add optional Gemini key for AI mode).');
         }
       } else if (slug === 'chat-with-pdf') {
-        const text = (await extractAllPagesText(bytes0)).join('\n\n');
-        setOutput(await callGemini(`Document content:\n${text.slice(0, 28000)}\n\nQuestion: ${question}`));
-        setStatus('Answered locally via your API key.');
+        const pages = await extractAllPagesText(bytes0);
+        if (!question.trim()) throw new Error('Ask a question first.');
+        if (apiKey.trim()) {
+          setOutput(await callGemini(`Document content:\n${pages.join('\n\n').slice(0, 28000)}\n\nQuestion: ${question}`));
+          setStatus('Answered with Gemini (your API key).');
+        } else {
+          setOutput(localPdfAnswer(pages, question));
+          setStatus('Answered by local search — no API key needed. Add a Gemini key above for full AI answers.');
+        }
       } else if (slug === 'ocr-pdf') {
         const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement, lang: string, opts?: Record<string, string>) => Promise<{ data: { text: string; confidence: number; words?: Array<{ text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }> } }> } };
         if (!w.Tesseract) {
@@ -331,7 +337,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
       {(slug === 'chat-with-pdf' || slug === 'summarize-pdf') && (
         <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
           <label className="block space-y-1">
-            <span className="font-medium">Google Gemini API Key ({slug === 'summarize-pdf' ? 'Optional — leave blank for 100% offline summary' : 'Required — stays in your browser'})</span>
+            <span className="font-medium">Google Gemini API Key ({slug === 'summarize-pdf' ? 'Optional — leave blank for 100% offline summary' : 'Optional — leave blank for local search answers (no AI key needed)'})</span>
             <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="AIza..." className="input-field" />
           </label>
           {slug === 'chat-with-pdf' && (
