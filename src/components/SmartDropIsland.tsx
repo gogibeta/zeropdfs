@@ -84,14 +84,14 @@ export default function SmartDropIsland({ label = "DROP ANYTHING. WE'LL FIGURE O
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); inspect(e.dataTransfer.files); }}
-        className={`tactile-dropzone flex cursor-pointer flex-col items-center justify-center rounded-2xl px-6 py-8 text-center transition-transform ${drag ? 'scale-[1.01]' : ''}`}
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-8 text-center transition ${drag ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-500/10 scale-[1.01]' : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0c0c10] hover:border-blue-400'}`}
       >
-        <div className="tactile-icon mb-4 h-14 w-14">
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
           <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M12 3l1.9 5.8h6.1l-4.9 3.6 1.9 5.8-5-3.6-5 3.6 1.9-5.8-4.9-3.6h6.1z" />
           </svg>
         </div>
-        <div className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-wide text-[#1a1917] dark:text-[#f5f1e8]">{label}</div>
+        <div className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-neutral-100">{label}</div>
         <div className="mt-1.5 text-xs text-neutral-600 dark:text-neutral-300">PDF, HEIC, JPG, PNG, DOCX, XLSX, PPTX, JSON, CSV, MP3, MP4, ZIP</div>
         <span className="mt-4 inline-flex items-center rounded-xl border-2 border-[#2563eb] bg-[#2563eb] text-white px-5 py-2 text-xs font-bold">
           Choose file
