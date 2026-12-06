@@ -6,6 +6,24 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 22)
+
+Twenty-second batch, UI overhaul part 6 — see [`muse changes/22nd-changes.md`](muse%20changes/22nd-changes.md).
+Headlines: VALUES panels for the no-file tools (JellykitDesignCssTools main
+return — left SETTINGS card with swatches + typed hex fields + sliders,
+right VALUES card with one Copy button per CSS line + full-width Copy CSS +
+live preview; JellykitImageStudio wifi-qr/vcard-qr/barcode/placeholder/
+code-to-image — two-column shells with empty states). Live-verified:
+color-tools PASS 4/4 19:11–19:12 IST (per-line Copy works, #ff0000 updates
+rows + preview), wifi-qr PASS (QR renders in the RESULT card, PNG
+downloads, 9 KB). Minor quirks noted: Copy CSS also flips to "Copied!"
+when a row is copied; the generator Download PNG is white, not blue, and
+shows no toast (plain anchor download) — both are DownloadBar-redesign
+items. Deployment `5278ca60` (live). Fix-list Totals unchanged: DONE 214 ·
+FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 21)
 
 Twenty-first batch, UI overhaul part 5 — see [`muse changes/21st-changes.md`](muse%20changes/21st-changes.md).
