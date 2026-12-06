@@ -47,7 +47,6 @@ export const PDF_EDIT_ALIAS: Record<string, string> = {
 
 export const PDF_SECURITY_ALIAS: Record<string, string> = {
   'pdf-protect': 'encrypt-pdf',
-  'pdf-restrict': 'encrypt-pdf',
   'pdf-change-password': 'encrypt-pdf',
   'pdf-unlock': 'unlock-pdf',
   'pdf-remove-metadata': 'privacy-scanner',
@@ -66,7 +65,6 @@ export const PDF_TO_ALIAS: Record<string, string> = {
 
 export const PDF_FROM_ALIAS: Record<string, string> = {
   'pdf-to-images': 'pdf-to-jpg',
-  'pdf-to-webp': 'pdf-to-png',
   'pdf-to-text': 'extract-text',
   'pdf-images': 'extract-images',
   'pdf-screenshot': 'pdf-to-png',
@@ -75,13 +73,8 @@ export const PDF_FROM_ALIAS: Record<string, string> = {
 export const BUSINESS_ALIAS: Record<string, string> = {
   'invoice-generator': 'gst-invoice',
   'invoice-hours': 'gst-invoice',
-  'proforma-invoice': 'gst-invoice',
-  'purchase-order': 'gst-invoice',
-  'credit-note': 'gst-invoice',
-  'expense-report': 'gst-invoice',
   'bill-generator': 'pos-billing',
   'receipt-generator': 'receipt-packing-slip',
-  'packing-slip': 'receipt-packing-slip',
 };
 
 /** Dead slugs that used to 404 / bounce home. Served by public/_redirects
@@ -97,10 +90,8 @@ export const DEAD_SLUG_REDIRECTS: Record<string, string> = {
   'image-to-pdf': 'images-to-pdf',
   'xlsx-to-pdf': 'excel-to-pdf',
   'bill-generator': 'pos-billing',
-  'credit-note': 'gst-invoice',
   'docx-to-pdf': 'word-to-pdf',
   'edit-pdf-text': 'pdf-editor',
-  'expense-report': 'gst-invoice',
   'invoice-generator': 'gst-invoice',
   'invoice-hours': 'gst-invoice',
   'pdf-add-date': 'headers-footers',
@@ -136,7 +127,6 @@ export const DEAD_SLUG_REDIRECTS: Record<string, string> = {
   'pdf-remove-metadata': 'privacy-scanner',
   'pdf-reorder': 'organize-pages',
   'pdf-resize': 'crop-resize-pdf',
-  'pdf-restrict': 'encrypt-pdf',
   'pdf-rotate': 'rotate-pdf',
   'pdf-screenshot': 'pdf-to-png',
   'pdf-sign': 'sign-pdf',
@@ -146,14 +136,11 @@ export const DEAD_SLUG_REDIRECTS: Record<string, string> = {
   'pdf-studio': 'workflow',
   'pdf-to-images': 'pdf-to-jpg',
   'pdf-to-text': 'extract-text',
-  'pdf-to-webp': 'pdf-to-png',
   'pdf-unlock': 'unlock-pdf',
   'pdf-version': 'pdf-size-analyzer',
   'pdf-viewer': 'organize-pages',
   'pdf-watermark': 'add-watermark',
   'pdf-word-counter': 'pdf-size-analyzer',
-  'proforma-invoice': 'gst-invoice',
-  'purchase-order': 'gst-invoice',
   'text-to-pdf': 'txt-to-pdf',
 };
 
