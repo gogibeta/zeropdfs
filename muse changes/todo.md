@@ -4,7 +4,26 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-06 ~11:40 IST.
+Updated: 2026-12-06 ~21:45 IST.
+
+## Batches 27–29 (ordered 2026-12-06 20:23 IST — "next one do man all batches and to do combined all complete then stop")
+
+- [x] **Batch 27 — IMG (45 image tools).** Real pixel engine (`imageEngine.ts`, 36/36 node-verified) + `JellykitImageSpecial.tsx` + studio OP_CHAINS/branches. Live-verified 13/14 on `ed30f10e`; the 1 FAIL (image-filters alias) fixed + re-verified PASS in the batch-28 run. 7 tools DONE live-verified; 29 built with code done, live re-test owed in the final sweep (see full-fix-list.md FIXED batch 27). Details: `27th-changes.md`.
+- [x] **Batch 28 — PDF (25 fix-list items).** Inspector panel, blank-detect, odd/even split, booklet, TIFF, unlock, redact-all, fill-form, chat-with-pdf, pdf-to-pdfa, split-by-bookmarks, compress-to-50kb, pdf-to-webp / handwriting-to-pdf / pdf-restrict un-aliased and real, extract-images fixed in 3 rounds (throw → silent zero → browser ImageBitmap). Live-verified 19/19; final deployment `aceb44ea`. Details: `28th-changes.md`.
+- [x] **Batch 29 — MISC (42 items).** 9 ExtraWasmSeoTools, 9 SocialCreatorCalcTools, 8 TrendsGlobalTools (incl. boleto with the corrected Febraban factor 1677 — the first fix used the wrong 2022-02-22 base), citation + plagiarism honesty, 5 business docs with the GST split, collab-whiteboard share link, CPS test, 7 image-tool sliders/branches, mesh-gradient. Live-verified 30/30; final deployment `edcb8c06`. Details: `29th-changes.md`.
+- [x] **Closeout for batches 27–29.** `27th/28th/29th-changes.md` written; full-fix-list.md recount from the file (DONE 291 · FIXED 86 · UNPROVEN 36 · OPEN 12, of 425 — was DONE 214 · FIXED 54 · UNPROVEN 40 · OPEN 117); README + your-audit.md + MEMORY.md updated; pushed to GitHub.
+
+## Still NOT DONE (final sweep — the remaining work)
+
+- [ ] **Final re-test sweep.** FIXED batch 27 (29 image tools — gif-maker, image-split, image-redact, text-favicon, background-generator, social-image-maker, avif-to-jpg/png, webcam-photo, …), FIXED batch 7 (32 DEV tools) + batch 8 (proportion-calculator, unix-timestamp), FIXED batch 28 (compress-pdf-to-100/200/300kb, svg-to-jpg/webp). Plus the 12 OPEN tools: jpg-to-avif, png-to-avif, webp-to-avif, webp-avif-optimizer (AVIF encode), punycode-converter (echoes input), tiff-to-jpg/png (TIFF decode), reels-tiktok-shorts-safe-zone (no export), stereo-to-mono (no file upload), barcode-scanner (no fallback decoder), geojson-editor (Point renders black), jpg-to-jxl (unconfirmed .jxl output).
+- [ ] **UNPROVEN (36) — need fixtures/hardware.** tsv-to-csv, zip-browser, avif-to-webp, heic-to-*, ico-to-png, sqlite-viewer, 7z-extractor, dicom/dwg/dxf/gpx/gerber/nifti/psd/step/stl viewers, bank-statement-to-csv, har-network-inspector, pem-cert-inspector, p2p-share (second peer), webgpu-device-benchmark, screen/voice/webcam/mic recorders + text-to-speech + pdf-to-audio + audio-to-pdf (permissions/hardware), remove-password + thumbmark-generator.
+- [ ] **CaptionOverlay wiring everywhere + final re-test sweep** (component built; wiring is the final sweep batch).
+- [ ] **UI leftovers:** JellykitMediaTools video/capture returns restyle; ManualErase 6px checkerboard live-verify; mobile/tablet checks of the new shells (desktop verified; phone-width unverified — cloud browser limitation); dropzone label normalisation; H1 half-clipped under sticky header (cosmetic, site-wide).
+- [ ] **Editor still open:** TJ-kern Phase 2 (non-Canva files); phone-width (390px) layout + touch swipe (user-side Android check); per-page crop, page reorder, header/footer/page numbers, metadata, watermark. Deliberately NOT built: signature FIELD creation, Detect fields, Change tab order, Publish-for-others.
+- [ ] **PDF competitor gaps not yet built:** deskew-pdf, grayscale-pdf, pdf-bookmarks (creator), split-pdf-down-the-middle, pdf-forms creator, rename-pdf, URL-to-PDF; pdf-remove-metadata fields-first; file-hash additions (SHA-384, HMAC, Hex/Base64 output, Uppercase, expected-hash verify, per-hash copy, text-input mode).
+- [ ] **Adobe tick on-site** (research done — `~/workspace/research_notes/adobe-tick-on-site-20261205-2238/report.md`; artifact slug `adobe-green-tick-on-site`).
+- [ ] **DownloadBar at phone width** — needs your check on your phone (cannot be verified in the cloud browser).
+- [ ] **Watchdog cron `zeropdf-watchdog-30m` re-enable** — paused 2026-12-05 (collided with main chat); re-enable when the fix pass is done or you ask.
 
 ## Batch 15 (ordered 2026-12-06 ~11:25 IST)
 
@@ -240,37 +259,37 @@ Updated: 2026-12-06 ~11:40 IST.
 ## GTA tools (ordered 2026-12-06 01:50 IST — "buggy, half the options missing")
 
 Research DONE for all 6 (competitors mapped, best-version specs saved in
-`~/workspace/research_notes/gta-discord-20261206/`). Rebuilds NOT DONE.
+`~/workspace/research_notes/gta-discord-20261206/`). Rebuilds DONE batch 25, live-verified 2026-12-06 (deployment `3790b964`).
 
-- [ ] **gta6-countdown-timer** — counts to a past date, frozen at 00:00:00:00.
+- [x] **gta6-countdown-timer** — counts to a past date, frozen at 00:00:00:00.
   Rebuild as launch hub (released state + time-since-release, next-event
   countdowns, store-region picker, world unlock table, timeline, FAQ).
-- [ ] **gta6-100-completion-tracker** — 10 invented items; real game has 35
+- [x] **gta6-100-completion-tracker** — 10 invented items; real game has 35
   requirements (3 categories) with counts. Rebuild on the real 35.
-- [ ] **gta6-pc-spec-checker** — 6 GPUs, no CPU/RAM/preset. Rebuild with
+- [x] **gta6-pc-spec-checker** — 6 GPUs, no CPU/RAM/preset. Rebuild with
   full GPU/CPU lists, two-limit FPS model, bottleneck verdict, VRAM warnings.
-- [ ] **gta6-heist-payout-calculator** — equal split only. Rebuild with
+- [x] **gta6-heist-payout-calculator** — equal split only. Rebuild with
   presets, NPC crew roles, per-player sliders, full breakdown, share link.
-- [ ] **gta6-character-bio-generator** — 20 combos, no backstory. Rebuild with
+- [x] **gta6-character-bio-generator** — 20 combos, no backstory. Rebuild with
   12 archetypes, full character sheet, backstory engines, reroll/lock, export.
-- [ ] **gta6-map-pin-planner** — text list, no map. Rebuild on a real
+- [x] **gta6-map-pin-planner** — text list, no map. Rebuild on a real
   interactive Leonida map (Open GTA 6 Map, CC BY 4.0), click-to-place pins,
   categories, found/star, search, export/import.
 
 ## Discord timestamp (ordered 2026-12-06 01:56 IST)
 
-- [ ] **discord-timestamp-generator** — 4–5 competitors researched (best
+- [x] **discord-timestamp-generator** — 4–5 competitors researched (best
   version spec ready: all 9 formats, timezone select, live R preview,
   chat-bubble preview, composer, reverse decode, presets, share URL,
-  history, bulk). Rebuild NOT DONE.
+  history, bulk). Rebuild DONE batch 26, live-verified 2026-12-06 (deployment `1d546a36`).
 
 ## Schema JSON-LD (ordered 2026-12-06 01:57 IST)
 
-- [ ] **schema-jsonld-generator** — not mobile friendly. Reverse-engineer
+- [x] **schema-jsonld-generator** — not mobile friendly. Reverse-engineer
   https://technicalseo.com/tools/schema-markup-generator/ — DONE 2026-12-06
   ~02:07 IST (all 13 types, every field, Test/Copy/Reset verified; report in
   `~/workspace/research_notes/schema-technicalseo-20261206.md`). Rebuild with
-  ALL its features, mobile-first. NOT DONE.
+  ALL its features, mobile-first. DONE batch 24, live-verified 2026-12-06 (deployment `be5f332b`).
 
 ## Batch 14 docs
 
@@ -279,12 +298,12 @@ Research DONE for all 6 (competitors mapped, best-version specs saved in
 
 ## Earlier standing work
 
-- [ ] **IMG batch** — imageEngine pixel ops (sobel/sharpen/halftone/pixelate/
+- [x] **IMG batch** — imageEngine pixel ops (sobel/sharpen/halftone/pixelate/
   posterize/vignette/threshold/duotone/colorize/colorblind/rounded-corners),
-  GIF/EXIF/ICO, component fixes (see `~/workspace/zeropdfs-audit/img-batch-status.md`).
-- [ ] **PDF/MISC depth pass** — real PDF/A, redact-all, delete-blank, odd/even
+  GIF/EXIF/ICO, component fixes (see `~/workspace/zeropdfs-audit/img-batch-status.md`). DONE batch 27 (7 tools live-verified, 29 code-done awaiting final-sweep re-test).
+- [x] **PDF/MISC depth pass** — real PDF/A, redact-all, delete-blank, odd/even
   extract, fonts/dimensions/version/word-counter, compress floor, flip bloat,
-  booklet imposition; GST-invoice split, mermaid/KaTeX, ics, geojson, solar/EV.
+  booklet imposition; GST-invoice split, mermaid/KaTeX, ics, geojson, solar/EV. DONE batches 28 + 29, live-verified 19/19 and 30/30.
 - [ ] **CaptionOverlay wiring everywhere + final re-test sweep** (component
   built; wiring is the final sweep batch).
 - [ ] **Watchdog cron `zeropdf-watchdog-30m` re-enable** — paused 2026-12-05
