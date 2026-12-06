@@ -856,3 +856,17 @@ re-tested PASS.
 
 ## 2026-12-06 22:13 IST — Home page rebuilt to actually match backbencher (batch 30)
 User disputed the batch-17 "home looks like backbencher" claim; a browser study of both home pages proved him right (top-header landing page vs sidebar app; no icons/stars/Quick actions/Recent/Favorites/marquee; hero copy verbatim). Rebuilt BaseLayout as a fixed 250px sidebar shell on ALL pages (mobile top bar below lg), cool-grey bg, shared ToolCard (icon + star + category label), localStorage Favorites/Recent, and the home page restructured in backbencher's order (marquee, dashed Got-a-file, Quick actions, Recent/Favorites, Most used 16 cards 4-across, Browse summary cards, 13 category sections with subtitles, hero copy rewritten in own words). Deployment `ee9ae1d9`. Desktop verification PASS (all 10 sections + star both ways + prod domain + merge-pdf). Phone width (~390px) NOT VERIFIED — both cloud browsers are fixed at 1920px and cannot resize; headless Chromium from the VM also blocked (egress proxy refuses its tunnel). Phone check is user-side. Per-tool page-by-page comparison still NOT DONE.
+
+## 2026-12-06 ~23:50 IST — Gemini Watermark Remover added as the 875th tool
+
+User asked to add geminiwatermarkremover.io's tool (repo GargantuaX/gemini-watermark-remover, MIT).
+It is pure JavaScript, not Python — no WASM/C++ needed: the math is 3 float ops per pixel over
+a 96×96 corner and the ~1s/1MP is decode + encode. Integrated the published engine
+(`@pilio/gemini-watermark-remover` 1.0.47) in a Web Worker with a reused engine instance.
+First live run caught a false positive (clean photo claimed watermarked, 32×32 weak-evidence
+candidate from the engine's anchor-search path) — fixed with a verification gate (logo
+36/48/96px AND medium/strong evidence, score ≥ 0.3), verified 4/4 in node and live. Final
+deployment `5b5b8d4d`: 3/3 repo samples cleaned (48×48, 96px margins, 0.3–1.3s, rest of
+image pixel-identical), clean photo correctly untouched, spinner while cleaning, batch
+downloads as separate PNGs (no ZIP), working ✕ remove, no duplicate file entries.
+Details: `31st-changes.md`. Tool count 874 → 875.
