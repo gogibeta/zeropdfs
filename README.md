@@ -6,6 +6,24 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 21)
+
+Twenty-first batch, UI overhaul part 5 — see [`muse changes/21st-changes.md`](muse%20changes/21st-changes.md).
+Headlines: audio tools rebuilt into the backbencher two-column shell
+(JellykitMediaTools — left SETTINGS panel + EXPORT with full-width Process
+and a new visible Download button, right RESULT card with the audio player
++ Ready badge; waveform/spectrogram get a white result card + full-width
+blue Download PNG; inspector gets a file bar + white metadata card).
+Live-verified: audio-trimmer PASS 3/3 19:06–19:07 IST ("Exported 5.00s
+(48000 Hz, 1 ch) → 468.8 KB WAV.", download confirmed), audio-waveform
+PASS (waveform rendered, PNG downloaded, 5,477 B). Note: the waveform PNG
+is a plain anchor download so no "Your file is ready" toast appears —
+unifying that is part of the DownloadBar redesign. Deployment `eaffc348`
+(live). Fix-list Totals unchanged: DONE 214 · FIXED 54 · UNPROVEN 40 ·
+OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 20)
 
 Twentieth batch, UI overhaul part 4 — see [`muse changes/20th-changes.md`](muse%20changes/20th-changes.md).
