@@ -788,6 +788,39 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
     const topPx = szPlatform === 'shorts' ? 380 : szPlatform === 'reels' ? 180 : 150;
     const botPx = szPlatform === 'tiktok' ? 380 : 340;
     const rightPx = 140;
+    // Batch 31: the tool only previewed — there was no export, and a
+    // landscape upload was silently centre-cropped by object-cover. Export
+    // draws the same 1080×1920 composition (cover-fit + overlay zones +
+    // labels) to a PNG, and the note below says the crop out loud.
+    const exportSafeZone = async () => {
+      if (!szImgUrl) return;
+      const img = new Image();
+      img.src = szImgUrl;
+      await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('Could not load the image.')); });
+      const W = 1080, H = 1920;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, W, H);
+      const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+      const sw = W / scale, sh = H / scale;
+      ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, W, H);
+      const drawZone = (x: number, y: number, w: number, h: number, fill: string, stroke: string, label: string) => {
+        ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = stroke; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
+        ctx.fillStyle = '#ffffff'; ctx.font = '600 34px system-ui, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(label, x + w / 2, y + h / 2 + 12);
+      };
+      drawZone(0, 0, W, topPx, 'rgba(244,63,94,0.40)', '#fb7185', `Top UI (${topPx}px)`);
+      drawZone(0, H - botPx, W, botPx, 'rgba(244,63,94,0.40)', '#fb7185', `Captions / Nav (${botPx}px)`);
+      drawZone(W - rightPx, topPx, rightPx, H - topPx - botPx, 'rgba(245,158,11,0.35)', '#fbbf24', 'Icons');
+      const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `safe-zone_${szPlatform}_1080x1920.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    };
     return (
       <div className="grid md:grid-cols-2 gap-4 items-start text-xs">
         <div className="space-y-3">
@@ -798,6 +831,8 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
             ))}
           </div>
           <p className="opacity-75">Red shaded zones indicate where captions, likes, profile icons, or search bars overlap on 1080×1920 vertical video. Keep vital text inside the green safe box.</p>
+          <p className="opacity-75">The preview is a 9:16 crop — a landscape photo is centre-cropped to fill the frame, exactly as the export does.</p>
+          <button type="button" disabled={!szImgUrl} className="btn-primary text-xs" onClick={exportSafeZone}>Export 1080×1920 PNG with safe zones</button>
         </div>
         <div className="relative mx-auto w-[240px] h-[426px] rounded-2xl overflow-hidden border-2 border-neutral-800 bg-neutral-900">
           {szImgUrl && <img src={szImgUrl} alt="Preview" className="w-full h-full object-cover" />}
