@@ -1032,16 +1032,39 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
  * Encrypts a PDF with a standard PDF user/owner password so Chrome, Adobe Acrobat, Preview,
  * and pdf.js natively prompt for the password on open.
  */
+export interface PdfEncryptOptions {
+  allowPrinting?: boolean;
+  allowModifying?: boolean;
+  allowCopying?: boolean;
+  allowAnnotating?: boolean;
+  allowFillingForms?: boolean;
+  allowExtraction?: boolean;
+  allowAssembly?: boolean;
+  allowHighQualityPrint?: boolean;
+}
+
+/** Password-protect a PDF (RC4 128-bit via @pdfsmaller/pdf-encrypt-lite).
+ * An EMPTY user password is valid: the file still opens without a prompt
+ * but the permission flags are enforced — that is how pdf-restrict works
+ * (restrictions only, no open password). */
 export async function encryptPdfWithPassword(
   pdfBytes: Uint8Array,
   userPassword: string,
-  ownerPassword?: string
+  ownerPassword?: string,
+  options?: PdfEncryptOptions
 ): Promise<Uint8Array> {
-  if (!userPassword || userPassword.length < 1) {
-    throw new Error('Enter a password to protect this PDF.');
-  }
   // Normalize via pdf-lib first so xref/streams are clean before encryption
   const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
   const normalized = await doc.save({ useObjectStreams: false });
-  return await encryptPDF(normalized, userPassword, ownerPassword || userPassword);
+  return await encryptPDF(normalized, userPassword || '', {
+    ownerPassword: ownerPassword || userPassword || 'zeropdf-owner',
+    allowPrinting: options?.allowPrinting ?? true,
+    allowModifying: options?.allowModifying ?? true,
+    allowCopying: options?.allowCopying ?? true,
+    allowAnnotating: options?.allowAnnotating ?? true,
+    allowFillingForms: options?.allowFillingForms ?? true,
+    allowExtraction: options?.allowExtraction ?? true,
+    allowAssembly: options?.allowAssembly ?? true,
+    allowHighQualityPrint: options?.allowHighQualityPrint ?? true,
+  });
 }
