@@ -249,6 +249,7 @@ export async function removePersonBackground(
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
   ctx.drawImage(img, 0, 0);
 
   // Segment at most 1024px on the long side: phone photos are 3000–4000px
@@ -261,7 +262,9 @@ export async function removePersonBackground(
   const segCanvas = document.createElement('canvas');
   segCanvas.width = segW;
   segCanvas.height = segH;
-  segCanvas.getContext('2d')!.drawImage(img, 0, 0, segW, segH);
+  const segCtx = segCanvas.getContext('2d')!;
+  segCtx.fillStyle = '#ffffff'; segCtx.fillRect(0, 0, segW, segH);
+  segCtx.drawImage(img, 0, 0, segW, segH);
 
   onProgress?.({ stage: 'model', loaded: 0, total: 0, pct: 0 });
   const segmenter = await getPersonSegmenter();
@@ -513,7 +516,6 @@ export function subjectBox(mask: Float32Array, mw: number, mh: number, threshold
  * the device. */
 export const U2NETP_URL = 'https://huggingface.co/edgetools/u2netp/resolve/main/u2netp.onnx';
 export const U2NETP_SIZE = 4574861;
-export const U2NETP_SHA256 = '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8';
 
 type OrtModule = { Tensor: any; InferenceSession: { create: (data: Uint8Array, opts: any) => Promise<any> } };
 type U2Session = { inputNames: string[]; outputNames: string[]; run: (feeds: Record<string, unknown>) => Promise<Record<string, { data: Float32Array }>> };
@@ -546,33 +548,6 @@ function ensureFastSession(ort: OrtModule, onProgress?: (p: CutoutProgress) => v
   return fastSessionPromise;
 }
 
-/** Start the fast-model download in the background (e.g. when the tool
- *  opens) so it is already warm when the user picks a photo. Never throws. */
-export async function warmupFastModel(): Promise<void> {
-  try {
-    const ort = await import('onnxruntime-web');
-    ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
-    await ensureFastSession(ort);
-  } catch { /* warmup is best-effort; the real run reports the error */ }
-}
-
-/** Warm up the HQ (ISNet) model the same way. The config object must match
- *  removeGeneralBackground's call (model + output format) so @imgly's
- *  memoised session is reused instead of created twice. Never throws. */
-export async function warmupGeneralModel(): Promise<void> {
-  try {
-    const ort = await import('onnxruntime-web');
-    ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
-    const { preload } = await import('@imgly/background-removal');
-    await preload({ model: 'isnet_quint8', output: { format: 'image/png' } });
-  } catch { /* best-effort */ }
-}
-
-/** Warm up the person segmenter (MediaPipe WASM + model). Never throws. */
-export async function warmupPersonModel(): Promise<void> {
-  try { await getPersonSegmenter(); } catch { /* best-effort */ }
-}
-
 /** Run u2netp on one crop of the source image and return the min-max
  *  normalised 320x320 mask. (sx, sy, sw, sh) is the crop in image pixels. */
 async function inferU2netp(session: U2Session, ort: OrtModule, img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): Promise<Float32Array> {
@@ -580,6 +555,10 @@ async function inferU2netp(session: U2Session, ort: OrtModule, img: HTMLImageEle
   const c = document.createElement('canvas');
   c.width = SIZE; c.height = SIZE;
   const ctx = c.getContext('2d')!;
+  // Flatten onto white: a PNG with transparent pixels reads as BLACK rgb
+  // here, and the model then treats an erased (transparent) stroke as a
+  // black subject part instead of background.
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, SIZE, SIZE);
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, SIZE, SIZE);
   const d = ctx.getImageData(0, 0, SIZE, SIZE).data;
   const input = new Float32Array(3 * SIZE * SIZE);
@@ -618,9 +597,18 @@ export async function removeFastBackground(
   const work = document.createElement('canvas');
   work.width = ww; work.height = wh;
   const wctx = work.getContext('2d')!;
+  // Capture the input's own alpha FIRST (a manual erase is transparent
+  // pixels — the model must not resurrect them as subject below).
+  wctx.drawImage(img, 0, 0, ww, wh);
+  const wdata0 = wctx.getImageData(0, 0, ww, wh).data;
+  const n = ww * wh;
+  const inputAlpha = new Uint8Array(n);
+  for (let i = 0; i < n; i++) inputAlpha[i] = wdata0[i * 4 + 3];
+  // Flatten onto white: transparent input pixels would otherwise read as
+  // black rgb in the mask inputs and the output.
+  wctx.fillStyle = '#ffffff'; wctx.fillRect(0, 0, ww, wh);
   wctx.drawImage(img, 0, 0, ww, wh);
   const wdata = wctx.getImageData(0, 0, ww, wh).data;
-  const n = ww * wh;
   const R = new Float32Array(n); const G = new Float32Array(n); const B = new Float32Array(n); const grey = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     R[i] = wdata[i * 4]; G[i] = wdata[i * 4 + 1]; B[i] = wdata[i * 4 + 2];
@@ -668,6 +656,9 @@ export async function removeFastBackground(
   // Guided filter on the uncertain band, then decontamination.
   const r = Math.max(2, Math.round(Math.max(ww, wh) / 100));
   const alpha = guidedFilter(grey, p, ww, wh, r, 1e-3);
+  // Honor the input's transparency: a manually erased pixel stays
+  // transparent — the model must not resurrect it as subject.
+  for (let i = 0; i < n; i++) if (inputAlpha[i] < 128) alpha[i] = 0;
   const fg = decontaminate(R, G, B, alpha, ww, wh, Math.max(2, Math.round(Math.max(ww, wh) / 200)));
 
   // Compose at working size, upscale to full size, zero RGB where alpha is 0.
@@ -731,4 +722,469 @@ export function wcagContrastRatio(hex1: string, hex2: string): number {
   const l1 = lum(hex1);
   const l2 = lum(hex2);
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+// ---- GIF codec, EXIF parser, ICO encoder: own dependency-free code,
+// pure byte math (no DOM), so it is node-testable. ----
+
+export interface GifFrame {
+  /** Delay in centiseconds. */
+  delay: number;
+  /** Full-canvas RGBA, composited (disposal already applied). */
+  data: Uint8ClampedArray;
+  width: number;
+  height: number;
+}
+
+/** LZW-decompress one GIF image's data sub-blocks into pixel indices. */
+function gifLzwDecode(minCodeSize: number, bytes: Uint8Array, expected: number): Uint8Array {
+  const out = new Uint8Array(expected);
+  let outLen = 0;
+  const clear = 1 << minCodeSize;
+  const eoi = clear + 1;
+  let codeSize = minCodeSize + 1;
+  let dict: number[][] | null = null;
+  const resetDict = () => {
+    dict = [];
+    for (let i = 0; i < clear; i++) dict.push([i]);
+    dict.push([]); // clear
+    dict.push([]); // eoi
+  };
+  resetDict();
+  let prev: number[] | null = null;
+  let bitPos = 0;
+  const readCode = (): number => {
+    let code = 0;
+    for (let b = 0; b < codeSize; b++) {
+      const byteIdx = (bitPos + b) >> 3;
+      const bit = (bitPos + b) & 7;
+      if (byteIdx < bytes.length && (bytes[byteIdx] >> bit) & 1) code |= 1 << b;
+    }
+    bitPos += codeSize;
+    return code;
+  };
+  for (;;) {
+    const code = readCode();
+    if (code === eoi || bitPos > bytes.length * 8 + 8) break;
+    if (code === clear) { resetDict(); codeSize = minCodeSize + 1; prev = null; continue; }
+    let entry: number[];
+    if (dict && code < dict.length && dict[code].length) {
+      entry = dict[code];
+    } else if (prev) {
+      entry = [...prev, prev[0]];
+    } else break;
+    for (const px of entry) { if (outLen < expected) out[outLen++] = px; }
+    if (prev && dict) {
+      dict.push([...prev, entry[0]]);
+      if (dict.length === (1 << codeSize) + 1 && codeSize < 12) codeSize++;
+    }
+    prev = entry;
+  }
+  return out;
+}
+
+const GIF_INTERLACE_ORDER = [0, 4, 2, 1];
+const GIF_INTERLACE_STEP = [8, 8, 4, 2];
+
+/** Decode every frame of an animated (or still) GIF into full-canvas RGBA.
+ *  Respects transparency, disposal modes and interlacing. */
+export function decodeGif(data: Uint8Array): { width: number; height: number; frames: GifFrame[] } {
+  if (data.length < 13 || String.fromCharCode(...data.slice(0, 3)) !== 'GIF') {
+    throw new Error('Not a GIF file.');
+  }
+  const u16 = (o: number) => data[o] | (data[o + 1] << 8);
+  const width = u16(6);
+  const height = u16(8);
+  const packed = data[10];
+  const gctFlag = (packed & 0x80) !== 0;
+  const gctSize = 3 * (1 << ((packed & 0x07) + 1));
+  let pos = 13;
+  let gct: Uint8Array | null = null;
+  if (gctFlag) { gct = data.slice(pos, pos + gctSize); pos += gctSize; }
+  const canvas = new Uint8ClampedArray(width * height * 4);
+  let prevCanvas: Uint8ClampedArray | null = null;
+  const frames: GifFrame[] = [];
+  let gce: { delay: number; transIdx: number; disposal: number } = { delay: 10, transIdx: -1, disposal: 0 };
+  const readSubBlocks = (): Uint8Array => {
+    const chunks: number[] = [];
+    while (pos < data.length) {
+      const n = data[pos++];
+      if (n === 0) break;
+      for (let i = 0; i < n; i++) chunks.push(data[pos + i]);
+      pos += n;
+    }
+    return new Uint8Array(chunks);
+  };
+  while (pos < data.length) {
+    const marker = data[pos++];
+    if (marker === 0x3b) break; // trailer
+    if (marker === 0x21) {
+      const label = data[pos++];
+      if (label === 0xf9) {
+        const blockSize = data[pos++];
+        const p = data[pos];
+        gce = {
+          delay: u16(pos + 1),
+          transIdx: (p & 1) ? data[pos + 3] : -1,
+          disposal: (p >> 2) & 0x07,
+        };
+        pos += blockSize + 1; // block + terminator
+      } else {
+        readSubBlocks();
+      }
+      continue;
+    }
+    if (marker !== 0x2c) { pos++; continue; } // not an image descriptor
+    const left = u16(pos); const top = u16(pos + 2);
+    const fw = u16(pos + 4); const fh = u16(pos + 6);
+    const ipacked = data[pos + 8];
+    pos += 9;
+    const lctFlag = (ipacked & 0x80) !== 0;
+    const interlaced = (ipacked & 0x40) !== 0;
+    let palette = gct;
+    if (lctFlag) {
+      const lctSize = 3 * (1 << ((ipacked & 0x07) + 1));
+      palette = data.slice(pos, pos + lctSize);
+      pos += lctSize;
+    }
+    const minCodeSize = data[pos++];
+    const compressed = readSubBlocks();
+    const indices = gifLzwDecode(minCodeSize, compressed, fw * fh);
+    if (gce.disposal === 3) prevCanvas = canvas.slice();
+    // De-interlace into row-major indices.
+    const rows = new Uint8Array(fw * fh);
+    if (interlaced) {
+      let src = 0;
+      for (let pass = 0; pass < 4; pass++) {
+        for (let y = GIF_INTERLACE_ORDER[pass]; y < fh; y += GIF_INTERLACE_STEP[pass]) {
+          for (let x = 0; x < fw; x++) rows[y * fw + x] = indices[src++];
+        }
+      }
+    } else rows.set(indices);
+    for (let y = 0; y < fh; y++) {
+      for (let x = 0; x < fw; x++) {
+        const idx = rows[y * fw + x];
+        if (idx === gce.transIdx) continue;
+        const px = (top + y) * width + (left + x);
+        if (!palette || px < 0 || px >= width * height) continue;
+        const o = px * 4;
+        canvas[o] = palette[idx * 3];
+        canvas[o + 1] = palette[idx * 3 + 1];
+        canvas[o + 2] = palette[idx * 3 + 2];
+        canvas[o + 3] = 255;
+      }
+    }
+    frames.push({ delay: gce.delay, data: canvas.slice(), width, height });
+    if (gce.disposal === 2) {
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+        const px = (top + y) * width + (left + x);
+        if (px >= 0 && px < width * height) { const o = px * 4; canvas[o + 3] = 0; }
+      }
+    } else if (gce.disposal === 3 && prevCanvas) {
+      canvas.set(prevCanvas);
+    }
+    gce = { delay: 10, transIdx: -1, disposal: 0 };
+  }
+  if (!frames.length) throw new Error('No frames found in this GIF.');
+  return { width, height, frames };
+}
+
+/** Median-cut palette: up to 255 opaque colours + index 0 reserved for
+ *  transparency. Samples at most 60k pixels across all frames. */
+function medianCutPalette(frames: { data: Uint8ClampedArray }[]): [number, number, number][] {
+  const samples: [number, number, number][] = [];
+  const stride = Math.max(1, Math.floor(frames.reduce((n, f) => n + f.data.length / 4, 0) / 60000));
+  for (const f of frames) {
+    const d = f.data;
+    for (let i = 0; i < d.length; i += 4 * stride) {
+      if (d[i + 3] >= 128) samples.push([d[i], d[i + 1], d[i + 2]]);
+    }
+  }
+  if (!samples.length) return [[0, 0, 0]];
+  type Box = [number, number, number][];
+  let boxes: Box[] = [samples];
+  while (boxes.length < 255) {
+    let best = -1; let bestRange = 0; let bestCh = 0;
+    for (let b = 0; b < boxes.length; b++) {
+      const box = boxes[b];
+      if (box.length < 2) continue;
+      for (let ch = 0; ch < 3; ch++) {
+        let mn = 255; let mx = 0;
+        for (const px of box) { if (px[ch] < mn) mn = px[ch]; if (px[ch] > mx) mx = px[ch]; }
+        if (mx - mn > bestRange) { bestRange = mx - mn; best = b; bestCh = ch; }
+      }
+    }
+    if (best < 0) break;
+    const box = boxes[best];
+    box.sort((a, b) => a[bestCh] - b[bestCh]);
+    const mid = Math.floor(box.length / 2);
+    boxes.splice(best, 1, box.slice(0, mid), box.slice(mid));
+  }
+  return boxes.map((box) => {
+    let r = 0; let g = 0; let b = 0;
+    for (const px of box) { r += px[0]; g += px[1]; b += px[2]; }
+    const n = Math.max(1, box.length);
+    return [Math.round(r / n), Math.round(g / n), Math.round(b / n)] as [number, number, number];
+  });
+}
+
+function nearestPaletteIndex(palette: [number, number, number][], r: number, g: number, b: number): number {
+  let best = 1; let bestD = Infinity;
+  for (let i = 1; i < palette.length; i++) {
+    const dr = palette[i][0] - r; const dg = palette[i][1] - g; const db = palette[i][2] - b;
+    const d = dr * dr + dg * dg + db * db;
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+/** LZW-compress pixel indices into GIF data sub-blocks. */
+function gifLzwEncode(indices: Uint8Array, minCodeSize: number): Uint8Array {
+  const clear = 1 << minCodeSize;
+  const eoi = clear + 1;
+  const out: number[] = [];
+  let bitBuf = 0; let bitCnt = 0;
+  let codeSize = minCodeSize + 1;
+  const emit = (code: number) => {
+    bitBuf |= code << bitCnt;
+    bitCnt += codeSize;
+    while (bitCnt >= 8) { out.push(bitBuf & 0xff); bitBuf >>= 8; bitCnt -= 8; }
+  };
+  let dict = new Map<string, number>();
+  const reset = () => {
+    dict = new Map();
+    for (let i = 0; i < clear; i++) dict.set(String.fromCharCode(i), i);
+    codeSize = minCodeSize + 1;
+  };
+  reset();
+  emit(clear);
+  let prev = '';
+  for (let i = 0; i < indices.length; i++) {
+    const ch = String.fromCharCode(indices[i]);
+    const key = prev + ch;
+    if (dict.has(key)) { prev = key; continue; }
+    emit(dict.get(prev)!);
+    dict.set(key, dict.size + 2);
+    if (dict.size + 2 === (1 << codeSize) + 1 && codeSize < 12) codeSize++;
+    if (dict.size + 2 >= 4096) { emit(clear); reset(); }
+    prev = ch;
+  }
+  if (prev) emit(dict.get(prev)!);
+  emit(eoi);
+  if (bitCnt > 0) out.push(bitBuf & 0xff);
+  // Split into sub-blocks of <= 255 bytes.
+  const blocked: number[] = [];
+  for (let i = 0; i < out.length; i += 255) {
+    const chunk = out.slice(i, i + 255);
+    blocked.push(chunk.length, ...chunk);
+  }
+  blocked.push(0);
+  return new Uint8Array(blocked);
+}
+
+/** Encode frames as an animated GIF89a (loop forever). Input frames are
+ *  full-canvas RGBA at one size; delay is in centiseconds. */
+export function encodeGif(frames: { data: Uint8ClampedArray; width: number; height: number; delay: number }[]): Uint8Array {
+  if (!frames.length) throw new Error('No frames to encode.');
+  const w = frames[0].width;
+  const h = frames[0].height;
+  const palette = medianCutPalette(frames);
+  const palSize = 256;
+  const bytes: number[] = [];
+  const pushStr = (s: string) => { for (const c of s) bytes.push(c.charCodeAt(0)); };
+  const push16 = (v: number) => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
+  pushStr('GIF89a');
+  push16(w); push16(h);
+  bytes.push(0xf7, 0, 0); // GCT present, 256 colours, background 0
+  for (let i = 0; i < palSize; i++) {
+    const c = palette[i] || [0, 0, 0];
+    bytes.push(c[0], c[1], c[2]);
+  }
+  // NETSCAPE2.0 — loop forever.
+  bytes.push(0x21, 0xff, 11);
+  pushStr('NETSCAPE2.0');
+  bytes.push(3, 1, 0, 0, 0);
+  for (const f of frames) {
+    const d = f.data;
+    const indices = new Uint8Array(w * h);
+    let hasTransparent = false;
+    for (let i = 0; i < w * h; i++) {
+      if (d[i * 4 + 3] < 128) { indices[i] = 0; hasTransparent = true; }
+      else indices[i] = nearestPaletteIndex(palette, d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+    }
+    bytes.push(0x21, 0xf9, 4);
+    bytes.push(hasTransparent ? 0x01 : 0x00);
+    push16(Math.max(2, f.delay));
+    bytes.push(hasTransparent ? 0 : 0, 0);
+    bytes.push(0x2c);
+    push16(0); push16(0); push16(w); push16(h);
+    bytes.push(0);
+    bytes.push(8); // LZW minimum code size
+    bytes.push(...gifLzwEncode(indices, 8));
+  }
+  bytes.push(0x3b);
+  return new Uint8Array(bytes);
+}
+
+// ---- EXIF ----
+
+export interface ExifTag { label: string; value: string; }
+
+const EXIF_IFD0: Record<number, string> = {
+  0x010f: 'Camera make', 0x0110: 'Camera model', 0x0112: 'Orientation',
+  0x011a: 'X resolution', 0x011b: 'Y resolution', 0x0131: 'Software',
+  0x0132: 'Date & time', 0x013b: 'Artist', 0x8298: 'Copyright',
+};
+const EXIF_SUB: Record<number, string> = {
+  0x9003: 'Date taken', 0x829a: 'Exposure time', 0x829d: 'F-number',
+  0x8822: 'Exposure program', 0x8827: 'ISO speed', 0x920a: 'Focal length',
+  0x9209: 'Flash', 0xa001: 'Color space', 0xa002: 'Pixel width', 0xa003: 'Pixel height',
+  0x9201: 'Shutter speed', 0x9204: 'Exposure bias', 0x9205: 'Max aperture',
+  0x9207: 'Metering mode', 0xa217: 'Sensing method',
+};
+const ORIENTATION_TEXT: Record<number, string> = {
+  1: 'Normal', 2: 'Flipped horizontally', 3: 'Rotated 180°', 4: 'Flipped vertically',
+  5: 'Rotated 90° CCW + flipped', 6: 'Rotated 90° CW', 7: 'Rotated 90° CW + flipped', 8: 'Rotated 90° CCW',
+};
+
+function parseTiff(tiff: Uint8Array): ExifTag[] {
+  const tags: ExifTag[] = [];
+  if (tiff.length < 8) return tags;
+  const le = tiff[0] === 0x49 && tiff[1] === 0x49;
+  const u16 = (o: number) => (le ? tiff[o] | (tiff[o + 1] << 8) : (tiff[o] << 8) | tiff[o + 1]);
+  const u32 = (o: number) => (le
+    ? tiff[o] | (tiff[o + 1] << 8) | (tiff[o + 2] << 16) | (tiff[o + 3] << 24)
+    : (tiff[o] << 24) | (tiff[o + 1] << 16) | (tiff[o + 2] << 8) | tiff[o + 3]);
+  if (u16(2) !== 42) return tags;
+  const typeSize: Record<number, number> = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+  const readValue = (type: number, count: number, off: number): string => {
+    if (type === 2) {
+      const bytes = tiff.slice(off, off + count);
+      const nul = bytes.indexOf(0);
+      return new TextDecoder().decode(bytes.slice(0, nul < 0 ? bytes.length : nul)).trim();
+    }
+    const vals: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const o = off + i * (typeSize[type] || 1);
+      if (type === 3) vals.push(String(u16(o)));
+      else if (type === 4) vals.push(String(u32(o)));
+      else if (type === 5) { const n = u32(o); const d = u32(o + 4) || 1; vals.push((n / d).toFixed(4).replace(/\.?0+$/, '')); }
+      else if (type === 9) vals.push(String(u32(o) | 0));
+      else if (type === 10) { const n = u32(o) | 0; const d = u32(o + 4) || 1; vals.push((n / d).toFixed(4).replace(/\.?0+$/, '')); }
+      else vals.push(String(tiff[o]));
+    }
+    return vals.join(', ');
+  };
+  const readIfd = (ifdOff: number, labels: Record<number, string>, depth: number): void => {
+    if (depth > 3 || ifdOff + 2 > tiff.length) return;
+    const n = u16(ifdOff);
+    for (let i = 0; i < n; i++) {
+      const e = ifdOff + 2 + i * 12;
+      if (e + 12 > tiff.length) break;
+      const tag = u16(e);
+      const type = u16(e + 2);
+      const count = u32(e + 4);
+      const size = (typeSize[type] || 1) * count;
+      const valOff = size <= 4 ? e + 8 : u32(e + 8);
+      if (tag === 0x8769 && labels === EXIF_IFD0) { readIfd(valOff, EXIF_SUB, depth + 1); continue; }
+      if (tag === 0x8825 && labels === EXIF_IFD0) { readGps(valOff); continue; }
+      const label = labels[tag];
+      if (!label) continue;
+      let value = readValue(type, count, valOff);
+      if (tag === 0x0112) value = ORIENTATION_TEXT[Number(value)] || value;
+      if (tag === 0x829a || tag === 0x829d) value = value.includes('.') ? value : `1/${Math.round(1 / Number(value) || 0)}s`;
+      if (tag === 0x920a) value = `${value} mm`;
+      tags.push({ label, value });
+    }
+  };
+  const readGps = (ifdOff: number): void => {
+    if (ifdOff + 2 > tiff.length) return;
+    const n = u16(ifdOff);
+    let latRef = 'N'; let lonRef = 'E'; let lat = ''; let lon = '';
+    for (let i = 0; i < n; i++) {
+      const e = ifdOff + 2 + i * 12;
+      if (e + 12 > tiff.length) break;
+      const tag = u16(e);
+      const type = u16(e + 2);
+      const count = u32(e + 4);
+      const size = (typeSize[type] || 1) * count;
+      const valOff = size <= 4 ? e + 8 : u32(e + 8);
+      const v = readValue(type, count, valOff);
+      if (tag === 1) latRef = v;
+      else if (tag === 2) lat = v;
+      else if (tag === 3) lonRef = v;
+      else if (tag === 4) lon = v;
+    }
+    const toDeg = (s: string) => {
+      const parts = s.split(', ').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return '';
+      return String(parts[0] + parts[1] / 60 + parts[2] / 3600);
+    };
+    if (lat) tags.push({ label: 'GPS latitude', value: `${toDeg(lat)}° ${latRef}` });
+    if (lon) tags.push({ label: 'GPS longitude', value: `${toDeg(lon)}° ${lonRef}` });
+  };
+  readIfd(u32(4), EXIF_IFD0, 0);
+  return tags;
+}
+
+/** Read EXIF tags from a JPEG (APP1) or PNG (eXIf chunk). Returns an empty
+ *  list when the file carries no EXIF — re-encoding strips it, which is
+ *  exactly what remove-metadata relies on. */
+export function parseExif(data: Uint8Array): ExifTag[] {
+  if (data.length > 2 && data[0] === 0xff && data[1] === 0xd8) {
+    let pos = 2;
+    while (pos + 4 <= data.length) {
+      if (data[pos] !== 0xff) { pos++; continue; }
+      const marker = data[pos + 1];
+      if (marker === 0xda || marker === 0xd9) break;
+      const len = (data[pos + 2] << 8) | data[pos + 3];
+      if (marker === 0xe1 && len > 8 && data[pos + 4] === 0x45 && data[pos + 5] === 0x78) {
+        return parseTiff(data.slice(pos + 10, pos + 2 + len));
+      }
+      pos += 2 + len;
+    }
+    return [];
+  }
+  if (data.length > 8 && data[0] === 0x89 && data[1] === 0x50) {
+    let pos = 8;
+    while (pos + 8 <= data.length) {
+      const len = (data[pos] << 24) | (data[pos + 1] << 16) | (data[pos + 2] << 8) | data[pos + 3];
+      const type = String.fromCharCode(...data.slice(pos + 4, pos + 8));
+      if (type === 'eXIf') return parseTiff(data.slice(pos + 8, pos + 8 + len));
+      if (type === 'IEND') break;
+      pos += 12 + len;
+    }
+  }
+  return [];
+}
+
+// ---- ICO ----
+
+/** Build a real Windows .ico file from PNG images (Vista-style PNG
+ *  entries, 32-bit). `images` is [{ size, png }]; size 256 is stored as 0. */
+export function encodeIco(images: { size: number; png: Uint8Array }[]): Uint8Array {
+  const n = images.length;
+  const headerSize = 6 + n * 16;
+  let payload = 0;
+  for (const im of images) payload += im.png.length;
+  const out = new Uint8Array(headerSize + payload);
+  const dv = new DataView(out.buffer);
+  dv.setUint16(0, 0, true);
+  dv.setUint16(2, 1, true);
+  dv.setUint16(4, n, true);
+  let off = headerSize;
+  images.forEach((im, i) => {
+    const e = 6 + i * 16;
+    out[e] = im.size >= 256 ? 0 : im.size;
+    out[e + 1] = im.size >= 256 ? 0 : im.size;
+    out[e + 2] = 0;
+    out[e + 3] = 0;
+    dv.setUint16(e + 4, 1, true);
+    dv.setUint16(e + 6, 32, true);
+    dv.setUint32(e + 8, im.png.length, true);
+    dv.setUint32(e + 12, off, true);
+    out.set(im.png, off);
+    off += im.png.length;
+  });
+  return out;
 }
