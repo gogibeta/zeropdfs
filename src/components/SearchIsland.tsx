@@ -1,10 +1,10 @@
 import { TOOLS } from '../data/tools';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 interface SearchEntry { s: string; n: string; d: string; c: string; a?: string; }
 
 const SearchSvg = () => (
-  <svg className="h-4 w-4 text-indigo-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+  <svg className="h-4 w-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
   </svg>
 );
@@ -13,6 +13,7 @@ export default function SearchIsland({ variant = 'nav' }: { variant?: 'nav' | 'h
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState<SearchEntry[] | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const loadIndex = async () => {
     if (index) return;
@@ -45,9 +46,10 @@ export default function SearchIsland({ variant = 'nav' }: { variant?: 'nav' | 'h
   if (variant === 'hero') {
     return (
       <div className="relative mx-auto mt-8 max-w-2xl text-left">
-        <div className="flex items-center gap-3 rounded-2xl border border-neutral-300/90 dark:border-neutral-700/90 bg-white dark:bg-[#0c0c10] px-4 py-3.5 shadow-lg shadow-indigo-500/5 focus-within:border-indigo-500 focus-within:ring-4 focus-within:ring-indigo-500/10 transition">
+        <div className="flex items-center gap-3 rounded-2xl border border-neutral-300/90 dark:border-neutral-700/90 bg-white dark:bg-[#0c0c10] px-4 py-3.5 shadow-lg shadow-blue-500/5 focus-within:border-blue-500 focus-within:ring-4 focus-within:ring-blue-500/10 transition">
           <SearchSvg />
           <input
+            ref={inputRef}
             value={query}
             onFocus={loadIndex}
             onChange={(e) => { loadIndex(); setQuery(e.target.value); }}
@@ -55,6 +57,7 @@ export default function SearchIsland({ variant = 'nav' }: { variant?: 'nav' | 'h
             className="w-full bg-transparent text-sm sm:text-base outline-none"
           />
           {query && <button type="button" onClick={() => setQuery('')} className="text-neutral-400 hover:text-black dark:hover:text-white text-xs font-bold">✕</button>}
+          <button type="button" onClick={() => inputRef.current?.focus()} className="btn-primary !px-4 !py-2 shrink-0">Find a tool</button>
         </div>
         {q && index && (
           <div className="absolute left-0 right-0 z-30 mt-2 max-h-96 overflow-y-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] shadow-2xl divide-y divide-neutral-100 dark:divide-neutral-900">
