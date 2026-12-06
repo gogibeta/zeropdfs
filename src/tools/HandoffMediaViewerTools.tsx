@@ -940,9 +940,69 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       if (!mediaFile) return setStatus('Select an image file first.');
       await beginJob();
       try {
-        const img = new Image();
-        img.src = URL.createObjectURL(mediaFile);
-        await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('Browser could not natively decode this image format.')); });
+        if (slug === 'jpg-to-jxl') {
+          // Batch 31: was emitting WebP with a .webp extension while
+          // promising JXL. Real JPEG XL via the @jsquash/jxl WASM encoder
+          // (single-thread build — no worker files to locate). The .wasm
+          // comes from the jsDelivr npm mirror: the deploy script skips
+          // .wasm files (the Pages direct-upload API only carries UTF-8
+          // strings), so a same-origin path 404s to the homepage HTML and
+          // WebAssembly.instantiate fails on "<!DO". Fixed by pointing
+          // locateFile at jsDelivr, the pattern the ONNX runtime already
+          // uses on this site.
+          const img = new Image();
+          img.src = URL.createObjectURL(mediaFile);
+          await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('Browser could not natively decode this image format.')); });
+          const c = document.createElement('canvas');
+          c.width = img.width; c.height = img.height;
+          const ctx = c.getContext('2d')!;
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, c.width, c.height);
+          setStatus('Encoding JPEG XL (WASM encoder)…');
+          const { initEmscriptenModule } = await import('@jsquash/jxl/utils.js');
+          const { default: jxlEncFactory } = await import('@jsquash/jxl/codec/enc/jxl_enc.js');
+          const { defaultOptions } = await import('@jsquash/jxl/meta.js');
+          const mod: any = await initEmscriptenModule(jxlEncFactory, undefined, { locateFile: (p: string) => `https://cdn.jsdelivr.net/npm/@jsquash/jxl@1.3.0/codec/enc/${p}` });
+          const out = mod.encode(imageData.data, c.width, c.height, { ...defaultOptions, quality: 0.85, effort: 7 });
+          if (!out) throw new Error('JPEG XL encoding failed.');
+          const blob = new Blob([out as Uint8Array], { type: 'image/jxl' });
+          // This browser cannot display .jxl in <img> — preview the same
+          // pixels as JPEG so the user sees what was encoded.
+          setPreviewUrl(c.toDataURL('image/jpeg', 0.9));
+          dlBlob(blob, `${mediaFile.name.replace(/\.[^.]+$/, '')}_converted.jxl`);
+          setStatus(`Exported ${c.width}×${c.height}px real JPEG XL (${(blob.size / 1024).toFixed(1)} KB .jxl — JXL codestream, not WebP).`);
+          endJob();
+          return;
+        }
+        let img: HTMLImageElement | null = null;
+        try {
+          img = new Image();
+          img.src = URL.createObjectURL(mediaFile);
+          await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('Browser could not natively decode this image format.')); });
+        } catch (e) {
+          // jxl-to-jpg bonus (same branch): Chrome cannot decode .jxl
+          // natively — decode with the WASM JXL decoder instead.
+          if (slug === 'jxl-to-jpg' && /\.jxl$/i.test(mediaFile.name)) {
+            setStatus('Decoding JPEG XL (WASM decoder)…');
+            const { initEmscriptenModule } = await import('@jsquash/jxl/utils.js');
+            const { default: jxlDecFactory } = await import('@jsquash/jxl/codec/dec/jxl_dec.js');
+            const mod: any = await initEmscriptenModule(jxlDecFactory, undefined, { locateFile: (p: string) => `https://cdn.jsdelivr.net/npm/@jsquash/jxl@1.3.0/codec/dec/${p}` });
+            const decoded = mod.decode(new Uint8Array(await mediaFile.arrayBuffer()));
+            if (!decoded) throw new Error('Could not decode this .jxl file.');
+            const c = document.createElement('canvas');
+            c.width = decoded.width; c.height = decoded.height;
+            c.getContext('2d')!.putImageData(decoded, 0, 0);
+            const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.92));
+            if (blob) {
+              setPreviewUrl(URL.createObjectURL(blob));
+              dlBlob(blob, `${mediaFile.name.replace(/\.[^.]+$/, '')}_converted.jpg`);
+              setStatus(`Exported ${c.width}×${c.height}px JPEG (${(blob.size / 1024).toFixed(1)} KB) — decoded with the WASM JXL decoder.`);
+            }
+            endJob();
+            return;
+          }
+          throw e;
+        }
         const mult = slug === 'image-upscaler' ? upscaleFactor : 1;
         const c = document.createElement('canvas');
         c.width = img.width * mult; c.height = img.height * mult;
@@ -955,8 +1015,8 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           ctx.drawImage(c, 0, 0);
           ctx.filter = 'none'; ctx.globalAlpha = 1;
         }
-        const mime = slug === 'jpg-to-jxl' ? 'image/webp' : 'image/jpeg';
-        const ext = slug === 'jpg-to-jxl' ? 'webp' : slug === 'image-upscaler' ? 'png' : 'jpg';
+        const mime = 'image/jpeg';
+        const ext = slug === 'image-upscaler' ? 'png' : 'jpg';
         const blob = await new Promise<Blob | null>((res) => c.toBlob(res, slug === 'image-upscaler' ? 'image/png' : mime, 0.92));
         if (blob) {
           setPreviewUrl(URL.createObjectURL(blob));
@@ -976,7 +1036,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             <label>Edge Sharpen: {Math.round(sharpenAmt * 100)}% <input type="range" min={0} max={1} step={0.1} value={sharpenAmt} onInput={(e) => setSharpenAmt(Number(e.currentTarget.value))} /></label>
           </div>
         )}
-        <button className="btn-primary text-xs" disabled={busy} onClick={runImg}>{busy ? 'Processing...' : `Process & Download`}</button>
+        <button className="btn-primary text-xs" disabled={busy} onClick={runImg}>{busy ? 'Processing...' : slug === 'jpg-to-jxl' ? 'Encode JPEG XL & Download .jxl' : slug === 'jxl-to-jpg' ? 'Decode & Download JPG' : `Process & Download`}</button>
         {previewUrl && <img src={previewUrl} alt="Preview" className="max-h-72 rounded-xl border border-neutral-200 dark:border-neutral-800" />}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
       </div>
@@ -1411,6 +1471,55 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       const pts = coords.map(([x, y]) => `${((x - minX) / w) * 560 + 20},${280 - ((y - minY) / h) * 240}`).join(' ');
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" style="background:#141311;width:100%;height:280px"><polyline fill="none" stroke="#d97757" stroke-width="3" points="${pts}"/></svg>`;
     };
+    // Batch 31: the old renderer only drew ONE polyline, so a single Point
+    // (one coordinate) rendered as an empty dark map, and Polygons were
+    // drawn as open lines. Points are circles, Polygons are filled shapes,
+    // Multi* geometries are all drawn; a lone Point gets a small span so
+    // it centres instead of collapsing to a corner.
+    const renderGeoSvgFeatures = (geo: any): string => {
+      const geoms: any[] = [];
+      const collect = (g: any) => {
+        if (!g) return;
+        if (g.type === 'FeatureCollection') (g.features || []).forEach((f: any) => collect(f.geometry));
+        else if (g.type === 'Feature') collect(g.geometry);
+        else if (g.type === 'GeometryCollection') (g.geometries || []).forEach(collect);
+        else if (g.type) geoms.push(g);
+      };
+      collect(geo);
+      const pts: [number, number][] = [];
+      const walk = (c: any) => {
+        if (typeof c?.[0] === 'number' && typeof c?.[1] === 'number') pts.push([c[0], c[1]]);
+        else if (Array.isArray(c)) c.forEach(walk);
+      };
+      geoms.forEach((g) => walk(g.coordinates));
+      if (!pts.length) return '';
+      let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+      for (const [x, y] of pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+      if (maxX - minX < 1e-9) { minX -= 0.01; maxX += 0.01; }
+      if (maxY - minY < 1e-9) { minY -= 0.01; maxY += 0.01; }
+      const w = maxX - minX, h = maxY - minY;
+      const X = (x: number) => ((x - minX) / w) * 560 + 20;
+      const Y = (y: number) => 280 - ((y - minY) / h) * 240;
+      const ring = (coords: [number, number][]) => coords.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(' ');
+      const parts: string[] = [];
+      for (const g of geoms) {
+        if (g.type === 'Point') {
+          const [x, y] = g.coordinates;
+          parts.push(`<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="8" fill="#d97757" stroke="#fff" stroke-width="2"/>`);
+        } else if (g.type === 'MultiPoint') {
+          for (const [x, y] of g.coordinates) parts.push(`<circle cx="${X(x).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="7" fill="#d97757" stroke="#fff" stroke-width="2"/>`);
+        } else if (g.type === 'LineString') {
+          parts.push(`<polyline fill="none" stroke="#d97757" stroke-width="3" points="${ring(g.coordinates)}"/>`);
+        } else if (g.type === 'MultiLineString') {
+          for (const line of g.coordinates) parts.push(`<polyline fill="none" stroke="#d97757" stroke-width="3" points="${ring(line)}"/>`);
+        } else if (g.type === 'Polygon') {
+          parts.push(`<polygon fill="rgba(217,119,87,0.35)" stroke="#d97757" stroke-width="2" points="${ring(g.coordinates[0] || [])}"/>`);
+        } else if (g.type === 'MultiPolygon') {
+          for (const poly of g.coordinates) parts.push(`<polygon fill="rgba(217,119,87,0.35)" stroke="#d97757" stroke-width="2" points="${ring(poly[0] || [])}"/>`);
+        }
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300" style="background:#141311;width:100%;height:280px">${parts.join('')}</svg>`;
+    };
     const loadGpx = async (f: File) => {
       const txt = await f.text();
       const doc = new DOMParser().parseFromString(txt, 'application/xml');
@@ -1435,14 +1544,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         const j = JSON.parse(geoText);
         const feats = j.type === 'FeatureCollection' ? j.features : [j];
         featCount = feats.length;
-        const allCoords: [number, number][] = [];
-        for (const ft of feats) {
-          const g = ft.geometry || ft;
-          if (g.type === 'Point') allCoords.push(g.coordinates);
-          else if (g.type === 'LineString') allCoords.push(...g.coordinates);
-          else if (g.type === 'Polygon') allCoords.push(...(g.coordinates[0] || []));
-        }
-        preview = renderGeoSvg(allCoords);
+        preview = renderGeoSvgFeatures(j);
       } catch { valid = false; }
       return (
         <div className="space-y-4">
@@ -1797,16 +1899,43 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
 
   if (slug === 'barcode-scanner') {
     const scanImg = async (f: File) => {
+      // 1) Native detector (fast, Chrome/Edge) — but a "no barcode" from
+      // it is not final: it may simply not support the barcode's format.
       if ('BarcodeDetector' in window) {
         try {
           const det = new (window as any).BarcodeDetector();
           const bmp = await createImageBitmap(f);
           const codes = await det.detect(bmp);
-          setStatus(codes.length ? codes.map((c: any) => `${c.format}: ${c.rawValue}`).join(' | ') : 'No barcode detected in image.');
-          return;
-        } catch (e: any) { setStatus(`Scanner error: ${e.message}`); return; }
+          if (codes.length) {
+            setStatus(codes.map((c: any) => `${c.format}: ${c.rawValue}`).join(' | '));
+            return;
+          }
+        } catch { /* fall through to ZXing */ }
       }
-      setStatus('Your browser does not expose native BarcodeDetector. Try Chrome/Edge on desktop or Android, or paste a barcode number below to verify its EAN/UPC checksum.');
+      // 2) ZXing fallback (batch 31 — was: "your browser does not expose
+      // native BarcodeDetector" and nothing else). Bundled @zxing/browser
+      // decodes 1D + 2D formats anywhere, including this browser.
+      try {
+        setStatus('Native scanner found nothing — trying the built-in ZXing decoder…');
+        const { BrowserMultiFormatReader, BarcodeFormat } = await import('@zxing/browser');
+        const reader = new BrowserMultiFormatReader();
+        const url = URL.createObjectURL(f);
+        try {
+          const img = new Image();
+          img.src = url;
+          await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error('Could not load the image.')); });
+          const result = await reader.decodeFromImageElement(img);
+          // getBarcodeFormat() returns the numeric enum (7 = EAN_13) —
+          // print the name, not the number (batch 31: status read "7: …").
+          const fmtNum = result.getBarcodeFormat();
+          const fmtName = (BarcodeFormat as any)[fmtNum] || fmtNum;
+          setStatus(`${fmtName}: ${result.getText()}`);
+        } finally { URL.revokeObjectURL(url); }
+      } catch (e: any) {
+        setStatus(e?.name === 'NotFoundException'
+          ? 'No barcode found in this image (tried the native scanner and the ZXing fallback).'
+          : `Scanner error: ${e?.message || e}`);
+      }
     };
     return (
       <div className="space-y-4">
