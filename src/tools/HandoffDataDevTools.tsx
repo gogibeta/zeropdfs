@@ -13,6 +13,48 @@ import { parseYamlSubset } from '../lib/yamlMini';
 
 const NATO: Record<string, string> = { a:'Alfa',b:'Bravo',c:'Charlie',d:'Delta',e:'Echo',f:'Foxtrot',g:'Golf',h:'Hotel',i:'India',j:'Juliett',k:'Kilo',l:'Lima',m:'Mike',n:'November',o:'Oscar',p:'Papa',q:'Quebec',r:'Romeo',s:'Sierra',t:'Tango',u:'Uniform',v:'Victor',w:'Whiskey',x:'X-ray',y:'Yankee',z:'Zulu' };
 const EMOJIS = ['😀','😂','😍','🤔','😎','🥳','😴','🤯','😭','😡','🚀','🔥','✅','❌','⚡','⭐','💡','🎯','🔒','🔑','📄','📊','📈','📉','🖼️','🎨','🎵','🎬','📷','📱','💻','⌨️','🖱️','🌍','🌙','☀️','🌧️','❄️','🌈','⚽','🏀','🎮','🎲','🎉','🎁','❤️','💔','👍','👎','🙏','👋','🧠','💪','🦄','🐶','🐱','🦊','🦁','🐸','🍎','🍕','☕','🍺','🏠','🚗','✈️','🚢','🏥','🎓','💰','📦','🔧','🛠️','⚙️','🧪','🔬','📚','✏️','🖊️','📌','🔔','⏰','📅','🗓️','🔍','💾','📡','🛰️','🤖','👾','🎭','🎪','🏆','🥇','⚠️','🚫','♻️','☮️','✝️','🕉️','☪️','🔮','💎','👑','🎩','👓','🧢','👕','👟','👜','💍','🌹','🌻','🌵','🍀','🌊','⛰️','🏝️','🌋','🗻'];
+// Search keywords per emoji (was: search filtered on the emoji character
+// itself, so typing "heart" returned 0 results even though ❤️ was shown).
+const EMOJI_NAMES: Record<string, string> = {
+  '😀': 'grinning face smile happy', '😂': 'tears joy laugh funny', '😍': 'heart eyes love',
+  '🤔': 'thinking think hmm', '😎': 'cool sunglasses', '🥳': 'party celebrate',
+  '😴': 'sleep tired', '🤯': 'mind blown wow', '😭': 'cry sob sad tears', '😡': 'angry mad rage',
+  '🚀': 'rocket launch', '🔥': 'fire hot flame', '✅': 'check yes done correct',
+  '❌': 'cross no wrong', '⚡': 'lightning bolt fast zap', '⭐': 'star favorite',
+  '💡': 'light bulb idea', '🎯': 'target goal dart', '🔒': 'lock locked secure',
+  '🔑': 'key password', '📄': 'document page file', '📊': 'chart bar graph stats',
+  '📈': 'chart up rising growth', '📉': 'chart down falling', '🖼️': 'frame picture image',
+  '🎨': 'art palette paint', '🎵': 'music note song', '🎬': 'movie film clapper',
+  '📷': 'camera photo', '📱': 'phone mobile', '💻': 'laptop computer',
+  '⌨️': 'keyboard type', '🖱️': 'mouse computer click', '🌍': 'globe world earth',
+  '🌙': 'moon night crescent', '☀️': 'sun sunny day', '🌧️': 'rain cloud weather',
+  '❄️': 'snow snowflake winter cold', '🌈': 'rainbow', '⚽': 'soccer football ball',
+  '🏀': 'basketball ball', '🎮': 'game controller gaming', '🎲': 'dice game random',
+  '🎉': 'party confetti celebrate', '🎁': 'gift present', '❤️': 'red heart love',
+  '💔': 'broken heart sad', '👍': 'thumbs up like good', '👎': 'thumbs down dislike bad',
+  '🙏': 'pray thanks please', '👋': 'wave hello hi hand', '🧠': 'brain mind smart',
+  '💪': 'muscle strong arm', '🦄': 'unicorn magic', '🐶': 'dog puppy', '🐱': 'cat kitten',
+  '🦊': 'fox', '🦁': 'lion', '🐸': 'frog', '🍎': 'apple fruit red', '🍕': 'pizza food',
+  '☕': 'coffee tea cup', '🍺': 'beer drink', '🏠': 'house home', '🚗': 'car drive',
+  '✈️': 'airplane plane flight travel', '🚢': 'ship boat', '🏥': 'hospital health',
+  '🎓': 'graduation cap school', '💰': 'money bag cash dollar', '📦': 'package box delivery',
+  '🔧': 'wrench tool fix', '🛠️': 'hammer wrench tools', '⚙️': 'gear settings',
+  '🧪': 'test tube science', '🔬': 'microscope science', '📚': 'books study read',
+  '✏️': 'pencil write edit', '🖊️': 'pen write', '📌': 'pin pushpin location',
+  '🔔': 'bell notification', '⏰': 'alarm clock time', '📅': 'calendar date',
+  '🗓️': 'calendar schedule', '🔍': 'search magnifying glass find', '💾': 'floppy disk save',
+  '📡': 'satellite signal', '🛰️': 'satellite space', '🤖': 'robot ai',
+  '👾': 'alien monster game', '🎭': 'theater drama mask', '🎪': 'circus tent',
+  '🏆': 'trophy win champion', '🥇': 'gold medal first', '⚠️': 'warning caution alert',
+  '🚫': 'prohibited no forbidden', '♻️': 'recycle', '☮️': 'peace', '✝️': 'cross christian',
+  '🕉️': 'om hindu', '☪️': 'crescent islam star', '🔮': 'crystal ball magic fortune',
+  '💎': 'diamond gem', '👑': 'crown king queen royal', '🎩': 'hat magic top',
+  '👓': 'glasses specs', '🧢': 'cap hat', '👕': 'shirt tshirt clothes',
+  '👟': 'shoe sneaker run', '👜': 'handbag purse', '💍': 'ring wedding',
+  '🌹': 'rose flower', '🌻': 'sunflower flower', '🌵': 'cactus plant desert',
+  '🍀': 'clover luck four leaf', '🌊': 'wave water ocean', '⛰️': 'mountain',
+  '🏝️': 'island beach', '🌋': 'volcano', '🗻': 'mountain fuji snow',
+};
 const BIP39_SAMPLE = ['abandon','ability','able','about','above','absent','absorb','abstract','absurd','abuse','access','accident','account','accuse','achieve','acid','acoustic','acquire','across','act','action','actor','actress','actual','adapt','add','addict','address','adjust','admit','adult','advance','advice','aerobic','affair','afford','afraid','again','age','agent','agree','ahead','aim','air','airport','aisle','alarm','album','alcohol','alert','alien','all','alley','allow','almost','alone','alpha','already','also','alter','always','amateur','amazing','among'];
 
 function inferType(v: unknown, lang: string): string {
@@ -126,16 +168,18 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  // Emoji Picker
+  // Emoji Picker — search by NAME/keyword ("heart" finds ❤️ 💔) or paste an
+  // emoji character to filter to it.
   if (s === 'emoji-picker') {
-    const shown = EMOJIS.filter((em) => !emojiSearch || em.includes(emojiSearch));
+    const q = emojiSearch.trim().toLowerCase();
+    const shown = EMOJIS.filter((em) => !q || em.includes(emojiSearch) || (EMOJI_NAMES[em] || '').includes(q));
     return (
       <div className="space-y-3 text-xs">
-        <input value={emojiSearch} onChange={(e) => setEmojiSearch(e.currentTarget.value)} placeholder="Search emoji (paste one to filter) or browse all…" className="input-field max-w-md" />
+        <input value={emojiSearch} onChange={(e) => setEmojiSearch(e.currentTarget.value)} placeholder="Search emoji by name — try heart, rocket, fire… (or paste one to filter)" className="input-field max-w-md" />
         <div className="text-neutral-500">{shown.length} emoji — click any to copy.</div>
         <div className="flex flex-wrap gap-2">
           {shown.map((em) => (
-            <button key={em} type="button" onClick={() => copy(em)} className="h-12 w-12 rounded-xl border-2 border-neutral-200 dark:border-neutral-700 text-2xl hover:scale-110 transition">{em}</button>
+            <button key={em} type="button" title={EMOJI_NAMES[em] || em} onClick={() => copy(em)} className="h-12 w-12 rounded-xl border-2 border-neutral-200 dark:border-neutral-700 text-2xl hover:scale-110 transition">{em}</button>
           ))}
         </div>
         {copied && <div className="text-emerald-600 font-semibold">{copied}</div>}
