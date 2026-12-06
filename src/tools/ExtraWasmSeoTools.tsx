@@ -92,6 +92,101 @@ function luhnValid(num: string): boolean {
   return sum % 10 === 0;
 }
 
+/** RFC 3492 Punycode (batch 31 — the converter used to echo its input).
+ *  Written from the RFC pseudocode; verified against Node's punycode
+ *  module with münchen.de → xn--mnchen-3ya.de and bücher.de → xn--bcher-kva.de. */
+const PUNY_BASE = 36, PUNY_TMIN = 1, PUNY_TMAX = 26, PUNY_SKEW = 38, PUNY_DAMP = 700, PUNY_BIAS = 72, PUNY_N = 128;
+function punyAdapt(delta: number, numPoints: number, first: boolean): number {
+  delta = first ? Math.floor(delta / PUNY_DAMP) : delta >> 1;
+  delta += Math.floor(delta / numPoints);
+  let k = 0;
+  while (delta > ((PUNY_BASE - PUNY_TMIN) * PUNY_TMAX) / 2) { delta = Math.floor(delta / (PUNY_BASE - PUNY_TMIN)); k += PUNY_BASE; }
+  return k + Math.floor(((PUNY_BASE - PUNY_TMIN + 1) * delta) / (delta + PUNY_SKEW));
+}
+function punyEncodeDigit(d: number): string {
+  return String.fromCharCode(d + 22 + 75 * (d < 26 ? 1 : 0));
+}
+function punyDecodeDigit(cp: number): number {
+  if (cp >= 48 && cp <= 57) return cp - 22;
+  if (cp >= 65 && cp <= 90) return cp - 65;
+  if (cp >= 97 && cp <= 122) return cp - 97;
+  return PUNY_BASE;
+}
+function punycodeEncodeLabel(label: string): string {
+  const input = Array.from(label, (ch) => ch.codePointAt(0)!);
+  if (input.every((cp) => cp < 128)) return label;
+  let n = PUNY_N, delta = 0, bias = PUNY_BIAS;
+  let output = '';
+  const basic = input.filter((cp) => cp < 128);
+  let h = basic.length;
+  const b = h;
+  if (b > 0) output = basic.map((cp) => String.fromCodePoint(cp)).join('') + '-';
+  while (h < input.length) {
+    let m = Infinity;
+    for (const cp of input) if (cp >= n && cp < m) m = cp;
+    delta += (m - n) * (h + 1);
+    n = m;
+    for (const cp of input) {
+      if (cp < n) delta++;
+      if (cp === n) {
+        let q = delta;
+        for (let k = PUNY_BASE; ; k += PUNY_BASE) {
+          const t = k <= bias ? PUNY_TMIN : k >= bias + PUNY_TMAX ? PUNY_TMAX : k - bias;
+          if (q < t) break;
+          output += punyEncodeDigit(t + ((q - t) % (PUNY_BASE - t)));
+          q = Math.floor((q - t) / (PUNY_BASE - t));
+        }
+        output += punyEncodeDigit(q);
+        bias = punyAdapt(delta, h + 1, h === b);
+        delta = 0;
+        h++;
+      }
+    }
+    delta++;
+    n++;
+  }
+  return output;
+}
+function punycodeDecodeLabel(label: string): string {
+  const input = label;
+  let n = PUNY_N, i = 0, bias = PUNY_BIAS;
+  const output: number[] = [];
+  const b = input.lastIndexOf('-');
+  const basic = b < 0 ? '' : input.slice(0, b);
+  for (const ch of basic) {
+    const cp = ch.codePointAt(0)!;
+    if (cp >= 128) throw new Error(`Invalid Punycode label "${label}" — non-ASCII in the basic part.`);
+    output.push(cp);
+  }
+  let idx = b > 0 ? b + 1 : 0;
+  while (idx < input.length) {
+    const oldi = i;
+    let w = 1;
+    for (let k = PUNY_BASE; ; k += PUNY_BASE) {
+      if (idx >= input.length) throw new Error(`Invalid Punycode label "${label}" — truncated input.`);
+      const digit = punyDecodeDigit(input.charCodeAt(idx++));
+      if (digit >= PUNY_BASE) throw new Error(`Invalid Punycode label "${label}" — invalid character.`);
+      i += digit * w;
+      const t = k <= bias ? PUNY_TMIN : k >= bias + PUNY_TMAX ? PUNY_TMAX : k - bias;
+      if (digit < t) break;
+      w *= PUNY_BASE - t;
+    }
+    const outLen = output.length + 1;
+    bias = punyAdapt(i - oldi, outLen, oldi === 0);
+    n += Math.floor(i / outLen);
+    i %= outLen;
+    output.splice(i, 0, n);
+    i++;
+  }
+  return String.fromCodePoint(...output);
+}
+function domainToAscii(domain: string): string {
+  return domain.split('.').map((label) => /[^\x00-\x7F]/.test(label) ? 'xn--' + punycodeEncodeLabel(label.toLowerCase()) : label).join('.');
+}
+function domainToUnicode(domain: string): string {
+  return domain.split('.').map((label) => label.toLowerCase().startsWith('xn--') ? punycodeDecodeLabel(label.slice(4).toLowerCase()) : label).join('.');
+}
+
 export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [files, setFiles] = useState<File[]>([]);
@@ -106,6 +201,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     : s === 'sitemap-xml-generator' ? 'https://zeropdf-jac.pages.dev/\nhttps://zeropdf-jac.pages.dev/merge-pdf\nhttps://zeropdf-jac.pages.dev/compress-pdf'
     : s === 'markdown-slide-deck' ? '# Slide 1: ZeroPDF\n667+ Tools in Your Browser\n---\n# Slide 2: Zero Server\nCloudflare Pages Unlimited Bandwidth\n---\n# Slide 3: Privacy First\nFiles Never Leave Your Device'
     : s === 'csv-sql-filter' ? 'name,category,size_kb\nreport.pdf,pdf,420\nphoto.webp,image,85\ninvoice.pdf,pdf,120'
+    : s === 'punycode-converter' ? 'münchen.de'
     : 'ZeroPDF local tool input'
   );
   const [secret, setSecret] = useState('super-secret-key-2026');
@@ -132,6 +228,11 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [sigWebsite, setSigWebsite] = useState('https://zeropdfs.pages.dev');
   const [slideIdx, setSlideIdx] = useState(0);
   const [b58Mode, setB58Mode] = useState<'encode' | 'decode'>('encode');
+  const [punyMode, setPunyMode] = useState<'encode' | 'decode'>('encode');
+  // webp-avif-optimizer (batch 31): output format + preview of the result.
+  const [optFormat, setOptFormat] = useState<'avif' | 'webp'>('avif');
+  const [optUrl, setOptUrl] = useState('');
+  const [optName, setOptName] = useState('');
   const [icsSummary, setIcsSummary] = useState('Team meeting');
   const [icsDate, setIcsDate] = useState('2026-12-10');
   const [icsStart, setIcsStart] = useState('10:00');
@@ -668,6 +769,15 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   if (['har-network-inspector', 'webp-avif-optimizer', 'audio-trim-fade'].includes(s)) {
     return (
       <div className="space-y-4 text-xs">
+        {s === 'webp-avif-optimizer' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-medium">Output format:</span>
+            {(['avif', 'webp'] as const).map((f) => (
+              <button key={f} type="button" onClick={() => setOptFormat(f)} className={`rounded-lg border px-3 py-1.5 ${optFormat === f ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>{f === 'avif' ? 'AVIF (smallest)' : 'WebP'}</button>
+            ))}
+            <span className="opacity-60">Tries qualities 90→18 and keeps the first result smaller than your file.</span>
+          </div>
+        )}
         <DropZone
           accept={s === 'har-network-inspector' ? '.har,.json' : s === 'audio-trim-fade' ? 'audio/*' : 'image/*'}
           files={files}
@@ -691,9 +801,45 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
                 setStatus(`Loaded ${fs[0].name} (${d}s, ${buf.sampleRate} Hz). Set trim + fades, then export.`);
                 await ctx.close();
               } else {
-                const r = await processImageCanvas(fs[0], { format: 'image/webp', quality: 0.8 });
-                downloadBlob(r.blob, `${stripExt(fs[0].name)}_optimized.webp`);
-                setStatus(`Optimized ${formatBytes(fs[0].size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}, EXIF stripped).`);
+                // Batch 31: was a single WebP pass at quality 0.8 — the
+                // output could come out LARGER than the input, and the tool
+                // promises AVIF. Real optimizer: a quality ladder in the
+                // chosen next-gen format, stopping at the first result
+                // smaller than the input; if nothing beats the original,
+                // the smallest is offered and the status says so honestly.
+                const fmt = optFormat === 'avif' ? 'image/avif' : 'image/webp';
+                const ext = optFormat;
+                let best: { blob: Blob; width: number; height: number; dataUrl: string; quality: number } | null = null;
+                let tried = 0;
+                for (const q of [0.9, 0.75, 0.6, 0.45, 0.3, 0.18]) {
+                  tried++;
+                  let r;
+                  try {
+                    r = await processImageCanvas(fs[0], { format: fmt, quality: q });
+                  } catch (e) {
+                    // AVIF encode unsupported in this browser — fall back
+                    // to WebP once, and say so in the status.
+                    if (optFormat === 'avif' && tried === 1) {
+                      setOptFormat('webp');
+                      const w = await processImageCanvas(fs[0], { format: 'image/webp', quality: 0.8 });
+                      setOptUrl(w.dataUrl); setOptName(`${stripExt(fs[0].name)}_optimized.webp`);
+                      downloadBlob(w.blob, `${stripExt(fs[0].name)}_optimized.webp`);
+                      setStatus(`This browser cannot encode AVIF, so the result is WebP instead: ${formatBytes(fs[0].size)} → ${formatBytes(w.blob.size)} (${w.width}×${w.height}, EXIF stripped).`);
+                      break;
+                    }
+                    throw e;
+                  }
+                  if (!best || r.blob.size < best.blob.size) best = { ...r, quality: q };
+                  if (r.blob.size < fs[0].size) break;
+                }
+                if (best) {
+                  setOptUrl(best.dataUrl); setOptName(`${stripExt(fs[0].name)}_optimized.${ext}`);
+                  downloadBlob(best.blob, `${stripExt(fs[0].name)}_optimized.${ext}`);
+                  const saved = fs[0].size - best.blob.size;
+                  setStatus(saved >= 0
+                    ? `Optimized ${formatBytes(fs[0].size)} → ${formatBytes(best.blob.size)} ${ext.toUpperCase()} at quality ${best.quality} — saved ${formatBytes(saved)} (${Math.round((saved / fs[0].size) * 100)}% smaller, ${best.width}×${best.height}, EXIF stripped).`
+                    : `Smallest ${ext.toUpperCase()} output is still ${formatBytes(-saved)} larger than the original — this image is already well compressed. Downloaded the smallest version (${formatBytes(best.blob.size)}, quality ${best.quality}).`);
+                }
               }
             } catch (e) { setError((e as Error).message); }
           }}
@@ -739,6 +885,12 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         {tfBusy && <LoadingState status={status || 'Trimming audio…'} variant="lines" />}
         {status && <div className="text-emerald-600">{status}</div>}
         {error && <div className="text-red-600">{error}</div>}
+        {s === 'webp-avif-optimizer' && optUrl && (
+          <div className="space-y-2 rounded-xl border p-3">
+            <img src={optUrl} alt="Optimized result" className="max-h-72 rounded-lg border" />
+            <button type="button" className="btn-primary" onClick={() => fetch(optUrl).then((r) => r.blob()).then((b) => downloadBlob(b, optName))}>Download {optName}</button>
+          </div>
+        )}
         {output && <pre className="max-h-72 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
       </div>
     );
@@ -864,6 +1016,13 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         } else {
           setOutput(toBase58(new TextEncoder().encode(input)));
         }
+      } else if (s === 'punycode-converter') {
+        // Batch 31: was the generic echo (setOutput(input)). Real RFC 3492
+        // per-label conversion, one domain per line; ASCII labels pass
+        // through unchanged, xn-- labels decode back to Unicode.
+        const lines = input.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (!lines.length) throw new Error('Enter a domain, e.g. münchen.de (or xn--mnchen-3ya.de to decode).');
+        setOutput(lines.map((l) => punyMode === 'encode' ? domainToAscii(l) : domainToUnicode(l)).join('\n'));
       } else if (s === 'ics-calendar-generator') {
         const dt = (date: string, time: string) => {
           const [y, mo, d] = date.split('-').map(Number);
@@ -948,6 +1107,12 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         <div className="flex gap-2">
           <button type="button" onClick={() => setB58Mode('encode')} className={`rounded-lg border px-3 py-1.5 ${b58Mode === 'encode' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encode</button>
           <button type="button" onClick={() => setB58Mode('decode')} className={`rounded-lg border px-3 py-1.5 ${b58Mode === 'decode' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decode</button>
+        </div>
+      )}
+      {s === 'punycode-converter' && (
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setPunyMode('encode')} className={`rounded-lg border px-3 py-1.5 ${punyMode === 'encode' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Unicode → Punycode</button>
+          <button type="button" onClick={() => setPunyMode('decode')} className={`rounded-lg border px-3 py-1.5 ${punyMode === 'decode' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Punycode → Unicode</button>
         </div>
       )}
       {s === 'ics-calendar-generator' && (
