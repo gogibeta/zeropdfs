@@ -9,6 +9,7 @@ import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } 
 import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import jsQR from 'jsqr';
 import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './JellykitImageSpecial';
+import GeminiWatermarkRemover from '../components/GeminiWatermarkRemover';
 import { warmupBgMethod, cutoutInWorker, isBgWorkerAvailable } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
 
@@ -343,6 +344,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
 
   // Special tools with their own UIs (JellykitImageSpecial.tsx).
   if (s === 'video-to-gif') return <VideoToGif tool={tool} />;
+  if (s === 'gemini-watermark-remover') return <GeminiWatermarkRemover tool={tool} />;
   if (s === 'background-generator') return <BackgroundGenerator />;
   if (s === 'webcam-photo') return <WebcamPhoto />;
   if (s === 'text-favicon') return <TextFavicon />;
