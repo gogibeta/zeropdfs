@@ -6,6 +6,32 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 16)
+
+Sixteenth batch, passport no-face fix — see [`muse changes/16th-changes.md`](muse%20changes/16th-changes.md).
+Headlines: with no face in the photo the tool used to fake a passport
+photo ("✓ Head height 70% · centred", head box + eye line + downloadable
+600×600 of a yellow blob). Fixed: no face → plain "No face detected —
+upload a clear front-facing photo.", no head box / eye line / head-height
+claim / download; head box now hugs the detected face box; face detection
+runs in every background mode; download + 4×6 sheet only when a face is
+detected; compliance amber unless it starts with '✓'; ManualErase
+checkerboard 12px → 6px. The first deployment (`1a416ed7`) hung at
+"framing your photo…" — five debug builds narrowed it to the row-profiling
+loop after a successful pixel read, but the real cause was a missing state
+declaration: the fix used `passportHasFace` without declaring it, the
+build has no type-check so it shipped, and the first render after Run
+threw a ReferenceError inside Preact's render and froze everything. One
+line fixed it (`const [passportHasFace, setPassportHasFace] =
+useState(false)`). All debug code stripped; clean build exit 0 (969
+pages), deployed `680c6dea`, live-verified PASS 3/3 on the live site
+(person2 completes with eye line + head-hugging box + 52 KB download;
+photo.jpg + phone screenshot show plain "No face detected" with nothing
+faked). Fix-list Totals unchanged: DONE 214 · FIXED 54 · UNPROVEN 40 ·
+OPEN 117 (of 425) — passport was already counted in DONE.
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 15)
 
 Fifteenth batch, dead-code deletion (sign-pdf first, then the whole site)
