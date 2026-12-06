@@ -1,0 +1,52 @@
+# Gemini Changes — v1 (`changed-v1.md`)
+
+- **Logged At (IST):** `2026-12-07 01:09:34 IST (Asia/Kolkata, UTC+05:30)`
+- **Logged At (UTC):** `2026-12-06 19:39:34 UTC`
+- **Repository:** `gogibeta/zeropdfs` (branch `main`)
+- **Related Commits:** `d794c5f` (editorial design-system upgrade) + this changelog entry
+- **Live Site Status:** Commit `d794c5f` is pushed to GitHub `main`, **pending live deploy** to `https://zeropdfs.pages.dev/` until missing `src/components/PdfPreview.tsx` (uncommitted from Muse Batch 14) is restored.
+
+---
+
+## 1. Timeline of Work (IST / UTC+05:30)
+
+| Time (IST, UTC+05:30) | Time (UTC) | Action & Outcome |
+| :--- | :--- | :--- |
+| `2026-12-07 00:05 IST` | `2026-12-06 18:35 UTC` | Pulled latest `gogibeta/zeropdfs` (`99fc2fa`, Batch 31) and audited all 31 Muse batch logs (`muse changes/1st-changes.md`–`31st-changes.md`), `your-audit.md`, `full-fix-list.md`, and `todo.md`. |
+| `2026-12-07 00:27 IST` | `2026-12-06 18:57 UTC` | Ran live headless Chromium CDP audit on **15 pages** of `https://zeropdfs.pages.dev/` (homepage, new flagship tools, and 10 unverified `FIXED` tools). **13/15 PASSED** with 0 console errors; flagged `/sql-insert-generator/` and `/code-point-converter/` for follow-up verification. |
+| `2026-12-07 00:50 IST` | `2026-12-06 19:20 UTC` | Ran side-by-side live headless Chromium computed-CSS comparison between `https://backbencher.site/` and `https://zeropdfs.pages.dev/` (homepage, `/merge-pdf/`, `/image-compress/`). Identified the root visual gaps (missing editorial serif font causing bold `700` Georgia fallback, loud `#2563eb` buttons & DropZone icon box, heavy `border-2` controls, mismatched `#fffdf9` vs `#f4f4f2` surfaces). |
+| `2026-12-07 00:55 IST` | `2026-12-06 19:25 UTC` | Upgraded all 6 shared design-system files across all **875 tools** and pushed commit `d794c5f` to `gogibeta/zeropdfs` (`main`). |
+| `2026-12-07 00:58 IST` | `2026-12-06 19:28 UTC` | Ran `npm run build` on fresh `main` clone and caught build blocker: `src/components/PdfPreview.tsx` is imported by all 6 PDF tool modules but was never committed to GitHub in Muse Batch 14. |
+| `2026-12-07 01:09 IST` | `2026-12-06 19:39 UTC` | Created `gemini/changed-v1.md` with full IST (`UTC+05:30`) + UTC audit trail and pushed to `gogibeta/zeropdfs`. |
+
+---
+
+## 2. Exact Files Changed in Commit `d794c5f` (Editorial Design System Upgrade)
+
+All changes were made to shared shell/token files so all **875 tool pages**, category pages, and the homepage upgrade together with zero tool-logic regressions:
+
+1. **`src/layouts/BaseLayout.astro`**
+   - Replaced Google Fonts with **`Instrument Serif`** (weight `400`, italic + regular) + **`Inter`** (`400;500;600;700`) + **`JetBrains Mono`** (`400;500`).
+   - Unified page canvas to neutral `#f4f4f4` (`dark:bg-[#111113]`), text ink `#1a1a1a` (`dark:text-[#f2f2f2]`), and dark-ink text selection.
+   - Refined desktop sidebar to `256px` with `1px` hairline border (`border-black/10 dark:border-white/10`), light editorial `Instrument Serif` brand wordmark, and `tabular-nums` on tool counts.
+2. **`src/index.css`**
+   - Set body font to `Inter`, `.font-serif` to `'Instrument Serif', Georgia, serif` at `font-weight: 400` (`-0.015em` tracking), and themed `caret-color`.
+   - Replaced loud electric-blue `.btn-primary` (`border-2 border-[#2563eb]`) with solid studio-ink `#1a1a1a` (`dark:bg-[#f2f2f2] dark:text-[#111113]`, `1px` border, `rounded-lg`, `font-medium`).
+   - Upgraded `.tool-card`, `.btn-secondary`, and `.input-field` from chunky `border-2` / blue hover rings to crisp `1px` hairlines (`border-black/[0.08]` / `border-black/15`) and calm neutral hover elevation.
+3. **`src/components/Layout.tsx` (`DropZone`)**
+   - Replaced the blue icon square (`bg-blue-100 text-blue-600`) and thick `border-2` dropzone with a calm `1px` dashed architectural dropzone (`border-black/20`), neutral stone icon badge, studio-ink "Choose file" button, and `tabular-nums` file-size readouts.
+4. **`src/components/DownloadBar.tsx`**
+   - Upgraded to a mobile-safe bottom toast (`bottom-3 inset-x-3 sm:inset-x-auto sm:bottom-4 sm:right-4 sm:w-96`) with `1px` border and clean shadow so it never clips or overlaps controls on phone widths.
+5. **`src/pages/[slug].astro`**
+   - Upgraded tool page `<h1>` across all 875 tools to tall editorial `Instrument Serif` (`text-4xl sm:text-6xl font-normal tracking-[-0.02em] leading-[1.04]`).
+   - Unified tool workspace and How-To cards from `#fffdf9` to crisp `#ffffff` (`dark:bg-[#18181b]`) with `1px` hairline borders and neutral ink loading spinner.
+6. **`src/pages/index.astro`**
+   - Removed the redundant eyebrow pill above the hero `<h1>`, upgraded hero `<h1>` to `text-6xl sm:text-[84px] font-normal`, unified section `<h2>` headings to `font-normal`, and removed blue hover accents from the marquee.
+
+---
+
+## 3. Build Blocker & Remaining Work (Honest Status)
+
+- **Blocker before live Cloudflare deploy:** `src/components/PdfPreview.tsx` is imported by `EssentialPdfTools.tsx`, `EditAnnotateTools.tsx`, `SecurityPrivacyTools.tsx`, `ConvertFromPdfTools.tsx`, `ConvertToPdfTools.tsx`, and `AiSmartTools.tsx`, but is missing from git. Restore `src/components/PdfPreview.tsx` → run `npm run build` → deploy `dist/` to Cloudflare Pages.
+- **Unverified `FIXED` backlog:** 86 tools marked `FIXED` in `muse changes/full-fix-list.md` still need live browser re-testing (29 Image tools from Batch 27, 32 Dev tools from Batch 7, 2 Calc tools from Batch 8, etc.), plus 36 `UNPROVEN` fixture/hardware tools.
+- **Open UI/functional items in `muse changes/todo.md`:** Passport Photo Maker eye-line fix, `JellykitMediaTools` video/capture two-column restyle, `CaptionOverlay` wiring, Manual Eraser 6px checkerboard live check, mobile (`390px`) PDF Editor check, and unbuilt PDF competitor tools (`deskew-pdf`, `grayscale-pdf`, `pdf-bookmarks`, `split-pdf-down-the-middle`, `pdf-forms`, `rename-pdf`, `URL-to-PDF`).
