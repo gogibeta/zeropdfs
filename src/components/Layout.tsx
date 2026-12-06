@@ -61,7 +61,7 @@ export const DropZone: React.FC<{
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-emerald-400/30" />
           YOUR FILES STAY ON THIS DEVICE
         </span>
-        <input type="file" accept={accept} multiple={multiple} className="hidden" onChange={(e) => { const fl = e.currentTarget.files; handleList(fl); setTimeout(() => { try { e.currentTarget.value = ''; } catch {} }, 50); }} />
+        <input type="file" accept={accept} multiple={multiple} className="hidden" onChange={(e) => { const input = e.currentTarget; const fl = input.files; handleList(fl); setTimeout(() => { try { input.value = ''; } catch {} }, 50); }} />
       </label>
 
       {files.length > 0 && (
