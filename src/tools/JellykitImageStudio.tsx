@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
-import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
-import { removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, warmupFastModel, warmupGeneralModel, warmupPersonModel, type CutoutProgress } from '../lib/imageEngine';
+import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, type CutoutProgress } from '../lib/imageEngine';
+import { warmupBgMethod, cutoutInWorker, isBgWorkerAvailable } from '../lib/bgRemoveClient';
+import ManualErase from '../components/ManualErase';
 
 const SOCIAL_PRESETS: Record<string, [number, number]> = {
   'instagram-post-image': [1080, 1080],
@@ -104,12 +106,12 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   useEffect(() => { checkModelCache().then(setModelCached); }, []);
   // Warm up the selected cutout model as soon as the tool opens, so the
   // (one-time) download is already done when the user picks a photo. Only
-  // the selected method warms — never download 42 MB unprompted.
+  // the selected method warms — never download 42 MB unprompted. The warmup
+  // runs INSIDE the background worker: the old main-thread warmup froze
+  // phones for seconds (model download + WASM compile on the UI thread).
   useEffect(() => {
     if (s !== 'remove-background') return;
-    if (removeMethod === 'fast') warmupFastModel();
-    else if (removeMethod === 'general') warmupGeneralModel();
-    else if (removeMethod === 'ai') warmupPersonModel();
+    warmupBgMethod(removeMethod);
   }, [s, removeMethod]);
   // Maps the engine's stage/byte progress onto the status line + loading bar.
   const cutoutStage = (p: CutoutProgress, method: 'ai' | 'general' | 'fast') => {
@@ -132,6 +134,45 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // the primary path; the global DownloadBar is the fallback.
   const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
   const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+
+  // Copy the current preview to the clipboard (backbencher has a Copy
+  // image button next to Download; falls back to an error, never a lie).
+  const copyPreview = async () => {
+    if (!preview) return;
+    try {
+      const res = await fetch(preview);
+      const blob = await res.blob();
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob } as { [key: string]: Blob })]);
+      setStatus('Image copied to the clipboard.');
+    } catch {
+      setError('Copying the image is not supported in this browser — download it instead.');
+    }
+  };
+  // Manual eraser: Erase paints transparent, Restore paints the original
+  // photo back. Opens after the AI cutout (touch-up) or before it
+  // ("Erase manually first" — the edited image then feeds Run, or is
+  // downloaded as-is). The original upload is the Restore source.
+  const eraseOriginalRef = useRef<File | null>(null);
+  const [eraseOpen, setEraseOpen] = useState(false);
+  const [eraseBase, setEraseBase] = useState<{ image: Blob; restore: Blob | null; mode: 'post-ai' | 'manual' } | null>(null);
+  const applyErase = (blob: Blob) => {
+    const base = eraseBase;
+    setEraseOpen(false);
+    setEraseBase(null);
+    if (!base) return;
+    if (base.mode === 'manual') {
+      const f0 = files[0];
+      const edited = new File([blob], f0 ? `${stripExt(f0.name)}_edited.png` : 'edited.png', { type: 'image/png' });
+      setFiles([edited]);
+      setPreview(URL.createObjectURL(blob));
+      setDl({ blob, name: edited.name });
+      setStatus('Edited image loaded — press Run to remove the background with AI, or Download to save it as-is.');
+    } else {
+      setPreview(URL.createObjectURL(blob));
+      setDl((d) => (d ? { blob, name: d.name } : { blob, name: `${stripExt(files[0]?.name || 'image')}_remove-background.png` }));
+      setStatus('Touch-up applied — download the edited version below.');
+    }
+  };
   const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
     setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
     downloadBytes(bytes, name, mime);
@@ -362,17 +403,37 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         const isDecodeError = (msg: string) =>
           /Failed to decode|Could not identify|JPEG XL|HEIC decoder/i.test(msg);
         if (isRemoveBg && s === 'remove-background' && (removeMethod === 'ai' || removeMethod === 'general' || removeMethod === 'fast')) {
+          const runMainThread = () => removeMethod === 'ai'
+            ? removePersonBackground(f0, (p) => cutoutStage(p, 'ai'))
+            : removeMethod === 'fast'
+            ? removeFastBackground(f0, (p) => cutoutStage(p, 'fast'))
+            : removeGeneralBackground(f0, (p) => cutoutStage(p, 'general'));
           try {
-            const r = removeMethod === 'ai'
-              ? await removePersonBackground(f0, (p) => cutoutStage(p, 'ai'))
-              : removeMethod === 'fast'
-              ? await removeFastBackground(f0, (p) => cutoutStage(p, 'fast'))
-              : await removeGeneralBackground(f0, (p) => cutoutStage(p, 'general'));
+            // Worker first: model download, WASM compile and inference all
+            // happen off the main thread, so the page never freezes (the
+            // old main-thread run froze phones for seconds on select/run).
+            // Falls back to the main-thread functions when the worker is
+            // unavailable or the method fails there — the main-thread path
+            // also converts HEIC first, which the worker cannot decode.
+            let r;
+            if (isBgWorkerAvailable()) {
+              try {
+                r = await cutoutInWorker(f0, removeMethod, (p) => cutoutStage(p, removeMethod));
+              } catch (werr) {
+                setStatus(`Background worker could not run (${(werr as Error).message}) — retrying on the main thread…`);
+                r = await runMainThread();
+              }
+            } else {
+              r = await runMainThread();
+            }
             setCutoutProgress(null);
             checkModelCache().then(setModelCached);
             setPreview(r.dataUrl);
             saveBlob(r.blob, `${base}_${s}.png`);
-            setStatus(`${removeMethod === 'ai' ? 'Person' : removeMethod === 'fast' ? 'Subject (fast)' : 'Subject'} cut out with AI (${(r.removed * 100).toFixed(1)}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}).`);
+            if (!eraseOriginalRef.current) eraseOriginalRef.current = f0;
+            setEraseBase({ image: r.blob, restore: eraseOriginalRef.current, mode: 'post-ai' });
+            setEraseOpen(true);
+            setStatus(`${removeMethod === 'ai' ? 'Person' : removeMethod === 'fast' ? 'Subject (fast)' : 'Subject'} cut out with AI (${(r.removed * 100).toFixed(1)}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}). Touch up the result with the eraser below.`);
             return;
           } catch (e) {
             const msg = (e as Error).message;
@@ -425,7 +486,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
 
   return (
     <div className="space-y-4 text-xs">
-      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={setFiles} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
+      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => { setFiles(fs); if (fs[0]) eraseOriginalRef.current = fs[0]; }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
 
       {s === 'image-compare' && compareUrls[0] && compareUrls[1] && (
         <div className="space-y-2">
@@ -439,7 +500,11 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+      <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+        {/* LEFT — settings panel (backbencher: ~320px, grouped controls). */}
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
+          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Settings</div>
+          <div className="space-y-3">
         <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className="input-field">
           <option value="image/webp">WebP</option>
           <option value="image/jpeg">JPEG</option>
@@ -489,24 +554,48 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         {bgMode === 'custom' && (s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && !(s === 'remove-background' && removeMethod !== 'color') && (
           <label>Background color <input type="color" value={bgCustom} onChange={(e) => setBgCustom(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
         )}
-      </div>
-
-      {s !== 'image-compare' && (
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">{busy ? 'Working…' : `Run ${tool.name}`}</button>
-          {status && <span className="text-emerald-600">{status}</span>}
-        {status && dl && (
-          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
-            Download {dl.name}
-          </button>
-        )}
-          {error && <span className="text-red-600">{error}</span>}
+          </div>
+          {s !== 'image-compare' && (
+            <div className="space-y-2 border-t border-neutral-200 dark:border-neutral-800 pt-4">
+              <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Export</div>
+              <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary w-full">{busy ? 'Working…' : `Run ${tool.name}`}</button>
+              {s === 'remove-background' && files.length > 0 && !busy && (
+                <button type="button" className="btn-secondary w-full" onClick={() => { eraseOriginalRef.current = files[0]; setEraseBase({ image: files[0], restore: files[0], mode: 'manual' }); setEraseOpen(true); }}>Erase manually first</button>
+              )}
+              {status && <p className="text-emerald-600">{status}</p>}
+              {error && <p className="text-red-600">{error}</p>}
+              {dl && (
+                <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(dl.blob, dl.name)}>
+                  Download {dl.name}
+                </button>
+              )}
+              {preview && (
+                <button type="button" className="btn-secondary w-full" onClick={copyPreview}>Copy image</button>
+              )}
+            </div>
+          )}
         </div>
+
+        {/* RIGHT — preview card (backbencher: checkerboard, live result). */}
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Preview</div>
+            {preview && <span className="rounded-full border px-2 py-0.5 text-[10px] font-mono text-neutral-500">Result</span>}
+          </div>
+          {busy && <LoadingState status={status || 'Working…'} progress={cutoutProgress?.pct ?? null} detail={cutoutProgress?.detail} variant="image" />}
+          {preview ? (
+            <img src={preview} alt="Result preview" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" />
+          ) : (
+            <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 px-4 text-center text-neutral-400">
+              Upload an image and press Run — the preview appears here.
+            </div>
+          )}
+      {s === 'remove-background' && dl && !eraseOpen && (
+        <button type="button" className="btn-secondary" onClick={() => { setEraseBase({ image: dl.blob, restore: eraseOriginalRef.current, mode: 'post-ai' }); setEraseOpen(true); }}>Touch up manually (erase / restore)</button>
       )}
-
-      {busy && <LoadingState status={status || 'Working…'} progress={cutoutProgress?.pct ?? null} detail={cutoutProgress?.detail} variant="image" />}
-
-      {preview && <img src={preview} alt="Result preview" className="max-h-72 rounded-xl border object-contain" />}
+      {s === 'remove-background' && eraseOpen && eraseBase && (
+        <ManualErase image={eraseBase.image} restoreImage={eraseBase.restore} onApply={applyErase} onCancel={() => { setEraseOpen(false); setEraseBase(null); }} />
+      )}
       {metaText && <pre className="max-h-60 overflow-auto rounded-xl border p-3 font-mono whitespace-pre-wrap break-all">{metaText}</pre>}
       {asciiOut && <pre className="max-h-80 overflow-auto rounded-xl border p-3 font-mono text-[8px] leading-none">{asciiOut}</pre>}
       {palette.length > 0 && (
@@ -518,6 +607,8 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           ))}
         </div>
       )}
+        </div>
+      </div>
     </div>
   );
 }
