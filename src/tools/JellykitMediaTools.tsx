@@ -3,7 +3,7 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { audioBufferToWav } from '../lib/dataDevEngine';
-import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import { announceDownload, downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { getLazyFFmpeg } from '../lib/lazyWasm';
 import JSZip from 'jszip';
 import {
@@ -1120,7 +1120,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
             <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
             <img src={vizUrl} alt={s === 'audio-spectrogram' ? 'Spectrogram' : 'Waveform'} className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800" />
-            <a href={vizUrl} download={`${stripExt(files[0]?.name || 'audio')}_${s}.png`} className="btn-primary block w-full text-center">Download PNG</a>
+            <a href={vizUrl} download={`${stripExt(files[0]?.name || 'audio')}_${s}.png`} className="btn-primary block w-full text-center" onClick={() => { fetch(vizUrl).then((r) => r.blob()).then((b) => announceDownload(b, `${stripExt(files[0]?.name || 'audio')}_${s}.png`)).catch(() => {}); }}>Download PNG</a>
           </div>
         )}
         {status && <span className="text-emerald-600 dark:text-emerald-400">{status}</span>}
@@ -1195,9 +1195,12 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
             {status && <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</p>}
             {error && <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
             {outAudBlob && (
-              <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(outAudBlob.blob, outAudBlob.name)}>
-                Download {outAudBlob.name}
-              </button>
+              <>
+                <div className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={outAudBlob.name}>{outAudBlob.name}</div>
+                <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(outAudBlob.blob, outAudBlob.name)}>
+                  Download
+                </button>
+              </>
             )}
           </div>
         </div>
