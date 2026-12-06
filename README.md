@@ -6,6 +6,28 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 17)
+
+Seventeenth batch, UI overhaul part 1 — see [`muse changes/17th-changes.md`](muse%20changes/17th-changes.md).
+Headlines: PDF editor rebuilt to the backbencher look (file bar with size
++ Change file, sticky two-row toolbar with blue-pill active tool,
+horizontal thumbnail strip above the canvas, centred canvas, right panel
+card + one solid blue Apply button; old vertical rail gone); primary
+buttons site-wide changed from black to solid blue `#2563eb` (including
+both dropzone "Choose file" buttons and a new blue "Find a tool" button on
+the hero search); home page rewritten as the best of utils.sbs +
+backbencher (serif hero, black "Got a file?" band with SmartDrop, Most
+used numbered cards, numbered category sections, FAQ accordion, CTA card).
+Passport follow-ups: same-tab stale preview cleared (live-verified PASS),
+new upload clears the old result at upload time, "(raw kps" debug text
+removed from the status. Live-verified: editor 2026-12-06 18:09–18:10 IST
+(edit + 1.0 MB download, text-extracted "COURSE NAME TEST"), home +
+passport 18:23–18:25 IST, all PASS. Deployments `03dab094` → `649a0851` →
+`450a8c24` → `ad001073` (live). Fix-list Totals unchanged: DONE 214 ·
+FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 16)
 
 Sixteenth batch, passport no-face fix — see [`muse changes/16th-changes.md`](muse%20changes/16th-changes.md).
