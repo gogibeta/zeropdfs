@@ -156,6 +156,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [typed, setTyped] = useState('');
   const [startT, setStartT] = useState<number | null>(null);
   const [clicks, setClicks] = useState(0);
+  const [cpsDuration, setCpsDuration] = useState(5);
+  const [cpsStartT, setCpsStartT] = useState<number | null>(null);
+  const [cpsDone, setCpsDone] = useState(false);
+  const cpsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [cpsBest, setCpsBest] = useState<number>(() => { try { return Number(localStorage.getItem('zeropdf-cps-best') || 0); } catch { return 0; } });
   const [deadColor, setDeadColor] = useState('#000000');
   const [resumeTxt, setResumeTxt] = useState('');
   const [jdTxt, setJdTxt] = useState('');
@@ -210,12 +215,50 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   }
 
   if (s === 'cps-click-speed-test') {
+    const elapsed = cpsStartT && !cpsDone ? (Date.now() - cpsStartT) / 1000 : cpsDone ? cpsDuration : 0;
+    const liveCps = elapsed > 0 ? clicks / Math.min(elapsed, cpsDuration) : 0;
+    const finalCps = cpsDone ? clicks / cpsDuration : 0;
+    const rating = finalCps >= 10 ? 'Elite — faster than 95% of people' : finalCps >= 8 ? 'Very fast' : finalCps >= 6 ? 'Fast' : finalCps >= 4 ? 'Average' : finalCps > 0 ? 'Slow — keep practising' : '';
+    const startTest = () => {
+      if (cpsTimerRef.current) clearTimeout(cpsTimerRef.current);
+      setClicks(1);
+      setCpsDone(false);
+      const t0 = Date.now();
+      setCpsStartT(t0);
+      cpsTimerRef.current = setTimeout(() => {
+        setCpsDone(true);
+        setClicks((c) => {
+          const cps = c / cpsDuration;
+          if (cps > cpsBest) { setCpsBest(cps); try { localStorage.setItem('zeropdf-cps-best', String(cps)); } catch { /* ignore */ } }
+          return c;
+        });
+      }, cpsDuration * 1000);
+    };
+    const resetCps = () => {
+      if (cpsTimerRef.current) clearTimeout(cpsTimerRef.current);
+      setClicks(0); setCpsStartT(null); setCpsDone(false);
+    };
     return (
       <div className="space-y-4 text-center text-xs">
-        <button type="button" onClick={() => setClicks((c) => c + 1)} className="w-full rounded-2xl border-2 border-indigo-500 bg-indigo-500/10 py-14 text-2xl font-extrabold hover:bg-indigo-500/20 active:scale-[0.99] transition">
-          CLICK FAST! ({clicks})
+        <div className="flex items-center justify-center gap-2">
+          <span>Test length:</span>
+          {[5, 10].map((d) => (
+            <button key={d} type="button" disabled={cpsStartT !== null && !cpsDone} onClick={() => setCpsDuration(d)} className={cpsDuration === d ? 'btn-primary text-xs' : 'btn-secondary text-xs'}>{d}s</button>
+          ))}
+          {cpsBest > 0 && <span className="ml-2 font-mono">Best: {cpsBest.toFixed(1)} CPS</span>}
+        </div>
+        <button type="button" onClick={() => { if (cpsDone) return; if (cpsStartT === null) startTest(); else setClicks((c) => c + 1); }} className="w-full rounded-2xl border-2 border-indigo-500 bg-indigo-500/10 py-14 text-2xl font-extrabold hover:bg-indigo-500/20 active:scale-[0.99] transition">
+          {cpsDone ? `TIME UP!` : cpsStartT === null ? 'CLICK TO START' : `CLICK FAST! (${clicks})`}
         </button>
-        <button type="button" className="btn-secondary" onClick={() => setClicks(0)}>Reset Counter</button>
+        {cpsStartT !== null && !cpsDone && <div className="font-mono text-sm">Time left: {Math.max(0, cpsDuration - elapsed).toFixed(1)}s · Live: {liveCps.toFixed(1)} clicks/sec</div>}
+        {cpsDone && (
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 space-y-1">
+            <div className="text-lg font-bold">{clicks} clicks in {cpsDuration}s = {finalCps.toFixed(2)} clicks per second</div>
+            <div>{rating}</div>
+            <div className="text-neutral-500">Best on this device: {Math.max(cpsBest, finalCps).toFixed(1)} CPS</div>
+          </div>
+        )}
+        <button type="button" className="btn-secondary" onClick={resetCps}>Reset Test</button>
       </div>
     );
   }
