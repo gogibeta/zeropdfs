@@ -4,6 +4,22 @@ export function categoryToSlug(cat: ToolCategory): string {
   return cat.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
 
+export const CATEGORY_ICON_BG: Record<ToolCategory, string> = {
+  'Essential PDF': 'bg-rose-500',
+  'Edit & Annotate': 'bg-amber-500',
+  'Security & Privacy': 'bg-emerald-500',
+  'AI & Smart': 'bg-violet-500',
+  'Convert to PDF': 'bg-sky-500',
+  'Convert from PDF': 'bg-cyan-500',
+  'Business & Collab': 'bg-teal-500',
+  'Image & Design': 'bg-pink-500',
+  'CSS & Color Design': 'bg-fuchsia-500',
+  'Developer & Data': 'bg-indigo-600',
+  'Text & Markdown': 'bg-orange-500',
+  'Audio & Video': 'bg-purple-500',
+  'Calculators & Time': 'bg-lime-600',
+};
+
 export const CATEGORY_ACCENT: Record<ToolCategory, string> = {
   'Essential PDF': 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
   'Edit & Annotate': 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
