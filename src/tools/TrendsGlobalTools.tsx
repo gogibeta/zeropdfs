@@ -1,4 +1,5 @@
 
+import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 
@@ -96,6 +97,19 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
   const [epcIban, setEpcIban] = useState('DE89370400440532013000');
   const [epcBic, setEpcBic] = useState('COBADEFFXXX');
   const [epcRemit, setEpcRemit] = useState('Invoice 2026-001');
+
+  /* Canada province + Codice Fiscale generator + Boleto generator */
+  const [caProv, setCaProv] = useState('ON');
+  const [cfMode, setCfMode] = useState<'decode' | 'generate'>('decode');
+  const [cfSurname, setCfSurname] = useState('Rossi');
+  const [cfName, setCfName] = useState('Mario');
+  const [cfDob, setCfDob] = useState('1980-05-15');
+  const [cfSex, setCfSex] = useState<'M' | 'F'>('M');
+  const [cfPlace, setCfPlace] = useState('H501');
+  const [bolMode, setBolMode] = useState<'read' | 'generate'>('read');
+  const [bolBank, setBolBank] = useState('001');
+  const [bolAmount, setBolAmount] = useState('150.00');
+  const [bolDue, setBolDue] = useState('2026-12-31');
 
   /* LLM Token & Cost */
   const [llmText, setLlmText] = useState('Paste your prompt or document here to estimate tokens and 2026 API costs across Claude 5.5, Gemini 3.1/3.8, and GPT-5.6.');
@@ -289,23 +303,101 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
   }
 
   if (slug === 'leitor-gerador-boleto-febraban') {
+    const mod10 = (digits: string) => {
+      let sum = 0;
+      const rev = digits.split('').reverse();
+      rev.forEach((ch, i) => {
+        let prod = Number(ch) * (i % 2 === 0 ? 2 : 1);
+        sum += prod > 9 ? prod - 9 : prod;
+      });
+      return (10 - (sum % 10)) % 10;
+    };
+    const mod11Barcode = (digits43: string) => {
+      let sum = 0, w = 2;
+      for (let i = digits43.length - 1; i >= 0; i--) { sum += Number(digits43[i]) * w; w = w === 9 ? 2 : w + 1; }
+      const dv = 11 - (sum % 11);
+      return dv === 0 || dv === 10 || dv === 11 ? 1 : dv;
+    };
     const d = textA.replace(/\D/g, '');
     let info = 'Cole os 47 ou 48 dígitos da linha digitável de um boleto bancário ou arrecadação.';
     if (d.length === 47) {
       const bank = d.slice(0, 3);
       const factor = Number(d.slice(33, 37));
       const val = Number(d.slice(37, 47)) / 100;
-      const baseDate = new Date(Date.UTC(1997, 9, 7));
-      const due = factor >= 1000 ? new Date(baseDate.getTime() + factor * 86400000).toISOString().slice(0, 10) : 'Sem vencimento fixo';
-      info = `Boleto Bancário (47d) · Banco: ${bank} · Vencimento: ${due} · Valor: R$ ${val.toFixed(2)}`;
+      // Febraban: the 4-digit factor hit 10000 on 2025-02-22, so the
+      // base reset that day and the factor restarts at 1000 (factors
+      // below 1000 mean "no fixed due date"). A 4-digit factor is
+      // ambiguous between the two bases, so pick the reading closest
+      // to today — right for every live boleto, and for expired ones
+      // whose old-base date is nearer than the far-future new-base one.
+      const base1997 = new Date(Date.UTC(1997, 9, 7));
+      const base2025 = new Date(Date.UTC(2025, 1, 22));
+      const dueOld = new Date(base1997.getTime() + factor * 86400000);
+      const dueNew = new Date(base2025.getTime() + (factor - 1000) * 86400000);
+      const now = Date.now();
+      const dueDate = Math.abs(dueOld.getTime() - now) <= Math.abs(dueNew.getTime() - now) ? dueOld : dueNew;
+      const due = factor >= 1000 ? dueDate.toISOString().slice(0, 10) : 'Sem vencimento fixo';
+      const ok1 = mod10(d.slice(0, 9)) === Number(d[9]);
+      const ok2 = mod10(d.slice(10, 20)) === Number(d[20]);
+      const ok3 = mod10(d.slice(21, 31)) === Number(d[31]);
+      const verdict = ok1 && ok2 && ok3 ? '✓ Dígitos verificadores Mod-10 válidos' : `✕ Dígito verificador inválido (campo ${!ok1 ? '1' : !ok2 ? '2' : '3'})`;
+      info = `Boleto Bancário (47d) · Banco: ${bank} · Vencimento: ${due} · Valor: R$ ${val.toFixed(2)} · ${verdict}`;
     } else if (d.length === 48) {
       const val = Number((d.slice(4, 11) + d.slice(12, 16))) / 100;
-      info = `Guia de Arrecadação / Concessionária (48d) · Segmento: ${d[1]} · Valor Est.: R$ ${val.toFixed(2)}`;
+      info = `Guia de Arrecadação / Concessionária (48d) · Segmento: ${d[1]} · Valor Est.: R$ ${val.toFixed(2)} (dígito verificador Mod-11 não validado — guias usam regras por segmento)`;
     }
+    // Generator: builds a valid 47-digit linha digitável (Febraban)
+    const genBoleto = () => {
+      const bank = (bolBank.replace(/\D/g, '') + '000').slice(0, 3);
+      const cents = Math.round(Number(bolAmount || 0) * 100);
+      const dueDate = new Date(bolDue + 'T00:00:00Z');
+      // Febraban factor: days since 1997-10-07. The 4-digit field hit
+      // 10000 on 2025-02-22, so from that date the base resets to
+      // 2025-02-22 and the factor restarts at 1000 (otherwise the linha
+      // grows to 48 digits and no bank will honour it).
+      let factor = Math.floor((dueDate.getTime() - Date.UTC(1997, 9, 7)) / 86400000);
+      if (factor > 9999) factor = 1000 + Math.floor((dueDate.getTime() - Date.UTC(2025, 1, 22)) / 86400000);
+      factor = Math.max(0, factor);
+      const free = '0000000000000000000000000'; // 25 digits (bank-specific; zeros = valid structure)
+      const noDv = bank + '9' + '0' + String(factor).padStart(4, '0') + String(cents).padStart(10, '0') + free; // 43 digits, DV slot = '0'
+      const dv = mod11Barcode(bank + '9' + String(factor).padStart(4, '0') + String(cents).padStart(10, '0') + free);
+      const barcode = bank + '9' + dv + String(factor).padStart(4, '0') + String(cents).padStart(10, '0') + free;
+      const f1 = bank + '9' + free.slice(0, 5);
+      const f2 = free.slice(5, 15);
+      const f3 = free.slice(15, 25);
+      const linha = `${f1}${mod10(f1)} ${f2}${mod10(f2)} ${f3}${mod10(f3)} ${dv} ${String(factor).padStart(4, '0')}${String(cents).padStart(10, '0')}`;
+      return { linha, barcode };
+    };
+    const gen = bolMode === 'generate' ? genBoleto() : null;
     return (
-      <div className="space-y-4">
-        <input value={textA} onInput={(e) => setTextA(e.currentTarget.value)} className="input-field w-full font-mono text-xs" placeholder="Cole a linha digitável (47 ou 48 dígitos)..." />
-        <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 font-mono text-xs">{info}</div>
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          <button className={bolMode === 'read' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setBolMode('read')}>Ler boleto</button>
+          <button className={bolMode === 'generate' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setBolMode('generate')}>Gerar boleto</button>
+        </div>
+        {bolMode === 'read' ? (
+          <>
+            <input value={textA} onInput={(e) => setTextA(e.currentTarget.value)} className="input-field w-full font-mono text-xs" placeholder="Cole a linha digitável (47 ou 48 dígitos)..." />
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 font-mono text-xs">{info}</div>
+          </>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label>Código do banco (3 dígitos)<input value={bolBank} onInput={(e) => setBolBank(e.currentTarget.value)} className="input-field w-full font-mono mt-1" placeholder="001" /></label>
+              <label>Valor (R$)<input type="number" step="0.01" value={bolAmount} onInput={(e) => setBolAmount(e.currentTarget.value)} className="input-field w-full font-mono mt-1" /></label>
+              <label>Vencimento<input type="date" value={bolDue} onInput={(e) => setBolDue(e.currentTarget.value)} className="input-field w-full font-mono mt-1" /></label>
+            </div>
+            {gen && (
+              <>
+                <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 font-mono text-sm break-all">Linha digitável: <strong>{gen.linha}</strong></div>
+                <div className="p-4 rounded-xl border font-mono text-xs break-all">Código de barras (44 dígitos): {gen.barcode}</div>
+                <p className="text-neutral-500">Dígitos verificadores Mod-10 (campos 1–3) e Mod-11 (código de barras) calculados pela regra Febraban. O campo livre usa zeros — o banco preenche com seus próprios dados (agência/conta/nosso número).</p>
+                <button className="btn-primary text-xs" onClick={() => { navigator.clipboard?.writeText?.(gen.linha); setStatus('Linha digitável copiada!'); }}>Copiar linha digitável</button>
+                {status && <p className="text-emerald-500">{status}</p>}
+              </>
+            )}
+          </>
+        )}
       </div>
     );
   }
@@ -380,14 +472,31 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
       const m = numA;
       const pen = m * 0.0475, hlth = m * 0.03595, ltc = hlth * 0.1314, emp = m * 0.009;
       const tot = pen + hlth + ltc + emp;
-      res = `2026 4대보험 (Monthly ₩${m.toLocaleString()}): Pension ₩${Math.round(pen).toLocaleString()} + Health ₩${Math.round(hlth).toLocaleString()} + LTC ₩${Math.round(ltc).toLocaleString()} + Emp ₩${Math.round(emp).toLocaleString()} = Total Deductions ₩${Math.round(tot).toLocaleString()}`;
+      res = `2026 4대보험 (Monthly ₩${m.toLocaleString()}): Pension ₩${Math.round(pen).toLocaleString()} + Health ₩${Math.round(hlth).toLocaleString()} + LTC ₩${Math.round(ltc).toLocaleString()} + Emp ₩${Math.round(emp).toLocaleString()} = Total Deductions ₩${Math.round(tot).toLocaleString()} → Net Pay (after 4대보험, before income tax): ₩${Math.round(m - tot).toLocaleString()}`;
     } else if (slug === 'canada-2026-income-tax-calculator') {
       const tx = Math.max(0, numA);
       const bands: [number, number][] = [[58523, 0.14], [117045, 0.205], [181440, 0.26], [258482, 0.29], [1e12, 0.33]];
       let tax = 0, prev = 0;
       for (const [lim, r] of bands) { if (tx <= prev) break; tax += (Math.min(tx, lim) - prev) * r; prev = lim; }
       tax = Math.max(0, tax - 16452 * 0.14);
-      res = `Canada 2026 Federal Tax (14% base bracket, $16,452 BPA): CAD $${tax.toFixed(2)} (Effective: ${tx ? ((tax / tx) * 100).toFixed(1) : 0}%)`;
+      // Provincial brackets (2026 indexed estimates — verify with the province before filing)
+      const provBands: Record<string, [number, number][]> = {
+        ON: [[50127, 0.0505], [100251, 0.0915], [150000, 0.1116], [220000, 0.1216], [1e12, 0.1316]],
+        BC: [[49235, 0.0506], [98470, 0.077], [113053, 0.105], [137260, 0.1229], [186624, 0.147], [259585, 0.168], [1e12, 0.205]],
+        AB: [[151234, 0.10], [181246, 0.12], [220296, 0.13], [296548, 0.14], [1e12, 0.15]],
+        QC: [[52775, 0.14], [105545, 0.19], [128500, 0.24], [1e12, 0.2575]],
+        MB: [[47900, 0.108], [102000, 0.1275], [1e12, 0.174]],
+        SK: [[54654, 0.105], [156714, 0.125], [1e12, 0.145]],
+      };
+      let provTax = 0;
+      if (caProv !== 'FED') {
+        let pprev = 0;
+        for (const [lim, r] of provBands[caProv]) { if (tx <= pprev) break; provTax += (Math.min(tx, lim) - pprev) * r; pprev = lim; }
+      }
+      const total = tax + provTax;
+      res = caProv === 'FED'
+        ? `Canada 2026 Federal Tax (14% base bracket, $16,452 BPA): CAD $${tax.toFixed(2)} (Effective: ${numA ? ((tax / numA) * 100).toFixed(1) : 0}%)`
+        : `Canada 2026 — ${caProv}: Federal CAD $${tax.toFixed(2)} + Provincial CAD $${provTax.toFixed(2)} = Total CAD $${total.toFixed(2)} (Effective: ${numA ? ((total / numA) * 100).toFixed(1) : 0}%) · Provincial brackets are 2026 estimates — verify before filing.`;
     } else if (slug === 'australia-2026-27-tax-calculator') {
       const tx = Math.max(0, numA);
       const bands: [number, number][] = [[18200, 0], [45000, 0.15], [135000, 0.30], [190000, 0.37], [1e12, 0.45]];
@@ -417,6 +526,19 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
             </>
           )}
         </div>
+        {slug === 'canada-2026-income-tax-calculator' && (
+          <label className="block max-w-xs">Province / Territory
+            <select value={caProv} onChange={(e) => setCaProv(e.currentTarget.value)} className="input-field w-full mt-1">
+              <option value="ON">Ontario</option>
+              <option value="BC">British Columbia</option>
+              <option value="AB">Alberta</option>
+              <option value="QC">Quebec</option>
+              <option value="MB">Manitoba</option>
+              <option value="SK">Saskatchewan</option>
+              <option value="FED">Federal only</option>
+            </select>
+          </label>
+        )}
         {slug === 'us-2026-federal-tax-calculator' && <label className="flex items-center gap-2"><input type="checkbox" checked={flagA} onChange={(e) => setFlagA(e.currentTarget.checked)} /> Married Filing Jointly</label>}
         {slug === 'uk-stamp-duty-calculator-2026' && (
           <div className="flex gap-4">
@@ -433,10 +555,19 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
     let out = '';
     const v = textA.trim().toUpperCase();
     if (slug === 'wareki-seireki-converter') {
-      const yr = Number(v) || 2026;
-      const era = yr >= 2019 ? `令和${yr - 2018}年 (Reiwa ${yr - 2018})` : yr >= 1989 ? `平成${yr - 1988}年 (Heisei ${yr - 1988})` : yr >= 1926 ? `昭和${yr - 1925}年 (Showa ${yr - 1925})` : `Year ${yr}`;
-      const eto = ['Monkey', 'Rooster', 'Dog', 'Boar', 'Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 'Horse', 'Sheep'][yr % 12];
-      out = `${yr} CE = ${era} · Zodiac (干支): ${eto}`;
+      // Reverse: "Reiwa 7", "R7", "令和7", "H31", "Showa 64" → CE year
+      const eraMatch = v.match(/^(R|REIWA|令和|H|HEISEI|平成|S|SHOWA|昭和|T|TAISHO|大正|M|MEIJI|明治)\s*(\d{1,2})/);
+      if (eraMatch) {
+        const n = Number(eraMatch[2]);
+        const base = /^(R|REIWA|令和)/.test(eraMatch[1]) ? 2018 : /^(H|HEISEI|平成)/.test(eraMatch[1]) ? 1988 : /^(S|SHOWA|昭和)/.test(eraMatch[1]) ? 1925 : /^(T|TAISHO|大正)/.test(eraMatch[1]) ? 1911 : 1867;
+        const eraName = base === 2018 ? 'Reiwa' : base === 1988 ? 'Heisei' : base === 1925 ? 'Showa' : base === 1911 ? 'Taisho' : 'Meiji';
+        out = `${eraName} ${n} = ${base + n} CE`;
+      } else {
+        const yr = Number(v) || 2026;
+        const era = yr >= 2019 ? `令和${yr - 2018}年 (Reiwa ${yr - 2018})` : yr >= 1989 ? `平成${yr - 1988}年 (Heisei ${yr - 1988})` : yr >= 1926 ? `昭和${yr - 1925}年 (Showa ${yr - 1925})` : `Year ${yr}`;
+        const eto = ['Monkey', 'Rooster', 'Dog', 'Boar', 'Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 'Horse', 'Sheep'][yr % 12];
+        out = `${yr} CE = ${era} · Zodiac (干支): ${eto} · Try the reverse too: "Reiwa 7" or "R7" → 2025 CE.`;
+      }
     } else if (slug === 'iban-validator-calculator') {
       const clean = v.replace(/\s+/g, '');
       if (clean.length >= 15) {
@@ -470,16 +601,40 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
       } else out = 'Enter Spanish DNI (8 digits + letter) or NIE (X/Y/Z + 7 digits + letter).';
     } else if (slug === 'verificateur-siren-tva-nir') {
       const d = v.replace(/\s+/g, '');
+      const luhnOk = (num: string) => {
+        let sum = 0;
+        const rev = num.split('').reverse().map(Number);
+        rev.forEach((n, i) => { let x = i % 2 === 1 ? n * 2 : n; sum += x > 9 ? x - 9 : x; });
+        return sum % 10 === 0;
+      };
       if (/^\d{9}$/.test(d)) {
-        const tva = String((12 + 3 * (Number(d) % 97)) % 97).padStart(2, '0');
-        out = `SIREN ${d} → French Intra-EU VAT (TVA): FR${tva}${d}`;
+        if (!luhnOk(d)) { out = `✕ Invalid SIREN ${d} (fails the Luhn check — no such company number)`; }
+        else {
+          const tva = String((12 + 3 * (Number(d) % 97)) % 97).padStart(2, '0');
+          out = `✓ Valid SIREN ${d} (Luhn OK) → French Intra-EU VAT (TVA): FR${tva}${d}`;
+        }
+      } else if (/^\d{14}$/.test(d)) {
+        out = luhnOk(d)
+          ? `✓ Valid SIRET ${d} (Luhn OK) · SIREN ${d.slice(0, 9)} · NIC (establishment) ${d.slice(9)}`
+          : `✕ Invalid SIRET ${d} (fails the Luhn check)`;
       } else if (/^\d{15}$/.test(d)) {
         const key = 97 - (Number(d.slice(0, 13)) % 97);
         out = Number(d.slice(13)) === key ? `✓ Valid French NIR (Sécu key ${String(key).padStart(2, '0')})` : `✕ Invalid NIR key (expected ${String(key).padStart(2, '0')})`;
-      } else out = 'Enter a 9-digit SIREN (computes FR TVA) or 15-digit NIR (verifies Sécu key).';
+      } else out = 'Enter a 9-digit SIREN (validates + computes FR TVA), 14-digit SIRET, or 15-digit NIR (verifies Sécu key).';
     } else if (slug === 'india-gstin-validator-decoder') {
+      const gstStates: Record<string, string> = { '01': 'Jammu and Kashmir', '02': 'Himachal Pradesh', '03': 'Punjab', '04': 'Chandigarh', '05': 'Uttarakhand', '06': 'Haryana', '07': 'Delhi', '08': 'Rajasthan', '09': 'Uttar Pradesh', '10': 'Bihar', '11': 'Sikkim', '12': 'Arunachal Pradesh', '13': 'Nagaland', '14': 'Manipur', '15': 'Mizoram', '16': 'Tripura', '17': 'Meghalaya', '18': 'Assam', '19': 'West Bengal', '20': 'Jharkhand', '21': 'Odisha', '22': 'Chhattisgarh', '23': 'Madhya Pradesh', '24': 'Gujarat', '25': 'Daman and Diu', '26': 'Dadra and Nagar Haveli and Daman and Diu', '27': 'Maharashtra', '28': 'Andhra Pradesh (pre-2019 code)', '29': 'Karnataka', '30': 'Goa', '31': 'Lakshadweep', '32': 'Kerala', '33': 'Tamil Nadu', '34': 'Puducherry', '35': 'Andaman and Nicobar Islands', '36': 'Telangana', '37': 'Andhra Pradesh', '38': 'Ladakh', '97': 'Other Territory', '99': 'Centre' };
       if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(v)) {
-        out = `✓ Valid GSTIN Structure · State Code: ${v.slice(0, 2)} · PAN: ${v.slice(2, 12)} · Entity #${v[12]}`;
+        const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        let sum = 0;
+        for (let i = 0; i < 14; i++) {
+          const prod = alphabet.indexOf(v[i]) * (i % 2 === 0 ? 1 : 2);
+          sum += Math.floor(prod / 36) + (prod % 36);
+        }
+        const check = (36 - (sum % 36)) % 36;
+        const stateName = gstStates[v.slice(0, 2)] || 'Unknown state code';
+        out = alphabet.indexOf(v[14]) === check
+          ? `✓ Valid GSTIN · State: ${stateName} (${v.slice(0, 2)}) · PAN: ${v.slice(2, 12)} · Entity #${v[12]} · Check digit OK`
+          : `✕ Invalid GSTIN — check digit mismatch (expected ${alphabet[check]}, got ${v[14]}). Structure is right but the number is not a real GSTIN.`;
       } else out = 'Enter a 15-character India GSTIN (e.g. 27AAPFU0939F1ZV).';
     } else {
       // Codice Fiscale inverse decoder
@@ -490,6 +645,59 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
         const day = dayRaw > 40 ? dayRaw - 40 : dayRaw;
         out = `✓ Valid Codice Fiscale Format · Born: ${day} ${months[v[8]]} '${v.slice(6, 8)} · Sex: ${sex} · Belfiore Code: ${v.slice(11, 15)}`;
       } else out = 'Enter a 16-character Italian Codice Fiscale to decode birth date, sex, and comune code.';
+    }
+    if (slug === 'calcolo-codice-fiscale') {
+      // Generation (omocodia-free): surname/name codes + DOB + place + check char
+      const code3 = (word: string, isName: boolean) => {
+        const clean = word.toUpperCase().replace(/[^A-Z]/g, '');
+        const cons = clean.replace(/[AEIOU]/g, '');
+        const vows = clean.replace(/[^AEIOU]/g, '');
+        if (isName && cons.length >= 4) return cons[0] + cons[2] + cons[3];
+        return (cons + vows + 'XXX').slice(0, 3);
+      };
+      const months = 'ABCDEHLMPRST';
+      const genCf = () => {
+        const [y, m, d] = cfDob.split('-').map(Number);
+        if (!y || !m || !d) return '';
+        const day = cfSex === 'F' ? d + 40 : d;
+        const base15 = code3(cfSurname, false) + code3(cfName, true) + String(y).slice(2) + months[m - 1] + String(day).padStart(2, '0') + cfPlace.toUpperCase().padStart(4, '0').slice(0, 4);
+        const oddMap: Record<string, number> = { '0': 1, '1': 0, '2': 5, '3': 7, '4': 9, '5': 13, '6': 15, '7': 17, '8': 19, '9': 21, A: 1, B: 0, C: 5, D: 7, E: 9, F: 13, G: 15, H: 17, I: 19, J: 21, K: 2, L: 4, M: 18, N: 20, O: 11, P: 3, Q: 6, R: 8, S: 12, T: 14, U: 16, V: 10, W: 22, X: 25, Y: 24, Z: 23 };
+        let sum = 0;
+        for (let i = 0; i < 15; i++) {
+          const ch = base15[i];
+          sum += i % 2 === 0 ? oddMap[ch] : /\d/.test(ch) ? Number(ch) : ch.charCodeAt(0) - 65;
+        }
+        return base15 + String.fromCharCode(65 + (sum % 26));
+      };
+      const gen = cfMode === 'generate' ? genCf() : '';
+      return (
+        <div className="space-y-4 text-xs">
+          <div className="flex gap-2">
+            <button className={cfMode === 'decode' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setCfMode('decode')}>Decode / validate</button>
+            <button className={cfMode === 'generate' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setCfMode('generate')}>Generate</button>
+          </div>
+          {cfMode === 'decode' ? (
+            <>
+              <input value={textA} onInput={(e) => setTextA(e.currentTarget.value)} className="input-field w-full font-mono text-sm" placeholder="Enter a 16-character Codice Fiscale..." />
+              <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 font-mono text-xs font-bold">{out}</div>
+            </>
+          ) : (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label>Surname<input value={cfSurname} onInput={(e) => setCfSurname(e.currentTarget.value)} className="input-field w-full mt-1" /></label>
+                <label>First name<input value={cfName} onInput={(e) => setCfName(e.currentTarget.value)} className="input-field w-full mt-1" /></label>
+                <label>Date of birth<input type="date" value={cfDob} onInput={(e) => setCfDob(e.currentTarget.value)} className="input-field w-full mt-1" /></label>
+                <label>Sex<select value={cfSex} onChange={(e) => setCfSex(e.currentTarget.value as 'M' | 'F')} className="input-field w-full mt-1"><option value="M">Male</option><option value="F">Female</option></select></label>
+                <label className="sm:col-span-2">Place of birth — Belfiore code (4 chars, e.g. H501 Roma, A001 Milano, F205 Napoli)<input value={cfPlace} onInput={(e) => setCfPlace(e.currentTarget.value)} className="input-field w-full font-mono mt-1" maxLength={4} /></label>
+              </div>
+              {gen && <div className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 font-mono text-base font-bold">Codice Fiscale: {gen}</div>}
+              <p className="text-neutral-500">Generated with the official algorithm (surname/name consonant rules, month letters, +40 for women, check character). Omocodia substitutions are not applied — rare collisions get a letter-substituted variant from the Agenzia delle Entrate.</p>
+              {gen && <button className="btn-primary text-xs" onClick={() => { navigator.clipboard?.writeText?.(gen); setStatus('Copied!'); }}>Copy</button>}
+              {status && <p className="text-emerald-500">{status}</p>}
+            </>
+          )}
+        </div>
+      );
     }
     return (
       <div className="space-y-4">
@@ -504,6 +712,8 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
     const tokens = Math.max(1, Math.round(llmText.length / 3.8));
     const mult = batchMode ? 0.5 : 1.0;
     const models = [
+      { m: 'GPT-4o mini', inP: 0.15, outP: 0.60 },
+      { m: 'GPT-4o', inP: 2.50, outP: 10.00 },
       { m: 'Claude Haiku 5.5', inP: 0.10, outP: 0.50 },
       { m: 'Gemini 3.1 Flash-Lite', inP: 0.25, outP: 1.50 },
       { m: 'Gemini 3.8 Flash', inP: 0.75, outP: 3.75 },
