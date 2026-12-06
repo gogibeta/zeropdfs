@@ -787,7 +787,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         downloadBlob(best.blob, `${base}_under_${targetKB}kb.jpg`);
         setStatus(`Compressed ${formatBytes(srcFile.size)} → ${formatBytes(best.blob.size)}.`);
       } else {
-        const outFmt = s.endsWith('-png') ? 'image/png' : s.endsWith('-jpg') ? 'image/jpeg' : 'image/webp';
+        // Batch 31: the -avif slugs used to fall through to image/webp, so
+        // "JPG to AVIF" downloaded a WebP. AVIF is encoded natively by
+        // canvas.toBlob in Chrome/Edge (Firefox 93+, Safari 16+); an
+        // unsupported browser throws a clear error from processImageCanvas.
+        const outFmt = s.endsWith('-avif') ? 'image/avif' : s.endsWith('-png') ? 'image/png' : s.endsWith('-jpg') ? 'image/jpeg' : 'image/webp';
         const r = await processImageCanvas(srcFile, { format: outFmt, quality: 0.88 });
         setPreview(r.dataUrl);
         downloadBlob(r.blob, `${base}.${outFmt.split('/')[1]}`);
