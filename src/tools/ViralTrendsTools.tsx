@@ -8,6 +8,7 @@ import { warmupBgMethod, cutoutInWorker, detectFaceMainThread, warmupFaceDetecto
 import ManualErase from '../components/ManualErase';
 import { PASSPORT_OUTFITS, drawOutfit, type OutfitTab } from '../lib/passportOutfits';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import SchemaGenerator from './SchemaGenerator';
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
 const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = {
@@ -24,11 +25,6 @@ const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = 
   ru: { label: 'Russia Passport (35×45 mm • 413×531)', w: 413, h: 531 },
 };
 
-const SCHEMA_TYPES = [
-  'Article', 'BreadcrumbList', 'Event', 'FAQPage', 'HowTo', 'JobPosting',
-  'LocalBusiness', 'Organization', 'Person', 'Product', 'Recipe', 'VideoObject', 'WebSite',
-] as const;
-type SchemaType = typeof SCHEMA_TYPES[number];
 
 const GTA_DEFAULT_TASKS = [
   { id: 'story-1', cat: 'Story Missions', title: 'Complete Main Storyline (All Chapters)', done: false },
@@ -57,108 +53,9 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     setTimeout(() => setCopied(''), 1400);
   };
 
-  // ==================== 1. FULL 12-TYPE SCHEMA MARKUP GENERATOR (TechnicalSEO.com parity) ====================
-  const [schemaType, setSchemaType] = useState<SchemaType>('Article');
-  const [scName, setScName] = useState('ZeroPDF Free Online Toolkit');
-  const [scDesc, setScDesc] = useState('Free local browser tools for PDF, images, and developers with zero upload.');
-  const [scUrl, setScUrl] = useState('https://zeropdfs.pages.dev/');
-  const [scImg, setScImg] = useState('https://zeropdfs.pages.dev/og-image.svg');
-  const [scAuthor, setScAuthor] = useState('ZeroPDF Team');
-  const [scDate, setScDate] = useState(new Date().toISOString().slice(0, 10));
-  const [scPrice, setScPrice] = useState('0');
-  const [scCurrency, setScCurrency] = useState('USD');
-  const [scRating, setScRating] = useState('4.9');
-  const [scReviewCount, setScReviewCount] = useState('128');
-  const [scLocation, setScLocation] = useState('New York, NY, USA');
-  const [scPhone, setScPhone] = useState('+1-555-0100');
-  const [scList, setScList] = useState<Array<{ a: string; b: string }>>([
-    { a: 'Is it free?', b: 'Yes, completely free with zero watermark.' },
-    { a: 'Are files uploaded?', b: 'Never — everything stays on your device.' },
-  ]);
 
   if (s === 'schema-jsonld-generator') {
-    const buildSchema = (): Record<string, unknown> => {
-      const base = { '@context': 'https://schema.org', '@type': schemaType };
-      switch (schemaType) {
-        case 'Article': return { ...base, headline: scName, description: scDesc, image: scImg, author: { '@type': 'Person', name: scAuthor }, datePublished: scDate, mainEntityOfPage: scUrl };
-        case 'BreadcrumbList': return { ...base, itemListElement: scList.map((it, i) => ({ '@type': 'ListItem', position: i + 1, name: it.a, item: it.b || scUrl })) };
-        case 'Event': return { ...base, name: scName, description: scDesc, startDate: scDate, location: { '@type': 'Place', name: scLocation, address: scLocation }, image: scImg, offers: { '@type': 'Offer', price: scPrice, priceCurrency: scCurrency, url: scUrl } };
-        case 'FAQPage': return { ...base, mainEntity: scList.map((it) => ({ '@type': 'Question', name: it.a, acceptedAnswer: { '@type': 'Answer', text: it.b } })) };
-        case 'HowTo': return { ...base, name: scName, description: scDesc, image: scImg, step: scList.map((it, i) => ({ '@type': 'HowToStep', position: i + 1, name: it.a, text: it.b })) };
-        case 'JobPosting': return { ...base, title: scName, description: scDesc, datePosted: scDate, hiringOrganization: { '@type': 'Organization', name: scAuthor, sameAs: scUrl }, jobLocation: { '@type': 'Place', address: scLocation }, baseSalary: { '@type': 'MonetaryAmount', currency: scCurrency, value: { '@type': 'QuantitativeValue', value: Number(scPrice) || 95000, unitText: 'YEAR' } } };
-        case 'LocalBusiness': return { ...base, name: scName, description: scDesc, image: scImg, url: scUrl, telephone: scPhone, address: { '@type': 'PostalAddress', streetAddress: scLocation } };
-        case 'Organization': return { ...base, name: scName, url: scUrl, logo: scImg, description: scDesc, contactPoint: { '@type': 'ContactPoint', telephone: scPhone, contactType: 'customer service' } };
-        case 'Person': return { ...base, name: scAuthor, url: scUrl, image: scImg, jobTitle: scName, description: scDesc };
-        case 'Product': return { ...base, name: scName, image: scImg, description: scDesc, brand: { '@type': 'Brand', name: scAuthor }, offers: { '@type': 'Offer', url: scUrl, priceCurrency: scCurrency, price: scPrice, availability: 'https://schema.org/InStock' }, aggregateRating: { '@type': 'AggregateRating', ratingValue: scRating, reviewCount: scReviewCount } };
-        case 'Recipe': return { ...base, name: scName, image: scImg, description: scDesc, author: { '@type': 'Person', name: scAuthor }, datePublished: scDate, recipeIngredient: scList.map((x) => x.a), recipeInstructions: scList.map((x) => ({ '@type': 'HowToStep', text: x.b })) };
-        case 'VideoObject': return { ...base, name: scName, description: scDesc, thumbnailUrl: scImg, uploadDate: scDate, contentUrl: scUrl };
-        case 'WebSite': return { ...base, name: scName, url: scUrl, potentialAction: { '@type': 'SearchAction', target: `${scUrl.replace(/\/$/, '')}/?q={search_term_string}`, 'query-input': 'required name=search_term_string' } };
-      }
-    };
-    const jsonLdText = `<script type="application/ld+json">\n${JSON.stringify(buildSchema(), null, 2)}\n</script>`;
-    return (
-      <div className="space-y-5 text-xs">
-        <div className="flex flex-wrap gap-1.5">
-          {SCHEMA_TYPES.map((t) => (
-            <button key={t} type="button" onClick={() => setSchemaType(t)} className={`rounded-full border px-3 py-1 font-medium transition ${schemaType === t ? 'bg-indigo-600 text-white border-indigo-600' : 'border-neutral-200 dark:border-neutral-800 hover:border-indigo-500'}`}>
-              {t}
-            </button>
-          ))}
-        </div>
-        <div className="grid gap-4 lg:grid-cols-2">
-          <div className="space-y-3">
-            <input value={scName} onChange={(e) => setScName(e.currentTarget.value)} placeholder="Name / Headline / Job Title" className="input-field" />
-            <textarea rows={2} value={scDesc} onChange={(e) => setScDesc(e.currentTarget.value)} placeholder="Description" className="input-field" />
-            <div className="grid gap-2 sm:grid-cols-2">
-              <input value={scUrl} onChange={(e) => setScUrl(e.currentTarget.value)} placeholder="URL" className="input-field" />
-              <input value={scImg} onChange={(e) => setScImg(e.currentTarget.value)} placeholder="Image / Logo URL" className="input-field" />
-              <input value={scAuthor} onChange={(e) => setScAuthor(e.currentTarget.value)} placeholder="Author / Brand / Org" className="input-field" />
-              <input type="date" value={scDate} onChange={(e) => setScDate(e.currentTarget.value)} className="input-field" />
-              {['Product', 'Event', 'JobPosting'].includes(schemaType) && (
-                <>
-                  <input value={scPrice} onChange={(e) => setScPrice(e.currentTarget.value)} placeholder="Price / Salary" className="input-field" />
-                  <input value={scCurrency} onChange={(e) => setScCurrency(e.currentTarget.value)} placeholder="Currency (USD/INR/EUR)" className="input-field" />
-                </>
-              )}
-              {schemaType === 'Product' && (
-                <>
-                  <input value={scRating} onChange={(e) => setScRating(e.currentTarget.value)} placeholder="Rating (e.g. 4.9)" className="input-field" />
-                  <input value={scReviewCount} onChange={(e) => setScReviewCount(e.currentTarget.value)} placeholder="Review Count" className="input-field" />
-                </>
-              )}
-              {['Event', 'LocalBusiness', 'JobPosting'].includes(schemaType) && (
-                <input value={scLocation} onChange={(e) => setScLocation(e.currentTarget.value)} placeholder="Address / Location" className="input-field" />
-              )}
-              {['LocalBusiness', 'Organization'].includes(schemaType) && (
-                <input value={scPhone} onChange={(e) => setScPhone(e.currentTarget.value)} placeholder="Phone" className="input-field" />
-              )}
-            </div>
-            {['FAQPage', 'HowTo', 'BreadcrumbList', 'Recipe'].includes(schemaType) && (
-              <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
-                <div className="font-semibold">{schemaType} Items</div>
-                {scList.map((it, idx) => (
-                  <div key={idx} className="grid gap-2 sm:grid-cols-2">
-                    <input value={it.a} onChange={(e) => setScList((l) => l.map((x, i) => i === idx ? { ...x, a: e.currentTarget.value } : x))} placeholder="Question / Step / Name" className="input-field" />
-                    <input value={it.b} onChange={(e) => setScList((l) => l.map((x, i) => i === idx ? { ...x, b: e.currentTarget.value } : x))} placeholder="Answer / Details / URL" className="input-field" />
-                  </div>
-                ))}
-                <button type="button" className="btn-secondary" onClick={() => setScList([...scList, { a: '', b: '' }])}>+ Add Row</button>
-              </div>
-            )}
-          </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold">Live JSON-LD Markup ({schemaType})</span>
-              <div className="flex gap-2">
-                <button type="button" className="btn-primary !py-1.5 !text-xs" onClick={() => copyText(jsonLdText)}>{copied || 'Copy Script'}</button>
-                <button type="button" className="btn-secondary !py-1.5" onClick={() => downloadBlob(new Blob([JSON.stringify(buildSchema(), null, 2)], { type: 'application/ld+json' }), `schema-${schemaType.toLowerCase()}.json`)}>Download JSON</button>
-              </div>
-            </div>
-            <pre className="max-h-[420px] overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#111116] p-4 font-mono text-[11px]">{jsonLdText}</pre>
-          </div>
-        </div>
-      </div>
-    );
+    return <SchemaGenerator />;
   }
 
   // ==================== 2. ADVANCED ROBOTS.TXT GENERATOR ====================
