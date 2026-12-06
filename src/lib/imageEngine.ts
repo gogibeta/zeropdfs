@@ -1,6 +1,38 @@
 import { removeBackgroundRGBA } from './wasmAccel';
+import { decodeTiffPages, rgbaToCanvas } from './audioWork';
 
-export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'gif' | 'avif' | 'bmp' | 'heic' | 'jxl' | 'svg' | 'unknown';
+/** Real AVIF encoding via the @jsquash/avif WASM encoder (single-thread
+ *  build — no worker files to locate). The .wasm comes from the jsDelivr
+ *  npm mirror, the same pattern the ONNX runtime already uses here
+ *  (imageEngine sets ort wasmPaths to jsDelivr): the deploy script skips
+ *  .wasm files (the Pages direct-upload API only carries UTF-8 strings),
+ *  so a same-origin /jxl-style path would 404 to the homepage HTML.
+ *  Batch 31 found why this matters: canvas.toBlob('image/avif') silently
+ *  returns a PNG in browsers without an AVIF encoder, so the "AVIF"
+ *  downloads were PNGs mislabeled .avif — and the quality parameter was
+ *  ignored (PNG is lossless), which is why every quality gave identical
+ *  683,027-byte files. The WASM encoder respects quality (0–100). */
+let avifModulePromise: Promise<{ mod: any; defaultOptions: any }> | null = null;
+async function encodeAvif(imageData: ImageData, quality: number): Promise<Blob> {
+  if (!avifModulePromise) {
+    avifModulePromise = (async () => {
+      const { initEmscriptenModule } = await import('@jsquash/avif/utils.js');
+      const { default: avifEncFactory } = await import('@jsquash/avif/codec/enc/avif_enc.js');
+      const { defaultOptions } = await import('@jsquash/avif/meta.js');
+      const mod: any = await initEmscriptenModule(avifEncFactory, undefined, {
+        locateFile: (p: string) => `https://cdn.jsdelivr.net/npm/@jsquash/avif@2.1.1/codec/enc/${p}`,
+      });
+      return { mod, defaultOptions };
+    })();
+    avifModulePromise = avifModulePromise.catch((e) => { avifModulePromise = null; throw e; });
+  }
+  const { mod, defaultOptions } = await avifModulePromise;
+  const out = mod.encode(imageData.data, imageData.width, imageData.height, { ...defaultOptions, quality: Math.round(quality * 100), speed: 6 });
+  if (!out) throw new Error('AVIF encoding failed.');
+  return new Blob([out as Uint8Array], { type: 'image/avif' });
+}
+
+export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'gif' | 'avif' | 'bmp' | 'heic' | 'jxl' | 'svg' | 'tiff' | 'unknown';
 
 /** Identify an image by its magic bytes, not its extension — files
  * downloaded from the internet are often mislabelled (HEIC saved as .jpg,
@@ -18,6 +50,10 @@ export async function detectImageFormat(file: File): Promise<ImageFormat> {
     if (['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'].includes(brand)) return 'heic';
   }
   if (buf[0] === 0x42 && buf[1] === 0x4d) return 'bmp';
+  // TIFF: little-endian II*\0 or big-endian MM\0* (batch 31 — was 'unknown',
+  // so tiff-to-jpg/png threw "Could not identify the image format").
+  if ((buf[0] === 0x49 && buf[1] === 0x49 && buf[2] === 0x2a && buf[3] === 0x00) ||
+      (buf[0] === 0x4d && buf[1] === 0x4d && buf[2] === 0x00 && buf[3] === 0x2a)) return 'tiff';
   if ((buf[0] === 0xff && buf[1] === 0x0a) || ascii(4, 4) === 'JXL ') return 'jxl';
   // SVG has no magic bytes — sniff the markup (may start with <?xml).
   const head = new TextDecoder().decode(buf).trimStart();
@@ -97,6 +133,14 @@ export async function fileToImage(file: File): Promise<HTMLImageElement> {
     decodable = await convertHeicToPng(file);
   } else if (fmt === 'svg') {
     return await svgToImage(file);
+  } else if (fmt === 'tiff') {
+    // Browsers cannot decode TIFF — decode it ourselves (UTIF.js, the same
+    // decoder tiff-to-pdf already uses) and hand the browser a PNG.
+    // Multi-page TIFFs convert their first page here; tiff-to-pdf keeps all.
+    const pages = await decodeTiffPages(await file.arrayBuffer());
+    const canvas = rgbaToCanvas(pages[0].width, pages[0].height, pages[0].rgba);
+    const png = await new Promise<Blob>((res, rej) => canvas.toBlob((b) => b ? res(b) : rej(new Error('Could not rasterize the decoded TIFF page.')), 'image/png'));
+    return await loadImageFromBlob(png, file.name);
   } else if (fmt === 'jxl') {
     throw new Error(`JPEG XL (.jxl) images are not supported by this browser yet — convert ${file.name} to JPG or PNG first.`);
   } else if (fmt === 'unknown') {
@@ -124,7 +168,7 @@ export async function fileToImage(file: File): Promise<HTMLImageElement> {
 export async function processImageCanvas(
   file: File,
   opts: {
-    format?: 'image/jpeg' | 'image/png' | 'image/webp';
+    format?: 'image/jpeg' | 'image/png' | 'image/webp' | 'image/avif';
     quality?: number;
     width?: number;
     height?: number;
@@ -232,7 +276,26 @@ export async function processImageCanvas(
 
   const fmt = opts.removeBg ? 'image/png' : (opts.format || 'image/webp');
   const q = opts.quality ?? 0.85;
-  const blob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), fmt, q));
+  if (fmt === 'image/avif') {
+    // Real AVIF via the WASM encoder (see encodeAvif above) — never
+    // canvas.toBlob, which silently returns PNG where AVIF is unsupported.
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const avifBlob = await encodeAvif(imageData, q);
+    const avifUrl = URL.createObjectURL(avifBlob);
+    return { blob: avifBlob, width: canvas.width, height: canvas.height, dataUrl: avifUrl, removed };
+  }
+  // canvas.toBlob calls back with null when the browser cannot encode the
+  // requested format (e.g. AVIF in an old browser) — surface that as a
+  // real error instead of passing a null blob downstream (batch 31).
+  // It can also silently return a PNG for an unsupported type — a PNG blob
+  // mislabeled .avif/.webp is worse than an error, so verify the MIME.
+  const blob = await new Promise<Blob>((res, rej) => canvas.toBlob(
+    (b) => {
+      if (!b) return rej(new Error(`This browser cannot encode ${fmt} images — try ${fmt === 'image/avif' ? 'WebP or PNG' : 'PNG'} instead.`));
+      if (b.type !== fmt) return rej(new Error(`This browser cannot encode ${fmt} images (it returned ${b.type || 'an unknown format'} instead).`));
+      res(b);
+    },
+    fmt, q));
   const dataUrl = URL.createObjectURL(blob);
   return { blob, width: canvas.width, height: canvas.height, dataUrl, removed };
 }
