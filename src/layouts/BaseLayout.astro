@@ -44,7 +44,7 @@ const catCounts = CATEGORIES.map((cat) => ({
     <meta name="theme-color" content="#050507" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.json" />
     {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
@@ -59,9 +59,9 @@ const catCounts = CATEGORIES.map((cat) => ({
       })();
     </script>
   </head>
-  <body class="min-h-screen bg-[#f4f4f2] text-[#1a1917] dark:bg-[#181715] dark:text-[#f5f1e8] antialiased selection:bg-indigo-600 selection:text-white">
+  <body class="min-h-screen bg-[#f4f4f4] text-[#1a1a1a] dark:bg-[#111113] dark:text-[#f2f2f2] antialiased selection:bg-[#1a1a1a] selection:text-white dark:selection:bg-[#f2f2f2] dark:selection:text-[#111113]">
     <!-- Mobile top bar (sidebar takes over at lg) -->
-    <header class="lg:hidden sticky top-0 z-40 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-[#f4f4f2]/95 dark:bg-[#1e1d1b]/95 backdrop-blur-xl">
+    <header class="lg:hidden sticky top-0 z-40 border-b border-neutral-200/80 dark:border-neutral-800/80 bg-[#f4f4f4]/95 dark:bg-[#111113]/95 backdrop-blur-xl">
       <div class="flex h-14 items-center justify-between gap-2 px-4">
         <a href="/" class="flex items-center gap-2 font-extrabold tracking-tight">
           <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[#1a1917] text-[#f5f1e8] dark:bg-[#e8e2d5] dark:text-[#1a1917] text-[10px] font-mono">ZP</span>
@@ -76,20 +76,20 @@ const catCounts = CATEGORIES.map((cat) => ({
 
     <div class="lg:flex">
       <!-- Fixed left sidebar (desktop) -->
-      <aside class="sidebar-scroll hidden lg:flex fixed inset-y-0 left-0 z-40 w-[250px] flex-col border-r border-neutral-200/80 dark:border-neutral-800/80 bg-[#f4f4f2] dark:bg-[#1b1a18] overflow-y-auto">
+      <aside class="sidebar-scroll hidden lg:flex fixed inset-y-0 left-0 z-40 w-[256px] flex-col border-r border-black/10 dark:border-white/10 bg-[#f4f4f4] dark:bg-[#141416] overflow-y-auto">
         <div class="px-4 pt-5">
           <a href="/" class="flex items-center gap-2.5">
             <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#1a1917] text-[#f5f1e8] dark:bg-[#e8e2d5] dark:text-[#1a1917] text-xs font-mono font-bold">ZP</span>
-            <span class="font-serif text-xl font-bold tracking-tight">zeropdf</span>
+            <span class="font-serif text-2xl font-normal tracking-tight">zeropdf</span>
           </a>
           <div class="mt-4">
             <SearchIsland client:idle variant="nav" />
           </div>
           <nav class="mt-4 space-y-1 text-sm font-medium">
             <a href="/" class={`flex items-center justify-between rounded-full px-3 py-1.5 ${isHome ? 'bg-[#1a1917] text-white dark:bg-[#e8e2d5] dark:text-[#1a1917]' : 'hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60'}`}>Home</a>
-            <a href="/#browse" class="flex items-center justify-between rounded-full px-3 py-1.5 hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60">All tools <span class="text-xs text-neutral-500">{TOOLS.length}</span></a>
-            <a href="/#favorites" class="flex items-center justify-between rounded-full px-3 py-1.5 hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60">Favorites <span id="fav-count" class="text-xs text-neutral-500">0</span></a>
-            <a href="/#recent" class="flex items-center justify-between rounded-full px-3 py-1.5 hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60">Recent <span id="recent-count" class="text-xs text-neutral-500">0</span></a>
+            <a href="/#browse" class="flex items-center justify-between rounded-full px-3 py-1.5 hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60">All tools <span class="text-xs tabular-nums text-neutral-500">{TOOLS.length}</span></a>
+            <a href="/#favorites" class="flex items-center justify-between rounded-full px-3 py-1.5 hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60">Favorites <span id="fav-count" class="text-xs tabular-nums text-neutral-500">0</span></a>
+            <a href="/#recent" class="flex items-center justify-between rounded-full px-3 py-1.5 hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60">Recent <span id="recent-count" class="text-xs tabular-nums text-neutral-500">0</span></a>
           </nav>
           <div class="mt-6 text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Categories</div>
           <nav class="mt-2 space-y-0.5 text-sm">
@@ -97,7 +97,7 @@ const catCounts = CATEGORIES.map((cat) => ({
               <a href={`/category/${categoryToSlug(cat)}/`} class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-neutral-200/60 dark:hover:bg-neutral-800/60">
                 <span class={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white ${CATEGORY_ICON_BG[cat]}`}>{cat.charAt(0)}</span>
                 <span class="min-w-0 flex-1 truncate">{cat}</span>
-                <span class="text-xs text-neutral-500">{count}</span>
+                <span class="text-xs tabular-nums text-neutral-500">{count}</span>
               </a>
             ))}
           </nav>
@@ -117,7 +117,7 @@ const catCounts = CATEGORIES.map((cat) => ({
       </aside>
 
       <!-- Main column -->
-      <div class="min-w-0 flex-1 lg:pl-[250px] flex flex-col min-h-screen">
+      <div class="min-w-0 flex-1 lg:pl-[256px] flex flex-col min-h-screen">
         <div class="flex-1">
           <slot />
         </div>

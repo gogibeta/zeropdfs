@@ -37,24 +37,24 @@ export const DropZone: React.FC<{
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); handleList(e.dataTransfer.files); }}
-        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
-          drag ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-500/10 scale-[1.01]' : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0c0c10] hover:border-blue-400'
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed px-6 py-9 text-center transition-colors duration-150 ${
+          drag ? 'border-[#1a1a1a] bg-neutral-100/80 dark:border-white dark:bg-white/5' : 'border-black/20 dark:border-white/20 bg-white dark:bg-[#18181b] hover:border-black/40 dark:hover:border-white/40'
         }`}
       >
-        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-lg border border-black/[0.08] dark:border-white/10 bg-[#f4f4f4] text-[#1a1a1a] dark:bg-[#222226] dark:text-[#f2f2f2]">
           <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
         </div>
-        <span className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-neutral-100">
+        <span className="text-base sm:text-lg font-medium text-[#1a1a1a] dark:text-[#f2f2f2]">
           {label}
         </span>
         <span className="mt-1.5 text-xs text-neutral-600 dark:text-neutral-300">
           Drag &amp; drop, browse, or paste from clipboard (Ctrl+V)
         </span>
-        <span className="mt-5 inline-flex items-center justify-center rounded-xl border-2 border-[#2563eb] bg-[#2563eb] text-white px-6 py-2.5 text-sm font-bold shadow-sm">
+        <span className="mt-4 inline-flex items-center justify-center rounded-lg bg-[#1a1a1a] dark:bg-[#f2f2f2] text-white dark:text-[#111113] px-5 py-2 text-xs font-medium hover:bg-[#333333] transition-colors">
           Choose file{multiple ? 's' : ''}
         </span>
         <span className="mt-5 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-700 dark:text-neutral-200">
@@ -67,13 +67,13 @@ export const DropZone: React.FC<{
       {files.length > 0 && (
         <div className="space-y-2">
           {files.map((f, idx) => (
-            <div key={`${f.name}-${idx}`} className="flex items-center justify-between rounded-xl border-2 border-[#1a1917]/15 dark:border-[#e8e2d5]/20 bg-[#fffdf9] dark:bg-[#191816] px-3.5 py-2.5 text-xs">
+            <div key={`${f.name}-${idx}`} className="flex items-center justify-between rounded-lg border border-black/10 dark:border-white/10 bg-white dark:bg-[#18181b] px-3.5 py-2.5 text-xs">
               <div className="flex items-center gap-2.5 truncate">
                 <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#1a1917] text-[#f5f1e8] dark:bg-[#e8e2d5] dark:text-[#1a1917] font-mono text-[10px] font-bold">
                   {idx + 1}
                 </span>
                 <span className="truncate font-semibold">{f.name}</span>
-                <span className="text-neutral-500 font-mono shrink-0">{formatBytes(f.size)}</span>
+                <span className="text-neutral-500 font-mono tabular-nums shrink-0">{formatBytes(f.size)}</span>
               </div>
               <button type="button" onClick={() => onFiles(files.filter((_, i) => i !== idx))} className="ml-2 text-neutral-400 hover:text-red-500 font-bold" aria-label="Remove file">✕</button>
             </div>

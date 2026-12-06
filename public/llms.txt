@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdfs.pages.dev/) is a free, zero-sponsor, zero-watermark suite of 929 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdfs.pages.dev/) is a free, zero-sponsor, zero-watermark suite of 875 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **18 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, and Bahasa Indonesia.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 929 private tools
+- [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 875 private tools
 - [Português — Brasil](https://zeropdfs.pages.dev/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdfs.pages.dev/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdfs.pages.dev/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -24,11 +24,100 @@
 ## Flagship & High-Demand Workflows
 - [Pro Photo Editor Studio](https://zeropdfs.pages.dev/photo-editor/): Dark multi-layer studio with blend modes, Camera Raw sliders, presets, RGB histogram, brush/text, and before/after split.
 - [Merge PDF Pro](https://zeropdfs.pages.dev/merge-pdf/): Unlimited PDF merge with page ranges, A4/Letter size standardization, blank-page separators, and duplex interleave.
-- [Interactive PDF Text Editor](https://zeropdfs.pages.dev/edit-pdf-text/): Live page canvas with clickable text-run editing and scanned-page detection.
+- [Interactive PDF Text Editor](https://zeropdfs.pages.dev/pdf-editor/): Live page canvas with clickable text-run editing and scanned-page detection.
 - [Bulk UPI Split QR Generator](https://zeropdfs.pages.dev/bulk-upi-qr/): Auto-splits large INR amounts into fee-free UPI QR batches.
 - [Pix QR Code Generator (Brazil)](https://zeropdfs.pages.dev/gerador-qr-code-pix/): Official EMVCo BR Code with CRC-16 verification.
 - [E-Invoice XML Viewer (ZUGFeRD/Factur-X/XRechnung)](https://zeropdfs.pages.dev/e-invoice-xml-viewer/): Inspect EU B2B electronic invoices privately.
 - [2026 LLM Token & Cost Calculator](https://zeropdfs.pages.dev/llm-token-cost-calculator/): Estimate token counts and 2026 API costs across major models.
+
+## Business & Collab (https://zeropdfs.pages.dev/category/business-and-collab/)
+
+- [Credit Note](https://zeropdfs.pages.dev/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
+- [Expense Report](https://zeropdfs.pages.dev/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
+- [Proforma Invoice](https://zeropdfs.pages.dev/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
+- [Purchase Order](https://zeropdfs.pages.dev/purchase-order/): Raise a purchase order with line items, delivery details and order totals.
+- [GST Invoice Generator](https://zeropdfs.pages.dev/gst-invoice/): CGST/SGST/IGST auto-calc, GSTIN checksum validation & PDF export.
+- [GST Filing Prep](https://zeropdfs.pages.dev/gst-filing-prep/): Label annexures, merge, and auto-compress under the 5 MB portal limit.
+- [POS Billing](https://zeropdfs.pages.dev/pos-billing/): Thermal receipt PDFs, product catalog, and cart saved locally.
+- [P2P File Share](https://zeropdfs.pages.dev/p2p-share/): Direct browser-to-browser direct peer-to-peer transfer via SDP code.
+- [Collab Whiteboard](https://zeropdfs.pages.dev/collab-whiteboard/): Real-time drawing canvas with PNG export.
+- [Scan to PDF](https://zeropdfs.pages.dev/scan-to-pdf/): Capture pages via webcam/phone camera with contrast boost & PDF export.
+- [Packing Slip](https://zeropdfs.pages.dev/packing-slip/): Generate clean printable Packing Slip PDFs right in your browser.
+- [Receipt Generator](https://zeropdfs.pages.dev/receipt-generator/): Generate clean printable Receipt Generator PDFs right in your browser.
+- [ICS Calendar Invite Maker](https://zeropdfs.pages.dev/ics-calendar-generator/): Create downloadable .ics calendar event files for Google/Apple/Outlook.
+- [HTML Email Signature Builder](https://zeropdfs.pages.dev/email-signature-builder/): Design a clean responsive HTML email signature with one-click copy.
+- [UPI Payment QR Generator](https://zeropdfs.pages.dev/upi-qr-generator/): Create scannable Indian UPI payment QR codes (GPay/PhonePe/Paytm) locally.
+- [IBAN Format Validator](https://zeropdfs.pages.dev/iban-format-validator/): Verify IBAN country structure and mod-97 checksum locally.
+- [Bulk UPI Split QR Generator](https://zeropdfs.pages.dev/bulk-upi-qr/): Split large UPI amounts (e.g. ₹1,00,000) into multiple fee-free limit-compliant QR codes with Paid tracker, ZIP & PDF export.
+- [WhatsApp Direct Link & QR](https://zeropdfs.pages.dev/whatsapp-link-generator/): Create wa.me click-to-chat links with pre-filled messages and QR code.
+- [Resume ATS Keyword Checker](https://zeropdfs.pages.dev/resume-ats-checker/): Compare your resume against any job description for instant ATS match score.
+- [Pix QR Code & Copia e Cola Generator (Brazil)](https://zeropdfs.pages.dev/gerador-qr-code-pix/): Create official EMVCo BR Code Pix QR codes and Copia e Cola payloads with CRC-16 verification 100% locally in your browser.
+- [Leitor de Boleto FEBRABAN (Linha Digitável)](https://zeropdfs.pages.dev/leitor-gerador-boleto-febraban/): Decode 47-digit bank boletos and 48-digit utility bills locally to inspect bank code, due date, and amount privately.
+- [Gerador de Link WhatsApp (wa.me) + QR Code](https://zeropdfs.pages.dev/gerador-link-whatsapp-br/): Build click-to-chat WhatsApp links with pre-filled messages and downloadable QR codes for Brazilian businesses and creators.
+- [E-Invoice XML Viewer (ZUGFeRD / Factur-X / XRechnung)](https://zeropdfs.pages.dev/e-invoice-xml-viewer/): Inspect ZUGFeRD 2.5, Factur-X 1.09, XRechnung, and UBL 2.1 electronic invoices directly in your browser with zero uploads.
+- [SEPA EPC-QR (GiroCode) Generator](https://zeropdfs.pages.dev/epc-qr-girocode-generator/): Generate EPC069-12 v3.1 SEPA instant payment QR codes for European invoices with live 331-byte UTF-8 verification.
+- [IBAN Validator & Mod-97 Check-Digit Tool](https://zeropdfs.pages.dev/iban-validator-calculator/): Validate international IBAN bank account numbers offline via ISO 7064 Mod 97-10 check digits.
+- [Japan Corporate Number (法人番号) & T-Number Validator](https://zeropdfs.pages.dev/houjin-bangou-validator/): Verify 13-digit Japanese Corporate Numbers and Qualified Invoice T-Numbers locally using official check-digit math.
+- [French SIREN / TVA Intracommunautaire / NIR Validator](https://zeropdfs.pages.dev/verificateur-siren-tva-nir/): Compute French intra-EU VAT (TVA) from a 9-digit SIREN or validate 15-digit NIR Sécurité Sociale check keys.
+- [India GSTIN Validator & State/PAN Decoder](https://zeropdfs.pages.dev/india-gstin-validator-decoder/): Validate 15-character Indian GSTIN numbers locally and decode the state code, PAN, and entity number.
+
+## Security & Privacy (https://zeropdfs.pages.dev/category/security-and-privacy/)
+
+- [Restrict PDF](https://zeropdfs.pages.dev/pdf-restrict/): Apply printing, copying and editing restrictions to a PDF — opens without a password.
+- [Encrypt / Protect PDF](https://zeropdfs.pages.dev/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
+- [Remove Password](https://zeropdfs.pages.dev/remove-password/): Decrypt password-protected PDFs you own right in your browser.
+- [Unlock PDF](https://zeropdfs.pages.dev/unlock-pdf/): Remove printing/copying/editing restrictions from PDFs you own.
+- [Auto-Redact PII](https://zeropdfs.pages.dev/auto-redact-pii/): Auto-detect Aadhaar, PAN, cards, emails & phones and permanently redact.
+- [Privacy Scanner](https://zeropdfs.pages.dev/privacy-scanner/): Audit hidden metadata, scripts, attachments & revisions and strip them.
+- [Redaction Checker](https://zeropdfs.pages.dev/redaction-checker/): Verify whether hidden text or incremental saves survive in a PDF.
+- [PDF Signature Checker](https://zeropdfs.pages.dev/pdf-signature-checker/): Verify PDF digital signatures, X.509 certificates, and document integrity locally.
+- [Fingerprint PDF](https://zeropdfs.pages.dev/fingerprint-pdf/): Compute SHA-256, SHA-1, and MD5 integrity hashes locally.
+- [Edit PDF Metadata](https://zeropdfs.pages.dev/edit-pdf-metadata/): View, edit, or wipe Title, Author, Subject, Creator, and Keywords.
+- [Decrypt File](https://zeropdfs.pages.dev/decrypt-file/): Cryptographic browser-only Decrypt File privately on your device.
+- [Decrypt Text](https://zeropdfs.pages.dev/decrypt-text/): Cryptographic browser-only Decrypt Text privately on your device.
+- [Encrypt File](https://zeropdfs.pages.dev/encrypt-file/): Cryptographic browser-only Encrypt File privately on your device.
+- [Encrypt Text](https://zeropdfs.pages.dev/encrypt-text/): Cryptographic browser-only Encrypt Text privately on your device.
+- [File Hash](https://zeropdfs.pages.dev/file-hash/): Cryptographic browser-only File Hash privately on your device.
+- [Hash Generator](https://zeropdfs.pages.dev/hash-generator/): Cryptographic browser-only Hash Generator privately on your device.
+- [JWT Decoder](https://zeropdfs.pages.dev/jwt-decoder/): Cryptographic browser-only JWT Decoder privately on your device.
+- [JWT Generator](https://zeropdfs.pages.dev/jwt-generator/): Cryptographic browser-only JWT Generator privately on your device.
+- [JWT Inspect](https://zeropdfs.pages.dev/jwt-inspect/): Cryptographic browser-only JWT Inspect privately on your device.
+- [Key Pair Generator](https://zeropdfs.pages.dev/key-pair-generator/): Cryptographic browser-only Key Pair Generator privately on your device.
+- [Passphrase Generator](https://zeropdfs.pages.dev/passphrase-generator/): Cryptographic browser-only Passphrase Generator privately on your device.
+- [Password Generator](https://zeropdfs.pages.dev/password-generator/): Cryptographic browser-only Password Generator privately on your device.
+- [PIN Generator](https://zeropdfs.pages.dev/pin-generator/): Cryptographic browser-only PIN Generator privately on your device.
+- [RSA Key Generator](https://zeropdfs.pages.dev/rsa-key-generator/): Cryptographic browser-only RSA Key Generator privately on your device.
+- [Secret Generator](https://zeropdfs.pages.dev/secret-generator/): Cryptographic browser-only Secret Generator privately on your device.
+- [SSH Key Generator](https://zeropdfs.pages.dev/ssh-key-generator/): Cryptographic browser-only SSH Key Generator privately on your device.
+- [TOTP Generator](https://zeropdfs.pages.dev/totp-generator/): Cryptographic browser-only TOTP Generator privately on your device.
+- [JWT HS256 Signer & Verifier](https://zeropdfs.pages.dev/jwt-hs256-signer/): Sign and verify real HMAC-SHA256 JWT tokens privately on your device.
+- [AES-256-GCM Text Vault](https://zeropdfs.pages.dev/aes-256-gcm-vault/): Encrypt and decrypt sensitive text locally with PBKDF2 + AES-256-GCM.
+- [Password Entropy Analyzer](https://zeropdfs.pages.dev/password-entropy-analyzer/): Calculate exact Shannon entropy bits and brute-force crack time locally.
+- [Luhn Checksum Validator](https://zeropdfs.pages.dev/luhn-card-validator/): Validate credit/debit card numbers offline using the Luhn mod-10 algorithm.
+- [PEM Certificate Inspector](https://zeropdfs.pages.dev/pem-cert-inspector/): Inspect X.509 PEM certificate headers, length, and SHA-256 fingerprint.
+
+## Convert from PDF (https://zeropdfs.pages.dev/category/convert-from-pdf/)
+
+- [PDF to WebP](https://zeropdfs.pages.dev/pdf-to-webp/): Export PDF pages as WebP images in ZIP.
+- [PDF to Word](https://zeropdfs.pages.dev/pdf-to-word/): Convert PDF pages into an editable .docx file locally.
+- [PDF to JPG](https://zeropdfs.pages.dev/pdf-to-jpg/): Export PDF pages as high-resolution JPGs (up to 300 DPI) in ZIP.
+- [PDF to PNG](https://zeropdfs.pages.dev/pdf-to-png/): Export PDF pages as lossless PNGs in ZIP.
+- [PDF to TIFF](https://zeropdfs.pages.dev/pdf-to-tiff/): Export PDF pages as high-res printable raster bundle.
+- [Extract Images](https://zeropdfs.pages.dev/extract-images/): Extract page images from any PDF locally.
+- [PDF to Excel](https://zeropdfs.pages.dev/pdf-to-excel/): Extract tables and text rows into an editable .xlsx workbook.
+- [PDF to CSV](https://zeropdfs.pages.dev/pdf-to-csv/): Extract tabular PDF rows into formula-safe CSV.
+- [PDF to PowerPoint](https://zeropdfs.pages.dev/pdf-to-pptx/): Convert every PDF page into a PowerPoint .pptx slide.
+- [Extract Text](https://zeropdfs.pages.dev/extract-text/): Copy or download all text from a PDF preserving paragraphs.
+- [PDF to HTML](https://zeropdfs.pages.dev/pdf-to-html/): Export PDF pages into a clean standalone HTML document.
+- [PDF to EPUB](https://zeropdfs.pages.dev/pdf-to-epub/): Convert PDF into reflowable EPUB for Kindle, Kobo & Apple Books.
+- [PDF to Audio](https://zeropdfs.pages.dev/pdf-to-audio/): Read any PDF aloud with browser neural speech controls.
+- [PDF to Handwriting](https://zeropdfs.pages.dev/pdf-to-handwriting/): Convert PDF text onto realistic ruled notebook handwriting pages.
+- [Text to Handwriting](https://zeropdfs.pages.dev/text-to-handwriting/): Turn typed notes into realistic handwritten A4 PDF assignments.
+- [Handwriting to PDF](https://zeropdfs.pages.dev/handwriting-to-pdf/): OCR handwritten photo/PDF notes into clean typed PDF.
+- [PDF to Markdown (LLM/RAG)](https://zeropdfs.pages.dev/pdf-to-markdown/): Extract clean structured Markdown from any PDF for ChatGPT, Claude & RAG pipelines.
+- [PDF Table Extractor](https://zeropdfs.pages.dev/pdf-table-extractor/): Detect tabular rows in any PDF and export to CSV, JSON, or Markdown table.
+- [Bank Statement PDF to CSV](https://zeropdfs.pages.dev/bank-statement-to-csv/): Free browser-based Bank Statement PDF to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [PDF to PDF/A](https://zeropdfs.pages.dev/pdf-to-pdfa/): Free browser-based PDF to PDF/A. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 
 ## Essential PDF (https://zeropdfs.pages.dev/category/essential-pdf/)
 
@@ -57,42 +146,13 @@
 - [Compress PDF to 500KB](https://zeropdfs.pages.dev/compress-pdf-to-500kb/): Auto-fit your PDF under 500 KB while keeping quality high.
 - [Compress PDF to 1MB](https://zeropdfs.pages.dev/compress-pdf-to-1mb/): Auto-fit your PDF under 1 MB for email attachments.
 - [Compress PDF to 2MB](https://zeropdfs.pages.dev/compress-pdf-to-2mb/): Auto-fit your PDF or CV under 2 MB locally.
-- [PDF Attachments](https://zeropdfs.pages.dev/pdf-attachments/): Inspect what is inside a PDF — embedded files, fonts, images and structure — before you edit it.
-- [PDF Booklet](https://zeropdfs.pages.dev/pdf-booklet/): Lay out PDF pages as a printable booklet — multiple pages per sheet, in reading order.
-- [PDF Color Space](https://zeropdfs.pages.dev/pdf-color-space/): Inspect a PDF at a glance — size, page count, fonts, images and color usage.
-- [PDF Compress](https://zeropdfs.pages.dev/pdf-compress/): Shrink a PDF by re-rendering pages at lower quality — set a target size in KB or a JPEG quality.
-- [PDF Crop](https://zeropdfs.pages.dev/pdf-crop/): Crop PDF page margins or resize pages to A4 / US Letter without changing the content.
-- [PDF Delete Blank](https://zeropdfs.pages.dev/pdf-delete-blank/): Remove blank pages from a PDF automatically.
-- [PDF Delete Pages](https://zeropdfs.pages.dev/pdf-delete-pages/): Delete selected pages from a PDF by page number or range.
 - [PDF Duplicate](https://zeropdfs.pages.dev/pdf-duplicate/): Duplicate every page in a PDF — each page appears twice, in order.
-- [PDF Extract](https://zeropdfs.pages.dev/pdf-extract/): Extract selected pages from a PDF into a new PDF.
-- [PDF Extract Odd Even](https://zeropdfs.pages.dev/pdf-extract-odd-even/): Split a PDF into odd and even pages — handy for duplex scan cleanup.
-- [PDF Fonts](https://zeropdfs.pages.dev/pdf-fonts/): List the fonts embedded in a PDF and how many pages use each one.
-- [PDF Inspector](https://zeropdfs.pages.dev/pdf-inspector/): Inspect a PDF’s internals: size, pages, fonts, images and annotations, with a compression recommendation.
-- [PDF Interleave](https://zeropdfs.pages.dev/pdf-interleave/): Interleave two PDFs page by page — merge odd and even scans back into one document.
-- [PDF Margins](https://zeropdfs.pages.dev/pdf-margins/): Adjust PDF page margins — crop the white space around the content on every page.
-- [PDF Merge](https://zeropdfs.pages.dev/pdf-merge/): Merge multiple PDFs into one document, in your order, with page ranges and blank separators.
-- [PDF N Up](https://zeropdfs.pages.dev/pdf-n-up/): Print multiple PDF pages on one sheet — 2, 4, 6, 9 or 16 pages per sheet.
-- [PDF Organizer](https://zeropdfs.pages.dev/pdf-organizer/): Reorder, rotate and delete PDF pages visually before saving the new order.
-- [PDF Page Counter](https://zeropdfs.pages.dev/pdf-page-counter/): Count the pages in a PDF and see the average size per page.
-- [PDF Page Dimensions](https://zeropdfs.pages.dev/pdf-page-dimensions/): Measure every PDF page’s dimensions in points, inches and millimetres.
-- [PDF Presentation](https://zeropdfs.pages.dev/pdf-presentation/): Reorder and rotate PDF pages for presentation, then save the new layout.
-- [PDF Reorder](https://zeropdfs.pages.dev/pdf-reorder/): Reorder PDF pages into a new sequence before saving.
-- [PDF Resize](https://zeropdfs.pages.dev/pdf-resize/): Resize PDF pages to a standard size (A4, US Letter) or crop the margins.
 - [PDF Reverse](https://zeropdfs.pages.dev/pdf-reverse/): Reverse the page order of a PDF — last page first.
-- [PDF Rotate](https://zeropdfs.pages.dev/pdf-rotate/): Rotate PDF pages by 90°, 180° or 270° — all pages or a selected range.
-- [PDF Split](https://zeropdfs.pages.dev/pdf-split/): Split a PDF into separate files by page range, size or text.
-- [PDF Structure](https://zeropdfs.pages.dev/pdf-structure/): See a PDF’s structure: pages, fonts, images and how the file is put together.
-- [PDF Studio](https://zeropdfs.pages.dev/pdf-studio/): PDF workflow in one click: compress, watermark, add page numbers and flatten, in order.
-- [PDF Version](https://zeropdfs.pages.dev/pdf-version/): Check a PDF’s version and internals — size, pages, fonts and objects.
-- [PDF Viewer](https://zeropdfs.pages.dev/pdf-viewer/): View and organize PDF pages — reorder, rotate and delete before saving.
-- [PDF Word Counter](https://zeropdfs.pages.dev/pdf-word-counter/): Count the words in a PDF — total words, words per page, and characters.
 - [PDF Bookmark Inspector](https://zeropdfs.pages.dev/pdf-bookmark-viewer/): Inspect PDF outline hierarchy and export table of contents as Markdown/JSON.
 - [Zero-Ink Print Saver PDF](https://zeropdfs.pages.dev/zero-ink-pdf/): Convert dark slides & heavy-background PDFs into crisp white ink-saving printouts (saves 70% ink).
 
 ## Edit & Annotate (https://zeropdfs.pages.dev/category/edit-and-annotate/)
 
-- [Free PDF Editor](https://zeropdfs.pages.dev/edit-pdf-text/): Add text overlays, whiteout boxes, shapes, and images on any page.
 - [Sign PDF](https://zeropdfs.pages.dev/sign-pdf/): Draw, type, or upload a signature right onto any PDF.
 - [Thumbmark Maker](https://zeropdfs.pages.dev/thumbmark-generator/): Convert thumbprint photo to transparent PNG in black/blue/red/violet ink.
 - [Fill PDF Form](https://zeropdfs.pages.dev/fill-pdf-form/): Fill AcroForm fields and optionally lock/flatten answers.
@@ -103,56 +163,7 @@
 - [Flatten PDF](https://zeropdfs.pages.dev/flatten-pdf/): Make forms & annotations permanently non-editable and strip metadata.
 - [Invert / Dark Mode PDF](https://zeropdfs.pages.dev/invert-pdf/): Smart dark mode keeping photos natural, B&W, sepia, or grayscale.
 - [Bates Numbering](https://zeropdfs.pages.dev/bates-numbering/): Add continuous zero-padded legal Bates stamps across pages.
-- [PDF Add Date](https://zeropdfs.pages.dev/pdf-add-date/): Add dates to PDF headers and footers on every page — set the date once, stamp the whole document.
-- [PDF Annotate](https://zeropdfs.pages.dev/pdf-annotate/): Edit PDF text in place: click any text run, change it, and download the edited PDF — edits are kept across pages.
-- [PDF Bates](https://zeropdfs.pages.dev/pdf-bates/): Apply Bates numbering (DOC-000001…) to every page for legal and discovery document sets.
 - [PDF Editor](https://zeropdfs.pages.dev/pdf-editor/): Free PDF editor: click text to rewrite it, add text, rectangles, highlights and whiteout — then download the edited file.
-- [PDF Flatten](https://zeropdfs.pages.dev/pdf-flatten/): Flatten a PDF: merge annotations and form fields into the page content so nothing can be edited.
-- [PDF Header Footer](https://zeropdfs.pages.dev/pdf-header-footer/): Add headers and footers to every PDF page — supports page numbers, totals and dates.
-- [PDF Page Numbers](https://zeropdfs.pages.dev/pdf-page-numbers/): Stamp page numbers on every page — “Page X of Y” in the header or footer.
-- [PDF Redact](https://zeropdfs.pages.dev/pdf-redact/): Black out sensitive text in a PDF — search for a word, or draw a box by page and position.
-- [PDF Sign](https://zeropdfs.pages.dev/pdf-sign/): Sign a PDF: draw, type or upload a signature, and embed a verifiable cryptographic digital signature.
-- [PDF Watermark](https://zeropdfs.pages.dev/pdf-watermark/): Add a text watermark to every page — set the text, opacity, angle and color.
-
-## Security & Privacy (https://zeropdfs.pages.dev/category/security-and-privacy/)
-
-- [Encrypt / Protect PDF](https://zeropdfs.pages.dev/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
-- [Remove Password](https://zeropdfs.pages.dev/remove-password/): Decrypt password-protected PDFs you own right in your browser.
-- [Unlock PDF](https://zeropdfs.pages.dev/unlock-pdf/): Remove printing/copying/editing restrictions from PDFs you own.
-- [Auto-Redact PII](https://zeropdfs.pages.dev/auto-redact-pii/): Auto-detect Aadhaar, PAN, cards, emails & phones and permanently redact.
-- [Privacy Scanner](https://zeropdfs.pages.dev/privacy-scanner/): Audit hidden metadata, scripts, attachments & revisions and strip them.
-- [Redaction Checker](https://zeropdfs.pages.dev/redaction-checker/): Verify whether hidden text or incremental saves survive in a PDF.
-- [PDF Signature Checker](https://zeropdfs.pages.dev/pdf-signature-checker/): Verify PDF digital signatures, X.509 certificates, and document integrity locally.
-- [Fingerprint PDF](https://zeropdfs.pages.dev/fingerprint-pdf/): Compute SHA-256, SHA-1, and MD5 integrity hashes locally.
-- [Edit PDF Metadata](https://zeropdfs.pages.dev/edit-pdf-metadata/): View, edit, or wipe Title, Author, Subject, Creator, and Keywords.
-- [Decrypt File](https://zeropdfs.pages.dev/decrypt-file/): Cryptographic browser-only Decrypt File privately on your device.
-- [Decrypt Text](https://zeropdfs.pages.dev/decrypt-text/): Cryptographic browser-only Decrypt Text privately on your device.
-- [Encrypt File](https://zeropdfs.pages.dev/encrypt-file/): Cryptographic browser-only Encrypt File privately on your device.
-- [Encrypt Text](https://zeropdfs.pages.dev/encrypt-text/): Cryptographic browser-only Encrypt Text privately on your device.
-- [File Hash](https://zeropdfs.pages.dev/file-hash/): Cryptographic browser-only File Hash privately on your device.
-- [Hash Generator](https://zeropdfs.pages.dev/hash-generator/): Cryptographic browser-only Hash Generator privately on your device.
-- [JWT Decoder](https://zeropdfs.pages.dev/jwt-decoder/): Cryptographic browser-only JWT Decoder privately on your device.
-- [JWT Generator](https://zeropdfs.pages.dev/jwt-generator/): Cryptographic browser-only JWT Generator privately on your device.
-- [JWT Inspect](https://zeropdfs.pages.dev/jwt-inspect/): Cryptographic browser-only JWT Inspect privately on your device.
-- [Key Pair Generator](https://zeropdfs.pages.dev/key-pair-generator/): Cryptographic browser-only Key Pair Generator privately on your device.
-- [Passphrase Generator](https://zeropdfs.pages.dev/passphrase-generator/): Cryptographic browser-only Passphrase Generator privately on your device.
-- [Password Generator](https://zeropdfs.pages.dev/password-generator/): Cryptographic browser-only Password Generator privately on your device.
-- [PDF Change Password](https://zeropdfs.pages.dev/pdf-change-password/): Change the password on an encrypted PDF, or set a new owner password and permissions.
-- [PDF Protect](https://zeropdfs.pages.dev/pdf-protect/): Password-protect a PDF with standard encryption — set user and owner passwords.
-- [PDF Remove Metadata](https://zeropdfs.pages.dev/pdf-remove-metadata/): Strip hidden metadata from a PDF — title, author, creator and custom fields.
-- [PDF Restrict](https://zeropdfs.pages.dev/pdf-restrict/): Restrict a PDF: set a password and block printing, copying or editing.
-- [PDF Unlock](https://zeropdfs.pages.dev/pdf-unlock/): Remove the password from a PDF you own, so it opens without one.
-- [PIN Generator](https://zeropdfs.pages.dev/pin-generator/): Cryptographic browser-only PIN Generator privately on your device.
-- [RSA Key Generator](https://zeropdfs.pages.dev/rsa-key-generator/): Cryptographic browser-only RSA Key Generator privately on your device.
-- [Secret Generator](https://zeropdfs.pages.dev/secret-generator/): Cryptographic browser-only Secret Generator privately on your device.
-- [SSH Key Generator](https://zeropdfs.pages.dev/ssh-key-generator/): Cryptographic browser-only SSH Key Generator privately on your device.
-- [TOTP Generator](https://zeropdfs.pages.dev/totp-generator/): Cryptographic browser-only TOTP Generator privately on your device.
-- [PDF Signature Inspector](https://zeropdfs.pages.dev/pdf-signature-inspector/): Verify PDF digital signatures, X.509 certificates, and byte-range integrity locally.
-- [JWT HS256 Signer & Verifier](https://zeropdfs.pages.dev/jwt-hs256-signer/): Sign and verify real HMAC-SHA256 JWT tokens privately on your device.
-- [AES-256-GCM Text Vault](https://zeropdfs.pages.dev/aes-256-gcm-vault/): Encrypt and decrypt sensitive text locally with PBKDF2 + AES-256-GCM.
-- [Password Entropy Analyzer](https://zeropdfs.pages.dev/password-entropy-analyzer/): Calculate exact Shannon entropy bits and brute-force crack time locally.
-- [Luhn Checksum Validator](https://zeropdfs.pages.dev/luhn-card-validator/): Validate credit/debit card numbers offline using the Luhn mod-10 algorithm.
-- [PEM Certificate Inspector](https://zeropdfs.pages.dev/pem-cert-inspector/): Inspect X.509 PEM certificate headers, length, and SHA-256 fingerprint.
 
 ## AI & Smart (https://zeropdfs.pages.dev/category/ai-and-smart/)
 
@@ -161,7 +172,6 @@
 - [OCR PDF](https://zeropdfs.pages.dev/ocr-pdf/): Extract searchable text from scanned PDFs locally right inside your browser.
 - [Compare PDFs](https://zeropdfs.pages.dev/compare-pdfs/): Word-level diff highlighting changes, numbers & dates + redline PDF export.
 - [Repair PDF](https://zeropdfs.pages.dev/repair-pdf/): Recover damaged or truncated PDFs with multi-strategy rebuild.
-- [PDF Compare](https://zeropdfs.pages.dev/pdf-compare/): Compare two PDFs locally with highlighted differences.
 - [Smart PDF Layout Parser](https://zeropdfs.pages.dev/smart-pdf-parser/): Inspect digital vs scanned PDFs and batch extract structured Markdown for AI & reading.
 
 ## Convert to PDF (https://zeropdfs.pages.dev/category/convert-to-pdf/)
@@ -185,72 +195,9 @@
 - [SVG to PDF](https://zeropdfs.pages.dev/svg-to-pdf/): Render crisp high-res SVG graphics into PDF.
 - [BMP to PDF](https://zeropdfs.pages.dev/bmp-to-pdf/): Convert uncompressed BMP images into compact PDF.
 - [GIF to PDF](https://zeropdfs.pages.dev/gif-to-pdf/): Convert GIF frames into PDF pages locally.
-- [DOCX To PDF](https://zeropdfs.pages.dev/docx-to-pdf/): Convert DOCX To PDF right inside your browser.
-- [Text To PDF](https://zeropdfs.pages.dev/text-to-pdf/): Convert Text To PDF right inside your browser.
 - [Anything to PDF (Universal Batch)](https://zeropdfs.pages.dev/anything-to-pdf/): Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.
 - [EPUB to PDF](https://zeropdfs.pages.dev/epub-to-pdf/): Free browser-based EPUB to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [CBZ/CBR Comic to PDF](https://zeropdfs.pages.dev/cbz-to-pdf/): Free browser-based CBZ/CBR Comic to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-
-## Convert from PDF (https://zeropdfs.pages.dev/category/convert-from-pdf/)
-
-- [PDF to Word](https://zeropdfs.pages.dev/pdf-to-word/): Convert PDF pages into an editable .docx file locally.
-- [PDF to JPG](https://zeropdfs.pages.dev/pdf-to-jpg/): Export PDF pages as high-resolution JPGs (up to 300 DPI) in ZIP.
-- [PDF to PNG](https://zeropdfs.pages.dev/pdf-to-png/): Export PDF pages as lossless PNGs in ZIP.
-- [PDF to TIFF](https://zeropdfs.pages.dev/pdf-to-tiff/): Export PDF pages as high-res printable raster bundle.
-- [Extract Images](https://zeropdfs.pages.dev/extract-images/): Extract page images from any PDF locally.
-- [PDF to Excel](https://zeropdfs.pages.dev/pdf-to-excel/): Extract tables and text rows into an editable .xlsx workbook.
-- [PDF to CSV](https://zeropdfs.pages.dev/pdf-to-csv/): Extract tabular PDF rows into formula-safe CSV.
-- [PDF to PowerPoint](https://zeropdfs.pages.dev/pdf-to-pptx/): Convert every PDF page into a PowerPoint .pptx slide.
-- [Extract Text](https://zeropdfs.pages.dev/extract-text/): Copy or download all text from a PDF preserving paragraphs.
-- [PDF to HTML](https://zeropdfs.pages.dev/pdf-to-html/): Export PDF pages into a clean standalone HTML document.
-- [PDF to EPUB](https://zeropdfs.pages.dev/pdf-to-epub/): Convert PDF into reflowable EPUB for Kindle, Kobo & Apple Books.
-- [PDF to Audio](https://zeropdfs.pages.dev/pdf-to-audio/): Read any PDF aloud with browser neural speech controls.
-- [PDF to Handwriting](https://zeropdfs.pages.dev/pdf-to-handwriting/): Convert PDF text onto realistic ruled notebook handwriting pages.
-- [Text to Handwriting](https://zeropdfs.pages.dev/text-to-handwriting/): Turn typed notes into realistic handwritten A4 PDF assignments.
-- [Handwriting to PDF](https://zeropdfs.pages.dev/handwriting-to-pdf/): OCR handwritten photo/PDF notes into clean typed PDF.
-- [PDF Images](https://zeropdfs.pages.dev/pdf-images/): Convert PDF Images locally with zero upload.
-- [PDF Screenshot](https://zeropdfs.pages.dev/pdf-screenshot/): Convert PDF Screenshot locally with zero upload.
-- [PDF To Images](https://zeropdfs.pages.dev/pdf-to-images/): Convert PDF To Images locally with zero upload.
-- [PDF To Text](https://zeropdfs.pages.dev/pdf-to-text/): Convert PDF To Text locally with zero upload.
-- [PDF To WEBP](https://zeropdfs.pages.dev/pdf-to-webp/): Convert PDF To WEBP locally with zero upload.
-- [PDF to Markdown (LLM/RAG)](https://zeropdfs.pages.dev/pdf-to-markdown/): Extract clean structured Markdown from any PDF for ChatGPT, Claude & RAG pipelines.
-- [PDF Table Extractor](https://zeropdfs.pages.dev/pdf-table-extractor/): Detect tabular rows in any PDF and export to CSV, JSON, or Markdown table.
-- [Bank Statement PDF to CSV](https://zeropdfs.pages.dev/bank-statement-to-csv/): Free browser-based Bank Statement PDF to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [PDF to PDF/A](https://zeropdfs.pages.dev/pdf-to-pdfa/): Free browser-based PDF to PDF/A. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-
-## Business & Collab (https://zeropdfs.pages.dev/category/business-and-collab/)
-
-- [GST Invoice Generator](https://zeropdfs.pages.dev/gst-invoice/): CGST/SGST/IGST auto-calc, GSTIN checksum validation & PDF export.
-- [GST Filing Prep](https://zeropdfs.pages.dev/gst-filing-prep/): Label annexures, merge, and auto-compress under the 5 MB portal limit.
-- [POS Billing](https://zeropdfs.pages.dev/pos-billing/): Thermal receipt PDFs, product catalog, and cart saved locally.
-- [P2P File Share](https://zeropdfs.pages.dev/p2p-share/): Direct browser-to-browser direct peer-to-peer transfer via SDP code.
-- [Collab Whiteboard](https://zeropdfs.pages.dev/collab-whiteboard/): Real-time drawing canvas with PNG export.
-- [Scan to PDF](https://zeropdfs.pages.dev/scan-to-pdf/): Capture pages via webcam/phone camera with contrast boost & PDF export.
-- [Bill Generator](https://zeropdfs.pages.dev/bill-generator/): Generate clean printable Bill Generator PDFs right in your browser.
-- [Credit Note](https://zeropdfs.pages.dev/credit-note/): Generate clean printable Credit Note PDFs right in your browser.
-- [Expense Report](https://zeropdfs.pages.dev/expense-report/): Generate clean printable Expense Report PDFs right in your browser.
-- [Invoice Generator](https://zeropdfs.pages.dev/invoice-generator/): Generate clean printable Invoice Generator PDFs right in your browser.
-- [Invoice Hours](https://zeropdfs.pages.dev/invoice-hours/): Generate clean printable Invoice Hours PDFs right in your browser.
-- [Packing Slip](https://zeropdfs.pages.dev/packing-slip/): Generate clean printable Packing Slip PDFs right in your browser.
-- [Proforma Invoice](https://zeropdfs.pages.dev/proforma-invoice/): Generate clean printable Proforma Invoice PDFs right in your browser.
-- [Purchase Order](https://zeropdfs.pages.dev/purchase-order/): Generate clean printable Purchase Order PDFs right in your browser.
-- [Receipt Generator](https://zeropdfs.pages.dev/receipt-generator/): Generate clean printable Receipt Generator PDFs right in your browser.
-- [ICS Calendar Invite Maker](https://zeropdfs.pages.dev/ics-calendar-generator/): Create downloadable .ics calendar event files for Google/Apple/Outlook.
-- [HTML Email Signature Builder](https://zeropdfs.pages.dev/email-signature-builder/): Design a clean responsive HTML email signature with one-click copy.
-- [UPI Payment QR Generator](https://zeropdfs.pages.dev/upi-qr-generator/): Create scannable Indian UPI payment QR codes (GPay/PhonePe/Paytm) locally.
-- [IBAN Format Validator](https://zeropdfs.pages.dev/iban-format-validator/): Verify IBAN country structure and mod-97 checksum locally.
-- [Bulk UPI Split QR Generator](https://zeropdfs.pages.dev/bulk-upi-qr/): Split large UPI amounts (e.g. ₹1,00,000) into multiple fee-free limit-compliant QR codes with Paid tracker, ZIP & PDF export.
-- [WhatsApp Direct Link & QR](https://zeropdfs.pages.dev/whatsapp-link-generator/): Create wa.me click-to-chat links with pre-filled messages and QR code.
-- [Resume ATS Keyword Checker](https://zeropdfs.pages.dev/resume-ats-checker/): Compare your resume against any job description for instant ATS match score.
-- [Pix QR Code & Copia e Cola Generator (Brazil)](https://zeropdfs.pages.dev/gerador-qr-code-pix/): Create official EMVCo BR Code Pix QR codes and Copia e Cola payloads with CRC-16 verification 100% locally in your browser.
-- [Leitor de Boleto FEBRABAN (Linha Digitável)](https://zeropdfs.pages.dev/leitor-gerador-boleto-febraban/): Decode 47-digit bank boletos and 48-digit utility bills locally to inspect bank code, due date, and amount privately.
-- [Gerador de Link WhatsApp (wa.me) + QR Code](https://zeropdfs.pages.dev/gerador-link-whatsapp-br/): Build click-to-chat WhatsApp links with pre-filled messages and downloadable QR codes for Brazilian businesses and creators.
-- [E-Invoice XML Viewer (ZUGFeRD / Factur-X / XRechnung)](https://zeropdfs.pages.dev/e-invoice-xml-viewer/): Inspect ZUGFeRD 2.5, Factur-X 1.09, XRechnung, and UBL 2.1 electronic invoices directly in your browser with zero uploads.
-- [SEPA EPC-QR (GiroCode) Generator](https://zeropdfs.pages.dev/epc-qr-girocode-generator/): Generate EPC069-12 v3.1 SEPA instant payment QR codes for European invoices with live 331-byte UTF-8 verification.
-- [IBAN Validator & Mod-97 Check-Digit Tool](https://zeropdfs.pages.dev/iban-validator-calculator/): Validate international IBAN bank account numbers offline via ISO 7064 Mod 97-10 check digits.
-- [Japan Corporate Number (法人番号) & T-Number Validator](https://zeropdfs.pages.dev/houjin-bangou-validator/): Verify 13-digit Japanese Corporate Numbers and Qualified Invoice T-Numbers locally using official check-digit math.
-- [French SIREN / TVA Intracommunautaire / NIR Validator](https://zeropdfs.pages.dev/verificateur-siren-tva-nir/): Compute French intra-EU VAT (TVA) from a 9-digit SIREN or validate 15-digit NIR Sécurité Sociale check keys.
-- [India GSTIN Validator & State/PAN Decoder](https://zeropdfs.pages.dev/india-gstin-validator-decoder/): Validate 15-character Indian GSTIN numbers locally and decode the state code, PAN, and entity number.
 
 ## Image & Design (https://zeropdfs.pages.dev/category/image-and-design/)
 
@@ -286,7 +233,6 @@
 - [Gamma Correction](https://zeropdfs.pages.dev/gamma-correction/): 100% browser-based Gamma Correction — instant local processing, zero upload.
 - [GIF Frames](https://zeropdfs.pages.dev/gif-frames/): 100% browser-based GIF Frames — instant local processing, zero upload.
 - [GIF Maker](https://zeropdfs.pages.dev/gif-maker/): 100% browser-based GIF Maker — instant local processing, zero upload.
-- [GIF Maker Media](https://zeropdfs.pages.dev/gif-maker-media/): 100% browser-based GIF Maker Media — instant local processing, zero upload.
 - [GIF To PNG](https://zeropdfs.pages.dev/gif-to-png/): 100% browser-based GIF To PNG — instant local processing, zero upload.
 - [Grayscale Image](https://zeropdfs.pages.dev/grayscale-image/): 100% browser-based Grayscale Image — instant local processing, zero upload.
 - [Green Screen Remover](https://zeropdfs.pages.dev/green-screen-remover/): 100% browser-based Green Screen Remover — instant local processing, zero upload.
@@ -297,11 +243,11 @@
 - [Image Combine](https://zeropdfs.pages.dev/image-combine/): 100% browser-based Image Combine — instant local processing, zero upload.
 - [Image Compare](https://zeropdfs.pages.dev/image-compare/): 100% browser-based Image Compare — instant local processing, zero upload.
 - [Image Compress](https://zeropdfs.pages.dev/image-compress/): 100% browser-based Image Compress — instant local processing, zero upload.
+- [Gemini Watermark Remover](https://zeropdfs.pages.dev/gemini-watermark-remover/): Remove the visible Gemini watermark from AI-generated images with pixel-exact reverse alpha blending — 100% local, no upload.
 - [Image Convert](https://zeropdfs.pages.dev/image-convert/): 100% browser-based Image Convert — instant local processing, zero upload.
 - [Image Crop](https://zeropdfs.pages.dev/image-crop/): 100% browser-based Image Crop — instant local processing, zero upload.
 - [Image Dimensions](https://zeropdfs.pages.dev/image-dimensions/): 100% browser-based Image Dimensions — instant local processing, zero upload.
 - [Image Effects](https://zeropdfs.pages.dev/image-effects/): 100% browser-based Image Effects — instant local processing, zero upload.
-- [Image Filters](https://zeropdfs.pages.dev/image-filters/): 100% browser-based Image Filters — instant local processing, zero upload.
 - [Image Flip](https://zeropdfs.pages.dev/image-flip/): 100% browser-based Image Flip — instant local processing, zero upload.
 - [Image Metadata](https://zeropdfs.pages.dev/image-metadata/): 100% browser-based Image Metadata — instant local processing, zero upload.
 - [Image Optimizer](https://zeropdfs.pages.dev/image-optimizer/): 100% browser-based Image Optimizer — instant local processing, zero upload.
@@ -337,7 +283,7 @@
 - [PNG To WEBP](https://zeropdfs.pages.dev/png-to-webp/): 100% browser-based PNG To WEBP — instant local processing, zero upload.
 - [Posterize Image](https://zeropdfs.pages.dev/posterize-image/): 100% browser-based Posterize Image — instant local processing, zero upload.
 - [Profile Picture Maker](https://zeropdfs.pages.dev/profile-picture-maker/): 100% browser-based Profile Picture Maker — instant local processing, zero upload.
-- [QR Generator](https://zeropdfs.pages.dev/qr-generator/): 100% browser-based QR Generator — instant local processing, zero upload.
+- [QR Generator](https://zeropdfs.pages.dev/qr-generator/): Custom QR codes in your browser — Link, Text, Wi-Fi, Email, Phone, SMS, Contact and Location types, error correction, dot and corner styles, colours and gradients, logo upload, frames, live version readout and scan-safety check, PNG + SVG download. 100% local, zero upload.
 - [QR Scanner](https://zeropdfs.pages.dev/qr-scanner/): 100% browser-based QR Scanner — instant local processing, zero upload.
 - [Remove Background](https://zeropdfs.pages.dev/remove-background/): 100% browser-based Remove Background — instant local processing, zero upload.
 - [Remove Metadata](https://zeropdfs.pages.dev/remove-metadata/): 100% browser-based Remove Metadata — instant local processing, zero upload.
@@ -370,7 +316,7 @@
 - [Youtube Banner Image](https://zeropdfs.pages.dev/youtube-banner-image/): 100% browser-based Youtube Banner Image — instant local processing, zero upload.
 - [Youtube Thumbnail Image](https://zeropdfs.pages.dev/youtube-thumbnail-image/): 100% browser-based Youtube Thumbnail Image — instant local processing, zero upload.
 - [Image Size & EXIF Audit](https://zeropdfs.pages.dev/exif-gps-inspector/): Check image dimensions, megapixels, and strip embedded camera metadata.
-- [WebP / Next-Gen Optimizer](https://zeropdfs.pages.dev/webp-avif-optimizer/): Batch optimize photos to lightweight WebP with exact byte-savings badge.
+- [WebP / Next-Gen Optimizer](https://zeropdfs.pages.dev/webp-avif-optimizer/): Batch optimize photos to lightweight AVIF or WebP with a real size target and exact byte-savings badge.
 - [HEIC to JPG Converter](https://zeropdfs.pages.dev/heic-to-jpg/): Convert iPhone HEIC/HEIF photos to universal JPG right in your browser with zero upload.
 - [HEIC to PNG Converter](https://zeropdfs.pages.dev/heic-to-png/): Convert Apple HEIC images to lossless PNG locally with zero server upload.
 - [HEIC to WebP Converter](https://zeropdfs.pages.dev/heic-to-webp/): Convert HEIC photos into lightweight WebP for fast websites.
@@ -471,13 +417,14 @@
 - [Salary Calculator](https://zeropdfs.pages.dev/salary-calculator/): Instant offline Salary Calculator calculator & converter.
 - [Savings Goal](https://zeropdfs.pages.dev/savings-goal/): Instant offline Savings Goal calculator & converter.
 - [Scientific Calculator](https://zeropdfs.pages.dev/scientific-calculator/): Instant offline Scientific Calculator calculator & converter.
+- [Scientific Calculator Pro](https://zeropdfs.pages.dev/scientific-calculator-pro/): Pro scientific calculator — inverse & hyperbolic trig, log base 2, cube root, memory, history, degrees/radians.
+- [Student Graph Studio](https://zeropdfs.pages.dev/student-graph-studio/): Paste X and Y values, plot scatter / line / scatter+line graphs, inspect points, export a lab-report PDF — all on your device.
 - [Simple Interest](https://zeropdfs.pages.dev/simple-interest/): Instant offline Simple Interest calculator & converter.
 - [SIP Calculator](https://zeropdfs.pages.dev/sip-calculator/): Calculate Systematic Investment Plan (SIP) future value, invested capital, and returns.
 - [Speed Converter](https://zeropdfs.pages.dev/speed-converter/): Instant offline Speed Converter calculator & converter.
 - [Split Bill](https://zeropdfs.pages.dev/split-bill/): Instant offline Split Bill calculator & converter.
 - [Standard Deviation](https://zeropdfs.pages.dev/standard-deviation/): Instant offline Standard Deviation calculator & converter.
 - [Statistics Calculator](https://zeropdfs.pages.dev/statistics-calculator/): Instant offline Statistics Calculator calculator & converter.
-- [Stereo To Mono](https://zeropdfs.pages.dev/stereo-to-mono/): Instant offline Stereo To Mono calculator & converter.
 - [Stopwatch](https://zeropdfs.pages.dev/stopwatch/): Instant offline Stopwatch calculator & converter.
 - [Temperature Converter](https://zeropdfs.pages.dev/temperature-converter/): Instant offline Temperature Converter calculator & converter.
 - [Time Calculator](https://zeropdfs.pages.dev/time-calculator/): Instant offline Time Calculator calculator & converter.
@@ -495,7 +442,7 @@
 - [Weighted Average](https://zeropdfs.pages.dev/weighted-average/): Instant offline Weighted Average calculator & converter.
 - [Working Days](https://zeropdfs.pages.dev/working-days/): Instant offline Working Days calculator & converter.
 - [World Clock](https://zeropdfs.pages.dev/world-clock/): Instant offline World Clock calculator & converter.
-- [Discord Timestamp Generator](https://zeropdfs.pages.dev/discord-timestamp-generator/): Generate all 7 dynamic Discord <t:UNIX> timezone tags with live preview.
+- [Discord Timestamp Generator](https://zeropdfs.pages.dev/discord-timestamp-generator/): Generate all 9 dynamic Discord <t:UNIX> timezone tags with live preview, timezones, composer and reverse decode.
 - [CPS Click Speed Test](https://zeropdfs.pages.dev/cps-click-speed-test/): Measure your clicks per second for gaming right in your browser.
 - [GTA 6 Release Countdown](https://zeropdfs.pages.dev/gta6-countdown-timer/): Live countdown timer to launch with customizable timezone timestamp.
 - [GTA 6 100% Completion Tracker](https://zeropdfs.pages.dev/gta6-100-completion-tracker/): Track story missions, collectibles, stunt jumps & side ops privately with JSON backup.
@@ -682,12 +629,10 @@
 - [URL Parser](https://zeropdfs.pages.dev/url-parser/): Fast local URL Parser developer & data tool.
 - [User Agent](https://zeropdfs.pages.dev/user-agent/): Fast local User Agent developer & data tool.
 - [UTM Builder](https://zeropdfs.pages.dev/utm-builder/): Fast local UTM Builder developer & data tool.
-- [UTM Cleaner](https://zeropdfs.pages.dev/utm-cleaner/): Fast local UTM Cleaner developer & data tool.
 - [UUID Generator](https://zeropdfs.pages.dev/uuid-generator/): Fast local UUID Generator developer & data tool.
 - [XML Formatter](https://zeropdfs.pages.dev/xml-formatter/): Fast local XML Formatter developer & data tool.
 - [XML Validator](https://zeropdfs.pages.dev/xml-validator/): Fast local XML Validator developer & data tool.
 - [YAML Formatter](https://zeropdfs.pages.dev/yaml-formatter/): Fast local YAML Formatter developer & data tool.
-- [YAML JSON](https://zeropdfs.pages.dev/yaml-json/): Fast local YAML JSON developer & data tool.
 - [ZIP Browser](https://zeropdfs.pages.dev/zip-browser/): Fast local ZIP Browser developer & data tool.
 - [ZIP Create](https://zeropdfs.pages.dev/zip-create/): Fast local ZIP Create developer & data tool.
 - [ZIP Tool](https://zeropdfs.pages.dev/zip-tool/): Fast local ZIP Tool developer & data tool.
@@ -869,6 +814,7 @@
 - [Remove Silence](https://zeropdfs.pages.dev/remove-silence/): Zero-upload browser Remove Silence running privately in your browser.
 - [Reverse Audio](https://zeropdfs.pages.dev/reverse-audio/): Zero-upload browser Reverse Audio running privately in your browser.
 - [Screen Recorder](https://zeropdfs.pages.dev/screen-recorder/): Zero-upload browser Screen Recorder running privately in your browser.
+- [Stereo To Mono](https://zeropdfs.pages.dev/stereo-to-mono/): Convert any stereo audio file to a mono WAV — true L+R channel mix, right in your browser.
 - [Tone Generator](https://zeropdfs.pages.dev/tone-generator/): Zero-upload browser Tone Generator running privately in your browser.
 - [Video Compress](https://zeropdfs.pages.dev/video-compress/): Zero-upload browser Video Compress running privately in your browser.
 - [Video Converter](https://zeropdfs.pages.dev/video-converter/): Zero-upload browser Video Converter running privately in your browser.

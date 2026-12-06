@@ -92,7 +92,7 @@ const jsonLd = [
       <div>
         <div class="flex flex-wrap items-center gap-3">
           <span class={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-lg font-bold ${CATEGORY_ACCENT[tool.category]}`}>{tool.name.charAt(0)}</span>
-          <h1 class="font-serif text-3xl sm:text-5xl font-bold tracking-tight">{tool.name}</h1>
+          <h1 class="font-serif text-4xl sm:text-6xl font-normal tracking-[-0.02em] leading-[1.04]">{tool.name}</h1>
           <a href={`/category/${catSlug}/`} class={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${CATEGORY_ACCENT[tool.category]}`}>
             {tool.category}
           </a>
@@ -105,9 +105,9 @@ const jsonLd = [
       </div>
     </div>
 
-    <div class={tool.module === 'edit' ? 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#fffdf9] dark:bg-[#22211f] p-3 sm:p-4 shadow-sm' : 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-[#fffdf9] dark:bg-[#22211f] p-5 sm:p-7 shadow-sm'}>
+    <div class={tool.module === 'edit' ? 'rounded-2xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#18181b] p-3 sm:p-4 shadow-sm' : 'rounded-2xl border border-black/[0.08] dark:border-white/[0.08] bg-white dark:bg-[#18181b] p-5 sm:p-7 shadow-sm'}>
       <div id="tool-loading" class="py-10 text-center text-sm text-neutral-500">
-        <div class="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-neutral-300 border-t-blue-600"></div>
+        <div class="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-2 border-neutral-300 border-t-[#1a1a1a] dark:border-t-[#f2f2f2]"></div>
         Loading {tool.name}…
       </div>
       <script is:inline>
@@ -149,7 +149,7 @@ const jsonLd = [
 
     {/* Static 0-JS Technical Specs & How-To HTML for Googlebot & AI Search */}
     <section class="mt-8 grid gap-4 md:grid-cols-2 text-xs">
-      <div class="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-[#fffdf9] dark:bg-[#22211f] p-5 space-y-2.5">
+      <div class="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-[#18181b] p-5 space-y-2.5">
         <h2 class="text-sm font-bold">How to use {tool.name}</h2>
         <ol class="list-decimal pl-4 space-y-1.5 text-neutral-600 dark:text-neutral-400 leading-relaxed">
           <li>{tool.category === 'Calculators & Time' ? 'Enter your numbers or parameters into the fields above.' : tool.category === 'Developer & Data' || tool.category === 'Text & Markdown' ? 'Paste your text, code, or data into the editor above.' : 'Drop or select your file(s) in the private local workspace above.'}</li>
@@ -157,7 +157,7 @@ const jsonLd = [
           <li>Download or copy your clean output with zero watermarks, zero daily limits, and zero server uploads.</li>
         </ol>
       </div>
-      <div class="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-[#fffdf9] dark:bg-[#22211f] p-5 space-y-2">
+      <div class="rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-[#18181b] p-5 space-y-2">
         <h2 class="text-sm font-bold">Technical &amp; Privacy Specifications</h2>
         <dl class="grid grid-cols-2 gap-y-1.5 text-neutral-600 dark:text-neutral-400">
           <dt class="font-medium text-neutral-900 dark:text-neutral-200">Processing Engine</dt>
@@ -172,7 +172,7 @@ const jsonLd = [
       </div>
     </section>
 
-    <section class="mt-6 rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-[#fffdf9] dark:bg-[#22211f] p-5 text-xs space-y-3">
+    <section class="mt-6 rounded-2xl border border-neutral-200/80 dark:border-neutral-800/80 bg-white dark:bg-[#18181b] p-5 text-xs space-y-3">
       <h2 class="text-sm font-bold">Frequently Asked Questions about {tool.name}</h2>
       <div class="grid gap-3 sm:grid-cols-2 text-neutral-600 dark:text-neutral-400">
         <div><h3 class="font-semibold text-neutral-900 dark:text-neutral-100">Is {tool.name} completely free?</h3><p class="mt-0.5">Yes. There are no sign-ups, no daily limits, and no watermarks added to your files.</p></div>

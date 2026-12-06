@@ -5,10 +5,16 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    caret-color: #1a1a1a;
   }
-  h1, h2, .font-display {
-    font-family: 'Space Grotesk', 'Plus Jakarta Sans', ui-sans-serif, sans-serif;
+  .dark html, html.dark {
+    caret-color: #f2f2f2;
+  }
+  .font-serif {
+    font-family: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    font-weight: 400;
+    letter-spacing: -0.015em;
   }
   code, pre, kbd, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -45,30 +51,30 @@
   background-image: conic-gradient(#374151 25%, #1f2937 0 50%, #374151 0 75%, #1f2937 0);
 }
 
-/* Card (backbencher look): white, thin light border, soft shadow on hover */
-.tool-card {  @apply relative rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 transition-all duration-150;
+/* Card (editorial backbencher aesthetic): crisp white, hairline border, restrained elevation */
+.tool-card {
+  @apply relative rounded-xl border border-black/[0.08] dark:border-white/[0.09] bg-white dark:bg-[#18181b] p-4 transition-all duration-150;
 }
 .tool-card:hover {
-  transform: translateY(-2px);
-  border-color: #93c5fd;
-  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08), 0 2px 8px rgba(0, 0, 0, 0.06);
+  transform: translateY(-1px);
+  border-color: rgba(26, 26, 26, 0.24);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 .dark .tool-card:hover {
-  border-color: #3b82f6;
-  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15), 0 2px 8px rgba(0, 0, 0, 0.3);
+  border-color: rgba(255, 255, 255, 0.24);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#2563eb] bg-[#2563eb] text-white px-5 py-2.5 text-sm font-bold tracking-tight transition hover:bg-[#1d4ed8] hover:border-[#1d4ed8] active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed;
-  box-shadow: none;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-[#1a1a1a] dark:border-[#f2f2f2] bg-[#1a1a1a] dark:bg-[#f2f2f2] text-white dark:text-[#111113] px-4 py-2 text-sm font-medium tracking-[-0.01em] transition-colors duration-150 hover:bg-[#333333] hover:border-[#333333] dark:hover:bg-white dark:hover:border-white focus:outline-none focus:ring-2 focus:ring-[#1a1a1a]/25 dark:focus:ring-white/25 disabled:opacity-40 disabled:cursor-not-allowed;
 }
 
 .btn-secondary {
-  @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-[#1a1917]/25 dark:border-[#e8e2d5]/25 bg-[#fffdf9] dark:bg-[#2a2926] text-[#1a1917] dark:text-[#f5f1e8] px-3.5 py-2 text-xs font-semibold transition hover:border-[#1a1917] dark:hover:border-[#e8e2d5] disabled:opacity-40;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#18181b] text-[#1a1a1a] dark:text-[#f2f2f2] px-3.5 py-2 text-xs font-medium transition-colors duration-150 hover:border-black/35 hover:bg-neutral-50 dark:hover:border-white/35 dark:hover:bg-[#222226] focus:outline-none focus:ring-2 focus:ring-[#1a1a1a]/15 disabled:opacity-40;
 }
 
 .input-field {
-  @apply w-full rounded-xl border-2 border-[#1a1917]/20 dark:border-[#e8e2d5]/20 bg-[#fffdf9] dark:bg-[#191816] px-3.5 py-2.5 text-sm text-[#1a1917] dark:text-[#f5f1e8] placeholder:text-neutral-400 focus:border-[#1a1917] dark:focus:border-[#e8e2d5] focus:outline-none transition;
+  @apply w-full rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#18181b] px-3 py-2 text-sm text-[#1a1a1a] dark:text-[#f2f2f2] placeholder:text-neutral-400 focus:border-[#1a1a1a] dark:focus:border-[#f2f2f2] focus:ring-2 focus:ring-[#1a1a1a]/10 dark:focus:ring-white/10 focus:outline-none transition;
 }
 
 /* Global loading state (TOP TO-DO #1) — shared shimmer skeleton + progress bar
