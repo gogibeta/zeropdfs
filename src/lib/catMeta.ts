@@ -44,7 +44,7 @@ export const ENGINE_SPECS: Record<string, { engine: string; offline: string; inp
   'to-pdf': { engine: 'Private Local Document Converter', offline: 'Yes (Works Offline)', input: 'DOCX, XLSX, PPTX, Images, MD, HTML, EPUB' },
   'from-pdf': { engine: 'Private Local Format Extractor', offline: 'Yes (Works Offline)', input: 'PDF documents' },
   business: { engine: 'Local Business & Direct Transfer Engine', offline: 'Invoices, UPI & POS Offline', input: 'Form data, Camera, Files' },
-  'jk-image': { engine: 'High-Speed Local Image Studio', offline: 'Yes (Works Offline)', input: 'JPG, PNG, WebP, GIF, BMP, SVG' },
+  'jk-image': { engine: 'High-Speed Local Image Studio', offline: 'Yes (Works Offline)', input: 'JPG, PNG, WebP, GIF, BMP, SVG, AVIF' },
   'jk-design': { engine: 'Instant Local Design & Color Engine', offline: 'Yes (Works Offline)', input: 'Colors, CSS, SVG' },
   'jk-dev': { engine: 'Instant Local Developer & Data Engine', offline: 'Yes (Works Offline)', input: 'JSON, CSV, SQL, JWT, Files' },
   'jk-text': { engine: 'Instant Local Text & Markdown Engine', offline: 'Yes (Works Offline)', input: 'Plain Text & Markdown' },
