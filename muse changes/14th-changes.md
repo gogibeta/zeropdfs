@@ -68,8 +68,25 @@ a live preview, (5) "make ours deeper" + rest of the to-do lists.
   `src/tools/ViralTrendsTools.tsx` — the passport fallback path now still
   awaits the (independent) face worker, so the eye line uses the detected
   eyes even if the cutout ever falls back again.
-- **Re-test:** running on `033dda8e` (direct URL, person.jpg). Result
-  pending — this file will be updated when it lands.
+- **Re-test (d74589dc, ~03:57 IST):** worker PASS, but eyes STILL (0, 0) —
+  the raw keypoints were REAL and plausible (0.41,0.42 / 0.6,0.41 / …), so
+  the detector was fine and the conversion was broken. **ROOT CAUSE:**
+  `detectFaceMainThread` read the photo's width/height AFTER the photo was
+  closed — a closed photo reports 0×0, so real keypoints were multiplied
+  by 0. **Fix (`043842b6`):** size read right after the photo is opened.
+- **Re-test (`043842b6`, ~04:07 IST): PASS — eyes (404, 498), blue dots ON
+  both eyes, dashed line THROUGH the eyes (well below the forehead), no
+  worker error, clean background, 600×600 photo downloadable, no freeze.**
+- **Multi-photo pass (~04:12 IST):** person2.jpg PASS (eyes 381, 416, dots
+  on pupils, ~15 s, 52 KB download). photo.jpg (yellow blob, NO face) and
+  the user's phone photo (Altare console screenshot, NO face) exposed the
+  **no-face bug**: the tool fakes "Head height 70% · centred", draws a head
+  box + eye line from the cutout's subject box, and offers a downloadable
+  "passport photo" of a non-face. Fix owed (see todo.md) — when no face is
+  detected the tool must say so, draw nothing, and offer no download.
+  ManualErase touch-up preview polish owed too (thin transparent bands read
+  as white stripes on the 12px checkerboard at small scale — the downloaded
+  file proves the pixels ARE transparent; it is a preview artifact only).
 
 ### 2. Remove Background mobile freeze — DONE (with a correction)
 - Cutout runs in `src/lib/bgWorker.ts` (Vite module worker;
@@ -88,12 +105,13 @@ a live preview, (5) "make ours deeper" + rest of the to-do lists.
   browser had no viewport resize). Report in
   `~/workspace/research_notes/schema-technicalseo-20261206.md`.
 - Rebuilds (GTA ×6, Discord timestamp, schema generator) NOT DONE — next
-  after the passport re-test.
+  after the passport re-test, which landed PASS (see §1). No-face fix +
+  UI overhaul queued after that (todo.md).
 
 ## Docs / tracking
 - New user TODO list: `muse changes/todo.md` (every user ask, honest
   done/not-done; built-but-not-deployed counts as NOT DONE). Pushed to
   gogibeta/zeropdfs.
-- Fix-list totals: unchanged from batch 13 (DONE 213 · FIXED 55 ·
-  UNPROVEN 40 · OPEN 117 of 425) — batch 14's verified items move when the
-  passport re-test lands.
+- Fix-list totals: passport-photo-maker moved to DONE (eye line + bg
+  removal live-verified; no-face hardening is a separate open item in
+  todo.md): DONE 214 · FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
