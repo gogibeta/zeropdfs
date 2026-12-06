@@ -4487,7 +4487,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "discord-timestamp-generator",
     "name": "Discord Timestamp Generator",
-    "desc": "Generate all 7 dynamic Discord <t:UNIX> timezone tags with live preview.",
+    "desc": "Generate all 9 dynamic Discord <t:UNIX> timezone tags with live preview, timezones, composer and reverse decode.",
     "category": "Calculators & Time",
     "module": "jk-viral",
     "badge": "Popular"
