@@ -9,6 +9,11 @@ import {
   mergePdfs,
   compressPdf,
   analyzePdfSize,
+  analyzePdfFull,
+  detectBlankPages,
+  bookletPdf,
+  splitOddEvenPdf,
+  compressPdfToTarget,
   extractOrDeletePages,
   splitPdfToZip,
   splitPdfBySize,
@@ -23,6 +28,7 @@ import {
   addWatermark,
   addPageNumbersOrHeaders,
   flattenPdf,
+  loadPdfJs,
 } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
@@ -61,6 +67,13 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [margin, setMargin] = useState(20);
   const [resizePreset, setResizePreset] = useState<'keep' | 'a4' | 'letter'>('a4');
   const [analysis, setAnalysis] = useState<Awaited<ReturnType<typeof analyzePdfSize>> | null>(null);
+  const [fullAnalysis, setFullAnalysis] = useState<Awaited<ReturnType<typeof analyzePdfFull>> | null>(null);
+  const [blankPages, setBlankPages] = useState<number[] | null>(null);
+  const [deleteBlankOnly, setDeleteBlankOnly] = useState(true);
+  const [oddEvenMode, setOddEvenMode] = useState<'range' | 'odd' | 'even' | 'split'>('range');
+  const [bookletMode, setBookletMode] = useState(false);
+  const [bookmarkList, setBookmarkList] = useState<Array<{ title: string; page: number }>>([]);
+  const [compressNote, setCompressNote] = useState('');
   const [orgPages, setOrgPages] = useState<Array<{ index: number; rotation: number }>>([]);
   // Live-preview page selection (delete / extract / rotate / split read the
   // page range; clicking a thumbnail edits that range). The range TEXT stays
@@ -120,6 +133,14 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       }
       setMergePageCounts(counts);
       setMergeRanges(selected.map((_, i) => mergeRanges[i] || 'all'));
+    }
+    if (slug === 'split-pdf-by-bookmarks' && selected[0]) {
+      try {
+        const bytes = new Uint8Array(await selected[0].arrayBuffer());
+        const fa = await analyzePdfFull(bytes);
+        setBookmarkList(fa.outline);
+        if (!fa.outline.length) setStatus('This PDF has no bookmarks — splitting will fall back to one part (the whole file). Use split-by-text for phrase-based splits.');
+      } catch { setBookmarkList([]); }
     }
     if (slug === 'organize-pages' && selected[0]) {
       try {
@@ -203,10 +224,20 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Bundled ${files.length} PDF(s) into ZIP (${formatBytes(blob.size)}).`);
       } else if (slug === 'compress-pdf' || slug.startsWith('compress-pdf-to-')) {
         if (files.length === 1) {
-          const out = await compressPdf(bytes0, { quality, scale, grayscale, targetKB: targetKB || undefined }, setProgress);
-          const pct = Math.max(0, Math.round((1 - out.byteLength / Math.max(1, bytes0.byteLength)) * 100));
-          saveBytes(out, `${base}_compressed.pdf`);
-          setStatus(`Compressed ${formatBytes(bytes0.byteLength)} → ${formatBytes(out.byteLength)} (-${pct}%).`);
+          if (targetKB > 0) {
+            const res = await compressPdfToTarget(bytes0, targetKB, setProgress);
+            const pct = Math.max(0, Math.round((1 - res.bytes.byteLength / Math.max(1, bytes0.byteLength)) * 100));
+            saveBytes(res.bytes, `${base}_compressed.pdf`);
+            setCompressNote(res.reachedTarget
+              ? `Target ${targetKB} KB reached: ${formatBytes(bytes0.byteLength)} → ${formatBytes(res.bytes.byteLength)} (-${pct}%) in ${res.attempts} pass(es).`
+              : `Target ${targetKB} KB NOT reachable: smallest achievable is ${formatBytes(res.smallestBytes)} after ${res.attempts} passes (raster floor). Download is the smallest version.`);
+            setStatus(res.reachedTarget ? `Compressed to ${formatBytes(res.bytes.byteLength)} (-${pct}%).` : `Compressed as far as possible (${formatBytes(res.bytes.byteLength)}) — target unreachable.`);
+          } else {
+            const out = await compressPdf(bytes0, { quality, scale, grayscale, targetKB: undefined }, setProgress);
+            const pct = Math.max(0, Math.round((1 - out.byteLength / Math.max(1, bytes0.byteLength)) * 100));
+            saveBytes(out, `${base}_compressed.pdf`);
+            setStatus(`Compressed ${formatBytes(bytes0.byteLength)} → ${formatBytes(out.byteLength)} (-${pct}%).`);
+          }
         } else {
           const zip = new JSZip();
           for (let fi = 0; fi < files.length; fi++) {
@@ -220,9 +251,10 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           setStatus(`Batch compressed ${files.length} PDFs into ZIP (${formatBytes(blob.size)}).`);
         }
       } else if (slug === 'pdf-size-analyzer') {
-        const res = await analyzePdfSize(bytes0);
-        setAnalysis(res);
-        setStatus('Analysis complete.');
+        const res = await analyzePdfFull(bytes0);
+        setFullAnalysis(res);
+        setAnalysis(await analyzePdfSize(bytes0));
+        setStatus(`Inspected ${res.pageCount} page(s): PDF ${res.version}, ${res.totalWords} words, ${res.fonts.length} font(s), ${res.attachments.length} attachment(s), ${res.outline.length} bookmark(s).`);
       } else if (slug === 'split-pdf') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const pages = rangeText.trim() ? parsePageRange(rangeText, doc.getPageCount()) : [];
@@ -232,8 +264,33 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Split complete (${doc.getPageCount()} pages processed).`);
       } else if (slug === 'delete-pdf-pages' || slug === 'extract-pdf-pages') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
-        const pages = parsePageRange(rangeText, doc.getPageCount());
-        if (!pages.length) throw new Error(`Enter valid page numbers between 1 and ${doc.getPageCount()}.`);
+        const total = doc.getPageCount();
+        if (slug === 'delete-pdf-pages' && deleteBlankOnly) {
+          const blank = await detectBlankPages(bytes0, setProgress);
+          setBlankPages(blank);
+          if (!blank.length) { setStatus('No blank pages found — nothing to delete.'); setProgress(100); return; }
+          const out = await extractOrDeletePages(bytes0, blank, 'delete');
+          saveBytes(out, `${base}_no_blanks.pdf`);
+          setStatus(`Deleted ${blank.length} blank page(s) (${blank.join(', ')}) — ${total} → ${total - blank.length} pages.`);
+          return;
+        }
+        if (slug === 'extract-pdf-pages' && oddEvenMode !== 'range') {
+          if (oddEvenMode === 'split') {
+            const res = await splitOddEvenPdf(bytes0, base);
+            saveBlob(res.zip, `${base}_odd_even.zip`);
+            setStatus(`Split into odd (${res.odd} pages) + even (${res.even} pages) PDFs in one ZIP.`);
+            return;
+          }
+          const wantOdd = oddEvenMode === 'odd';
+          const sel: number[] = [];
+          for (let i = 1; i <= total; i++) if ((i % 2 === 1) === wantOdd) sel.push(i);
+          const out = await extractOrDeletePages(bytes0, sel, 'extract');
+          saveBytes(out, `${base}_${oddEvenMode}_pages.pdf`);
+          setStatus(`Extracted ${sel.length} ${oddEvenMode} page(s) (${formatBytes(out.byteLength)}).`);
+          return;
+        }
+        const pages = parsePageRange(rangeText, total);
+        if (!pages.length) throw new Error(`Enter valid page numbers between 1 and ${total}.`);
         const out = await extractOrDeletePages(bytes0, pages, slug === 'extract-pdf-pages' ? 'extract' : 'delete');
         saveBytes(out, `${base}_${slug === 'extract-pdf-pages' ? 'extracted' : 'trimmed'}.pdf`);
         setStatus(`Done! Output size: ${formatBytes(out.byteLength)}.`);
@@ -266,6 +323,12 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         saveBlob(res.zip, `${base}_split_parts.zip`);
         setStatus(`Created ${res.partCount} split part(s) in ZIP.`);
       } else if (slug === 'multiple-pages-per-sheet') {
+        if (bookletMode) {
+          const out = await bookletPdf(bytes0);
+          saveBytes(out, `${base}_booklet.pdf`);
+          setStatus(`Booklet imposed (${formatBytes(out.byteLength)}) — print double-sided, flip on the short edge, fold the stack in half.`);
+          return;
+        }
         const out = await nUpPdf(bytes0, nup, true);
         saveBytes(out, `${base}_${nup}up.pdf`);
         setStatus(`Created ${nup}-up sheet layout (${formatBytes(out.byteLength)}).`);
@@ -419,7 +482,40 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      {['split-pdf', 'delete-pdf-pages', 'extract-pdf-pages', 'rotate-pdf'].includes(slug) && (
+      {slug === 'delete-pdf-pages' && (
+        <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={deleteBlankOnly} onChange={(e) => setDeleteBlankOnly(e.target.checked)} /> <span className="font-medium">Delete only blank pages (detect automatically — renders each page and measures ink)</span></label>
+          {deleteBlankOnly && (
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" className="btn-secondary" disabled={!files.length || busy} onClick={async () => {
+                if (!files[0]) return;
+                await beginJob(); setError(''); setStatus('Detecting blank pages…');
+                try {
+                  const b = await detectBlankPages(new Uint8Array(await files[0].arrayBuffer()), setProgress);
+                  setBlankPages(b);
+                  setStatus(b.length ? `Found ${b.length} blank page(s): ${b.join(', ')}.` : 'No blank pages found.');
+                } catch (e) { setError((e as Error).message); } finally { endJob(); }
+              }}>Detect blank pages</button>
+              {blankPages && <span className="text-neutral-500">{blankPages.length ? `Blank: ${blankPages.join(', ')}` : 'None blank.'}</span>}
+            </div>
+          )}
+          <p className="text-neutral-500">Untick to delete a typed page range instead.</p>
+        </div>
+      )}
+      {slug === 'extract-pdf-pages' && (
+        <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+          <label className="block max-w-xs space-y-1">
+            <span className="font-medium">What to extract</span>
+            <select value={oddEvenMode} onChange={(e) => setOddEvenMode(e.target.value as typeof oddEvenMode)} className="input-field">
+              <option value="range">Page range (below)</option>
+              <option value="odd">Odd pages only</option>
+              <option value="even">Even pages only</option>
+              <option value="split">Split into two files — odd.pdf + even.pdf (ZIP)</option>
+            </select>
+          </label>
+        </div>
+      )}
+      {['split-pdf', 'delete-pdf-pages', 'extract-pdf-pages', 'rotate-pdf'].includes(slug) && (oddEvenMode === 'range' || slug !== 'extract-pdf-pages') && !(slug === 'delete-pdf-pages' && deleteBlankOnly) && (
         <div className="grid gap-4 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <label className="text-xs space-y-1">
             <span className="font-medium">Page range {slug === 'rotate-pdf' ? '(blank or "all" = all pages)' : '(e.g. 1-3, 5, 7-10)'}</span>
@@ -471,6 +567,19 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         </select>
       )}
 
+      {slug === 'split-pdf-by-bookmarks' && files[0] && (
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+          <div className="font-bold uppercase tracking-wide text-[11px] mb-2">Bookmarks in this PDF ({bookmarkList.length})</div>
+          {bookmarkList.length ? (
+            <ul className="space-y-1">
+              {bookmarkList.map((b, i) => <li key={i} className="font-mono">p.{b.page} — {b.title}</li>)}
+            </ul>
+          ) : (
+            <p className="text-neutral-500">No bookmarks in this PDF — Run will return the whole file as one part. Use split-by-text to split on a phrase instead.</p>
+          )}
+        </div>
+      )}
+
       {slug === 'split-pdf-by-text' && (
         <label className="block max-w-md text-xs space-y-1">
           <span className="font-medium">Start new PDF whenever page contains phrase</span>
@@ -479,9 +588,15 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       )}
 
       {slug === 'multiple-pages-per-sheet' && (
-        <select value={nup} onChange={(e) => setNup(Number(e.target.value) as typeof nup)} className="input-field max-w-xs">
-          {[2, 4, 6, 9, 16].map((n) => <option key={n} value={n}>{n} pages per sheet</option>)}
-        </select>
+        <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={bookletMode} onChange={(e) => setBookletMode(e.target.checked)} /> <span className="font-medium">Booklet imposition — reorder pages so printed sheets fold into a booklet (n,1,2,n−1…)</span></label>
+          {!bookletMode && (
+            <select value={nup} onChange={(e) => setNup(Number(e.target.value) as typeof nup)} className="input-field max-w-xs">
+              {[2, 4, 6, 9, 16].map((n) => <option key={n} value={n}>{n} pages per sheet</option>)}
+            </select>
+          )}
+          {bookletMode && <p className="text-neutral-500">Print double-sided, flip on the short edge, then fold the stack in half — pages come out in reading order.</p>}
+        </div>
       )}
 
       {slug === 'flip-pdf' && (
@@ -521,14 +636,85 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
 
+      {compressNote && (slug === 'compress-pdf' || slug.startsWith('compress-pdf-to-')) && (
+        <p className="text-xs text-neutral-600 dark:text-neutral-400">{compressNote}</p>
+      )}
+
       {busy && <LoadingState status={status || 'Processing…'} progress={progress} variant="document" />}
 
-      {analysis && (
-        <div className="grid gap-3 sm:grid-cols-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
-          <div><div className="text-neutral-500">Total Size</div><div className="text-lg font-bold">{formatBytes(analysis.totalBytes)}</div></div>
-          <div><div className="text-neutral-500">Pages / Avg</div><div className="text-lg font-bold">{analysis.pageCount} ({formatBytes(analysis.avgBytesPerPage)}/pg)</div></div>
-          <div><div className="text-neutral-500">Images / Fonts / Annots</div><div className="text-lg font-bold">{analysis.imageObjects} / {analysis.fontObjects} / {analysis.annotations}</div></div>
-          <div className="sm:col-span-3 rounded-lg bg-neutral-100 dark:bg-neutral-900 p-3">{analysis.recommendation}</div>
+      {fullAnalysis && (
+        <div className="space-y-4 text-xs">
+          <div className="grid gap-3 sm:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+            <div><div className="text-neutral-500">PDF version</div><div className="text-lg font-bold font-mono">{fullAnalysis.version}</div></div>
+            <div><div className="text-neutral-500">Pages</div><div className="text-lg font-bold">{fullAnalysis.pageCount}</div></div>
+            <div><div className="text-neutral-500">Total size</div><div className="text-lg font-bold">{formatBytes(fullAnalysis.totalBytes)}</div></div>
+            <div><div className="text-neutral-500">Words (all pages)</div><div className="text-lg font-bold">{fullAnalysis.totalWords.toLocaleString()}</div></div>
+            <div><div className="text-neutral-500">Title / Author</div><div className="font-semibold">{fullAnalysis.metadata.title || '—'} {fullAnalysis.metadata.author ? `· ${fullAnalysis.metadata.author}` : ''}</div></div>
+            <div><div className="text-neutral-500">Producer</div><div className="font-semibold">{fullAnalysis.metadata.producer || '—'}</div></div>
+            <div><div className="text-neutral-500">Created</div><div className="font-semibold">{fullAnalysis.metadata.creationDate ? new Date(fullAnalysis.metadata.creationDate).toLocaleDateString() : '—'}</div></div>
+            <div><div className="text-neutral-500">Images / Fonts / Annots</div><div className="font-semibold">{fullAnalysis.imageObjects} / {fullAnalysis.fontObjects} / {fullAnalysis.annotations}</div></div>
+          </div>
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+            <div className="font-bold uppercase tracking-wide text-[11px] mb-2">Page dimensions &amp; words</div>
+            <div className="max-h-48 overflow-auto">
+              <table className="w-full text-left font-mono">
+                <thead><tr className="text-neutral-500"><th className="pr-2">Page</th><th className="pr-2">Points</th><th className="pr-2">Inches</th><th className="pr-2">Millimetres</th><th>Words</th></tr></thead>
+                <tbody>
+                  {fullAnalysis.pages.map((pg) => (
+                    <tr key={pg.index} className="border-t border-neutral-100 dark:border-neutral-900">
+                      <td className="pr-2 py-1">{pg.index}{pg.rotation ? ` ↻${pg.rotation}°` : ''}</td>
+                      <td className="pr-2 py-1">{pg.widthPt} × {pg.heightPt} pt</td>
+                      <td className="pr-2 py-1">{pg.widthIn} × {pg.heightIn} in</td>
+                      <td className="pr-2 py-1">{pg.widthMm} × {pg.heightMm} mm</td>
+                      <td className="py-1">{pg.words}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+              <div className="font-bold uppercase tracking-wide text-[11px] mb-2">Fonts ({fullAnalysis.fonts.length})</div>
+              {fullAnalysis.fonts.length ? (
+                <ul className="space-y-1">
+                  {fullAnalysis.fonts.map((f, i) => (
+                    <li key={i}><span className="font-semibold font-mono">{f.name}</span> <span className="text-neutral-500">· {f.subtype} · {f.embedded ? 'embedded ✓' : 'not embedded'}</span> <span className="text-neutral-500">· p.{f.pages.length ? f.pages.join(', ') : 'unused'}</span></li>
+                  ))}
+                </ul>
+              ) : <p className="text-neutral-500">No fonts — image-only pages.</p>}
+            </div>
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+              <div className="font-bold uppercase tracking-wide text-[11px] mb-2">Attachments ({fullAnalysis.attachments.length}) · Colour spaces · Bookmarks ({fullAnalysis.outline.length})</div>
+              {fullAnalysis.attachments.length ? (
+                <ul className="space-y-1 mb-2">{fullAnalysis.attachments.map((a, i) => <li key={i} className="font-mono">{a.name} ({formatBytes(a.size)})</li>)}</ul>
+              ) : <p className="text-neutral-500 mb-2">No embedded attachments.</p>}
+              <p>{fullAnalysis.colorSpaces.length ? fullAnalysis.colorSpaces.map((c) => `${c.name} ×${c.count}`).join(' · ') : 'No explicit colour-space operators found.'}</p>
+              {fullAnalysis.outline.length > 0 && (
+                <ul className="space-y-1 mt-2">{fullAnalysis.outline.map((b, i) => <li key={i} className="font-mono">p.{b.page} — {b.title}</li>)}</ul>
+              )}
+            </div>
+          </div>
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+            <div className="font-bold uppercase tracking-wide text-[11px] mb-2">Size breakdown</div>
+            {(() => {
+              const b = fullAnalysis.sizeBreakdown;
+              const rows: Array<[string, number]> = [['Images', b.images], ['Fonts', b.fonts], ['Page content', b.contentStreams], ['Other streams', b.otherStreams], ['Structure / overhead', b.overhead]];
+              const max = Math.max(1, ...rows.map((r) => r[1]));
+              return (
+                <div className="space-y-1.5">
+                  {rows.map(([label, v]) => (
+                    <div key={label} className="flex items-center gap-2">
+                      <span className="w-36 shrink-0 text-neutral-500">{label}</span>
+                      <div className="h-3 flex-1 rounded bg-neutral-100 dark:bg-neutral-900 overflow-hidden"><div className="h-full bg-blue-500" style={{ width: `${Math.max(1, (v / max) * 100)}%` }} /></div>
+                      <span className="w-20 text-right font-mono">{formatBytes(v)}</span>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+          {analysis && <div className="rounded-lg bg-neutral-100 dark:bg-neutral-900 p-3">{analysis.recommendation}</div>}
         </div>
       )}
     </div>
