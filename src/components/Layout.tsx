@@ -37,18 +37,18 @@ export const DropZone: React.FC<{
         onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
         onDragLeave={() => setDrag(false)}
         onDrop={(e) => { e.preventDefault(); setDrag(false); handleList(e.dataTransfer.files); }}
-        className={`tactile-dropzone flex cursor-pointer flex-col items-center justify-center rounded-2xl px-6 py-10 text-center transition-transform ${
-          drag ? 'scale-[1.01]' : ''
+        className={`flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-6 py-10 text-center transition ${
+          drag ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-500/10 scale-[1.01]' : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0c0c10] hover:border-blue-400'
         }`}
       >
-        <div className="tactile-icon mb-5 h-16 w-16">
-          <svg className="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-xl bg-blue-100 text-blue-600 dark:bg-blue-500/15 dark:text-blue-400">
+          <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="17 8 12 3 7 8" />
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
         </div>
-        <span className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-wide text-[#1a1917] dark:text-[#f5f1e8]">
+        <span className="text-lg sm:text-xl font-bold text-neutral-900 dark:text-neutral-100">
           {label}
         </span>
         <span className="mt-1.5 text-xs text-neutral-600 dark:text-neutral-300">
