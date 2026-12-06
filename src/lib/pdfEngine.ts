@@ -680,3 +680,423 @@ export async function repairPdf(bytes: Uint8Array): Promise<{ bytes: Uint8Array;
     return { bytes: await out.save({ useObjectStreams: true }), strategy: 'Deep Stream Recovery & Raster Reconstruction (pdf.js)' };
   }
 }
+
+/* ================= Batch 28 — PDF inspector & real extractors ================= */
+
+export interface PdfFullAnalysis {
+  version: string;
+  pageCount: number;
+  totalBytes: number;
+  metadata: { title?: string; author?: string; subject?: string; creator?: string; producer?: string; keywords?: string; creationDate?: string; modDate?: string };
+  pages: Array<{ index: number; widthPt: number; heightPt: number; widthIn: number; heightIn: number; widthMm: number; heightMm: number; rotation: number; words: number }>;
+  totalWords: number;
+  fonts: Array<{ name: string; subtype: string; embedded: boolean; pages: number[] }>;
+  attachments: Array<{ name: string; size: number }>;
+  colorSpaces: Array<{ name: string; count: number }>;
+  outline: Array<{ title: string; page: number }>;
+  sizeBreakdown: { images: number; fonts: number; contentStreams: number; otherStreams: number; overhead: number };
+  imageObjects: number;
+  fontObjects: number;
+  annotations: number;
+}
+
+/** One real inspector for pdf-size-analyzer and all its aliases
+ * (pdf-page-dimensions, pdf-version, pdf-word-counter, pdf-fonts,
+ * pdf-attachments, pdf-color-space, pdf-structure): version, per-page
+ * dimensions in pt/in/mm, word count, font list with per-page usage and
+ * embedded flag, embedded attachments, colour spaces, outline, and a
+ * byte-size breakdown. Everything is read from the file itself. */
+export async function analyzePdfFull(bytes: Uint8Array): Promise<PdfFullAnalysis> {
+  const raw = new TextDecoder('latin1').decode(bytes);
+  const versionMatch = raw.match(/%PDF-(\d+\.\d+)/);
+  const version = versionMatch ? versionMatch[1] : 'unknown';
+  const pdf = await loadPdfJs(bytes);
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const meta = {
+    title: doc.getTitle() || undefined,
+    author: doc.getAuthor() || undefined,
+    subject: doc.getSubject() || undefined,
+    creator: doc.getCreator() || undefined,
+    producer: doc.getProducer() || undefined,
+    keywords: doc.getKeywords() || undefined,
+    creationDate: doc.getCreationDate()?.toISOString(),
+    modDate: doc.getModificationDate()?.toISOString(),
+  };
+  const pagesText = await extractAllPagesText(bytes);
+  const pages: PdfFullAnalysis['pages'] = [];
+  let totalWords = 0;
+  const fontUsage = new Map<string, Set<number>>();
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const page = await pdf.getPage(i);
+    const vp = page.getViewport({ scale: 1 });
+    const words = (pagesText[i - 1] || '').split(/\s+/).filter(Boolean).length;
+    totalWords += words;
+    pages.push({
+      index: i,
+      widthPt: Math.round(vp.width * 100) / 100,
+      heightPt: Math.round(vp.height * 100) / 100,
+      widthIn: Math.round((vp.width / 72) * 100) / 100,
+      heightIn: Math.round((vp.height / 72) * 100) / 100,
+      widthMm: Math.round((vp.width / 72) * 25.4 * 10) / 10,
+      heightMm: Math.round((vp.height / 72) * 25.4 * 10) / 10,
+      rotation: vp.rotation,
+      words,
+    });
+    const ops = await page.getOperatorList();
+    for (let j = 0; j < ops.fnArray.length; j++) {
+      if (ops.fnArray[j] === pdfjsLib.OPS.setFont) {
+        const fname = ops.argsArray[j][0] as string;
+        try {
+          const f = page.commonObjs.get(fname) as { name?: string } | undefined;
+          const name = f?.name || fname;
+          if (!fontUsage.has(name)) fontUsage.set(name, new Set());
+          fontUsage.get(name)!.add(i);
+        } catch { /* font object not resolvable */ }
+      }
+    }
+  }
+  // Font subtype + embedded flag from a raw scan of the font dicts:
+  // /BaseFont /Name ... /Subtype /X, and /FontDescriptor with /FontFile*.
+  const fontMeta = new Map<string, { subtype: string; embedded: boolean }>();
+  const objRe = /(\d+)\s+0\s+obj([\s\S]*?)endobj/g;
+  let m: RegExpExecArray | null;
+  while ((m = objRe.exec(raw))) {
+    const body = m[2];
+    const bf = body.match(/\/BaseFont\s*\/([^\s\/\]]+)/);
+    if (!bf) continue;
+    const sub = body.match(/\/Subtype\s*\/([A-Za-z0-9]+)/);
+    const embedded = /\/FontDescriptor[\s\S]*?\/FontFile[23]?\b/.test(body) || /\/FontFile[23]?\b/.test(body);
+    const name = bf[1].replace(/#([0-9A-Fa-f]{2})/g, (_x, hex) => String.fromCharCode(parseInt(hex, 16)));
+    if (!fontMeta.has(name)) fontMeta.set(name, { subtype: sub ? sub[1] : 'unknown', embedded });
+    else if (embedded) fontMeta.get(name)!.embedded = true;
+  }
+  const fonts: PdfFullAnalysis['fonts'] = Array.from(fontUsage.entries()).map(([name, pgSet]) => ({
+    name,
+    subtype: fontMeta.get(name)?.subtype || 'unknown',
+    embedded: fontMeta.get(name)?.embedded ?? false,
+    pages: Array.from(pgSet).sort((a, b) => a - b),
+  }));
+  // Fonts declared but never used on a page still get listed (no pages).
+  for (const [name, meta2] of fontMeta) {
+    if (!fontUsage.has(name)) fonts.push({ name, subtype: meta2.subtype, embedded: meta2.embedded, pages: [] });
+  }
+  fonts.sort((a, b) => a.name.localeCompare(b.name));
+  // Attachments via pdf.js (real embedded files with bytes).
+  const attachments: PdfFullAnalysis['attachments'] = [];
+  try {
+    const atts = await (pdf as unknown as { getAttachments: () => Promise<Record<string, { content: Uint8Array; filename: string }>> }).getAttachments();
+    for (const [name, a] of Object.entries(atts || {})) {
+      attachments.push({ name: a.filename || name, size: a.content?.byteLength || 0 });
+    }
+  } catch { /* no attachments API */ }
+  // Colour spaces: count mentions in the raw file.
+  const csNames = ['DeviceRGB', 'DeviceCMYK', 'DeviceGray', 'ICCBased', 'CalRGB', 'CalGray', 'Separation', 'DeviceN', 'Indexed', 'Pattern'];
+  const colorSpaces = csNames
+    .map((name) => ({ name, count: (raw.match(new RegExp('/' + name + '\\b', 'g')) || []).length }))
+    .filter((c) => c.count > 0);
+  // Outline / bookmarks with resolved page numbers.
+  const outline: PdfFullAnalysis['outline'] = [];
+  try {
+    const ol = await pdf.getOutline();
+    const walk = async (items: Array<{ title: string; dest?: string | unknown[]; items?: Array<{ title: string; dest?: string | unknown[]; items?: unknown[] }> }>) => {
+      for (const it of items || []) {
+        let page = 0;
+        try {
+          const dest = typeof it.dest === 'string' ? await pdf.getDestination(it.dest) : (it.dest as unknown[]);
+          if (dest && dest[0]) page = (await pdf.getPageIndex(dest[0] as never)) + 1;
+        } catch { /* unresolvable */ }
+        outline.push({ title: it.title || '(untitled)', page });
+        if (it.items) await walk(it.items as never);
+      }
+    };
+    if (ol) await walk(ol as never);
+  } catch { /* no outline */ }
+  // Byte-size breakdown by object kind (raw object walk).
+  let imgBytes = 0, fontBytes = 0, contentBytes = 0, otherBytes = 0;
+  const objRe2 = /(\d+)\s+0\s+obj([\s\S]*?)endobj/g;
+  while ((m = objRe2.exec(raw))) {
+    const body = m[2];
+    const lenMatch = body.match(/\/Length\s+(\d+)/);
+    const len = lenMatch ? parseInt(lenMatch[1], 10) || 0 : 0;
+    if (!/stream/.test(body)) continue;
+    if (/\/Subtype\s*\/Image/.test(body)) imgBytes += len;
+    else if (/\/FontFile[23]?\b/.test(body) || /\/Type\s*\/Font/.test(body)) fontBytes += len;
+    else if (/\/Type\s*\/Metadata/.test(body) || /\/Type\s*\/ObjStm/.test(body) || /\/Type\s*\/XRef/.test(body)) otherBytes += len;
+    else contentBytes += len;
+  }
+  const streamTotal = imgBytes + fontBytes + contentBytes + otherBytes;
+  return {
+    version,
+    pageCount: pdf.numPages,
+    totalBytes: bytes.byteLength,
+    metadata: meta,
+    pages,
+    totalWords,
+    fonts,
+    attachments,
+    colorSpaces,
+    outline,
+    sizeBreakdown: { images: imgBytes, fonts: fontBytes, contentStreams: contentBytes, otherStreams: otherBytes, overhead: Math.max(0, bytes.byteLength - streamTotal) },
+    imageObjects: (raw.match(/\/Subtype\s*\/Image/g) || []).length,
+    fontObjects: (raw.match(/\/Type\s*\/Font/g) || []).length,
+    annotations: (raw.match(/\/Type\s*\/Annot/g) || []).length,
+  };
+}
+
+/** Blank-page detection: renders each page small and measures ink
+ * coverage. A page is blank when under 0.2% of pixels differ from white. */
+export async function detectBlankPages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<number[]> {
+  const pdf = await loadPdfJs(bytes);
+  const blank: number[] = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const canvas = await renderPageToCanvas(pdf, i, 0.5);
+    const ctx = canvas.getContext('2d')!;
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = img.data;
+    let ink = 0;
+    const total = d.length / 4;
+    const step = 4;
+    for (let p = 0; p < d.length; p += 4 * step) {
+      if (d[p] < 250 || d[p + 1] < 250 || d[p + 2] < 250) ink++;
+    }
+    if (ink / Math.max(1, total / step) < 0.002) blank.push(i);
+    onProgress?.(Math.round((i / pdf.numPages) * 100));
+  }
+  return blank;
+}
+
+/** True booklet imposition: pads to a multiple of 4 pages, then lays
+ * pages out in booklet signature order (n,1,2,n-1, n-2,3,4,n-3, ...)
+ * with two pages per landscape sheet, so the printed sheets fold into a
+ * booklet. Blank pages are added at the end when the count is not a
+ * multiple of 4. */
+export async function bookletPdf(bytes: Uint8Array): Promise<Uint8Array> {
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const total = src.getPageCount();
+  const padded = total % 4 === 0 ? total : total + (4 - (total % 4));
+  const order: number[] = [];
+  let lo = 1, hi = padded;
+  while (lo < hi) {
+    order.push(hi, lo, lo + 1, hi - 1);
+    lo += 2; hi -= 2;
+  }
+  const out = await PDFDocument.create();
+  const embedded = await out.embedPdf(src, src.getPageIndices());
+  const [sw, sh] = [PageSizes.A4[1], PageSizes.A4[0]]; // landscape A4 sheet
+  const half = sw / 2;
+  const blank = (w: number, h: number) => ({ width: w, height: h });
+  for (let s = 0; s < order.length; s += 2) {
+    const sheet = out.addPage([sw, sh]);
+    for (let side = 0; side < 2; side++) {
+      const pnum = order[s + side];
+      if (pnum > total) continue; // padded blank
+      const ep = embedded[pnum - 1];
+      const scale = Math.min((half - 16) / ep.width, (sh - 16) / ep.height);
+      const dw = ep.width * scale, dh = ep.height * scale;
+      sheet.drawPage(ep, { x: side * half + (half - dw) / 2, y: (sh - dh) / 2, width: dw, height: dh });
+      void blank;
+    }
+    // Centre fold line.
+    sheet.drawLine({ start: { x: half, y: 8 }, end: { x: half, y: sh - 8 }, thickness: 0.5, color: rgb(0.75, 0.75, 0.75), dashArray: [4, 4] });
+  }
+  return out.save({ useObjectStreams: true });
+}
+
+/** Extract the PDF's real embedded images (XObject images), not page
+ * renders. Decodes each via pdf.js, converts to RGBA, encodes PNG, and
+ * returns a ZIP. Deduplicated by name+size across pages. */
+/** Extract the PDF's real embedded images (XObject images), not page
+ * renders. Decodes each via pdf.js, converts to RGBA, encodes PNG, and
+ * returns a ZIP. Deduplicated by name+size across pages.
+ *
+ * pdf.js decodes image XObjects ASYNCHRONOUSLY in the worker: after
+ * getOperatorList() resolves, an image may still be in flight, so a
+ * straight objs.get() throws ("Requesting object that isn't resolved
+ * yet") and even the callback form can time out if the worker is still
+ * decoding. Rendering the page forces pdf.js to load every image on
+ * it, so unresolved images get one render-nudge + one retry before we
+ * give up on them. diag reports what happened, so a 0-result is
+ * diagnosable instead of a shrug. */
+export async function extractEmbeddedImages(bytes: Uint8Array, onProgress?: (p: number) => void): Promise<{ zip: Blob; count: number; list: Array<{ name: string; width: number; height: number; page: number }>; diag: { pages: number; xobjOps: number; resolved: number; unresolved: number } }> {
+  const pdf = await loadPdfJs(bytes);
+  const zip = new JSZip();
+  const seen = new Set<string>();
+  const list: Array<{ name: string; width: number; height: number; page: number }> = [];
+  let n = 0;
+  const diag = { pages: pdf.numPages, xobjOps: 0, resolved: 0, unresolved: 0 };
+  // In a real browser pdf.js decodes to an ImageBitmap (no .data array);
+  // in node / fake-worker mode it decodes to .data. Accept either.
+  type ImgObj = { width?: number; height?: number; data?: Uint8ClampedArray; kind?: number; bitmap?: ImageBitmap };
+  const resolveImg = async (page: pdfjsLib.PDFPageProxy, name: string, timeoutMs: number): Promise<ImgObj | undefined> => {
+    try {
+      const direct = (page.commonObjs.get(name) as ImgObj | null) || (page.objs.get(name) as ImgObj | null);
+      if (direct) return direct;
+    } catch { /* not resolved yet — wait below */ }
+    return new Promise((resolve) => {
+      let done = false;
+      const finish = (d: unknown) => { if (!done) { done = true; resolve((d as ImgObj) || undefined); } };
+      try { page.commonObjs.get(name, (d: unknown) => finish(d)); } catch { /* ignore */ }
+      try { page.objs.get(name, (d: unknown) => finish(d)); } catch { /* ignore */ }
+      setTimeout(() => finish(undefined), timeoutMs);
+    });
+  };
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const ops = await page.getOperatorList();
+    const names: string[] = [];
+    for (let i = 0; i < ops.fnArray.length; i++) {
+      if (ops.fnArray[i] !== pdfjsLib.OPS.paintImageXObject) continue;
+      diag.xobjOps++;
+      names.push(String(ops.argsArray[i][0]));
+    }
+    const resolved = new Map<string, ImgObj>();
+    const pending: string[] = [];
+    for (const name of names) {
+      const img = await resolveImg(page, name, 5000);
+      if (img && img.width && img.height && (img.data || img.bitmap)) { resolved.set(name, img); diag.resolved++; }
+      else pending.push(name);
+    }
+    if (pending.length) {
+      // Render nudge: forces the worker to load every image on this page.
+      try { await renderPageToCanvas(pdf, p, 0.5); } catch { /* retry below regardless */ }
+      for (const name of pending) {
+        const img = await resolveImg(page, name, 5000);
+        if (img && img.width && img.height && (img.data || img.bitmap)) { resolved.set(name, img); diag.resolved++; }
+        else diag.unresolved++;
+      }
+    }
+    for (const [name, img] of resolved) {
+      const key = `${name}|${img.width}x${img.height}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const w = img.width!, h = img.height!;
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d')!;
+      if (img.bitmap) {
+        ctx.drawImage(img.bitmap, 0, 0);
+      } else {
+        const rgba = new Uint8ClampedArray(w * h * 4);
+        const src = img.data!;
+        const kind = img.kind ?? 2;
+        if (kind === 1) {
+          for (let px = 0; px < w * h; px++) { const v = src[px] || 0; rgba[px * 4] = v; rgba[px * 4 + 1] = v; rgba[px * 4 + 2] = v; rgba[px * 4 + 3] = 255; }
+        } else if (kind === 2) {
+          for (let px = 0; px < w * h; px++) { rgba[px * 4] = src[px * 3] || 0; rgba[px * 4 + 1] = src[px * 3 + 1] || 0; rgba[px * 4 + 2] = src[px * 3 + 2] || 0; rgba[px * 4 + 3] = 255; }
+        } else {
+          rgba.set(src.subarray(0, w * h * 4));
+        }
+        ctx.putImageData(new ImageData(rgba, w, h), 0, 0);
+      }
+      const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
+      if (!blob) continue;
+      n++;
+      const fname = `page_${String(p).padStart(3, '0')}_${name.replace(/[^A-Za-z0-9_-]/g, '_')}_${w}x${h}.png`;
+      zip.file(fname, blob);
+      list.push({ name: fname, width: w, height: h, page: p });
+    }
+    onProgress?.(Math.round((p / pdf.numPages) * 100));
+  }
+  return { zip: await zip.generateAsync({ type: 'blob' }), count: n, list, diag };
+}
+
+/** Split into two PDFs: odd pages and even pages, in one ZIP. */
+export async function splitOddEvenPdf(bytes: Uint8Array, baseName: string): Promise<{ zip: Blob; odd: number; even: number }> {
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const total = src.getPageCount();
+  const zip = new JSZip();
+  let odd = 0, even = 0;
+  for (const [label, wantOdd] of [['odd', true], ['even', false]] as const) {
+    const out = await PDFDocument.create();
+    const idxs: number[] = [];
+    for (let i = 1; i <= total; i++) if ((i % 2 === 1) === wantOdd) idxs.push(i - 1);
+    if (!idxs.length) continue;
+    const copied = await out.copyPages(src, idxs);
+    copied.forEach((pg) => out.addPage(pg));
+    zip.file(`${stripExt(baseName)}_${label}_pages.pdf`, await out.save({ useObjectStreams: true }));
+    if (wantOdd) odd = idxs.length; else even = idxs.length;
+  }
+  return { zip: await zip.generateAsync({ type: 'blob' }), odd, even };
+}
+
+/** Target-size compression with a deeper ladder and an honest report:
+ * returns whether the target was reached and the smallest size achieved,
+ * so the UI can say plainly when a target is unreachable. */
+export async function compressPdfToTarget(
+  bytes: Uint8Array,
+  targetKB: number,
+  onProgress?: (p: number) => void
+): Promise<{ bytes: Uint8Array; reachedTarget: boolean; smallestBytes: number; attempts: number }> {
+  const targetBytes = Math.max(1, targetKB) * 1024;
+  const lossless = await (async () => {
+    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    doc.setTitle(''); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]);
+    doc.setProducer('ZeroPDF'); doc.setCreator('ZeroPDF');
+    return doc.save({ useObjectStreams: true, addDefaultPage: false });
+  })();
+  if (lossless.byteLength <= targetBytes) return { bytes: lossless, reachedTarget: true, smallestBytes: lossless.byteLength, attempts: 0 };
+  const pdf = await loadPdfJs(bytes);
+  const renderAt = async (scale: number, quality: number, grayscale: boolean): Promise<Uint8Array> => {
+    const out = await PDFDocument.create();
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 1 });
+      const canvas = await renderPageToCanvas(pdf, i, scale);
+      if (grayscale) {
+        const ctx = canvas.getContext('2d')!;
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        smartInvertRGBA(imgData.data, 'grayscale');
+        ctx.putImageData(imgData, 0, 0);
+      }
+      const dataUrl = canvas.toDataURL('image/jpeg', quality);
+      const jpgBytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+      const img = await out.embedJpg(jpgBytes);
+      const p = out.addPage([vp.width, vp.height]);
+      p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+      onProgress?.(Math.round((i / pdf.numPages) * 100));
+    }
+    return out.save({ useObjectStreams: true });
+  };
+  const ladder: Array<[number, number, boolean]> = [
+    [1.35, 0.78, false],
+    [1.15, 0.65, false],
+    [1.0, 0.52, false],
+    [0.85, 0.42, false],
+    [0.72, 0.34, true],
+    [0.6, 0.25, true],
+    [0.45, 0.2, true],
+    [0.35, 0.15, true],
+  ];
+  let best = lossless;
+  let attempts = 0;
+  for (const [sc, q, gs] of ladder) {
+    attempts++;
+    const res = await renderAt(sc, q, gs);
+    if (res.byteLength < best.byteLength) best = res;
+    if (res.byteLength <= targetBytes) return { bytes: res, reachedTarget: true, smallestBytes: res.byteLength, attempts };
+  }
+  return { bytes: best, reachedTarget: false, smallestBytes: best.byteLength, attempts };
+}
+
+/** Local extractive Q&A for chat-with-pdf: no API key needed. Scores each
+ * sentence by question-word overlap and returns the best passages with
+ * their page numbers. */
+export function localPdfAnswer(pagesText: string[], question: string): string {
+  const qWords = question.toLowerCase().match(/[a-z]{3,}/g) || [];
+  if (!qWords.length) return 'Ask a question with a few keywords (e.g. "What are the main findings?").';
+  const qSet = new Set(qWords);
+  const scored: Array<{ page: number; sentence: string; score: number }> = [];
+  pagesText.forEach((pageText, idx) => {
+    const sentences = pageText.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+/).filter((s) => s.trim().length > 20);
+    for (const s of sentences) {
+      const words = s.toLowerCase().match(/[a-z]{3,}/g) || [];
+      let score = 0;
+      for (const w of words) if (qSet.has(w)) score++;
+      if (score > 0) scored.push({ page: idx + 1, sentence: s.trim(), score: score / Math.sqrt(words.length || 1) });
+    }
+  });
+  scored.sort((a, b) => b.score - a.score);
+  const top = scored.slice(0, 5).sort((a, b) => a.page - b.page || b.score - a.score);
+  if (!top.length) return 'Nothing in this PDF matches your question — try different keywords, or check the extracted text below.';
+  return `From the document (local search, no AI key needed):\n\n${top.map((t) => `• [p.${t.page}] ${t.sentence}`).join('\n\n')}`;
+}
