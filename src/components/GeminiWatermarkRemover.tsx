@@ -290,20 +290,6 @@ export default function GeminiWatermarkRemover({ tool }: { tool: ToolDef }) {
             </div>
           )}
 
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
-            <div className="font-semibold text-neutral-900 dark:text-neutral-100">How it works</div>
-            <p className="mt-1">
-              Gemini stamps a semi-transparent white logo in the bottom-right corner. This tool reverses that
-              blend mathematically to restore the original pixels — no AI repaint, no blur.
-            </p>
-            <p className="mt-2">
-              Only the <b>visible</b> Gemini watermark is removed. SynthID and other invisible marks are untouched.
-              Use it on images you generated yourself.
-            </p>
-            <p className="mt-2">
-              Engine: <a className="text-blue-600 dark:text-blue-400 hover:underline" href="https://github.com/GargantuaX/gemini-watermark-remover" target="_blank" rel="noreferrer">gemini-watermark-remover</a> (MIT).
-            </p>
-          </div>
           {note && <p className="text-xs text-red-600">{note}</p>}
         </div>
 
