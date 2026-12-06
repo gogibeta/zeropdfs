@@ -145,7 +145,7 @@ Updated: 2026-12-06 ~11:40 IST.
   checkerboard squares (or a zoom) in the touch-up preview so thin
   transparent bands read as transparent. DONE (data path); preview
   polish open.
-- [ ] **Passport Photo Maker — NO FACE DETECTED is faked, not reported**
+- [x] **Passport Photo Maker — NO FACE DETECTED is faked, not reported**
   (found by the multi-photo tests 2026-12-06 ~04:12 IST). photo.jpg is
   a yellow dome/blob with NO face and the user's phone photo is a
   screenshot of the Altare console — no face in either — but the tool
@@ -159,7 +159,7 @@ Updated: 2026-12-06 ~11:40 IST.
   photo"), draw NO head box / eye line / head-height claim, and do
   NOT offer a passport-photo download for it. Also the framing box is
   drawn wider than a tall photo, spilling into the white margins —
-  fix that too. NOT DONE.
+  fix that too. DONE (live-verified 2026-12-06 17:58–17:59 IST on the clean live build 680c6dea — person2 completes with eye line + head-hugging box + 52 KB download; photo.jpg + phone screenshot show plain "No face detected" with nothing faked; see 16th-changes.md).
 - [ ] **"Make ours deeper" — rest of the to-do lists.** IMG batch, PDF/MISC
   depth pass, CaptionOverlay final sweep. NOT DONE.
 
@@ -184,6 +184,25 @@ Updated: 2026-12-06 ~11:40 IST.
   button inside is cramped, and the card covers the preview and the
   "Touch up manually" button. Redesign it as part of the UI overhaul.
   NOT DONE.
+- [ ] **PDF editor — make OURS look like https://backbencher.site/tools/pdf-editor**
+  (user order 2026-12-06 ~12:02 IST). Study their editor's layout, toolbar,
+  page canvas, side panels and controls on mobile + desktop + tablet, and
+  rebuild OUR pdf-editor's UI to match that look — do NOT duplicate their
+  code or copy their text, fix OUR existing editor (Sejda-style UI, drag-to-
+  move text lines, in-place editing) to look like it. NOTE: backbencher is a
+  React SPA — the page HTML is only a shell; the UI lives in its JS bundle
+  (/assets/index-*.js), so the comparison needs the RENDERED page, not the
+  HTML source. NOT DONE.
+  - [ ] **Scope widened (user order 2026-12-06 ~12:05 IST): not just the
+    pdf-editor page — apply the SAME look/way to ALL React pages.** Every
+    tool page on our site is a React/Preact page; rectify all of them to the
+    backbencher look (same layout language, toolbar style, panels, controls,
+    spacing, mobile + desktop + tablet), not only the editor. NOT DONE.
+    Rule (user order 2026-12-06 ~12:09 IST): where backbencher HAS the same
+    tool, match their page's look; where they DON'T have that tool, design
+    it yourself from the same design understanding — same layout language,
+    toolbar, panels, controls, spacing — so the whole site still looks
+    like one family. NOT DONE.
 
 ## Sign PDF "?" (asked 2026-12-05 23:54 IST — "the ? mark is still ?")
 
