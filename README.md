@@ -6,6 +6,45 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 26)
+
+Twenty-sixth batch — see [`muse changes/26th-changes.md`](muse%20changes/26th-changes.md).
+Headlines: the Discord Timestamp Generator is rebuilt in a new
+`src/tools/DiscordTimestamp.tsx` — all 9 formats in Discord doc order
+with a live ticking R preview, IANA timezone select that preserves the
+instant (DST-safe, gap warning, alias normalisation), seconds input,
+direct Unix input (10/13-digit auto-detect), natural-language parsing,
+combo copy + share links, dark chat-bubble preview with a 6-city strip,
+message composer with templates, reverse decode (Unix / &lt;t:…&gt; /
+Snowflake), presets, recent history, 12h/24h + MM/DD toggles, FAQ, and
+Bulk / Event schedule / Webhook embed tabs. Live-verified: 7/8 PASS
+first run; the timezone step failed (zone change moved the instant
++10.5h) and was fixed — re-verification all three steps PASS.
+Deployment `1d546a36` (live). Fix-list Totals unchanged: DONE 214 ·
+FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
+## Muse fixes — 2026-12-06 (batch 25)
+
+Twenty-fifth batch — see [`muse changes/25th-changes.md`](muse%20changes/25th-changes.md).
+Headlines: all six GTA 6 tools rebuilt in a new `src/tools/GtaTools.tsx`
+— the countdown is now a launch hub ("OUT — released X days ago" +
+live time-since counter, region picker, unlock table, timeline), the
+tracker uses the real 35 requirements with numeric counters and a
+weighted overall %, the PC checker has 48 GPUs + 25 CPUs with a
+min(GPU, CPU) bottleneck model, the heist calculator has sourced Cartel
++ community-estimate chapter presets with NPC tiers and per-player
+splits, the character generator has 12 archetypes + backstory engines,
+and the map planner shows the real Leonida map (4×4 tile mosaic) with
+7,761 built-in locations. Live-verified: 5/6 PASS first run; the map
+visual failed (single tile was pure ocean) and was fixed by mapping
+the real 4×4 grid — re-verification all three fixes PASS.
+Deployment `3790b964` (live). Fix-list Totals unchanged: DONE 214 ·
+FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 24)
 
 Twenty-fourth batch — see [`muse changes/24th-changes.md`](muse%20changes/24th-changes.md).
