@@ -6,7 +6,7 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 
 - **425 tools need work** out of 929.
 - FAIL: 150 · PARTIAL: 232 · UNPROVEN (needs fixture/key/hardware): 42 · PASS with caveats: 4
-- Status: DONE (verified live): 291 · FIXED (code, re-test pending): 86 · UNPROVEN: 36 · OPEN: 12
+- Status: DONE (verified live): 303 · FIXED (code, re-test pending): 86 · UNPROVEN: 36 · OPEN: 0
 - Batch 7 DONE 2026-12-05: 75 tools moved to DONE (46 DEV + 19 Handoff-DEV + 8 extra + 2 parquet, all live re-tested PASS — 73 from OPEN, 2 from UNPROVEN) and 32 tools moved OPEN → FIXED (code done, re-test owed). See `muse changes/7th-changes.md`. Batch 6 (QR) also DONE 2026-12-05 (TOP TO-DO #2 checked).
 - Batch 8 DONE 2026-12-05: 38 tools moved to DONE (27 CALC + 11 Handoff-CALC, all live re-tested PASS — 38 from OPEN) and 2 tools moved OPEN → FIXED (proportion-calculator, unix-timestamp — code done, re-test owed). New tool scientific-calculator-pro added + live-verified PASS. See `muse changes/8th-changes.md`.
 - Batch 9 DONE 2026-12-05: 56 tools moved to DONE (30 DESIGN + 26 TEXT, all live re-tested PASS — 24/26 verified in 3 parallel runs on deployment `e5672ef3`, 2 partials fixed + re-verified on `d8372ad3`: contrast-checker + palette-generator hex fields). Also in this round: Student Graph Studio (TOP TO-DO #5) built + live-verified + PDF export slimmed 4.1 MB → 52 KB (JPEG embed); fast AI cutout (u2netp 4.4 MB) added, mask bug fixed + live-verified 41.3% transparent; text-cleaner email/URL guard; neo-brutalism blur fix. See `muse changes/9th-changes.md`.
@@ -18,6 +18,7 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 - Batch 27 DONE 2026-12-06: 43 image tools built on the real pixel engine (imageEngine.ts 36/36 node-verified + JellykitImageSpecial.tsx + studio OP_CHAINS/branches); 7 moved OPEN → DONE live-verified (image-crop, gif-frames, video-to-gif, exif-viewer, qr-scanner, image-to-ico, image-effects) and 29 moved OPEN/UNPROVEN → FIXED (code done, live re-test owed in the final sweep). image-filters was already MERGED in batch 12. See `muse changes/27th-changes.md`. Deployment `ed30f10e`.
 - Batch 28 DONE 2026-12-06: 27 PDF items moved OPEN/FIXED → DONE live-verified (extract-images with the bitmap fix — 47 unique images from the Polymers deck; pdf-to-webp, handwriting-to-pdf, pdf-restrict un-aliased and real; inspector panel, blank-detect, odd/even split, booklet, TIFF, unlock, redact-all, fill-form, chat-with-pdf, pdf-to-pdfa, split-by-bookmarks, compress-to-50kb). See `muse changes/28th-changes.md`. Deployments `a24e94dc` → `ae467e25` → `aceb44ea`.
 - Batch 29 DONE 2026-12-06: 42 MISC items moved OPEN → DONE live-verified (9 ExtraWasmSeoTools, 9 SocialCreatorCalcTools incl. solar/EV/concrete/sleep calculators, 8 TrendsGlobalTools incl. boleto with the corrected Febraban factor 1677, citation + plagiarism honesty, 5 business docs with the GST split, collab-whiteboard share link, CPS test, 7 image-tool sliders/branches, mesh-gradient). See `muse changes/29th-changes.md`. Deployments `1fc49c59` → `12d5a03d` → `edcb8c06`.
+- Batch 31 DONE 2026-12-06: 12 OPEN tools moved OPEN → DONE live-verified (jpg/png/webp-to-avif real WASM AVIF encoder; webp-avif-optimizer quality ladder; punycode RFC 3492; tiff-to-jpg/png TIFF decode; reels 1080×1920 export; stereo-to-mono real audio tool; barcode ZXing fallback with EAN_13 label; geojson Point/Polygon rendering; jpg-to-jxl real JXL codestream via jsDelivr WASM + jxl-to-jpg round-trip). First live run caught 2 real bugs — canvas.toBlob silently falls back to PNG (all .avif downloads were 683 KB PNGs) and the deploy script skips .wasm so JXL wasm 404'd to homepage HTML — both fixed (real @jsquash/avif encoder + jsDelivr locateFile) and re-verified 8/8. See `muse changes/31st-changes.md`. Deployment `d3d02aa7`.
 - Merge PDF: "Merge pdf working skip it" — never re-tested, not in this list.
 
 ## TOP TO-DO — priority order (read this first)
@@ -100,8 +101,8 @@ against our current engine on the same fixtures; never swap on a benchmark page 
 - [x] **ffmpeg / MediaRecorder hangs** — gif-to-mp4, webp-to-gif, gif-compressor hang forever (runVideo awaits onloadedmetadata with no onerror/timeout; image inputs never fire it). Fix: reject non-video inputs with a named error + timeout; route GIF/WebP through the image path. [DONE 2026-12-05 — gif-to-mp4, webp-to-gif, gif-compressor all re-tested PASS live, no hangs.]
 - [x] **"Compress" tools enlarge files** — video-compress 3.8× larger, compress-video-for-discord/email larger than input. Fix: bitrate derived from input + quality selector + before/after sizes. [DONE 2026-12-05 — video-compress now a real MP4 39% smaller; discord/email outputs smaller than input.]
 - [ ] **Fake data** — BPM/key estimate (key picked from a fixed list by average energy), mp3-to-midi fallback values, 48000 Hz sample rate. Fix: compute real values or label honestly.
-- [ ] **No AVIF encoder** — jpg-to-avif, png-to-avif, webp-to-avif all emit WebP. Fix: real AVIF encoding or remove the tools.
-- [x] **TIFF undecodable** — tiff-to-pdf, tiff-to-jpg, tiff-to-png all fail ("Could not decode image"). Fix: real TIFF decoder (UTIF.js) in the image path. [DONE 2026-12-05 — UTIF.js decoder landed in the image path; verified live via tiff-to-pdf (268 KB PDF). tiff-to-jpg/png re-test still pending in their own items.]
+- [x] **No AVIF encoder** — jpg-to-avif, png-to-avif, webp-to-avif all emit WebP. Fix: real AVIF encoding or remove the tools. [DONE 2026-12-06 — real @jsquash/avif WASM encoder (never canvas.toBlob); live-verified 18.0 KB → 6.8 KB (image/avif), files confirmed real AVIF. Deployment d3d02aa7.]
+- [x] **TIFF undecodable** — tiff-to-pdf, tiff-to-jpg, tiff-to-png all fail ("Could not decode image"). Fix: real TIFF decoder (UTIF.js) in the image path. [DONE 2026-12-05 — UTIF.js decoder landed in the image path; verified live via tiff-to-pdf (268 KB PDF). tiff-to-jpg/png re-test DONE in batch 31 — live-verified 2026-12-06 (tiff-to-jpg 1.37 MB → 22.9 KB JPEG, tiff-to-png → 733 KB PNG; files confirmed JPEG/PNG 800×600). Deployment d3d02aa7.]
 - [ ] **GIF cluster broken** — gif-frames, gif-maker, gif-maker-media: none produces/extracts animated GIF frames. Fix: gifuct-js decode + gif.js encode.
 - [ ] **SVG rejected** — svg-to-png, svg-to-webp, svg-to-jpg reject valid SVG ("Could not identify the image format"). Fix: decode SVG via blob URL / Image.
 - [ ] **Empty-field-counts-as-0** — GPA, CGPA and other calculators treat blank fields as 0. Fix: ignore blank fields.
@@ -954,18 +955,18 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **csv-sql-filter** (FAIL, MISC-3) — no upload, no SQL input Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **email-signature-builder** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **graphql-formatter** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **jpg-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
+- [x] **jpg-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [DONE 2026-12-06 — Converted 18.0 KB → 6.8 KB (image/avif); file confirmed real AVIF, 6,969 bytes. Deployment d3d02aa7.]
 - [x] **json-to-xml** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **latex-math-renderer** (FAIL, MISC-1) — echoes "E=mc^2", no typesetting Fix: implement the real logic — no echo. [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **mermaid-diagram-editor** (FAIL, MISC-1) — echoes input, no diagram Fix: implement the real logic — no echo. [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **openapi-inspector** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **png-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
-- [ ] **punycode-converter** (FAIL, MISC-3) — echoes input Fix: implement the real logic — no echo. [OPEN]
+- [x] **png-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [DONE 2026-12-06 — Converted 42.5 KB → 6.8 KB (image/avif); file confirmed real AVIF, 6,969 bytes. Deployment d3d02aa7.]
+- [x] **punycode-converter** (FAIL, MISC-3) — echoes input Fix: implement the real logic — no echo. [DONE 2026-12-06 — münchen.de ↔ xn--mnchen-3ya.de round-trip live; 11/11 node cases vs node:punycode. Deployment d3d02aa7.]
 - [ ] **svg-to-jpg** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [FIXED — code done, re-test pending] FIXED batch 27
 - [ ] **svg-to-webp** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **tiff-to-jpg** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [OPEN]
-- [ ] **tiff-to-png** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [OPEN]
-- [ ] **webp-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
+- [x] **tiff-to-jpg** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [DONE 2026-12-06 — Converted 1.37 MB → 22.9 KB (image/jpeg); file confirmed JPEG 800×600. Deployment d3d02aa7.]
+- [x] **tiff-to-png** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [DONE 2026-12-06 — 1.37 MB → 733.0 KB; file confirmed PNG 800×600. Deployment d3d02aa7.]
+- [x] **webp-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [DONE 2026-12-06 — Converted 6.1 KB → 6.6 KB (image/avif); file confirmed real AVIF, 6,717 bytes. Deployment d3d02aa7.]
 - [x] **x-tweet-card-maker** (FAIL, MISC-5) — serves the X/LinkedIn Post Formatter instead — no tweet card rendered [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **xml-to-json** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **base58-codec** (PARTIAL, MISC-3) — encode "hello"→"Cn8eVZg" ✓, no decode mode [DONE] DONE batch 29, live-verified 2026-12-06.
@@ -996,13 +997,13 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **plagiarism-checker** (PARTIAL, MISC-7) — local 4-gram overlap only, no web check [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **proforma-invoice** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **purchase-order** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [DONE] DONE batch 29, live-verified 2026-12-06.
-- [ ] **reels-tiktok-shorts-safe-zone** (PARTIAL, MISC-7) — silently centre-crops landscape image, no export [OPEN]
+- [x] **reels-tiktok-shorts-safe-zone** (PARTIAL, MISC-7) — silently centre-crops landscape image, no export [DONE 2026-12-06 — Export confirmed 1080×1920 PNG (2,912,865 bytes). Deployment d3d02aa7.]
 - [x] **sleep-cycle-calculator** (PARTIAL, MISC-6) — static text, no wake-time input Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **solar-panel-roi-calculator** (PARTIAL, MISC-5) — payback 4166.7 years — wrong maths Fix: correct the calculation/output. [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **threads-x-thread-maker** (PARTIAL, MISC-5) — splits mid-word [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **verificateur-siren-tva-nir** (PARTIAL, MISC-7) — converts to TVA, no valid/invalid verdict [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **wareki-seireki-converter** (PARTIAL, MISC-6) — Seireki→Wareki only, no reverse [DONE] DONE batch 29, live-verified 2026-12-06.
-- [ ] **webp-avif-optimizer** (PARTIAL, MISC-3) — output larger than input, WebP only Fix: real compression with a size target. [OPEN]
+- [x] **webp-avif-optimizer** (PARTIAL, MISC-3) — output larger than input, WebP only Fix: real compression with a size target. [DONE 2026-12-06 — Optimized 18.0 KB → 7.7 KB AVIF at quality 0.9 — saved 57%; file confirmed real AVIF, 7,897 bytes. Deployment d3d02aa7.]
 - [x] **youtube-timestamp-chapters** (PARTIAL, MISC-5) — no formatting/validation [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **youtube-title-tag-optimizer** (PARTIAL, MISC-5) — no score/tags [DONE] DONE batch 29, live-verified 2026-12-06.
 - [ ] **avif-to-webp** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [UNPROVEN — needs fixture/key/hardware]
@@ -1148,7 +1149,7 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **revenue-calculator** (FAIL, CALC-2) — 20×50 → "30.00" via generic formula, not 1000 [DONE (verified live 2026-12-05)]
 - [x] **roman-numerals** (FAIL, CALC-3) — generic calculator, "MMXXVI" never appears [DONE (verified live 2026-12-05)]
 - [x] **scientific-calculator** (FAIL, CALC-3) — generic calculator, no keypad/expression/functions [DONE (verified live 2026-12-05)]
-- [ ] **stereo-to-mono** (FAIL, CALC-3) — generic calculator — no file upload, no audio at all [OPEN]
+- [x] **stereo-to-mono** (FAIL, CALC-3) — generic calculator — no file upload, no audio at all [DONE 2026-12-06 — Exported 2.00s (48000 Hz, 1 ch) → 187.5 KB WAV; file confirmed 1ch 48kHz mono. Deployment d3d02aa7.]
 - [x] **timer** (FAIL, CALC-3) — starts but display stays 00:00, no duration setting [DONE (verified live 2026-12-05)]
 - [x] **timezone-converter** (FAIL, CALC-3) — date-difference tool, no timezone selectors Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
 - [x] **weighted-average** (FAIL, CALC-4) — plain average calculator — no weights input at all; 80,90 → mean 85, not the weighted 86 Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
@@ -1289,9 +1290,9 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 ## Audio & Video (Handoff) — 18 tools need work
 
-- [ ] **barcode-scanner** (FAIL, HMEDIA-3) — relies solely on native BarcodeDetector — absent in this browser — no fallback decoder; only a manual EAN/UPC checksum verifier works Fix: compute the real value, or label it honestly. [OPEN]
-- [ ] **geojson-editor** (PARTIAL, HMEDIA-2) — validates correctly but a single Point feature renders as a black map — only LineStrings show [OPEN]
-- [ ] **jpg-to-jxl** (PARTIAL, HMEDIA-1) — exports 72.5 KB but the download's name/format could not be confirmed as .jxl [OPEN]
+- [x] **barcode-scanner** (FAIL, HMEDIA-3) — relies solely on native BarcodeDetector — absent in this browser — no fallback decoder; only a manual EAN/UPC checksum verifier works Fix: compute the real value, or label it honestly. [DONE 2026-12-06 — Status reads exactly 'EAN_13: 5901234123457'. Deployment d3d02aa7.]
+- [x] **geojson-editor** (PARTIAL, HMEDIA-2) — validates correctly but a single Point feature renders as a black map — only LineStrings show [DONE 2026-12-06 — Point renders as a visible orange dot; Polygon filled with outline. Deployment d3d02aa7.]
+- [x] **jpg-to-jxl** (PARTIAL, HMEDIA-1) — exports 72.5 KB but the download's name/format could not be confirmed as .jxl [DONE 2026-12-06 — Exported 800×600px real JPEG XL (2.2 KB); file confirmed JXL codestream; jxl-to-jpg round-trip PASS (31.0 KB JPG). Deployment d3d02aa7.]
 - [x] **pdf-to-pdfa** (PARTIAL, HMEDIA-3) — no download button; claims "archival-normalized" only — no PDF/A conformance level, no XMP/OutputIntent, so real PDF/A compliance is unverified Fix: route output through downloadBlob / DownloadBar. [DONE] DONE batch 28, live-verified 2026-12-06.
 - [ ] **7z-extractor** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
 - [ ] **bank-statement-to-csv** (UNPROVEN, HMEDIA-2) — needs a bank-statement PDF; correctly rejected the CSV as "Invalid PDF structure" [UNPROVEN — needs fixture/key/hardware]
