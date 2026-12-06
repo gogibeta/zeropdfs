@@ -6,25 +6,21 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
-## Muse fixes — 2026-12-06 (batch 31)
+## Muse fixes — 2026-12-07 (batch 32)
 
-Thirty-first batch — see [`muse changes/31st-changes.md`](muse%20changes/31st-changes.md).
-Headlines: (Part 1) **Gemini Watermark Remover added as the 875th tool** — reverse
-alpha blending engine (`@pilio/gemini-watermark-remover` 1.0.47, MIT) in a Web Worker;
-a first live run caught a false positive on a clean photo, fixed with a verification
-gate (logo 36/48/96px AND medium/strong evidence, score ≥ 0.3); 3/3 repo samples
-cleaned, clean photo untouched, spinner while cleaning, batch downloads as separate
-PNGs. (Part 2) **Final-sweep Phase 1 — the 12 OPEN tools fixed and live-verified
-8/8**: jpg/png/webp-to-avif now use a real `@jsquash/avif` WASM encoder (the old
-build silently emitted 683 KB PNGs mislabeled .avif — `canvas.toBlob` falls back
-to PNG where AVIF is unsupported); webp-avif-optimizer quality ladder with honest
-savings (18.0 KB → 7.7 KB, 57%); punycode RFC 3492; tiff-to-jpg/png TIFF decode;
-reels 1080×1920 export; stereo-to-mono real audio tool; barcode ZXing fallback
-(status now reads `EAN_13: 5901234123457`); geojson Point/Polygon rendering;
-jpg-to-jxl real JXL codestream via jsDelivr WASM (the deploy script skips .wasm,
-so same-origin wasm 404'd to homepage HTML) + jxl-to-jpg round-trip. Deployments
-`5b5b8d4d` (Gemini) → `d3d02aa7` (12 OPEN, live).
-Fix-list Totals: DONE 303 · FIXED 86 · UNPROVEN 36 · OPEN 0 (of 425).
+Thirty-second batch — see [`muse changes/32nd-changes.md`](muse%20changes/32nd-changes.md).
+Headlines: **Final re-test sweep — all 68 FIXED tools resolved**: 43 re-tested
+PASS as-is on production (batches 27/7/8/28); 24 fixed in code + live re-tested
+PASS on deployment `6d44b8c6` — 13 image tools (blur/sharpen/posterize/threshold/
+colorize/duotone/color-blindness sliders, social-image-maker + resizer presets,
+laptop-mockup real laptop frame, remove-metadata format, image-viewer Download,
+sprite-sheet grid) and 11 DEV tools (json-escape, mock-csv, zip-tool, emoji-picker,
+batch-rename, csv-studio, decrypt-file, file-compare, folder-inspector,
+ipv6-calculator, unicode-inspector); http-client PASS with CORS limitation
+(works for CORS-enabled endpoints; example.com refused by browser CORS policy,
+not a tool bug). Fixes confirmed live on production (deployment `b8d60af8`,
+chunk inspection).
+Fix-list Totals: DONE 371 · FIXED 18 · UNPROVEN 36 · OPEN 0 (of 425).
 
 ---
 
