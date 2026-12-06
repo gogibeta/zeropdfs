@@ -1191,7 +1191,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           </div>
           <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Export</div>
-            <button type="button" disabled={!files[0] || busy} className="btn-primary w-full" onClick={processAudio}>{busy ? 'Processing...' : s === 'audio-joiner' ? 'Join & Export WAV' : s === 'audio-converter' ? 'Convert' : 'Process & Export WAV'}</button>
+            <button type="button" disabled={!files[0] || busy} className="btn-primary w-full" onClick={processAudio}>{busy ? 'Processing...' : s === 'audio-joiner' ? 'Join & Export WAV' : s === 'audio-converter' ? 'Convert' : s === 'stereo-to-mono' ? 'Convert to Mono & Export WAV' : 'Process & Export WAV'}</button>
             {status && <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</p>}
             {error && <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
             {outAudBlob && (
