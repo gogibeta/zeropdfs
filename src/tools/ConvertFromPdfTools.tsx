@@ -2,6 +2,7 @@ import { PDF_FROM_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import PdfPreview from '../components/PdfPreview';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractAllPagesText } from '../lib/pdfEngine';
 import {
@@ -149,6 +150,22 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
           onFiles={setFiles}
         />
       )}
+      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {files.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {files.map((f, i) => (
+              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+            ))}
+          </div>
+          <button type="button" onClick={() => setFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
+
+      {/* Live preview (batch 14): see the PDF you are converting from. */}
+      {slug !== 'text-to-handwriting' && files[0] && /\.pdf$/i.test(files[0].name) && (
+        <PdfPreview file={files[0]} title="Live preview" />
+      )}
 
       {['pdf-to-jpg', 'pdf-to-png', 'pdf-to-tiff', 'extract-images'].includes(slug) && (
         <label className="block max-w-xs text-xs space-y-1">
@@ -173,7 +190,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
         <button type="button" disabled={busy || (slug !== 'text-to-handwriting' && !files.length)} onClick={run} className="btn-primary">
           {busy ? 'Converting...' : `Run ${tool.name}`}
         </button>
