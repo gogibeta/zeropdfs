@@ -1,12 +1,12 @@
 import { removeBackgroundRGBA } from './wasmAccel';
 
-export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'gif' | 'avif' | 'bmp' | 'heic' | 'jxl' | 'unknown';
+export type ImageFormat = 'jpeg' | 'png' | 'webp' | 'gif' | 'avif' | 'bmp' | 'heic' | 'jxl' | 'svg' | 'unknown';
 
 /** Identify an image by its magic bytes, not its extension — files
  * downloaded from the internet are often mislabelled (HEIC saved as .jpg,
  * JPEG XL saved as .jpg, a corrupt download, …). */
 export async function detectImageFormat(file: File): Promise<ImageFormat> {
-  const buf = new Uint8Array(await file.slice(0, 32).arrayBuffer());
+  const buf = new Uint8Array(await file.slice(0, 512).arrayBuffer());
   const ascii = (o: number, n: number) => String.fromCharCode(...buf.slice(o, o + n));
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpeg';
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
@@ -19,6 +19,9 @@ export async function detectImageFormat(file: File): Promise<ImageFormat> {
   }
   if (buf[0] === 0x42 && buf[1] === 0x4d) return 'bmp';
   if ((buf[0] === 0xff && buf[1] === 0x0a) || ascii(4, 4) === 'JXL ') return 'jxl';
+  // SVG has no magic bytes — sniff the markup (may start with <?xml).
+  const head = new TextDecoder().decode(buf).trimStart();
+  if (head.startsWith('<svg') || (head.startsWith('<?xml') && head.includes('<svg'))) return 'svg';
   return 'unknown';
 }
 
@@ -59,6 +62,30 @@ function loadImageFromBlob(blob: Blob, name: string): Promise<HTMLImageElement> 
   });
 }
 
+/** Rasterize an SVG at its real size. Browsers decode a bare <svg> at
+ * 300x150 when it has no width/height, so read viewBox / width / height
+ * from the markup first and draw to a canvas at that size. */
+async function svgToImage(file: File): Promise<HTMLImageElement> {
+  const text = await file.text();
+  const attr = (name: string) => {
+    const m = text.match(new RegExp(`${name}\\s*=\\s*["']([\\d.]+)(px)?["']`, 'i'));
+    return m ? Number(m[1]) : null;
+  };
+  const vb = text.match(/viewBox\s*=\s*["']([\d.\s-]+)["']/i);
+  const vbParts = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : [];
+  let w = attr('width'), h = attr('height');
+  if ((!w || !h) && vbParts.length === 4) { w = vbParts[2]; h = vbParts[3]; }
+  if (!w || !h) { w = 1024; h = Math.round(1024 * ((h && w) ? h / w : 1)); }
+  const img = await loadImageFromBlob(file, file.name);
+  // If the browser already decoded it at a real size, keep it.
+  if (img.naturalWidth > 300 || img.naturalHeight > 150) return img;
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+  const png = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+  return await loadImageFromBlob(png, file.name);
+}
+
 /** Decode any image file, robustly. Handles mislabelled files, HEIC
  * (iPhone photos, converted on the fly), and falls back to createImageBitmap
  * when the <img> decoder fails. Errors name the real format and what to do,
@@ -68,6 +95,8 @@ export async function fileToImage(file: File): Promise<HTMLImageElement> {
   let decodable: Blob = file;
   if (fmt === 'heic') {
     decodable = await convertHeicToPng(file);
+  } else if (fmt === 'svg') {
+    return await svgToImage(file);
   } else if (fmt === 'jxl') {
     throw new Error(`JPEG XL (.jxl) images are not supported by this browser yet — convert ${file.name} to JPG or PNG first.`);
   } else if (fmt === 'unknown') {
@@ -105,25 +134,68 @@ export async function processImageCanvas(
     filter?: string;
     watermark?: string;
     removeBg?: { tolerance: number; targetRGB?: [number, number, number]; inkRGB?: [number, number, number] };
+    /** How a requested W×H is honoured: stretch (distort), contain
+     * (letterbox with `bg`), cover (centre-crop to fill). A single
+     * dimension always preserves aspect ratio. */
+    fit?: 'stretch' | 'contain' | 'cover';
+    /** Source-pixel crop applied before any resize. */
+    crop?: { x: number; y: number; w: number; h: number };
+    /** Pixel op(s) applied after drawing, before encoding. */
+    pixelOp?: PixelOp | PixelOp[];
+    /** Letterbox colour for `contain` ('transparent' keeps alpha). */
+    bg?: string;
+    /** Watermark placement (default bottom). */
+    watermarkPos?: 'top' | 'center' | 'bottom';
   }
 ): Promise<{ blob: Blob; width: number; height: number; dataUrl: string; removed?: number }> {
   const img = await fileToImage(file);
-  const w = opts.width && opts.width > 0 ? opts.width : img.naturalWidth;
-  const h = opts.height && opts.height > 0 ? opts.height : img.naturalHeight;
+  // Source rect: the crop, or the whole image.
+  const sx = Math.max(0, Math.min(img.naturalWidth - 1, opts.crop?.x ?? 0));
+  const sy = Math.max(0, Math.min(img.naturalHeight - 1, opts.crop?.y ?? 0));
+  const sw = Math.max(1, Math.min(img.naturalWidth - sx, opts.crop?.w ?? img.naturalWidth));
+  const sh = Math.max(1, Math.min(img.naturalHeight - sy, opts.crop?.h ?? img.naturalHeight));
+  const srcAspect = sw / sh;
+  let w: number, h: number;
+  const rw = opts.width && opts.width > 0 ? opts.width : 0;
+  const rh = opts.height && opts.height > 0 ? opts.height : 0;
+  if (rw && rh) { w = rw; h = rh; }
+  else if (rw) { w = rw; h = Math.max(1, Math.round(rw / srcAspect)); }
+  else if (rh) { h = rh; w = Math.max(1, Math.round(rh * srcAspect)); }
+  else { w = sw; h = sh; }
   const rot = ((opts.rotate || 0) % 360 + 360) % 360;
   const swap = rot === 90 || rot === 270;
+  const fit = opts.fit || 'stretch';
 
   const canvas = document.createElement('canvas');
   canvas.width = swap ? h : w;
   canvas.height = swap ? w : h;
   const ctx = canvas.getContext('2d')!;
+  // JPEG has no alpha: flatten transparent pixels onto white (or `bg`)
+  // instead of the browser's black default.
+  const outFmt = opts.removeBg ? 'image/png' : (opts.format || 'image/webp');
+  if (outFmt === 'image/jpeg') {
+    ctx.fillStyle = opts.bg || '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
   if (opts.filter && opts.filter !== 'none') ctx.filter = opts.filter;
+
+  // Destination rect for the image inside the canvas (cover/contain).
+  let dx = 0, dy = 0, dw = w, dh = h;
+  if (rw && rh && fit !== 'stretch') {
+    const scale = fit === 'cover' ? Math.max(w / sw, h / sh) : Math.min(w / sw, h / sh);
+    dw = Math.round(sw * scale); dh = Math.round(sh * scale);
+    dx = Math.round((w - dw) / 2); dy = Math.round((h - dh) / 2);
+    if (fit === 'contain' && opts.bg && opts.bg !== 'transparent') {
+      ctx.fillStyle = opts.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+  }
 
   ctx.save();
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate((rot * Math.PI) / 180);
   ctx.scale(opts.flipH ? -1 : 1, opts.flipV ? -1 : 1);
-  ctx.drawImage(img, -w / 2, -h / 2, w, h);
+  ctx.drawImage(img, sx, sy, sw, sh, dx - w / 2, dy - h / 2, dw, dh);
   ctx.restore();
 
   let removed: number | undefined;
@@ -146,8 +218,16 @@ export async function processImageCanvas(
     ctx.strokeStyle = 'rgba(0,0,0,0.45)';
     ctx.lineWidth = 2;
     ctx.textAlign = 'center';
-    ctx.strokeText(opts.watermark, canvas.width / 2, canvas.height - 28);
-    ctx.fillText(opts.watermark, canvas.width / 2, canvas.height - 28);
+    const wy = opts.watermarkPos === 'top' ? 40 : opts.watermarkPos === 'center' ? canvas.height / 2 : canvas.height - 28;
+    ctx.strokeText(opts.watermark, canvas.width / 2, wy);
+    ctx.fillText(opts.watermark, canvas.width / 2, wy);
+  }
+
+  if (opts.pixelOp) {
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const ops = Array.isArray(opts.pixelOp) ? opts.pixelOp : [opts.pixelOp];
+    for (const op of ops) applyPixelOp(imgData.data, canvas.width, canvas.height, op);
+    ctx.putImageData(imgData, 0, 0);
   }
 
   const fmt = opts.removeBg ? 'image/png' : (opts.format || 'image/webp');
@@ -891,7 +971,7 @@ export function decodeGif(data: Uint8Array): { width: number; height: number; fr
 
 /** Median-cut palette: up to 255 opaque colours + index 0 reserved for
  *  transparency. Samples at most 60k pixels across all frames. */
-function medianCutPalette(frames: { data: Uint8ClampedArray }[]): [number, number, number][] {
+function medianCutPalette(frames: { data: Uint8ClampedArray }[], maxColors = 256): [number, number, number][] {
   const samples: [number, number, number][] = [];
   const stride = Math.max(1, Math.floor(frames.reduce((n, f) => n + f.data.length / 4, 0) / 60000));
   for (const f of frames) {
@@ -903,7 +983,7 @@ function medianCutPalette(frames: { data: Uint8ClampedArray }[]): [number, numbe
   if (!samples.length) return [[0, 0, 0]];
   type Box = [number, number, number][];
   let boxes: Box[] = [samples];
-  while (boxes.length < 255) {
+  while (boxes.length < maxColors - 1) {
     let best = -1; let bestRange = 0; let bestCh = 0;
     for (let b = 0; b < boxes.length; b++) {
       const box = boxes[b];
@@ -984,26 +1064,31 @@ function gifLzwEncode(indices: Uint8Array, minCodeSize: number): Uint8Array {
 
 /** Encode frames as an animated GIF89a (loop forever). Input frames are
  *  full-canvas RGBA at one size; delay is in centiseconds. */
-export function encodeGif(frames: { data: Uint8ClampedArray; width: number; height: number; delay: number }[]): Uint8Array {
+export function encodeGif(frames: { data: Uint8ClampedArray; width: number; height: number; delay: number }[], opts?: { loop?: number; colors?: number }): Uint8Array {
   if (!frames.length) throw new Error('No frames to encode.');
   const w = frames[0].width;
   const h = frames[0].height;
-  const palette = medianCutPalette(frames);
-  const palSize = 256;
+  const colors = opts?.colors === 64 || opts?.colors === 128 ? opts.colors : 256;
+  const palette = medianCutPalette(frames, colors);
+  const palSize = colors;
   const bytes: number[] = [];
   const pushStr = (s: string) => { for (const c of s) bytes.push(c.charCodeAt(0)); };
   const push16 = (v: number) => { bytes.push(v & 0xff, (v >> 8) & 0xff); };
   pushStr('GIF89a');
   push16(w); push16(h);
-  bytes.push(0xf7, 0, 0); // GCT present, 256 colours, background 0
+  bytes.push(0xf0 | (Math.log2(palSize) - 1), 0, 0); // GCT present, palSize colours, background 0
   for (let i = 0; i < palSize; i++) {
     const c = palette[i] || [0, 0, 0];
     bytes.push(c[0], c[1], c[2]);
   }
-  // NETSCAPE2.0 — loop forever.
-  bytes.push(0x21, 0xff, 11);
-  pushStr('NETSCAPE2.0');
-  bytes.push(3, 1, 0, 0, 0);
+  // NETSCAPE2.0 loop block — loop 0 = forever (default), 1 = play once
+  // (omit the block), n = repeat n times.
+  const loop = opts?.loop ?? 0;
+  if (loop !== 1) {
+    bytes.push(0x21, 0xff, 11);
+    pushStr('NETSCAPE2.0');
+    bytes.push(3, 1, loop & 0xff, (loop >> 8) & 0xff, 0);
+  }
   for (const f of frames) {
     const d = f.data;
     const indices = new Uint8Array(w * h);
@@ -1188,3 +1273,391 @@ export function encodeIco(images: { size: number; png: Uint8Array }[]): Uint8Arr
   });
   return out;
 }
+
+// ==================== PIXEL OPS (IMG batch, engine part 2) ====================
+// Pure ImageData operations — no DOM, so they run in node tests too.
+// One shared engine behind image-effects, image-filters, duotone,
+// film-grain, halftone, colorblind, sharpen/emboss/sobel, pixelate,
+// rounded-corners, threshold, posterize, vignette, gamma, hue-rotate.
+
+export type PixelOp =
+  | { kind: 'grayscale' }
+  | { kind: 'sepia' }
+  | { kind: 'invert' }
+  | { kind: 'brightness'; amount: number } // -100..100
+  | { kind: 'contrast'; amount: number } // -100..100
+  | { kind: 'saturate'; amount: number } // 0..200 (% of original saturation)
+  | { kind: 'hueRotate'; degrees: number }
+  | { kind: 'gamma'; value: number } // 0.1..4
+  | { kind: 'threshold'; level: number } // 0..255
+  | { kind: 'posterize'; levels: number } // 2..16
+  | { kind: 'duotone'; shadow: string; highlight: string; strength: number } // 0..100
+  | { kind: 'colorize'; color: string; strength: number } // 0..100
+  | { kind: 'colorblind'; type: 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia' }
+  | { kind: 'pixelate'; block: number } // px
+  | { kind: 'halftone'; cell: number } // px
+  | { kind: 'vignette'; strength: number } // 0..100
+  | { kind: 'filmGrain'; amount: number } // 0..100
+  | { kind: 'sharpen' }
+  | { kind: 'emboss' }
+  | { kind: 'sobel'; threshold?: number } // 0..255, magnitude below -> black
+  | { kind: 'blur'; radius: number } // 1..10
+  | { kind: 'rounded'; radius: number }; // px corner radius (alpha mask)
+
+function hexRgb(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  const v = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+  return [parseInt(v.slice(0, 2), 16) || 0, parseInt(v.slice(2, 4), 16) || 0, parseInt(v.slice(4, 6), 16) || 0];
+}
+
+const clamp255 = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+
+// 3x3 convolution with edge clamping. kernel is row-major, divisor applied.
+function convolve3(data: Uint8ClampedArray, w: number, h: number, kernel: number[], divisor: number, offset: number): void {
+  const src = new Uint8ClampedArray(data);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let r = 0, g = 0, b = 0;
+      for (let ky = -1; ky <= 1; ky++) {
+        const yy = Math.max(0, Math.min(h - 1, y + ky));
+        for (let kx = -1; kx <= 1; kx++) {
+          const xx = Math.max(0, Math.min(w - 1, x + kx));
+          const k = kernel[(ky + 1) * 3 + (kx + 1)];
+          const i = (yy * w + xx) * 4;
+          r += src[i] * k; g += src[i + 1] * k; b += src[i + 2] * k;
+        }
+      }
+      const o = (y * w + x) * 4;
+      data[o] = clamp255(r / divisor + offset);
+      data[o + 1] = clamp255(g / divisor + offset);
+      data[o + 2] = clamp255(b / divisor + offset);
+    }
+  }
+}
+
+// Separable box blur, radius passes (cheap, good enough for a blur op).
+function boxBlurRGBA(data: Uint8ClampedArray, w: number, h: number, radius: number): void {
+  const r = Math.max(1, Math.round(radius));
+  const tmp = new Uint8ClampedArray(data);
+  const span = r * 2 + 1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sr = 0, sg = 0, sb = 0, sa = 0;
+      for (let dx = -r; dx <= r; dx++) {
+        const xx = Math.max(0, Math.min(w - 1, x + dx));
+        const i = (y * w + xx) * 4;
+        sr += tmp[i]; sg += tmp[i + 1]; sb += tmp[i + 2]; sa += tmp[i + 3];
+      }
+      const o = (y * w + x) * 4;
+      data[o] = sr / span; data[o + 1] = sg / span; data[o + 2] = sb / span; data[o + 3] = sa / span;
+    }
+  }
+  tmp.set(data);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      let sr = 0, sg = 0, sb = 0, sa = 0;
+      for (let dy = -r; dy <= r; dy++) {
+        const yy = Math.max(0, Math.min(h - 1, y + dy));
+        const i = (yy * w + x) * 4;
+        sr += tmp[i]; sg += tmp[i + 1]; sb += tmp[i + 2]; sa += tmp[i + 3];
+      }
+      const o = (y * w + x) * 4;
+      data[o] = sr / span; data[o + 1] = sg / span; data[o + 2] = sb / span; data[o + 3] = sa / span;
+    }
+  }
+}
+
+// Machado et al. colour-vision-deficiency simulation matrices (sRGB).
+const COLORBLIND_MATRICES: Record<string, number[]> = {
+  protanopia: [0.567, 0.433, 0, 0.558, 0.442, 0, 0, 0.242, 0.758],
+  deuteranopia: [0.625, 0.375, 0, 0.7, 0.3, 0, 0, 0.3, 0.7],
+  tritanopia: [0.95, 0.05, 0, 0, 0.433, 0.567, 0, 0.475, 0.525],
+  achromatopsia: [0.299, 0.587, 0.114, 0.299, 0.587, 0.114, 0.299, 0.587, 0.114],
+};
+
+export function applyPixelOp(data: Uint8ClampedArray, w: number, h: number, op: PixelOp): void {
+  const n = w * h;
+  switch (op.kind) {
+    case 'grayscale': {
+      for (let i = 0; i < n * 4; i += 4) {
+        const l = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        data[i] = data[i + 1] = data[i + 2] = l;
+      }
+      return;
+    }
+    case 'sepia': {
+      for (let i = 0; i < n * 4; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        data[i] = clamp255(0.393 * r + 0.769 * g + 0.189 * b);
+        data[i + 1] = clamp255(0.349 * r + 0.686 * g + 0.168 * b);
+        data[i + 2] = clamp255(0.272 * r + 0.534 * g + 0.131 * b);
+      }
+      return;
+    }
+    case 'invert': {
+      for (let i = 0; i < n * 4; i += 4) {
+        data[i] = 255 - data[i]; data[i + 1] = 255 - data[i + 1]; data[i + 2] = 255 - data[i + 2];
+      }
+      return;
+    }
+    case 'brightness': {
+      const d = (op.amount / 100) * 255;
+      for (let i = 0; i < n * 4; i += 4) {
+        data[i] = clamp255(data[i] + d); data[i + 1] = clamp255(data[i + 1] + d); data[i + 2] = clamp255(data[i + 2] + d);
+      }
+      return;
+    }
+    case 'contrast': {
+      const f = (259 * (op.amount + 255)) / (255 * (259 - op.amount));
+      for (let i = 0; i < n * 4; i += 4) {
+        data[i] = clamp255(f * (data[i] - 128) + 128);
+        data[i + 1] = clamp255(f * (data[i + 1] - 128) + 128);
+        data[i + 2] = clamp255(f * (data[i + 2] - 128) + 128);
+      }
+      return;
+    }
+    case 'saturate': {
+      const s = op.amount / 100;
+      for (let i = 0; i < n * 4; i += 4) {
+        const l = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        data[i] = clamp255(l + (data[i] - l) * s);
+        data[i + 1] = clamp255(l + (data[i + 1] - l) * s);
+        data[i + 2] = clamp255(l + (data[i + 2] - l) * s);
+      }
+      return;
+    }
+    case 'hueRotate': {
+      const a = (op.degrees * Math.PI) / 180;
+      const cos = Math.cos(a), sin = Math.sin(a);
+      // YIQ rotation matrix
+      const m = [
+        0.299 + 0.701 * cos + 0.168 * sin, 0.587 - 0.587 * cos + 0.330 * sin, 0.114 - 0.114 * cos - 0.497 * sin,
+        0.299 - 0.299 * cos - 0.328 * sin, 0.587 + 0.413 * cos + 0.035 * sin, 0.114 - 0.114 * cos + 0.292 * sin,
+        0.299 - 0.300 * cos + 1.250 * sin, 0.587 - 0.588 * cos - 1.050 * sin, 0.114 + 0.886 * cos - 0.203 * sin,
+      ];
+      for (let i = 0; i < n * 4; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        data[i] = clamp255(m[0] * r + m[1] * g + m[2] * b);
+        data[i + 1] = clamp255(m[3] * r + m[4] * g + m[5] * b);
+        data[i + 2] = clamp255(m[6] * r + m[7] * g + m[8] * b);
+      }
+      return;
+    }
+    case 'gamma': {
+      const inv = 1 / Math.max(0.1, Math.min(4, op.value));
+      const lut = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = clamp255(255 * Math.pow(v / 255, inv));
+      for (let i = 0; i < n * 4; i += 4) {
+        data[i] = lut[data[i]]; data[i + 1] = lut[data[i + 1]]; data[i + 2] = lut[data[i + 2]];
+      }
+      return;
+    }
+    case 'threshold': {
+      const t = op.level;
+      for (let i = 0; i < n * 4; i += 4) {
+        const l = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        const v = l >= t ? 255 : 0;
+        data[i] = data[i + 1] = data[i + 2] = v;
+      }
+      return;
+    }
+    case 'posterize': {
+      const levels = Math.max(2, Math.min(16, op.levels));
+      const step = 255 / (levels - 1);
+      for (let i = 0; i < n * 4; i += 4) {
+        data[i] = Math.round(Math.round(data[i] / step) * step);
+        data[i + 1] = Math.round(Math.round(data[i + 1] / step) * step);
+        data[i + 2] = Math.round(Math.round(data[i + 2] / step) * step);
+      }
+      return;
+    }
+    case 'duotone': {
+      const [sr, sg, sb] = hexRgb(op.shadow);
+      const [hr, hg, hb] = hexRgb(op.highlight);
+      const s = Math.max(0, Math.min(100, op.strength)) / 100;
+      for (let i = 0; i < n * 4; i += 4) {
+        const l = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+        const dr = sr + (hr - sr) * l, dg = sg + (hg - sg) * l, db = sb + (hb - sb) * l;
+        data[i] = clamp255(data[i] * (1 - s) + dr * s);
+        data[i + 1] = clamp255(data[i + 1] * (1 - s) + dg * s);
+        data[i + 2] = clamp255(data[i + 2] * (1 - s) + db * s);
+      }
+      return;
+    }
+    case 'colorize': {
+      const [cr, cg, cb] = hexRgb(op.color);
+      const s = Math.max(0, Math.min(100, op.strength)) / 100;
+      for (let i = 0; i < n * 4; i += 4) {
+        const l = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
+        data[i] = clamp255(data[i] * (1 - s) + cr * l * s);
+        data[i + 1] = clamp255(data[i + 1] * (1 - s) + cg * l * s);
+        data[i + 2] = clamp255(data[i + 2] * (1 - s) + cb * l * s);
+      }
+      return;
+    }
+    case 'colorblind': {
+      const m = COLORBLIND_MATRICES[op.type] || COLORBLIND_MATRICES.achromatopsia;
+      for (let i = 0; i < n * 4; i += 4) {
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        data[i] = clamp255(m[0] * r + m[1] * g + m[2] * b);
+        data[i + 1] = clamp255(m[3] * r + m[4] * g + m[5] * b);
+        data[i + 2] = clamp255(m[6] * r + m[7] * g + m[8] * b);
+      }
+      return;
+    }
+    case 'pixelate': {
+      const bs = Math.max(2, Math.round(op.block));
+      for (let y = 0; y < h; y += bs) {
+        for (let x = 0; x < w; x += bs) {
+          const i = (y * w + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2], a = data[i + 3];
+          for (let yy = y; yy < Math.min(h, y + bs); yy++) {
+            for (let xx = x; xx < Math.min(w, x + bs); xx++) {
+              const o = (yy * w + xx) * 4;
+              data[o] = r; data[o + 1] = g; data[o + 2] = b; data[o + 3] = a;
+            }
+          }
+        }
+      }
+      return;
+    }
+    case 'halftone': {
+      const cell = Math.max(2, Math.round(op.cell));
+      for (let y = 0; y < h; y += cell) {
+        for (let x = 0; x < w; x += cell) {
+          let sum = 0, cnt = 0;
+          for (let yy = y; yy < Math.min(h, y + cell); yy++) {
+            for (let xx = x; xx < Math.min(w, x + cell); xx++) {
+              const o = (yy * w + xx) * 4;
+              sum += 0.299 * data[o] + 0.587 * data[o + 1] + 0.114 * data[o + 2]; cnt++;
+            }
+          }
+          const lum = sum / Math.max(1, cnt) / 255; // 0 dark .. 1 light
+          const radius = (cell / 2) * (1 - lum);
+          const cx = x + cell / 2, cy = y + cell / 2;
+          for (let yy = y; yy < Math.min(h, y + cell); yy++) {
+            for (let xx = x; xx < Math.min(w, x + cell); xx++) {
+              const o = (yy * w + xx) * 4;
+              const d = Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy);
+              const v = d <= radius ? 0 : 255;
+              data[o] = data[o + 1] = data[o + 2] = v;
+            }
+          }
+        }
+      }
+      return;
+    }
+    case 'vignette': {
+      const s = Math.max(0, Math.min(100, op.strength)) / 100;
+      const cx = w / 2, cy = h / 2;
+      const maxD = Math.hypot(cx, cy);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy) / maxD;
+          const f = 1 - s * d * d;
+          const o = (y * w + x) * 4;
+          data[o] = clamp255(data[o] * f); data[o + 1] = clamp255(data[o + 1] * f); data[o + 2] = clamp255(data[o + 2] * f);
+        }
+      }
+      return;
+    }
+    case 'filmGrain': {
+      const amt = Math.max(0, Math.min(100, op.amount));
+      let seed = 123456789;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      for (let i = 0; i < n * 4; i += 4) {
+        const noise = (rand() - 0.5) * 2 * amt;
+        data[i] = clamp255(data[i] + noise); data[i + 1] = clamp255(data[i + 1] + noise); data[i + 2] = clamp255(data[i + 2] + noise);
+      }
+      return;
+    }
+    case 'sharpen': convolve3(data, w, h, [0, -1, 0, -1, 5, -1, 0, -1, 0], 1, 0); return;
+    case 'emboss': convolve3(data, w, h, [-2, -1, 0, -1, 1, 1, 0, 1, 2], 1, 128); return;
+    case 'sobel': {
+      const src = new Uint8ClampedArray(data);
+      const gray = new Float32Array(n);
+      for (let i = 0; i < n; i++) gray[i] = 0.299 * src[i * 4] + 0.587 * src[i * 4 + 1] + 0.114 * src[i * 4 + 2];
+      const gxK = [-1, 0, 1, -2, 0, 2, -1, 0, 1];
+      const gyK = [-1, -2, -1, 0, 0, 0, 1, 2, 1];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let gx = 0, gy = 0;
+          for (let ky = -1; ky <= 1; ky++) {
+            const yy = Math.max(0, Math.min(h - 1, y + ky));
+            for (let kx = -1; kx <= 1; kx++) {
+              const xx = Math.max(0, Math.min(w - 1, x + kx));
+              gx += gray[yy * w + xx] * gxK[(ky + 1) * 3 + (kx + 1)];
+              gy += gray[yy * w + xx] * gyK[(ky + 1) * 3 + (kx + 1)];
+            }
+          }
+          const mag = Math.hypot(gx, gy);
+          const v = op.threshold !== undefined ? (mag < op.threshold ? 0 : clamp255(mag)) : clamp255(mag);
+          const o = (y * w + x) * 4;
+          data[o] = data[o + 1] = data[o + 2] = v;
+        }
+      }
+      return;
+    }
+    case 'blur': boxBlurRGBA(data, w, h, op.radius); return;
+    case 'rounded': {
+      const r = Math.max(0, Math.min(Math.min(w, h) / 2, op.radius));
+      const corner = (x: number, y: number) => {
+        // distance outside the quarter-circle at each corner
+        if (x < r && y < r) return Math.hypot(r - x - 0.5, r - y - 0.5) > r;
+        if (x >= w - r && y < r) return Math.hypot(x + 0.5 - (w - r), r - y - 0.5) > r;
+        if (x < r && y >= h - r) return Math.hypot(r - x - 0.5, y + 0.5 - (h - r)) > r;
+        if (x >= w - r && y >= h - r) return Math.hypot(x + 0.5 - (w - r), y + 0.5 - (h - r)) > r;
+        return false;
+      };
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (corner(x, y)) data[(y * w + x) * 4 + 3] = 0;
+        }
+      }
+      return;
+    }
+  }
+}
+
+// Named filter presets (12, matching the competitor's photo-editor set),
+// each a small chain of pixel ops — one shared engine for image-effects,
+// image-filters, grayscale, sepia, invert, film-grain, duotone, halftone.
+export const FILTER_PRESETS: Record<string, PixelOp[]> = {
+  Original: [],
+  Cinematic: [{ kind: 'contrast', amount: 18 }, { kind: 'saturate', amount: 125 }, { kind: 'vignette', strength: 35 }],
+  Warm: [{ kind: 'colorize', color: '#ff9a3c', strength: 18 }, { kind: 'brightness', amount: 4 }],
+  Cool: [{ kind: 'colorize', color: '#3c7bff', strength: 16 }, { kind: 'brightness', amount: 2 }],
+  Vintage: [{ kind: 'sepia' }, { kind: 'contrast', amount: -8 }, { kind: 'vignette', strength: 30 }],
+  Noir: [{ kind: 'grayscale' }, { kind: 'contrast', amount: 30 }],
+  Fade: [{ kind: 'brightness', amount: 12 }, { kind: 'contrast', amount: -20 }, { kind: 'saturate', amount: 70 }],
+  Dramatic: [{ kind: 'contrast', amount: 35 }, { kind: 'saturate', amount: 130 }, { kind: 'vignette', strength: 45 }],
+  Mono: [{ kind: 'grayscale' }],
+  Sepia: [{ kind: 'sepia' }],
+  Film: [{ kind: 'filmGrain', amount: 22 }, { kind: 'contrast', amount: 8 }, { kind: 'vignette', strength: 25 }],
+  Matte: [{ kind: 'brightness', amount: 8 }, { kind: 'contrast', amount: -15 }, { kind: 'saturate', amount: 85 }],
+};
+
+// The 21-effect panel (competitor's image-effects set): name -> op chain.
+export const EFFECTS_21: Record<string, PixelOp[]> = {
+  None: [],
+  Grayscale: [{ kind: 'grayscale' }],
+  Sepia: [{ kind: 'sepia' }],
+  Invert: [{ kind: 'invert' }],
+  Duotone: [{ kind: 'duotone', shadow: '#111111', highlight: '#ffd84d', strength: 100 }],
+  Threshold: [{ kind: 'threshold', level: 128 }],
+  Posterize: [{ kind: 'posterize', levels: 4 }],
+  Pixelate: [{ kind: 'pixelate', block: 12 }],
+  Halftone: [{ kind: 'halftone', cell: 6 }],
+  Sobel: [{ kind: 'sobel' }],
+  Emboss: [{ kind: 'emboss' }],
+  Sharpen: [{ kind: 'sharpen' }],
+  Blur: [{ kind: 'blur', radius: 3 }],
+  Vignette: [{ kind: 'vignette', strength: 60 }],
+  FilmGrain: [{ kind: 'filmGrain', amount: 30 }],
+  Warm: FILTER_PRESETS.Warm,
+  Cool: FILTER_PRESETS.Cool,
+  Vintage: FILTER_PRESETS.Vintage,
+  Noir: FILTER_PRESETS.Noir,
+  Dramatic: FILTER_PRESETS.Dramatic,
+  Colorblind: [{ kind: 'colorblind', type: 'deuteranopia' }],
+};
