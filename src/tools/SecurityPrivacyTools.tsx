@@ -5,7 +5,7 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
-import { inspectPdfSignatures, encryptPdfWithPassword, type PdfSignatureReport } from '../lib/pdfCryptoSign';
+import { inspectPdfSignatures, encryptPdfWithPassword, type PdfSignatureReport, type PdfEncryptOptions } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
 import { downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
@@ -28,6 +28,15 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   };
 
   const [password, setPassword] = useState('');
+  const [ownerPassword, setOwnerPassword] = useState('');
+  // Restriction flags (pdf-restrict): the file opens without a prompt when
+  // the open password is empty, but viewers must honour these flags.
+  const [perm, setPerm] = useState<Required<PdfEncryptOptions>>({
+    allowPrinting: true, allowModifying: false, allowCopying: false,
+    allowAnnotating: false, allowFillingForms: true, allowExtraction: false,
+    allowAssembly: false, allowHighQualityPrint: true,
+  });
+  const isRestrict = tool.slug === 'pdf-restrict';
   const [hashes, setHashes] = useState<{ sha256: string; sha1: string; md5: string } | null>(null);
   const [piiResults, setPiiResults] = useState<Array<{ page: number; type: string; value: string }>>([]);
   const [privacyReport, setPrivacyReport] = useState<Awaited<ReturnType<typeof privacyScanPdf>> | null>(null);
@@ -116,25 +125,42 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         saveBytes(out, `${base}_metadata.pdf`);
         setStatus(`Updated metadata (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'remove-password' || slug === 'unlock-pdf') {
-        const pdf = await loadPdfJs(bytes0, password || undefined);
-        const out = await PDFDocument.create();
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const vp = page.getViewport({ scale: 1 });
-          const canvas = await renderPageToCanvas(pdf, i, 2.0);
-          const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.94).split(',')[1]), (c) => c.charCodeAt(0));
-          const img = await out.embedJpg(jpg);
-          const p = out.addPage([vp.width, vp.height]);
-          p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+        // The old code rasterized EVERY page to JPEG at 2x — a 3.2 KB file
+        // came back at 194.8 KB and lost its text layer. An unencrypted
+        // file just needs a clean re-save (vector, same size); rasterizing
+        // is only the fallback for a genuinely encrypted file opened with
+        // its password.
+        const rawStr = new TextDecoder('latin1').decode(bytes0);
+        const isEncrypted = /\/Encrypt\b/.test(rawStr);
+        if (!isEncrypted) {
+          const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
+          const saved = await doc.save({ useObjectStreams: true });
+          saveBytes(saved, `${base}_unlocked.pdf`);
+          setStatus(`Re-saved without encryption (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — text and vectors kept, no rasterizing.`);
+        } else {
+          if (!password) throw new Error('This PDF is password-protected — enter its open password to unlock it.');
+          const pdf = await loadPdfJs(bytes0, password);
+          const out = await PDFDocument.create();
+          for (let i = 1; i <= pdf.numPages; i++) {
+            const page = await pdf.getPage(i);
+            const vp = page.getViewport({ scale: 1 });
+            const canvas = await renderPageToCanvas(pdf, i, 1.5);
+            const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.85).split(',')[1]), (c) => c.charCodeAt(0));
+            const img = await out.embedJpg(jpg);
+            const p = out.addPage([vp.width, vp.height]);
+            p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+          }
+          const saved = await out.save({ useObjectStreams: true });
+          saveBytes(saved, `${base}_unlocked.pdf`);
+          setStatus(`Unlocked by re-rendering ${pdf.numPages} page(s) (${formatBytes(saved.byteLength)}) — the text layer is lost for encrypted files; vectors are kept when the file was not encrypted.`);
         }
-        const saved = await out.save({ useObjectStreams: true });
-        saveBytes(saved, `${base}_unlocked.pdf`);
-        setStatus(`Unlocked PDF (${formatBytes(saved.byteLength)}).`);
-      } else if (slug === 'encrypt-pdf') {
-        if (!password || password.length < 4) throw new Error('Enter a password (at least 4 characters).');
-        const protectedBytes = await encryptPdfWithPassword(bytes0, password);
-        saveBytes(protectedBytes, `${base}_protected.pdf`, 'application/pdf');
-        setStatus(`Password-protected PDF saved (${formatBytes(protectedBytes.byteLength)}) — opens with a native password prompt in Chrome, Adobe Acrobat, and Preview.`);
+      } else if (slug === 'encrypt-pdf' || slug === 'pdf-restrict') {
+        if (!isRestrict && (!password || password.length < 4)) throw new Error('Enter a password (at least 4 characters).');
+        const protectedBytes = await encryptPdfWithPassword(bytes0, password, ownerPassword || undefined, perm);
+        saveBytes(protectedBytes, isRestrict ? `${base}_restricted.pdf` : `${base}_protected.pdf`, 'application/pdf');
+        setStatus(isRestrict
+          ? `Restrictions applied (${formatBytes(protectedBytes.byteLength)}) — printing ${perm.allowPrinting ? 'allowed' : 'blocked'}, copying ${perm.allowCopying ? 'allowed' : 'blocked'}, editing ${perm.allowModifying ? 'allowed' : 'blocked'}${password ? '; opens with a password prompt' : '; opens without a prompt (restrictions only)'}.`
+          : `Password-protected PDF saved (${formatBytes(protectedBytes.byteLength)}) — opens with a native password prompt in Chrome, Adobe Acrobat, and Preview.`);
       }
     } catch (e) {
       setError((e as Error).message || 'Operation failed.');
@@ -161,11 +187,31 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       {/* Live preview (batch 14): see the PDF before encrypting / unlocking / checking it. */}
       {files[0] && <PdfPreview file={files[0]} title="Live preview" />}
 
-      {['encrypt-pdf', 'remove-password', 'unlock-pdf'].includes(slug) && (
-        <label className="block max-w-md text-xs space-y-1">
-          <span className="font-medium">{slug === 'encrypt-pdf' ? 'Set PDF Open Password' : 'Existing PDF Password (if required)'}</span>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input-field" placeholder="Enter password..." />
-        </label>
+      {['encrypt-pdf', 'pdf-restrict', 'remove-password', 'unlock-pdf'].includes(slug) && (
+        <div className="space-y-3">
+          <label className="block max-w-md text-xs space-y-1">
+            <span className="font-medium">{(slug === 'encrypt-pdf' || slug === 'pdf-restrict') ? (isRestrict ? 'Open password (optional — leave empty for restrictions only)' : 'Set PDF Open Password') : 'Existing PDF Password (if required)'}</span>
+            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input-field" placeholder="Enter password..." />
+          </label>
+          {(slug === 'encrypt-pdf' || slug === 'pdf-restrict') && (
+            <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+              <div className="font-bold uppercase tracking-wide text-[11px]">Permissions — what readers may do</div>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(Object.keys(perm) as Array<keyof typeof perm>).map((k) => (
+                  <label key={k} className="flex items-center gap-2">
+                    <input type="checkbox" checked={perm[k]} onChange={(e) => setPerm({ ...perm, [k]: e.target.checked })} />
+                    <span className="capitalize">{k.replace('allow', 'Allow ').replace(/([A-Z])/g, ' $1').trim()}</span>
+                  </label>
+                ))}
+              </div>
+              <label className="block max-w-md space-y-1">
+                <span className="font-medium">Owner password (optional — needed to change these restrictions later)</span>
+                <input type="password" value={ownerPassword} onChange={(e) => setOwnerPassword(e.target.value)} className="input-field" placeholder="Owner password..." />
+              </label>
+              <p className="text-neutral-500">Permissions are enforced by compliant PDF readers (Acrobat, Chrome, Preview). With an empty open password the file opens freely but the restrictions still apply.</p>
+            </div>
+          )}
+        </div>
       )}
 
       {slug === 'edit-pdf-metadata' && (
