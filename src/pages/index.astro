@@ -2,14 +2,44 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SearchIsland from '../components/SearchIsland';
 import SmartDropIsland from '../components/SmartDropIsland';
+import ToolCard from '../components/ToolCard.astro';
 import { CATEGORIES, TOOLS, TOOL_MAP } from '../data/tools';
-import { CATEGORY_ACCENT, categoryToSlug } from '../lib/catMeta';
+import { CATEGORY_ACCENT, CATEGORY_ICON_BG, categoryToSlug } from '../lib/catMeta';
 
 const POPULAR_SLUGS = [
   'merge-pdf', 'compress-pdf-to-100kb', 'pdf-to-word', 'ocr-pdf',
   'remove-background', 'image-compress', 'json-studio', 'gst-invoice',
   'bulk-upi-qr', 'upi-qr-generator', 'pdf-to-markdown', 'jwt-hs256-signer', 'robots-txt-generator', 'schema-jsonld-generator', 'discord-timestamp-generator', 'heic-to-jpg', 'passport-photo-maker', 'gta6-100-completion-tracker',
 ];
+
+const QUICK_ACTIONS = [
+  'merge-pdf', 'compress-pdf-to-100kb', 'image-compress', 'pdf-to-word',
+  'ocr-pdf', 'remove-background', 'json-studio', 'gst-invoice',
+  'schema-jsonld-generator', 'discord-timestamp-generator', 'heic-to-jpg', 'passport-photo-maker',
+];
+
+const MARQUEE_SLUGS = [
+  'merge-pdf', 'photo-editor', 'image-compress', 'split-pdf', 'json-studio',
+  'password-generator', 'csv-studio', 'pdf-to-word', 'ocr-pdf', 'remove-background',
+  'image-resize', 'grayscale-image', 'color-picker', 'audio-trimmer', 'unit-converter',
+  'zip-creator', 'word-counter', 'qr-generator', 'pdf-to-jpg', 'image-converter',
+];
+
+const CAT_SUBTITLE: Record<string, string> = {
+  'Essential PDF': 'Merge, split, compress and convert PDFs — the everyday essentials.',
+  'Edit & Annotate': 'Write on PDFs, move text, sign and mark things up.',
+  'Security & Privacy': 'Passwords, encryption and redaction that never leave your device.',
+  'AI & Smart': 'Chat with a PDF, summarise it, or read scanned pages.',
+  'Convert to PDF': 'Turn Office files, images and web pages into PDFs.',
+  'Convert from PDF': 'Pull text, images and pages out of any PDF.',
+  'Business & Collab': 'Invoices, quotes and QR payments for small business.',
+  'Image & Design': 'Edit, convert, shrink and remix pictures.',
+  'CSS & Color Design': 'Colours, gradients and CSS, ready to paste.',
+  'Developer & Data': 'JSON, JWT, SQL and data tools for builders.',
+  'Text & Markdown': 'Count, clean, convert and format plain text.',
+  'Audio & Video': 'Trim, convert and play audio and video locally.',
+  'Calculators & Time': 'Maths, dates, money and everyday conversions.',
+};
 
 const FAQ = [
   {
@@ -45,6 +75,12 @@ const jsonLd = {
   url: 'https://zeropdfs.pages.dev/',
   description: `${TOOLS.length} free browser-based PDF, image, developer, data, audio, and calculator tools with zero upload and zero watermark.`,
 };
+
+// Minimal tool data for the client-rendered Recent / Favorites sections.
+const toolJson = JSON.stringify(
+  Object.fromEntries(TOOLS.map((t) => [t.slug, { n: t.name, d: t.desc, c: t.category }]))
+);
+const iconJson = JSON.stringify(CATEGORY_ICON_BG);
 ---
 <BaseLayout
   title={`ZeroPDF — ${TOOLS.length} Free Local PDF, Image, Dev & AI Tools (No Upload, No Watermark)`}
@@ -53,9 +89,9 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <main>
-    <!-- HERO — backbencher-style: green-dot pill, huge serif headline, big search + blue button, reassurance row. -->
-    <section class="border-b border-neutral-200/80 dark:border-neutral-800/80 py-14 sm:py-20">
-      <div class="mx-auto max-w-4xl px-4 text-center sm:px-6">
+    <!-- HERO -->
+    <section class="border-b border-neutral-200/80 dark:border-neutral-800/80 py-12 sm:py-16">
+      <div class="mx-auto max-w-3xl px-4 text-center sm:px-6">
         <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-3.5 py-1 text-xs font-semibold">
           <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
           <span>local — runs in your browser</span>
@@ -64,154 +100,175 @@ const jsonLd = {
           {TOOLS.length} tools. For your files.
         </h1>
         <p class="mx-auto mt-5 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
-          PDFs, images, video, code and data. Free, no sign-up, and nothing ever gets uploaded.
+          PDFs, photos, video, code and data. Free to use, no account needed — and nothing ever leaves your device.
         </p>
 
         <SearchIsland client:idle variant="hero" />
 
         <div class="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-neutral-600 dark:text-neutral-400">
-          <span>Nothing is uploaded. There is no server to send it to.</span>
-          <span>No sign-up, no limits. Open a tool and get on with it.</span>
-          <span>Works offline. Your device does all the work.</span>
-        </div>
-
-        <div class="mt-6 flex flex-wrap items-center justify-center gap-2">
-          {POPULAR_SLUGS.map((slug) => {
-            const t = TOOL_MAP.get(slug);
-            return t ? (
-              <a href={`/${slug}/`} class="inline-flex items-center gap-1 rounded-full border border-neutral-200 dark:border-neutral-800 bg-white/90 dark:bg-[#0c0c10] px-3 py-1 text-xs font-medium hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition">
-                {t.name} ↗
-              </a>
-            ) : null;
-          })}
+          <span>Your files stay on your device — there is no server to send them to.</span>
+          <span>No account, no limits. Open a tool and get to work.</span>
+          <span>Works offline once loaded. Your device does the work.</span>
         </div>
       </div>
     </section>
 
-    <!-- GOT A FILE? — black band with 3 steps + white drop card (SmartDrop routes the file to the right tool). -->
-    <section class="bg-[#111111] text-white">
-      <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 grid gap-10 lg:grid-cols-2 lg:items-center">
+    <!-- MARQUEE — scrolling strip of tool names -->
+    <div class="overflow-hidden border-b border-neutral-200/80 dark:border-neutral-800/80 py-3" aria-hidden="true">
+      <div class="marquee-track flex w-max items-center gap-8 whitespace-nowrap text-sm font-medium text-neutral-800 dark:text-neutral-200">
+        {[...MARQUEE_SLUGS, ...MARQUEE_SLUGS].map((slug) => {
+          const t = TOOL_MAP.get(slug);
+          return t ? <a href={`/${slug}/`} tabindex="-1" class="hover:text-blue-600">{t.name}</a> : <span>{slug}</span>;
+        })}
+      </div>
+    </div>
+
+    <!-- GOT A FILE? — light section, dashed drop box + file-type pills -->
+    <section class="border-b border-neutral-200/80 dark:border-neutral-800/80">
+      <div class="mx-auto max-w-5xl px-4 py-12 sm:px-8 grid gap-10 lg:grid-cols-2 lg:items-center">
         <div>
           <h2 class="font-serif text-3xl sm:text-4xl font-bold tracking-tight">Got a file? Start there.</h2>
+          <p class="mt-3 text-sm text-neutral-600 dark:text-neutral-400">No need to hunt through {TOOLS.length} tools. Drop a file and we line up everything that can open it.</p>
           <ol class="mt-8 space-y-6">
             <li class="flex gap-4">
-              <span class="font-mono text-sm font-bold text-blue-400">01</span>
+              <span class="font-mono text-sm font-bold text-blue-600 dark:text-blue-400">01</span>
               <div>
                 <div class="font-bold">Drop</div>
-                <p class="mt-0.5 text-sm text-neutral-400">Drag in a file, pick one, or paste from the clipboard.</p>
+                <p class="mt-0.5 text-sm text-neutral-500">Drag a file in, pick one, or paste it from the clipboard.</p>
               </div>
             </li>
             <li class="flex gap-4">
-              <span class="font-mono text-sm font-bold text-blue-400">02</span>
+              <span class="font-mono text-sm font-bold text-blue-600 dark:text-blue-400">02</span>
               <div>
                 <div class="font-bold">Match</div>
-                <p class="mt-0.5 text-sm text-neutral-400">We read the type on your device and shortlist the right tools.</p>
+                <p class="mt-0.5 text-sm text-neutral-500">We read the file type on your device and shortlist the tools that open it.</p>
               </div>
             </li>
             <li class="flex gap-4">
-              <span class="font-mono text-sm font-bold text-blue-400">03</span>
+              <span class="font-mono text-sm font-bold text-blue-600 dark:text-blue-400">03</span>
               <div>
                 <div class="font-bold">Go</div>
-                <p class="mt-0.5 text-sm text-neutral-400">The tool opens with your file already loaded.</p>
+                <p class="mt-0.5 text-sm text-neutral-500">The tool opens with your file already loaded.</p>
               </div>
             </li>
           </ol>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-[#0c0c10] p-5 text-neutral-900 shadow-2xl">
+        <div class="rounded-2xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0c0c10] p-5">
           <SmartDropIsland client:load />
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            {['Image', 'PDF', 'Video', 'Audio', 'CSV', 'JSON', 'ZIP', 'SVG', 'Font', 'Text', 'DOCX', 'XLSX', 'PPTX'].map((f) => (
+              <span class="rounded-full border border-neutral-200 dark:border-neutral-800 px-2.5 py-0.5 text-[11px] font-medium text-neutral-500">{f}</span>
+            ))}
+          </div>
+          <p class="mt-3 text-xs text-neutral-500">Choose a file or paste with Ctrl V — your files stay on this device.</p>
         </div>
       </div>
     </section>
 
-    <div class="mx-auto max-w-7xl px-4 py-12 sm:px-6 space-y-14">
-      <!-- MOST USED — numbered cards. -->
-      <section id="most-used">
-        <div class="mb-5">
-          <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Most used</div>
-          <h2 class="mt-1 font-serif text-2xl sm:text-3xl font-bold tracking-tight">Straight to it.</h2>
-        </div>
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {POPULAR_SLUGS.map((slug, i) => {
+    <div class="mx-auto max-w-5xl px-4 py-10 sm:px-8 space-y-12">
+      <!-- QUICK ACTIONS + RECENT + FAVORITES -->
+      <section id="quick-actions">
+        <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">01 · Quick actions</div>
+        <h2 class="mt-1 font-serif text-2xl sm:text-3xl font-bold tracking-tight">Straight to it.</h2>
+        <div class="mt-4 flex flex-wrap gap-2">
+          {QUICK_ACTIONS.map((slug) => {
             const t = TOOL_MAP.get(slug);
-            if (!t) return null;
-            return (
-              <a href={`/${slug}/`} class="tool-card group flex gap-3">
-                <span class="font-mono text-xs font-bold text-neutral-400 pt-0.5">{String(i + 1).padStart(2, '0')}</span>
-                <div class="min-w-0">
-                  <div class="flex items-start justify-between gap-2">
-                    <h3 class="text-sm font-semibold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">{t.name}</h3>
-                    <span class="shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-mono font-medium uppercase text-neutral-500">{t.category}</span>
-                  </div>
-                  <p class="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400 line-clamp-2">{t.desc}</p>
-                </div>
-              </a>
-            );
+            return t ? (
+              <a href={`/${slug}/`} class="rounded-full border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-3.5 py-1.5 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400 transition">{t.name}</a>
+            ) : null;
           })}
         </div>
       </section>
 
-      <!-- BROWSE BY CATEGORY — hub grid. -->
+      <section id="recent">
+        <div class="mb-4 flex items-baseline justify-between">
+          <h3 class="font-serif text-lg font-bold tracking-tight">Recent</h3>
+          <span class="text-xs text-neutral-500">Tools you opened lately, in this browser.</span>
+        </div>
+        <div id="recent-grid" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"></div>
+        <p id="recent-empty" class="hidden text-xs text-neutral-500">Nothing here yet — open a tool and it will show up here.</p>
+      </section>
+
+      <section id="favorites">
+        <div class="mb-4 flex items-baseline justify-between">
+          <h3 class="font-serif text-lg font-bold tracking-tight">Favorites</h3>
+          <span class="text-xs text-neutral-500">Tap the star on any tool to keep it here.</span>
+        </div>
+        <div id="favorites-grid" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"></div>
+        <p id="favorites-empty" class="hidden text-xs text-neutral-500">Nothing here yet — tap the star on any tool to keep it here. Favorites are stored in this browser.</p>
+      </section>
+
+      <!-- MOST USED — 16 numbered cards, 4 per row -->
+      <section id="most-used">
+        <div class="mb-1">
+          <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">02 · Curated</div>
+          <h2 class="mt-1 font-serif text-2xl sm:text-3xl font-bold tracking-tight">Most used.</h2>
+          <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">The tools people reach for every day. Picked for everyday work.</p>
+        </div>
+        <div class="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+          {POPULAR_SLUGS.slice(0, 16).map((slug, i) => {
+            const t = TOOL_MAP.get(slug);
+            return t ? <ToolCard tool={t} num={i + 1} /> : null;
+          })}
+        </div>
+      </section>
+
+      <!-- BROWSE — category summary cards -->
       <section id="browse">
-        <div class="mb-5 flex items-baseline justify-between">
+        <div class="mb-1 flex items-baseline justify-between">
           <div>
-            <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Browse</div>
+            <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">03 · Browse</div>
             <h2 class="mt-1 font-serif text-2xl sm:text-3xl font-bold tracking-tight">All {TOOLS.length}, by category.</h2>
           </div>
-          <span class="text-xs font-mono text-neutral-500">{CATEGORIES.length} hubs • {TOOLS.length} tools</span>
+          <a href="#browse" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">See everything</a>
         </div>
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="mt-5 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4">
           {CATEGORIES.map((cat) => {
             const count = TOOLS.filter((t) => t.category === cat).length;
             return (
-              <a href={`/category/${categoryToSlug(cat)}/`} class="tool-card group flex items-center justify-between">
-                <div>
-                  <div class="text-sm font-bold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">{cat}</div>
-                  <div class="mt-0.5 text-xs text-neutral-500">{count} local browser tools</div>
+              <a href={`/category/${categoryToSlug(cat)}/`} class="tool-card group !rounded-xl p-4">
+                <div class="flex items-center gap-3">
+                  <span class={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg font-bold text-white shadow-sm ${CATEGORY_ICON_BG[cat]}`}>{cat.charAt(0)}</span>
+                  <div class="min-w-0">
+                    <div class="font-serif text-2xl font-bold leading-none group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">{count}</div>
+                    <div class="mt-1 truncate text-sm font-semibold">{cat}</div>
+                  </div>
                 </div>
-                <span class={`rounded-full border px-2.5 py-0.5 text-xs font-mono font-semibold ${CATEGORY_ACCENT[cat]}`}>
-                  {count} →
-                </span>
               </a>
             );
           })}
         </div>
       </section>
 
-      <!-- NUMBERED CATEGORY SECTIONS — 8 featured tools each. -->
+      <!-- NUMBERED CATEGORY SECTIONS — 8 tools each, 2 rows x 4 -->
       {CATEGORIES.map((cat, ci) => {
         const list = TOOLS.filter((t) => t.category === cat);
         const featured = list.slice(0, 8);
         return (
           <section>
-            <div class="mb-4 flex items-center justify-between border-b border-neutral-200/80 dark:border-neutral-800/80 pb-2.5">
+            <div class="mb-4 flex items-end justify-between gap-4 border-b border-neutral-200/80 dark:border-neutral-800/80 pb-2.5">
               <div class="flex items-center gap-2.5">
                 <span class="font-mono text-xs font-bold text-neutral-400">{String(ci + 1).padStart(2, '0')}</span>
-                <h2 class="font-serif text-lg sm:text-xl font-bold tracking-tight">{cat}</h2>
+                <span class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-bold text-white ${CATEGORY_ICON_BG[cat]}`}>{cat.charAt(0)}</span>
+                <div>
+                  <h2 class="font-serif text-lg sm:text-xl font-bold tracking-tight leading-tight">{cat}</h2>
+                  <p class="text-xs text-neutral-500">{CAT_SUBTITLE[cat] || ''}</p>
+                </div>
               </div>
-              <a href={`/category/${categoryToSlug(cat)}/`} class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
-                View all {list.length} tools →
+              <a href={`/category/${categoryToSlug(cat)}/`} class="shrink-0 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                {list.length} tools →
               </a>
             </div>
             <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
               {featured.map((t) => (
-                <a href={`/${t.slug}/`} class="tool-card group flex flex-col justify-between">
-                  <div>
-                    <div class="flex items-start justify-between gap-2">
-                      <h3 class="text-sm font-semibold group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">{t.name}</h3>
-                      {t.badge && (
-                        <span class={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-mono font-medium ${CATEGORY_ACCENT[cat]}`}>{t.badge}</span>
-                      )}
-                    </div>
-                    <p class="mt-1.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400 line-clamp-2">{t.desc}</p>
-                  </div>
-                </a>
+                <ToolCard tool={t} />
               ))}
             </div>
           </section>
         );
       })}
 
-      <!-- THE SHORT ANSWERS — FAQ accordion. -->
+      <!-- THE SHORT ANSWERS — FAQ accordion -->
       <section>
         <div class="grid gap-6 lg:grid-cols-[1fr_1.5fr]">
           <div>
@@ -232,7 +289,7 @@ const jsonLd = {
         </div>
       </section>
 
-      <!-- START ANYWHERE — CTA card. -->
+      <!-- START ANYWHERE — CTA card -->
       <section>
         <div class="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-8 sm:p-10 text-center shadow-sm">
           <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Start anywhere</div>
@@ -243,4 +300,44 @@ const jsonLd = {
       </section>
     </div>
   </main>
+
+  <script id="tool-data" type="application/json" set:html={toolJson} />
+  <script id="icon-data" type="application/json" set:html={iconJson} />
+  <script is:inline>
+    (function () {
+      var data = {};
+      var icons = {};
+      try { data = JSON.parse(document.getElementById('tool-data').textContent || '{}'); } catch (e) {}
+      try { icons = JSON.parse(document.getElementById('icon-data').textContent || '{}'); } catch (e) {}
+      function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+      function cardHtml(slug, num) {
+        var t = data[slug];
+        if (!t) return '';
+        var bg = icons[t.c] || 'bg-indigo-600';
+        var n = num ? '<span class="mr-1.5 font-mono text-xs font-bold text-neutral-400">' + String(num).padStart(2, '0') + '</span>' : '';
+        return '<a href="/' + slug + '/" class="tool-card group relative flex flex-col justify-between !rounded-xl p-4 hover:shadow-md">'
+          + '<button type="button" data-fav="' + slug + '" aria-label="Add to favorites" class="fav-star absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full text-neutral-300 transition hover:text-amber-400">'
+          + '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.4l6.6-.7L12 2.5z" /></svg></button>'
+          + '<div><div class="flex items-start gap-3"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg font-bold text-white shadow-sm ' + bg + '">' + esc(t.n.charAt(0).toUpperCase()) + '</span>'
+          + '<div class="min-w-0 pr-5"><h3 class="text-sm font-bold leading-snug group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">' + n + esc(t.n) + '</h3>'
+          + '<p class="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400 line-clamp-2">' + esc(t.d) + '</p></div></div></div>'
+          + '<div class="mt-3 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-400">' + esc(t.c) + '</div></a>';
+      }
+      function read(k) { try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+      function render(key, gridId, emptyId) {
+        var grid = document.getElementById(gridId);
+        var empty = document.getElementById(emptyId);
+        if (!grid) return;
+        var list = read(key).filter(function (s) { return data[s]; }).slice(0, 8);
+        grid.innerHTML = list.map(function (s, i) { return cardHtml(s, i + 1); }).join('');
+        if (empty) empty.classList.toggle('hidden', list.length > 0);
+      }
+      function renderAll() {
+        render('zeropdf-recent', 'recent-grid', 'recent-empty');
+        render('zeropdf-favs', 'favorites-grid', 'favorites-empty');
+      }
+      renderAll();
+      document.addEventListener('zeropdf:favs-changed', renderAll);
+    })();
+  </script>
 </BaseLayout>
