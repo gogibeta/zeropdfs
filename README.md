@@ -6,6 +6,25 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 24)
+
+Twenty-fourth batch — see [`muse changes/24th-changes.md`](muse%20changes/24th-changes.md).
+Headlines: the Schema JSON-LD generator is rebuilt to TechnicalSEO
+parity — a new `src/tools/SchemaGenerator.tsx` with 13 per-type forms
+(Article headline 110-char counter, Event ticket offers, JobPosting
+salary gating, LocalBusiness 33-type picker + subtypes + opening hours +
+departments, Organization contacts, Product identification props +
+offers + reviews, Recipe nutrition, Video duration, WebSite search-target
+preview), ~150-currency searchable picker, 11 social profiles → sameAs,
+live syntax-highlighted JSON-LD, Rich Results Test with the code
+pre-filled, Reset with confirm, Copy Script + Download JSON kept.
+Live-verified: all five steps PASS 19:30–19:34 IST (headline counter,
+event date gating, FAQ single-object → array rule, Copy Script).
+Deployment `be5f332b` (live). Fix-list Totals unchanged: DONE 214 ·
+FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 23)
 
 Twenty-third batch, UI overhaul part 7 — see [`muse changes/23rd-changes.md`](muse%20changes/23rd-changes.md).
