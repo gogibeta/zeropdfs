@@ -6,7 +6,7 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 
 - **425 tools need work** out of 929.
 - FAIL: 150 · PARTIAL: 232 · UNPROVEN (needs fixture/key/hardware): 42 · PASS with caveats: 4
-- Status: DONE (verified live): 214 · FIXED (code, re-test pending): 54 · UNPROVEN: 40 · OPEN: 117
+- Status: DONE (verified live): 291 · FIXED (code, re-test pending): 86 · UNPROVEN: 36 · OPEN: 12
 - Batch 7 DONE 2026-12-05: 75 tools moved to DONE (46 DEV + 19 Handoff-DEV + 8 extra + 2 parquet, all live re-tested PASS — 73 from OPEN, 2 from UNPROVEN) and 32 tools moved OPEN → FIXED (code done, re-test owed). See `muse changes/7th-changes.md`. Batch 6 (QR) also DONE 2026-12-05 (TOP TO-DO #2 checked).
 - Batch 8 DONE 2026-12-05: 38 tools moved to DONE (27 CALC + 11 Handoff-CALC, all live re-tested PASS — 38 from OPEN) and 2 tools moved OPEN → FIXED (proportion-calculator, unix-timestamp — code done, re-test owed). New tool scientific-calculator-pro added + live-verified PASS. See `muse changes/8th-changes.md`.
 - Batch 9 DONE 2026-12-05: 56 tools moved to DONE (30 DESIGN + 26 TEXT, all live re-tested PASS — 24/26 verified in 3 parallel runs on deployment `e5672ef3`, 2 partials fixed + re-verified on `d8372ad3`: contrast-checker + palette-generator hex fields). Also in this round: Student Graph Studio (TOP TO-DO #5) built + live-verified + PDF export slimmed 4.1 MB → 52 KB (JPEG embed); fast AI cutout (u2netp 4.4 MB) added, mask bug fixed + live-verified 41.3% transparent; text-cleaner email/URL guard; neo-brutalism blur fix. See `muse changes/9th-changes.md`.
@@ -15,6 +15,9 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 - Batch 10 DONE 2026-12-05: 2 tools moved to DONE (pdf-editor + edit-pdf-text — true line-removal editor rebuild + 59-duplicate dedupe, all live re-tested PASS — editor 6/6 on the user's chemistry PDF, alias pages 3/3, checker heading amber). Also in this round: sign-PDF bugs fixed (auto-verify tick, stale-signature detection, already-signed warning, checker amber heading) + live-verified on the user's three PDFs. See `muse changes/10th-changes.md`. Site now lists 872 tools (was 931; 59 duplicate listings removed, old URLs render the canonical tool).
 - Batch 11 DONE 2026-12-05: editor UI + move enhancement (no new DONE boxes — pdf-editor + edit-pdf-text were already DONE). Sejda-style layout: top bar (file, Undo/Redo, zoom, Apply changes), page thumbnails, icon+label tool rail (EDIT/DRAW/INSERT/ERASE), hint bar, right properties panel (line style + Position X/Y, overlay Duplicate/Delete, tool settings, "How to use" 4 steps, Find & Replace), footer page nav + page ops; "Inspect & Load" button removed (text auto-loads). Drag any text line to move it — real move in the file (glyphs removed at the original box, redrawn at the new spot; offline bbox proof: COURSE NAME line 185.5–645.0 × 656.8–684.2 → 309.0–747.9 × 866.5–886.8, old spot empty) + vacated-spot patch so the preview shows no ghost (re-tested PASS 23:16 IST). Sign-PDF re-verified fresh on the live site 23:15 IST: Prantik PDF signed → green tick "Signed — verified automatically: 1 cryptographic signature(s), integrity intact"; eMudhra-signed Preview PDF in the checker → "1 Cryptographic Digital Signature(s) Found", hash intact. See `muse changes/11th-changes.md`. Deployments `c998ba46` → `7a5a948c` (LIVE).
 - Batch 4 DONE 2026-12-05: 36 tools moved OPEN → DONE (32 Audio & Video + 4 Convert to PDF), all live re-tested PASS. See `muse changes/4th-changes.md`.
+- Batch 27 DONE 2026-12-06: 43 image tools built on the real pixel engine (imageEngine.ts 36/36 node-verified + JellykitImageSpecial.tsx + studio OP_CHAINS/branches); 7 moved OPEN → DONE live-verified (image-crop, gif-frames, video-to-gif, exif-viewer, qr-scanner, image-to-ico, image-effects) and 29 moved OPEN/UNPROVEN → FIXED (code done, live re-test owed in the final sweep). image-filters was already MERGED in batch 12. See `muse changes/27th-changes.md`. Deployment `ed30f10e`.
+- Batch 28 DONE 2026-12-06: 27 PDF items moved OPEN/FIXED → DONE live-verified (extract-images with the bitmap fix — 47 unique images from the Polymers deck; pdf-to-webp, handwriting-to-pdf, pdf-restrict un-aliased and real; inspector panel, blank-detect, odd/even split, booklet, TIFF, unlock, redact-all, fill-form, chat-with-pdf, pdf-to-pdfa, split-by-bookmarks, compress-to-50kb). See `muse changes/28th-changes.md`. Deployments `a24e94dc` → `ae467e25` → `aceb44ea`.
+- Batch 29 DONE 2026-12-06: 42 MISC items moved OPEN → DONE live-verified (9 ExtraWasmSeoTools, 9 SocialCreatorCalcTools incl. solar/EV/concrete/sleep calculators, 8 TrendsGlobalTools incl. boleto with the corrected Febraban factor 1677, citation + plagiarism honesty, 5 business docs with the GST split, collab-whiteboard share link, CPS test, 7 image-tool sliders/branches, mesh-gradient). See `muse changes/29th-changes.md`. Deployments `1fc49c59` → `12d5a03d` → `edcb8c06`.
 - Merge PDF: "Merge pdf working skip it" — never re-tested, not in this list.
 
 ## TOP TO-DO — priority order (read this first)
@@ -953,55 +956,55 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **graphql-formatter** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [ ] **jpg-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
 - [x] **json-to-xml** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **latex-math-renderer** (FAIL, MISC-1) — echoes "E=mc^2", no typesetting Fix: implement the real logic — no echo. [OPEN]
-- [ ] **mermaid-diagram-editor** (FAIL, MISC-1) — echoes input, no diagram Fix: implement the real logic — no echo. [OPEN]
+- [x] **latex-math-renderer** (FAIL, MISC-1) — echoes "E=mc^2", no typesetting Fix: implement the real logic — no echo. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **mermaid-diagram-editor** (FAIL, MISC-1) — echoes input, no diagram Fix: implement the real logic — no echo. [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **openapi-inspector** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [ ] **png-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
 - [ ] **punycode-converter** (FAIL, MISC-3) — echoes input Fix: implement the real logic — no echo. [OPEN]
-- [ ] **svg-to-jpg** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [OPEN]
-- [ ] **svg-to-webp** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [OPEN]
+- [ ] **svg-to-jpg** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **svg-to-webp** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [FIXED — code done, re-test pending] FIXED batch 27
 - [ ] **tiff-to-jpg** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [OPEN]
 - [ ] **tiff-to-png** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [OPEN]
 - [ ] **webp-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [OPEN]
-- [ ] **x-tweet-card-maker** (FAIL, MISC-5) — serves the X/LinkedIn Post Formatter instead — no tweet card rendered [OPEN]
+- [x] **x-tweet-card-maker** (FAIL, MISC-5) — serves the X/LinkedIn Post Formatter instead — no tweet card rendered [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **xml-to-json** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **base58-codec** (PARTIAL, MISC-3) — encode "hello"→"Cn8eVZg" ✓, no decode mode [OPEN]
-- [ ] **calcolo-codice-fiscale** (PARTIAL, MISC-7) — validator/decoder only, no generation [OPEN]
-- [ ] **canada-2026-income-tax-calculator** (PARTIAL, MISC-7) — federal only, no province [OPEN]
-- [ ] **citation-generator** (PARTIAL, MISC-7) — stray ". ." when Publisher blank [OPEN]
-- [ ] **collab-whiteboard** (PARTIAL, MISC-1) — local drawing + PNG export work, no room/share/peer UI [OPEN]
-- [ ] **concrete-paint-tile-calculator** (PARTIAL, MISC-6) — area input only — no tile/concrete, no length/width Fix: add the missing control/input. [OPEN]
-- [ ] **cps-click-speed-test** (PARTIAL, MISC-4) — counts clicks, never reports CPS [OPEN]
-- [ ] **credit-note** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [OPEN]
-- [ ] **ev-vs-petrol-calculator** (PARTIAL, MISC-5) — no comparison, no price inputs Fix: add the missing control/input. [OPEN]
-- [ ] **exif-gps-inspector** (PARTIAL, MISC-3) — no EXIF/GPS shown — optimizes instead [OPEN]
-- [ ] **expense-report** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [OPEN]
-- [ ] **git-diff-viewer** (PARTIAL, MISC-3) — plain text echo, no diff rendering Fix: implement the real logic — no echo. [OPEN]
-- [ ] **gta6-character-bio-generator** (PARTIAL, MISC-4) — one-line identity only, no bio text [OPEN]
-- [ ] **gta6-countdown-timer** (PARTIAL, MISC-4) — default target 2026-11-19 is already past — shows 0s; mechanism works [OPEN]
-- [ ] **gta6-map-pin-planner** (PARTIAL, MISC-5) — coordinate list, no map, no export [OPEN]
-- [ ] **ics-calendar-generator** (PARTIAL, MISC-2) — valid .ics but SUMMARY hardcoded to the site title, not "Team meeting" [OPEN]
-- [ ] **india-gstin-validator-decoder** (PARTIAL, MISC-7) — state code "22" never named as Chhattisgarh [OPEN]
-- [ ] **instagram-bio-formatter** (PARTIAL, MISC-5) — no formatting applied [OPEN]
-- [ ] **korea-4-major-insurance-salary-2026** (PARTIAL, MISC-7) — rates correct, no net-salary figure [OPEN]
-- [ ] **leitor-gerador-boleto-febraban** (PARTIAL, MISC-6) — no Mod-10 validation, no generator [OPEN]
-- [ ] **llm-token-cost-calculator** (PARTIAL, MISC-7) — no GPT-4o row, speculative model names [OPEN]
-- [ ] **markdown-slide-deck** (PARTIAL, MISC-3) — splits slides but renders raw markdown [OPEN]
-- [ ] **meta-og-serp-preview** (PARTIAL, MISC-2) — Google preview works, no OG/X card preview [OPEN]
-- [ ] **packing-slip** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [OPEN]
-- [ ] **password-entropy-analyzer** (PARTIAL, MISC-2) — "password123" = "Moderate", no crack-time shown [OPEN]
-- [ ] **plagiarism-checker** (PARTIAL, MISC-7) — local 4-gram overlap only, no web check [OPEN]
-- [ ] **proforma-invoice** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [OPEN]
-- [ ] **purchase-order** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [OPEN]
+- [x] **base58-codec** (PARTIAL, MISC-3) — encode "hello"→"Cn8eVZg" ✓, no decode mode [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **calcolo-codice-fiscale** (PARTIAL, MISC-7) — validator/decoder only, no generation [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **canada-2026-income-tax-calculator** (PARTIAL, MISC-7) — federal only, no province [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **citation-generator** (PARTIAL, MISC-7) — stray ". ." when Publisher blank [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **collab-whiteboard** (PARTIAL, MISC-1) — local drawing + PNG export work, no room/share/peer UI [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **concrete-paint-tile-calculator** (PARTIAL, MISC-6) — area input only — no tile/concrete, no length/width Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **cps-click-speed-test** (PARTIAL, MISC-4) — counts clicks, never reports CPS [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **credit-note** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **ev-vs-petrol-calculator** (PARTIAL, MISC-5) — no comparison, no price inputs Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **exif-gps-inspector** (PARTIAL, MISC-3) — no EXIF/GPS shown — optimizes instead [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **expense-report** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **git-diff-viewer** (PARTIAL, MISC-3) — plain text echo, no diff rendering Fix: implement the real logic — no echo. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **gta6-character-bio-generator** (PARTIAL, MISC-4) — one-line identity only, no bio text [DONE] DONE batch 25, live-verified 2026-12-06.
+- [x] **gta6-countdown-timer** (PARTIAL, MISC-4) — default target 2026-11-19 is already past — shows 0s; mechanism works [DONE] DONE batch 25, live-verified 2026-12-06.
+- [x] **gta6-map-pin-planner** (PARTIAL, MISC-5) — coordinate list, no map, no export [DONE] DONE batch 25, live-verified 2026-12-06.
+- [x] **ics-calendar-generator** (PARTIAL, MISC-2) — valid .ics but SUMMARY hardcoded to the site title, not "Team meeting" [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **india-gstin-validator-decoder** (PARTIAL, MISC-7) — state code "22" never named as Chhattisgarh [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **instagram-bio-formatter** (PARTIAL, MISC-5) — no formatting applied [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **korea-4-major-insurance-salary-2026** (PARTIAL, MISC-7) — rates correct, no net-salary figure [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **leitor-gerador-boleto-febraban** (PARTIAL, MISC-6) — no Mod-10 validation, no generator [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **llm-token-cost-calculator** (PARTIAL, MISC-7) — no GPT-4o row, speculative model names [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **markdown-slide-deck** (PARTIAL, MISC-3) — splits slides but renders raw markdown [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **meta-og-serp-preview** (PARTIAL, MISC-2) — Google preview works, no OG/X card preview [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **packing-slip** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **password-entropy-analyzer** (PARTIAL, MISC-2) — "password123" = "Moderate", no crack-time shown [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **plagiarism-checker** (PARTIAL, MISC-7) — local 4-gram overlap only, no web check [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **proforma-invoice** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **purchase-order** (PARTIAL, MISC-1) — all output a generic GST invoice, not their named document — packing slip charges tax, expense report adds 18% GST [DONE] DONE batch 29, live-verified 2026-12-06.
 - [ ] **reels-tiktok-shorts-safe-zone** (PARTIAL, MISC-7) — silently centre-crops landscape image, no export [OPEN]
-- [ ] **sleep-cycle-calculator** (PARTIAL, MISC-6) — static text, no wake-time input Fix: add the missing control/input. [OPEN]
-- [ ] **solar-panel-roi-calculator** (PARTIAL, MISC-5) — payback 4166.7 years — wrong maths Fix: correct the calculation/output. [OPEN]
-- [ ] **threads-x-thread-maker** (PARTIAL, MISC-5) — splits mid-word [OPEN]
-- [ ] **verificateur-siren-tva-nir** (PARTIAL, MISC-7) — converts to TVA, no valid/invalid verdict [OPEN]
-- [ ] **wareki-seireki-converter** (PARTIAL, MISC-6) — Seireki→Wareki only, no reverse [OPEN]
+- [x] **sleep-cycle-calculator** (PARTIAL, MISC-6) — static text, no wake-time input Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **solar-panel-roi-calculator** (PARTIAL, MISC-5) — payback 4166.7 years — wrong maths Fix: correct the calculation/output. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **threads-x-thread-maker** (PARTIAL, MISC-5) — splits mid-word [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **verificateur-siren-tva-nir** (PARTIAL, MISC-7) — converts to TVA, no valid/invalid verdict [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **wareki-seireki-converter** (PARTIAL, MISC-6) — Seireki→Wareki only, no reverse [DONE] DONE batch 29, live-verified 2026-12-06.
 - [ ] **webp-avif-optimizer** (PARTIAL, MISC-3) — output larger than input, WebP only Fix: real compression with a size target. [OPEN]
-- [ ] **youtube-timestamp-chapters** (PARTIAL, MISC-5) — no formatting/validation [OPEN]
-- [ ] **youtube-title-tag-optimizer** (PARTIAL, MISC-5) — no score/tags [OPEN]
+- [x] **youtube-timestamp-chapters** (PARTIAL, MISC-5) — no formatting/validation [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **youtube-title-tag-optimizer** (PARTIAL, MISC-5) — no score/tags [DONE] DONE batch 29, live-verified 2026-12-06.
 - [ ] **avif-to-webp** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [UNPROVEN — needs fixture/key/hardware]
 - [ ] **har-network-inspector** (UNPROVEN, MISC-2) — needs a .har file — none provided [UNPROVEN — needs fixture/key/hardware]
 - [ ] **heic-to-jpg** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [UNPROVEN — needs fixture/key/hardware]
@@ -1014,51 +1017,51 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 ## Image & Design — 45 tools need work
 
-- [ ] **gif-frames** (FAIL, IMG-3) — single still, no frame extraction [OPEN]
-- [ ] **gif-maker** (FAIL, IMG-3) — single-file input, no animated GIF Fix: add the missing control/input. [OPEN]
+- [x] **gif-frames** (FAIL, IMG-3) — single still, no frame extraction [DONE] DONE batch 27, live-verified 2026-12-06.
+- [ ] **gif-maker** (FAIL, IMG-3) — single-file input, no animated GIF Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
 - [x] **gif-maker-media** — MERGED into gif-maker (batch 12, 2026-12-06): identical tool, no own branch; alias `/gif-maker-media/` renders gif-maker. The GIF-encoder depth work now lives on gif-maker (line 464 entry). [MERGED]
-- [ ] **image-crop** (FAIL, IMG-4) — no crop region selectable — just a WebP re-encode [OPEN]
-- [ ] **image-effects** (FAIL, IMG-4) — no effect selector, preview identical Fix: add the missing control/input. [OPEN]
+- [x] **image-crop** (FAIL, IMG-4) — no crop region selectable — just a WebP re-encode [DONE] DONE batch 27, live-verified 2026-12-06.
+- [x] **image-effects** (FAIL, IMG-4) — no effect selector, preview identical Fix: add the missing control/input. [DONE] DONE batch 27, live-verified 2026-12-06.
 - [x] **image-filters** — MERGED into image-effects (batch 12, 2026-12-06): identical tool, no own branch; alias `/image-filters/` renders image-effects. The 21-effect panel + 12 preset depth work now lives on image-effects (line 351 entry). [MERGED]
-- [ ] **pixel-art-maker** (FAIL, IMG-7) — no pixel-size control, preview is the smooth original Fix: add the missing control/input. [OPEN]
-- [ ] **posterize-image** (FAIL, IMG-7) — no banding, no levels control Fix: add the missing control/input. [OPEN]
-- [ ] **qr-scanner** (FAIL, IMG-7) — accepts the QR image but never decodes it — offers a WebP conversion instead [OPEN]
-- [ ] **svg-to-png** (FAIL, IMG-8) — rejects drawing.svg — "Could not identify the image format" — despite SVG being its named input [OPEN]
-- [ ] **text-favicon** (FAIL, IMG-9) — no text input at all — just a converter Fix: add the missing control/input. [OPEN]
-- [ ] **video-to-gif** (FAIL, IMG-9) — clip.mp4 rejected — "Could not identify the image format"; no GIF option [OPEN]
-- [ ] **vignette-effect** (FAIL, IMG-9) — no vignette control, no darkening — plain conversion Fix: add the missing control/input. [OPEN]
-- [ ] **background-generator** (PARTIAL, IMG-1) — only re-encodes to WebP, no background controls, preview unchanged Fix: find the stall (missing error/timeout path) and fix it. [OPEN]
-- [ ] **batch-crop** (PARTIAL, IMG-1) — no crop-region/position/aspect control — only Width/Height Fix: add the missing control/input. [OPEN]
-- [ ] **blur-image** (PARTIAL, IMG-2) — looks blurred but NO blur-strength control — fixed Fix: add the missing control/input. [OPEN]
-- [ ] **colorize-image** (PARTIAL, IMG-2) — fixed pinkish tint only, no tint choice, no B&W→color [OPEN]
-- [ ] **duotone-generator** (PARTIAL, IMG-2) — fixed blue two-tone, no color pickers [OPEN]
-- [ ] **edge-detection** (PARTIAL, IMG-2) — output is a thresholded silhouette, NOT an edge map — no thin outlines, no threshold control Fix: add the missing control/input. [OPEN]
-- [ ] **exif-viewer** (PARTIAL, IMG-3) — generic file properties only, NO EXIF tags at all, bogus "Last Modified: 1970-01-01" [OPEN]
-- [ ] **green-screen-remover** (PARTIAL, IMG-3) — real Tolerance slider, 0% correct for the non-green sample — but no color picker despite the status telling the user to pick one, actual green removal unproven [OPEN]
-- [ ] **halftone-generator** (PARTIAL, IMG-4) — no dot pattern — just grayscale [OPEN]
-- [ ] **hue-shift** (PARTIAL, IMG-4) — preview IS hue-shifted but no slider — fixed amount [OPEN]
-- [ ] **image-color-blindness** (PARTIAL, IMG-4) — colour-shifted but no protanopia/deuteranopia/tritanopia selector, type never named Fix: add the missing control/input. [OPEN]
-- [ ] **image-metadata** (PARTIAL, IMG-5) — generic file properties only, bogus "Last Modified: 1970-01-01", no EXIF [OPEN]
-- [ ] **image-pixelate** (PARTIAL, IMG-5) — no pixel-size control, preview is the sharp original — just a WebP conversion Fix: add the missing control/input. [OPEN]
-- [ ] **image-redact** (PARTIAL, IMG-5) — no region selection, face fully visible — just a format conversion [OPEN]
-- [ ] **image-split** (PARTIAL, IMG-5) — single download of the whole image, no tiles [OPEN]
-- [ ] **image-to-ico** (PARTIAL, IMG-5) — delivers a ZIP, not a .ico file; ZIP contents unverified [OPEN]
-- [ ] **image-viewer** (PARTIAL, IMG-6) — no download button at all despite "How to use" promising one Fix: route output through downloadBlob / DownloadBar. [OPEN]
-- [ ] **laptop-mockup** (PARTIAL, IMG-6) — shows a macOS window frame, not a laptop — byte-identical output to macos-window-frame, no mockup options [OPEN]
-- [ ] **og-image-maker** (PARTIAL, IMG-7) — correct 1200×630 but no title-text field Fix: add the missing control/input. [OPEN]
-- [ ] **phone-mockup** (PARTIAL, IMG-7) — browser-window frame, not a phone [OPEN]
-- [ ] **remove-metadata** (PARTIAL, IMG-7) — no confirmation of what was stripped; output .jpeg despite WebP selected [OPEN]
-- [ ] **rounded-corners** (PARTIAL, IMG-8) — no radius control; preview corners still square Fix: add the missing control/input. [OPEN]
-- [ ] **sharpen-image** (PARTIAL, IMG-8) — no strength control, no visible sharpening Fix: add the missing control/input. [OPEN]
-- [ ] **social-image-maker** (PARTIAL, IMG-8) — no presets, no text — just a converter [OPEN]
-- [ ] **social-image-resizer** (PARTIAL, IMG-8) — resizing works but no presets [OPEN]
-- [ ] **sprite-sheet-generator** (PARTIAL, IMG-8) — side-by-side combine only, no grid/metadata [OPEN]
-- [ ] **threshold-image** (PARTIAL, IMG-9) — fixed threshold, no control Fix: add the missing control/input. [OPEN]
-- [ ] **vcard-qr** (PARTIAL, IMG-9) — QR generated but encoded vCard is a single line with no breaks — unparseable as a contact [OPEN]
-- [ ] **windows-window-frame** (PARTIAL, IMG-9) — macOS-style frame, not Windows [OPEN]
-- [ ] **avif-to-jpg** (UNPROVEN, IMG-1) — no AVIF fixture; AVIF not even listed in Supported Input Fix: add the missing control/input. [UNPROVEN — needs fixture/key/hardware]
-- [ ] **avif-to-png** (UNPROVEN, IMG-1) — no AVIF fixture; AVIF not even listed in Supported Input Fix: add the missing control/input. [UNPROVEN — needs fixture/key/hardware]
-- [ ] **webcam-photo** (UNPROVEN, IMG-9) — needs a live camera; page shows no camera UI at all [UNPROVEN — needs fixture/key/hardware]
+- [x] **pixel-art-maker** (FAIL, IMG-7) — no pixel-size control, preview is the smooth original Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [ ] **posterize-image** (FAIL, IMG-7) — no banding, no levels control Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **qr-scanner** (FAIL, IMG-7) — accepts the QR image but never decodes it — offers a WebP conversion instead [DONE] DONE batch 27, live-verified 2026-12-06.
+- [ ] **svg-to-png** (FAIL, IMG-8) — rejects drawing.svg — "Could not identify the image format" — despite SVG being its named input [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **text-favicon** (FAIL, IMG-9) — no text input at all — just a converter Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **video-to-gif** (FAIL, IMG-9) — clip.mp4 rejected — "Could not identify the image format"; no GIF option [DONE] DONE batch 27, live-verified 2026-12-06.
+- [x] **vignette-effect** (FAIL, IMG-9) — no vignette control, no darkening — plain conversion Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [ ] **background-generator** (PARTIAL, IMG-1) — only re-encodes to WebP, no background controls, preview unchanged Fix: find the stall (missing error/timeout path) and fix it. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **batch-crop** (PARTIAL, IMG-1) — no crop-region/position/aspect control — only Width/Height Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [ ] **blur-image** (PARTIAL, IMG-2) — looks blurred but NO blur-strength control — fixed Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **colorize-image** (PARTIAL, IMG-2) — fixed pinkish tint only, no tint choice, no B&W→color [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **duotone-generator** (PARTIAL, IMG-2) — fixed blue two-tone, no color pickers [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **edge-detection** (PARTIAL, IMG-2) — output is a thresholded silhouette, NOT an edge map — no thin outlines, no threshold control Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **exif-viewer** (PARTIAL, IMG-3) — generic file properties only, NO EXIF tags at all, bogus "Last Modified: 1970-01-01" [DONE] DONE batch 27, live-verified 2026-12-06.
+- [ ] **green-screen-remover** (PARTIAL, IMG-3) — real Tolerance slider, 0% correct for the non-green sample — but no color picker despite the status telling the user to pick one, actual green removal unproven [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **halftone-generator** (PARTIAL, IMG-4) — no dot pattern — just grayscale [DONE] DONE batch 29, live-verified 2026-12-06.
+- [x] **hue-shift** (PARTIAL, IMG-4) — preview IS hue-shifted but no slider — fixed amount [DONE] DONE batch 29, live-verified 2026-12-06.
+- [ ] **image-color-blindness** (PARTIAL, IMG-4) — colour-shifted but no protanopia/deuteranopia/tritanopia selector, type never named Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **image-metadata** (PARTIAL, IMG-5) — generic file properties only, bogus "Last Modified: 1970-01-01", no EXIF [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **image-pixelate** (PARTIAL, IMG-5) — no pixel-size control, preview is the sharp original — just a WebP conversion Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **image-redact** (PARTIAL, IMG-5) — no region selection, face fully visible — just a format conversion [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **image-split** (PARTIAL, IMG-5) — single download of the whole image, no tiles [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **image-to-ico** (PARTIAL, IMG-5) — delivers a ZIP, not a .ico file; ZIP contents unverified [DONE] DONE batch 27, live-verified 2026-12-06.
+- [ ] **image-viewer** (PARTIAL, IMG-6) — no download button at all despite "How to use" promising one Fix: route output through downloadBlob / DownloadBar. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **laptop-mockup** (PARTIAL, IMG-6) — shows a macOS window frame, not a laptop — byte-identical output to macos-window-frame, no mockup options [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **og-image-maker** (PARTIAL, IMG-7) — correct 1200×630 but no title-text field Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **phone-mockup** (PARTIAL, IMG-7) — browser-window frame, not a phone [DONE] DONE batch 29, live-verified 2026-12-06.
+- [ ] **remove-metadata** (PARTIAL, IMG-7) — no confirmation of what was stripped; output .jpeg despite WebP selected [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **rounded-corners** (PARTIAL, IMG-8) — no radius control; preview corners still square Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **sharpen-image** (PARTIAL, IMG-8) — no strength control, no visible sharpening Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **social-image-maker** (PARTIAL, IMG-8) — no presets, no text — just a converter [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **social-image-resizer** (PARTIAL, IMG-8) — resizing works but no presets [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **sprite-sheet-generator** (PARTIAL, IMG-8) — side-by-side combine only, no grid/metadata [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **threshold-image** (PARTIAL, IMG-9) — fixed threshold, no control Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **vcard-qr** (PARTIAL, IMG-9) — QR generated but encoded vCard is a single line with no breaks — unparseable as a contact [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **windows-window-frame** (PARTIAL, IMG-9) — macOS-style frame, not Windows [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **avif-to-jpg** (UNPROVEN, IMG-1) — no AVIF fixture; AVIF not even listed in Supported Input Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **avif-to-png** (UNPROVEN, IMG-1) — no AVIF fixture; AVIF not even listed in Supported Input Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [ ] **webcam-photo** (UNPROVEN, IMG-9) — needs a live camera; page shows no camera UI at all [FIXED — code done, re-test pending] FIXED batch 27
 
 ## Audio & Video — 36 tools need work
 
@@ -1102,37 +1105,37 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 ## PDF family — 32 tools need work
 
 - [x] **edit-pdf-text** (FAIL, Dec-4 §4.2) — Same editor as pdf-editor (identical tool under two names); same defects (Bug #2). [DONE (verified live 2026-12-05)] — duplicate listing REMOVED (pdf-editor is the single canonical editor); the old URL renders the editor via DEAD_SLUG_REDIRECTS, verified live 3/3 alias check.
-- [ ] **handwriting-to-pdf** (FAIL, PDF-8) — "Conversion failed." twice, no output [OPEN]
-- [ ] **pdf-delete-blank** (FAIL, PDF-3) — no blank-page detection at all — just deletes the typed range; on 3 text pages it still says "No pages left" [OPEN]
+- [x] **handwriting-to-pdf** (FAIL, PDF-8) — "Conversion failed." twice, no output [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-delete-blank** (FAIL, PDF-3) — no blank-page detection at all — just deletes the typed range; on 3 text pages it still says "No pages left" [DONE] DONE batch 28, live-verified 2026-12-06.
 - [x] **pdf-editor** (FAIL, Dec-4 §4.2) — No toolbar; rewrites existing text fragments only; edits discarded on page change; Apply produces no downloadable output (Bug #2). Fix: route output through downloadBlob / DownloadBar. [DONE (verified live 2026-12-05)] — REBUILT: true line removal from the content stream (`src/lib/pdfTextEdit.ts`), whole-line grouping (31 lines on the user's chemistry PDF), per-change revert panel, Find & Replace, non-Latin replacements as PNG, preview refreshed from the edited file; live-verified 6/6 + preview re-test PASS (CHEMISTRY→PHYSICS, pdftotext: CHEMISTRY 1×, PHYSICS 1×). Deployments `e8809b33` → `bc1079fa`.
-- [ ] **pdf-extract-odd-even** (FAIL, PDF-3) — plain extract-by-range, identical to pdf-extract — no odd/even selector, no split into two files Fix: add the missing control/input. [OPEN]
-- [ ] **pdf-page-dimensions** (FAIL, PDF-4) — no dimensions shown at all — no points/inches/mm [OPEN]
-- [ ] **pdf-version** (FAIL, PDF-4) — no version number shown anywhere [OPEN]
-- [ ] **pdf-word-counter** (FAIL, PDF-5) — returns file-size/structure analysis only — no word count anywhere [OPEN]
-- [ ] **compress-pdf-to-100kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [OPEN]
-- [ ] **compress-pdf-to-200kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [OPEN]
-- [ ] **compress-pdf-to-300kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [OPEN]
-- [ ] **compress-pdf-to-50kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [OPEN]
-- [ ] **extract-images** (PARTIAL, PDF-7) — 34 page renders, 0 of the deck's 76 embedded images extracted [OPEN]
-- [ ] **fill-pdf-form** (PARTIAL, PDF-5) — correctly reports no AcroForm fields; field-filling itself unverified — no fillable PDF provided Fix: add the missing control/input. [OPEN]
-- [ ] **pdf-attachments** (PARTIAL, PDF-2) — is a structure inspector, no way to attach a file, no download Fix: route output through downloadBlob / DownloadBar. [OPEN]
-- [ ] **pdf-booklet** (PARTIAL, PDF-2) — 4-up layout only, not true booklet imposition — no reordering for folding [OPEN]
-- [ ] **pdf-color-space** (PARTIAL, PDF-2) — analysis only, reports NO color-space data at all, no conversion, no download Fix: route output through downloadBlob / DownloadBar. [OPEN]
-- [ ] **pdf-fonts** (PARTIAL, PDF-3) — counts only — never lists a font name or per-font page usage, though the description promises exactly that [OPEN]
-- [ ] **pdf-images** (PARTIAL, PDF-8) — renders pages as JPGs — same as extract-images, not embedded images [OPEN]
-- [ ] **pdf-redact** (PARTIAL, PDF-6) — finds 3 matches but redacts only ONE page per run — no redact-all; pages 2–3 still contain SECRET-12345 [OPEN]
-- [ ] **pdf-restrict** (PARTIAL, PDF-7) — no restriction controls — identical to pdf-protect Fix: add the missing control/input. [OPEN]
-- [ ] **pdf-size-analyzer** (PARTIAL, PDF-1) — counts only — no byte-size breakdown by images/fonts/streams/metadata as promised [OPEN]
-- [ ] **pdf-structure** (PARTIAL, PDF-4) — generic counts only — no outline, font names, object tree [OPEN]
-- [ ] **pdf-to-tiff** (PARTIAL, PDF-7) — delivers PNGs, not TIFFs — 1653×2338 px each Fix: emit the promised format. [OPEN]
-- [ ] **pdf-to-webp** (PARTIAL, PDF-8) — delivers PNGs — byte-identical to pdf-screenshot, no WebP at all Fix: emit the promised format. [OPEN]
-- [ ] **pdf-unlock** (PARTIAL, PDF-7) — works on unencrypted input but output is 194.8 KB vs 3.2 KB input; real unlock untested [OPEN]
-- [ ] **pdf-viewer** (PARTIAL, PDF-4) — does NOT render pages — cards only; organize-and-save works [OPEN]
-- [ ] **split-pdf-by-bookmarks** (PARTIAL, PDF-1) — deck → 1 part = whole file unsplit; no bookmark count/list shown, neither test file known to have bookmarks [OPEN]
+- [x] **pdf-extract-odd-even** (FAIL, PDF-3) — plain extract-by-range, identical to pdf-extract — no odd/even selector, no split into two files Fix: add the missing control/input. [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-page-dimensions** (FAIL, PDF-4) — no dimensions shown at all — no points/inches/mm [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-version** (FAIL, PDF-4) — no version number shown anywhere [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-word-counter** (FAIL, PDF-5) — returns file-size/structure analysis only — no word count anywhere [DONE] DONE batch 28, live-verified 2026-12-06.
+- [ ] **compress-pdf-to-100kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [FIXED — code done, re-test pending] FIXED batch 28
+- [ ] **compress-pdf-to-200kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [FIXED — code done, re-test pending] FIXED batch 28
+- [ ] **compress-pdf-to-300kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [FIXED — code done, re-test pending] FIXED batch 28
+- [x] **compress-pdf-to-50kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **extract-images** (PARTIAL, PDF-7) — 34 page renders, 0 of the deck's 76 embedded images extracted [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **fill-pdf-form** (PARTIAL, PDF-5) — correctly reports no AcroForm fields; field-filling itself unverified — no fillable PDF provided Fix: add the missing control/input. [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-attachments** (PARTIAL, PDF-2) — is a structure inspector, no way to attach a file, no download Fix: route output through downloadBlob / DownloadBar. [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-booklet** (PARTIAL, PDF-2) — 4-up layout only, not true booklet imposition — no reordering for folding [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-color-space** (PARTIAL, PDF-2) — analysis only, reports NO color-space data at all, no conversion, no download Fix: route output through downloadBlob / DownloadBar. [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-fonts** (PARTIAL, PDF-3) — counts only — never lists a font name or per-font page usage, though the description promises exactly that [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-images** (PARTIAL, PDF-8) — renders pages as JPGs — same as extract-images, not embedded images [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-redact** (PARTIAL, PDF-6) — finds 3 matches but redacts only ONE page per run — no redact-all; pages 2–3 still contain SECRET-12345 [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-restrict** (PARTIAL, PDF-7) — no restriction controls — identical to pdf-protect Fix: add the missing control/input. [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-size-analyzer** (PARTIAL, PDF-1) — counts only — no byte-size breakdown by images/fonts/streams/metadata as promised [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-structure** (PARTIAL, PDF-4) — generic counts only — no outline, font names, object tree [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-to-tiff** (PARTIAL, PDF-7) — delivers PNGs, not TIFFs — 1653×2338 px each Fix: emit the promised format. [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-to-webp** (PARTIAL, PDF-8) — delivers PNGs — byte-identical to pdf-screenshot, no WebP at all Fix: emit the promised format. [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-unlock** (PARTIAL, PDF-7) — works on unencrypted input but output is 194.8 KB vs 3.2 KB input; real unlock untested [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **pdf-viewer** (PARTIAL, PDF-4) — does NOT render pages — cards only; organize-and-save works [DONE] DONE batch 28, live-verified 2026-12-06.
+- [x] **split-pdf-by-bookmarks** (PARTIAL, PDF-1) — deck → 1 part = whole file unsplit; no bookmark count/list shown, neither test file known to have bookmarks [DONE] DONE batch 28, live-verified 2026-12-06.
 - [ ] **pdf-to-audio** (UNPROVEN, PDF-8) — read-aloud only, no audio file; speech not audible in this browser [UNPROVEN — needs fixture/key/hardware]
 - [ ] **remove-password** (UNPROVEN, PDF-6) — encrypted output cannot be re-uploaded in the cloud browser to verify decryption [UNPROVEN — needs fixture/key/hardware]
 - [ ] **thumbmark-generator** (UNPROVEN, PDF-5) — is a thumbprint-photo → transparent PNG tool, not a PDF tool; PDF input errors; no thumbprint photo provided Fix: add the missing control/input. [UNPROVEN — needs fixture/key/hardware]
-- [ ] **unlock-pdf** (UNPROVEN, PDF-6) — encrypted output cannot be re-uploaded in the cloud browser to verify decryption [UNPROVEN — needs fixture/key/hardware]
+- [x] **unlock-pdf** (UNPROVEN, PDF-6) — encrypted output cannot be re-uploaded in the cloud browser to verify decryption [DONE] DONE batch 28, live-verified 2026-12-06.
 
 ## Calculators & Time — 30 tools need work
 
@@ -1236,7 +1239,7 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [ ] **unit-converter** (FAIL, table) — **A generic calculator template (Primary Input / Rate / Term) — NO unit selectors anywhere. It cannot convert anything; it is not a converter at all.** Fix: add the missing control/input. [FIXED (code) — re-test pending]
 - [x] **yaml-json** — MERGED into yaml-to-json (batch 12, 2026-12-06): identical conversion (`JSON.stringify(parseYamlSubset(...))` in both branches); alias `/yaml-json/` renders yaml-to-json. The JSON→YAML direction + indent/validity depth work now lives on yaml-to-json (line 652 entry). [MERGED]
 - [ ] **add-watermark** (PARTIAL, table) — 2.69 MB, unverified [FIXED (code) — re-test pending]
-- [ ] **chat-with-pdf** (PARTIAL, table) — **Does nothing out of the box** — requires a PDF upload AND a mandatory Google Gemini API key ("Required — stays in your browser"). Same bring-your-own-key pattern as iHatePDF. [OPEN]
+- [x] **chat-with-pdf** (PARTIAL, table) — **Does nothing out of the box** — requires a PDF upload AND a mandatory Google Gemini API key ("Required — stays in your browser"). Same bring-your-own-key pattern as iHatePDF. [DONE] DONE batch 28, live-verified 2026-12-06.
 - [ ] **color-tools** (PARTIAL, table) — **Not a converter — a gradient/CSS generator only.** No hex text field, no hex→RGB/HSL readouts. Confirmed identical to `gradient-generator` (§5.8). Fix: add the missing control/input. [FIXED (code) — re-test pending]
 - [ ] **compress-pdf** (PARTIAL, table) — 2.75 MB → 1.93 MB (−30%) [DONE (verified live)]
 - [ ] **delete-pdf-pages** (PARTIAL, table) — Output 2.62 MB (consistent with 33 pages, unconfirmed) [FIXED (code) — re-test pending]
@@ -1244,7 +1247,7 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [ ] **images-to-pdf** (PARTIAL, table) — Claims a 9.0 KB PDF, **no download button**, unverifiable. Handles no-file gracefully ("Select at least one image."). (Singular `/image-to-pdf/` does not exist — §2.) Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **jwt-hs256-signer** (PARTIAL, table) — A token is produced, but the JSON payload is **stringified into the "sub" claim** instead of being merged as the payload object — the token is structurally wrong. Fix: correct the calculation/output. [FIXED (code) — re-test pending]
 - [ ] **ocr-pdf** (PARTIAL, table) — Runs in <60 s, "OCR finished! Searchable PDF downloaded.", Download .txt works (12 KB). Plain prose slides OCR cleanly. **Image/diagram pages are garbage:** image-only page 1 → `Polymers fire / SL / ak / a`; diagram/table pages → fragments like `ad A SP Jp a . Zz a 7 rR \ Pa a… [DONE (verified live)]
-- [x] **passport-photo-maker** (DONE, verified live) — 600×600 output + downloadable 4×6 sheet work; eye line live-verified (eyes 404, 498, dots on pupils, line through the eyes, deployment `043842b6`) and background removal works. No-face hardening DONE (batch 16, deployment `680c6dea`): no face → plain "No face detected", no head box / eye line / head-height claim / download (photo.jpg + phone screenshot verified live 2026-12-06); face control person2 completes with eye line + head-hugging box + 52 KB download. (Root cause of the batch-16 hang: the no-face fix used `passportHasFace` without declaring the state — one-line fix, see `16th-changes.md`.)
+- [x] **passport-photo-maker** (DONE, verified live) — 600×600 output + downloadable 4×6 sheet work; eye line live-verified (eyes 404, 498, dots on pupils, line through the eyes, deployment `043842b6`) and background removal works. No-face hardening DONE (batch 16, deployment `680c6dea`): no face → plain "No face detected", no head box / eye line / head-height claim / download (photo.jpg + phone screenshot verified live 2026-12-06); face control person2 completes with eye line + head-hugging box + 52 KB download. (Root cause of the batch-16 hang: the no-face fix used `passportHasFace` without declaring the state — one-line fix, see `16th-changes.md`.) [DONE] DONE batch 16, live-verified 2026-12-06.
 - [ ] **pdf-merge** (PARTIAL, table) — Merges correctly — "Merged 2 PDFs (5 pages, 3.3 KB)" (3+2=5) — but **NO Download button**; merged file cannot be saved. (Note: `/merge-pdf/` itself was skipped per the user's "working" report — its download was never live-verified here, only its engine via this copy.) Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **pdf-to-excel** (PARTIAL, table) — Same (xlsx 17.3 KB), no download button, unverified. [Dec-4 also: FAIL — "Exported Excel workbook (43.3 KB)", **no Download button**, status text not a link, no auto-download. .xlsx unobtainabl] Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **pdf-to-jpg** (PARTIAL, table) — Same (JPG 292.2 KB @200 DPI), no download button, unverified. [Dec-4 also: FAIL — "Exported JPG pages at 200 DPI (9.16 MB)", **no Download button**. ZIP of 34 JPGs unobtainable.] Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
@@ -1252,7 +1255,7 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [ ] **pdf-to-text** (PARTIAL, table) — "Extracted text from 34 page(s)", .txt works (10 KB). Text slides extract cleanly (p2 polymer definition, p19 classification list, p20 "Natural Polymers"). **Page 1 is completely empty in the output** ("=== Page 1 ===" then nothing) — it has no extractable text — and any text … [FIXED (code) — re-test pending]
 - [ ] **pdf-to-word** (PARTIAL, table) — Runs, reports success (docx 7.4 KB) but **no on-page Download button**; relies on an auto-download that was not captured — file contents unverified. [Dec-4 also: FAIL — Runs in seconds, "Exported editable Word .docx (11.5 KB)" — **NO Download button anywhere** (full-page check… Fix: route output through downloadBlob / DownloadBar. [DONE (verified live)]
 - [ ] **percentage-calculator** (PARTIAL, table) — Main result right (20% of 250 = 50), but the **Compare Value field is ignored** — the second clause reuses the Percentage value. Isolated bug: `discount-calculator` and `compound-interest` (same component family) use their second fields correctly (§5.8). [FIXED (code) — re-test pending]
-- [ ] **redact-pdf** (PARTIAL, table) — **Rectangle-coordinates only — NOT text search** (Sejda/iHatePDF offer search & redact). Output ballooned to 5.91 MB (rasterizes). Text-gone unverified. [FIXED (code) — re-test pending]
+- [x] **redact-pdf** (PARTIAL, table) — **Rectangle-coordinates only — NOT text search** (Sejda/iHatePDF offer search & redact). Output ballooned to 5.91 MB (rasterizes). Text-gone unverified. [DONE] DONE batch 28, live-verified 2026-12-06.
 - [ ] **rotate-pdf** (PARTIAL, table) — 2.68 MB, rotation unverified [FIXED (code) — re-test pending]
 - [ ] **sign-pdf** (PARTIAL, table) — "Cryptographically signed (Test User, SHA-256 cert 1553C2E3ED15…) + visual stamp", 2.85 MB, unverified. RSA-2048 cert took a few seconds to generate. [FIXED (code) — re-test pending]
 - [ ] **split-pdf** (PARTIAL, table) — "Split complete (34 pages processed)" — 5-page output not confirmed [FIXED (code) — re-test pending]
@@ -1289,7 +1292,7 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [ ] **barcode-scanner** (FAIL, HMEDIA-3) — relies solely on native BarcodeDetector — absent in this browser — no fallback decoder; only a manual EAN/UPC checksum verifier works Fix: compute the real value, or label it honestly. [OPEN]
 - [ ] **geojson-editor** (PARTIAL, HMEDIA-2) — validates correctly but a single Point feature renders as a black map — only LineStrings show [OPEN]
 - [ ] **jpg-to-jxl** (PARTIAL, HMEDIA-1) — exports 72.5 KB but the download's name/format could not be confirmed as .jxl [OPEN]
-- [ ] **pdf-to-pdfa** (PARTIAL, HMEDIA-3) — no download button; claims "archival-normalized" only — no PDF/A conformance level, no XMP/OutputIntent, so real PDF/A compliance is unverified Fix: route output through downloadBlob / DownloadBar. [OPEN]
+- [x] **pdf-to-pdfa** (PARTIAL, HMEDIA-3) — no download button; claims "archival-normalized" only — no PDF/A conformance level, no XMP/OutputIntent, so real PDF/A compliance is unverified Fix: route output through downloadBlob / DownloadBar. [DONE] DONE batch 28, live-verified 2026-12-06.
 - [ ] **7z-extractor** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
 - [ ] **bank-statement-to-csv** (UNPROVEN, HMEDIA-2) — needs a bank-statement PDF; correctly rejected the CSV as "Invalid PDF structure" [UNPROVEN — needs fixture/key/hardware]
 - [ ] **dicom-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
