@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { PDFDocument } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import PdfPreview from '../components/PdfPreview';
 import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { inspectPdfSignatures, encryptPdfWithPassword, type PdfSignatureReport } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
@@ -145,6 +146,20 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-5">
       <DropZone files={files} onFiles={onFiles} accept=".pdf,application/pdf" label="Drop a PDF file here or click to browse" />
+      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {files.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {files.map((f, i) => (
+              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+            ))}
+          </div>
+          <button type="button" onClick={() => onFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
+
+      {/* Live preview (batch 14): see the PDF before encrypting / unlocking / checking it. */}
+      {files[0] && <PdfPreview file={files[0]} title="Live preview" />}
 
       {['encrypt-pdf', 'remove-password', 'unlock-pdf'].includes(slug) && (
         <label className="block max-w-md text-xs space-y-1">
@@ -154,7 +169,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       )}
 
       {slug === 'edit-pdf-metadata' && (
-        <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
           <input value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} placeholder="Title" className="input-field" />
           <input value={meta.author} onChange={(e) => setMeta({ ...meta, author: e.target.value })} placeholder="Author" className="input-field" />
           <input value={meta.subject} onChange={(e) => setMeta({ ...meta, subject: e.target.value })} placeholder="Subject" className="input-field" />
@@ -162,7 +177,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
         <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
           {busy ? 'Running...' : slug === 'pdf-signature-checker' ? 'Re-Verify PDF Signatures' : `Run ${tool.name}`}
         </button>
@@ -197,7 +212,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
           </div>
 
           {sigReport.signatures.map((sig) => (
-            <div key={sig.index} className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
+            <div key={sig.index} className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 dark:border-neutral-800 pb-2">
                 <div className="font-bold text-sm">Signature #{sig.index}: {sig.name}</div>
                 <span className={`rounded-full px-2.5 py-0.5 font-semibold ${sig.integrityValid === true ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : sig.integrityValid === false ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'}`}>
@@ -246,7 +261,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       )}
 
       {hashes && (
-        <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 font-mono text-xs break-all">
+        <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 font-mono text-xs break-all">
           <div><strong>SHA-256:</strong> {hashes.sha256}</div>
           <div><strong>SHA-1:</strong> {hashes.sha1}</div>
           <div><strong>MD5:</strong> {hashes.md5}</div>
@@ -254,7 +269,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       )}
 
       {piiResults.length > 0 && (
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs space-y-1">
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs space-y-1">
           <div className="font-semibold mb-2">Detected &amp; Redacted PII ({piiResults.length})</div>
           {piiResults.slice(0, 30).map((r, i) => (
             <div key={i} className="font-mono">Page {r.page} • [{r.type}] {r.value}</div>
@@ -263,7 +278,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       )}
 
       {privacyReport && (
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs space-y-2">
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs space-y-2">
           <div className="font-semibold">Audit Findings ({privacyReport.risks.length})</div>
           {privacyReport.risks.length === 0 && <div className="text-emerald-600">Clean — no metadata, active scripts, or incremental revision leaks detected.</div>}
           {privacyReport.risks.map((r, i) => (
