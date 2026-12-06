@@ -2,6 +2,7 @@ import { PDF_TO_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import PdfPreview from '../components/PdfPreview';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import {
   imagesToPdf,
@@ -163,6 +164,17 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
           label={isImg ? 'Drop image(s) here or click to browse' : `Drop file for ${tool.name}`}
         />
       )}
+      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {files.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {files.map((f, i) => (
+              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+            ))}
+          </div>
+          <button type="button" onClick={() => setFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
 
       {isImg && (
         <select value={pageSize} onChange={(e) => setPageSize(e.target.value as typeof pageSize)} className="input-field max-w-xs">
@@ -199,7 +211,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
         <button type="button" disabled={busy} onClick={run} className="btn-primary">
           {busy ? 'Converting...' : `Convert to PDF`}
         </button>
@@ -216,6 +228,11 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
       </div>
 
       {busy && <LoadingState status={status || 'Converting…'} variant="document" />}
+
+      {/* Live preview (batch 14): the PDF you just created, rendered back for a check before download. */}
+      {dl && dl.blob.type === 'application/pdf' && (
+        <PdfPreview file={dl.blob} title="Your PDF — live preview" />
+      )}
     </div>
   );
 }
