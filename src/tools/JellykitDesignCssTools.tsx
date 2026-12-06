@@ -76,6 +76,8 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   const [mesh1, setMesh1] = useState('#f472b6');
   const [mesh2, setMesh2] = useState('#818cf8');
   const [mesh3, setMesh3] = useState('#34d399');
+  const [meshBase, setMeshBase] = useState('#0f172a');
+  const [meshBlobs, setMeshBlobs] = useState([{ x: 20, y: 20, size: 70 }, { x: 80, y: 30, size: 80 }, { x: 50, y: 85, size: 75 }]);
   const [neuDist, setNeuDist] = useState(12);
   const [neuBlur, setNeuBlur] = useState(24);
   const [neuInt, setNeuInt] = useState(12);
@@ -562,23 +564,33 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   }
 
   if (s === 'mesh-gradient-generator') {
-    const css = `background: ${meshGradientCss([
-      { color: mesh1, x: 20, y: 20, size: 70 },
-      { color: mesh2, x: 80, y: 30, size: 80 },
-      { color: mesh3, x: 50, y: 85, size: 75 },
-    ])}`;
+    const meshColors = [mesh1, mesh2, mesh3];
+    const blobs = meshBlobs.map((b, i) => ({ color: meshColors[i], ...b }));
+    const css = `background-color: ${meshBase};\nbackground: ${meshGradientCss(blobs)}`;
+    const setBlob = (i: number, patch: Partial<{ x: number; y: number; size: number }>) =>
+      setMeshBlobs((arr) => arr.map((b, j) => (j === i ? { ...b, ...patch } : b)));
+    const randomizeMesh = () => {
+      const rnd = () => '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0');
+      setMesh1(rnd()); setMesh2(rnd()); setMesh3(rnd());
+      setMeshBlobs((arr) => arr.map(() => ({ x: 10 + Math.round(Math.random() * 80), y: 10 + Math.round(Math.random() * 80), size: 50 + Math.round(Math.random() * 50) })));
+    };
     return (
       <div className="space-y-4 text-xs">
-        <div className="flex gap-3">
-          <label>Stop 1 <input type="color" value={mesh1} onChange={(e) => setMesh1(e.target.value)} className="block h-9 w-16" /></label>
-          <label>Stop 2 <input type="color" value={mesh2} onChange={(e) => setMesh2(e.target.value)} className="block h-9 w-16" /></label>
-          <label>Stop 3 <input type="color" value={mesh3} onChange={(e) => setMesh3(e.target.value)} className="block h-9 w-16" /></label>
+        <div className="flex flex-wrap items-end gap-3">
+          <label>Base colour <input type="color" value={meshBase} onChange={(e) => setMeshBase(e.target.value)} className="block h-9 w-16" /></label>
+          <button type="button" className="btn-secondary" onClick={randomizeMesh}>Randomize</button>
         </div>
-        <div className="h-48 rounded-xl border" style={{ background: meshGradientCss([
-          { color: mesh1, x: 20, y: 20, size: 70 },
-          { color: mesh2, x: 80, y: 30, size: 80 },
-          { color: mesh3, x: 50, y: 85, size: 75 },
-        ]) }} />
+        <div className="grid gap-3 sm:grid-cols-3">
+          {blobs.map((b, i) => (
+            <div key={i} className="space-y-2 rounded-xl border p-3">
+              <label className="flex items-center gap-2">Blob {i + 1} <input type="color" value={b.color} onChange={(e) => [setMesh1, setMesh2, setMesh3][i](e.target.value)} className="h-8 w-12 rounded border" /></label>
+              <label>X ({b.x}%)<input type="range" min={0} max={100} value={b.x} onChange={(e) => setBlob(i, { x: Number(e.target.value) })} className="w-full" /></label>
+              <label>Y ({b.y}%)<input type="range" min={0} max={100} value={b.y} onChange={(e) => setBlob(i, { y: Number(e.target.value) })} className="w-full" /></label>
+              <label>Size ({b.size}%)<input type="range" min={20} max={120} value={b.size} onChange={(e) => setBlob(i, { size: Number(e.target.value) })} className="w-full" /></label>
+            </div>
+          ))}
+        </div>
+        <div className="h-48 rounded-xl border" style={{ backgroundColor: meshBase, backgroundImage: meshGradientCss(blobs).replace(/;\s*$/, '') }} />
         <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
         <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
       </div>
