@@ -6,6 +6,25 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 20)
+
+Twentieth batch, UI overhaul part 4 — see [`muse changes/20th-changes.md`](muse%20changes/20th-changes.md).
+Headlines: all five PDF components got the backbencher file-bar treatment
+(white file bar with name/size + "✕ Change file" after upload, option
+panels as white cards, Run row as a white strip — EssentialPdfTools,
+ConvertToPdfTools, ConvertFromPdfTools, SecurityPrivacyTools, AiSmartTools).
+The verification exposed a real bug: re-uploading the same file after
+"Change file" did nothing — the shared DropZone reset the file input's value
+via `e.currentTarget` inside a setTimeout, but React nulls currentTarget
+after dispatch, so the reset silently failed and no change event fired;
+fixed by capturing the input element first. Live-verified: compress-pdf
+PASS 4/4 on re-test 19:00–19:01 IST ("Compressed 1.04 MB → 160.5 KB
+(-85%).", download confirmed), pdf-to-png full PASS (200 DPI, 2.74 MB ZIP,
+download confirmed). Deployments `b40bf850` → `fcc2e054` (live). Fix-list
+Totals unchanged: DONE 214 · FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 19)
 
 Nineteenth batch, UI overhaul part 3 — see [`muse changes/19th-changes.md`](muse%20changes/19th-changes.md).
