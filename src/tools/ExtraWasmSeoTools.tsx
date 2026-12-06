@@ -7,7 +7,7 @@ import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
 import { shaHex } from '../lib/cryptoEngine';
-import { processImageCanvas } from '../lib/imageEngine';
+import { processImageCanvas, parseExif } from '../lib/imageEngine';
 import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
@@ -24,6 +24,60 @@ function toBase58(bytes: Uint8Array): string {
   while (num > 0n) { out = B58[Number(num % 58n)] + out; num /= 58n; }
   for (const b of bytes) { if (b === 0) out = '1' + out; else break; }
   return out || '1';
+}
+
+function fromBase58(str: string): Uint8Array {
+  let num = 0n;
+  for (const ch of str) {
+    const idx = B58.indexOf(ch);
+    if (idx < 0) throw new Error(`Invalid Base58 character: "${ch}"`);
+    num = num * 58n + BigInt(idx);
+  }
+  const bytes: number[] = [];
+  while (num > 0n) { bytes.unshift(Number(num % 256n)); num /= 256n; }
+  let leading = 0;
+  for (const ch of str) { if (ch === '1') leading++; else break; }
+  return new Uint8Array([...new Array(leading).fill(0), ...bytes]);
+}
+
+/** Minimal safe markdown renderer for slide previews: headings, bold,
+ * italic, inline code, links, bullet/numbered lists, hr. Escapes HTML first. */
+function renderMiniMd(src: string): string {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inline = (t: string) => esc(t)
+    .replace(/`([^`]+)`/g, '<code class="bg-white/10 rounded px-1">$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" class="underline text-sky-300" target="_blank" rel="noreferrer">$1</a>');
+  const lines = src.split(/\r?\n/);
+  const out: string[] = [];
+  let list: 'ul' | 'ol' | null = null;
+  const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (const line of lines) {
+    const mH = line.match(/^(#{1,3})\s+(.*)$/);
+    const mUl = line.match(/^[-*]\s+(.*)$/);
+    const mOl = line.match(/^\d+[.)]\s+(.*)$/);
+    if (mH) {
+      closeList();
+      const lvl = mH[1].length;
+      out.push(`<h${lvl} class="${lvl === 1 ? 'text-3xl font-extrabold' : lvl === 2 ? 'text-2xl font-bold' : 'text-xl font-semibold'} mb-2">${inline(mH[2])}</h${lvl}>`);
+    } else if (/^---+$/.test(line.trim())) {
+      closeList(); out.push('<hr class="my-3 border-neutral-700" />');
+    } else if (mUl) {
+      if (list !== 'ul') { closeList(); out.push('<ul class="list-disc pl-5 space-y-1">'); list = 'ul'; }
+      out.push(`<li>${inline(mUl[1])}</li>`);
+    } else if (mOl) {
+      if (list !== 'ol') { closeList(); out.push('<ol class="list-decimal pl-5 space-y-1">'); list = 'ol'; }
+      out.push(`<li>${inline(mOl[1])}</li>`);
+    } else if (!line.trim()) {
+      closeList();
+    } else {
+      closeList();
+      out.push(`<p class="mb-2 leading-relaxed">${inline(line)}</p>`);
+    }
+  }
+  closeList();
+  return out.join('\n');
 }
 
 function luhnValid(num: string): boolean {
@@ -77,6 +131,15 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [sigPhone, setSigPhone] = useState('+91 98765 43210');
   const [sigWebsite, setSigWebsite] = useState('https://zeropdfs.pages.dev');
   const [slideIdx, setSlideIdx] = useState(0);
+  const [b58Mode, setB58Mode] = useState<'encode' | 'decode'>('encode');
+  const [icsSummary, setIcsSummary] = useState('Team meeting');
+  const [icsDate, setIcsDate] = useState('2026-12-10');
+  const [icsStart, setIcsStart] = useState('10:00');
+  const [icsEnd, setIcsEnd] = useState('11:00');
+  const [icsLocation, setIcsLocation] = useState('');
+  const [katexHtml, setKatexHtml] = useState('');
+  const [mermaidSvg, setMermaidSvg] = useState('');
+  const [exifTags, setExifTags] = useState<Array<{ label: string; value: string }> | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   // audio-trim-fade controls (the old version exported the full file on upload)
@@ -302,6 +365,141 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  // LaTeX math renderer — real KaTeX typesetting (CDN, lazy-loaded).
+  if (s === 'latex-math-renderer') {
+    const renderKatex = async () => {
+      setError('');
+      const w = window as unknown as { katex?: { renderToString: (tex: string, opts?: Record<string, unknown>) => string } };
+      try {
+        if (!w.katex) {
+          await new Promise<void>((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js';
+            sc.onload = () => resolve();
+            sc.onerror = () => reject(new Error('Could not load KaTeX from jsDelivr — check the network once, then retry.'));
+            document.head.appendChild(sc);
+          });
+          const link = document.createElement('link');
+          link.rel = 'stylesheet';
+          link.href = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css';
+          document.head.appendChild(link);
+        }
+        setKatexHtml(w.katex!.renderToString(input, { displayMode: true, throwOnError: false }));
+        setStatus('Typeset with KaTeX.');
+      } catch (e) { setError((e as Error).message); }
+    };
+    return (
+      <div className="space-y-4 text-xs">
+        <textarea rows={4} value={input} onChange={(e) => { setInput(e.currentTarget.value); }} className="input-field font-mono" placeholder="E=mc^2  or  \frac{-b \pm \sqrt{b^2-4ac}}{2a}" />
+        <div className="flex gap-2">
+          <button type="button" className="btn-primary" onClick={renderKatex}>Typeset</button>
+          <button type="button" className="btn-secondary" onClick={() => setInput('\\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}')}>Quadratic formula</button>
+          <button type="button" className="btn-secondary" onClick={() => setInput('E=mc^2')}>E=mc²</button>
+        </div>
+        {katexHtml && <div className="rounded-xl border bg-white dark:bg-[#111] p-6 overflow-x-auto text-lg" dangerouslySetInnerHTML={{ __html: katexHtml }} />}
+        {status && <div className="text-emerald-600">{status}</div>}
+        {error && <div className="text-red-600">{error}</div>}
+        <p className="text-neutral-500">KaTeX loads once from jsDelivr and renders locally. Invalid TeX shows in red instead of failing silently.</p>
+      </div>
+    );
+  }
+
+  // Mermaid diagram editor — real Mermaid rendering (CDN, lazy-loaded).
+  if (s === 'mermaid-diagram-editor') {
+    const renderMermaid = async () => {
+      setError('');
+      const w = window as unknown as { mermaid?: { initialize: (opts: Record<string, unknown>) => void; render: (id: string, code: string) => Promise<{ svg: string }> } };
+      try {
+        if (!w.mermaid) {
+          await new Promise<void>((resolve, reject) => {
+            const sc = document.createElement('script');
+            sc.src = 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js';
+            sc.onload = () => resolve();
+            sc.onerror = () => reject(new Error('Could not load Mermaid from jsDelivr — check the network once, then retry.'));
+            document.head.appendChild(sc);
+          });
+          w.mermaid!.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'strict' });
+        }
+        const { svg } = await w.mermaid!.render('zeropdf-mermaid', input);
+        setMermaidSvg(svg);
+        setStatus('Diagram rendered.');
+      } catch (e) { setError(`Mermaid error: ${(e as Error).message}`); }
+    };
+    return (
+      <div className="space-y-4 text-xs">
+        <textarea rows={8} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary" onClick={renderMermaid}>Render diagram</button>
+          <button type="button" className="btn-secondary" onClick={() => setInput('graph TD\n  A[Upload File] --> B[Browser WASM]\n  B --> C[Instant Download]')}>Flowchart</button>
+          <button type="button" className="btn-secondary" onClick={() => setInput('sequenceDiagram\n  Alice->>Bob: Hello Bob\n  Bob-->>Alice: Hello Alice')}>Sequence</button>
+          {mermaidSvg && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([mermaidSvg], { type: 'image/svg+xml' }), 'diagram.svg')}>Download SVG</button>}
+        </div>
+        {mermaidSvg && <div className="rounded-xl border bg-white dark:bg-[#111] p-4 overflow-auto" dangerouslySetInnerHTML={{ __html: mermaidSvg }} />}
+        {status && <div className="text-emerald-600">{status}</div>}
+        {error && <div className="text-red-600">{error}</div>}
+      </div>
+    );
+  }
+
+  // Git diff viewer — real unified-diff rendering (was a plain echo).
+  if (s === 'git-diff-viewer') {
+    const diffInput = input;
+    const renderDiff = () => {
+      const filesOut: Array<{ file: string; hunks: Array<{ header: string; lines: Array<{ type: 'add' | 'del' | 'ctx' | 'meta'; text: string }> }> }> = [];
+      let curFile: typeof filesOut[number] | null = null;
+      let curHunk: typeof filesOut[number]['hunks'][number] | null = null;
+      for (const line of diffInput.split(/\r?\n/)) {
+        if (line.startsWith('diff --git')) {
+          const m = line.match(/diff --git a\/(\S+) b\/(\S+)/);
+          curFile = { file: m ? m[2] : line.slice(11), hunks: [] };
+          filesOut.push(curFile);
+          curHunk = null;
+        } else if (line.startsWith('@@')) {
+          curHunk = { header: line, lines: [] };
+          curFile?.hunks.push(curHunk);
+        } else if (line.startsWith('+') && !line.startsWith('+++')) {
+          curHunk?.lines.push({ type: 'add', text: line.slice(1) });
+        } else if (line.startsWith('-') && !line.startsWith('---')) {
+          curHunk?.lines.push({ type: 'del', text: line.slice(1) });
+        } else if (line.startsWith(' ') || line === '') {
+          curHunk?.lines.push({ type: 'ctx', text: line.slice(1) });
+        } else {
+          curHunk?.lines.push({ type: 'meta', text: line });
+        }
+      }
+      const adds = filesOut.flatMap((f) => f.hunks).flatMap((h) => h.lines).filter((l) => l.type === 'add').length;
+      const dels = filesOut.flatMap((f) => f.hunks).flatMap((h) => h.lines).filter((l) => l.type === 'del').length;
+      return { filesOut, adds, dels };
+    };
+    const parsed = renderDiff();
+    return (
+      <div className="space-y-4 text-xs">
+        <textarea rows={8} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" placeholder={'diff --git a/app.js b/app.js\n@@ -1,3 +1,3 @@\n const a = 1;\n-const b = 2;\n+const b = 3;'} />
+        {parsed.filesOut.length > 0 && (
+          <div className="space-y-3">
+            <div className="font-semibold"><span className="text-emerald-600">+{parsed.adds}</span> <span className="text-red-600">−{parsed.dels}</span> across {parsed.filesOut.length} file(s)</div>
+            {parsed.filesOut.map((f, i) => (
+              <div key={i} className="rounded-xl border overflow-hidden">
+                <div className="bg-neutral-100 dark:bg-neutral-900 px-3 py-2 font-mono font-semibold">{f.file}</div>
+                {f.hunks.map((h, j) => (
+                  <div key={j}>
+                    <div className="bg-sky-50 dark:bg-sky-950/40 px-3 py-1 font-mono text-sky-700 dark:text-sky-300">{h.header}</div>
+                    {h.lines.map((l, k) => (
+                      <div key={k} className={`px-3 py-0.5 font-mono whitespace-pre-wrap break-all ${l.type === 'add' ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200' : l.type === 'del' ? 'bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-200' : l.type === 'meta' ? 'text-neutral-500' : ''}`}>
+                        {l.type === 'add' ? '+' : l.type === 'del' ? '−' : ' '}{l.text}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
+        {parsed.filesOut.length === 0 && <p className="text-neutral-500">Paste a unified diff (git diff output) to render it with colours and per-file stats.</p>}
+      </div>
+    );
+  }
+
   // Google SERP & OG Preview
   if (s === 'meta-og-serp-preview') {
     return (
@@ -312,10 +510,32 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
           <input value={urlVal} onChange={(e) => setUrlVal(e.currentTarget.value)} className="input-field" placeholder="Canonical URL" />
         </div>
         <div className="rounded-xl border bg-white dark:bg-[#111] p-5 space-y-1">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Google SERP</div>
           <div className="text-[11px] text-neutral-500">{urlVal} • Title: {title.length} chars • Desc: {desc.length} chars</div>
           <div className="text-lg font-medium text-blue-600 dark:text-blue-400">{title}</div>
           <div className="text-neutral-600 dark:text-neutral-400">{desc}</div>
         </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border bg-white dark:bg-[#111] overflow-hidden">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 p-3 pb-0">Facebook / Open Graph</div>
+            <div className="h-32 bg-gradient-to-br from-indigo-500 to-sky-400 flex items-center justify-center text-white font-bold text-lg px-4 text-center">{title}</div>
+            <div className="p-3">
+              <div className="text-[11px] uppercase text-neutral-500">{(() => { try { return new URL(urlVal).hostname; } catch { return urlVal; } })()}</div>
+              <div className="font-semibold">{title}</div>
+              <div className="text-neutral-600 dark:text-neutral-400 line-clamp-2">{desc}</div>
+            </div>
+          </div>
+          <div className="rounded-xl border bg-white dark:bg-[#111] overflow-hidden">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 p-3 pb-0">X (Twitter) card</div>
+            <div className="h-32 bg-black flex items-center justify-center text-white font-bold text-lg px-4 text-center">{title}</div>
+            <div className="p-3">
+              <div className="font-semibold">{title}</div>
+              <div className="text-neutral-600 dark:text-neutral-400 line-clamp-2">{desc}</div>
+              <div className="text-[11px] text-neutral-500 mt-1">{(() => { try { return new URL(urlVal).hostname; } catch { return urlVal; } })()}</div>
+            </div>
+          </div>
+        </div>
+        <p className="text-neutral-500">Title {title.length > 60 ? 'is too long for Google (over 60 chars — it will be cut off)' : title.length < 30 ? 'is short — 50–60 chars is ideal' : 'is a good length for Google'}. Description {desc.length > 160 ? 'is too long (over 160 chars)' : desc.length < 120 ? 'is short — 140–160 chars is ideal' : 'is a good length'}.</p>
       </div>
     );
   }
@@ -376,7 +596,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       <div className="grid gap-4 md:grid-cols-2 text-xs">
         <textarea rows={12} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
         <div className="flex flex-col justify-between rounded-2xl border bg-black text-white p-8 min-h-[260px]">
-          <pre className="whitespace-pre-wrap font-sans text-base leading-relaxed">{cur}</pre>
+          <div className="text-base leading-relaxed" dangerouslySetInnerHTML={{ __html: renderMiniMd(cur) }} />
           <div className="flex items-center justify-between pt-6 text-xs text-neutral-400">
             <span>Slide {Math.min(slideIdx + 1, slides.length)} / {slides.length}</span>
             <div className="flex gap-2">
@@ -389,8 +609,63 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  // EXIF + GPS inspector — real EXIF tags and GPS coordinates (was:
+  // silently optimizing the image to WebP and showing nothing).
+  if (s === 'exif-gps-inspector') {
+    return (
+      <div className="space-y-4 text-xs">
+        <DropZone
+          accept="image/*"
+          files={files}
+          onFiles={async (fs) => {
+            setFiles(fs);
+            setExifTags(null);
+            setStatus(''); setError('');
+            if (!fs[0]) return;
+            try {
+              const tags = parseExif(new Uint8Array(await fs[0].arrayBuffer()));
+              setExifTags(tags);
+              setStatus(tags.length ? `Found ${tags.length} EXIF tag(s).` : 'No EXIF data in this file — the image was probably stripped or never had any.');
+            } catch (e) { setError((e as Error).message); }
+          }}
+        />
+        {exifTags && exifTags.length > 0 && (
+          <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4 space-y-1">
+            {exifTags.map((t, i) => (
+              <div key={i} className="flex gap-3 border-b border-neutral-100 dark:border-neutral-900 pb-1 last:border-0">
+                <span className="w-40 shrink-0 text-neutral-500">{t.label}</span>
+                <span className="font-mono break-all">{t.value}</span>
+              </div>
+            ))}
+            {(() => {
+              const lat = exifTags.find((t) => t.label === 'GPS latitude')?.value || '';
+              const lon = exifTags.find((t) => t.label === 'GPS longitude')?.value || '';
+              if (!lat || !lon) return <p className="text-neutral-500 pt-2">No GPS coordinates in this photo.</p>;
+              const latNum = parseFloat(lat), lonNum = parseFloat(lon);
+              if (Number.isNaN(latNum) || Number.isNaN(lonNum)) return null;
+              const gmaps = `https://www.google.com/maps/search/?api=1&query=${latNum},${lonNum}`;
+              const osm = `https://www.openstreetmap.org/?mlat=${latNum}&mlon=${lonNum}#map=15/${latNum}/${lonNum}`;
+              return (
+                <div className="pt-2 space-y-1">
+                  <div><strong>Location:</strong> <span className="font-mono">{latNum.toFixed(6)}, {lonNum.toFixed(6)}</span></div>
+                  <div className="flex gap-2">
+                    <a href={gmaps} target="_blank" rel="noreferrer" className="btn-secondary">Open in Google Maps</a>
+                    <a href={osm} target="_blank" rel="noreferrer" className="btn-secondary">Open in OpenStreetMap</a>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+        {exifTags && exifTags.length === 0 && <p className="text-neutral-500">No EXIF tags found — try a photo straight from a camera or phone (edited/exported images often have EXIF stripped).</p>}
+        {status && <div className="text-emerald-600">{status}</div>}
+        {error && <div className="text-red-600">{error}</div>}
+      </div>
+    );
+  }
+
   // Image / Audio / HAR file-based extra tools
-  if (['har-network-inspector', 'exif-gps-inspector', 'webp-avif-optimizer', 'audio-trim-fade'].includes(s)) {
+  if (['har-network-inspector', 'webp-avif-optimizer', 'audio-trim-fade'].includes(s)) {
     return (
       <div className="space-y-4 text-xs">
         <DropZone
@@ -543,13 +818,30 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
           setOutput(btoa(String.fromCharCode(...packed)));
         }
       } else if (s === 'password-entropy-analyzer') {
+        const COMMON = new Set(['123456', 'password', '123456789', '12345', '12345678', 'qwerty', '1234567', '111111', '1234567890', '123123', 'abc123', '1234', 'password1', 'iloveyou', '1q2w3e4r', '000000', 'qwerty123', 'password123', 'admin', 'letmein', 'welcome', 'monkey', 'dragon', 'football', 'sunshine', 'princess', 'qwertyuiop']);
         let pool = 0;
         if (/[a-z]/.test(input)) pool += 26;
         if (/[A-Z]/.test(input)) pool += 26;
         if (/[0-9]/.test(input)) pool += 10;
         if (/[^a-zA-Z0-9]/.test(input)) pool += 32;
         const bits = input.length * Math.log2(Math.max(1, pool));
-        setOutput(`Length: ${input.length}\nCharacter Pool: ${pool}\nEntropy: ${bits.toFixed(1)} bits\nStrength: ${bits >= 80 ? 'Very Strong' : bits >= 60 ? 'Strong' : bits >= 40 ? 'Moderate' : 'Weak'}`);
+        const combos = Math.pow(Math.max(1, pool), input.length);
+        const fmtTime = (secs: number): string => {
+          if (!Number.isFinite(secs) || secs <= 0) return 'instant';
+          if (secs < 1) return 'under a second';
+          if (secs < 60) return `${secs.toFixed(1)} seconds`;
+          if (secs < 3600) return `${(secs / 60).toFixed(1)} minutes`;
+          if (secs < 86400) return `${(secs / 3600).toFixed(1)} hours`;
+          if (secs < 31557600) return `${(secs / 86400).toFixed(1)} days`;
+          if (secs < 31557600 * 100) return `${(secs / 31557600).toFixed(1)} years`;
+          if (secs < 31557600 * 1e6) return `${(secs / 31557600 / 1000).toFixed(1)} thousand years`;
+          return 'effectively never';
+        };
+        const isCommon = COMMON.has(input.toLowerCase());
+        const verdict = isCommon
+          ? 'VERY WEAK — this is one of the most common passwords in the world; it falls instantly to a dictionary attack, whatever its length'
+          : bits >= 80 ? 'Very Strong' : bits >= 60 ? 'Strong' : bits >= 40 ? 'Moderate' : 'Weak';
+        setOutput(`Length: ${input.length}\nCharacter Pool: ${pool}\nEntropy: ${bits.toFixed(1)} bits\nStrength: ${verdict}\n\nEstimated crack time (brute force, full search):\n- Online attack (10 guesses/sec): ${isCommon ? 'instant (dictionary)' : fmtTime(combos / 10)}\n- Offline fast hash, one GPU (~10 billion/sec): ${isCommon ? 'instant (dictionary)' : fmtTime(combos / 1e10)}\n- Offline slow hash, bcrypt (~10 thousand/sec): ${isCommon ? 'instant (dictionary)' : fmtTime(combos / 1e4)}`);
       } else if (s === 'subnet-cidr-visualizer') {
         const [ip, maskStr] = input.trim().split('/');
         const bits = Math.max(0, Math.min(32, parseInt(maskStr || '24', 10)));
@@ -566,9 +858,21 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         const clean = input.replace(/\s+/g, '').toUpperCase();
         setOutput(/^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(clean) ? `Valid IBAN structure (${clean.slice(0, 2)}, ${clean.length} chars)` : 'Invalid IBAN format');
       } else if (s === 'base58-codec') {
-        setOutput(toBase58(new TextEncoder().encode(input)));
+        if (b58Mode === 'decode') {
+          const bytes = fromBase58(input.trim());
+          setOutput(new TextDecoder().decode(bytes));
+        } else {
+          setOutput(toBase58(new TextEncoder().encode(input)));
+        }
       } else if (s === 'ics-calendar-generator') {
-        const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//ZeroPDF//EN\nBEGIN:VEVENT\nSUMMARY:${title}\nDESCRIPTION:${desc}\nDTSTART:20261210T100000Z\nDTEND:20261210T110000Z\nEND:VEVENT\nEND:VCALENDAR`;
+        const dt = (date: string, time: string) => {
+          const [y, mo, d] = date.split('-').map(Number);
+          const [h, mi] = time.split(':').map(Number);
+          const utc = new Date(Date.UTC(y, (mo || 1) - 1, d || 1, h || 0, mi || 0));
+          return utc.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+        };
+        const escIcs = (t: string) => t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+        const ics = `BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//ZeroPDF//EN\nBEGIN:VEVENT\nUID:${Date.now()}@zeropdf.pages.dev\nSUMMARY:${escIcs(icsSummary.trim() || 'Event')}\nDESCRIPTION:${escIcs(desc.trim())}\nLOCATION:${escIcs(icsLocation.trim())}\nDTSTART:${dt(icsDate, icsStart)}\nDTEND:${dt(icsDate, icsEnd)}\nEND:VEVENT\nEND:VCALENDAR`;
         downloadBlob(new Blob([ics], { type: 'text/calendar' }), 'event.ics');
         setOutput(ics);
       } else if (s === 'pem-cert-inspector') {
@@ -639,6 +943,24 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     <div className="space-y-4 text-xs">
       {(s === 'jwt-hs256-signer' || s === 'aes-256-gcm-vault') && (
         <input type="password" value={secret} onChange={(e) => setSecret(e.currentTarget.value)} placeholder="Secret / Passphrase" className="input-field max-w-md" />
+      )}
+      {s === 'base58-codec' && (
+        <div className="flex gap-2">
+          <button type="button" onClick={() => setB58Mode('encode')} className={`rounded-lg border px-3 py-1.5 ${b58Mode === 'encode' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encode</button>
+          <button type="button" onClick={() => setB58Mode('decode')} className={`rounded-lg border px-3 py-1.5 ${b58Mode === 'decode' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decode</button>
+        </div>
+      )}
+      {s === 'ics-calendar-generator' && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input value={icsSummary} onChange={(e) => setIcsSummary(e.currentTarget.value)} placeholder="Event title" className="input-field" />
+          <input value={icsLocation} onChange={(e) => setIcsLocation(e.currentTarget.value)} placeholder="Location (optional)" className="input-field" />
+          <label className="block space-y-1"><span className="font-medium">Date</span><input type="date" value={icsDate} onChange={(e) => setIcsDate(e.currentTarget.value)} className="input-field" /></label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block space-y-1"><span className="font-medium">Start</span><input type="time" value={icsStart} onChange={(e) => setIcsStart(e.currentTarget.value)} className="input-field" /></label>
+            <label className="block space-y-1"><span className="font-medium">End</span><input type="time" value={icsEnd} onChange={(e) => setIcsEnd(e.currentTarget.value)} className="input-field" /></label>
+          </div>
+          <input value={desc} onChange={(e) => setDesc(e.currentTarget.value)} placeholder="Description (optional)" className="input-field sm:col-span-2" />
+        </div>
       )}
       {s === 'aes-256-gcm-vault' && (
         <div className="flex gap-2">
