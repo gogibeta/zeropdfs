@@ -1,5 +1,5 @@
 import { BUSINESS_ALIAS } from '../lib/slugAliases';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
@@ -21,6 +21,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
   const [gstin, setGstin] = useState('19ABCDE1234F1Z5');
   const [buyer, setBuyer] = useState('Customer Name');
   const [interState, setInterState] = useState(false);
+  const [docRef, setDocRef] = useState('INV-2026-001');
   const [items, setItems] = useState([
     { desc: 'Consulting / Product Item', hsn: '998313', qty: 1, rate: 1000, gstPct: 18 },
   ]);
@@ -34,6 +35,20 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
   const wbDrawing = useRef(false);
   const [wbColor, setWbColor] = useState('#111111');
   const [wbSize, setWbSize] = useState(3);
+
+  // Shared whiteboard: a #wb=<data-url> hash in the URL restores the drawing.
+  useEffect(() => {
+    if (slug !== 'collab-whiteboard') return;
+    const h = window.location.hash;
+    if (!h.startsWith('#wb=')) return;
+    const img = new Image();
+    img.onload = () => {
+      const ctx = wbRef.current?.getContext('2d');
+      if (ctx) { ctx.clearRect(0, 0, 900, 460); ctx.drawImage(img, 0, 0); setStatus('Shared board loaded from the link.'); }
+    };
+    img.onerror = () => setError('Could not load the shared board from this link.');
+    try { img.src = decodeURIComponent(h.slice(4)); } catch { setError('Could not load the shared board from this link.'); }
+  }, [slug]);
 
   // P2P WebRTC serverless SDP signaling
   const [sdpLocal, setSdpLocal] = useState('');
@@ -55,19 +70,103 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
     setError('');
     try {
       const gstValid = GSTIN_REGEX.test(gstin.trim().toUpperCase());
-      const lines = [
-        slug === 'pos-billing' ? 'POS THERMAL RECEIPT' : slug === 'receipt-packing-slip' ? 'RECEIPT / PACKING SLIP' : 'TAX INVOICE (GST)',
-        `Seller: ${seller}`,
-        `GSTIN: ${gstin.toUpperCase()} (${gstValid ? 'Valid Format' : 'Check Format'})`,
-        `Buyer: ${buyer}`,
-        `Date: ${new Date().toLocaleDateString()}`,
-        '------------------------------------------------------------',
-        ...items.map((it, i) => `${i + 1}. ${it.desc} [HSN: ${it.hsn}] | Qty ${it.qty} x ${it.rate} | GST ${it.gstPct}% = ${(it.qty * it.rate * (1 + it.gstPct / 100)).toFixed(2)}`),
-        '------------------------------------------------------------',
-        `Taxable Subtotal: INR ${subtotal.toFixed(2)}`,
-        interState ? `IGST: INR ${totalTax.toFixed(2)}` : `CGST: INR ${(totalTax / 2).toFixed(2)} | SGST: INR ${(totalTax / 2).toFixed(2)}`,
-        `GRAND TOTAL: INR ${grandTotal.toFixed(2)}`,
-      ];
+      const dateStr = new Date().toLocaleDateString();
+      const itemLines = items.map((it, i) => `${i + 1}. ${it.desc} [HSN: ${it.hsn}] | Qty ${it.qty} x ${it.rate} | GST ${it.gstPct}% = ${(it.qty * it.rate * (1 + it.gstPct / 100)).toFixed(2)}`);
+      const taxLine = interState ? `IGST: INR ${totalTax.toFixed(2)}` : `CGST: INR ${(totalTax / 2).toFixed(2)} | SGST: INR ${(totalTax / 2).toFixed(2)}`;
+      let lines: string[];
+      if (slug === 'credit-note') {
+        // Credit note: NEGATIVE amounts — it reverses the original invoice.
+        lines = [
+          'CREDIT NOTE (GST)',
+          `Seller: ${seller}`,
+          `GSTIN: ${gstin.toUpperCase()} (${gstValid ? 'Valid Format' : 'Check Format'})`,
+          `Buyer: ${buyer}`,
+          `Against Original Tax Invoice: ${docRef}`,
+          `Date: ${dateStr}`,
+          '------------------------------------------------------------',
+          ...items.map((it, i) => `${i + 1}. ${it.desc} [HSN: ${it.hsn}] | Qty ${it.qty} x ${it.rate} | GST ${it.gstPct}% = -${(it.qty * it.rate * (1 + it.gstPct / 100)).toFixed(2)}`),
+          '------------------------------------------------------------',
+          `Taxable Value (credit): INR -${subtotal.toFixed(2)}`,
+          interState ? `IGST (credit): INR -${totalTax.toFixed(2)}` : `CGST (credit): INR -${(totalTax / 2).toFixed(2)} | SGST (credit): INR -${(totalTax / 2).toFixed(2)}`,
+          `CREDIT TOTAL: INR -${grandTotal.toFixed(2)}`,
+          'This credit note reduces the tax liability of the original invoice.',
+        ];
+      } else if (slug === 'expense-report') {
+        // Expense report: amounts AS SPENT — no GST is added on top.
+        const expTotal = items.reduce((a, it) => a + it.qty * it.rate, 0);
+        lines = [
+          'EXPENSE REPORT',
+          `Employee: ${buyer}`,
+          `Company: ${seller}`,
+          `Date: ${dateStr}`,
+          '------------------------------------------------------------',
+          ...items.map((it, i) => `${i + 1}. ${it.desc} | Qty ${it.qty} x ${it.rate} = ${(it.qty * it.rate).toFixed(2)}`),
+          '------------------------------------------------------------',
+          `TOTAL EXPENSES: INR ${expTotal.toFixed(2)}`,
+          'Amounts are as spent (any tax already included in the receipt). No GST has been added.',
+        ];
+      } else if (slug === 'packing-slip') {
+        // Packing slip: quantities ONLY — no prices, no tax.
+        const totalQty = items.reduce((a, it) => a + it.qty, 0);
+        lines = [
+          'PACKING SLIP',
+          `Ship From: ${seller}`,
+          `Ship To: ${buyer}`,
+          `Order No.: ${docRef}`,
+          `Date: ${dateStr}`,
+          '------------------------------------------------------------',
+          ...items.map((it, i) => `${i + 1}. ${it.desc} | Qty ${it.qty}`),
+          '------------------------------------------------------------',
+          `Total items: ${items.length} · Total quantity: ${totalQty}`,
+          'No prices on this slip — it lists only what is in the box.',
+        ];
+      } else if (slug === 'proforma-invoice') {
+        lines = [
+          'PROFORMA INVOICE — NOT A TAX INVOICE',
+          `Seller: ${seller}`,
+          `GSTIN: ${gstin.toUpperCase()} (${gstValid ? 'Valid Format' : 'Check Format'})`,
+          `Buyer: ${buyer}`,
+          `Quotation Ref.: ${docRef}`,
+          `Date: ${dateStr}`,
+          '------------------------------------------------------------',
+          ...itemLines,
+          '------------------------------------------------------------',
+          `Taxable Subtotal: INR ${subtotal.toFixed(2)}`,
+          `Estimated ${taxLine}`,
+          `PROFORMA TOTAL: INR ${grandTotal.toFixed(2)}`,
+          'This is a quotation only. No input tax credit can be claimed on a proforma invoice.',
+        ];
+      } else if (slug === 'purchase-order') {
+        lines = [
+          'PURCHASE ORDER',
+          `Buyer: ${buyer}`,
+          `Supplier: ${seller}`,
+          `Supplier GSTIN: ${gstin.toUpperCase()} (${gstValid ? 'Valid Format' : 'Check Format'})`,
+          `PO No.: ${docRef}`,
+          `Date: ${dateStr}`,
+          '------------------------------------------------------------',
+          ...itemLines,
+          '------------------------------------------------------------',
+          `Taxable Subtotal: INR ${subtotal.toFixed(2)}`,
+          taxLine,
+          `ORDER TOTAL: INR ${grandTotal.toFixed(2)}`,
+          'Please confirm acceptance of this order and the delivery schedule.',
+        ];
+      } else {
+        lines = [
+          slug === 'pos-billing' ? 'POS THERMAL RECEIPT' : slug === 'receipt-packing-slip' ? 'RECEIPT / PACKING SLIP' : 'TAX INVOICE (GST)',
+          `Seller: ${seller}`,
+          `GSTIN: ${gstin.toUpperCase()} (${gstValid ? 'Valid Format' : 'Check Format'})`,
+          `Buyer: ${buyer}`,
+          `Date: ${dateStr}`,
+          '------------------------------------------------------------',
+          ...itemLines,
+          '------------------------------------------------------------',
+          `Taxable Subtotal: INR ${subtotal.toFixed(2)}`,
+          taxLine,
+          `GRAND TOTAL: INR ${grandTotal.toFixed(2)}`,
+        ];
+      }
       const out = await textToPdf(lines.join('\n'), { title: seller, monospace: slug === 'pos-billing' });
       downloadBytes(out, `${slug}_${Date.now()}.pdf`);
       setStatus(`Generated PDF (${formatBytes(out.byteLength)}).`);
@@ -143,33 +242,51 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
     }
   };
 
-  if (['gst-invoice', 'pos-billing', 'receipt-packing-slip'].includes(slug)) {
+  if (['gst-invoice', 'pos-billing', 'receipt-packing-slip', 'credit-note', 'expense-report', 'proforma-invoice', 'purchase-order', 'packing-slip'].includes(slug)) {
+    const isPacking = slug === 'packing-slip';
+    const isExpense = slug === 'expense-report';
+    const isTaxDoc = !isPacking && !isExpense;
+    const docLabel: Record<string, string> = { 'credit-note': 'Credit Note', 'expense-report': 'Expense Report', 'proforma-invoice': 'Proforma Invoice', 'purchase-order': 'Purchase Order', 'packing-slip': 'Packing Slip' };
+    const refLabel: Record<string, string> = { 'credit-note': 'Original invoice no.', 'proforma-invoice': 'Quotation ref.', 'purchase-order': 'PO no.', 'packing-slip': 'Order no.' };
+    const expTotal = items.reduce((a, it) => a + it.qty * it.rate, 0);
+    const totalQty = items.reduce((a, it) => a + it.qty, 0);
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-3">
-          <input value={seller} onChange={(e) => setSeller(e.target.value)} placeholder="Business / Seller Name" className="input-field" />
-          <input value={gstin} onChange={(e) => setGstin(e.target.value)} placeholder="GSTIN (15 chars)" className="input-field font-mono" />
-          <input value={buyer} onChange={(e) => setBuyer(e.target.value)} placeholder="Buyer / Customer" className="input-field" />
+          <input value={seller} onChange={(e) => setSeller(e.target.value)} placeholder={isExpense ? 'Company' : isPacking ? 'Ship From' : 'Business / Seller Name'} className="input-field" />
+          {isTaxDoc && <input value={gstin} onChange={(e) => setGstin(e.target.value)} placeholder="GSTIN (15 chars)" className="input-field font-mono" />}
+          <input value={buyer} onChange={(e) => setBuyer(e.target.value)} placeholder={isExpense ? 'Employee' : isPacking ? 'Ship To' : 'Buyer / Customer'} className="input-field" />
+          {refLabel[slug] && <input value={docRef} onChange={(e) => setDocRef(e.target.value)} placeholder={refLabel[slug]} className="input-field font-mono" />}
         </div>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={interState} onChange={(e) => setInterState(e.target.checked)} /> Inter-state supply (IGST instead of CGST + SGST)</label>
+        {isTaxDoc && <label className="flex items-center gap-2"><input type="checkbox" checked={interState} onChange={(e) => setInterState(e.target.checked)} /> Inter-state supply (IGST instead of CGST + SGST)</label>}
+        {isPacking && <p className="text-neutral-500">A packing slip lists only what is in the box — no prices, no tax.</p>}
+        {isExpense && <p className="text-neutral-500">Enter amounts exactly as spent — no GST is added on top.</p>}
+        {slug === 'credit-note' && <p className="text-neutral-500">A credit note reverses the original invoice — amounts come out negative.</p>}
+        {slug === 'proforma-invoice' && <p className="text-neutral-500">A proforma invoice is a quotation, not a tax invoice — no ITC can be claimed on it.</p>}
         <div className="space-y-2">
           {items.map((it, idx) => (
             <div key={idx} className="grid gap-2 sm:grid-cols-5">
               <input value={it.desc} onChange={(e) => setItems((arr) => arr.map((x, i) => i === idx ? { ...x, desc: e.target.value } : x))} placeholder="Description" className="input-field sm:col-span-2" />
-              <input value={it.hsn} onChange={(e) => setItems((arr) => arr.map((x, i) => i === idx ? { ...x, hsn: e.target.value } : x))} placeholder="HSN/SAC" className="input-field" />
+              {isTaxDoc && <input value={it.hsn} onChange={(e) => setItems((arr) => arr.map((x, i) => i === idx ? { ...x, hsn: e.target.value } : x))} placeholder="HSN/SAC" className="input-field" />}
               <input type="number" value={it.qty} onChange={(e) => setItems((arr) => arr.map((x, i) => i === idx ? { ...x, qty: Number(e.target.value) } : x))} placeholder="Qty" className="input-field" />
-              <input type="number" value={it.rate} onChange={(e) => setItems((arr) => arr.map((x, i) => i === idx ? { ...x, rate: Number(e.target.value) } : x))} placeholder="Rate" className="input-field" />
+              {!isPacking && <input type="number" value={it.rate} onChange={(e) => setItems((arr) => arr.map((x, i) => i === idx ? { ...x, rate: Number(e.target.value) } : x))} placeholder="Rate" className="input-field" />}
             </div>
           ))}
           <button type="button" className="btn-secondary" onClick={() => setItems([...items, { desc: 'New Item', hsn: '998313', qty: 1, rate: 500, gstPct: 18 }])}>+ Add Line Item</button>
         </div>
         <div className="rounded-xl bg-neutral-100 dark:bg-neutral-900 p-4 flex flex-wrap justify-between gap-3 font-mono">
-          <span>Subtotal: ₹{subtotal.toFixed(2)}</span>
-          <span>Tax: ₹{totalTax.toFixed(2)}</span>
-          <span className="font-bold">Grand Total: ₹{grandTotal.toFixed(2)}</span>
+          {isPacking ? (
+            <><span>Items: {items.length}</span><span className="font-bold">Total quantity: {totalQty}</span></>
+          ) : isExpense ? (
+            <span className="font-bold">Total expenses: ₹{expTotal.toFixed(2)} (no GST added)</span>
+          ) : slug === 'credit-note' ? (
+            <><span>Credit value: -₹{subtotal.toFixed(2)}</span><span>Tax credit: -₹{totalTax.toFixed(2)}</span><span className="font-bold">Credit Total: -₹{grandTotal.toFixed(2)}</span></>
+          ) : (
+            <><span>Subtotal: ₹{subtotal.toFixed(2)}</span><span>Tax: ₹{totalTax.toFixed(2)}</span><span className="font-bold">Grand Total: ₹{grandTotal.toFixed(2)}</span></>
+          )}
         </div>
         <div className="flex items-center gap-3">
-          <button type="button" disabled={busy} onClick={exportInvoicePdf} className="btn-primary">Download Invoice PDF</button>
+          <button type="button" disabled={busy} onClick={exportInvoicePdf} className="btn-primary">Download {docLabel[slug] || 'Invoice'} PDF</button>
           {status && <span className="text-emerald-600">{status}</span>}
           {error && <span className="text-red-600">{error}</span>}
         </div>
@@ -199,7 +316,17 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
           <input type="range" min={1} max={18} value={wbSize} onChange={(e) => setWbSize(Number(e.target.value))} />
           <button type="button" className="btn-secondary" onClick={() => wbRef.current?.getContext('2d')?.clearRect(0, 0, 900, 460)}>Clear</button>
           <button type="button" className="btn-primary" onClick={() => wbRef.current?.toBlob((b) => b && downloadBlob(b, 'whiteboard.png'))}>Export PNG</button>
+          <button type="button" className="btn-secondary" onClick={() => {
+            const c = wbRef.current; if (!c) return;
+            const link = `${window.location.origin}${window.location.pathname}#wb=${encodeURIComponent(c.toDataURL('image/png'))}`;
+            navigator.clipboard?.writeText?.(link)
+              .then(() => setStatus('Share link copied — opening it loads this exact board.'))
+              .catch(() => setStatus('Copy blocked by the browser — use Export PNG to share the board as a file instead.'));
+          }}>Copy share link</button>
+          {status && <span className="text-emerald-600">{status}</span>}
+          {error && <span className="text-red-600">{error}</span>}
         </div>
+        <p className="text-xs text-neutral-500">Sharing is snapshot-based, not live: the link carries a picture of the board as it is now. Anyone opening it sees your drawing, but their strokes do not come back to you — for live co-drawing use the P2P transfer tool below. Long links can be trimmed by some chat apps; Export PNG always works.</p>
         <canvas
           ref={wbRef}
           width={900}
