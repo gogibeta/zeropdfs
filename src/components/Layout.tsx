@@ -54,7 +54,7 @@ export const DropZone: React.FC<{
         <span className="mt-1.5 text-xs text-neutral-600 dark:text-neutral-300">
           Drag &amp; drop, browse, or paste from clipboard (Ctrl+V)
         </span>
-        <span className="mt-5 inline-flex items-center justify-center rounded-xl border-2 border-[#1a1917] dark:border-[#f5f1e8] bg-[#1a1917] text-[#f5f1e8] dark:bg-[#e8e2d5] dark:text-[#1a1917] px-6 py-2.5 text-sm font-bold shadow-sm">
+        <span className="mt-5 inline-flex items-center justify-center rounded-xl border-2 border-[#2563eb] bg-[#2563eb] text-white px-6 py-2.5 text-sm font-bold shadow-sm">
           Choose file{multiple ? 's' : ''}
         </span>
         <span className="mt-5 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-neutral-700 dark:text-neutral-200">
