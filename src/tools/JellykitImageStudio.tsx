@@ -198,16 +198,24 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     return <QrGenerator />;
   }
 
-  // WiFi QR / vCard QR (simple single-purpose pages, unchanged)
+  // WiFi QR / vCard QR — two-column shell (input left, result right).
   if (s === 'wifi-qr' || s === 'vcard-qr') {
     return (
-      <div className="space-y-4 text-xs">
-        <textarea rows={4} value={qrInput} onChange={(e) => setQrInput(e.target.value)} className="input-field font-mono" />
-        <div className="flex gap-2">
-          <button type="button" className="btn-primary" onClick={async () => setPreview(await QRCode.toDataURL(qrInput || 'ZeroPDF', { width: 512, margin: 2 }))}>Generate QR Code</button>
-          {preview && <button type="button" className="btn-secondary" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); }}>Download PNG</button>}
+      <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Input</div>
+          <textarea rows={4} value={qrInput} onChange={(e) => setQrInput(e.target.value)} className="input-field font-mono" />
+          <button type="button" className="btn-primary w-full" onClick={async () => setPreview(await QRCode.toDataURL(qrInput || 'ZeroPDF', { width: 512, margin: 2 }))}>Generate QR Code</button>
+          {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); }}>Download PNG</button>}
         </div>
-        {preview && <img src={preview} alt="QR Code" className="h-56 w-56 rounded-xl border bg-white p-2" />}
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
+          {preview ? (
+            <img src={preview} alt="QR Code" className="h-56 w-56 rounded-xl border bg-white p-2" />
+          ) : (
+            <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Enter the content and press Generate — the QR code appears here.</div>
+          )}
+        </div>
       </div>
     );
   }
@@ -235,13 +243,21 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       setPreview(c.toDataURL('image/png'));
     };
     return (
-      <div className="space-y-4 text-xs">
-        <input value={barcodeVal} onChange={(e) => setBarcodeVal(e.target.value)} className="input-field font-mono max-w-md" />
-        <div className="flex gap-2">
-          <button type="button" className="btn-primary" onClick={drawBarcode}>Generate Barcode</button>
-          {preview && <button type="button" className="btn-secondary" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); }}>Download PNG</button>}
+      <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Input</div>
+          <input value={barcodeVal} onChange={(e) => setBarcodeVal(e.target.value)} className="input-field font-mono" />
+          <button type="button" className="btn-primary w-full" onClick={drawBarcode}>Generate Barcode</button>
+          {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); }}>Download PNG</button>}
         </div>
-        {preview && <img src={preview} alt="Barcode" className="rounded-xl border bg-white p-2 max-w-md" />}
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
+          {preview ? (
+            <img src={preview} alt="Barcode" className="rounded-xl border bg-white p-2 max-w-md" />
+          ) : (
+            <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Enter the value and press Generate — the barcode appears here.</div>
+          )}
+        </div>
       </div>
     );
   }
@@ -271,15 +287,23 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       c.toBlob((b) => b && saveBlob(b, `${s}.png`), 'image/png');
     };
     return (
-      <div className="space-y-4 text-xs">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <input type="number" value={width || 800} onChange={(e) => setWidth(Number(e.target.value))} placeholder="Width" className="input-field" />
-          <input type="number" value={height || 450} onChange={(e) => setHeight(Number(e.target.value))} placeholder="Height" className="input-field" />
-          <input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-9 w-full rounded border" />
+      <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Settings</div>
+          <label className="block space-y-1"><span className="font-medium">Width</span><input type="number" value={width || 800} onChange={(e) => setWidth(Number(e.target.value))} placeholder="Width" className="input-field" /></label>
+          <label className="block space-y-1"><span className="font-medium">Height</span><input type="number" value={height || 450} onChange={(e) => setHeight(Number(e.target.value))} placeholder="Height" className="input-field" /></label>
+          <label className="block space-y-1"><span className="font-medium">Background</span><input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-9 w-full rounded border" /></label>
+          {s === 'code-to-image' && <textarea rows={5} value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} className="input-field font-mono" />}
+          <button type="button" className="btn-primary w-full" onClick={generate}>Generate &amp; Download PNG</button>
         </div>
-        {s === 'code-to-image' && <textarea rows={5} value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} className="input-field font-mono" />}
-        <button type="button" className="btn-primary" onClick={generate}>Generate &amp; Download PNG</button>
-        {preview && <img src={preview} alt="Generated" className="max-h-80 rounded-xl border" />}
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
+          {preview ? (
+            <img src={preview} alt="Generated" className="max-h-80 rounded-xl border" />
+          ) : (
+            <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Set the size and press Generate — the image appears here.</div>
+          )}
+        </div>
       </div>
     );
   }
