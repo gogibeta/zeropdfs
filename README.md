@@ -6,6 +6,26 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 19)
+
+Nineteenth batch, UI overhaul part 3 — see [`muse changes/19th-changes.md`](muse%20changes/19th-changes.md).
+Headlines: image tools rebuilt into the backbencher two-column shell
+(left ~320px SETTINGS panel + EXPORT section with full-width Run/Download/
+Copy image, right PREVIEW card on a checkerboard with an empty state —
+JellykitImageStudio, all 153 image tools); `.checkerboard` CSS utility
+added. The verification exposed a real pre-existing bug: image-resize (and
+favicon/mockup/meme/stitch tools) called `processImageCanvas`,
+`fileToImage` and `downloadBytes` without importing them — the build has no
+type-check and Rollup ships unbound names as globals, so it went live
+broken; fixed by adding the three imports, verified by zero bare references
+in the built chunk. Live-verified: remove-background PASS 18:39–18:44 IST
+(AI cutout 31.3% transparent, download confirmed), image-resize re-test
+PASS 18:48–18:49 IST ("Done! 18.0 KB → 3.9 KB (400×600).", download
+confirmed). Deployments `8463e191` → `0d20cf3f` (live). Fix-list Totals
+unchanged: DONE 214 · FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 18)
 
 Eighteenth batch, UI overhaul part 2 — see [`muse changes/18th-changes.md`](muse%20changes/18th-changes.md).
