@@ -6,7 +6,7 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 
 - **425 tools need work** out of 929.
 - FAIL: 150 · PARTIAL: 232 · UNPROVEN (needs fixture/key/hardware): 42 · PASS with caveats: 4
-- Status: DONE (verified live): 303 · FIXED (code, re-test pending): 86 · UNPROVEN: 36 · OPEN: 0
+- Status: DONE (verified live): 371 · FIXED (code, re-test pending): 18 · UNPROVEN: 36 · OPEN: 0
 - Batch 7 DONE 2026-12-05: 75 tools moved to DONE (46 DEV + 19 Handoff-DEV + 8 extra + 2 parquet, all live re-tested PASS — 73 from OPEN, 2 from UNPROVEN) and 32 tools moved OPEN → FIXED (code done, re-test owed). See `muse changes/7th-changes.md`. Batch 6 (QR) also DONE 2026-12-05 (TOP TO-DO #2 checked).
 - Batch 8 DONE 2026-12-05: 38 tools moved to DONE (27 CALC + 11 Handoff-CALC, all live re-tested PASS — 38 from OPEN) and 2 tools moved OPEN → FIXED (proportion-calculator, unix-timestamp — code done, re-test owed). New tool scientific-calculator-pro added + live-verified PASS. See `muse changes/8th-changes.md`.
 - Batch 9 DONE 2026-12-05: 56 tools moved to DONE (30 DESIGN + 26 TEXT, all live re-tested PASS — 24/26 verified in 3 parallel runs on deployment `e5672ef3`, 2 partials fixed + re-verified on `d8372ad3`: contrast-checker + palette-generator hex fields). Also in this round: Student Graph Studio (TOP TO-DO #5) built + live-verified + PDF export slimmed 4.1 MB → 52 KB (JPEG embed); fast AI cutout (u2netp 4.4 MB) added, mask bug fixed + live-verified 41.3% transparent; text-cleaner email/URL guard; neo-brutalism blur fix. See `muse changes/9th-changes.md`.
@@ -19,6 +19,7 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 - Batch 28 DONE 2026-12-06: 27 PDF items moved OPEN/FIXED → DONE live-verified (extract-images with the bitmap fix — 47 unique images from the Polymers deck; pdf-to-webp, handwriting-to-pdf, pdf-restrict un-aliased and real; inspector panel, blank-detect, odd/even split, booklet, TIFF, unlock, redact-all, fill-form, chat-with-pdf, pdf-to-pdfa, split-by-bookmarks, compress-to-50kb). See `muse changes/28th-changes.md`. Deployments `a24e94dc` → `ae467e25` → `aceb44ea`.
 - Batch 29 DONE 2026-12-06: 42 MISC items moved OPEN → DONE live-verified (9 ExtraWasmSeoTools, 9 SocialCreatorCalcTools incl. solar/EV/concrete/sleep calculators, 8 TrendsGlobalTools incl. boleto with the corrected Febraban factor 1677, citation + plagiarism honesty, 5 business docs with the GST split, collab-whiteboard share link, CPS test, 7 image-tool sliders/branches, mesh-gradient). See `muse changes/29th-changes.md`. Deployments `1fc49c59` → `12d5a03d` → `edcb8c06`.
 - Batch 31 DONE 2026-12-06: 12 OPEN tools moved OPEN → DONE live-verified (jpg/png/webp-to-avif real WASM AVIF encoder; webp-avif-optimizer quality ladder; punycode RFC 3492; tiff-to-jpg/png TIFF decode; reels 1080×1920 export; stereo-to-mono real audio tool; barcode ZXing fallback with EAN_13 label; geojson Point/Polygon rendering; jpg-to-jxl real JXL codestream via jsDelivr WASM + jxl-to-jpg round-trip). First live run caught 2 real bugs — canvas.toBlob silently falls back to PNG (all .avif downloads were 683 KB PNGs) and the deploy script skips .wasm so JXL wasm 404'd to homepage HTML — both fixed (real @jsquash/avif encoder + jsDelivr locateFile) and re-verified 8/8. See `muse changes/31st-changes.md`. Deployment `d3d02aa7`.
+- Batch 32 DONE 2026-12-07: final re-test sweep — all 68 FIXED tools resolved (43 re-tested PASS as-is on production; 24 fixed in code + re-tested PASS on deployment `6d44b8c6`; http-client PASS with CORS limitation). DONE 303 → 371, FIXED 86 → 18 (the 18 older table-marked FIXED remain: case-converter, unit-converter, add-watermark, color-tools, delete-pdf-pages, image-compress, images-to-pdf, jwt-hs256-signer, pdf-merge, pdf-to-excel, pdf-to-jpg, pdf-to-png, pdf-to-text, percentage-calculator, rotate-pdf, sign-pdf, split-pdf, summarize-pdf). Fixes live on production (deployment `b8d60af8`, verified by chunk inspection). See `muse changes/32nd-changes.md`.
 - Merge PDF: "Merge pdf working skip it" — never re-tested, not in this list.
 
 ## TOP TO-DO — priority order (read this first)
@@ -868,35 +869,35 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 ## Developer & Data — 79 tools need work
 
-- [ ] **batch-rename** (FAIL, DEV-1) — no rename controls — shows file analysis instead Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **batch-rename** (FAIL, DEV-1) — no rename controls — shows file analysis instead Fix: add the missing control/input. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **csv-chart** (FAIL, DEV-1) — no chart [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **csv-delimiter-converter** (FAIL, DEV-1) — no conversion [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **csv-formatter** (FAIL, DEV-1) — no formatting [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **csv-merge-columns** (FAIL, DEV-1) — no merge [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **csv-merge-columns** (FAIL, DEV-1) — no merge [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **csv-missing** (FAIL, DEV-1) — no missing-value report [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **csv-sort-filter** (FAIL, DEV-1) — no sorting [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **csv-split-column** (FAIL, DEV-1) — no split [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **csv-studio** (FAIL, DEV-1) — generic template only Fix: build the tool-specific UI/logic, not the shared template. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **csv-split-column** (FAIL, DEV-1) — no split [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **csv-studio** (FAIL, DEV-1) — generic template only Fix: build the tool-specific UI/logic, not the shared template. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **csv-to-sql** (FAIL, DEV-1) — no SQL at all [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **curl-converter** (FAIL, DEV-2) — echoes input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **decrypt-file** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **decrypt-file** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **decrypt-text** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **encrypt-file** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **encrypt-text** (FAIL, DEV-2) — no ciphertext produced at all, no password field — encrypt/decrypt round-trip impossible Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **file-compare** (FAIL, DEV-2) — only first file's metadata, no verdict [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **folder-inspector** (FAIL, DEV-2) — no folder picker, single-file metadata only [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **file-compare** (FAIL, DEV-2) — only first file's metadata, no verdict [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **folder-inspector** (FAIL, DEV-2) — no folder picker, single-file metadata only [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **git-branch-name** (FAIL, DEV-2) — echoes input, no slugifying Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **github-url-parser** (FAIL, DEV-2) — echoes URL, no breakdown Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **gitignore-generator** (FAIL, DEV-2) — echoes "node python", no patterns Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **html-decode** (FAIL, DEV-3) — no preview at all [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **html-formatter** (FAIL, DEV-3) — no preview at all [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **html-playground** (FAIL, DEV-3) — no preview at all [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **http-client** (FAIL, DEV-3) — no method/URL fields, nothing sent Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **http-headers-reference** (FAIL, DEV-3) — shows an ASCII table, no headers [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **http-client** (FAIL, DEV-3) — no method/URL fields, nothing sent Fix: add the missing control/input. [DONE — live re-tested PASS with CORS limitation 2026-12-07 (works for CORS-enabled endpoints; example.com refused by browser CORS policy, not a tool bug)]
+- [x] **http-headers-reference** (FAIL, DEV-3) — shows an ASCII table, no headers [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **httpie-generator** (FAIL, DEV-3) — 192.168.1.1 → same, not 3232235777 [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **ip-converter** (FAIL, DEV-3) — 192.168.1.1 → same, not 3232235777 [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **ip-range-to-cidr** (FAIL, DEV-3) — code not executed [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **ipv6-calculator** (FAIL, DEV-3) — code not executed [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **ip-range-to-cidr** (FAIL, DEV-3) — code not executed [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **ipv6-calculator** (FAIL, DEV-3) — code not executed [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **javascript-playground** (FAIL, DEV-3) — code not executed [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **json-path** (FAIL, DEV-3) — no JSON/path fields Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **json-schema** (FAIL, DEV-3) — no schema generated [DONE] DONE batch 7, live-verified 2026-12-05.
@@ -906,45 +907,45 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **octal-converter** (FAIL, DEV-4) — 8 → "8", not 10 [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **query-string-builder** (FAIL, DEV-4) — echoes JSON, no "?a=1&b=2" Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **query-string-parser** (FAIL, DEV-4) — "?a=1&b=2" → red "Invalid input format" [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **random-name** (FAIL, DEV-4) — random gibberish, not names [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **random-picker** (FAIL, DEV-4) — no list input, outputs gibberish Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **random-name** (FAIL, DEV-4) — random gibberish, not names [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **random-picker** (FAIL, DEV-4) — no list input, outputs gibberish Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **semver-calculator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **semver-parser** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **sql-insert-generator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **sql-insert-generator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **subnet-calculator** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **totp-generator** (FAIL, DEV-5) — outputs a random symbol string, not a 6-digit TOTP code [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **unicode-converter** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **unicode-inspector** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **unicode-inspector** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **utm-builder** (FAIL, DEV-5) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **xml-formatter** (FAIL, DEV-6) — echoes input byte-identical, no indentation Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **xml-validator** (FAIL, DEV-6) — valid and invalid both echo input, no verdict Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **ascii-converter** (PARTIAL, DEV-1) — "Hello" → "Hello", no codes [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **axios-generator** (PARTIAL, DEV-1) — verb left inside URL, no import [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **axios-generator** (PARTIAL, DEV-1) — verb left inside URL, no import [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **base32-encoder** (PARTIAL, DEV-1) — "Hello" → "Hello", expected JBSWY3DP [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **binary-converter** (PARTIAL, DEV-1) — "Hi" → "Hi", no binary [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **cidr-splitter** (PARTIAL, DEV-1) — echoes input, no subnet split Fix: implement the real logic — no echo. [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **code-point-converter** (PARTIAL, DEV-1) — "A" → "A", no U+0041 [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **cidr-splitter** (PARTIAL, DEV-1) — echoes input, no subnet split Fix: implement the real logic — no echo. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **code-point-converter** (PARTIAL, DEV-1) — "A" → "A", no U+0041 [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **conventional-commit** (PARTIAL, DEV-1) — echoes, no feat: formatting Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **cron-helper** (PARTIAL, DEV-1) — echoes, no human explanation/next runs Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **csv-analyzer** (PARTIAL, DEV-1) — rows/cols + echo only Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **csv-validator** (PARTIAL, DEV-2) — counts only, no Valid/Invalid verdict, malformed input not flagged Fix: add the missing control/input. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **html-minifier** (PARTIAL, DEV-3) — collapses spaces only, no inter-tag stripping [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **json-escape** (PARTIAL, DEV-3) — valid JSON escapes, plain text errors [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **json-flatten** (PARTIAL, DEV-3) — objects flattened, arrays not [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **json-escape** (PARTIAL, DEV-3) — valid JSON escapes, plain text errors [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **json-flatten** (PARTIAL, DEV-3) — objects flattened, arrays not [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **json-validator** (PARTIAL, DEV-4) — no "Valid" verdict on valid JSON [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **json-viewer** (PARTIAL, DEV-4) — pretty-print only, no tree/highlight [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **mime-lookup** (PARTIAL, DEV-4) — only 7 types in the database [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **mock-csv** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **mock-data-generator** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **mock-json** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **passphrase-generator** (PARTIAL, DEV-4) — generates passwords, not word passphrases [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **regex-escape** (PARTIAL, DEV-5) — only 4 patterns, clicking does nothing [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **regex-library** (PARTIAL, DEV-5) — only 4 patterns, clicking does nothing [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **regex-match-extractor** (PARTIAL, DEV-5) — all work but no Copy/Download [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **regex-splitter** (PARTIAL, DEV-5) — all work but no Copy/Download [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
-- [ ] **user-agent** (PARTIAL, DEV-5) — all work but no Copy/Download [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **mime-lookup** (PARTIAL, DEV-4) — only 7 types in the database [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **mock-csv** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **mock-data-generator** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **mock-json** (PARTIAL, DEV-4) — fixed canned 5-user output, schema input ignored [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **passphrase-generator** (PARTIAL, DEV-4) — generates passwords, not word passphrases [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **regex-escape** (PARTIAL, DEV-5) — only 4 patterns, clicking does nothing [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **regex-library** (PARTIAL, DEV-5) — only 4 patterns, clicking does nothing [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **regex-match-extractor** (PARTIAL, DEV-5) — all work but no Copy/Download [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **regex-splitter** (PARTIAL, DEV-5) — all work but no Copy/Download [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **user-agent** (PARTIAL, DEV-5) — all work but no Copy/Download [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **yaml-formatter** (PARTIAL, DEV-6) — parses YAML but outputs JSON, not reformatted YAML [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **zip-tool** (PARTIAL, DEV-6) — only creates a ZIP, identical to zip-create — no list/browse/extract [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **zip-tool** (PARTIAL, DEV-6) — only creates a ZIP, identical to zip-create — no list/browse/extract [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [ ] **tsv-to-csv** (UNPROVEN, DEV-5) — literal tab cannot be typed through the browser input path; no file input on the page Fix: add the missing control/input. [UNPROVEN — needs fixture/key/hardware]
 - [ ] **zip-browser** (UNPROVEN, DEV-6) — no sample.zip was granted to test it — only sample.txt/csv; with a text file it shows metadata and a "Create ZIP" button, no browse/list UI [UNPROVEN — needs fixture/key/hardware]
 
@@ -962,8 +963,8 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **openapi-inspector** (FAIL, MISC-2) — all echo input verbatim Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **png-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [DONE 2026-12-06 — Converted 42.5 KB → 6.8 KB (image/avif); file confirmed real AVIF, 6,969 bytes. Deployment d3d02aa7.]
 - [x] **punycode-converter** (FAIL, MISC-3) — echoes input Fix: implement the real logic — no echo. [DONE 2026-12-06 — münchen.de ↔ xn--mnchen-3ya.de round-trip live; 11/11 node cases vs node:punycode. Deployment d3d02aa7.]
-- [ ] **svg-to-jpg** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **svg-to-webp** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **svg-to-jpg** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **svg-to-webp** (FAIL, MISC-3) — reject valid SVG — same error as svg-to-png [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **tiff-to-jpg** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [DONE 2026-12-06 — Converted 1.37 MB → 22.9 KB (image/jpeg); file confirmed JPEG 800×600. Deployment d3d02aa7.]
 - [x] **tiff-to-png** (FAIL, MISC-4) — same "Could not identify the image format" error as tiff-to-pdf [DONE 2026-12-06 — 1.37 MB → 733.0 KB; file confirmed PNG 800×600. Deployment d3d02aa7.]
 - [x] **webp-to-avif** (FAIL, MISC-3) — all emit WebP, no AVIF Fix: emit the promised format. [DONE 2026-12-06 — Converted 6.1 KB → 6.6 KB (image/avif); file confirmed real AVIF, 6,717 bytes. Deployment d3d02aa7.]
@@ -1019,50 +1020,50 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 ## Image & Design — 45 tools need work
 
 - [x] **gif-frames** (FAIL, IMG-3) — single still, no frame extraction [DONE] DONE batch 27, live-verified 2026-12-06.
-- [ ] **gif-maker** (FAIL, IMG-3) — single-file input, no animated GIF Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **gif-maker** (FAIL, IMG-3) — single-file input, no animated GIF Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **gif-maker-media** — MERGED into gif-maker (batch 12, 2026-12-06): identical tool, no own branch; alias `/gif-maker-media/` renders gif-maker. The GIF-encoder depth work now lives on gif-maker (line 464 entry). [MERGED]
 - [x] **image-crop** (FAIL, IMG-4) — no crop region selectable — just a WebP re-encode [DONE] DONE batch 27, live-verified 2026-12-06.
 - [x] **image-effects** (FAIL, IMG-4) — no effect selector, preview identical Fix: add the missing control/input. [DONE] DONE batch 27, live-verified 2026-12-06.
 - [x] **image-filters** — MERGED into image-effects (batch 12, 2026-12-06): identical tool, no own branch; alias `/image-filters/` renders image-effects. The 21-effect panel + 12 preset depth work now lives on image-effects (line 351 entry). [MERGED]
 - [x] **pixel-art-maker** (FAIL, IMG-7) — no pixel-size control, preview is the smooth original Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
-- [ ] **posterize-image** (FAIL, IMG-7) — no banding, no levels control Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **posterize-image** (FAIL, IMG-7) — no banding, no levels control Fix: add the missing control/input. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **qr-scanner** (FAIL, IMG-7) — accepts the QR image but never decodes it — offers a WebP conversion instead [DONE] DONE batch 27, live-verified 2026-12-06.
-- [ ] **svg-to-png** (FAIL, IMG-8) — rejects drawing.svg — "Could not identify the image format" — despite SVG being its named input [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **text-favicon** (FAIL, IMG-9) — no text input at all — just a converter Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **svg-to-png** (FAIL, IMG-8) — rejects drawing.svg — "Could not identify the image format" — despite SVG being its named input [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **text-favicon** (FAIL, IMG-9) — no text input at all — just a converter Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **video-to-gif** (FAIL, IMG-9) — clip.mp4 rejected — "Could not identify the image format"; no GIF option [DONE] DONE batch 27, live-verified 2026-12-06.
 - [x] **vignette-effect** (FAIL, IMG-9) — no vignette control, no darkening — plain conversion Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
-- [ ] **background-generator** (PARTIAL, IMG-1) — only re-encodes to WebP, no background controls, preview unchanged Fix: find the stall (missing error/timeout path) and fix it. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **background-generator** (PARTIAL, IMG-1) — only re-encodes to WebP, no background controls, preview unchanged Fix: find the stall (missing error/timeout path) and fix it. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **batch-crop** (PARTIAL, IMG-1) — no crop-region/position/aspect control — only Width/Height Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
-- [ ] **blur-image** (PARTIAL, IMG-2) — looks blurred but NO blur-strength control — fixed Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **colorize-image** (PARTIAL, IMG-2) — fixed pinkish tint only, no tint choice, no B&W→color [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **duotone-generator** (PARTIAL, IMG-2) — fixed blue two-tone, no color pickers [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **blur-image** (PARTIAL, IMG-2) — looks blurred but NO blur-strength control — fixed Fix: add the missing control/input. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **colorize-image** (PARTIAL, IMG-2) — fixed pinkish tint only, no tint choice, no B&W→color [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **duotone-generator** (PARTIAL, IMG-2) — fixed blue two-tone, no color pickers [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **edge-detection** (PARTIAL, IMG-2) — output is a thresholded silhouette, NOT an edge map — no thin outlines, no threshold control Fix: add the missing control/input. [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **exif-viewer** (PARTIAL, IMG-3) — generic file properties only, NO EXIF tags at all, bogus "Last Modified: 1970-01-01" [DONE] DONE batch 27, live-verified 2026-12-06.
-- [ ] **green-screen-remover** (PARTIAL, IMG-3) — real Tolerance slider, 0% correct for the non-green sample — but no color picker despite the status telling the user to pick one, actual green removal unproven [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **green-screen-remover** (PARTIAL, IMG-3) — real Tolerance slider, 0% correct for the non-green sample — but no color picker despite the status telling the user to pick one, actual green removal unproven [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **halftone-generator** (PARTIAL, IMG-4) — no dot pattern — just grayscale [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **hue-shift** (PARTIAL, IMG-4) — preview IS hue-shifted but no slider — fixed amount [DONE] DONE batch 29, live-verified 2026-12-06.
-- [ ] **image-color-blindness** (PARTIAL, IMG-4) — colour-shifted but no protanopia/deuteranopia/tritanopia selector, type never named Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **image-metadata** (PARTIAL, IMG-5) — generic file properties only, bogus "Last Modified: 1970-01-01", no EXIF [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **image-pixelate** (PARTIAL, IMG-5) — no pixel-size control, preview is the sharp original — just a WebP conversion Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **image-redact** (PARTIAL, IMG-5) — no region selection, face fully visible — just a format conversion [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **image-split** (PARTIAL, IMG-5) — single download of the whole image, no tiles [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **image-color-blindness** (PARTIAL, IMG-4) — colour-shifted but no protanopia/deuteranopia/tritanopia selector, type never named Fix: add the missing control/input. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **image-metadata** (PARTIAL, IMG-5) — generic file properties only, bogus "Last Modified: 1970-01-01", no EXIF [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **image-pixelate** (PARTIAL, IMG-5) — no pixel-size control, preview is the sharp original — just a WebP conversion Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **image-redact** (PARTIAL, IMG-5) — no region selection, face fully visible — just a format conversion [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **image-split** (PARTIAL, IMG-5) — single download of the whole image, no tiles [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **image-to-ico** (PARTIAL, IMG-5) — delivers a ZIP, not a .ico file; ZIP contents unverified [DONE] DONE batch 27, live-verified 2026-12-06.
-- [ ] **image-viewer** (PARTIAL, IMG-6) — no download button at all despite "How to use" promising one Fix: route output through downloadBlob / DownloadBar. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **laptop-mockup** (PARTIAL, IMG-6) — shows a macOS window frame, not a laptop — byte-identical output to macos-window-frame, no mockup options [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **og-image-maker** (PARTIAL, IMG-7) — correct 1200×630 but no title-text field Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **image-viewer** (PARTIAL, IMG-6) — no download button at all despite "How to use" promising one Fix: route output through downloadBlob / DownloadBar. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **laptop-mockup** (PARTIAL, IMG-6) — shows a macOS window frame, not a laptop — byte-identical output to macos-window-frame, no mockup options [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **og-image-maker** (PARTIAL, IMG-7) — correct 1200×630 but no title-text field Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **phone-mockup** (PARTIAL, IMG-7) — browser-window frame, not a phone [DONE] DONE batch 29, live-verified 2026-12-06.
-- [ ] **remove-metadata** (PARTIAL, IMG-7) — no confirmation of what was stripped; output .jpeg despite WebP selected [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **rounded-corners** (PARTIAL, IMG-8) — no radius control; preview corners still square Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **sharpen-image** (PARTIAL, IMG-8) — no strength control, no visible sharpening Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **social-image-maker** (PARTIAL, IMG-8) — no presets, no text — just a converter [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **social-image-resizer** (PARTIAL, IMG-8) — resizing works but no presets [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **sprite-sheet-generator** (PARTIAL, IMG-8) — side-by-side combine only, no grid/metadata [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **threshold-image** (PARTIAL, IMG-9) — fixed threshold, no control Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **vcard-qr** (PARTIAL, IMG-9) — QR generated but encoded vCard is a single line with no breaks — unparseable as a contact [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **windows-window-frame** (PARTIAL, IMG-9) — macOS-style frame, not Windows [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **avif-to-jpg** (UNPROVEN, IMG-1) — no AVIF fixture; AVIF not even listed in Supported Input Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **avif-to-png** (UNPROVEN, IMG-1) — no AVIF fixture; AVIF not even listed in Supported Input Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 27
-- [ ] **webcam-photo** (UNPROVEN, IMG-9) — needs a live camera; page shows no camera UI at all [FIXED — code done, re-test pending] FIXED batch 27
+- [x] **remove-metadata** (PARTIAL, IMG-7) — no confirmation of what was stripped; output .jpeg despite WebP selected [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **rounded-corners** (PARTIAL, IMG-8) — no radius control; preview corners still square Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **sharpen-image** (PARTIAL, IMG-8) — no strength control, no visible sharpening Fix: add the missing control/input. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **social-image-maker** (PARTIAL, IMG-8) — no presets, no text — just a converter [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **social-image-resizer** (PARTIAL, IMG-8) — resizing works but no presets [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **sprite-sheet-generator** (PARTIAL, IMG-8) — side-by-side combine only, no grid/metadata [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **threshold-image** (PARTIAL, IMG-9) — fixed threshold, no control Fix: add the missing control/input. [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
+- [x] **vcard-qr** (PARTIAL, IMG-9) — QR generated but encoded vCard is a single line with no breaks — unparseable as a contact [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **windows-window-frame** (PARTIAL, IMG-9) — macOS-style frame, not Windows [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **avif-to-jpg** (UNPROVEN, IMG-1) — no AVIF fixture; AVIF not even listed in Supported Input Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **avif-to-png** (UNPROVEN, IMG-1) — no AVIF fixture; AVIF not even listed in Supported Input Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **webcam-photo** (UNPROVEN, IMG-9) — needs a live camera; page shows no camera UI at all [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 
 ## Audio & Video — 36 tools need work
 
@@ -1113,9 +1114,9 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **pdf-page-dimensions** (FAIL, PDF-4) — no dimensions shown at all — no points/inches/mm [DONE] DONE batch 28, live-verified 2026-12-06.
 - [x] **pdf-version** (FAIL, PDF-4) — no version number shown anywhere [DONE] DONE batch 28, live-verified 2026-12-06.
 - [x] **pdf-word-counter** (FAIL, PDF-5) — returns file-size/structure analysis only — no word count anywhere [DONE] DONE batch 28, live-verified 2026-12-06.
-- [ ] **compress-pdf-to-100kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [FIXED — code done, re-test pending] FIXED batch 28
-- [ ] **compress-pdf-to-200kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [FIXED — code done, re-test pending] FIXED batch 28
-- [ ] **compress-pdf-to-300kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [FIXED — code done, re-test pending] FIXED batch 28
+- [x] **compress-pdf-to-100kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **compress-pdf-to-200kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
+- [x] **compress-pdf-to-300kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **compress-pdf-to-50kb** (PARTIAL, PDF-2) — 7.7× / 3.85× / 1.9× / 1.28× over target; target ignored at small sizes [DONE] DONE batch 28, live-verified 2026-12-06.
 - [x] **extract-images** (PARTIAL, PDF-7) — 34 page renders, 0 of the deck's 76 embedded images extracted [DONE] DONE batch 28, live-verified 2026-12-06.
 - [x] **fill-pdf-form** (PARTIAL, PDF-5) — correctly reports no AcroForm fields; field-filling itself unverified — no fillable PDF provided Fix: add the missing control/input. [DONE] DONE batch 28, live-verified 2026-12-06.
@@ -1162,14 +1163,14 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **logarithm-calculator** (PARTIAL, CALC-2) — no log-base input Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
 - [x] **markup-calculator** (PARTIAL, CALC-2) — Units ignored [DONE (verified live 2026-12-05)]
 - [x] **profit-margin** (PARTIAL, CALC-2) — Units ignored [DONE (verified live 2026-12-05)]
-- [ ] **proportion-calculator** (PARTIAL, CALC-2) — "Simplified Ratio" not simplified — shows 2:4 / 6:9 [FIXED — code done, re-test pending] FIXED batch 8 (code), live re-test owed.
+- [x] **proportion-calculator** (PARTIAL, CALC-2) — "Simplified Ratio" not simplified — shows 2:4 / 6:9 [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **quadratic-solver** (PARTIAL, CALC-2) — negative coefficients cannot be typed — "-5" becomes "5" [DONE (verified live 2026-12-05)]
 - [x] **ratio-calculator** (PARTIAL, CALC-2) — "Simplified Ratio" not simplified — shows 2:4 / 6:9 [DONE (verified live 2026-12-05)]
 - [x] **relative-time** (PARTIAL, CALC-2) — date difference only, never "in 10 days" phrasing [DONE (verified live 2026-12-05)]
 - [x] **roi-calculator** (PARTIAL, CALC-2) — Years Held ignored, no annualized ROI [DONE (verified live 2026-12-05)]
 - [x] **savings-goal** (PARTIAL, CALC-3) — interest rate ignored — plain target ÷ monthly [DONE (verified live 2026-12-05)]
 - [x] **timestamp-converter** (PARTIAL, CALC-3) — date→Unix works, no timestamp→date input Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
-- [ ] **unix-timestamp** (PARTIAL, CALC-3) — date→Unix works, no timestamp→date input Fix: add the missing control/input. [FIXED — code done, re-test pending] FIXED batch 8 (code), live re-test owed.
+- [x] **unix-timestamp** (PARTIAL, CALC-3) — date→Unix works, no timestamp→date input Fix: add the missing control/input. [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 
 ## CSS & Color Design — 30 tools need work
 
@@ -1277,7 +1278,7 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **curl-to-code** (PARTIAL, HDEV-2) — drops -H header and -d body [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **docker-run-to-docker-compose-converter** (PARTIAL, HDEV-2) — --name web ignored, service named "app" [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **duckdb-sql-playground** (PARTIAL, HDEV-2) — query ignored, preview only [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **emoji-picker** (PARTIAL, HDEV-3) — 24-emoji grid, no search despite "search + copy" [FIXED — code done, re-test pending] FIXED batch 7 (code), live re-test owed.
+- [x] **emoji-picker** (PARTIAL, HDEV-3) — 24-emoji grid, no search despite "search + copy" [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
 - [x] **geojson-viewer** (PARTIAL, HDEV-1) — pretty-prints JSON only — no map, marker or feature table [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **phone-parser-and-formatter** (PARTIAL, HDEV-2) — echoes input unchanged Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **string-obfuscator** (PARTIAL, HDEV-3) — middle-star masking only, no ROT mode despite the title [DONE] DONE batch 7, live-verified 2026-12-05.
