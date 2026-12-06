@@ -2081,6 +2081,13 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-image"
   },
 {
+    "slug": "gemini-watermark-remover",
+    "name": "Gemini Watermark Remover",
+    "desc": "Remove the visible Gemini watermark from AI-generated images with pixel-exact reverse alpha blending \u2014 100% local, no upload.",
+    "category": "Image & Design",
+    "module": "jk-image"
+  },
+{
     "slug": "image-convert",
     "name": "Image Convert",
     "desc": "100% browser-based Image Convert \u2014 instant local processing, zero upload.",
@@ -3519,9 +3526,9 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "stereo-to-mono",
     "name": "Stereo To Mono",
-    "desc": "Instant offline Stereo To Mono calculator & converter.",
-    "category": "Calculators & Time",
-    "module": "jk-calc"
+    "desc": "Convert any stereo audio file to a mono WAV — true L+R channel mix, right in your browser.",
+    "category": "Audio & Video",
+    "module": "jk-media"
   },
 {
     "slug": "stopwatch",
@@ -4369,7 +4376,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "webp-avif-optimizer",
     "name": "WebP / Next-Gen Optimizer",
-    "desc": "Batch optimize photos to lightweight WebP with exact byte-savings badge.",
+    "desc": "Batch optimize photos to lightweight AVIF or WebP with a real size target and exact byte-savings badge.",
     "category": "Image & Design",
     "module": "jk-extra"
   },
