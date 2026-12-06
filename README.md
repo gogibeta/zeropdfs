@@ -6,6 +6,23 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 18)
+
+Eighteenth batch, UI overhaul part 2 — see [`muse changes/18th-changes.md`](muse%20changes/18th-changes.md).
+Headlines: shared tool-page shell restyled to the backbencher look — serif
+tool titles with a coloured initial-letter icon square and a green-dot
+"Runs on your device" pill (all 868 tools, one edit in `[slug].astro`),
+dropzones rebuilt as white dashed cards with a blue icon in a light-blue
+square (DropZone + SmartDropIsland), `.tool-card` changed from neo-brutalist
+hard borders + offset shadows to white thin-border cards with a soft blue
+hover shadow (site-wide), dead tactile CSS removed, "Related" renamed to
+"KEEP GOING". Live-verified 2026-12-06 18:33–18:34 IST on merge-pdf,
+image-resize and json-studio, all PASS, no breakage. Deployment `b91f7a0a`
+(live). Fix-list Totals unchanged: DONE 214 · FIXED 54 · UNPROVEN 40 ·
+OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 17)
 
 Seventeenth batch, UI overhaul part 1 — see [`muse changes/17th-changes.md`](muse%20changes/17th-changes.md).
