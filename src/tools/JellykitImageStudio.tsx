@@ -5,7 +5,7 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
-import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, type CutoutProgress } from '../lib/imageEngine';
 import { warmupBgMethod, cutoutInWorker, isBgWorkerAvailable } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
@@ -206,7 +206,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Input</div>
           <textarea rows={4} value={qrInput} onChange={(e) => setQrInput(e.target.value)} className="input-field font-mono" />
           <button type="button" className="btn-primary w-full" onClick={async () => setPreview(await QRCode.toDataURL(qrInput || 'ZeroPDF', { width: 512, margin: 2 }))}>Generate QR Code</button>
-          {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); }}>Download PNG</button>}
+          {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); fetch(preview).then((r) => r.blob()).then((b) => announceDownload(b, `${s}.png`)).catch(() => {}); }}>Download PNG</button>}
         </div>
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
@@ -248,7 +248,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Input</div>
           <input value={barcodeVal} onChange={(e) => setBarcodeVal(e.target.value)} className="input-field font-mono" />
           <button type="button" className="btn-primary w-full" onClick={drawBarcode}>Generate Barcode</button>
-          {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); }}>Download PNG</button>}
+          {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); fetch(preview).then((r) => r.blob()).then((b) => announceDownload(b, `${s}.png`)).catch(() => {}); }}>Download PNG</button>}
         </div>
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
@@ -589,9 +589,12 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
               {status && <p className="text-emerald-600">{status}</p>}
               {error && <p className="text-red-600">{error}</p>}
               {dl && (
-                <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(dl.blob, dl.name)}>
-                  Download {dl.name}
-                </button>
+                <>
+                  <div className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={dl.name}>{dl.name}</div>
+                  <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(dl.blob, dl.name)}>
+                    Download
+                  </button>
+                </>
               )}
               {preview && (
                 <button type="button" className="btn-secondary w-full" onClick={copyPreview}>Copy image</button>
