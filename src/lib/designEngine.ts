@@ -45,11 +45,6 @@ export function hslToRgb(h: number, s: number, l: number): Rgb {
 }
 
 /** #AABBCC → #ABC when every pair repeats; leaves other hexes alone. */
-export function shortenHex(hex: string): string {
-  const m = hex.match(/^#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3$/);
-  return m ? `#${m[1]}${m[2]}${m[3]}` : hex;
-}
-
 export type PaletteScheme = 'analogous' | 'complementary' | 'triadic' | 'split' | 'mono';
 /** 5-colour palette from one base colour, via HSL rotation / lightness steps. */
 export function paletteFrom(base: string, scheme: PaletteScheme): string[] {
