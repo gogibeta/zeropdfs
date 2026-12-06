@@ -199,11 +199,14 @@ export default function HandoffStudentMiscTools({ tool }: Props) {
 
   /* ================= RENDERERS ================= */
   if (slug === 'citation-generator') {
+    // Segments are joined only when present — a blank Publisher used to
+    // leave a stray ".." in the middle of the citation.
+    const authorTitle = [citAuthor, citTitle ? `"${citTitle}."` : ''].filter(Boolean).join(' ');
     const out = citStyle === 'APA'
-      ? `${citAuthor} (${citYear}). ${citTitle}. ${citSite}. ${citUrl}`
+      ? [citAuthor && citYear ? `${citAuthor} (${citYear})` : citAuthor || (citYear ? `(${citYear})` : ''), citTitle ? `${citTitle}.` : '', citSite ? `${citSite}.` : '', citUrl].filter(Boolean).join(' ')
       : citStyle === 'MLA'
-      ? `${citAuthor} "${citTitle}." ${citSite}, ${citYear}, ${citUrl}.`
-      : `${citAuthor} "${citTitle}." ${citSite} (${citYear}). ${citUrl}.`;
+      ? [authorTitle, [citSite, citYear].filter(Boolean).join(', '), citUrl ? `${citUrl}.` : ''].filter(Boolean).join(' ')
+      : [authorTitle, citSite ? `${citSite}${citYear ? ` (${citYear})` : ''}` : citYear ? `(${citYear})` : '', citUrl ? `${citUrl}.` : ''].filter(Boolean).join(' ');
     return (
       <div className="space-y-4">
         <div className="flex gap-2">
@@ -243,7 +246,7 @@ export default function HandoffStudentMiscTools({ tool }: Props) {
           <textarea value={plagB} onInput={(e) => setPlagB(e.currentTarget.value)} rows={8} className="input-field text-xs" placeholder="Reference source text..." />
         </div>
         <div className="p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
-          <span className="text-sm font-semibold">4-Gram Overlap Score: <span className={pct > 25 ? 'text-rose-500' : 'text-emerald-500'}>{pct}%</span> ({shared.length} matching phrases)</span>
+          <span className="text-sm font-semibold">4-Gram Overlap with the pasted reference: <span className={pct > 25 ? 'text-rose-500' : 'text-emerald-500'}>{pct}%</span> ({shared.length} matching phrases) — this is NOT a plagiarism verdict and does NOT check the web; it only compares the two texts you pasted.</span>
         </div>
         {shared.length > 0 && <div className="text-xs font-mono opacity-80 space-y-1">{shared.slice(0, 12).map((s, i) => <div key={i}>• "{s}"</div>)}</div>}
       </div>
