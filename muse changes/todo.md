@@ -165,8 +165,8 @@ Updated: 2026-12-06 ~11:40 IST.
 
 ## Full UI overhaul (ordered 2026-12-06 ~04:00 IST — do AFTER Batch 14)
 
-- [ ] **Home page — complete rewrite of looks.** Take the best parts of
-  https://utils.sbs/ and https://backbencher.site/ combined. NOT DONE.
+- [x] **Home page — complete rewrite of looks.** Take the best parts of
+  https://utils.sbs/ and https://backbencher.site/ combined. DONE (live-verified 2026-12-06 18:23–18:25 IST on deployment ad001073 — hero serif headline + green-dot pill + search with blue "Find a tool" button, black "Got a file?" band with SmartDrop, Most used 18 numbered cards, hub grid + 13 numbered category sections, FAQ accordion, CTA card; see 17th-changes.md).
 - [ ] **Every tool's UI — compare against the equivalents and fix ours.**
   Sources: (1) https://github.com/itstheanurag/utils.git — clone it and
   take ideas from any tool of ours that is not fully working, plus its
@@ -184,7 +184,7 @@ Updated: 2026-12-06 ~11:40 IST.
   button inside is cramped, and the card covers the preview and the
   "Touch up manually" button. Redesign it as part of the UI overhaul.
   NOT DONE.
-- [ ] **PDF editor — make OURS look like https://backbencher.site/tools/pdf-editor**
+- [x] **PDF editor — make OURS look like https://backbencher.site/tools/pdf-editor**
   (user order 2026-12-06 ~12:02 IST). Study their editor's layout, toolbar,
   page canvas, side panels and controls on mobile + desktop + tablet, and
   rebuild OUR pdf-editor's UI to match that look — do NOT duplicate their
@@ -192,7 +192,7 @@ Updated: 2026-12-06 ~11:40 IST.
   move text lines, in-place editing) to look like it. NOTE: backbencher is a
   React SPA — the page HTML is only a shell; the UI lives in its JS bundle
   (/assets/index-*.js), so the comparison needs the RENDERED page, not the
-  HTML source. NOT DONE.
+  HTML source. DONE (live-verified 2026-12-06 18:09–18:10 IST on deployment 03dab094 — file bar, sticky 2-row toolbar, horizontal thumbnail strip, centred canvas, right panel + one blue Apply button; edit + 1.0 MB download proven; see 17th-changes.md).
   - [ ] **Scope widened (user order 2026-12-06 ~12:05 IST): not just the
     pdf-editor page — apply the SAME look/way to ALL React pages.** Every
     tool page on our site is a React/Preact page; rectify all of them to the
