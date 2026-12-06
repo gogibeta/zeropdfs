@@ -580,6 +580,23 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [passportErasing, setPassportErasing] = useState(false);
   const passportCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const passportDragRef = useRef<{ px: number; py: number; ox: number; oy: number } | null>(null);
+  // New photo uploaded: the previous run's result (status, compliance,
+  // Download button, canvas, cached cutout) must not linger as if it
+  // belonged to the new photo — reset at upload time, not just at Run time
+  // (a stale Download button would download the OLD photo's passport).
+  useEffect(() => {
+    if (s !== 'passport-photo-maker') return;
+    setPassportReady(false);
+    setPassportHasFace(false);
+    setPassportCompliance('');
+    setStatus('');
+    passportCutoutRef.current = null;
+    const canvas = passportCanvasRef.current;
+    if (canvas) {
+      const ctx = canvas.getContext('2d');
+      if (ctx) { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
+    }
+  }, [files]);
   const [targetKB, setTargetKB] = useState(s === 'compress-image-to-50kb' ? 50 : s === 'compress-image-to-200kb' ? 200 : 100);
 
   // Warm the AI cutout model in the background worker when the passport
@@ -754,10 +771,18 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     const cut = passportCutoutRef.current;
     const canvas = passportCanvasRef.current;
     if (!cut || !canvas) return;
-    // No face: never claim a head height. The preview still shows the
-    // framed photo, but with no guides, no compliance claim, no download.
+    // No face: never claim a head height. The preview is cleared to blank
+    // white (a previous run's framed photo must not linger), with no guides,
+    // no compliance claim, no download.
     if (!cut.face) {
       setPassportCompliance('⚠️ No face detected — upload a clear front-facing photo.');
+      // FIX (2026-12-06): clear the canvas — otherwise the previous run's
+      // framed photo (head box + eye line + dots) stays visible under the
+      // "No face detected" warning and reads as if it were this photo's
+      // result (found by the clean-build live test, photo.jpg after
+      // person2.jpg).
+      const clearCtx = canvas.getContext('2d');
+      if (clearCtx) { clearCtx.clearRect(0, 0, canvas.width, canvas.height); clearCtx.fillStyle = '#ffffff'; clearCtx.fillRect(0, 0, canvas.width, canvas.height); }
       return;
     }
     const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
@@ -863,8 +888,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           if (!faceRes.face) return '';
           const eyeX = Math.round((faceRes.face.leftEye.x + faceRes.face.rightEye.x) / 2);
           const eyeY = Math.round((faceRes.face.leftEye.y + faceRes.face.rightEye.y) / 2);
-          const raw = faceRes.rawKps ? ` (raw kps: ${faceRes.rawKps})` : '';
-          return ` (Face detected — eyes (${eyeX}, ${eyeY}) — eye line from the detected eyes.)${raw}`;
+          return ` (Face detected — eyes (${eyeX}, ${eyeY}) — eye line from the detected eyes.)`;
         };
         if (passportBgMode === 'ai') {
           let faceP: Promise<{ face: FaceDetection | null; faceError: string | null; rawKps?: string }> | null = null;
