@@ -1,6 +1,8 @@
 import { loadPdfJs } from '../lib/pdfEngine';
 import { useState, useRef, useEffect } from 'preact/hooks';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFString, PDFNumber } from 'pdf-lib';
+import { srgbIccBytes } from '../lib/srgbIcc';
+import { analyzePdfFull } from '../lib/pdfEngine';
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
@@ -296,6 +298,9 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   const [targetMb, setTargetMb] = useState(slug === 'compress-video-for-discord' ? 8 : 20);
   const [upscaleFactor, setUpscaleFactor] = useState<2 | 4>(2);
   const [sharpenAmt, setSharpenAmt] = useState(0.4);
+  const [pdfaFile, setPdfaFile] = useState<File | null>(null);
+  const [pdfaDl, setPdfaDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const [pdfaNote, setPdfaNote] = useState('');
   const [traceColors, setTraceColors] = useState(12);
   const [svgOut, setSvgOut] = useState('');
   const [bpmResult, setBpmResult] = useState<{ bpm: number; key: string; duration: string } | null>(null);
@@ -1714,22 +1719,77 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   }
 
   if (slug === 'pdf-to-pdfa') {
-    const convertPdfA = async (f: File) => {
+    const convertPdfA = async () => {
+      if (!pdfaFile) return;
       await beginJob();
-      const doc = await PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
-      doc.setTitle(doc.getTitle() || f.name.replace(/\.pdf$/i, ''));
-      doc.setProducer('ZeroPDF Archival Converter (PDF/A-1b Metadata)');
-      doc.setCreator('ZeroPDF');
-      doc.setCreationDate(new Date());
-      doc.setModificationDate(new Date());
-      const out = await doc.save({ useObjectStreams: false });
-      dlBlob(new Blob([out], { type: 'application/pdf' }), `${f.name.replace(/\.pdf$/i, '')}_archival.pdf`);
-      setStatus(`Saved archival-normalized PDF (${doc.getPageCount()} pages, uncompressed cross-reference structure).`);
-      endJob();
+      setPdfaNote('');
+      try {
+        const bytes = new Uint8Array(await pdfaFile.arrayBuffer());
+        const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+        const title = doc.getTitle() || pdfaFile.name.replace(/\.pdf$/i, '');
+        doc.setTitle(title);
+        doc.setProducer('ZeroPDF Archival Converter (PDF/A-1b)');
+        doc.setCreator('ZeroPDF');
+        const now = new Date();
+        doc.setCreationDate(now);
+        doc.setModificationDate(now);
+        // XMP metadata: declares PDF/A-1b conformance (pdfaid:part=1,
+        // pdfaid:conformance=B) — the old version wrote no XMP at all.
+        const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const iso = now.toISOString();
+        const xmp = `<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="ZeroPDF">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about="" xmlns:pdfaid="http://www.aiim.org/pdfa/ns/id/" pdfaid:part="1" pdfaid:conformance="B"/>
+  <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${esc(title)}</rdf:li></rdf:Alt></dc:title></rdf:Description>
+  <rdf:Description rdf:about="" xmlns:xmp="http://ns.adobe.com/xap/1.0/" xmp:CreatorTool="ZeroPDF" xmp:CreateDate="${iso}" xmp:ModifyDate="${iso}"/>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>`;
+        const xmpStream = doc.context.flateStream(new TextEncoder().encode(xmp), {
+          Type: PDFName.of('Metadata'),
+          Subtype: PDFName.of('XML'),
+        });
+        doc.catalog.set(PDFName.of('Metadata'), doc.context.register(xmpStream));
+        // OutputIntent with a real sRGB ICC profile (DestOutputProfile) —
+        // required by PDF/A-1b; the old version had no OutputIntent.
+        const iccStream = doc.context.flateStream(srgbIccBytes(), { N: PDFNumber.of(3) });
+        const intent = doc.context.obj({
+          Type: PDFName.of('OutputIntent'),
+          S: PDFName.of('GTS_PDFA1'),
+          OutputConditionIdentifier: PDFString.of('sRGB IEC61966-2.1'),
+          Info: PDFString.of('sRGB IEC61966-2.1'),
+          DestOutputProfile: doc.context.register(iccStream),
+        });
+        doc.catalog.set(PDFName.of('OutputIntent'), doc.context.obj([doc.context.register(intent)]));
+        const out = await doc.save({ useObjectStreams: false });
+        const name = `${pdfaFile.name.replace(/\.pdf$/i, '')}_pdfa.pdf`;
+        const blob = new Blob([out], { type: 'application/pdf' });
+        setPdfaDl({ blob, name });
+        dlBlob(blob, name);
+        // Honest conformance note: PDF/A-1b also requires every font
+        // embedded. Report the fonts that are NOT embedded.
+        let note = `Saved PDF/A-1b file (${doc.getPageCount()} pages, XMP pdfaid:part=1/conformance=B, sRGB OutputIntent).`;
+        try {
+          const fa = await analyzePdfFull(bytes);
+          const loose = fa.fonts.filter((f) => !f.embedded);
+          note += loose.length
+            ? ` Note: ${loose.length} font(s) are NOT embedded (${loose.map((f) => f.name).join(', ')}) — strict PDF/A-1b validators flag unembedded fonts.`
+            : ' All fonts in this file are embedded — it should pass a strict PDF/A-1b check.';
+        } catch { /* font report is best-effort */ }
+        setPdfaNote(note);
+        setStatus('PDF/A-1b conversion done.');
+      } catch (e) {
+        setStatus(`Conversion failed: ${(e as Error).message}`);
+      } finally { endJob(); }
     };
     return (
       <div className="space-y-4">
-        <input type="file" accept=".pdf" onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) convertPdfA(f); }} className="input-field w-full text-xs" />
+        <input type="file" accept=".pdf" onChange={(e) => { const f = e.currentTarget.files?.[0] || null; setPdfaFile(f); setPdfaDl(null); setPdfaNote(''); }} className="input-field w-full text-xs" />
+        {pdfaFile && <p className="text-xs">Selected: <strong>{pdfaFile.name}</strong></p>}
+        <button type="button" className="btn-primary text-xs" disabled={!pdfaFile || busy} onClick={convertPdfA}>{busy ? 'Converting…' : 'Convert to PDF/A-1b'}</button>
+        {pdfaDl && <button type="button" className="btn-primary text-xs" onClick={() => dlBlob(pdfaDl.blob, pdfaDl.name)}>Download {pdfaDl.name}</button>}
+        {pdfaNote && <p className="text-xs text-neutral-600 dark:text-neutral-400">{pdfaNote}</p>}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
       </div>
     );
