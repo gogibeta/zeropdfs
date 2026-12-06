@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import PdfPreview from '../components/PdfPreview';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import {
   addWatermark,
@@ -316,7 +317,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const lineDragRef = useRef<null | { id: number; startX: number; startY: number; origX: number; origY: number; moved: boolean }>(null);
   const suppressLineClickRef = useRef(false);
   const pageWrapRef = useRef<HTMLDivElement | null>(null);
-  // Page thumbnails (Sejda's left rail): small PNG data URLs, one per page.
+  // Page thumbnails (horizontal strip above the canvas): small PNG data URLs, one per page.
   const [thumbUrls, setThumbUrls] = useState<string[]>([]);
   // Redo stack: reverted line edits + removed overlays come back here.
   const redoStackRef = useRef<Array<{ type: 'line'; page: number; id: number; value: string } | { type: 'overlay'; page: number; overlay: EditOverlay }>>([]);
@@ -711,7 +712,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     setEditsByPage((prev) => ({ ...prev, [editPage]: ep }));
     setStatus(`Moved "${run.str.slice(0, 40)}" — click Apply changes to save it into the file.`);
   };
-  // Page thumbnails for the left rail: render every page small (scale 0.16)
+  // Page thumbnails for the strip above the canvas: render every page small (scale 0.16)
   // into PNG data URLs. Capped at 60 pages so a big deck stays fast.
   const buildThumbs = async (file: File) => {
     try {
@@ -828,6 +829,134 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // The persistent self-signed identity used for this signing (for the
   // "Download my certificate" box — Adobe trusts it once, then ticks).
   const [signingIdentity, setSigningIdentity] = useState<StoredSigningIdentity | null>(null);
+  // Drag-to-place preview (batch 14, item 4): the target page on a canvas
+  // with the signature as a draggable box, like the PDF editor. Dragging
+  // writes editX/editY (PDF points, bottom-left origin) and flips the
+  // position to 'custom'; the position select + X/Y inputs move the box.
+  const signCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const signWrapRef = useRef<HTMLDivElement | null>(null);
+  const [signPreviewUrl, setSignPreviewUrl] = useState('');
+  const [signPageSize, setSignPageSize] = useState({ w: 612, h: 792 });
+  const [signPageCount, setSignPageCount] = useState(0);
+  const [sigDrawTick, setSigDrawTick] = useState(0);
+  const signDragRef = useRef<{ dx: number; dy: number } | null>(null);
+  // The placed box size in PDF points — mirrors the signing code exactly:
+  // visual path uses sigScale x sigScale*0.36; the incremental (already
+  // signed) path uses a fixed 200 x 78 (60 with no signature image).
+  const signBoxSize = (): { w: number; h: number } => {
+    if (embedCryptoSig && inputSigReport?.hasCryptographicSignature) return { w: 200, h: signPreviewUrl ? 78 : 60 };
+    return { w: sigScale, h: Math.round(sigScale * 0.36) };
+  };
+  // Effective signature position (PDF points, bottom-left of the box) —
+  // mirrors the signing code's preset math, so the preview is what lands.
+  const signPos = (): { x: number; y: number } => {
+    const { w: bw } = signBoxSize();
+    const pw = signPageSize.w;
+    switch (sigPosition) {
+      case 'bottom-right': return { x: pw - bw - 48, y: 48 };
+      case 'bottom-left': return { x: 48, y: 48 };
+      case 'bottom-center': return { x: (pw - bw) / 2, y: 48 };
+      default: return { x: editX, y: editY };
+    }
+  };
+  const signPreviewPageNum = (total: number): number => {
+    if (!total) return 1;
+    if (sigTarget === 'first') return 1;
+    if (sigTarget === 'last') return total;
+    if (sigTarget === 'custom') return Math.max(1, Math.min(total, editPage));
+    return 1; // 'all' — preview page 1; the box lands on every page
+  };
+  // Render the target page into the sign canvas.
+  useEffect(() => {
+    if (slug !== 'sign-pdf' || !files[0]) return;
+    let alive = true;
+    (async () => {
+      try {
+        const bytes = new Uint8Array(await files[0].arrayBuffer());
+        const pdf = await loadPdfJs(bytes);
+        if (!alive) { await pdf.destroy(); return; }
+        const total = pdf.numPages;
+        const pageNum = signPreviewPageNum(total);
+        const page = await pdf.getPage(pageNum);
+        const vp = page.getViewport({ scale: 1 });
+        if (alive) {
+          setSignPageCount(total);
+          setSignPageSize({ w: vp.width, h: vp.height });
+        }
+        const canvas = signCanvasRef.current;
+        if (canvas && alive) {
+          const scale = Math.min(1.2, 560 / vp.width);
+          const v2 = page.getViewport({ scale });
+          canvas.width = Math.max(1, Math.floor(v2.width));
+          canvas.height = Math.max(1, Math.floor(v2.height));
+          const ctx = canvas.getContext('2d')!;
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: v2 }).promise;
+        }
+        await pdf.destroy();
+      } catch { /* preview fails silently; the tool still works via inputs */ }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [files, sigTarget, editPage, slug]);
+  // Build the signature image for the preview box (same source as signing).
+  useEffect(() => {
+    if (slug !== 'sign-pdf') return;
+    let alive = true;
+    (async () => {
+      let url = '';
+      try {
+        if (sigMode === 'photo' && sigPhoto) {
+          const cleaned = await processImageCanvas(sigPhoto, { format: 'image/png', removeBg: { tolerance: 48, targetRGB: [255, 255, 255] } });
+          url = URL.createObjectURL(cleaned.blob);
+        } else if (sigMode === 'type' && sigText.trim()) {
+          const c = document.createElement('canvas'); c.width = 560; c.height = 160;
+          const ctx = c.getContext('2d')!;
+          ctx.fillStyle = sigInk;
+          ctx.font = 'italic 54px "Segoe Script", "Brush Script MT", "Times New Roman", serif';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sigText.trim(), 16, 82);
+          url = c.toDataURL('image/png');
+        } else if (sigMode === 'draw' && sigCanvasRef.current) {
+          url = sigCanvasRef.current.toDataURL('image/png');
+        }
+      } catch { url = ''; }
+      if (alive) setSignPreviewUrl((prev) => { if (prev.startsWith('blob:')) URL.revokeObjectURL(prev); return url; });
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sigMode, sigText, sigInk, sigPhoto, sigDrawTick, slug]);
+  // Pointer drag on the signature box: move it, write PDF points.
+  const onSignDragStart = (e: React.PointerEvent) => {
+    e.preventDefault();
+    const wrap = signWrapRef.current;
+    if (!wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const { x, y } = signPos();
+    const { w: bw, h: bh } = signBoxSize();
+    const boxLeft = (x / signPageSize.w) * rect.width;
+    const boxTop = ((signPageSize.h - y - bh) / signPageSize.h) * rect.height;
+    signDragRef.current = { dx: e.clientX - rect.left - boxLeft, dy: e.clientY - rect.top - boxTop };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const onSignDragMove = (e: React.PointerEvent) => {
+    const drag = signDragRef.current;
+    const wrap = signWrapRef.current;
+    if (!drag || !wrap) return;
+    const rect = wrap.getBoundingClientRect();
+    const { w: bw, h: bh } = signBoxSize();
+    const boxWpx = (bw / signPageSize.w) * rect.width;
+    const boxHpx = (bh / signPageSize.h) * rect.height;
+    const left = Math.max(0, Math.min(rect.width - boxWpx, e.clientX - rect.left - drag.dx));
+    const top = Math.max(0, Math.min(rect.height - boxHpx, e.clientY - rect.top - drag.dy));
+    const pdfX = Math.round((left / rect.width) * signPageSize.w);
+    const pdfY = Math.round(signPageSize.h - ((top + boxHpx) / rect.height) * signPageSize.h);
+    setEditX(Math.max(0, pdfX));
+    setEditY(Math.max(0, pdfY));
+    if (sigPosition !== 'custom') setSigPosition('custom');
+  };
+  const onSignDragEnd = () => { signDragRef.current = null; };
   const [inkChoice, setInkChoice] = useState<'black' | 'blue' | 'red' | 'violet'>('blue');
   const [tolerance, setTolerance] = useState(45);
   const [thumbPreview, setThumbPreview] = useState('');
@@ -1309,6 +1438,13 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         label={slug === 'thumbmark-generator' ? 'Upload a photo of your inked thumbprint' : 'Drop a PDF file here or click to browse'}
       />
 
+      {/* Live preview (batch 14): see the PDF before editing it. The full
+          pdf-editor has its own canvas preview; sign-pdf upgrades this to a
+          drag-to-position preview (item 4). */}
+      {slug !== 'pdf-editor' && slug !== 'thumbmark-generator' && files[0] && (
+        <PdfPreview file={files[0]} title="Live preview" />
+      )}
+
       {slug === 'sign-pdf' && inputSigReport?.hasCryptographicSignature && (
         <div className="rounded-xl border border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30 p-4 text-xs">
           <div className="font-bold text-amber-800 dark:text-amber-200">⚠️ This PDF already has {inputSigReport.signatures.length} digital signature(s)</div>
@@ -1372,7 +1508,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   ctx.lineTo(((e.clientX - r.left) / r.width) * 480, ((e.clientY - r.top) / r.height) * 150);
                   ctx.stroke();
                 }}
-                onPointerUp={() => { drawing.current = false; }}
+                onPointerUp={() => { drawing.current = false; setSigDrawTick((t) => t + 1); }}
               />
               <button type="button" className="btn-secondary" onClick={() => sigCanvasRef.current?.getContext('2d')?.clearRect(0, 0, 480, 150)}>Clear Pad</button>
             </div>
@@ -1402,6 +1538,52 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             <label className="space-y-1">Size ({sigScale}pt)<input type="range" min={80} max={280} value={sigScale} onChange={(e) => setSigScale(Number(e.target.value))} className="w-full" /></label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={sigAddDate} onChange={(e) => setSigAddDate(e.target.checked)} /> Stamp Date</label>
           </div>
+
+          {/* Drag-to-place preview (batch 14, item 4): the target page on a
+              canvas with the signature as a draggable box — like the PDF
+              editor. Dragging writes the Custom X/Y; the position select
+              and the inputs below move the box. */}
+          {files[0] && (
+            <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold">Place your signature — drag it on the page</span>
+                <span className="text-neutral-500">Page {signPreviewPageNum(signPageCount)} of {signPageCount || '?'} {sigTarget === 'all' ? '(signature goes on every page)' : ''}</span>
+              </div>
+              <div ref={signWrapRef} className="relative mx-auto w-fit max-w-full overflow-hidden rounded-lg border border-neutral-300 bg-white shadow-sm">
+                <canvas ref={signCanvasRef} className="block max-w-full" />
+                {signPreviewUrl && (
+                  <div
+                    className="absolute cursor-move touch-none rounded border-2 border-dashed border-indigo-500 bg-white/10"
+                    style={{
+                      left: `${(signPos().x / signPageSize.w) * 100}%`,
+                      top: `${((signPageSize.h - signPos().y - signBoxSize().h) / signPageSize.h) * 100}%`,
+                      width: `${(signBoxSize().w / signPageSize.w) * 100}%`,
+                      height: `${(signBoxSize().h / signPageSize.h) * 100}%`,
+                    }}
+                    onPointerDown={onSignDragStart}
+                    onPointerMove={onSignDragMove}
+                    onPointerUp={onSignDragEnd}
+                    onPointerCancel={onSignDragEnd}
+                    title="Drag to move your signature"
+                  >
+                    <img src={signPreviewUrl} alt="Your signature" className="h-full w-full object-contain" draggable={false} />
+                    <span className="absolute -bottom-5 left-0 whitespace-nowrap text-[10px] font-medium text-indigo-600">✥ drag me</span>
+                  </div>
+                )}
+                {!signPreviewUrl && (
+                  <div className="absolute inset-x-0 bottom-2 text-center text-[11px] text-neutral-500">Draw, type, or upload a signature above — it appears here, ready to drag.</div>
+                )}
+              </div>
+              <div className="text-neutral-500">Drag the signature box to place it, or pick a preset above. The X/Y below update as you drag.</div>
+              <div className="grid max-w-lg grid-cols-3 gap-2">
+                <label className="space-y-1"><span className="font-medium">X (pt from left)</span><input type="number" value={sigPosition === 'custom' ? editX : signPos().x} onChange={(e) => { setEditX(Number(e.target.value)); setSigPosition('custom'); }} className="input-field" /></label>
+                <label className="space-y-1"><span className="font-medium">Y (pt from bottom)</span><input type="number" value={sigPosition === 'custom' ? editY : signPos().y} onChange={(e) => { setEditY(Number(e.target.value)); setSigPosition('custom'); }} className="input-field" /></label>
+                {sigTarget === 'custom' && (
+                  <label className="space-y-1"><span className="font-medium">Page #</span><input type="number" min={1} max={Math.max(1, signPageCount)} value={editPage} onChange={(e) => setEditPage(Math.max(1, Math.min(Math.max(1, signPageCount), Number(e.target.value) || 1)))} className="input-field" /></label>
+                )}
+              </div>
+            </div>
+          )}
 
           <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-3">
             <label className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-400">
@@ -1470,51 +1652,47 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       )}
 
       {slug === 'pdf-editor' && (
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden text-xs">
-          {/* Top bar — file, undo/redo, zoom, Apply. */}
-          <div className="flex flex-wrap items-center gap-2 px-3 py-2 bg-neutral-50 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800">
+        <div className="space-y-3 text-xs">
+          {/* File bar — name, size, pages, change file. */}
+          <div className="flex flex-wrap items-center gap-2 px-1 text-xs">
             <span className="font-bold text-sm">PDF Editor</span>
-            {files[0] && <span className="truncate max-w-56 opacity-70" title={files[0].name}>{files[0].name} · {pdfPageCount} page{pdfPageCount === 1 ? '' : 's'}</span>}
-            <span className="ml-auto" />
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={undoLast}>↩ Undo</button>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" disabled={!redoCount} onClick={redoLast}>↪ Redo{redoCount ? ` (${redoCount})` : ''}</button>
-            <span className="opacity-40 shrink-0">|</span>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const z = Math.max(0.5, +(zoom - 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>−</button>
-            <span className="w-10 text-center shrink-0">{Math.round(zoom * 100)}%</span>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const z = Math.min(3, +(zoom + 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>+</button>
-            <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { setZoom(1); if (files[0]) loadEditPage(files[0], editPage, 1); }}>Fit</button>
-            <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary !py-1 text-xs shrink-0 min-h-9">{busy ? 'Applying…' : 'Apply changes'}</button>
+            {files[0] && <span className="truncate max-w-72 opacity-70" title={files[0].name}>{files[0].name} · {formatBytes(files[0].size)} · {pdfPageCount} page{pdfPageCount === 1 ? '' : 's'}</span>}
+            {files[0] && <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { setFiles([]); setThumbUrls([]); setPdfPageCount(1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Change file</button>}
           </div>
-          <div className="flex flex-col md:flex-row">
-            {/* Page thumbnails — the left rail. */}
-            {thumbUrls.length > 0 && (
-              <aside className="hidden lg:block w-28 shrink-0 border-r border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-neutral-900/40 p-2 space-y-2 overflow-y-auto max-h-[calc(100vh-260px)]">
-                <div className="font-medium opacity-60 px-1">Pages</div>
-                {thumbUrls.map((u, i) => (
-                  <button key={i} type="button" onClick={() => { const n = i + 1; setEditPage(n); if (files[0]) loadEditPage(files[0], n); }} className={`block w-full rounded border p-1 ${editPage === i + 1 ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/40' : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-400'}`} title={`Go to page ${i + 1}`}>
-                    <img src={u} alt={`Page ${i + 1}`} className="w-full rounded bg-white" draggable={false} />
-                    <span className="block text-center mt-0.5 opacity-70">{i + 1}</span>
-                  </button>
-                ))}
-              </aside>
-            )}
-            {/* Tool rail — vertical on desktop, swipeable row on phones. */}
-            <nav className="flex md:flex-col gap-1 p-2 border-b md:border-b-0 md:border-r border-neutral-200 dark:border-neutral-800 overflow-x-auto md:overflow-visible shrink-0">
-              {([['Edit', [['select', 'Select'], ['add-text', 'Add text']]], ['Draw', [['rect', 'Rectangle'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['draw', 'Draw'], ['highlight', 'Highlight'], ['strike', 'Strike'], ['underline', 'Underline'], ['whiteout', 'Whiteout']]], ['Insert', [['image', 'Image'], ['link', 'Link'], ['stamp', 'Stamp'], ['signature', 'Signature'], ['field-text', 'Field: Text'], ['field-check', 'Field: Check'], ['field-dropdown', 'Field: Dropdown'], ['field-radio', 'Field: Radio']]], ['Erase', [['delete-image', 'Remove image']]]] as const).map(([group, items]) => (
-                <div key={group} className="flex md:flex-col gap-1 shrink-0">
-                  <div className="hidden md:block text-[10px] font-semibold uppercase tracking-wide opacity-50 px-1 pt-1">{group}</div>
-                  {items.map(([m, label]) => (
-                    <button key={m} type="button" onClick={() => setToolMode(m)} title={label} className={`flex md:flex-col items-center gap-1 rounded-lg px-2 py-1.5 min-h-9 shrink-0 ${toolMode === m ? 'bg-indigo-600 text-white' : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>
-                      <ToolIcon k={m} />
-                      <span className="text-[10px] leading-none whitespace-nowrap">{label}</span>
-                    </button>
-                  ))}
-                </div>
+          {/* Toolbar — horizontal, sticky, backbencher-style: icon + label pills, active = blue pill. */}
+          <div className="sticky top-0 z-20 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-2 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-1">
+              {([['select', 'Select'], ['add-text', 'Text'], ['image', 'Image'], ['signature', 'Sign'], ['rect', 'Box'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['draw', 'Draw'], ['highlight', 'Highlight'], ['whiteout', 'Whiteout']] as const).map(([m, label]) => (
+                <button key={m} type="button" onClick={() => setToolMode(m)} title={label} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 min-h-9 shrink-0 ${toolMode === m ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-200' : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>
+                  <ToolIcon k={m} />
+                  <span className="text-[11px] leading-none whitespace-nowrap">{label}</span>
+                </button>
               ))}
-            </nav>
+              <span className="opacity-30 px-1">|</span>
+              <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={undoLast}>↩ Undo</button>
+              <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" disabled={!redoCount} onClick={redoLast}>↪ Redo{redoCount ? ` (${redoCount})` : ''}</button>
+              <span className="opacity-30 px-1">|</span>
+              <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const z = Math.max(0.5, +(zoom - 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>−</button>
+              <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" title="Fit to width" onClick={() => { setZoom(1); if (files[0]) loadEditPage(files[0], editPage, 1); }}>{Math.round(zoom * 100)}%</button>
+              <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const z = Math.min(3, +(zoom + 0.25).toFixed(2)); setZoom(z); if (files[0]) loadEditPage(files[0], editPage, z); }}>+</button>
+              <span className="opacity-30 px-1">|</span>
+              <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const n = Math.max(1, editPage - 1); setEditPage(n); if (files[0]) loadEditPage(files[0], n); }}>‹</button>
+              <span className="w-12 text-center shrink-0">{editPage} / {pdfPageCount}</span>
+              <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const n = Math.min(pdfPageCount, editPage + 1); setEditPage(n); if (files[0]) loadEditPage(files[0], n); }}>›</button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1">
+              {([['strike', 'Strike'], ['underline', 'Underline'], ['link', 'Link'], ['stamp', 'Stamp'], ['field-text', 'Field: Text'], ['field-check', 'Field: Check'], ['field-dropdown', 'Field: Dropdown'], ['field-radio', 'Field: Radio'], ['delete-image', 'Remove image']] as const).map(([m, label]) => (
+                <button key={m} type="button" onClick={() => setToolMode(m)} title={label} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 min-h-9 shrink-0 ${toolMode === m ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-200' : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>
+                  <ToolIcon k={m} />
+                  <span className="text-[11px] leading-none whitespace-nowrap">{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex flex-col lg:flex-row gap-3">
             {/* Canvas column. */}
             <main className="flex-1 min-w-0 p-2 sm:p-3 space-y-2">
-              <div className="rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-900 dark:text-indigo-200 px-3 py-1.5">
+              <div className="rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 px-3 py-1.5">
                 {toolMode === 'select' ? 'Click any text to rewrite it · Drag any text, image or shape to move it.' : toolMode === 'draw' ? 'Drag on the page to draw.' : toolMode === 'delete-image' ? 'Click an image on the page to remove it from the file.' : toolMode === 'link' ? 'Drag a rectangle — it becomes a clickable link.' : toolMode === 'image' ? 'Choose an image in the panel, then drag a box on the page.' : toolMode === 'add-text' ? 'Drag a box on the page — your text lands there.' : toolMode === 'highlight' ? 'Drag over text to highlight it.' : toolMode === 'whiteout' ? 'Drag over anything to cover it white.' : toolMode.startsWith('field-') ? 'Drag a box — a real fillable form field lands there.' : toolMode === 'stamp' || toolMode === 'signature' ? 'Drag a box — the stamp lands there.' : 'Drag on the page to place it (or click for default size).'}
               </div>
           {/* Changes so far — per-change revert, like Sejda's undo panel. */}
@@ -1584,7 +1762,18 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               Image / Scanned Page detected — no embedded text operators exist on this page. Click "Add text" above, then click on the page to place a text overlay, or use our OCR PDF tool to make it searchable.
             </div>
           )}
-          <div className="relative overflow-auto min-h-[480px] max-h-[calc(100vh-260px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900">
+          {/* Page thumbnails — horizontal strip above the canvas. */}
+          {thumbUrls.length > 0 && (
+            <div className="flex gap-2 overflow-x-auto pb-1">
+              {thumbUrls.map((u, i) => (
+                <button key={i} type="button" onClick={() => { const n = i + 1; setEditPage(n); if (files[0]) loadEditPage(files[0], n); }} className={`shrink-0 w-14 rounded border p-1 ${editPage === i + 1 ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-400'}`} title={`Go to page ${i + 1}`}>
+                  <img src={u} alt={`Page ${i + 1}`} className="w-full rounded bg-white" draggable={false} />
+                  <span className="block text-center mt-0.5 opacity-70">{i + 1}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="relative overflow-auto min-h-[480px] max-h-[calc(100vh-260px)] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-900 text-center shadow-sm">
             {/* In select/delete-image mode the page must scroll on a phone
                 (pan-y); drawing modes need touch-none so a drag draws. */}
             <div ref={pageWrapRef} className="relative inline-block" style={{ touchAction: toolMode === 'select' || toolMode === 'delete-image' ? 'pan-y' : 'none' }} onPointerDown={onCanvasPointerDown} onPointerMove={onCanvasPointerMove} onPointerUp={onCanvasPointerUp}>
@@ -1741,7 +1930,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               </svg>
               {/* Draft rectangle while dragging to place. */}
               {draft && !draft.points && (
-                <div ref={draftElRef} style={{ ...pctRect(Math.min(draft.x0, draft.x1), Math.min(draft.y0, draft.y1), Math.abs(draft.x1 - draft.x0), Math.abs(draft.y1 - draft.y0)), border: '2px dashed #6366f1', background: 'rgba(99,102,241,0.08)' }} />
+                <div ref={draftElRef} style={{ ...pctRect(Math.min(draft.x0, draft.x1), Math.min(draft.y0, draft.y1), Math.abs(draft.x1 - draft.x0), Math.abs(draft.y1 - draft.y0)), border: '2px dashed #2563eb', background: 'rgba(37,99,235,0.08)' }} />
               )}
               {(overlaysByPage[editPage] || []).map((ov) => {
                 if (['line', 'arrow', 'strike', 'underline', 'draw', 'ellipse'].includes(ov.kind)) return null;
@@ -1754,7 +1943,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   style={{
                     ...pctRect(ov.x, ov.y, ov.w, ov.h),
                     background: ov.kind === 'highlight' ? 'rgba(250, 204, 21, 0.45)' : ov.kind === 'whiteout' ? '#ffffff' : ov.kind === 'rect' ? 'transparent' : isField ? 'rgba(59,130,246,0.12)' : ov.kind === 'link' ? 'rgba(37,99,235,0.08)' : 'rgba(255,255,255,0.9)',
-                    border: ov.kind === 'rect' ? `2px solid ${ov.color || '#111827'}` : ov.kind === 'text' ? '1px dashed #6366f1' : isField ? '1px dashed #2563eb' : ov.kind === 'link' ? '1px solid #2563eb' : ov.kind === 'stamp' ? `2px solid ${ov.color || '#111827'}` : selectedOverlayId === ov.id ? '2px solid #f43f5e' : 'none',
+                    border: ov.kind === 'rect' ? `2px solid ${ov.color || '#111827'}` : ov.kind === 'text' ? '1px dashed #2563eb' : isField ? '1px dashed #2563eb' : ov.kind === 'link' ? '1px solid #2563eb' : ov.kind === 'stamp' ? `2px solid ${ov.color || '#111827'}` : selectedOverlayId === ov.id ? '2px solid #f43f5e' : 'none',
                     pointerEvents: toolMode === 'select' ? 'auto' : 'none',
                     cursor: toolMode === 'select' ? 'move' : 'default',
                     touchAction: toolMode === 'select' ? 'none' : 'auto',
@@ -1792,7 +1981,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               </div>
             </main>
             {/* Properties panel — the selected element, or the active tool + how to use it. */}
-            <aside className="w-full md:w-64 shrink-0 border-t md:border-t-0 md:border-l border-neutral-200 dark:border-neutral-800 p-3 space-y-3">
+            <aside className="w-full lg:w-80 shrink-0 space-y-3">
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 space-y-3">
               {(() => {
                 const selRun = selectedRunId !== null ? pdfTextRuns.find((r) => r.id === selectedRunId) : undefined;
                 if (selRun) {
@@ -1892,7 +2082,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                       <ol className="list-decimal ml-4 space-y-1 opacity-80">
                         <li>Click any text on the page to rewrite it.</li>
                         <li>Drag any text, image or shape to move it.</li>
-                        <li>Pick a tool on the left to add text, shapes, images, links or a signature.</li>
+                        <li>Pick a tool in the toolbar above to add text, shapes, images, links or a signature.</li>
                         <li>Press Apply changes — a new PDF downloads with everything saved.</li>
                       </ol>
                     </div>
@@ -1925,6 +2115,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   </div>
                 );
               })()}
+              </div>
+              <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary w-full !py-2 text-sm">{busy ? 'Applying…' : 'Apply changes'}</button>
+              <p className="opacity-60 text-center">{totalEdits ? `${totalEdits} edit(s) kept across pages — Apply downloads a new PDF with everything saved.` : 'Add something to the page to enable the download.'}</p>
             </aside>
           </div>
         </div>
@@ -1969,9 +2162,9 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
+        {slug !== 'pdf-editor' && (<button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
           {busy ? 'Processing...' : `Apply ${tool.name}`}
-        </button>
+        </button>)}
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
         {status && dl && (
           <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
