@@ -4,6 +4,7 @@ import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import PdfPreview from '../components/PdfPreview';
 import {
   mergePdfs,
   compressPdf,
@@ -61,6 +62,33 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [resizePreset, setResizePreset] = useState<'keep' | 'a4' | 'letter'>('a4');
   const [analysis, setAnalysis] = useState<Awaited<ReturnType<typeof analyzePdfSize>> | null>(null);
   const [orgPages, setOrgPages] = useState<Array<{ index: number; rotation: number }>>([]);
+  // Live-preview page selection (delete / extract / rotate / split read the
+  // page range; clicking a thumbnail edits that range). The range TEXT stays
+  // the single source of truth — the preview derives its selection from it.
+  const [previewCount, setPreviewCount] = useState(0);
+  const rangePages = (): number[] => {
+    if (!previewCount) return [];
+    const t = rangeText.trim().toLowerCase();
+    if (!t || t === 'all') return Array.from({ length: previewCount }, (_, i) => i);
+    try { return parsePageRange(rangeText, previewCount).map((n) => n - 1); } catch { return []; }
+  };
+  const rangeString = (idxs: number[]): string => {
+    const sorted = [...new Set(idxs)].sort((a, b) => a - b);
+    if (!sorted.length) return '';
+    const parts: string[] = [];
+    let start = sorted[0]; let prev = sorted[0];
+    for (let i = 1; i <= sorted.length; i++) {
+      if (i < sorted.length && sorted[i] === prev + 1) { prev = sorted[i]; continue; }
+      parts.push(start === prev ? `${start + 1}` : `${start + 1}-${prev + 1}`);
+      if (i < sorted.length) { start = sorted[i]; prev = sorted[i]; }
+    }
+    return parts.join(', ');
+  };
+  const togglePreviewPage = (idx: number) => {
+    const cur = new Set(rangePages());
+    if (cur.has(idx)) cur.delete(idx); else cur.add(idx);
+    setRangeText(rangeString([...cur]));
+  };
   // Workflow toggles
   const [wfCompress, setWfCompress] = useState(true);
   const [wfWatermark, setWfWatermark] = useState('');
@@ -283,6 +311,49 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-5">
       <DropZone multiple={isMulti} files={files} onFiles={loadForOrganize} label={isMulti ? 'Drop multiple PDFs here or click to add' : 'Drop a PDF file here or click to browse'} />
+      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {files.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {files.map((f, i) => (
+              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+            ))}
+          </div>
+          <button type="button" onClick={() => loadForOrganize([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
+
+      {/* Live interactive preview (batch 14): real page thumbnails below the
+          upload. Click pages to select them for delete / extract / rotate /
+          split; organize-pages reorders/rotates/removes from the thumbnails. */}
+      {slug === 'merge-pdf' && files.map((f, i) => (
+        <PdfPreview key={`${f.name}-${i}`} file={f} title={`Preview — ${f.name}`} maxInitial={3} thumbWidth={96} />
+      ))}
+      {slug === 'organize-pages' && files[0] && orgPages.length > 0 && (
+        <PdfPreview
+          file={files[0]}
+          title="Organize pages — ← → reorder, ↻ rotate, ✕ remove"
+          order={orgPages.map((p) => p.index)}
+          rotations={Object.fromEntries(orgPages.map((p) => [p.index, p.rotation]))}
+          onMove={(srcIdx, dir) => setOrgPages((arr) => {
+            const pos = arr.findIndex((x) => x.index === srcIdx);
+            const to = pos + dir;
+            if (pos < 0 || to < 0 || to >= arr.length) return arr;
+            const c = [...arr]; [c[pos], c[to]] = [c[to], c[pos]]; return c;
+          })}
+          onRotate={(srcIdx) => setOrgPages((arr) => arr.map((x) => x.index === srcIdx ? { ...x, rotation: (x.rotation + 90) % 360 } : x))}
+          onDelete={(srcIdx) => setOrgPages((arr) => arr.filter((x) => x.index !== srcIdx))}
+        />
+      )}
+      {slug !== 'merge-pdf' && slug !== 'organize-pages' && files[0] && (
+        <PdfPreview
+          file={files[0]}
+          title="Live preview"
+          selected={['split-pdf', 'delete-pdf-pages', 'extract-pdf-pages', 'rotate-pdf'].includes(slug) ? rangePages() : undefined}
+          onToggle={['split-pdf', 'delete-pdf-pages', 'extract-pdf-pages', 'rotate-pdf'].includes(slug) ? togglePreviewPage : undefined}
+          onPages={setPreviewCount}
+        />
+      )}
 
       {slug === 'merge-pdf' && files.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60 p-3 text-xs">
@@ -298,7 +369,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
       {slug === 'merge-pdf' && files.length > 0 && (
-        <div className="space-y-3 rounded-2xl border-2 border-[#1a1917]/15 dark:border-[#e8e2d5]/20 p-4 text-xs">
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
           <div className="font-bold uppercase tracking-wide text-[11px]">Pro Merge Options &amp; Reorder Queue</div>
           <div className="space-y-2">
             {files.map((f, i) => (
@@ -328,7 +399,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       )}
 
       {(slug === 'compress-pdf' || slug.startsWith('compress-pdf-to-')) && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <label className="text-xs space-y-1">
             <span className="font-medium">Target Size (KB, 0 = manual)</span>
             <input type="number" min={0} value={targetKB} onChange={(e) => setTargetKB(Number(e.target.value))} className="input-field" />
@@ -349,7 +420,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       )}
 
       {['split-pdf', 'delete-pdf-pages', 'extract-pdf-pages', 'rotate-pdf'].includes(slug) && (
-        <div className="grid gap-4 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+        <div className="grid gap-4 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <label className="text-xs space-y-1">
             <span className="font-medium">Page range {slug === 'rotate-pdf' ? '(blank or "all" = all pages)' : '(e.g. 1-3, 5, 7-10)'}</span>
             <input value={rangeText} onChange={(e) => setRangeText(e.target.value)} className="input-field" />
@@ -367,25 +438,9 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      {slug === 'organize-pages' && orgPages.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2">
-          {orgPages.map((p, idx) => (
-            <div key={`${p.index}-${idx}`} className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-2 text-center text-xs space-y-2">
-              <div className="font-mono font-semibold">Page {p.index + 1}</div>
-              <div className="text-[11px] text-neutral-500">Rot: {p.rotation}°</div>
-              <div className="flex justify-center gap-1">
-                <button type="button" className="btn-secondary !px-1.5 !py-0.5 text-[10px]" onClick={() => idx > 0 && setOrgPages((arr) => { const c = [...arr]; [c[idx - 1], c[idx]] = [c[idx], c[idx - 1]]; return c; })}>←</button>
-                <button type="button" className="btn-secondary !px-1.5 !py-0.5 text-[10px]" onClick={() => setOrgPages((arr) => arr.map((x, i) => i === idx ? { ...x, rotation: (x.rotation + 90) % 360 } : x))}>↻</button>
-                <button type="button" className="btn-secondary !px-1.5 !py-0.5 text-[10px] text-red-500" onClick={() => setOrgPages((arr) => arr.filter((_, i) => i !== idx))}>✕</button>
-                <button type="button" className="btn-secondary !px-1.5 !py-0.5 text-[10px]" onClick={() => idx < orgPages.length - 1 && setOrgPages((arr) => { const c = [...arr]; [c[idx + 1], c[idx]] = [c[idx], c[idx + 1]]; return c; })}>→</button>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
 
       {slug === 'crop-resize-pdf' && (
-        <div className="grid gap-4 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+        <div className="grid gap-4 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <label className="text-xs space-y-1">
             <span className="font-medium">Target Page Size</span>
             <select value={resizePreset} onChange={(e) => setResizePreset(e.target.value as 'keep' | 'a4' | 'letter')} className="input-field">
@@ -445,7 +500,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       )}
 
       {slug === 'workflow' && (
-        <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
           <label className="flex items-center gap-2"><input type="checkbox" checked={wfCompress} onChange={(e) => setWfCompress(e.target.checked)} /> 1. Compress PDF</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={wfPageNums} onChange={(e) => setWfPageNums(e.target.checked)} /> 3. Add Page Numbers</label>
           <label className="flex items-center gap-2"><input type="checkbox" checked={wfFlatten} onChange={(e) => setWfFlatten(e.target.checked)} /> 4. Flatten &amp; Strip Metadata</label>
@@ -453,7 +508,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
         <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
           {busy ? `Processing (${progress}%)...` : `Run ${tool.name}`}
         </button>
@@ -469,7 +524,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       {busy && <LoadingState status={status || 'Processing…'} progress={progress} variant="document" />}
 
       {analysis && (
-        <div className="grid gap-3 sm:grid-cols-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
           <div><div className="text-neutral-500">Total Size</div><div className="text-lg font-bold">{formatBytes(analysis.totalBytes)}</div></div>
           <div><div className="text-neutral-500">Pages / Avg</div><div className="text-lg font-bold">{analysis.pageCount} ({formatBytes(analysis.avgBytesPerPage)}/pg)</div></div>
           <div><div className="text-neutral-500">Images / Fonts / Annots</div><div className="text-lg font-bold">{analysis.imageObjects} / {analysis.fontObjects} / {analysis.annotations}</div></div>
