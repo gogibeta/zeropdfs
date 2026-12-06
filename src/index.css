@@ -24,50 +24,18 @@
   background-size: 100% 100%, 32px 32px, 32px 32px;
 }
 
-/* Signature diagonal-striped tactile dropzone (inspired by Jellykit) */
-.tactile-dropzone {
-  background-color: #ece7dc;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(26, 25, 23, 0.04) 0px,
-    rgba(26, 25, 23, 0.04) 2px,
-    transparent 2px,
-    transparent 14px
-  );
-  border: 2px solid #1a1917;
-  box-shadow: 6px 6px 0px #1a1917;
-}
-.dark .tactile-dropzone {
-  background-color: #2f3344;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.045) 0px,
-    rgba(255, 255, 255, 0.045) 2px,
-    transparent 2px,
-    transparent 14px
-  );
-  border: 2px solid #d9d3c5;
-  box-shadow: 6px 6px 0px #918b7e;
-}
-
-/* Tactile tilted icon badge */
-.tactile-icon {
-  @apply inline-flex items-center justify-center rounded-xl border-2 border-[#1a1917] dark:border-[#e8e2d5] bg-[#1a1917] text-[#f5f1e8] -rotate-3 transition-transform duration-200;
-  box-shadow: 3px 3px 0px rgba(145, 139, 126, 0.65);
-}
-
-/* Tactile card with crisp border & offset shadow */
+/* Card (backbencher look): white, thin light border, soft shadow on hover */
 .tool-card {
-  @apply relative rounded-2xl border-2 border-[#1a1917]/15 dark:border-[#e8e2d5]/20 bg-[#fffdf9] dark:bg-[#22211f] p-4 transition-all duration-150;
+  @apply relative rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 transition-all duration-150;
 }
 .tool-card:hover {
-  transform: translate(-2px, -2px);
-  border-color: #1a1917;
-  box-shadow: 4px 4px 0px #1a1917;
+  transform: translateY(-2px);
+  border-color: #93c5fd;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.08), 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 .dark .tool-card:hover {
-  border-color: #e8e2d5;
-  box-shadow: 4px 4px 0px #918b7e;
+  border-color: #3b82f6;
+  box-shadow: 0 8px 24px rgba(59, 130, 246, 0.15), 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .btn-primary {
