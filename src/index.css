@@ -24,9 +24,17 @@
   background-size: 100% 100%, 32px 32px, 32px 32px;
 }
 
+/* Checkerboard (transparency) background for image previews */
+.checkerboard {
+  background-image: conic-gradient(#e5e7eb 25%, #ffffff 0 50%, #e5e7eb 0 75%, #ffffff 0);
+  background-size: 16px 16px;
+}
+.dark .checkerboard {
+  background-image: conic-gradient(#374151 25%, #1f2937 0 50%, #374151 0 75%, #1f2937 0);
+}
+
 /* Card (backbencher look): white, thin light border, soft shadow on hover */
-.tool-card {
-  @apply relative rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 transition-all duration-150;
+.tool-card {  @apply relative rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 transition-all duration-150;
 }
 .tool-card:hover {
   transform: translateY(-2px);
