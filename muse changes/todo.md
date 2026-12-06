@@ -4,7 +4,27 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-06 ~04:15 IST.
+Updated: 2026-12-06 ~11:40 IST.
+
+## Batch 15 (ordered 2026-12-06 ~11:25 IST)
+
+- [x] **Dead code — sign-pdf first, then the whole website.** Export scan
+  (417 names across src/ + scripts/): 87 unreferenced elsewhere, but 76 are
+  used inside their own file (live helpers/types — kept). Deleted 7 verified
+  dead items: `warmupFastModel` / `warmupPersonModel` /
+  `warmupGeneralModel` (old main-thread warmups, worker replaced them),
+  `U2NETP_SHA256` constant (integrity never checked), `shortenHex`, an
+  unused `useRef` import, and the `lucide-react` dependency (zero imports).
+  KEPT on purpose: `decodeGif`/`encodeIco`/`parseExif` (IMG batch engines,
+  wiring pending), `getStaticPaths` (Astro builds every page through it),
+  CaptionOverlay (final-sweep wiring pending), `jsPDF` (dynamic import in
+  Graph Studio). Sign-pdf itself has NO dead code — every function in
+  `pdfCryptoSign.ts` and the sign flow is used. Built exit 0 (969 pages),
+  deployed `7d9d8f7e`, LIVE-VERIFIED 3/3 2026-12-06 11:31–11:36 IST
+  (home loads; sign-pdf visual stamp → 183 KB download; remove-background
+  loads, no console errors). DONE. Also set up the 15-minute watchdog cron
+  `zeropdf-watchdog-15m` (heartbeat file; resumes the top pending todo from
+  GitHub if work has stopped 20+ min). Details: `15th-changes.md`.
 
 ## Batch 14 (ordered 2026-12-06 00:03 IST)
 
@@ -52,8 +72,10 @@ Updated: 2026-12-06 ~04:15 IST.
   IST (043842b6): **PASS — eyes (404, 498), blue dots ON both eyes,
   dashed line THROUGH the eyes (well below the forehead), no worker
   error, clean background, 600×600 photo downloadable, no freeze.**
-  DONE. (Multi-photo hardening pass running after this — person2,
-  photo.jpg, a real phone photo — results to follow.)
+  DONE. (Multi-photo hardening pass 2026-12-06 ~04:12 IST: person2 PASS
+  (eyes 381, 416, dots on pupils); photo.jpg + a real phone photo found the
+  NO-FACE bug — tool fakes head height/eye line/downloadable photo when no
+  face is detected (separate item below).)
 - [x] **Remove Background — mobile freeze.** Background worker built;
   live-verified the page stays responsive. NOTE: the earlier "worker PASS"
   was actually the main-thread fallback — the worker itself never ran
@@ -233,8 +255,8 @@ Research DONE for all 6 (competitors mapped, best-version specs saved in
 
 ## Batch 14 docs
 
-- [ ] **14th-changes.md + README + your-audit.md + full-fix-list.md +
-  MEMORY.md + GitHub push.** NOT DONE.
+- [x] **14th-changes.md + README + your-audit.md + full-fix-list.md +
+  MEMORY.md + GitHub push.** DONE 2026-12-06 ~11:40 IST (with batch 15).
 
 ## Earlier standing work
 
