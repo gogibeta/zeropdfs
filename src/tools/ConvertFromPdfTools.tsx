@@ -4,7 +4,7 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
-import { extractAllPagesText } from '../lib/pdfEngine';
+import { extractAllPagesText, extractEmbeddedImages, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import {
   pdfToDocx,
   pdfToImagesZip,
@@ -19,6 +19,7 @@ import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanit
 
 export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_FROM_ALIAS[tool.slug] || tool.slug;
+  const rawSlug = tool.slug;
 
   const [files, setFiles] = useState<File[]>([]);
   const [dpi, setDpi] = useState(200);
@@ -63,13 +64,31 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         const blob = await pdfToDocx(bytes0);
         saveBlob(blob, `${base}.docx`);
         setStatus(`Exported editable Word .docx (${formatBytes(blob.size)}).`);
-      } else if (slug === 'pdf-to-jpg' || slug === 'extract-images') {
+      } else if (slug === 'extract-images') {
+        const res = await extractEmbeddedImages(bytes0);
+        if (!res.count) {
+          setStatus(`No embedded images found in this PDF — its pages may be vector/text only. (Page renders are pdf-to-png.) [checked ${res.diag.pages} pages, ${res.diag.xobjOps} image ops, ${res.diag.resolved} resolved, ${res.diag.unresolved} unresolved]`);
+          setTextOut('No embedded images found.');
+        } else {
+          saveBlob(res.zip, `${base}_embedded_images.zip`);
+          setTextOut(res.list.map((im) => `p.${im.page} — ${im.name} (${im.width}×${im.height})`).join('\n'));
+          setStatus(`Extracted ${res.count} embedded image(s) as PNGs (${formatBytes(res.zip.size)}).`);
+        }
+      } else if (slug === 'pdf-to-jpg') {
         const zip = await pdfToImagesZip(bytes0, base, 'jpg', dpi);
         saveBlob(zip, `${base}_images_jpg.zip`);
         setStatus(`Exported JPG pages at ${dpi} DPI (${formatBytes(zip.size)}).`);
-      } else if (slug === 'pdf-to-png' || slug === 'pdf-to-tiff') {
+      } else if (rawSlug === 'pdf-to-webp') {
+        const zip = await pdfToImagesZip(bytes0, base, 'webp', dpi);
+        saveBlob(zip, `${base}_pages_webp.zip`);
+        setStatus(`Exported real WebP page images at ${dpi} DPI (${formatBytes(zip.size)}).`);
+      } else if (slug === 'pdf-to-tiff') {
+        const zip = await pdfToImagesZip(bytes0, base, 'tiff', dpi);
+        saveBlob(zip, `${base}_pages_tiff.zip`);
+        setStatus(`Exported real TIFF page images (uncompressed, ${dpi} DPI, ${formatBytes(zip.size)}).`);
+      } else if (slug === 'pdf-to-png') {
         const zip = await pdfToImagesZip(bytes0, base, 'png', dpi);
-        saveBlob(zip, `${base}_pages_${slug === 'pdf-to-webp' ? 'webp' : slug === 'pdf-to-tiff' ? 'hq' : 'png'}.zip`);
+        saveBlob(zip, `${base}_pages_png.zip`);
         setStatus(`Exported lossless page images at ${dpi} DPI (${formatBytes(zip.size)}).`);
       } else if (slug === 'pdf-to-excel') {
         const blob = await pdfToExcelOrCsv(bytes0, 'xlsx');
@@ -117,25 +136,43 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
           setStatus('Text extracted below (SpeechSynthesis unavailable in this browser).');
         }
       } else if (slug === 'handwriting-to-pdf') {
-        const w = window as unknown as { Tesseract?: { recognize: (src: File, lang: string) => Promise<{ data: { text: string } }> } };
+        const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement | File, lang: string, opts?: Record<string, unknown>) => Promise<{ data: { text: string; confidence: number } }> } };
         if (!w.Tesseract) {
           await new Promise<void>((resolve, reject) => {
             const sc = document.createElement('script');
-            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
             sc.onload = () => resolve();
-            sc.onerror = () => reject(new Error('Could not load Tesseract.js OCR engine.'));
+            sc.onerror = () => reject(new Error('Could not load Tesseract.js OCR engine from jsDelivr — check the network once, then retry.'));
             document.head.appendChild(sc);
           });
         }
-        setStatus('Running local WASM OCR on handwriting...');
-        const res = await w.Tesseract!.recognize(f0, 'eng');
-        setTextOut(res.data.text);
-        const out = await textToPdf(res.data.text || '(No text recognized)', { title: `${base} (Typed)` });
+        // Tesseract reads images, not PDFs: render a PDF's first page to a
+        // canvas first (the old code passed the PDF file straight to
+        // recognize(), which failed with no useful message).
+        let src: HTMLCanvasElement | File = f0;
+        if (/\.pdf$/i.test(f0.name) || f0.type === 'application/pdf') {
+          setStatus('Rendering the PDF page to an image for OCR…');
+          const pdf = await loadPdfJs(bytes0);
+          src = await renderPageToCanvas(pdf, 1, 2.5);
+        }
+        setStatus('Running local WASM OCR on handwriting…');
+        const res = await w.Tesseract!.recognize(src, 'eng', {
+          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
+          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core.wasm.js',
+          langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+          logger: (m: { status?: string; progress?: number }) => {
+            if (m.status) setStatus(`OCR: ${m.status}${m.progress !== undefined ? ` (${Math.round(m.progress * 100)}%)` : ''}`);
+          },
+        } as Record<string, unknown>);
+        const text = (res.data.text || '').trim();
+        setTextOut(text || '(No text recognized — try a clearer photo, or a higher-contrast scan.)');
+        const out = await textToPdf(text || '(No text recognized)', { title: `${base} (Typed)` });
         saveBytes(out, `${base}_typed.pdf`);
-        setStatus('Converted handwriting to typed PDF.');
+        setStatus(`Converted handwriting to typed PDF (OCR confidence ${Math.round(res.data.confidence || 0)}%).`);
       }
     } catch (e) {
-      setError((e as Error).message || 'Conversion failed.');
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(msg || 'Conversion failed — no detail was returned by the engine.');
     } finally {
       endJob();
     }
@@ -167,7 +204,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         <PdfPreview file={files[0]} title="Live preview" />
       )}
 
-      {['pdf-to-jpg', 'pdf-to-png', 'pdf-to-tiff', 'extract-images'].includes(slug) && (
+      {['pdf-to-jpg', 'pdf-to-png', 'pdf-to-webp', 'pdf-to-tiff', 'extract-images'].includes(slug) && (
         <label className="block max-w-xs text-xs space-y-1">
           <span className="font-medium">Resolution (DPI: {dpi})</span>
           <select value={dpi} onChange={(e) => setDpi(Number(e.target.value))} className="input-field">
