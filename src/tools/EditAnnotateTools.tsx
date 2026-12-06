@@ -1,6 +1,6 @@
 import { PDF_EDIT_ALIAS } from '../lib/slugAliases';
 import React, { useEffect, useRef, useState } from 'react';
-import { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees, PDFCheckBox } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
@@ -443,6 +443,23 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     } catch (e) {
       setError((e as Error).message);
     }
+  };
+
+  // Redact ALL found matches at once: the old flow only ever applied
+  // the single box loaded from one clicked match, so pages 2-3 kept
+  // containing the term after a run.
+  const redactAllMatches = async () => {
+    if (!files[0] || !redMatches.length) return;
+    await beginJob(); setError(''); setStatus(`Redacting ${redMatches.length} match(es) across ${new Set(redMatches.map((m) => m.page)).size} page(s)…`);
+    try {
+      const bytes = new Uint8Array(await files[0].arrayBuffer());
+      const boxes = redMatches.map((m) => ({ page: m.page, xPct: m.xPct / 100, yPct: m.yPct / 100, wPct: m.wPct / 100, hPct: m.hPct / 100 }));
+      const out = await applyDestructiveRedaction(bytes, boxes);
+      saveBytes(out, `${stripExt(files[0].name)}_redacted_all.pdf`);
+      setStatus(`Destructively redacted ${boxes.length} match(es) on ${new Set(boxes.map((b) => b.page)).size} page(s) (${formatBytes(out.byteLength)}). Verify: the text is gone from the text layer, not just covered.`);
+    } catch (e) {
+      setError((e as Error).message || 'Redaction failed.');
+    } finally { endJob(); }
   };
 
   // Pointer machinery (Sejda-style drag): drag to place any shape/field,
@@ -962,7 +979,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [thumbPreview, setThumbPreview] = useState('');
 
   // Form fields
-  const [formFields, setFormFields] = useState<Array<{ name: string; value: string }>>([]);
+  const [formFields, setFormFields] = useState<Array<{ name: string; value: string; type: 'text' | 'checkbox' }>>([]);
   const [lockForm, setLockForm] = useState(true);
 
   const onFileLoad = async (selected: File[]) => {
@@ -1002,7 +1019,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       try {
         const doc = await PDFDocument.load(new Uint8Array(await selected[0].arrayBuffer()), { ignoreEncryption: true });
         const form = doc.getForm();
-        const fields = form.getFields().map((f) => ({ name: f.getName(), value: '' }));
+        const fields = form.getFields().map((f) => ({ name: f.getName(), value: '', type: (f instanceof PDFCheckBox ? 'checkbox' : 'text') as 'text' | 'checkbox' }));
         setFormFields(fields);
         if (!fields.length) setStatus('No interactive AcroForm fields detected — you can still flatten or use Free PDF Editor.');
       } catch (e) {
@@ -1413,7 +1430,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const form = doc.getForm();
         for (const f of formFields) {
-          try { form.getTextField(f.name).setText(f.value); } catch {}
+          try {
+            if (f.type === 'checkbox') {
+              const cb = form.getCheckBox(f.name);
+              const v = f.value.trim().toLowerCase();
+              if (v === 'true' || v === 'yes' || v === '1' || v === 'x' || v === 'on') cb.check(); else cb.uncheck();
+            } else {
+              form.getTextField(f.name).setText(f.value);
+            }
+          } catch {}
         }
         if (lockForm) {
           try { form.flatten(); } catch {}
@@ -2135,8 +2160,11 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           <div className="flex flex-wrap gap-2">
             <input value={redSearch} onChange={(e) => setRedSearch(e.target.value)} placeholder="Search text to redact (e.g. a name, email, SECRET-12345)" className="input-field flex-1 min-w-52" />
             <button type="button" className="btn-secondary" onClick={findRedact}>Find Text</button>
+            {redMatches.length > 0 && (
+              <button type="button" className="btn-primary" disabled={busy} onClick={redactAllMatches}>Redact all {redMatches.length} match(es)</button>
+            )}
           </div>
-          <p className="opacity-60">Click a match to load its page and box above, then Apply. A match redacts the whole text run containing it. Only redacted pages are re-rendered — the rest of the file is copied untouched, so the output stays close to the original size.</p>
+          <p className="opacity-60">Click a match to load its page and box above, then Apply for that one box — or press “Redact all” to destroy every match at once. A match redacts the whole text run containing it. Only redacted pages are re-rendered — the rest of the file is copied untouched, so the output stays close to the original size.</p>
           {redMatches.length > 0 && (
             <div className="space-y-1 max-h-40 overflow-auto">
               {redMatches.map((m, i) => (
@@ -2153,8 +2181,12 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
           {formFields.map((f, idx) => (
             <label key={f.name} className="block space-y-1">
-              <span className="font-mono">{f.name}</span>
-              <input value={f.value} onChange={(e) => setFormFields((arr) => arr.map((x, i) => i === idx ? { ...x, value: e.target.value } : x))} className="input-field" />
+              <span className="font-mono">{f.name}{f.type === 'checkbox' ? ' (checkbox)' : ''}</span>
+              {f.type === 'checkbox' ? (
+                <input type="checkbox" checked={f.value === 'true'} onChange={(e) => setFormFields((arr) => arr.map((x, i) => i === idx ? { ...x, value: e.target.checked ? 'true' : 'false' } : x))} />
+              ) : (
+                <input value={f.value} onChange={(e) => setFormFields((arr) => arr.map((x, i) => i === idx ? { ...x, value: e.target.value } : x))} className="input-field" />
+              )}
             </label>
           ))}
           <label className="flex items-center gap-2 pt-2"><input type="checkbox" checked={lockForm} onChange={(e) => setLockForm(e.target.checked)} /> Lock &amp; flatten filled fields</label>
