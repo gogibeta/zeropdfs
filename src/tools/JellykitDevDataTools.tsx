@@ -64,6 +64,7 @@ export default function JellykitDevDataTools({ tool }: { tool: ToolDef }) {
     : s.startsWith('yaml') ? 'name: ZeroPDF\ntools: 627\nserver: none'
     : s.startsWith('semver') ? '1.4.2'
     : s === 'chmod-calculator' ? '755'
+    : s === 'ipv6-calculator' ? '2001:db8::/32'
     : s.includes('ip') || s.includes('cidr') || s.includes('subnet') ? '192.168.1.0/24'
     : s === 'cron-helper' ? '*/15 * * * *'
     : 'ZeroPDF local developer studio'
@@ -77,6 +78,12 @@ export default function JellykitDevDataTools({ tool }: { tool: ToolDef }) {
   // typing 'test123' was actually encrypted with the default passphrase.)
   const secretRef = useRef(secret);
   secretRef.current = secret;
+  // File crypto mode (encrypt-file / decrypt-file): the onFiles closure
+  // can outlive the render that created it, so the mode is read via ref —
+  // same pattern as secretRef above.
+  const [cryptoMode, setCryptoMode] = useState<'encrypt' | 'decrypt'>(s === 'decrypt-file' ? 'decrypt' : 'encrypt');
+  const cryptoModeRef = useRef(cryptoMode);
+  cryptoModeRef.current = cryptoMode;
   const [regexPat, setRegexPat] = useState('\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b');
   const [files, setFiles] = useState<File[]>([]);
   const [zipEntries, setZipEntries] = useState<Array<{ name: string; blob: Blob }>>([]);
@@ -361,12 +368,24 @@ Online: ${navigator.onLine}`}
     );
   }
 
-  // File / ZIP / Hash / Encrypt-File / Decrypt-File tools
-  if (s.startsWith('file-') || s.startsWith('zip-') || s === 'folder-inspector' || s === 'duplicate-files' || s === 'batch-rename' || s === 'hex-viewer' || s === 'encrypt-file' || s === 'decrypt-file') {
+  // File / ZIP / Hash / Encrypt-File / Decrypt-File tools.
+  // NOTE (batch 32): batch-rename, file-compare and folder-inspector have
+  // their own dedicated branches below — they must NOT match here. The old
+  // condition caught them first (file-compare via startsWith('file-')),
+  // so the dedicated UIs never mounted and the pages showed only the
+  // generic file-analysis report.
+  if ((s.startsWith('file-') && s !== 'file-compare') || s.startsWith('zip-') || s === 'duplicate-files' || s === 'hex-viewer' || s === 'encrypt-file' || s === 'decrypt-file') {
     return (
       <div className="space-y-4 text-xs">
         {(s === 'encrypt-file' || s === 'decrypt-file') && (
-          <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="AES-256 Passphrase" className="input-field max-w-md" />
+          <>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setCryptoMode('encrypt')} className={`rounded-lg border px-3 py-1.5 ${cryptoMode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
+              <button type="button" onClick={() => setCryptoMode('decrypt')} className={`rounded-lg border px-3 py-1.5 ${cryptoMode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
+            </div>
+            <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="AES-256 Passphrase" className="input-field max-w-md" />
+            <div className="text-neutral-500">Drop a file to {cryptoMode === 'encrypt' ? 'encrypt it (AES-256-GCM, .enc download)' : 'decrypt a .enc made by this tool (same passphrase)'} — or encrypt a file here first, then switch to Decrypt for the round-trip.</div>
+          </>
         )}
         <DropZone
           multiple={s.startsWith('zip-') || s === 'duplicate-files' || s === 'file-compare' || s === 'batch-rename'}
@@ -380,7 +399,7 @@ Online: ${navigator.onLine}`}
               if (!secretRef.current) { setError('Enter a passphrase first.'); return; }
               try {
                 const bytes = new Uint8Array(await fs[0].arrayBuffer());
-                if (s === 'encrypt-file') {
+                if (cryptoModeRef.current === 'encrypt') {
                   const packed = await aesEncryptBytes(bytes, secretRef.current);
                   downloadBlob(new Blob([packed.buffer as ArrayBuffer], { type: 'application/octet-stream' }), `${fs[0].name}.enc`);
                   setOutput(`Encrypted ${fs[0].name} (${formatBytes(bytes.byteLength)}) → ${fs[0].name}.enc (${formatBytes(packed.length)}). AES-256-GCM, PBKDF2 100k. Decrypt it with Decrypt File (same passphrase).`);
@@ -423,13 +442,30 @@ Online: ${navigator.onLine}`}
           }}
           label={`Drop file(s) for ${tool.name}`}
         />
-        {s.startsWith('zip-') && files.length > 0 && (
+        {s.startsWith('zip-') && files.length > 0 && zipEntries.length === 0 && (
           <button type="button" className="btn-primary" onClick={async () => {
             const z = new JSZip();
             for (const f of files) z.file(f.name, await f.arrayBuffer());
             downloadBlob(await z.generateAsync({ type: 'blob' }), 'zeropdf_archive.zip');
           }}>Create ZIP from {files.length} File(s)</button>
         )}
+        {zipEntries.length > 0 && (
+          <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+            <div className="font-semibold">Extract files ({zipEntries.length}) — click Download to save one, or extract them all at once.</div>
+            {zipEntries.map((e) => (
+              <div key={e.name} className="flex items-center justify-between gap-2">
+                <span className="font-mono break-all">{e.name} ({formatBytes(e.blob.size)})</span>
+                <button type="button" className="btn-secondary !py-1 shrink-0" onClick={() => downloadBlob(e.blob, e.name)}>Download</button>
+              </div>
+            ))}
+            <button type="button" className="btn-primary" onClick={async () => {
+              const z = new JSZip();
+              for (const e of zipEntries) z.file(e.name, e.blob);
+              downloadBlob(await z.generateAsync({ type: 'blob' }), 'extracted-files.zip');
+            }}>Extract all as ZIP</button>
+          </div>
+        )}
+        {error && <div className="text-red-600">{error}</div>}
         {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
       </div>
     );
@@ -596,6 +632,88 @@ Online: ${navigator.onLine}`}
     );
   }
 
+  // CSV Studio — real editable table: load, filter, sort, edit cells,
+  // add rows, download. (Was: a read-only text summary from the generic
+  // runAction path — "3 rows × 3 columns" with no table or controls.)
+  if (s === 'csv-studio') {
+    const [studioRows, setStudioRows] = useState<string[][]>([]);
+    const [studioFilter, setStudioFilter] = useState('');
+    const [sortCol, setSortCol] = useState(-1);
+    const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+    const loadCsv = () => {
+      setError('');
+      try {
+        const rows = parseCsv(input);
+        if (!rows.length) throw new Error('No CSV rows found — paste CSV text above first.');
+        setStudioRows(rows);
+        setSortCol(-1);
+      } catch (e) { setError((e as Error).message); }
+    };
+    const headers = studioRows[0] || [];
+    const body = studioRows.slice(1);
+    const shownIdx = body
+      .map((r, i) => i)
+      .filter((i) => !studioFilter || body[i].some((c) => (c || '').toLowerCase().includes(studioFilter.toLowerCase())))
+      .sort((a, b) => {
+        if (sortCol < 0) return 0;
+        const x = body[a][sortCol] || '', y = body[b][sortCol] || '';
+        const nx = Number(x), ny = Number(y);
+        const cmp = !Number.isNaN(nx) && !Number.isNaN(ny) && x !== '' && y !== '' ? nx - ny : x.localeCompare(y);
+        return sortDir === 'asc' ? cmp : -cmp;
+      });
+    const setCell = (r: number, c: number, v: string) => {
+      setStudioRows((rows) => rows.map((row, ri) => (ri === r ? row.map((cell, ci) => (ci === c ? v : cell)) : row)));
+    };
+    return (
+      <div className="space-y-3 text-xs">
+        <textarea rows={5} value={input} onChange={(e) => setInput(e.target.value)} className="input-field font-mono" placeholder={'Paste CSV here, e.g.:\nid,name,role\n1,Alice,Engineer\n2,Bob,Designer'} />
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary" onClick={loadCsv}>Load into table</button>
+          {studioRows.length > 0 && (
+            <>
+              <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([rowsToCsv(studioRows)], { type: 'text/csv' }), 'csv-studio.csv')}>Download CSV</button>
+              <button type="button" className="btn-secondary" onClick={() => setStudioRows([...studioRows, Array(headers.length || 1).fill('')])}>Add row</button>
+              <button type="button" className="btn-secondary" onClick={() => { setStudioRows([]); setSortCol(-1); }}>Clear table</button>
+            </>
+          )}
+        </div>
+        {studioRows.length > 0 && (
+          <input value={studioFilter} onChange={(e) => setStudioFilter(e.target.value)} placeholder="Filter: keep rows containing…" className="input-field max-w-md" />
+        )}
+        {studioRows.length > 0 && (
+          <div className="overflow-auto rounded-xl border max-h-96">
+            <table className="w-full border-collapse">
+              <thead>
+                <tr>
+                  {headers.map((h, ci) => (
+                    <th key={ci} className="border-b bg-neutral-50 dark:bg-[#171717] px-2 py-1.5 text-left">
+                      <button type="button" className="font-semibold hover:underline" onClick={() => { if (sortCol === ci) setSortDir(sortDir === 'asc' ? 'desc' : 'asc'); else { setSortCol(ci); setSortDir('asc'); } }} title="Click to sort">
+                        {h || `(col ${ci + 1})`}{sortCol === ci ? (sortDir === 'asc' ? ' ↑' : ' ↓') : ''}
+                      </button>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {shownIdx.map((bi) => (
+                  <tr key={bi}>
+                    {body[bi].map((cell, ci) => (
+                      <td key={ci} className="border-b px-1 py-1">
+                        <input value={cell} onChange={(e) => setCell(bi + 1, ci, e.target.value)} className="w-full bg-transparent px-1 py-0.5 rounded focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {studioRows.length > 0 && <div className="text-neutral-500">{body.length} data rows × {headers.length} columns{studioFilter ? ` · ${shownIdx.length} shown after filter` : ''} — click a column header to sort, edit any cell inline.</div>}
+        {error && <div className="text-red-600">{error}</div>}
+      </div>
+    );
+  }
+
   // Diff Checker / JSON Diff
   if (s === 'diff-checker' || s === 'json-diff') {
     const parts = diffLines(input, input2);
@@ -664,7 +782,9 @@ Online: ${navigator.onLine}`}
       } else if (s === 'jwt-generator') {
         setOutput(await jwtSign(input, secret));
       } else if (s.startsWith('json')) {
-        const parsed = JSON.parse(input);
+        // json-escape must NOT parse first: its whole job is escaping plain
+        // text, and JSON.parse throws on it ("Unexpected token 'H'…").
+        const parsed = s === 'json-escape' ? undefined : JSON.parse(input);
         if (s === 'json-minifier') setOutput(JSON.stringify(parsed));
         else if (s === 'json-sort-keys') setOutput(JSON.stringify(sortJsonKeys(parsed), null, 2));
         else if (s === 'json-flatten') setOutput(JSON.stringify(flattenJson(parsed), null, 2));
@@ -825,7 +945,19 @@ Online: ${navigator.onLine}`}
       } else if (s === 'subnet-calculator') setOutput(subnetInfo(input));
       else if (s === 'cidr-splitter') setOutput(cidrSplit(input, Number(input2) || 25));
       else if (s === 'ip-range-to-cidr') setOutput(ipRangeToCidr(input, input2));
-      else if (s === 'ipv6-calculator') setOutput(ipv6Info(input));
+      else if (s === 'ipv6-calculator') {
+        // Accept CIDR notation ("2001:db8::/32") — the parser works on the
+        // bare address, so strip the prefix first and report it separately.
+        const t = input.trim();
+        const m = t.match(/^(.+?)\/(\d{1,3})$/);
+        const addr = m ? m[1] : t;
+        let out = ipv6Info(addr);
+        if (m) {
+          const pfx = Number(m[2]);
+          out += `\nPrefix: /${pfx} (${(2n ** BigInt(128 - pfx)).toLocaleString('en-US')} addresses in this prefix)`;
+        }
+        setOutput(out);
+      }
       else if (s === 'semver-parser') {
         const p = semverParse(input);
         setOutput(p.valid ? `Valid semver.\nMajor: ${p.major}\nMinor: ${p.minor}\nPatch: ${p.patch}\nPrerelease: ${p.prerelease || '(none)'}\nBuild: ${p.build || '(none)'}` : `INVALID semver: "${input}" — expected major.minor.patch, e.g. 1.4.2 or 2.0.0-beta.1+build.5`);
@@ -856,25 +988,45 @@ Online: ${navigator.onLine}`}
         );
       } else if (s.startsWith('mock-')) {
         // Schema-aware mock data: {"name":"string","age":"number"} → 5 rows.
-        // Falls back to the canned 5-user table when the input is not a schema.
+        // Also accepts a plain column list: "name,email,age" or
+        // "name:string,email:string,age:number" (column name doubles as the
+        // type hint when no type is given, so "name" yields real names).
+        // Falls back to the canned 5-user table only when the input is
+        // neither a schema nor a column list.
         let rows: Record<string, unknown>[] | null = null;
+        let schema: Record<string, unknown> | null = null;
+        const trimmed = input.trim();
         try {
-          const schema = JSON.parse(input);
-          if (schema && typeof schema === 'object' && !Array.isArray(schema)) {
-            const genVal = (type: string, i: number): unknown => {
-              const ty = String(type).toLowerCase();
-              if (ty.includes('email')) return `user${i + 1}@example.com`;
-              if (ty.includes('name')) return ['Alice', 'Bob', 'Carol', 'Dave', 'Eve'][i % 5];
-              if (ty.includes('bool')) return i % 2 === 0;
-              if (ty.includes('int') || ty.includes('number') || ty.includes('age')) return 20 + i * 3;
-              if (ty.includes('date')) return `2026-12-0${i + 1}`;
-              return `Sample ${i + 1}`;
-            };
-            rows = Array.from({ length: 5 }, (_, i) => Object.fromEntries(Object.entries(schema as Record<string, unknown>).map(([k, v]) => [k, genVal(String(v), i)])));
-          }
-        } catch { rows = null; }
+          const p = JSON.parse(trimmed);
+          if (p && typeof p === 'object' && !Array.isArray(p)) schema = p as Record<string, unknown>;
+        } catch { schema = null; }
+        if (!schema && /^[\w\s,:\-]+$/.test(trimmed) && trimmed.includes(',')) {
+          const entries = trimmed.split(',').map((c) => {
+            const [n, t] = c.split(':').map((x) => x.trim());
+            return [n, t || n] as [string, string];
+          }).filter(([n]) => n);
+          if (entries.length) schema = Object.fromEntries(entries);
+        }
+        if (schema) {
+          const genVal = (type: string, i: number): unknown => {
+            const ty = String(type).toLowerCase();
+            if (ty.includes('email')) return `user${i + 1}@example.com`;
+            if (ty.includes('name')) return ['Alice', 'Bob', 'Carol', 'Dave', 'Eve'][i % 5];
+            if (ty.includes('bool')) return i % 2 === 0;
+            if (ty.includes('int') || ty.includes('number') || ty.includes('age')) return 20 + i * 3;
+            if (ty.includes('date')) return `2026-12-0${i + 1}`;
+            return `Sample ${i + 1}`;
+          };
+          rows = Array.from({ length: 5 }, (_, i) => Object.fromEntries(Object.entries(schema as Record<string, unknown>).map(([k, v]) => [k, genVal(String(v), i)])));
+        }
         if (!rows) rows = Array.from({ length: 5 }, (_, i) => ({ id: i + 1, name: `User ${i + 1}`, email: `user${i + 1}@example.com`, active: i % 2 === 0 }));
-        setOutput(s === 'mock-csv' ? ['id,name,email,active', ...rows.map((r) => `${r.id},${r.name},${r.email},${r.active}`)].join('\n') : JSON.stringify(rows, null, 2));
+        if (s === 'mock-csv') {
+          // CSV columns come from the schema actually used (was: hardcoded
+          // id,name,email,active even for a user-supplied schema).
+          const keys = Object.keys(rows[0] || {});
+          const esc = (v: unknown) => { const str = String(v ?? ''); return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str; };
+          setOutput([keys.join(','), ...rows.map((r) => keys.map((k) => esc(r[k])).join(','))].join('\n'));
+        } else setOutput(JSON.stringify(rows, null, 2));
       } else {
         setOutput(input.trim());
       }
