@@ -196,13 +196,18 @@ Updated: 2026-12-06 ~21:45 IST.
   similar in UI — do NOT duplicate anything, fix OUR existing photo
   editor's UI), /tools/image-resize, /tools/grayscale-image,
   /tools/color-tools, /tools/audio-trimmer. Fix the UI features and bugs
-  found across all pages. NOT DONE.
+  found across all pages. NOT DONE (2026-12-06 22:20 IST — the shared
+  shell + ToolCard from batch 30 are done, but the page-by-page comparison
+  of the 6 named pages has not started).
 - [ ] **Download toast / DownloadBar is ugly** (screenshot 2026-12-06
   ~04:00 IST, remove-background on c49aff3f): the "Your file is ready"
   card is oversized, the filename wraps mid-word across 4 lines, the
   button inside is cramped, and the card covers the preview and the
   "Touch up manually" button. Redesign it as part of the UI overhaul.
-  NOT DONE.
+  DONE (batch 23, live-verified 2026-12-06 — DownloadBar rebuilt as a compact
+  bottom-right card with middle-truncated filename and × dismiss, wired into
+  anchor downloads via announceDownload; this checkbox was stale, flipped
+  2026-12-06 22:20 IST).
 - [x] **PDF editor — make OURS look like https://backbencher.site/tools/pdf-editor**
   (user order 2026-12-06 ~12:02 IST). Study their editor's layout, toolbar,
   page canvas, side panels and controls on mobile + desktop + tablet, and
@@ -216,7 +221,11 @@ Updated: 2026-12-06 ~21:45 IST.
     pdf-editor page — apply the SAME look/way to ALL React pages.** Every
     tool page on our site is a React/Preact page; rectify all of them to the
     backbencher look (same layout language, toolbar style, panels, controls,
-    spacing, mobile + desktop + tablet), not only the editor. NOT DONE.
+    spacing, mobile + desktop + tablet), not only the editor. PARTLY DONE
+    2026-12-06 22:13 IST (batch 30): the sidebar shell + ToolCard now apply to
+    ALL pages via BaseLayout (desktop-verified on home + merge-pdf); per-tool
+    panel/control rectification stays in the per-tool comparison item above,
+    and phone/tablet checks are still open (user-side).
     Rule (user order 2026-12-06 ~12:09 IST): where backbencher HAS the same
     tool, match their page's look; where they DON'T have that tool, design
     it yourself from the same design understanding — same layout language,
