@@ -25,10 +25,43 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
   const [dAuthor, setDAuthor] = useState('Admin Bot');
   const [ytText, setYtText] = useState('00:00 Intro\n01:25 Setup Guide\n04:10 Pro Tips\n08:30 Final Result');
   const [threadText, setThreadText] = useState('Paste your long article or story here and we will automatically split it into clean numbered posts ready for X (280 chars) or Threads (500 chars).');
+  const [bioText, setBioText] = useState('Coffee lover | Travel photographer | Mumbai');
+  const [titleText, setTitleText] = useState('');
   const [slidesCount, setSlidesCount] = useState(3);
   const [n1, setN1] = useState(100000);
   const [n2, setN2] = useState(4.5);
   const [n3, setN3] = useState(12);
+  // Solar ROI (real inputs — the old version divided system cost by a
+  // mislabelled number and reported 4,166-year paybacks).
+  const [solarBill, setSolarBill] = useState(3000);
+  const [solarSize, setSolarSize] = useState(3);
+  const [solarCost, setSolarCost] = useState(180000);
+  const [solarTariff, setSolarTariff] = useState(8);
+  // EV vs petrol
+  const [evKm, setEvKm] = useState(40);
+  const [evPetrolPrice, setEvPetrolPrice] = useState(105);
+  const [evMileage, setEvMileage] = useState(18);
+  const [evElecPrice, setEvElecPrice] = useState(8);
+  const [evEff, setEvEff] = useState(7);
+  const [evPrice, setEvPrice] = useState(1200000);
+  const [petrolCarPrice, setPetrolCarPrice] = useState(900000);
+  // Concrete / paint / tile
+  const [concMode, setConcMode] = useState<'paint' | 'tiles' | 'concrete'>('tiles');
+  const [concL, setConcL] = useState(12);
+  const [concW, setConcW] = useState(10);
+  const [concDepth, setConcDepth] = useState(4);
+  const [tileSize, setTileSize] = useState(2);
+  const [coats, setCoats] = useState(2);
+  // Sleep cycles
+  const [wakeTime, setWakeTime] = useState('07:00');
+  // X tweet card
+  const [tweetName, setTweetName] = useState('ZeroPDF');
+  const [tweetHandle, setTweetHandle] = useState('@zeropdf');
+  const [tweetText, setTweetText] = useState('868 free tools, right in your browser. No uploads, no watermarks, no sign-up.');
+  const [tweetLikes, setTweetLikes] = useState(1284);
+  const [tweetReposts, setTweetReposts] = useState(342);
+  // Instagram bio
+  const [bioStyle, setBioStyle] = useState<'emoji' | 'fancy' | 'clean'>('emoji');
 
   // 1. Universal Anything-to-PDF (pdfitdown.eu style) — supports batch!
   if (s === 'anything-to-pdf') {
@@ -249,39 +282,313 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  // 6. YouTube Chapters / Title / Threads & X Splitter / Bio / Quote Card
+  // 6. YouTube Chapters / Title / Threads & X Splitter / Bio / Tweet card —
+  // each tool now does its own job instead of sharing one echo textarea.
   if (['youtube-timestamp-chapters', 'youtube-title-tag-optimizer', 'threads-x-thread-maker', 'instagram-bio-formatter', 'x-tweet-card-maker'].includes(s)) {
-    const limit = s === 'youtube-title-tag-optimizer' ? 70 : s === 'instagram-bio-formatter' ? 150 : 280;
-    const splitPosts = () => {
-      const posts: string[] = [];
-      for (let i = 0; i < threadText.length; i += 265) posts.push(`${posts.length + 1}/ ${threadText.slice(i, i + 265).trim()}`);
-      setOutput(posts.join('\n\n'));
+    // --- YouTube chapters: parse + validate + format ---
+    const parseChapters = () => {
+      const lines = ytText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const parsed: Array<{ sec: number; label: string; raw: string }> = [];
+      const errors: string[] = [];
+      lines.forEach((l, i) => {
+        const m = l.match(/^(?:(\d+):)?(\d{1,2}):(\d{2})\s+(.+)$/);
+        if (!m) { errors.push(`Line ${i + 1}: could not read a timestamp in "${l}" — use MM:SS or HH:MM:SS followed by the title.`); return; }
+        const sec = (m[1] ? parseInt(m[1], 10) * 3600 : 0) + parseInt(m[2], 10) * 60 + parseInt(m[3], 10);
+        parsed.push({ sec, label: m[4], raw: l });
+      });
+      if (!parsed.length) return { formatted: '', errors: ['No chapters found.'] };
+      if (parsed[0].sec !== 0) errors.push('First chapter should start at 00:00 — YouTube ignores chapters that do not.');
+      for (let i = 1; i < parsed.length; i++) {
+        if (parsed[i].sec <= parsed[i - 1].sec) errors.push(`"${parsed[i].label}" (${parsed[i].raw}) is not after the previous chapter — timestamps must increase.`);
+        if (parsed[i].sec - parsed[i - 1].sec < 10) errors.push(`"${parsed[i].label}" is less than 10 seconds after the previous chapter — YouTube requires 10s minimum.`);
+      }
+      const fmt = (sec: number) => {
+        const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
+        return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}` : `${String(m).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+      };
+      return { formatted: parsed.map((c) => `${fmt(c.sec)} ${c.label}`).join('\n'), errors };
     };
+    // --- YouTube title score + tags ---
+    const scoreTitle = () => {
+      const t = titleText.trim();
+      const issues: string[] = [];
+      let score = 0;
+      if (t.length >= 40 && t.length <= 60) score += 25; else if (t.length > 0 && t.length < 100) score += 12; else issues.push('Title is outside the 40–60 character sweet spot.');
+      if (/\d/.test(t)) score += 15; else issues.push('Add a number (e.g. "7 ways", "2026") — numbers lift click-through.');
+      if (/[\[\(].+[\]\)]/.test(t)) score += 10; else issues.push('Add a bracket hook like [2026] or (Full Guide).');
+      if (/\b(how|why|what|best|free|ultimate|guide|secret|mistake)\b/i.test(t)) score += 15; else issues.push('Add a curiosity/power word (how, best, free, ultimate, secret).');
+      if (t === t.toUpperCase() && t.length > 3) { score -= 10; issues.push('ALL CAPS looks like spam — use normal case.'); } else score += 10;
+      if (/!{2,}|\?{2,}/.test(t)) { score -= 5; issues.push('Avoid double punctuation (!! / ??).'); } else score += 5;
+      if (/\b(click|subscribe|like)\b/i.test(t)) score += 5;
+      score = Math.max(0, Math.min(100, score + 20));
+      const words = t.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter((w) => w.length > 3);
+      const tags = Array.from(new Set(words)).slice(0, 10);
+      return { score, issues, tags };
+    };
+    // --- Threads/X splitter: word-boundary, numbered, limit-aware ---
+    const splitPosts = (platform: 'x' | 'threads') => {
+      const limit = platform === 'x' ? 280 : 500;
+      const words = threadText.split(/\s+/).filter(Boolean);
+      const chunks: string[] = [];
+      let cur = '';
+      for (const w of words) {
+        if ((cur + ' ' + w).trim().length > limit - 8) { chunks.push(cur.trim()); cur = w; }
+        else cur = (cur + ' ' + w).trim();
+      }
+      if (cur.trim()) chunks.push(cur.trim());
+      const total = chunks.length;
+      const numbered = chunks.map((c, i) => `${i + 1}/${total} ${c}`);
+      setOutput(numbered.join('\n\n'));
+      setStatus(`Split into ${total} post(s) for ${platform === 'x' ? 'X (280 chars)' : 'Threads (500 chars)'} — no word is cut mid-word.`);
+    };
+    // --- Instagram bio formatter ---
+    const FANCY: Record<string, string> = {};
+    const toFancy = (t: string) => {
+      const map: Record<string, string> = { a: '𝐚', b: '𝐛', c: '𝐜', d: '𝐝', e: '𝐞', f: '𝐟', g: '𝐠', h: '𝐡', i: '𝐢', j: '𝐣', k: '𝐤', l: '𝐥', m: '𝐦', n: '𝐧', o: '𝐨', p: '𝐩', q: '𝐪', r: '𝐫', s: '𝐬', t: '𝐭', u: '𝐮', v: '𝐯', w: '𝐰', x: '𝐱', y: '𝐲', z: '𝐳', A: '𝐀', B: '𝐁', C: '𝐂', D: '𝐃', E: '𝐄', F: '𝐅', G: '𝐆', H: '𝐇', I: '𝐈', J: '𝐉', K: '𝐊', L: '𝐋', M: '𝐌', N: '𝐍', O: '𝐎', P: '𝐏', Q: '𝐐', R: '𝐑', S: '𝐒', T: '𝐓', U: '𝐔', V: '𝐕', W: '𝐖', X: '𝐗', Y: '𝐘', Z: '𝐙' };
+      return t.split('').map((c) => map[c] || c).join('');
+    };
+    const formatBio = () => {
+      const lines = bioText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      const EMOJIS = ['✨', '📍', '💡', '🚀', '🎯', '📩'];
+      if (bioStyle === 'fancy') return lines.map((l) => toFancy(l)).join('\n');
+      if (bioStyle === 'clean') return lines.join('\n');
+      return lines.map((l, i) => `${EMOJIS[i % EMOJIS.length]} ${l}`).join('\n');
+    };
+    // --- X tweet card: draw a real post card on canvas ---
+    const drawTweetCard = async () => {
+      const c = document.createElement('canvas');
+      c.width = 1200; c.height = 560;
+      const ctx = c.getContext('2d')!;
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 1200, 560);
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath(); ctx.arc(90, 90, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 44px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText((tweetName.trim()[0] || 'Z').toUpperCase(), 90, 92);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#0f1419'; ctx.font = 'bold 34px system-ui';
+      ctx.fillText(tweetName, 160, 78);
+      ctx.fillStyle = '#536471'; ctx.font = '30px system-ui';
+      ctx.fillText(tweetHandle, 160, 118);
+      ctx.fillStyle = '#0f1419'; ctx.font = '32px system-ui';
+      const words = tweetText.split(/\s+/);
+      let line = '', y = 190;
+      for (const w of words) {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > 1040 && line) { ctx.fillText(line, 60, y); line = w; y += 46; }
+        else line = test;
+      }
+      if (line) ctx.fillText(line, 60, y);
+      ctx.fillStyle = '#536471'; ctx.font = '28px system-ui';
+      ctx.fillText(`💬 12    🔁 ${tweetReposts.toLocaleString()}    ♥ ${tweetLikes.toLocaleString()}    📊 48.2K views`, 60, 500);
+      const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+      setPreview(c.toDataURL('image/png'));
+      downloadBlob(blob, 'tweet-card.png');
+      setStatus('Tweet card PNG downloaded (1200×560).');
+    };
+    const chapters = s === 'youtube-timestamp-chapters' ? parseChapters() : null;
+    const titleScore = s === 'youtube-title-tag-optimizer' ? scoreTitle() : null;
+    const bioOut = s === 'instagram-bio-formatter' ? formatBio() : '';
     return (
       <div className="space-y-4 text-xs">
-        <textarea rows={6} value={s === 'youtube-timestamp-chapters' ? ytText : threadText} onChange={(e) => s === 'youtube-timestamp-chapters' ? setYtText(e.target.value) : setThreadText(e.target.value)} className="input-field font-mono" />
-        <div className="flex flex-wrap gap-2 items-center">
-          <span className="font-mono text-neutral-500">Length: {(s === 'youtube-timestamp-chapters' ? ytText : threadText).length} chars (target ≤ {limit})</span>
-          <button type="button" className="btn-primary" onClick={s === 'threads-x-thread-maker' ? splitPosts : () => { Promise.resolve(navigator.clipboard?.writeText(s === 'youtube-timestamp-chapters' ? ytText : threadText)).catch(() => {}); setStatus('Copied!'); }}>
-            {s === 'threads-x-thread-maker' ? 'Split Into Numbered Thread' : 'Copy Formatted Text'}
-          </button>
-          {status && <span className="text-emerald-600">{status}</span>}
-        </div>
-        {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
+        {s === 'x-tweet-card-maker' ? (
+          <>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <input value={tweetName} onChange={(e) => setTweetName(e.target.value)} placeholder="Display name" className="input-field" />
+              <input value={tweetHandle} onChange={(e) => setTweetHandle(e.target.value)} placeholder="@handle" className="input-field" />
+            </div>
+            <textarea rows={3} value={tweetText} onChange={(e) => setTweetText(e.target.value)} className="input-field" placeholder="Tweet text…" />
+            <div className="grid grid-cols-2 gap-2">
+              <label>Likes<input type="number" value={tweetLikes} onChange={(e) => setTweetLikes(Number(e.target.value))} className="input-field" /></label>
+              <label>Reposts<input type="number" value={tweetReposts} onChange={(e) => setTweetReposts(Number(e.target.value))} className="input-field" /></label>
+            </div>
+            <button type="button" className="btn-primary" onClick={drawTweetCard}>Render &amp; Download tweet card PNG</button>
+            {preview && <img src={preview} alt="Tweet card preview" className="rounded-xl border max-w-full" />}
+            {status && <span className="text-emerald-600">{status}</span>}
+          </>
+        ) : s === 'instagram-bio-formatter' ? (
+          <>
+            <textarea rows={6} value={bioText} onChange={(e) => setBioText(e.target.value)} className="input-field font-mono" placeholder={'One line per bio line…'} />
+            <div className="flex gap-2">
+              {(['emoji', 'fancy', 'clean'] as const).map((m) => (
+                <button key={m} type="button" onClick={() => setBioStyle(m)} className={`rounded-lg border px-3 py-1.5 capitalize ${bioStyle === m ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>{m}</button>
+              ))}
+              <button type="button" className="btn-secondary" onClick={() => { navigator.clipboard.writeText(bioOut); setStatus('Bio copied!'); }}>Copy formatted bio</button>
+            </div>
+            <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 mb-2">Preview (as it looks on Instagram)</div>
+              <pre className="whitespace-pre-wrap font-sans">{bioOut}</pre>
+              <div className={`mt-2 font-mono ${bioOut.length > 150 ? 'text-red-600' : 'text-neutral-500'}`}>{bioOut.length} / 150 characters {bioOut.length > 150 ? '— too long, Instagram will cut it off' : ''}</div>
+            </div>
+            {status && <span className="text-emerald-600">{status}</span>}
+          </>
+        ) : s === 'threads-x-thread-maker' ? (
+          <>
+            <textarea rows={6} value={threadText} onChange={(e) => setThreadText(e.target.value)} className="input-field font-mono" />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" onClick={() => splitPosts('x')}>Split for X (280)</button>
+              <button type="button" className="btn-primary" onClick={() => splitPosts('threads')}>Split for Threads (500)</button>
+              {output && <button type="button" className="btn-secondary" onClick={() => { navigator.clipboard.writeText(output); setStatus('Thread copied!'); }}>Copy thread</button>}
+            </div>
+            {status && <span className="text-emerald-600">{status}</span>}
+            {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
+          </>
+        ) : s === 'youtube-timestamp-chapters' ? (
+          <>
+            <textarea rows={6} value={ytText} onChange={(e) => setYtText(e.target.value)} className="input-field font-mono" placeholder={'00:00 Intro\n01:25 Setup Guide'} />
+            <div className="flex flex-wrap gap-2 items-center">
+              <button type="button" className="btn-secondary" onClick={() => { if (chapters?.formatted) { navigator.clipboard.writeText(chapters.formatted); setStatus('Chapters copied — paste them into your video description.'); } }}>Copy formatted chapters</button>
+              {chapters && chapters.errors.length > 0 && <span className="text-amber-600">{chapters.errors.join(' ')}</span>}
+              {chapters && chapters.errors.length === 0 && <span className="text-emerald-600">✓ Valid — starts at 00:00, timestamps increase, gaps ≥ 10s.</span>}
+            </div>
+            {chapters?.formatted && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap">{chapters.formatted}</pre>}
+          </>
+        ) : (
+          <>
+            <input value={titleText} onChange={(e) => setTitleText(e.target.value)} className="input-field" placeholder="Your video title…" maxLength={100} />
+            {titleScore && (
+              <div className="space-y-3">
+                <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4">
+                  <div className="flex items-center gap-3">
+                    <div className="text-3xl font-extrabold">{titleScore.score}<span className="text-sm text-neutral-500">/100</span></div>
+                    <div className="font-semibold">{titleScore.score >= 70 ? 'Strong title — likely to get clicks' : titleScore.score >= 45 ? 'Decent — a few fixes would help' : 'Weak title — rewrite with the tips below'}</div>
+                  </div>
+                  <div className="h-2 rounded bg-neutral-200 dark:bg-neutral-800 mt-3 overflow-hidden"><div className="h-full bg-blue-600" style={{ width: `${titleScore.score}%` }} /></div>
+                  <ul className="mt-2 space-y-1 text-neutral-600 dark:text-neutral-400">
+                    {titleScore.issues.map((i, k) => <li key={k}>• {i}</li>)}
+                    {titleScore.issues.length === 0 && <li>• No issues found — length, hooks and casing all look good.</li>}
+                  </ul>
+                </div>
+                <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4">
+                  <div className="font-bold uppercase tracking-wide text-[11px] mb-2">Suggested tags</div>
+                  <div className="flex flex-wrap gap-1.5">{titleScore.tags.map((t) => <span key={t} className="rounded-full bg-neutral-100 dark:bg-neutral-800 px-2.5 py-1 font-mono">{t}</span>)}</div>
+                  <button type="button" className="btn-secondary mt-3" onClick={() => { navigator.clipboard.writeText(titleScore.tags.join(', ')); setStatus('Tags copied!'); }}>Copy tags</button>
+                  {status && <span className="ml-2 text-emerald-600">{status}</span>}
+                </div>
+              </div>
+            )}
+          </>
+        )}
       </div>
     );
   }
 
-  // 7. Low-Competition High-Intent Calculators
+  // 7. Calculators — each with its own labelled inputs and real maths.
+  // (The old version shared three mislabelled numbers across every tool,
+  // which is why solar payback came out as 4,166 years.)
+  if (s === 'solar-panel-roi-calculator') {
+    const genKwh = solarSize * 1500; // ~1,500 kWh per kW per year (India avg)
+    const annualBill = solarBill * 12;
+    const annualSavings = Math.min(genKwh * solarTariff, annualBill);
+    const payback = annualSavings > 0 ? solarCost / annualSavings : Infinity;
+    const twentyFiveYear = annualSavings * 25 - solarCost;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Monthly electricity bill (₹)<input type="number" value={solarBill} onChange={(e) => setSolarBill(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>System size (kW)<input type="number" step="0.5" value={solarSize} onChange={(e) => setSolarSize(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>System cost after subsidy (₹)<input type="number" value={solarCost} onChange={(e) => setSolarCost(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>Electricity tariff (₹/kWh)<input type="number" step="0.5" value={solarTariff} onChange={(e) => setSolarTariff(Number(e.target.value))} className="input-field font-mono" /></label>
+        </div>
+        <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4 space-y-1">
+          <div>Annual generation: <strong>{genKwh.toLocaleString()} kWh</strong> ({solarSize} kW × ~1,500 kWh/kW/yr)</div>
+          <div>Annual savings: <strong>₹{annualSavings.toLocaleString()}</strong> (capped at your annual bill of ₹{annualBill.toLocaleString()})</div>
+          <div>Payback period: <strong>{Number.isFinite(payback) ? `${payback.toFixed(1)} years` : '—'}</strong></div>
+          <div>25-year net gain: <strong className={twentyFiveYear >= 0 ? 'text-emerald-600' : 'text-red-600'}>₹{twentyFiveYear.toLocaleString()}</strong> (after system cost)</div>
+          <p className="text-neutral-500 pt-1">Assumes ~1,500 kWh/kW/year (Indian average). A 3 kW system on a ₹3,000/month bill pays back in roughly 5–6 years — not thousands.</p>
+        </div>
+      </div>
+    );
+  }
+  if (s === 'ev-vs-petrol-calculator') {
+    const kmMonth = evKm * 30;
+    const petrolMonth = (kmMonth / Math.max(1, evMileage)) * evPetrolPrice;
+    const evMonth = (kmMonth / Math.max(1, evEff)) * evElecPrice;
+    const saveMonth = petrolMonth - evMonth;
+    const saveYear = saveMonth * 12;
+    const priceGap = evPrice - petrolCarPrice;
+    const breakeven = saveYear > 0 ? priceGap / saveYear : Infinity;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Daily driving (km)<input type="number" value={evKm} onChange={(e) => setEvKm(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>Petrol price (₹/litre)<input type="number" value={evPetrolPrice} onChange={(e) => setEvPetrolPrice(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>Petrol car mileage (km/litre)<input type="number" value={evMileage} onChange={(e) => setEvMileage(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>Electricity price (₹/kWh)<input type="number" value={evElecPrice} onChange={(e) => setEvElecPrice(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>EV efficiency (km/kWh)<input type="number" value={evEff} onChange={(e) => setEvEff(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>EV price (₹)<input type="number" value={evPrice} onChange={(e) => setEvPrice(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>Comparable petrol car price (₹)<input type="number" value={petrolCarPrice} onChange={(e) => setPetrolCarPrice(Number(e.target.value))} className="input-field font-mono" /></label>
+        </div>
+        <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4 space-y-1">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div><div className="font-bold">Petrol car</div><div>Monthly fuel: <strong>₹{petrolMonth.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></div><div>5-year fuel: <strong>₹{(petrolMonth * 60).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></div></div>
+            <div><div className="font-bold">Electric car</div><div>Monthly charging: <strong>₹{evMonth.toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></div><div>5-year charging: <strong>₹{(evMonth * 60).toLocaleString(undefined, { maximumFractionDigits: 0 })}</strong></div></div>
+          </div>
+          <div className="pt-2">You save <strong className="text-emerald-600">₹{saveMonth.toLocaleString(undefined, { maximumFractionDigits: 0 })}/month</strong> ({`₹${saveYear.toLocaleString(undefined, { maximumFractionDigits: 0 })}/year`}) on fuel.</div>
+          <div>Price gap ₹{priceGap.toLocaleString()} pays for itself in <strong>{Number.isFinite(breakeven) && breakeven > 0 ? `${breakeven.toFixed(1)} years` : breakeven <= 0 ? '0 years — the EV is already cheaper' : 'never at this usage'}</strong>.</div>
+        </div>
+      </div>
+    );
+  }
+  if (s === 'concrete-paint-tile-calculator') {
+    const areaSqFt = concL * concW;
+    const areaSqM = areaSqFt * 0.092903;
+    let result = '';
+    if (concMode === 'paint') result = `Area: ${areaSqFt} sq.ft (${areaSqM.toFixed(1)} m²) → Paint needed (${coats} coat(s), ~350 sq.ft per gallon per coat): ${((areaSqFt * coats) / 350).toFixed(2)} gallons (${(((areaSqFt * coats) / 350) * 3.785).toFixed(1)} litres).`;
+    else if (concMode === 'tiles') {
+      const tileSqFt = tileSize * tileSize;
+      const tiles = Math.ceil((areaSqFt / tileSqFt) * 1.1);
+      result = `Area: ${areaSqFt} sq.ft → ${tileSize}×${tileSize} ft tiles: ${tiles} tiles (includes 10% wastage/cutting). Tile boxes (10 per box): ${Math.ceil(tiles / 10)}.`;
+    } else {
+      const volM3 = areaSqM * (concDepth / 39.37);
+      const cementBags = Math.ceil(volM3 * 7.5); // ~1:2:4 mix, 50 kg bags
+      result = `Slab ${concL}×${concW} ft, ${concDepth} in thick → Concrete: ${volM3.toFixed(2)} m³ (${(volM3 * 35.31).toFixed(1)} cu.ft). Cement (1:2:4 mix): ~${cementBags} bags of 50 kg. Sand: ${(volM3 * 0.42).toFixed(2)} m³. Aggregate: ${(volM3 * 0.84).toFixed(2)} m³.`;
+    }
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          {(['paint', 'tiles', 'concrete'] as const).map((m) => (
+            <button key={m} type="button" onClick={() => setConcMode(m)} className={`rounded-lg border px-3 py-1.5 capitalize ${concMode === m ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>{m}</button>
+          ))}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Length (ft)<input type="number" value={concL} onChange={(e) => setConcL(Number(e.target.value))} className="input-field font-mono" /></label>
+          <label>Width (ft)<input type="number" value={concW} onChange={(e) => setConcW(Number(e.target.value))} className="input-field font-mono" /></label>
+          {concMode === 'paint' && <label>Coats<input type="number" min={1} max={3} value={coats} onChange={(e) => setCoats(Number(e.target.value))} className="input-field font-mono" /></label>}
+          {concMode === 'tiles' && <label>Tile size (ft, square)<input type="number" step="0.5" value={tileSize} onChange={(e) => setTileSize(Number(e.target.value))} className="input-field font-mono" /></label>}
+          {concMode === 'concrete' && <label>Slab thickness (inches)<input type="number" value={concDepth} onChange={(e) => setConcDepth(Number(e.target.value))} className="input-field font-mono" /></label>}
+        </div>
+        <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4 font-mono text-sm font-semibold">{result}</div>
+      </div>
+    );
+  }
+  if (s === 'sleep-cycle-calculator') {
+    const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+    const fmt = (mins: number) => { const m = ((mins % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+    const wake = toMin(wakeTime);
+    const cycles = [6, 5, 4, 3].map((c) => ({ cycles: c, hours: (c * 1.5).toFixed(1), bed: fmt(wake - c * 90 - 15) }));
+    return (
+      <div className="space-y-4 text-xs">
+        <label className="block max-w-xs space-y-1"><span className="font-medium">I want to wake up at</span><input type="time" value={wakeTime} onChange={(e) => setWakeTime(e.target.value)} className="input-field" /></label>
+        <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4 space-y-2">
+          <div className="font-bold">Fall asleep by (allows ~15 min to drift off):</div>
+          {cycles.map((c) => (
+            <div key={c.cycles} className="flex justify-between border-b border-neutral-100 dark:border-neutral-900 pb-1 last:border-0">
+              <span><strong className="font-mono text-base">{c.bed}</strong> — {c.cycles} cycles ({c.hours}h sleep)</span>
+              <span className="text-neutral-500">{c.cycles === 5 ? 'recommended' : c.cycles === 6 ? 'long night' : c.cycles === 4 ? 'short night' : 'nap-length'}</span>
+            </div>
+          ))}
+          <p className="text-neutral-500">Sleep runs in ~90-minute cycles. Waking at the end of a cycle (not mid-cycle) is what makes you feel rested — so pick the bedtime that gives you 5 cycles (7.5h) when you can.</p>
+        </div>
+      </div>
+    );
+  }
+
+  // 7. Remaining generic calculators (RPM / SaaS / egress / GPA)
   const calcOut = () => {
     if (s === 'youtube-rpm-earnings-calculator') return `Estimated Revenue: $${((n1 / 1000) * n2).toFixed(2)} (at $${n2} RPM for ${n1.toLocaleString()} views) • Yearly: $${(((n1 / 1000) * n2) * 12).toFixed(2)}`;
     if (s === 'saas-mrr-arr-churn-calculator') return `ARR: $${(n1 * 12).toLocaleString()} • Est. Customer Lifetime: ${(100 / Math.max(0.1, n2)).toFixed(1)} months • LTV: $${((n1 / Math.max(1, n3)) * (100 / Math.max(0.1, n2))).toFixed(2)}`;
     if (s === 'cloudflare-aws-egress-calculator') return `AWS S3/CloudFront Egress (~$0.09/GB for ${n1} GB): $${(n1 * 0.09).toFixed(2)}/mo vs Zero-Egress Static Edge: $0.00/mo (Saves $${(n1 * 0.09 * 12).toFixed(2)}/yr)`;
-    if (s === 'solar-panel-roi-calculator') return `Annual Savings: ${(n1 * 12).toLocaleString()} • Estimated Payback: ${(n3 / Math.max(1, n1 * 12)).toFixed(1)} years`;
-    if (s === 'ev-vs-petrol-calculator') return `Monthly Fuel/Power Cost: ${(n1 * n2).toFixed(2)} • 5-Year Total: ${(n1 * n2 * 60).toFixed(2)}`;
     if (s === 'gpa-cgpa-to-percentage') return `CGPA ${n2} / 10 ≈ ${(n2 * 9.5).toFixed(2)}% (CBSE/Indian Standard) ≈ ${((n2 / 10) * 4).toFixed(2)} / 4.0 US GPA`;
-    if (s === 'concrete-paint-tile-calculator') return `Area: ${n1} sq.ft → Paint Needed (2 coats, ~350 sq.ft/gal): ${((n1 * 2) / 350).toFixed(2)} gallons`;
-    if (s === 'sleep-cycle-calculator') return `Ideal 90-min Sleep Durations: 6.0h (4 cycles), 7.5h (5 cycles — optimal), or 9.0h (6 cycles)`;
     return `Result: ${(n1 * n2).toFixed(2)}`;
   };
 
