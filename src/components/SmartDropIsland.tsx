@@ -93,7 +93,7 @@ export default function SmartDropIsland({ label = "DROP ANYTHING. WE'LL FIGURE O
         </div>
         <div className="font-display text-lg sm:text-xl font-extrabold uppercase tracking-wide text-[#1a1917] dark:text-[#f5f1e8]">{label}</div>
         <div className="mt-1.5 text-xs text-neutral-600 dark:text-neutral-300">PDF, HEIC, JPG, PNG, DOCX, XLSX, PPTX, JSON, CSV, MP3, MP4, ZIP</div>
-        <span className="mt-4 inline-flex items-center rounded-xl border-2 border-[#1a1917] dark:border-[#f5f1e8] bg-[#1a1917] text-[#f5f1e8] dark:bg-[#e8e2d5] dark:text-[#1a1917] px-5 py-2 text-xs font-bold">
+        <span className="mt-4 inline-flex items-center rounded-xl border-2 border-[#2563eb] bg-[#2563eb] text-white px-5 py-2 text-xs font-bold">
           Choose file
         </span>
         <span className="mt-4 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-700 dark:text-neutral-200">
