@@ -138,7 +138,10 @@ function RegionOverlay({ img, rects, onRects, single }: {
 
 export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
-  const socialDim = SOCIAL_PRESETS[s];
+  // Social preset picker (social-image-maker / social-image-resizer): the
+  // dimensions come from the chosen preset, not from the slug.
+  const [socialPreset, setSocialPreset] = useState('instagram-post-image');
+  const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? SOCIAL_PRESETS[socialPreset] : undefined);
   const [files, setFiles] = useState<File[]>([]);
   const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>(FORMAT_MAP[s] || 'image/webp');
   const [quality, setQuality] = useState(0.84);
@@ -190,7 +193,20 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const [socialZoom, setSocialZoom] = useState(100);
   const [socialDarken, setSocialDarken] = useState(0);
   const [safeArea, setSafeArea] = useState(false);
-  const [mockupFrame, setMockupFrame] = useState<'macos' | 'windows' | 'browser' | 'phone'>('macos');
+  // Single-effect op controls (batch 32): the OP_CHAINS defaults were
+  // fixed constants with no UI — each of these slugs now exposes its own
+  // control in Settings and the Run path reads the state (see pixelOp).
+  const [blurRadius, setBlurRadius] = useState(4);
+  const [sharpenStrength, setSharpenStrength] = useState(100);
+  const [posterizeLevels, setPosterizeLevels] = useState(4);
+  const [thresholdLevel, setThresholdLevel] = useState(128);
+  const [colorizeColor, setColorizeColor] = useState('#3b82f6');
+  const [colorizeStrength, setColorizeStrength] = useState(60);
+  const [colorblindType, setColorblindType] = useState<'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia'>('deuteranopia');
+  // Sprite sheet grid (0 = auto-computed from the image count).
+  const [spriteCols, setSpriteCols] = useState(0);
+  const [spriteRows, setSpriteRows] = useState(0);
+  const [mockupFrame, setMockupFrame] = useState<'macos' | 'windows' | 'browser' | 'phone' | 'laptop'>(s === 'laptop-mockup' ? 'laptop' : 'macos');
   const [borderWidth, setBorderWidth] = useState(24);
   const [watermarkPos, setWatermarkPos] = useState<'top' | 'center' | 'bottom'>('bottom');
   const [gifFrames, setGifFrames] = useState<{ delay: number }[]>([]);
@@ -635,13 +651,18 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           }
         }
         setPreview(c.toDataURL('image/png'));
-        c.toBlob((b) => b && saveBlob(b, `${base}_${s}.png`), 'image/png');
+        // Honour the selected output format (was: hardcoded PNG).
+        const redactExt = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+        c.toBlob((b) => b && saveBlob(b, `${base}_${s}.${redactExt}`), format, quality);
         setStatus(`${redactRegions.length} area${redactRegions.length > 1 ? 's' : ''} hidden (${redactMode}).`);
       } else if (s === 'remove-metadata' || s === 'exif-remover') {
         const tags = parseExif(new Uint8Array(await f0.arrayBuffer()));
-        const res = await processImageCanvas(f0, { format: 'image/jpeg', quality });
+        // Honour the selected output format (was: hardcoded JPEG, so the
+        // file came back .jpg even with WebP selected).
+        const stripExt = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+        const res = await processImageCanvas(f0, { format, quality });
         setPreview(res.dataUrl);
-        saveBlob(res.blob, `${base}_stripped.jpg`);
+        saveBlob(res.blob, `${base}_stripped.${stripExt}`);
         if (tags.length) {
           setMetaText(`Removed ${tags.length} metadata field${tags.length > 1 ? 's' : ''}:\n` + tags.map((t) => `• ${t.label}: ${t.value}`).join('\n'));
           setStatus(`Stripped ${tags.length} metadata fields by re-encoding (EXIF does not survive the re-encode).`);
@@ -670,6 +691,9 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       } else if (s === 'image-dimensions' || s === 'image-metadata' || s === 'exif-viewer' || s === 'image-viewer') {
         const img = await fileToImage(f0);
         setPreview(URL.createObjectURL(f0));
+        // The viewer (and its siblings) must offer a Download button —
+        // the original file is the downloadable output.
+        setDl({ blob: f0, name: f0.name });
         const tags = parseExif(new Uint8Array(await f0.arrayBuffer()));
         const modified = f0.lastModified ? new Date(f0.lastModified).toLocaleString() : 'unknown';
         const exifLines = tags.length
@@ -709,10 +733,12 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         const imgs = await Promise.all(files.map(fileToImage));
         const vertical = s.includes('vertical');
         if (s === 'sprite-sheet-generator') {
-          const cols = Math.max(1, Math.ceil(Math.sqrt(imgs.length)));
+          // Grid comes from the Columns/Rows controls (0 = auto: square-ish
+          // grid from the image count). Was: always auto-computed, no UI.
+          const cols = spriteCols > 0 ? spriteCols : Math.max(1, Math.ceil(Math.sqrt(imgs.length)));
+          const rows = spriteRows > 0 ? spriteRows : Math.ceil(imgs.length / cols);
           const cellW = Math.max(...imgs.map((i) => i.naturalWidth));
           const cellH = Math.max(...imgs.map((i) => i.naturalHeight));
-          const rows = Math.ceil(imgs.length / cols);
           const c = document.createElement('canvas'); c.width = cols * cellW; c.height = rows * cellH;
           const ctx = c.getContext('2d')!;
           const frames: Record<string, { x: number; y: number; w: number; h: number }> = {};
@@ -763,14 +789,34 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         }
       } else if (s.includes('mockup') || s.includes('window-frame') || s === 'screenshot-studio') {
         const img = await fileToImage(f0);
-        const frame = s === 'phone-mockup' ? 'phone' : mockupFrame;
-        const pad = frame === 'phone' ? 28 : 56;
-        const bar = frame === 'phone' ? 26 : 36;
-        const c = document.createElement('canvas'); c.width = img.naturalWidth + pad * 2; c.height = img.naturalHeight + pad * 2 + bar;
+        // laptop-mockup gets a real laptop frame (was: fell through to the
+        // macOS window default — no laptop option existed at all).
+        const frame = s === 'phone-mockup' ? 'phone' : s === 'laptop-mockup' ? 'laptop' : mockupFrame;
+        const pad = frame === 'phone' ? 28 : frame === 'laptop' ? 48 : 56;
+        const bar = frame === 'phone' ? 26 : frame === 'laptop' ? 28 : 36;
+        const baseH = frame === 'laptop' ? 30 : 0;
+        const c = document.createElement('canvas'); c.width = img.naturalWidth + pad * 2; c.height = img.naturalHeight + pad * 2 + bar + baseH;
         const ctx = c.getContext('2d')!;
         const g = ctx.createLinearGradient(0, 0, c.width, c.height); g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#312e81');
         ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        if (frame === 'phone') {
+        if (frame === 'laptop') {
+          // Laptop: dark bezel with camera dot, screen, then a keyboard
+          // deck (trapezoid base) with a trackpad notch below it.
+          ctx.fillStyle = '#111827';
+          ctx.beginPath(); ctx.roundRect(pad - 10, pad - 10, img.naturalWidth + 20, img.naturalHeight + 20 + bar, 12); ctx.fill();
+          ctx.fillStyle = '#4b5563'; ctx.beginPath(); ctx.arc(c.width / 2, pad + 4, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.drawImage(img, pad, pad + bar);
+          const baseY = pad + bar + img.naturalHeight + 10;
+          ctx.fillStyle = '#1f2937';
+          ctx.beginPath();
+          ctx.moveTo(pad - 36, baseY);
+          ctx.lineTo(pad + img.naturalWidth + 36, baseY);
+          ctx.lineTo(pad + img.naturalWidth + 56, baseY + 22);
+          ctx.lineTo(pad - 56, baseY + 22);
+          ctx.closePath(); ctx.fill();
+          ctx.fillStyle = '#374151';
+          ctx.beginPath(); ctx.roundRect(c.width / 2 - 60, baseY + 5, 120, 8, 4); ctx.fill();
+        } else if (frame === 'phone') {
           // Phone: rounded body, notch, no title bar.
           ctx.fillStyle = '#111111';
           ctx.beginPath(); ctx.roundRect(pad - 10, pad - 10, img.naturalWidth + 20, img.naturalHeight + 20, 28); ctx.fill();
@@ -833,6 +879,15 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         const blob = await zip.generateAsync({ type: 'blob' });
         saveBlob(blob, `batch_${files.length}_images.zip`);
         setStatus(`Batch processed ${files.length} images (${formatBytes(blob.size)}).`);
+      } else if (s === 'social-image-resizer') {
+        // Resize to a chosen social preset size (was: plain converter —
+        // no presets at all, just Width/Height 0=keep).
+        const [pw, ph] = SOCIAL_PRESETS[socialPreset];
+        const res = await processImageCanvas(f0, { format, quality, width: pw, height: ph, fit: socialFit });
+        setPreview(res.dataUrl);
+        const rsExt = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+        saveBlob(res.blob, `${base}_social_${pw}x${ph}.${rsExt}`);
+        setStatus(`Resized to ${pw}×${ph} (${socialPreset}, ${socialFit}).`);
       } else if (socialDim) {
         // Real social-image maker: headline + subtitle, background colour,
         // photo Fill/Fit + zoom + darken, safe-area overlay for stories.
@@ -971,6 +1026,20 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           pixelOp = [{ kind: 'halftone', cell: halftoneCell }];
         } else if (s === 'vignette-effect') {
           pixelOp = [{ kind: 'vignette', strength: vignetteStrength }];
+        } else if (s === 'blur-image') {
+          pixelOp = [{ kind: 'blur', radius: blurRadius }];
+        } else if (s === 'sharpen-image') {
+          pixelOp = [{ kind: 'sharpen', strength: sharpenStrength }];
+        } else if (s === 'posterize-image') {
+          pixelOp = [{ kind: 'posterize', levels: posterizeLevels }];
+        } else if (s === 'threshold-image') {
+          pixelOp = [{ kind: 'threshold', level: thresholdLevel }];
+        } else if (s === 'colorize-image') {
+          pixelOp = [{ kind: 'colorize', color: colorizeColor, strength: colorizeStrength }];
+        } else if (s === 'duotone-generator') {
+          pixelOp = [{ kind: 'duotone', shadow: duotoneShadow, highlight: duotoneHighlight, strength: effectStrength }];
+        } else if (s === 'image-color-blindness') {
+          pixelOp = [{ kind: 'colorblind', type: colorblindType }];
         } else if (OP_CHAINS[s]) {
           pixelOp = OP_CHAINS[s];
         }
@@ -1079,6 +1148,47 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         {s === 'vignette-effect' && (
           <label>Darkening ({vignetteStrength}%)<input type="range" min={0} max={100} value={vignetteStrength} onChange={(e) => setVignetteStrength(Number(e.target.value))} className="w-full" /></label>
         )}
+        {s === 'blur-image' && (
+          <label>Blur radius ({blurRadius}px)<input type="range" min={1} max={10} value={blurRadius} onChange={(e) => setBlurRadius(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'sharpen-image' && (
+          <label>Sharpen strength ({sharpenStrength}%)<input type="range" min={0} max={100} value={sharpenStrength} onChange={(e) => setSharpenStrength(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'posterize-image' && (
+          <label>Levels ({posterizeLevels}) — fewer levels = stronger banding<input type="range" min={2} max={16} value={posterizeLevels} onChange={(e) => setPosterizeLevels(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'threshold-image' && (
+          <label>Threshold ({thresholdLevel}) — pixels darker become black, lighter become white<input type="range" min={0} max={255} value={thresholdLevel} onChange={(e) => setThresholdLevel(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'colorize-image' && (
+          <>
+            <label>Tint colour<input type="color" value={colorizeColor} onChange={(e) => setColorizeColor(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
+            <label>Tint strength ({colorizeStrength}%)<input type="range" min={0} max={100} value={colorizeStrength} onChange={(e) => setColorizeStrength(Number(e.target.value))} className="w-full" /></label>
+          </>
+        )}
+        {s === 'duotone-generator' && (
+          <>
+            <label>Shadow colour<input type="color" value={duotoneShadow} onChange={(e) => setDuotoneShadow(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
+            <label>Highlight colour<input type="color" value={duotoneHighlight} onChange={(e) => setDuotoneHighlight(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
+            <label>Strength ({effectStrength}%)<input type="range" min={0} max={100} value={effectStrength} onChange={(e) => setEffectStrength(Number(e.target.value))} className="w-full" /></label>
+          </>
+        )}
+        {s === 'image-color-blindness' && (
+          <label>Colour-vision type
+            <select value={colorblindType} onChange={(e) => setColorblindType(e.target.value as typeof colorblindType)} className="input-field mt-1">
+              <option value="protanopia">Protanopia (red-blind)</option>
+              <option value="deuteranopia">Deuteranopia (green-blind)</option>
+              <option value="tritanopia">Tritanopia (blue-blind)</option>
+              <option value="achromatopsia">Achromatopsia (total colour blindness)</option>
+            </select>
+          </label>
+        )}
+        {s === 'sprite-sheet-generator' && (
+          <div className="grid grid-cols-2 gap-2">
+            <label>Columns (0 = auto)<input type="number" min={0} max={16} value={spriteCols} onChange={(e) => setSpriteCols(Math.max(0, Math.min(16, Number(e.target.value) || 0)))} className="input-field" /></label>
+            <label>Rows (0 = auto)<input type="number" min={0} max={16} value={spriteRows} onChange={(e) => setSpriteRows(Math.max(0, Math.min(16, Number(e.target.value) || 0)))} className="input-field" /></label>
+          </div>
+        )}
         {s === 'image-filters' && (
           <label>Filter preset
             <select value={filterName} onChange={(e) => setFilterName(e.target.value)} className="input-field mt-1">
@@ -1136,6 +1246,22 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         )}
         {socialDim && (
           <>
+            {s === 'social-image-maker' && (
+              <label>Preset size — {SOCIAL_PRESETS[socialPreset][0]}×{SOCIAL_PRESETS[socialPreset][1]}
+                <select value={socialPreset} onChange={(e) => setSocialPreset(e.target.value)} className="input-field mt-1">
+                  <option value="instagram-post-image">Instagram post — 1080×1080</option>
+                  <option value="instagram-story-image">Instagram story — 1080×1920</option>
+                  <option value="x-post-image">X post — 1200×675</option>
+                  <option value="x-header-image">X header — 1500×500</option>
+                  <option value="linkedin-post-image">LinkedIn post — 1200×627</option>
+                  <option value="linkedin-banner-image">LinkedIn banner — 1584×396</option>
+                  <option value="youtube-thumbnail-image">YouTube thumbnail — 1280×720</option>
+                  <option value="youtube-banner-image">YouTube banner — 2560×1440</option>
+                  <option value="og-image-maker">Open Graph — 1200×630</option>
+                  <option value="profile-picture-maker">Profile picture — 800×800</option>
+                </select>
+              </label>
+            )}
             <input value={socialHeadline} onChange={(e) => setSocialHeadline(e.target.value)} placeholder="Headline (optional)" className="input-field" />
             <input value={socialSub} onChange={(e) => setSocialSub(e.target.value)} placeholder="Subtitle (optional)" className="input-field" />
             <label>Background<input type="color" value={socialBg} onChange={(e) => setSocialBg(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
@@ -1148,6 +1274,30 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
             <label>Photo zoom — {socialZoom}%<input type="range" min={50} max={200} value={socialZoom} onChange={(e) => setSocialZoom(Number(e.target.value))} className="w-full" /></label>
             <label>Darken photo — {socialDarken}%<input type="range" min={0} max={70} value={socialDarken} onChange={(e) => setSocialDarken(Number(e.target.value))} className="w-full" /></label>
             {s === 'instagram-story-image' && <label className="flex items-center gap-2"><input type="checkbox" checked={safeArea} onChange={(e) => setSafeArea(e.target.checked)} /> Show safe-area overlay</label>}
+          </>
+        )}
+        {s === 'social-image-resizer' && (
+          <>
+            <label>Preset size — {SOCIAL_PRESETS[socialPreset][0]}×{SOCIAL_PRESETS[socialPreset][1]}
+              <select value={socialPreset} onChange={(e) => setSocialPreset(e.target.value)} className="input-field mt-1">
+                <option value="instagram-post-image">Instagram post — 1080×1080</option>
+                <option value="instagram-story-image">Instagram story — 1080×1920</option>
+                <option value="x-post-image">X post — 1200×675</option>
+                <option value="x-header-image">X header — 1500×500</option>
+                <option value="linkedin-post-image">LinkedIn post — 1200×627</option>
+                <option value="linkedin-banner-image">LinkedIn banner — 1584×396</option>
+                <option value="youtube-thumbnail-image">YouTube thumbnail — 1280×720</option>
+                <option value="youtube-banner-image">YouTube banner — 2560×1440</option>
+                <option value="og-image-maker">Open Graph — 1200×630</option>
+                <option value="profile-picture-maker">Profile picture — 800×800</option>
+              </select>
+            </label>
+            <label>Photo fit
+              <select value={socialFit} onChange={(e) => setSocialFit(e.target.value as typeof socialFit)} className="input-field mt-1">
+                <option value="cover">Fill — crop to cover</option>
+                <option value="contain">Fit — letterbox</option>
+              </select>
+            </label>
           </>
         )}
         {s === 'pixel-art-maker' && (
@@ -1166,7 +1316,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         {((s.includes('mockup') && s !== 'phone-mockup') || s.includes('window-frame') || s === 'screenshot-studio') && (
           <label>Frame style
             <select value={mockupFrame} onChange={(e) => setMockupFrame(e.target.value as typeof mockupFrame)} className="input-field mt-1">
-              <option value="macos">macOS window</option><option value="windows">Windows window</option><option value="browser">Browser</option><option value="phone">Phone</option>
+              <option value="macos">macOS window</option><option value="windows">Windows window</option><option value="browser">Browser</option><option value="phone">Phone</option><option value="laptop">Laptop</option>
             </select>
           </label>
         )}
