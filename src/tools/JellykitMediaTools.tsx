@@ -75,6 +75,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const [fadeOut, setFadeOut] = useState(s === 'audio-fade' ? 1.5 : 0);
   const [normalizePeak, setNormalizePeak] = useState(s === 'audio-normalize');
   const [outAudUrl, setOutAudUrl] = useState('');
+  const [outAudBlob, setOutAudBlob] = useState<{ blob: Blob; name: string } | null>(null);
   // Batch-4 audio controls
   const [semitones, setSemitones] = useState(0);
   const [lufsTarget, setLufsTarget] = useState<-14 | -16 | -23>(-14);
@@ -641,7 +642,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       <div className="space-y-4 text-xs">
         <DropZone accept="video/*" files={files} onFiles={onSelectVideo} label="Drop a video file (MP4, WebM, MOV)" />
         {(s === 'video-inspector') && files[0] && (
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
             <div className="font-semibold mb-2">Video metadata</div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
               <dt className="opacity-60">File</dt><dd className="font-mono break-all">{files[0].name}</dd>
@@ -859,7 +860,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
 
   // Real Audio Processing (Trim, Speed, Gain, Peak Normalize, Fade In/Out, True Stereo→Mono Mix, Reverse)
   const onSelectAudio = async (fl: File[]) => {
-    setFiles(fl); setError(''); setStatus(''); setOutAudUrl(''); setFileInfo(null); setVizUrl('');
+    setFiles(fl); setError(''); setStatus(''); setOutAudUrl(''); setOutAudBlob(null); setFileInfo(null); setVizUrl('');
     if (!fl[0]) return;
     try {
       const ctx = new AudioContext();
@@ -1014,11 +1015,13 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       if (s === 'audio-converter' && outFormat === 'mp3') {
         const mp3 = await encodeMp3(outBuf, 192);
         setOutAudUrl(URL.createObjectURL(mp3));
+        setOutAudBlob({ blob: mp3, name: `${stripExt(files[0].name)}_${s}.mp3` });
         downloadBlob(mp3, `${stripExt(files[0].name)}_${s}.mp3`);
         setStatus(`Converted to real MP3 (${(outLen / sr).toFixed(2)}s, ${formatBytes(mp3.size)}).${normNote}`);
       } else {
         const wav = audioBufferToWav(outBuf);
         setOutAudUrl(URL.createObjectURL(wav));
+        setOutAudBlob({ blob: wav, name: `${stripExt(files[0].name)}_${s}.wav` });
         downloadBlob(wav, `${stripExt(files[0].name)}_${s}.wav`);
         setStatus(`Exported ${(outLen / sr).toFixed(2)}s (${sr} Hz, ${outCh} ch) → ${formatBytes(wav.size)} WAV.${normNote}`);
       }
@@ -1035,6 +1038,17 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <DropZone accept="audio/*" files={files} onFiles={onSelectAudio} label="Drop an audio file to inspect" />
+      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {files.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {files.map((f, i) => (
+              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+            ))}
+          </div>
+          <button type="button" onClick={() => onSelectAudio([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
         {fileInfo && files[0] && (
           <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
             <div className="font-semibold mb-2">File metadata — {files[0].name}</div>
@@ -1085,14 +1099,28 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <DropZone accept="audio/*" files={files} onFiles={onSelectAudio} label="Drop an audio file to analyse" />
-        <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={analyzeViz}>
-          {busy ? 'Analysing...' : s === 'audio-spectrogram' ? 'Render Spectrogram' : 'Render Waveform'}
-        </button>
+      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {files.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {files.map((f, i) => (
+              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+            ))}
+          </div>
+          <button type="button" onClick={() => onSelectAudio([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
+          <button type="button" disabled={!files[0] || busy} className="btn-primary w-full" onClick={analyzeViz}>
+            {busy ? 'Analysing...' : s === 'audio-spectrogram' ? 'Render Spectrogram' : 'Render Waveform'}
+          </button>
+        </div>
         {busy && <LoadingState status={status || 'Analysing audio…'} variant="image" />}
         {vizUrl && (
-          <div className="space-y-2">
+          <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
             <img src={vizUrl} alt={s === 'audio-spectrogram' ? 'Spectrogram' : 'Waveform'} className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800" />
-            <a href={vizUrl} download={`${stripExt(files[0]?.name || 'audio')}_${s}.png`} className="btn-secondary inline-block">Download PNG</a>
+            <a href={vizUrl} download={`${stripExt(files[0]?.name || 'audio')}_${s}.png`} className="btn-primary block w-full text-center">Download PNG</a>
           </div>
         )}
         {status && <span className="text-emerald-600 dark:text-emerald-400">{status}</span>}
@@ -1104,12 +1132,21 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-4 text-xs">
       <DropZone accept="audio/*" multiple={s === 'audio-joiner'} files={files} onFiles={onSelectAudio} label={s === 'audio-joiner' ? 'Drop audio files to join (in order)' : 'Drop MP3, WAV, OGG, or M4A audio'} />
-      {s === 'audio-joiner' && files.length > 1 && (
-        <ol className="list-decimal pl-5 space-y-0.5 opacity-80">
-          {files.map((f, i) => <li key={i}>{f.name} ({formatBytes(f.size)})</li>)}
-        </ol>
+      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {files.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {files.map((f, i) => (
+              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+            ))}
+          </div>
+          <button type="button" onClick={() => onSelectAudio([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
       )}
-      <div className="grid gap-3 sm:grid-cols-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
+      <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Settings</div>
+          <div className="space-y-3">
         {audDur > 0 && (
           <>
             <label>Trim Start ({audStart.toFixed(1)}s)<input type="range" min={0} max={Math.max(0.1, audDur - 0.1)} step={0.1} value={audStart} onChange={(e) => setAudStart(Number(e.currentTarget.value))} className="w-full" /></label>
@@ -1151,14 +1188,29 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
         <label>Fade In ({fadeIn}s)<input type="range" min={0} max={5} step={0.5} value={fadeIn} onChange={(e) => setFadeIn(Number(e.currentTarget.value))} className="w-full" /></label>
         <label>Fade Out ({fadeOut}s)<input type="range" min={0} max={5} step={0.5} value={fadeOut} onChange={(e) => setFadeOut(Number(e.currentTarget.value))} className="w-full" /></label>
         {s !== 'normalize-audio' && <label className="flex items-center gap-2 sm:col-span-3"><input type="checkbox" checked={normalizePeak} onChange={(e) => setNormalizePeak(e.target.checked)} /> Auto Peak Normalize (-0.5 dB)</label>}
+          </div>
+          <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-2">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Export</div>
+            <button type="button" disabled={!files[0] || busy} className="btn-primary w-full" onClick={processAudio}>{busy ? 'Processing...' : s === 'audio-joiner' ? 'Join & Export WAV' : s === 'audio-converter' ? 'Convert' : 'Process & Export WAV'}</button>
+            {status && <p className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</p>}
+            {error && <p className="text-xs font-medium text-red-600 dark:text-red-400">{error}</p>}
+            {outAudBlob && (
+              <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(outAudBlob.blob, outAudBlob.name)}>
+                Download {outAudBlob.name}
+              </button>
+            )}
+          </div>
+        </div>
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
+          <div className="flex items-center justify-between"><span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</span>{outAudUrl && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">Ready</span>}</div>
+          {outAudUrl ? (
+            <audio controls src={outAudUrl} className="w-full" />
+          ) : (
+            <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-xs text-neutral-500 dark:text-neutral-400">Process an audio file — the result plays here, and downloads automatically.</div>
+          )}
+          {busy && <LoadingState status={status || 'Processing audio…'} variant="lines" />}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={processAudio}>{busy ? 'Processing...' : s === 'audio-joiner' ? 'Join & Export WAV' : s === 'audio-converter' ? 'Convert' : 'Process & Export WAV'}</button>
-        {status && <span className="text-emerald-600 dark:text-emerald-400">{status}</span>}
-        {error && <span className="text-red-600 dark:text-red-400">{error}</span>}
-      </div>
-      {busy && <LoadingState status={status || 'Processing audio…'} variant="lines" />}
-      {outAudUrl && <audio controls src={outAudUrl} className="w-full max-w-md" />}
     </div>
   );
 }
