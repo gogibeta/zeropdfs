@@ -4,7 +4,7 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-07 ~00:05 IST.
+Updated: 2026-12-07 ~01:40 IST.
 
 ## Gemini Watermark Remover — NEW TOOL (ordered 2026-12-06 ~23:02 IST)
 
@@ -26,7 +26,7 @@ Updated: 2026-12-07 ~00:05 IST.
 
 ## Still NOT DONE (final sweep — the remaining work)
 
-- [ ] **Final re-test sweep.** FIXED batch 27 (29 image tools — gif-maker, image-split, image-redact, text-favicon, background-generator, social-image-maker, avif-to-jpg/png, webcam-photo, …), FIXED batch 7 (32 DEV tools) + batch 8 (proportion-calculator, unix-timestamp), FIXED batch 28 (compress-pdf-to-100/200/300kb, svg-to-jpg/webp). **The 12 OPEN tools are DONE** (batch 31, live-verified 8/8 on deployment `d3d02aa7`, 2026-12-06 ~23:59 IST — real AVIF/JXL encoders, punycode, TIFF decode, reels export, stereo-to-mono, barcode EAN_13, geojson Points; details `31st-changes.md` Part 2). Remaining in this sweep: the FIXED re-tests + UNPROVEN below.
+- [x] **Final re-test sweep — DONE 2026-12-07 (batch 32).** FIXED batch 27 (29 image tools — gif-maker, image-split, image-redact, text-favicon, background-generator, social-image-maker, avif-to-jpg/png, webcam-photo, …), FIXED batch 7 (32 DEV tools) + batch 8 (proportion-calculator, unix-timestamp), FIXED batch 28 (compress-pdf-to-100/200/300kb, svg-to-jpg/webp). **The 12 OPEN tools are DONE** (batch 31, live-verified 8/8 on deployment `d3d02aa7`, 2026-12-06 ~23:59 IST — real AVIF/JXL encoders, punycode, TIFF decode, reels export, stereo-to-mono, barcode EAN_13, geojson Points; details `31st-changes.md` Part 2). **DONE 2026-12-07 (batch 32): all 68 FIXED tools resolved — 43 re-tested PASS as-is on production (batches 27/7/8/28), 24 fixed in code + live re-tested PASS on deployment `6d44b8c6` (13 image tools: blur/sharpen/posterize/threshold/colorize/duotone/color-blindness sliders, social-image-maker + resizer presets, laptop-mockup real laptop frame, remove-metadata format, image-viewer Download, sprite-sheet grid; 11 DEV tools: json-escape, mock-csv, zip-tool, emoji-picker, batch-rename, csv-studio, decrypt-file, file-compare, folder-inspector, ipv6-calculator, unicode-inspector), http-client PASS with CORS limitation (works for CORS-enabled endpoints; example.com refused by browser CORS policy, not a tool bug). Fixes confirmed live on production (deployment `b8d60af8`, chunk inspection). FIXED 86 → 18, DONE 303 → 371. Details: `32nd-changes.md`. The UNPROVEN 36 remain below as a separate item.
 - [ ] **UNPROVEN (36) — need fixtures/hardware.** tsv-to-csv, zip-browser, avif-to-webp, heic-to-*, ico-to-png, sqlite-viewer, 7z-extractor, dicom/dwg/dxf/gpx/gerber/nifti/psd/step/stl viewers, bank-statement-to-csv, har-network-inspector, pem-cert-inspector, p2p-share (second peer), webgpu-device-benchmark, screen/voice/webcam/mic recorders + text-to-speech + pdf-to-audio + audio-to-pdf (permissions/hardware), remove-password + thumbmark-generator.
 - [ ] **CaptionOverlay wiring everywhere + final re-test sweep** (component built; wiring is the final sweep batch).
 - [ ] **UI leftovers:** JellykitMediaTools video/capture returns restyle; ManualErase 6px checkerboard live-verify; mobile/tablet checks of the new shells (desktop verified; phone-width unverified — cloud browser limitation); dropzone label normalisation; H1 half-clipped under sticky header (cosmetic, site-wide).
