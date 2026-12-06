@@ -4,7 +4,7 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-06 ~23:50 IST.
+Updated: 2026-12-07 ~00:05 IST.
 
 ## Gemini Watermark Remover — NEW TOOL (ordered 2026-12-06 ~23:02 IST)
 
@@ -26,7 +26,7 @@ Updated: 2026-12-06 ~23:50 IST.
 
 ## Still NOT DONE (final sweep — the remaining work)
 
-- [ ] **Final re-test sweep.** FIXED batch 27 (29 image tools — gif-maker, image-split, image-redact, text-favicon, background-generator, social-image-maker, avif-to-jpg/png, webcam-photo, …), FIXED batch 7 (32 DEV tools) + batch 8 (proportion-calculator, unix-timestamp), FIXED batch 28 (compress-pdf-to-100/200/300kb, svg-to-jpg/webp). Plus the 12 OPEN tools: jpg-to-avif, png-to-avif, webp-to-avif, webp-avif-optimizer (AVIF encode), punycode-converter (echoes input), tiff-to-jpg/png (TIFF decode), reels-tiktok-shorts-safe-zone (no export), stereo-to-mono (no file upload), barcode-scanner (no fallback decoder), geojson-editor (Point renders black), jpg-to-jxl (unconfirmed .jxl output).
+- [ ] **Final re-test sweep.** FIXED batch 27 (29 image tools — gif-maker, image-split, image-redact, text-favicon, background-generator, social-image-maker, avif-to-jpg/png, webcam-photo, …), FIXED batch 7 (32 DEV tools) + batch 8 (proportion-calculator, unix-timestamp), FIXED batch 28 (compress-pdf-to-100/200/300kb, svg-to-jpg/webp). **The 12 OPEN tools are DONE** (batch 31, live-verified 8/8 on deployment `d3d02aa7`, 2026-12-06 ~23:59 IST — real AVIF/JXL encoders, punycode, TIFF decode, reels export, stereo-to-mono, barcode EAN_13, geojson Points; details `31st-changes.md` Part 2). Remaining in this sweep: the FIXED re-tests + UNPROVEN below.
 - [ ] **UNPROVEN (36) — need fixtures/hardware.** tsv-to-csv, zip-browser, avif-to-webp, heic-to-*, ico-to-png, sqlite-viewer, 7z-extractor, dicom/dwg/dxf/gpx/gerber/nifti/psd/step/stl viewers, bank-statement-to-csv, har-network-inspector, pem-cert-inspector, p2p-share (second peer), webgpu-device-benchmark, screen/voice/webcam/mic recorders + text-to-speech + pdf-to-audio + audio-to-pdf (permissions/hardware), remove-password + thumbmark-generator.
 - [ ] **CaptionOverlay wiring everywhere + final re-test sweep** (component built; wiring is the final sweep batch).
 - [ ] **UI leftovers:** JellykitMediaTools video/capture returns restyle; ManualErase 6px checkerboard live-verify; mobile/tablet checks of the new shells (desktop verified; phone-width unverified — cloud browser limitation); dropzone label normalisation; H1 half-clipped under sticky header (cosmetic, site-wide).
