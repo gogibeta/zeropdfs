@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { diffWords } from 'diff';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
+import PdfPreview from '../components/PdfPreview';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
@@ -280,9 +281,26 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-5">
       <DropZone multiple={slug === 'compare-pdfs' || slug === 'ocr-pdf'} files={files} onFiles={setFiles} label={slug === 'compare-pdfs' ? 'Upload 2 PDFs (Original first, Revised second)' : 'Drop a PDF file here'} />
+      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {files.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {files.map((f, i) => (
+              <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
+            ))}
+          </div>
+          <button type="button" onClick={() => setFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
+
+      {/* Live preview (batch 14): see the PDF(s) before asking the AI about them. */}
+      {slug === 'compare-pdfs' && files.map((f, i) => (
+        <PdfPreview key={`${f.name}-${i}`} file={f} title={`Preview — ${i === 0 ? 'Original' : 'Revised'}: ${f.name}`} maxInitial={3} thumbWidth={96} />
+      ))}
+      {slug !== 'compare-pdfs' && files[0] && <PdfPreview file={files[0]} title="Live preview" />}
 
       {slug === 'ocr-pdf' && (
-        <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs items-center">
+        <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs items-center">
           <label className="space-y-1">
             <span className="font-semibold">Document Language</span>
             <select value={ocrLang} onChange={(e) => setOcrLang(e.target.value)} className="input-field">
@@ -311,7 +329,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
       )}
 
       {(slug === 'chat-with-pdf' || slug === 'summarize-pdf') && (
-        <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
+        <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
           <label className="block space-y-1">
             <span className="font-medium">Google Gemini API Key ({slug === 'summarize-pdf' ? 'Optional — leave blank for 100% offline summary' : 'Required — stays in your browser'})</span>
             <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="AIza..." className="input-field" />
@@ -322,7 +340,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-3">
         <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
           {busy ? 'Working...' : `Run ${tool.name}`}
         </button>
@@ -362,7 +380,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
       )}
 
       {diffParts.length > 0 && (
-        <div className="max-h-96 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs leading-relaxed">
+        <div className="max-h-96 overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs leading-relaxed">
           {diffParts.map((p, idx) => (
             <span key={idx} className={p.added ? 'bg-emerald-200/70 dark:bg-emerald-900/60 px-0.5' : p.removed ? 'bg-red-200/70 dark:bg-red-900/60 line-through px-0.5' : ''}>
               {p.value}
