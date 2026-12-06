@@ -6,6 +6,50 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 15)
+
+Fifteenth batch, dead-code deletion (sign-pdf first, then the whole site)
+— see [`muse changes/15th-changes.md`](muse%20changes/15th-changes.md).
+Headlines: export scan of all 417 names across `src/` + `scripts/` found
+87 unreferenced elsewhere, but 76 are used inside their own file (live
+helpers/types — kept). 7 verified-dead items deleted: the three old
+main-thread model warmups (`warmupFastModel` / `warmupPersonModel` /
+`warmupGeneralModel`, replaced by the worker), the `U2NETP_SHA256` constant,
+`shortenHex`, an unused `useRef` import, and the `lucide-react` dependency
+(zero imports). Kept on purpose: `decodeGif`/`encodeIco`/`parseExif` (IMG
+batch engines, wiring pending), `getStaticPaths` (Astro builds every page
+through it), CaptionOverlay (final-sweep wiring pending), `jsPDF` (dynamic
+import in Graph Studio). Sign-pdf itself has no dead code. Built exit 0
+(969 pages), deployed `7d9d8f7e`, live-verified PASS 3/3 (home loads;
+sign-pdf visual stamp → 183 KB download; remove-background loads, no
+console errors). Also set up the 15-minute watchdog cron
+`zeropdf-watchdog-15m` (heartbeat file; resumes the top pending todo from
+GitHub if work has stopped 20+ minutes). Fix-list Totals unchanged: DONE
+214 · FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
+## Muse fixes — 2026-12-06 (batch 14)
+
+Fourteenth batch, PDF live previews + sign-pdf drag + passport eye line —
+see [`muse changes/14th-changes.md`](muse%20changes/14th-changes.md).
+Headlines: every PDF tool now shows a live interactive preview below the
+upload (`PdfPreview` on pdf.js thumbnails, wired into Essential,
+ConvertFromPdf, SecurityPrivacy, AiSmart, ConvertToPdf, EditAnnotate);
+sign-pdf lets you drag the signature on a live canvas preview (drag writes
+X/Y, presets + inputs move the box). Passport eye line root cause found
+after 6 live tests: the photo's width/height were read AFTER the photo was
+closed (0×0), so real keypoints were multiplied by 0 — fixed, and the
+re-test on `043842b6` PASSED (eyes 404, 498, dots on pupils, line through
+the eyes). Multi-photo pass: person2 PASS; photo.jpg + a phone photo
+exposed the no-face bug (tool fakes framing when no face is detected —
+fix owed). Sign-pdf re-verified on the ORIGINAL eMudhra file: "2
+cryptographic signature(s), integrity intact", both ByteRange digests
+verified offline by hand. Fix-list Totals now: DONE 214 · FIXED 54 ·
+UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 13)
 
 Thirteenth batch, incremental PDF signing — see
