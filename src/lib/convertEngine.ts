@@ -410,10 +410,52 @@ export async function epubToPdf(file: File): Promise<Uint8Array> {
   return doc.save({ useObjectStreams: true });
 }
 
+/** Minimal uncompressed TIFF encoder (little-endian, 8-bit RGB, one
+ * strip). Written by hand because no TIFF encoder is bundled — pdf-to-tiff
+ * used to ship PNGs in a .tiff-named ZIP. */
+export function encodeTiff(canvas: HTMLCanvasElement): Uint8Array {
+  const ctx = canvas.getContext('2d')!;
+  const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const w = canvas.width, h = canvas.height;
+  const pixels = new Uint8Array(w * h * 3);
+  for (let i = 0, j = 0; i < img.data.length; i += 4, j += 3) {
+    pixels[j] = img.data[i]; pixels[j + 1] = img.data[i + 1]; pixels[j + 2] = img.data[i + 2];
+  }
+  const numEntries = 10;
+  const ifdSize = 2 + numEntries * 12 + 4;
+  const bitsOffset = 8 + ifdSize;
+  const dataOffset = bitsOffset + 6;
+  const buf = new ArrayBuffer(dataOffset + pixels.length);
+  const dv = new DataView(buf);
+  const u8 = new Uint8Array(buf);
+  u8[0] = 0x49; u8[1] = 0x49; // 'II' little-endian
+  dv.setUint16(2, 42, true);
+  dv.setUint32(4, 8, true);
+  dv.setUint16(8, numEntries, true);
+  let o = 10;
+  const entry = (tag: number, type: number, count: number, value: number) => {
+    dv.setUint16(o, tag, true); dv.setUint16(o + 2, type, true); dv.setUint32(o + 4, count, true); dv.setUint32(o + 8, value, true); o += 12;
+  };
+  entry(256, 4, 1, w); // ImageWidth
+  entry(257, 4, 1, h); // ImageLength
+  entry(258, 3, 3, bitsOffset); // BitsPerSample -> [8,8,8]
+  entry(259, 3, 1, 1); // Compression: none
+  entry(262, 3, 1, 2); // Photometric: RGB
+  entry(273, 4, 1, dataOffset); // StripOffsets
+  entry(277, 3, 1, 3); // SamplesPerPixel
+  entry(278, 4, 1, h); // RowsPerStrip
+  entry(279, 4, 1, pixels.length); // StripByteCounts
+  entry(284, 3, 1, 1); // PlanarConfiguration: chunky
+  dv.setUint32(o, 0, true); // next IFD: none
+  dv.setUint16(bitsOffset, 8, true); dv.setUint16(bitsOffset + 2, 8, true); dv.setUint16(bitsOffset + 4, 8, true);
+  u8.set(pixels, dataOffset);
+  return new Uint8Array(buf);
+}
+
 export async function pdfToImagesZip(
   bytes: Uint8Array,
   baseName: string,
-  format: 'jpg' | 'png',
+  format: 'jpg' | 'png' | 'webp' | 'tiff',
   dpi = 200,
   onProgress?: (p: number) => void
 ): Promise<Blob> {
@@ -422,10 +464,15 @@ export async function pdfToImagesZip(
   const zip = new JSZip();
   for (let i = 1; i <= pdf.numPages; i++) {
     const canvas = await renderPageToCanvas(pdf, i, scale);
-    const mime = format === 'png' ? 'image/png' : 'image/jpeg';
-    const dataUrl = canvas.toDataURL(mime, 0.92);
-    const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-    zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${format}`, raw);
+    const ext = format === 'tiff' ? 'tif' : format;
+    if (format === 'tiff') {
+      zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, encodeTiff(canvas));
+    } else {
+      const mime = format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg';
+      const dataUrl = canvas.toDataURL(mime, 0.92);
+      const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+      zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, raw);
+    }
     onProgress?.(Math.round((i / pdf.numPages) * 100));
   }
   return zip.generateAsync({ type: 'blob' });
