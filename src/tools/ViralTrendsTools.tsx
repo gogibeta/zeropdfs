@@ -9,6 +9,8 @@ import ManualErase from '../components/ManualErase';
 import { PASSPORT_OUTFITS, drawOutfit, type OutfitTab } from '../lib/passportOutfits';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import SchemaGenerator from './SchemaGenerator';
+import GtaTools from './GtaTools';
+import DiscordTimestamp from './DiscordTimestamp';
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
 const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = {
@@ -26,18 +28,6 @@ const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = 
 };
 
 
-const GTA_DEFAULT_TASKS = [
-  { id: 'story-1', cat: 'Story Missions', title: 'Complete Main Storyline (All Chapters)', done: false },
-  { id: 'story-2', cat: 'Story Missions', title: 'Complete All Major Heists & Finales', done: false },
-  { id: 'strangers-1', cat: 'Strangers & Events', title: 'Complete 20 Strangers & Freaks Encounters', done: false },
-  { id: 'strangers-2', cat: 'Strangers & Events', title: 'Complete 15 Random World Events', done: false },
-  { id: 'collect-1', cat: 'Collectibles', title: 'Collect All Hidden Packages / Cards', done: false },
-  { id: 'collect-2', cat: 'Collectibles', title: 'Complete 25 Stunt Jumps Across Leonida', done: false },
-  { id: 'collect-3', cat: 'Collectibles', title: 'Discover All Landmarks & Points of Interest', done: false },
-  { id: 'hobbies-1', cat: 'Hobbies & Side Ops', title: 'Win Street, Sea & Off-Road Races', done: false },
-  { id: 'hobbies-2', cat: 'Hobbies & Side Ops', title: 'Purchase Safe Houses & Businesses', done: false },
-  { id: 'misc-1', cat: 'Misc', title: 'Max Out Character Skills & Weapon Upgrades', done: false },
-];
 
 export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
@@ -124,42 +114,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   }
 
   // ==================== 3. DISCORD TIMESTAMP GENERATOR ====================
-  const [dtLocal, setDtLocal] = useState(() => new Date(Date.now() + 3600000).toISOString().slice(0, 16));
+  // Rebuilt in src/tools/DiscordTimestamp.tsx (batch 26): all 9 formats,
+  // IANA zones, live R, combo copy, chat preview, composer, reverse decode,
+  // presets, share URL, history, natural language, DST warning, FAQ, bulk,
+  // schedule builder, webhook embed JSON.
   if (s === 'discord-timestamp-generator') {
-    const unix = Math.floor(new Date(dtLocal).getTime() / 1000) || Math.floor(Date.now() / 1000);
-    const d = new Date(unix * 1000);
-    const formats = [
-      ['R', 'Relative Time', 'in 1 hour / 5 minutes ago'],
-      ['f', 'Short Date & Time', d.toLocaleString()],
-      ['F', 'Long Date & Time', d.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) + ' ' + d.toLocaleTimeString()],
-      ['t', 'Short Time', d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })],
-      ['T', 'Long Time', d.toLocaleTimeString()],
-      ['d', 'Short Date', d.toLocaleDateString()],
-      ['D', 'Long Date', d.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' })],
-    ];
-    return (
-      <div className="space-y-4 text-xs">
-        <div className="flex flex-wrap gap-3 items-end">
-          <label className="space-y-1"><span className="font-semibold">Pick Date &amp; Time (Your Local Timezone)</span><input type="datetime-local" value={dtLocal} onChange={(e) => setDtLocal(e.currentTarget.value)} className="input-field font-mono" /></label>
-          <div className="rounded-xl border px-3.5 py-2.5 font-mono">Unix: <strong>{unix}</strong></div>
-          {copied && <span className="text-emerald-600 font-semibold">{copied}</span>}
-        </div>
-        <div className="divide-y divide-neutral-200 dark:divide-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-800">
-          {formats.map(([code, label, prev]) => {
-            const tag = `<t:${unix}:${code}>`;
-            return (
-              <div key={code} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                <div><div className="font-semibold">{label}</div><div className="text-neutral-500">{prev}</div></div>
-                <div className="flex items-center gap-2">
-                  <code className="rounded bg-neutral-100 dark:bg-neutral-900 px-2.5 py-1 font-mono">{tag}</code>
-                  <button type="button" className="btn-secondary !py-1" onClick={() => copyText(tag, `Copied ${tag}`)}>Copy</button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    );
+    return <DiscordTimestamp />;
   }
 
   // ==================== 4. WHATSAPP DIRECT LINK & QR GENERATOR ====================
@@ -185,134 +145,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   }
 
   // ==================== 5. LEGAL GTA 6 FAN UTILITIES ====================
-  const [gtaDate, setGtaDate] = useState('2026-11-19T00:00:00Z');
-  const [nowMs, setNowMs] = useState(Date.now());
-  const [gtaTasks, setGtaTasks] = useState(() => {
-    try { const saved = localStorage.getItem('zeropdf-gta6-100'); return saved ? JSON.parse(saved) : GTA_DEFAULT_TASKS; } catch { return GTA_DEFAULT_TASKS; }
-  });
-  const [gpuTier, setGpuTier] = useState('rtx4070');
-  const [resChoice, setResChoice] = useState('1440p');
-  const [heistTotal, setHeistTotal] = useState(2400000);
-  const [heistCrew, setHeistCrew] = useState(4);
-  const [heistFeePct, setHeistFeePct] = useState(12);
-  const [pins, setPins] = useState<Array<{ label: string; coord: string; cat: string }>>([{ label: 'Ocean Beach Safehouse', coord: 'X: 412, Y: -890', cat: 'Safehouse' }]);
-  const [pinLabel, setPinLabel] = useState('');
-  const [pinCoord, setPinCoord] = useState('');
-
-  useEffect(() => {
-    if (s !== 'gta6-countdown-timer') return;
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, [s]);
-
-  if (s === 'gta6-countdown-timer') {
-    const diff = Math.max(0, new Date(gtaDate).getTime() - nowMs);
-    const days = Math.floor(diff / 86400000);
-    const hrs = Math.floor((diff % 86400000) / 3600000);
-    const mins = Math.floor((diff % 3600000) / 60000);
-    const secs = Math.floor((diff % 60000) / 1000);
-    return (
-      <div className="space-y-5 text-center text-xs">
-        <div className="grid grid-cols-4 gap-3 max-w-xl mx-auto">
-          {[['Days', days], ['Hours', hrs], ['Minutes', mins], ['Seconds', secs]].map(([l, v]) => (
-            <div key={String(l)} className="rounded-2xl border p-4"><div className="text-3xl sm:text-4xl font-extrabold font-mono">{v}</div><div className="text-neutral-500 mt-1">{l}</div></div>
-          ))}
-        </div>
-        <label className="inline-block space-y-1"><span>Target Launch Timestamp (editable)</span><input value={gtaDate} onChange={(e) => setGtaDate(e.currentTarget.value)} className="input-field font-mono text-center max-w-xs" /></label>
-      </div>
-    );
-  }
-
-  if (s === 'gta6-100-completion-tracker') {
-    const doneCount = gtaTasks.filter((t: { done: boolean }) => t.done).length;
-    const pct = Math.round((doneCount / Math.max(1, gtaTasks.length)) * 100);
-    const toggle = (id: string) => {
-      const next = gtaTasks.map((t: { id: string; done: boolean }) => t.id === id ? { ...t, done: !t.done } : t);
-      setGtaTasks(next);
-      try { localStorage.setItem('zeropdf-gta6-100', JSON.stringify(next)); } catch {}
-    };
-    return (
-      <div className="space-y-4 text-xs">
-        <div className="flex items-center justify-between font-mono">
-          <span className="font-bold text-sm">Progress: {pct}% ({doneCount}/{gtaTasks.length})</span>
-          <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([JSON.stringify(gtaTasks, null, 2)], { type: 'application/json' }), 'gta6-progress-backup.json')}>Export JSON Backup</button>
-        </div>
-        <div className="h-3 w-full rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden"><div style={{ width: `${pct}%` }} className="h-full bg-indigo-600 transition-all" /></div>
-        <div className="space-y-2">
-          {gtaTasks.map((t: { id: string; cat: string; title: string; done: boolean }) => (
-            <label key={t.id} className="flex items-center justify-between rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 cursor-pointer">
-              <div className="flex items-center gap-2.5"><input type="checkbox" checked={t.done} onChange={() => toggle(t.id)} /><span className={t.done ? 'line-through text-neutral-400' : 'font-medium'}>{t.title}</span></div>
-              <span className="rounded-full bg-neutral-100 dark:bg-neutral-900 px-2 py-0.5 text-[10px]">{t.cat}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (s === 'gta6-pc-spec-checker') {
-    const baseFps: Record<string, number> = { rtx3060: 48, rtx4060: 62, rtx4070: 88, rtx4080: 118, rtx5090: 165, rx7800xt: 84 };
-    const mult: Record<string, number> = { '1080p': 1.25, '1440p': 1.0, '4K': 0.58 };
-    const est = Math.round((baseFps[gpuTier] || 65) * (mult[resChoice] || 1));
-    return (
-      <div className="space-y-4 text-xs">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <select value={gpuTier} onChange={(e) => setGpuTier(e.currentTarget.value)} className="input-field">
-            <option value="rtx3060">RTX 3060 / RX 6600 XT</option><option value="rtx4060">RTX 4060 / RX 7600</option>
-            <option value="rtx4070">RTX 4070 Super</option><option value="rx7800xt">AMD RX 7800 XT</option>
-            <option value="rtx4080">RTX 4080 Super</option><option value="rtx5090">RTX 5090 / Flagship</option>
-          </select>
-          <select value={resChoice} onChange={(e) => setResChoice(e.currentTarget.value)} className="input-field">
-            <option value="1080p">1080p High + Upscaling</option><option value="1440p">1440p High + Upscaling</option><option value="4K">4K Ultra + Ray Tracing</option>
-          </select>
-        </div>
-        <div className="rounded-xl border p-5 font-mono text-sm">
-          Estimated Performance at {resChoice}: <strong className="text-indigo-500">~{est} FPS</strong> • Recommendation: {est >= 60 ? 'Smooth High/Ultra Ready' : 'Enable DLSS/FSR Balanced for 60+ FPS'}
-        </div>
-      </div>
-    );
-  }
-
-  if (s === 'gta6-heist-payout-calculator') {
-    const net = heistTotal * (1 - heistFeePct / 100);
-    const each = net / Math.max(1, heistCrew);
-    return (
-      <div className="space-y-4 text-xs">
-        <div className="grid gap-3 sm:grid-cols-3">
-          <label>Gross Take ($)<input type="number" value={heistTotal} onChange={(e) => setHeistTotal(Number(e.currentTarget.value))} className="input-field font-mono" /></label>
-          <label>Crew Size<input type="number" min={1} max={8} value={heistCrew} onChange={(e) => setHeistCrew(Number(e.currentTarget.value))} className="input-field font-mono" /></label>
-          <label>Support / Fence Fee (%)<input type="number" min={0} max={50} value={heistFeePct} onChange={(e) => setHeistFeePct(Number(e.currentTarget.value))} className="input-field font-mono" /></label>
-        </div>
-        <div className="rounded-xl border p-4 font-mono">
-          Net Crew Pool: <strong>${Math.round(net).toLocaleString()}</strong> • Equal Cut per Player: <strong className="text-emerald-600">${Math.round(each).toLocaleString()}</strong>
-        </div>
-      </div>
-    );
-  }
-
-  if (s === 'gta6-character-bio-generator' || s === 'gta6-map-pin-planner') {
-    if (s === 'gta6-character-bio-generator') {
-      const names = ['Marco Vance', 'Elena Cruz', 'Devon Reyes', 'Talia Morales', 'Rico Vega'];
-      const crews = ['Vice Midnight Syndicate', 'Leonida Keys Runners', 'Port Gellhorn Cartel', 'Neon Coast Crew'];
-      return (
-        <div className="space-y-3 text-xs">
-          <button type="button" className="btn-primary" onClick={() => setStatus(`Character: ${names[Math.floor(Math.random() * names.length)]} • Crew: ${crews[Math.floor(Math.random() * crews.length)]} • Specialty: Getaway & Recon`)}>Generate RP Identity</button>
-          {status && <div className="rounded-xl border p-4 font-mono">{status}</div>}
-        </div>
-      );
-    }
-    return (
-      <div className="space-y-3 text-xs">
-        <div className="grid gap-2 sm:grid-cols-3">
-          <input value={pinLabel} onChange={(e) => setPinLabel(e.currentTarget.value)} placeholder="Pin Name" className="input-field" />
-          <input value={pinCoord} onChange={(e) => setPinCoord(e.currentTarget.value)} placeholder="Coords (e.g. X: 120, Y: -45)" className="input-field font-mono" />
-          <button type="button" className="btn-primary" onClick={() => { if (pinLabel) { setPins([...pins, { label: pinLabel, coord: pinCoord || 'Custom', cat: 'Loot' }]); setPinLabel(''); setPinCoord(''); } }}>Add Custom Pin</button>
-        </div>
-        <div className="space-y-1.5">
-          {pins.map((p, i) => <div key={i} className="flex justify-between rounded-lg border p-2.5 font-mono"><span>{p.label}</span><span className="text-neutral-500">{p.coord}</span></div>)}
-        </div>
-      </div>
-    );
+  // Rebuilt in src/tools/GtaTools.tsx (batch 25): launch hub, real 35-requirement
+  // tracker, PC spec checker, heist calculator, character generator, map planner.
+  if (s.startsWith('gta6-')) {
+    return <GtaTools tool={tool} />;
   }
 
   // ==================== 6. VIRAL UTILITIES (Typing Test, CPS, Teleprompter, Dead Pixel, ATS Resume) ====================
