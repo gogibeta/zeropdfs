@@ -4,11 +4,25 @@ import { downloadBlob, getLastDownload, onDownloadReady, type DownloadReadyDetai
 /**
  * Global "your file is ready" bar, mounted once in BaseLayout.
  * Listens for the download-ready broadcast from downloadBlob/downloadBytes
- * and renders a real Download button. The click is a genuine user gesture,
- * so the download fires even when the automatic download from inside an
- * async job was dropped by the browser. Stays visible until dismissed, so
- * the output can be re-downloaded.
+ * (and announceDownload for plain anchor downloads) and renders a real
+ * Download button. The click is a genuine user gesture, so the download
+ * fires even when the automatic download from inside an async job was
+ * dropped by the browser. Stays visible until dismissed, so the output can
+ * be re-downloaded.
+ *
+ * Redesign (batch 23): the old bar was a wide centred card (max-w-xl) whose
+ * full filename wrapped mid-word (break-all) and covered the preview and
+ * the Touch up button. Now it is a compact card pinned to the bottom-right
+ * corner, the filename is middle-truncated (full name on hover), and the
+ * button just says "Download".
  */
+
+/** Middle-truncate a long filename: "course_name_INORGANI…_compressed.pdf". */
+function shortName(name: string, head = 20, tail = 14): string {
+  if (name.length <= head + tail + 1) return name;
+  return `${name.slice(0, head)}…${name.slice(-tail)}`;
+}
+
 export default function DownloadBar() {
   const [dl, setDl] = useState<DownloadReadyDetail | null>(() => getLastDownload());
 
@@ -17,25 +31,29 @@ export default function DownloadBar() {
   if (!dl) return null;
 
   return (
-    <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl rounded-2xl border border-emerald-500/40 bg-white dark:bg-[#1c1b1a] px-4 py-3 shadow-xl flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-      <span className="text-xs font-medium text-neutral-700 dark:text-neutral-200 min-w-0 flex-1">
-        Your file is ready: <span className="font-semibold break-all">{dl.filename}</span>
-        <span className="block text-[11px] text-neutral-500 dark:text-neutral-400">If the automatic download did not start, use the button.</span>
-      </span>
-      <button
-        type="button"
-        className="btn-primary shrink-0 w-full sm:w-auto"
-        onClick={() => downloadBlob(dl.blob, dl.filename)}
-      >
-        Download {dl.filename}
-      </button>
-      <button
-        type="button"
-        className="text-xs font-medium text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200 shrink-0 self-center sm:self-auto"
-        onClick={() => setDl(null)}
-      >
-        Dismiss
-      </button>
+    <div className="fixed bottom-4 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-xl border border-emerald-500/40 bg-white dark:bg-[#1c1b1a] px-3 py-2.5 shadow-lg">
+      <div className="flex items-center gap-2.5">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300" aria-hidden="true">✓</span>
+        <span className="min-w-0 flex-1 text-xs">
+          <span className="block font-medium text-neutral-700 dark:text-neutral-200">Your file is ready</span>
+          <span className="block truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={dl.filename}>{shortName(dl.filename)}</span>
+        </span>
+        <button
+          type="button"
+          className="btn-primary shrink-0 !px-3 !py-1.5 text-xs"
+          onClick={() => downloadBlob(dl.blob, dl.filename)}
+        >
+          Download
+        </button>
+        <button
+          type="button"
+          className="shrink-0 text-base leading-none text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200"
+          aria-label="Dismiss"
+          onClick={() => setDl(null)}
+        >
+          ×
+        </button>
+      </div>
     </div>
   );
 }
