@@ -4,7 +4,18 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-06 ~21:45 IST.
+Updated: 2026-12-06 ~23:50 IST.
+
+## Gemini Watermark Remover — NEW TOOL (ordered 2026-12-06 ~23:02 IST)
+
+- [x] **Gemini Watermark Remover added and live-verified.** Reverse alpha blending engine
+  (`@pilio/gemini-watermark-remover` 1.0.47, MIT) in a Web Worker; batch upload, before/after
+  preview, per-file PNG download, "Download all clean images" as separate PNGs (no ZIP),
+  spinning loader while cleaning, working ✕ remove. First live run caught a false positive
+  (clean photo claimed watermarked) — fixed with a verification gate (logo 36/48/96px AND
+  medium/strong evidence, score ≥ 0.3) verified 4/4 in node and live: 3/3 repo samples
+  cleaned (48×48, 96px margins, 0.3–1.3s), clean photo correctly untouched. Tool count
+  874 → 875. Deployment `5b5b8d4d`. Details: `31st-changes.md`.
 
 ## Batches 27–29 (ordered 2026-12-06 20:23 IST — "next one do man all batches and to do combined all complete then stop")
 
