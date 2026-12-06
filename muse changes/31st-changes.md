@@ -100,6 +100,14 @@ node before redeploy.
 - `README.md` — 874 → 875 tools, 909 → 910 pages
 - `muse changes/31st-changes.md`, `todo.md`, `your-audit.md` — this entry
 
+## Post-launch edit (2026-12-07 ~01:13 IST, user order)
+
+- The **"How it works" info box was removed** from the tool page (the whole explainer
+  block: reverse-blend description, SynthID note, Engine MIT attribution link).
+  Source has 0 "How it works" refs; bundle-check clean; rebuilt + redeployed
+  (`b8d60af8`, 970 pages). Live chunk check on production: 0 "How it works" refs,
+  new "Download all clean images" button still present, verification gate intact.
+
 ---
 
 ## Part 2 — Final-sweep Phase 1: the 12 OPEN tools (watchdog batch 31)
