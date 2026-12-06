@@ -98,7 +98,7 @@ export function onDownloadReady(cb: (d: DownloadReadyDetail) => void): () => voi
   };
 }
 
-function announceDownload(blob: Blob, filename: string): void {
+export function announceDownload(blob: Blob, filename: string): void {
   lastDownload = { blob, filename };
   try {
     window.dispatchEvent(new CustomEvent('zeropdf-download-ready', { detail: lastDownload }));
