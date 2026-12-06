@@ -1361,7 +1361,7 @@ export type PixelOp =
   | { kind: 'halftone'; cell: number } // px
   | { kind: 'vignette'; strength: number } // 0..100
   | { kind: 'filmGrain'; amount: number } // 0..100
-  | { kind: 'sharpen' }
+  | { kind: 'sharpen'; strength?: number } // 0..100, blends convolved result with original (default 100)
   | { kind: 'emboss' }
   | { kind: 'sobel'; threshold?: number } // 0..255, magnitude below -> black
   | { kind: 'blur'; radius: number } // 1..10
@@ -1634,7 +1634,22 @@ export function applyPixelOp(data: Uint8ClampedArray, w: number, h: number, op: 
       }
       return;
     }
-    case 'sharpen': convolve3(data, w, h, [0, -1, 0, -1, 5, -1, 0, -1, 0], 1, 0); return;
+    case 'sharpen': {
+      // Strength blends the convolved result with the original, so a
+      // slider can dial the effect from 0 (original) to 100 (full kernel).
+      const s = op.strength === undefined ? 100 : Math.max(0, Math.min(100, op.strength)) / 100;
+      if (s <= 0) return;
+      const orig = new Uint8ClampedArray(data);
+      convolve3(data, w, h, [0, -1, 0, -1, 5, -1, 0, -1, 0], 1, 0);
+      if (s < 1) {
+        for (let i = 0; i < n * 4; i += 4) {
+          data[i] = clamp255(orig[i] * (1 - s) + data[i] * s);
+          data[i + 1] = clamp255(orig[i + 1] * (1 - s) + data[i + 1] * s);
+          data[i + 2] = clamp255(orig[i + 2] * (1 - s) + data[i + 2] * s);
+        }
+      }
+      return;
+    }
     case 'emboss': convolve3(data, w, h, [-2, -1, 0, -1, 1, 1, 0, 1, 2], 1, 128); return;
     case 'sobel': {
       const src = new Uint8ClampedArray(data);
