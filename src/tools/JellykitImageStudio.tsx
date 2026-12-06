@@ -6,7 +6,9 @@ import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, type CutoutProgress } from '../lib/imageEngine';
+import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
+import jsQR from 'jsqr';
+import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './JellykitImageSpecial';
 import { warmupBgMethod, cutoutInWorker, isBgWorkerAvailable } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
 
@@ -45,11 +47,93 @@ const FILTER_PRESETS: Record<string, string> = {
   'image-color-blindness': 'sepia(35%) hue-rotate(-20deg) saturate(70%)',
 };
 
+// Real pixel-op chains for the single-effect slugs. The old CSS `filter`
+// strings only approximated these (sharpen/emboss/sobel were faked with
+// contrast) and never changed the exported pixels for several tools.
+const OP_CHAINS: Record<string, PixelOp[]> = {
+  'grayscale-image': [{ kind: 'grayscale' }],
+  'sepia-filter': [{ kind: 'sepia' }],
+  'invert-image': [{ kind: 'invert' }],
+  'blur-image': [{ kind: 'blur', radius: 4 }],
+  'sharpen-image': [{ kind: 'sharpen' }],
+  'gamma-correction': [{ kind: 'gamma', value: 0.85 }],
+  'hue-shift': [{ kind: 'hueRotate', degrees: 90 }],
+  'solarize-image': [{ kind: 'invert' }, { kind: 'contrast', amount: 60 }],
+  'posterize-image': [{ kind: 'posterize', levels: 4 }],
+  'threshold-image': [{ kind: 'threshold', level: 128 }],
+  'emboss-image': [{ kind: 'emboss' }],
+  'edge-detection': [{ kind: 'sobel' }],
+  'photo-to-sketch': [{ kind: 'grayscale' }, { kind: 'contrast', amount: 60 }, { kind: 'brightness', amount: 20 }],
+  'halftone-generator': [{ kind: 'halftone', cell: 6 }],
+  'colorize-image': [{ kind: 'colorize', color: '#3b82f6', strength: 60 }],
+  'vignette-effect': [{ kind: 'vignette', strength: 60 }],
+  'film-grain': [{ kind: 'filmGrain', amount: 30 }],
+  'image-color-blindness': [{ kind: 'colorblind', type: 'deuteranopia' }],
+  'duotone-generator': [{ kind: 'duotone', shadow: '#111111', highlight: '#ffd84d', strength: 100 }],
+};
+
 const FORMAT_MAP: Record<string, 'image/png' | 'image/jpeg' | 'image/webp'> = {
   'jpg-to-png': 'image/png', 'webp-to-png': 'image/png', 'avif-to-png': 'image/png', 'bmp-to-png': 'image/png', 'gif-to-png': 'image/png',
   'png-to-jpg': 'image/jpeg', 'webp-to-jpg': 'image/jpeg', 'avif-to-jpg': 'image/jpeg',
   'jpg-to-webp': 'image/webp', 'png-to-webp': 'image/webp',
 };
+
+// Drag-to-draw rectangles over an image, in % coordinates. Single mode
+// keeps one rect (crop); multi mode accumulates rects (redact/pixelate).
+// Click a rect in multi mode to delete it.
+function RegionOverlay({ img, rects, onRects, single }: {
+  img: string;
+  rects: { x: number; y: number; w: number; h: number }[];
+  onRects: (r: { x: number; y: number; w: number; h: number }[]) => void;
+  single: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [draft, setDraft] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const startRef = useRef<{ x: number; y: number } | null>(null);
+  const pct = (e: React.PointerEvent) => {
+    const r = ref.current!.getBoundingClientRect();
+    return {
+      x: Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)),
+      y: Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100)),
+    };
+  };
+  const norm = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
+    x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+    w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
+  });
+  return (
+    <div
+      ref={ref}
+      className="relative cursor-crosshair touch-none select-none"
+      onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); startRef.current = pct(e); setDraft(null); }}
+      onPointerMove={(e) => { if (startRef.current) setDraft(norm(startRef.current, pct(e))); }}
+      onPointerUp={(e) => {
+        if (!startRef.current) return;
+        const r = norm(startRef.current, pct(e));
+        startRef.current = null;
+        setDraft(null);
+        if (r.w < 1 || r.h < 1) return;
+        onRects(single ? [r] : [...rects, r]);
+      }}
+    >
+      <img src={img} alt="Select a region" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" draggable={false} />
+      {rects.map((r, i) => (
+        <button
+          key={i}
+          type="button"
+          aria-label="Remove region"
+          title={single ? 'Crop area' : 'Click to remove this region'}
+          onClick={() => { if (!single) onRects(rects.filter((_, j) => j !== i)); }}
+          className="absolute border-2 border-dashed border-blue-500 bg-blue-500/10"
+          style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
+        />
+      ))}
+      {draft && (
+        <div className="pointer-events-none absolute border-2 border-blue-500 bg-blue-500/20" style={{ left: `${draft.x}%`, top: `${draft.y}%`, width: `${draft.w}%`, height: `${draft.h}%` }} />
+      )}
+    </div>
+  );
+}
 
 export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
@@ -71,6 +155,53 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // fastest, ~2 MB model once), AI general cutout (any object, ~30 MB once),
   // or the classic solid-color removal. AI is the default for person photos.
   const [removeMethod, setRemoveMethod] = useState<'ai' | 'general' | 'fast' | 'color'>('fast');
+  // IMG batch state: effects/filters, fit, crop + redact regions, split,
+  // GIF maker, QR scan result, viewer, social maker, mockups, borders.
+  const [effectName, setEffectName] = useState('Duotone');
+  const [filterName, setFilterName] = useState('Original');
+  const [duotoneShadow, setDuotoneShadow] = useState('#111111');
+  const [duotoneHighlight, setDuotoneHighlight] = useState('#ffd84d');
+  const [effectStrength, setEffectStrength] = useState(100);
+  const [hueShiftDeg, setHueShiftDeg] = useState(90);
+  const [edgeThreshold, setEdgeThreshold] = useState(0);
+  const [halftoneCell, setHalftoneCell] = useState(6);
+  const [vignetteStrength, setVignetteStrength] = useState(60);
+  const [pixelArtSize, setPixelArtSize] = useState(16);
+  const [batchCropAspect, setBatchCropAspect] = useState<'free' | '1:1' | '4:3' | '16:9' | '3:2'>('free');
+  const [fitMode, setFitMode] = useState<'stretch' | 'contain' | 'cover'>('stretch');
+  const [cropRect, setCropRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [redactRegions, setRedactRegions] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
+  const [redactMode, setRedactMode] = useState<'blur' | 'pixelate' | 'black'>('blur');
+  const [redactStrength, setRedactStrength] = useState(15);
+  const [splitCols, setSplitCols] = useState(3);
+  const [splitRows, setSplitRows] = useState(1);
+  const [gifDelay, setGifDelay] = useState(500);
+  const [gifLoop, setGifLoop] = useState(0);
+  const [gifColors, setGifColors] = useState(256);
+  const [gifWidth, setGifWidth] = useState(480);
+  const [qrResult, setQrResult] = useState('');
+  const [viewerZoom, setViewerZoom] = useState(100);
+  const [viewerBg, setViewerBg] = useState<'checker' | 'light' | 'dark'>('checker');
+  const [socialHeadline, setSocialHeadline] = useState('');
+  const [socialSub, setSocialSub] = useState('');
+  const [socialBg, setSocialBg] = useState('#2563eb');
+  const [socialFit, setSocialFit] = useState<'cover' | 'contain'>('cover');
+  const [socialZoom, setSocialZoom] = useState(100);
+  const [socialDarken, setSocialDarken] = useState(0);
+  const [safeArea, setSafeArea] = useState(false);
+  const [mockupFrame, setMockupFrame] = useState<'macos' | 'windows' | 'browser' | 'phone'>('macos');
+  const [borderWidth, setBorderWidth] = useState(24);
+  const [watermarkPos, setWatermarkPos] = useState<'top' | 'center' | 'bottom'>('bottom');
+  const [gifFrames, setGifFrames] = useState<{ delay: number }[]>([]);
+  const [viewerIdx, setViewerIdx] = useState(0);
+  const [viewerUrls, setViewerUrls] = useState<string[]>([]);
+  useEffect(() => {
+    if (s !== 'image-viewer' || !files.length) { setViewerUrls([]); return; }
+    const urls = files.map((f) => URL.createObjectURL(f));
+    setViewerUrls(urls);
+    setViewerIdx(0);
+    return () => urls.forEach((u) => URL.revokeObjectURL(u));
+  }, [s, files]);
 
   const sampleCornerColor = async (file: File): Promise<[number, number, number]> => {
     const img = await fileToImage(file);
@@ -184,6 +315,12 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // QR / Barcode states
   const [qrInput, setQrInput] = useState(s === 'wifi-qr' ? 'WIFI:T:WPA;S:MyNetwork;P:SecretPass;;' : s === 'vcard-qr' ? 'BEGIN:VCARD\nVERSION:3.0\nN:Doe;Jane\nEMAIL:jane@example.com\nEND:VCARD' : 'https://zeropdf.pages.dev');
   const [barcodeVal, setBarcodeVal] = useState(s === 'ean-barcode' ? '4006381333931' : s === 'upc-barcode' ? '036000291452' : 'ZEROPDF-2026');
+  // vCard field form (vcard-qr): builds a CRLF vCard into qrInput.
+  const [vFirst, setVFirst] = useState('Jane');
+  const [vLast, setVLast] = useState('Doe');
+  const [vPhone, setVPhone] = useState('');
+  const [vEmail, setVEmail] = useState('jane@example.com');
+  const [vOrg, setVOrg] = useState('');
 
   useEffect(() => {
     if (s !== 'image-compare' || files.length < 2) { setCompareUrls(['', '']); return; }
@@ -192,6 +329,23 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     setCompareUrls([u0, u1]);
     return () => { URL.revokeObjectURL(u0); URL.revokeObjectURL(u1); };
   }, [s, files]);
+  // Region tools draw on the uploaded image itself: show it as soon as it
+  // is picked, and clear any previous selection.
+  useEffect(() => {
+    if ((s === 'image-crop' || s === 'batch-crop' || s === 'image-pixelate' || s === 'image-redact' || s === 'image-split') && files[0]) {
+      const u = URL.createObjectURL(files[0]);
+      setPreview(u);
+      setCropRect(null);
+      setRedactRegions([]);
+      return () => URL.revokeObjectURL(u);
+    }
+  }, [s, files]);
+
+  // Special tools with their own UIs (JellykitImageSpecial.tsx).
+  if (s === 'video-to-gif') return <VideoToGif tool={tool} />;
+  if (s === 'background-generator') return <BackgroundGenerator />;
+  if (s === 'webcam-photo') return <WebcamPhoto />;
+  if (s === 'text-favicon') return <TextFavicon />;
 
   // QR generator — rebuilt top-level on qr-code-styling (TOP TO-DO #2).
   if (s === 'qr-generator') {
@@ -204,6 +358,25 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Input</div>
+          {s === 'vcard-qr' && (
+            <div className="space-y-2 rounded-xl border p-3">
+              <div className="grid grid-cols-2 gap-2">
+                <input value={vFirst} onChange={(e) => setVFirst(e.target.value)} placeholder="First name" className="input-field" />
+                <input value={vLast} onChange={(e) => setVLast(e.target.value)} placeholder="Last name" className="input-field" />
+              </div>
+              <input value={vPhone} onChange={(e) => setVPhone(e.target.value)} placeholder="Phone" className="input-field" />
+              <input value={vEmail} onChange={(e) => setVEmail(e.target.value)} placeholder="Email" className="input-field" />
+              <input value={vOrg} onChange={(e) => setVOrg(e.target.value)} placeholder="Organisation" className="input-field" />
+              <button type="button" className="btn-secondary w-full" onClick={() => {
+                const lines = ['BEGIN:VCARD', 'VERSION:3.0', `N:${vLast};${vFirst}`, `FN:${vFirst} ${vLast}`.trim()];
+                if (vOrg) lines.push(`ORG:${vOrg}`);
+                if (vPhone) lines.push(`TEL:${vPhone}`);
+                if (vEmail) lines.push(`EMAIL:${vEmail}`);
+                lines.push('END:VCARD');
+                setQrInput(lines.join('\r\n'));
+              }}>Build vCard from fields</button>
+            </div>
+          )}
           <textarea rows={4} value={qrInput} onChange={(e) => setQrInput(e.target.value)} className="input-field font-mono" />
           <button type="button" className="btn-primary w-full" onClick={async () => setPreview(await QRCode.toDataURL(qrInput || 'ZeroPDF', { width: 512, margin: 2 }))}>Generate QR Code</button>
           {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); fetch(preview).then((r) => r.blob()).then((b) => announceDownload(b, `${s}.png`)).catch(() => {}); }}>Download PNG</button>}
@@ -308,7 +481,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     );
   }
 
-  const isMulti = s.startsWith('batch-') || s.includes('stitch') || s === 'image-combine' || s === 'contact-sheet' || s === 'sprite-sheet-generator' || s === 'image-compare';
+  const isMulti = s.startsWith('batch-') || s.includes('stitch') || s === 'image-combine' || s === 'contact-sheet' || s === 'sprite-sheet-generator' || s === 'image-compare' || s === 'gif-maker';
 
   const run = async () => {
     if (!files.length) return;
@@ -320,7 +493,172 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       const f0 = files[0];
       const base = stripExt(f0.name);
 
-      if (s === 'color-extractor' || s === 'image-palette') {
+      if (s === 'gif-frames') {
+        const bytes = new Uint8Array(await f0.arrayBuffer());
+        const dec = decodeGif(bytes);
+        if (!dec.frames.length) throw new Error('No frames found in this GIF.');
+        const zip = new JSZip();
+        const c = document.createElement('canvas'); c.width = dec.width; c.height = dec.height;
+        const ctx = c.getContext('2d')!;
+        const delays: { delay: number }[] = [];
+        for (let i = 0; i < dec.frames.length; i++) {
+          const fr = dec.frames[i];
+          ctx.putImageData(new ImageData(fr.data, fr.width, fr.height), 0, 0);
+          const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+          zip.file(`frame-${String(i + 1).padStart(2, '0')}.png`, blob);
+          delays.push({ delay: fr.delay });
+        }
+        setGifFrames(delays);
+        setPreview(c.toDataURL('image/png'));
+        const blob = await zip.generateAsync({ type: 'blob' });
+        saveBlob(blob, `${base}_frames.zip`);
+        const totalMs = dec.frames.reduce((a, f) => a + f.delay, 0);
+        setStatus(`Extracted ${dec.frames.length} frames (${dec.width}×${dec.height}, ${(totalMs / 1000).toFixed(2)}s total) — ZIP downloaded.`);
+      } else if (s === 'gif-maker') {
+        const imgs = await Promise.all(files.map(fileToImage));
+        const w = Math.max(64, Math.min(800, gifWidth));
+        const h = Math.max(1, Math.round((imgs[0].naturalHeight / Math.max(1, imgs[0].naturalWidth)) * w));
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const ctx = c.getContext('2d')!;
+        const frames: { data: Uint8ClampedArray; width: number; height: number; delay: number }[] = [];
+        for (const im of imgs) {
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(im, 0, 0, w, h);
+          frames.push({ data: ctx.getImageData(0, 0, w, h).data, width: w, height: h, delay: gifDelay });
+        }
+        const bytes = encodeGif(frames, { loop: gifLoop, colors: gifColors as 64 | 128 | 256 });
+        setPreview(URL.createObjectURL(new Blob([bytes], { type: 'image/gif' })));
+        saveBytes(bytes, `${base}_animated.gif`, 'image/gif');
+        setStatus(`Animated GIF made: ${frames.length} frames, ${w}×${h}, ${gifDelay} ms each (${formatBytes(bytes.length)}).`);
+      } else if (s === 'qr-scanner') {
+        const img = await fileToImage(f0);
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        const found = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+        setPreview(URL.createObjectURL(f0));
+        if (found) {
+          setQrResult(found.data);
+          setStatus('QR code decoded.');
+        } else {
+          setQrResult('');
+          setStatus(`No QR code found in ${f0.name}. Try a sharper or larger image.`);
+        }
+      } else if (s === 'image-split') {
+        const img = await fileToImage(f0);
+        const cols = Math.max(1, Math.min(8, splitCols));
+        const rows = Math.max(1, Math.min(8, splitRows));
+        const tw = Math.floor(img.naturalWidth / cols);
+        const th = Math.floor(img.naturalHeight / rows);
+        const zip = new JSZip();
+        const c = document.createElement('canvas'); c.width = tw; c.height = th;
+        const ctx = c.getContext('2d')!;
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            ctx.clearRect(0, 0, tw, th);
+            ctx.drawImage(img, col * tw, r * th, tw, th, 0, 0, tw, th);
+            const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+            zip.file(`${base}_tile_${r + 1}x${col + 1}.png`, blob);
+          }
+        }
+        setPreview(URL.createObjectURL(f0));
+        const blob = await zip.generateAsync({ type: 'blob' });
+        saveBlob(blob, `${base}_tiles_${cols}x${rows}.zip`);
+        setStatus(`Split into ${cols * rows} tiles of about ${tw}×${th} — ZIP downloaded.`);
+      } else if (s === 'pixel-art-maker') {
+        const ext = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+        const res = await processImageCanvas(f0, { format, pixelOp: [{ kind: 'pixelate', block: pixelArtSize }] });
+        setPreview(res.dataUrl);
+        saveBlob(res.blob, `${base}_pixel_art.${ext}`);
+        setStatus(`Pixel art made — ${pixelArtSize}px blocks, ${res.width}×${res.height}.`);
+      } else if (s === 'batch-crop') {
+        if (!cropRect) throw new Error('Drag a rectangle on the preview to choose the crop area, then press Run.');
+        const aspect = batchCropAspect === 'free' ? null : batchCropAspect.split(':').map(Number);
+        const zip = new JSZip();
+        const ext = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+        for (const f of files) {
+          const img = await fileToImage(f);
+          let rx = (cropRect.x / 100) * img.naturalWidth, ry = (cropRect.y / 100) * img.naturalHeight;
+          let rw = Math.max(1, (cropRect.w / 100) * img.naturalWidth), rh = Math.max(1, (cropRect.h / 100) * img.naturalHeight);
+          if (aspect) {
+            const target = aspect[0] / aspect[1];
+            if (rw / rh > target) { const nw = rh * target; rx += (rw - nw) / 2; rw = nw; }
+            else { const nh = rw / target; ry += (rh - nh) / 2; rh = nh; }
+          }
+          const res = await processImageCanvas(f, { format, crop: { x: Math.round(rx), y: Math.round(ry), w: Math.round(rw), h: Math.round(rh) } });
+          zip.file(`${f.name.replace(/\.[^.]+$/, '')}_cropped.${ext}`, res.blob);
+        }
+        const blob = await zip.generateAsync({ type: 'blob' });
+        saveBlob(blob, `batch_cropped_${files.length}.zip`);
+        setStatus(`Cropped ${files.length} image${files.length > 1 ? 's' : ''}${aspect ? ` to ${batchCropAspect}` : ''} — ZIP downloaded.`);
+      } else if (s === 'image-crop') {
+        if (!cropRect) throw new Error('Drag a rectangle on the preview to choose the crop area, then press Run.');
+        const img = await fileToImage(f0);
+        const crop = {
+          x: Math.round((cropRect.x / 100) * img.naturalWidth),
+          y: Math.round((cropRect.y / 100) * img.naturalHeight),
+          w: Math.max(1, Math.round((cropRect.w / 100) * img.naturalWidth)),
+          h: Math.max(1, Math.round((cropRect.h / 100) * img.naturalHeight)),
+        };
+        const cropExt = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+        const res = await processImageCanvas(f0, { format, crop });
+        setPreview(res.dataUrl);
+        saveBlob(res.blob, `${base}_cropped.${cropExt}`);
+        setStatus(`Cropped to ${res.width}×${res.height}.`);
+      } else if (s === 'image-pixelate' || s === 'image-redact') {
+        if (!redactRegions.length) throw new Error('Drag rectangles on the preview to mark the areas to hide, then press Run.');
+        const img = await fileToImage(f0);
+        const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        const ctx = c.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        const bs = Math.max(4, Math.min(64, redactStrength));
+        for (const rg of redactRegions) {
+          const x = Math.round((rg.x / 100) * c.width), y = Math.round((rg.y / 100) * c.height);
+          const w = Math.max(1, Math.round((rg.w / 100) * c.width)), h = Math.max(1, Math.round((rg.h / 100) * c.height));
+          if (redactMode === 'black') {
+            ctx.fillStyle = '#000000'; ctx.fillRect(x, y, w, h);
+          } else if (redactMode === 'pixelate') {
+            const sw = Math.max(1, Math.floor(w / bs)), sh = Math.max(1, Math.floor(h / bs));
+            const tiny = document.createElement('canvas'); tiny.width = sw; tiny.height = sh;
+            tiny.getContext('2d')!.drawImage(c, x, y, w, h, 0, 0, sw, sh);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(tiny, 0, 0, sw, sh, x, y, w, h);
+            ctx.imageSmoothingEnabled = true;
+          } else {
+            // Blur: draw the region small then back up (cheap box blur).
+            const sw = Math.max(1, Math.floor(w / bs)), sh = Math.max(1, Math.floor(h / bs));
+            const tiny = document.createElement('canvas'); tiny.width = sw; tiny.height = sh;
+            tiny.getContext('2d')!.drawImage(c, x, y, w, h, 0, 0, sw, sh);
+            ctx.drawImage(tiny, 0, 0, sw, sh, x, y, w, h);
+          }
+        }
+        setPreview(c.toDataURL('image/png'));
+        c.toBlob((b) => b && saveBlob(b, `${base}_${s}.png`), 'image/png');
+        setStatus(`${redactRegions.length} area${redactRegions.length > 1 ? 's' : ''} hidden (${redactMode}).`);
+      } else if (s === 'remove-metadata' || s === 'exif-remover') {
+        const tags = parseExif(new Uint8Array(await f0.arrayBuffer()));
+        const res = await processImageCanvas(f0, { format: 'image/jpeg', quality });
+        setPreview(res.dataUrl);
+        saveBlob(res.blob, `${base}_stripped.jpg`);
+        if (tags.length) {
+          setMetaText(`Removed ${tags.length} metadata field${tags.length > 1 ? 's' : ''}:\n` + tags.map((t) => `• ${t.label}: ${t.value}`).join('\n'));
+          setStatus(`Stripped ${tags.length} metadata fields by re-encoding (EXIF does not survive the re-encode).`);
+        } else {
+          setMetaText('No EXIF/metadata fields found in this file — nothing to strip.');
+          setStatus('No metadata found — re-encoded copy saved anyway.');
+        }
+      } else if (s === 'image-to-ico') {
+        const sizes = [16, 32, 48, 256];
+        const pngs: { size: number; png: Uint8Array }[] = [];
+        for (const sz of sizes) {
+          const r = await processImageCanvas(f0, { format: 'image/png', width: sz, height: sz, fit: 'contain', bg: 'transparent' });
+          pngs.push({ size: sz, png: new Uint8Array(await r.blob.arrayBuffer()) });
+        }
+        const ico = encodeIco(pngs);
+        saveBytes(ico, `${base}.ico`, 'image/x-icon');
+        setPreview(URL.createObjectURL(f0));
+        setStatus(`Real .ico built with 16/32/48/256 px PNG entries (${formatBytes(ico.length)}).`);
+      } else if (s === 'color-extractor' || s === 'image-palette') {
         setPalette(await extractPalette(f0, 8));
         setStatus('Extracted dominant color palette.');
       } else if (s === 'image-to-base64') {
@@ -330,8 +668,13 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       } else if (s === 'image-dimensions' || s === 'image-metadata' || s === 'exif-viewer' || s === 'image-viewer') {
         const img = await fileToImage(f0);
         setPreview(URL.createObjectURL(f0));
-        setMetaText(`Filename: ${f0.name}\nMIME: ${f0.type || 'unknown'}\nSize: ${formatBytes(f0.size)}\nDimensions: ${img.naturalWidth} × ${img.naturalHeight} px\nAspect Ratio: ${(img.naturalWidth / Math.max(1, img.naturalHeight)).toFixed(3)}\nLast Modified: ${new Date(f0.lastModified).toISOString()}`);
-        setStatus('Inspected image locally.');
+        const tags = parseExif(new Uint8Array(await f0.arrayBuffer()));
+        const modified = f0.lastModified ? new Date(f0.lastModified).toLocaleString() : 'unknown';
+        const exifLines = tags.length
+          ? '\nEXIF (' + tags.length + ' fields):\n' + tags.map((t) => `• ${t.label}: ${t.value}`).join('\n')
+          : '\nEXIF: none found in this file.';
+        setMetaText(`Filename: ${f0.name}\nMIME: ${f0.type || 'unknown'}\nSize: ${formatBytes(f0.size)}\nDimensions: ${img.naturalWidth} × ${img.naturalHeight} px\nAspect Ratio: ${(img.naturalWidth / Math.max(1, img.naturalHeight)).toFixed(3)}\nLast Modified: ${modified}${exifLines}`);
+        setStatus(tags.length ? `Found ${tags.length} EXIF fields.` : 'Inspected image locally — no EXIF found.');
       } else if (s === 'image-to-ascii') {
         const img = await fileToImage(f0);
         const w = 80;
@@ -351,10 +694,10 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         }
         setAsciiOut(out);
         setStatus('Converted image to ASCII art.');
-      } else if (s === 'favicon-generator' || s === 'app-icon-generator' || s === 'image-to-ico') {
+      } else if (s === 'favicon-generator' || s === 'app-icon-generator') {
         const zip = new JSZip();
         for (const sz of [16, 32, 48, 64, 180, 192, 512]) {
-          const r = await processImageCanvas(f0, { format: 'image/png', width: sz, height: sz });
+          const r = await processImageCanvas(f0, { format: 'image/png', width: sz, height: sz, fit: 'cover' });
           zip.file(`icon-${sz}x${sz}.png`, r.blob);
         }
         const blob = await zip.generateAsync({ type: 'blob' });
@@ -363,32 +706,102 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       } else if (s.includes('stitch') || s === 'image-combine' || s === 'contact-sheet' || s === 'sprite-sheet-generator') {
         const imgs = await Promise.all(files.map(fileToImage));
         const vertical = s.includes('vertical');
-        const totalW = vertical ? Math.max(...imgs.map((i) => i.naturalWidth)) : imgs.reduce((a, i) => a + i.naturalWidth, 0);
-        const totalH = vertical ? imgs.reduce((a, i) => a + i.naturalHeight, 0) : Math.max(...imgs.map((i) => i.naturalHeight));
-        const c = document.createElement('canvas'); c.width = totalW; c.height = totalH;
-        const ctx = c.getContext('2d')!;
-        let ox = 0, oy = 0;
-        for (const im of imgs) {
-          ctx.drawImage(im, ox, oy);
-          if (vertical) oy += im.naturalHeight; else ox += im.naturalWidth;
+        if (s === 'sprite-sheet-generator') {
+          const cols = Math.max(1, Math.ceil(Math.sqrt(imgs.length)));
+          const cellW = Math.max(...imgs.map((i) => i.naturalWidth));
+          const cellH = Math.max(...imgs.map((i) => i.naturalHeight));
+          const rows = Math.ceil(imgs.length / cols);
+          const c = document.createElement('canvas'); c.width = cols * cellW; c.height = rows * cellH;
+          const ctx = c.getContext('2d')!;
+          const frames: Record<string, { x: number; y: number; w: number; h: number }> = {};
+          imgs.forEach((im, i) => {
+            const x = (i % cols) * cellW, y = Math.floor(i / cols) * cellH;
+            ctx.drawImage(im, x, y);
+            frames[stripExt(files[i].name)] = { x, y, w: im.naturalWidth, h: im.naturalHeight };
+          });
+          setPreview(c.toDataURL('image/png'));
+          const zip = new JSZip();
+          const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+          zip.file('sprite-sheet.png', blob);
+          zip.file('sprite.json', JSON.stringify({ frames, meta: { size: { w: c.width, h: c.height } } }, null, 2));
+          const zblob = await zip.generateAsync({ type: 'blob' });
+          saveBlob(zblob, `${base}_sprite_sheet.zip`);
+          setStatus(`Sprite sheet: ${imgs.length} images in a ${cols}×${rows} grid (${c.width}×${c.height}) + sprite.json.`);
+        } else if (s === 'contact-sheet') {
+          const cols = 4;
+          const cellW = 320, cellH = 240;
+          const rows = Math.ceil(imgs.length / cols);
+          const c = document.createElement('canvas'); c.width = cols * cellW; c.height = rows * cellH;
+          const ctx = c.getContext('2d')!;
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
+          imgs.forEach((im, i) => {
+            const x = (i % cols) * cellW, y = Math.floor(i / cols) * cellH;
+            const scale = Math.min(cellW / im.naturalWidth, (cellH - 24) / im.naturalHeight);
+            const dw = im.naturalWidth * scale, dh = im.naturalHeight * scale;
+            ctx.drawImage(im, x + (cellW - dw) / 2, y + (cellH - 24 - dh) / 2, dw, dh);
+            ctx.fillStyle = '#111111'; ctx.font = '12px system-ui'; ctx.textAlign = 'center';
+            ctx.fillText(files[i].name.slice(0, 34), x + cellW / 2, y + cellH - 8);
+          });
+          setPreview(c.toDataURL('image/png'));
+          c.toBlob((b) => b && saveBlob(b, `${base}_contact_sheet.png`), 'image/png');
+          setStatus(`Contact sheet: ${imgs.length} images in a ${cols}-column grid.`);
+        } else {
+          const totalW = vertical ? Math.max(...imgs.map((i) => i.naturalWidth)) : imgs.reduce((a, i) => a + i.naturalWidth, 0);
+          const totalH = vertical ? imgs.reduce((a, i) => a + i.naturalHeight, 0) : Math.max(...imgs.map((i) => i.naturalHeight));
+          const c = document.createElement('canvas'); c.width = totalW; c.height = totalH;
+          const ctx = c.getContext('2d')!;
+          let ox = 0, oy = 0;
+          for (const im of imgs) {
+            ctx.drawImage(im, ox, oy);
+            if (vertical) oy += im.naturalHeight; else ox += im.naturalWidth;
+          }
+          setPreview(c.toDataURL('image/png'));
+          c.toBlob((b) => b && saveBlob(b, `${base}_combined.png`), 'image/png');
+          setStatus(`Combined ${imgs.length} images (${totalW}×${totalH}).`);
         }
-        setPreview(c.toDataURL('image/png'));
-        c.toBlob((b) => b && saveBlob(b, `${base}_combined.png`), 'image/png');
-        setStatus(`Combined ${imgs.length} images (${totalW}×${totalH}).`);
       } else if (s.includes('mockup') || s.includes('window-frame') || s === 'screenshot-studio') {
         const img = await fileToImage(f0);
-        const pad = 56, bar = 36;
+        const frame = s === 'phone-mockup' ? 'phone' : mockupFrame;
+        const pad = frame === 'phone' ? 28 : 56;
+        const bar = frame === 'phone' ? 26 : 36;
         const c = document.createElement('canvas'); c.width = img.naturalWidth + pad * 2; c.height = img.naturalHeight + pad * 2 + bar;
         const ctx = c.getContext('2d')!;
         const g = ctx.createLinearGradient(0, 0, c.width, c.height); g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#312e81');
         ctx.fillStyle = g; ctx.fillRect(0, 0, c.width, c.height);
-        ctx.fillStyle = '#171717'; ctx.fillRect(pad, pad, img.naturalWidth, bar);
-        ['#ef4444', '#f59e0b', '#22c55e'].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad + 18 + i * 18, pad + 18, 5, 0, Math.PI * 2); ctx.fill(); });
-        ctx.drawImage(img, pad, pad + bar);
+        if (frame === 'phone') {
+          // Phone: rounded body, notch, no title bar.
+          ctx.fillStyle = '#111111';
+          ctx.beginPath(); ctx.roundRect(pad - 10, pad - 10, img.naturalWidth + 20, img.naturalHeight + 20, 28); ctx.fill();
+          ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.roundRect(c.width / 2 - 50, pad - 8, 100, 16, 8); ctx.fill();
+          ctx.drawImage(img, pad, pad);
+        } else {
+          ctx.fillStyle = frame === 'windows' ? '#1f2937' : '#171717';
+          ctx.fillRect(pad, pad, img.naturalWidth, bar);
+          if (frame === 'macos') {
+            ['#ef4444', '#f59e0b', '#22c55e'].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad + 18 + i * 18, pad + 18, 5, 0, Math.PI * 2); ctx.fill(); });
+          } else if (frame === 'windows') {
+            ctx.fillStyle = '#9ca3af'; ctx.font = '13px system-ui'; ctx.textAlign = 'left';
+            ctx.fillText('▢  ✕', pad + img.naturalWidth - 44, pad + 22);
+            ctx.fillText('ZeroPDF — window', pad + 12, pad + 22);
+          } else {
+            // Browser: address bar with URL pill.
+            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(pad + 90, pad + 8, img.naturalWidth - 110, 20, 10); ctx.fill();
+            ctx.fillStyle = '#6b7280'; ctx.font = '12px system-ui'; ctx.textAlign = 'left';
+            ctx.fillText('https://zeropdf.pages.dev', pad + 100, pad + 22);
+            ctx.fillStyle = '#9ca3af';
+            ['#ef4444', '#f59e0b', '#22c55e'].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad + 18 + i * 18, pad + 18, 5, 0, Math.PI * 2); ctx.fill(); });
+          }
+          ctx.drawImage(img, pad, pad + bar);
+        }
         setPreview(c.toDataURL('image/png'));
-        c.toBlob((b) => b && saveBlob(b, `${base}_mockup.png`), 'image/png');
-        setStatus('Exported framed mockup PNG.');
-      } else if (s === 'circle-crop' || s === 'rounded-corners' || s === 'image-border' || s === 'meme-generator' || s === 'add-caption' || s === 'add-text-to-image') {
+        c.toBlob((b) => b && saveBlob(b, `${base}_mockup_${frame}.png`), 'image/png');
+        setStatus(`Exported ${frame} mockup PNG.`);
+      } else if (s === 'rounded-corners') {
+        const res = await processImageCanvas(f0, { format: 'image/png', pixelOp: { kind: 'rounded', radius: Math.max(4, Math.min(200, borderWidth * 2)) } });
+        setPreview(res.dataUrl);
+        saveBlob(res.blob, `${base}_rounded.png`);
+        setStatus(`Rounded the corners (${res.width}×${res.height}).`);
+      } else if (s === 'circle-crop' || s === 'image-border' || s === 'meme-generator' || s === 'add-caption' || s === 'add-text-to-image') {
         const img = await fileToImage(f0);
         const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
         const ctx = c.getContext('2d')!;
@@ -398,7 +811,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         }
         ctx.drawImage(img, 0, 0);
         if (s === 'image-border') {
-          ctx.strokeStyle = bgColor; ctx.lineWidth = Math.max(16, Math.round(c.width * 0.04)); ctx.strokeRect(0, 0, c.width, c.height);
+          ctx.strokeStyle = bgColor; ctx.lineWidth = Math.max(4, borderWidth); ctx.strokeRect(0, 0, c.width, c.height);
         }
         if (s === 'meme-generator' || s === 'add-caption' || s === 'add-text-to-image') {
           ctx.font = `900 ${Math.max(24, Math.round(c.width / 14))}px Impact, system-ui, sans-serif`;
@@ -418,6 +831,52 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         const blob = await zip.generateAsync({ type: 'blob' });
         saveBlob(blob, `batch_${files.length}_images.zip`);
         setStatus(`Batch processed ${files.length} images (${formatBytes(blob.size)}).`);
+      } else if (socialDim) {
+        // Real social-image maker: headline + subtitle, background colour,
+        // photo Fill/Fit + zoom + darken, safe-area overlay for stories.
+        const img = await fileToImage(f0);
+        const [tw, th] = socialDim;
+        const c = document.createElement('canvas'); c.width = tw; c.height = th;
+        const ctx = c.getContext('2d')!;
+        ctx.fillStyle = socialBg; ctx.fillRect(0, 0, tw, th);
+        const scale = socialFit === 'cover'
+          ? Math.max(tw / img.naturalWidth, th / img.naturalHeight)
+          : Math.min(tw / img.naturalWidth, th / img.naturalHeight);
+        const z = scale * (socialZoom / 100);
+        const dw = img.naturalWidth * z, dh = img.naturalHeight * z;
+        ctx.drawImage(img, (tw - dw) / 2, (th - dh) / 2, dw, dh);
+        if (socialDarken > 0) {
+          ctx.fillStyle = `rgba(0,0,0,${socialDarken / 100})`;
+          ctx.fillRect(0, 0, tw, th);
+        }
+        const pad = Math.round(tw * 0.06);
+        ctx.textAlign = 'center';
+        if (socialHeadline) {
+          ctx.font = `900 ${Math.round(tw / 14)}px system-ui, sans-serif`;
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 6;
+          const lines = socialHeadline.split('\n');
+          const startY = th * 0.42 - (lines.length - 1) * Math.round(tw / 14) * 0.6;
+          lines.forEach((ln, i) => {
+            const y = startY + i * Math.round(tw / 14) * 1.15;
+            ctx.strokeText(ln, tw / 2, y); ctx.fillText(ln, tw / 2, y);
+          });
+        }
+        if (socialSub) {
+          ctx.font = `500 ${Math.round(tw / 28)}px system-ui, sans-serif`;
+          ctx.fillStyle = '#f3f4f6';
+          ctx.fillText(socialSub, tw / 2, th * 0.42 + Math.round(tw / 14) * 1.1);
+        }
+        if (safeArea && s === 'instagram-story-image') {
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.setLineDash([12, 8]); ctx.lineWidth = 3;
+          ctx.strokeRect(pad, th * 0.12, tw - pad * 2, th * 0.76);
+          ctx.setLineDash([]);
+          ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.font = '16px system-ui';
+          ctx.fillText('SAFE AREA — keep text inside', tw / 2, th * 0.12 - 10);
+        }
+        const socExt = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
+        setPreview(c.toDataURL(format, quality));
+        c.toBlob((b) => b && saveBlob(b, `${base}_${s}.${socExt}`), format, quality);
+        setStatus(`Social image made at ${tw}×${th} (${socialFit}, zoom ${socialZoom}%).`);
       } else {
         const isRemoveBg = s.includes('remove-background') || s.includes('remove-white') || s === 'green-screen-remover' || s === 'signature-extractor';
         // AI cutout for real photos: segmentation understands the subject,
@@ -472,22 +931,59 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         }
         let targetRGB: [number, number, number] | undefined;
         if (isRemoveBg) {
-          if (s === 'green-screen-remover') targetRGB = [0, 255, 0];
-          else if (bgMode === 'white') targetRGB = [255, 255, 255];
+          if (s === 'green-screen-remover') {
+            if (bgMode === 'custom') {
+              const hex = bgCustom.replace('#', '');
+              targetRGB = [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
+            } else if (bgMode === 'white') targetRGB = [255, 255, 255];
+            else if (bgMode === 'green') targetRGB = [0, 255, 0];
+            else targetRGB = await sampleCornerColor(f0);
+          } else if (bgMode === 'white') targetRGB = [255, 255, 255];
           else if (bgMode === 'custom') {
             const hex = bgCustom.replace('#', '');
             targetRGB = [parseInt(hex.slice(0, 2), 16), parseInt(hex.slice(2, 4), 16), parseInt(hex.slice(4, 6), 16)];
           } else targetRGB = await sampleCornerColor(f0);
         }
+        // Pixel ops: image-effects picks from the 21-effect panel (with
+        // live duotone colours/strength), image-filters from the 12 named
+        // presets, single-effect slugs from OP_CHAINS. Real pixels, not a
+        // CSS filter string.
+        let pixelOp: PixelOp[] | undefined;
+        if (s === 'image-effects') {
+          if (effectName === 'None' && filterName !== 'Original') {
+            pixelOp = ENGINE_FILTERS[filterName] || [];
+          } else {
+            pixelOp = (EFFECTS_21[effectName] || []).map((op) => {
+              if (op.kind === 'duotone') return { ...op, shadow: duotoneShadow, highlight: duotoneHighlight, strength: effectStrength };
+              if (op.kind === 'vignette' || op.kind === 'filmGrain') return { ...op, strength: effectStrength } as PixelOp;
+              return op;
+            });
+          }
+        } else if (s === 'image-filters') {
+          pixelOp = ENGINE_FILTERS[filterName] || [];
+        } else if (s === 'hue-shift') {
+          pixelOp = [{ kind: 'hueRotate', degrees: hueShiftDeg }];
+        } else if (s === 'edge-detection') {
+          pixelOp = [{ kind: 'sobel', threshold: edgeThreshold > 0 ? edgeThreshold : undefined }];
+        } else if (s === 'halftone-generator') {
+          pixelOp = [{ kind: 'halftone', cell: halftoneCell }];
+        } else if (s === 'vignette-effect') {
+          pixelOp = [{ kind: 'vignette', strength: vignetteStrength }];
+        } else if (OP_CHAINS[s]) {
+          pixelOp = OP_CHAINS[s];
+        }
         const res = await processImageCanvas(f0, {
-          format: s === 'exif-remover' || s === 'remove-metadata' ? 'image/jpeg' : format,
+          format,
           quality,
           width: width || undefined,
           height: height || undefined,
           rotate,
           flipH,
-          filter: filter !== 'none' ? filter : undefined,
+          filter: !pixelOp && filter !== 'none' ? filter : undefined,
           watermark: s === 'image-watermark' ? textOverlay : undefined,
+          watermarkPos: s === 'image-watermark' ? watermarkPos : undefined,
+          fit: width && height ? fitMode : undefined,
+          pixelOp,
           removeBg: isRemoveBg ? { tolerance, targetRGB } : undefined,
         });
         setPreview(res.dataUrl);
@@ -536,7 +1032,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         </select>
         <input type="number" value={width} onChange={(e) => setWidth(Number(e.target.value))} placeholder="Width px (0=keep)" className="input-field" />
         <input type="number" value={height} onChange={(e) => setHeight(Number(e.target.value))} placeholder="Height px (0=keep)" className="input-field" />
-        <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>
+        {format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>}
         <select value={rotate} onChange={(e) => setRotate(Number(e.target.value))} className="input-field">
           <option value={0}>Rotate 0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>
         </select>
@@ -545,6 +1041,160 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           <input value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} placeholder="Text overlay" className="input-field" />
         )}
         {s === 'meme-generator' && <input value={bottomText} onChange={(e) => setBottomText(e.target.value)} placeholder="Bottom text" className="input-field" />}
+        {s === 'image-effects' && (
+          <>
+            <label>Effect
+              <select value={effectName} onChange={(e) => { setEffectName(e.target.value); if (e.target.value !== 'None') setFilterName('Original'); }} className="input-field mt-1">
+                {Object.keys(EFFECTS_21).map((k) => <option key={k}>{k}</option>)}
+              </select>
+            </label>
+            <label>Filter preset (image-filters)
+              <select value={filterName} onChange={(e) => { setFilterName(e.target.value); if (e.target.value !== 'Original') setEffectName('None'); }} className="input-field mt-1">
+                {Object.keys(ENGINE_FILTERS).map((k) => <option key={k}>{k}</option>)}
+              </select>
+            </label>
+            <p className="text-neutral-500">Pick an Effect or a Filter preset — choosing one clears the other. (image-filters lives here: it was merged into this tool.)</p>
+            {effectName === 'Duotone' && (
+              <>
+                <label>Shadow colour <input type="color" value={duotoneShadow} onChange={(e) => setDuotoneShadow(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
+                <label>Highlight colour <input type="color" value={duotoneHighlight} onChange={(e) => setDuotoneHighlight(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
+              </>
+            )}
+            {(effectName === 'Duotone' || effectName === 'Vignette' || effectName === 'FilmGrain') && (
+              <label>Strength ({effectStrength}%)<input type="range" min={0} max={100} value={effectStrength} onChange={(e) => setEffectStrength(Number(e.target.value))} className="w-full" /></label>
+            )}
+          </>
+        )}
+        {s === 'hue-shift' && (
+          <label>Hue shift ({hueShiftDeg}°)<input type="range" min={-180} max={180} value={hueShiftDeg} onChange={(e) => setHueShiftDeg(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'edge-detection' && (
+          <label>Edge threshold ({edgeThreshold === 0 ? 'off — show all edges' : edgeThreshold})<input type="range" min={0} max={255} value={edgeThreshold} onChange={(e) => setEdgeThreshold(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'halftone-generator' && (
+          <label>Dot cell size ({halftoneCell}px)<input type="range" min={3} max={24} value={halftoneCell} onChange={(e) => setHalftoneCell(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'vignette-effect' && (
+          <label>Darkening ({vignetteStrength}%)<input type="range" min={0} max={100} value={vignetteStrength} onChange={(e) => setVignetteStrength(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'image-filters' && (
+          <label>Filter preset
+            <select value={filterName} onChange={(e) => setFilterName(e.target.value)} className="input-field mt-1">
+              {Object.keys(ENGINE_FILTERS).map((k) => <option key={k}>{k}</option>)}
+            </select>
+          </label>
+        )}
+        {s === 'image-resize' && width > 0 && height > 0 && (
+          <label>Fit
+            <select value={fitMode} onChange={(e) => setFitMode(e.target.value as typeof fitMode)} className="input-field mt-1">
+              <option value="stretch">Stretch — exact size (may distort)</option>
+              <option value="contain">Contain — letterbox, keeps ratio</option>
+              <option value="cover">Cover — crop to fill</option>
+            </select>
+          </label>
+        )}
+        {s === 'image-resize' && <p className="text-neutral-500">Tip: set only width or only height to keep the aspect ratio.</p>}
+        {s === 'image-crop' && (
+          <p className="text-neutral-500">Drag a rectangle on the preview to choose the crop area.{cropRect ? ` Selected ${cropRect.w.toFixed(0)}% × ${cropRect.h.toFixed(0)}%.` : ''} {cropRect && <button type="button" className="text-blue-600 underline" onClick={() => setCropRect(null)}>Clear</button>}</p>
+        )}
+        {(s === 'image-pixelate' || s === 'image-redact') && (
+          <>
+            <label>Hide with
+              <select value={redactMode} onChange={(e) => setRedactMode(e.target.value as typeof redactMode)} className="input-field mt-1">
+                <option value="blur">Blur</option>
+                <option value="pixelate">Pixelate</option>
+                <option value="black">Black box</option>
+              </select>
+            </label>
+            <label>{redactMode === 'pixelate' ? 'Block size' : 'Blur strength'} ({redactStrength}px)<input type="range" min={4} max={64} value={redactStrength} onChange={(e) => setRedactStrength(Number(e.target.value))} className="w-full" /></label>
+            <p className="text-neutral-500">Drag rectangles on the preview to mark areas. {redactRegions.length} marked. {redactRegions.length > 0 && <button type="button" className="text-blue-600 underline" onClick={() => setRedactRegions([])}>Clear all</button>}</p>
+          </>
+        )}
+        {s === 'image-split' && (
+          <div className="grid grid-cols-2 gap-2">
+            <label>Columns<input type="number" min={1} max={8} value={splitCols} onChange={(e) => setSplitCols(Math.max(1, Math.min(8, Number(e.target.value) || 1)))} className="input-field" /></label>
+            <label>Rows<input type="number" min={1} max={8} value={splitRows} onChange={(e) => setSplitRows(Math.max(1, Math.min(8, Number(e.target.value) || 1)))} className="input-field" /></label>
+          </div>
+        )}
+        {s === 'gif-maker' && (
+          <>
+            <label>Frame duration — {gifDelay} ms<input type="range" min={100} max={2000} step={100} value={gifDelay} onChange={(e) => setGifDelay(Number(e.target.value))} className="w-full" /></label>
+            <label>Loop
+              <select value={gifLoop} onChange={(e) => setGifLoop(Number(e.target.value))} className="input-field mt-1">
+                <option value={0}>Loop forever</option><option value={1}>Play once</option><option value={3}>Repeat 3×</option>
+              </select>
+            </label>
+            <label>Colours
+              <select value={gifColors} onChange={(e) => setGifColors(Number(e.target.value))} className="input-field mt-1">
+                <option value={256}>256 (best)</option><option value={128}>128</option><option value={64}>64 (smallest)</option>
+              </select>
+            </label>
+            <label>Width — {gifWidth}px<input type="range" min={160} max={800} step={20} value={gifWidth} onChange={(e) => setGifWidth(Number(e.target.value))} className="w-full" /></label>
+          </>
+        )}
+        {socialDim && (
+          <>
+            <input value={socialHeadline} onChange={(e) => setSocialHeadline(e.target.value)} placeholder="Headline (optional)" className="input-field" />
+            <input value={socialSub} onChange={(e) => setSocialSub(e.target.value)} placeholder="Subtitle (optional)" className="input-field" />
+            <label>Background<input type="color" value={socialBg} onChange={(e) => setSocialBg(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
+            <label>Photo fit
+              <select value={socialFit} onChange={(e) => setSocialFit(e.target.value as typeof socialFit)} className="input-field mt-1">
+                <option value="cover">Fill — crop to cover</option>
+                <option value="contain">Fit — letterbox</option>
+              </select>
+            </label>
+            <label>Photo zoom — {socialZoom}%<input type="range" min={50} max={200} value={socialZoom} onChange={(e) => setSocialZoom(Number(e.target.value))} className="w-full" /></label>
+            <label>Darken photo — {socialDarken}%<input type="range" min={0} max={70} value={socialDarken} onChange={(e) => setSocialDarken(Number(e.target.value))} className="w-full" /></label>
+            {s === 'instagram-story-image' && <label className="flex items-center gap-2"><input type="checkbox" checked={safeArea} onChange={(e) => setSafeArea(e.target.checked)} /> Show safe-area overlay</label>}
+          </>
+        )}
+        {s === 'pixel-art-maker' && (
+          <label>Pixel block size ({pixelArtSize}px)<input type="range" min={4} max={64} value={pixelArtSize} onChange={(e) => setPixelArtSize(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'batch-crop' && (
+          <>
+            <label>Aspect ratio
+              <select value={batchCropAspect} onChange={(e) => setBatchCropAspect(e.target.value as typeof batchCropAspect)} className="input-field mt-1">
+                <option value="free">Free — use the dragged rectangle as-is</option><option value="1:1">1:1 square</option><option value="4:3">4:3</option><option value="16:9">16:9</option><option value="3:2">3:2</option>
+              </select>
+            </label>
+            <p className="text-neutral-500">Drag one rectangle on the first image — the same crop (and aspect) is applied to every uploaded image, and you get a ZIP back.</p>
+          </>
+        )}
+        {((s.includes('mockup') && s !== 'phone-mockup') || s.includes('window-frame') || s === 'screenshot-studio') && (
+          <label>Frame style
+            <select value={mockupFrame} onChange={(e) => setMockupFrame(e.target.value as typeof mockupFrame)} className="input-field mt-1">
+              <option value="macos">macOS window</option><option value="windows">Windows window</option><option value="browser">Browser</option><option value="phone">Phone</option>
+            </select>
+          </label>
+        )}
+        {s === 'image-border' && (
+          <>
+            <label>Border width — {borderWidth}px<input type="range" min={4} max={120} value={borderWidth} onChange={(e) => setBorderWidth(Number(e.target.value))} className="w-full" /></label>
+            <label>Border colour<input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
+          </>
+        )}
+        {s === 'rounded-corners' && (
+          <label>Corner radius — {borderWidth * 2}px<input type="range" min={4} max={100} value={borderWidth} onChange={(e) => setBorderWidth(Number(e.target.value))} className="w-full" /></label>
+        )}
+        {s === 'image-watermark' && (
+          <label>Watermark position
+            <select value={watermarkPos} onChange={(e) => setWatermarkPos(e.target.value as typeof watermarkPos)} className="input-field mt-1">
+              <option value="bottom">Bottom</option><option value="center">Centre</option><option value="top">Top</option>
+            </select>
+          </label>
+        )}
+        {s === 'image-viewer' && (
+          <>
+            <label>Zoom — {viewerZoom}%<input type="range" min={25} max={400} value={viewerZoom} onChange={(e) => setViewerZoom(Number(e.target.value))} className="w-full" /></label>
+            <label>Background
+              <select value={viewerBg} onChange={(e) => setViewerBg(e.target.value as typeof viewerBg)} className="input-field mt-1">
+                <option value="checker">Checkerboard</option><option value="light">Light</option><option value="dark">Dark</option>
+              </select>
+            </label>
+            <button type="button" className="btn-secondary w-full" onClick={() => { const el = document.getElementById('zeropdf-viewer-img'); if (el && (el as HTMLElement).requestFullscreen) (el as HTMLElement).requestFullscreen(); }}>Fullscreen</button>
+          </>
+        )}
         {s === 'remove-background' && (
           <label>Method
             <select value={removeMethod} onChange={(e) => setRemoveMethod(e.target.value as typeof removeMethod)} className="input-field mt-1">
@@ -565,7 +1215,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         {(s.includes('remove-') || s.includes('green-screen') || s.includes('signature')) && !(s === 'remove-background' && removeMethod !== 'color') && (
           <label>Tolerance ({tolerance})<input type="range" min={5} max={120} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} className="w-full" /></label>
         )}
-        {(s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && !(s === 'remove-background' && removeMethod !== 'color') && (
+        {(s.includes('remove-background') || s.includes('remove-white') || s.includes('signature') || s === 'green-screen-remover') && !(s === 'remove-background' && removeMethod !== 'color') && (
           <label>Background
             <select value={bgMode} onChange={(e) => setBgMode(e.target.value as typeof bgMode)} className="input-field mt-1">
               <option value="auto">Auto — detect from corners</option>
@@ -575,7 +1225,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
             </select>
           </label>
         )}
-        {bgMode === 'custom' && (s.includes('remove-background') || s.includes('remove-white') || s.includes('signature')) && !(s === 'remove-background' && removeMethod !== 'color') && (
+        {bgMode === 'custom' && (s.includes('remove-background') || s.includes('remove-white') || s.includes('signature') || s === 'green-screen-remover') && !(s === 'remove-background' && removeMethod !== 'color') && (
           <label>Background color <input type="color" value={bgCustom} onChange={(e) => setBgCustom(e.target.value)} className="h-9 w-full rounded border mt-1" /></label>
         )}
           </div>
@@ -610,13 +1260,40 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
             {preview && <span className="rounded-full border px-2 py-0.5 text-[10px] font-mono text-neutral-500">Result</span>}
           </div>
           {busy && <LoadingState status={status || 'Working…'} progress={cutoutProgress?.pct ?? null} detail={cutoutProgress?.detail} variant="image" />}
-          {preview ? (
+          {(s === 'image-crop' || s === 'batch-crop') && preview ? (
+            <RegionOverlay img={preview} rects={cropRect ? [cropRect] : []} onRects={(r) => setCropRect(r[0] || null)} single />
+          ) : (s === 'image-pixelate' || s === 'image-redact') && preview ? (
+            <RegionOverlay img={preview} rects={redactRegions} onRects={setRedactRegions} single={false} />
+          ) : s === 'image-viewer' && viewerUrls.length ? (
+            <div className={viewerBg === 'checker' ? 'checkerboard' : viewerBg === 'dark' ? 'bg-neutral-900' : 'bg-white'}>
+              <div className="max-h-[480px] overflow-auto rounded-xl border">
+                <img id="zeropdf-viewer-img" src={viewerUrls[viewerIdx]} alt="Viewer" style={{ width: `${viewerZoom}%` }} className="max-w-none object-contain" />
+              </div>
+              {viewerUrls.length > 1 && (
+                <div className="mt-2 flex items-center justify-between">
+                  <button type="button" className="btn-secondary !py-1" disabled={viewerIdx === 0} onClick={() => setViewerIdx(viewerIdx - 1)}>← Prev</button>
+                  <span className="font-mono">{viewerIdx + 1} / {viewerUrls.length} — {files[viewerIdx]?.name}</span>
+                  <button type="button" className="btn-secondary !py-1" disabled={viewerIdx === viewerUrls.length - 1} onClick={() => setViewerIdx(viewerIdx + 1)}>Next →</button>
+                </div>
+              )}
+            </div>
+          ) : preview ? (
             <img src={preview} alt="Result preview" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" />
           ) : (
             <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 px-4 text-center text-neutral-400">
               Upload an image and press Run — the preview appears here.
             </div>
           )}
+      {qrResult && (
+        <div className="space-y-2">
+          <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Decoded QR content</div>
+          <pre className="max-h-40 overflow-auto rounded-xl border p-3 font-mono whitespace-pre-wrap break-all">{qrResult}</pre>
+          <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(qrResult)}>Copy decoded text</button>
+        </div>
+      )}
+      {gifFrames.length > 0 && (
+        <p className="text-neutral-500">{gifFrames.length} frames extracted — delays: {gifFrames.map((f) => `${f.delay}ms`).slice(0, 8).join(', ')}{gifFrames.length > 8 ? '…' : ''}.</p>
+      )}
       {s === 'remove-background' && dl && !eraseOpen && (
         <button type="button" className="btn-secondary" onClick={() => { setEraseBase({ image: dl.blob, restore: eraseOriginalRef.current, mode: 'post-ai' }); setEraseOpen(true); }}>Touch up manually (erase / restore)</button>
       )}
