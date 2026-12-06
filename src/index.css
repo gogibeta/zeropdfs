@@ -24,7 +24,19 @@
   background-size: 100% 100%, 32px 32px, 32px 32px;
 }
 
-/* Checkerboard (transparency) background for image previews */
+/* Home marquee: scrolling strip of tool names */
+@keyframes marquee-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-track { animation: marquee-scroll 70s linear infinite; }
+.marquee-track:hover { animation-play-state: paused; }
+
+/* Favourite star — filled amber when active */
+.fav-star.is-fav { color: #f59e0b; }
+.fav-star.is-fav svg { fill: #f59e0b; }
+
+/* Sidebar: thin scrollbar */
+.sidebar-scroll::-webkit-scrollbar { width: 4px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.15); border-radius: 2px; }
+.dark .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); }
 .checkerboard {
   background-image: conic-gradient(#e5e7eb 25%, #ffffff 0 50%, #e5e7eb 0 75%, #ffffff 0);
   background-size: 16px 16px;
