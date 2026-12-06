@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'preact/hooks';
+
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
 
