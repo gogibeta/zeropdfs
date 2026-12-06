@@ -59,6 +59,48 @@ export const CATEGORIES: ToolCategory[] = [
 
 export const TOOLS: ToolDef[] = [
 {
+    "slug": "credit-note",
+    "name": "Credit Note",
+    "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
+    "category": "Business & Collab",
+    "module": "business"
+  },
+{
+    "slug": "expense-report",
+    "name": "Expense Report",
+    "desc": "Build a printable expense report from your receipts \u2014 totals as spent, with no GST added.",
+    "category": "Business & Collab",
+    "module": "business"
+  },
+{
+    "slug": "pdf-restrict",
+    "name": "Restrict PDF",
+    "desc": "Apply printing, copying and editing restrictions to a PDF \u2014 opens without a password.",
+    "category": "Security & Privacy",
+    "module": "security"
+  },
+{
+    "slug": "pdf-to-webp",
+    "name": "PDF to WebP",
+    "desc": "Export PDF pages as WebP images in ZIP.",
+    "category": "Convert from PDF",
+    "module": "from-pdf"
+  },
+{
+    "slug": "proforma-invoice",
+    "name": "Proforma Invoice",
+    "desc": "Send a proforma invoice / quotation \u2014 clearly marked not a tax invoice, with estimated GST shown.",
+    "category": "Business & Collab",
+    "module": "business"
+  },
+{
+    "slug": "purchase-order",
+    "name": "Purchase Order",
+    "desc": "Raise a purchase order with line items, delivery details and order totals.",
+    "category": "Business & Collab",
+    "module": "business"
+  },
+{
     "slug": "workflow",
     "name": "PDF Workflow",
     "desc": "Chain compress, watermark, page numbers, and flatten into one run.",
