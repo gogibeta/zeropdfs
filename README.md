@@ -6,6 +6,26 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-06 (batch 23)
+
+Twenty-third batch, UI overhaul part 7 — see [`muse changes/23rd-changes.md`](muse%20changes/23rd-changes.md).
+Headlines: the "Your file is ready" toast is now a compact bottom-right
+card (green ✓, truncated filename on its own line, short blue "Download"
+button, × dismiss) instead of the wide centred card that wrapped the
+filename mid-word and covered the preview and Touch up button; plain
+anchor downloads (wifi-qr, barcode, audio waveform) now show the toast
+too (`announceDownload` exported and wired in); the in-page EXPORT
+Download buttons in the image and audio tools now say just "Download"
+with the filename on a separate truncated line. Live-verified:
+image-resize + wifi-qr PASS 19:17–19:18 IST, button re-test PASS
+19:22–19:23 IST. Deployments `9dff4cef` then `aa7cbc55` (live — the first
+deploy command was cut off by a runtime restart after the build and was
+re-run cleanly). **The UI overhaul is now complete** — home, editor,
+shared shell, image/PDF/audio shells, VALUES panels, DownloadBar. Fix-list
+Totals unchanged: DONE 214 · FIXED 54 · UNPROVEN 40 · OPEN 117 (of 425).
+
+---
+
 ## Muse fixes — 2026-12-06 (batch 22)
 
 Twenty-second batch, UI overhaul part 6 — see [`muse changes/22nd-changes.md`](muse%20changes/22nd-changes.md).
