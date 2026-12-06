@@ -1,8 +1,66 @@
-# ZeroPDFs — 868 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 874 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **868 client-side tools across 969 static HTML pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **874 client-side tools across 909 static pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
+
+---
+
+## Muse fixes — 2026-12-06 (batch 29)
+
+Twenty-ninth batch — see [`muse changes/29th-changes.md`](muse%20changes/29th-changes.md).
+Headlines: the MISC leftovers, 42 items, live-verified 30/30. Nine
+ExtraWasmSeoTools (KaTeX math, Mermaid diagrams, git-diff viewer, OG/SERP
+preview, markdown slide deck, EXIF-GPS inspector, password entropy,
+base58 codec, ICS calendar generator); nine SocialCreatorCalcTools
+(chapters, title scorer, thread maker, bio formatter, tweet-card maker,
+solar-panel ROI, EV-vs-petrol, concrete/paint/tiles, sleep cycles); eight
+TrendsGlobalTools (Canada 2026 income tax, Korea 4-major insurance, GSTIN
+validator with real mod-36 check, SIREN/TVA/NIR, wareki↔seireki, LLM token
+cost, codice fiscale, boleto reader/generator); citation + plagiarism
+honesty; five business docs with the GST split (credit note, expense
+report, proforma invoice, purchase order, packing slip); collab-whiteboard
+share link; CPS click-speed test; seven image-tool sliders/branches;
+mesh-gradient. Two systemic fixes: TrendsGlobalTools had no React import
+(37 hook calls, blank workspace); the boleto due-date factor uses the
+FEBRABAN reset base 2025-02-22, restarting at 1000 — factor 1677 for
+2026-12-31 (the first fix used the wrong 2022-02-22 base, factor 1773).
+Deployments `1fc49c59` → `12d5a03d` → `aceb44ea` → `edcb8c06` (live).
+Fix-list Totals: DONE 291 · FIXED 86 · UNPROVEN 36 · OPEN 12 (of 425).
+
+---
+
+## Muse fixes — 2026-12-06 (batch 28)
+
+Twenty-eighth batch — see [`muse changes/28th-changes.md`](muse%20changes/28th-changes.md).
+Headlines: the PDF batch, 25 fix-list items, live-verified 19/19.
+Inspector panel (version, metadata, per-page dimensions, words, fonts,
+attachments, colour space, outline), delete-blank-pages, odd/even split,
+booklet imposition, PDF to TIFF, vector unlock, redact-all, fill-PDF-form,
+chat-with-PDF (local mode), PDF to PDF/A (XMP + sRGB OutputIntent, honest
+unembedded-font note), split-by-bookmarks, compress-to-50kb (honest floor).
+Four first-run FAILs fixed: pdf-to-webp and pdf-restrict were aliased to
+other tools (both alias maps) and are now real pages; handwriting OCR
+tesseract core path corrected to the package root (@5.1.0); extract-images
+fixed in three rounds — the throw, the silent zero, then the real root
+cause: in a browser pdf.js decodes images to an ImageBitmap, not `.data`
+— 47 unique images extracted from the 34-page Polymers deck. Deployments
+`a24e94dc` → `ae467e25` → `12d5a03d` → `aceb44ea` (live).
+
+---
+
+## Muse fixes — 2026-12-06 (batch 27)
+
+Twenty-seventh batch — see [`muse changes/27th-changes.md`](muse%20changes/27th-changes.md).
+Headlines: the IMG batch, 45 image tools on a real pixel engine
+(`imageEngine.ts`, 36/36 node-verified — 21 pixel ops, filter presets,
+effects, own GIF LZW encoder/decoder, EXIF parser, ICO encoder) plus a
+new `JellykitImageSpecial.tsx` (VideoToGif, BackgroundGenerator,
+WebcamPhoto, TextFavicon) and studio branches for crop, split, pixelate,
+redact, QR scan, ICO, sprite/contact sheets, mockup frames, social maker
+and green-screen. Live-verified 13/14; the one FAIL (image-filters
+aliased to image-effects) was fixed the same evening and re-verified PASS
+in the batch-28 run. Deployment `ed30f10e` (live).
 
 ---
 
