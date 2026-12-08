@@ -22,6 +22,36 @@
     background-color: #1b1b1e;
     color: #f2f2f4;
   }
+  /* Settings-driven tokens: --accent switches with theme and with the
+     accent choice from /settings; --card-radius with the corners choice. */
+  :root {
+    --accent: #2b8bf2;
+    --accent-hover: #1f78dc;
+    --accent-soft: rgba(43, 139, 242, 0.1);
+    --card-radius: 0.75rem;
+  }
+  .dark {
+    --accent: #3a95f5;
+    --accent-hover: #2b8bf2;
+    --accent-soft: rgba(58, 149, 245, 0.12);
+  }
+  html[data-accent='green'] { --accent: #16a34a; --accent-hover: #15803d; --accent-soft: rgba(22, 163, 74, 0.12); }
+  html.dark[data-accent='green'] { --accent: #22c55e; --accent-hover: #16a34a; }
+  html[data-accent='violet'] { --accent: #7c3aed; --accent-hover: #6d28d9; --accent-soft: rgba(124, 58, 237, 0.12); }
+  html.dark[data-accent='violet'] { --accent: #8b5cf6; --accent-hover: #7c3aed; }
+  html[data-accent='orange'] { --accent: #ea580c; --accent-hover: #c2410c; --accent-soft: rgba(234, 88, 12, 0.12); }
+  html.dark[data-accent='orange'] { --accent: #f97316; --accent-hover: #ea580c; }
+  html[data-radius='sharp'] { --card-radius: 0; }
+  html[data-radius='round'] { --card-radius: 1.25rem; }
+  html[data-font='inter'] body,
+  html[data-font='inter'] h1,
+  html[data-font='inter'] h2,
+  html[data-font='inter'] .font-display { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+  html[data-font='system'] body,
+  html[data-font='system'] h1,
+  html[data-font='system'] h2,
+  html[data-font='system'] .font-display { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
+  ::selection { background-color: var(--accent); color: #fff; }
 }
 
 /* Subtle architectural grid on hero */
@@ -58,6 +88,7 @@
    hover lightens the fill, no lift, no shadow. Dark: #1b1b1e bg, #323238
    border, hover #222225. Light: #fff bg, #e6e7ea border, hover #f6f6f7. */
 .tool-card {  @apply relative rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5 transition-colors duration-200;
+  border-radius: var(--card-radius);
 }
 .tool-card:hover {
   background-color: #f6f6f7;
@@ -78,12 +109,10 @@
 /* Empty ad slot placeholder — dashed border, no ad network, no third-party code. */
 .ad-slot {
   @apply flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#e6e7ea] dark:border-[#323238] bg-transparent px-4 py-5 text-center transition-colors duration-200;
+  border-radius: var(--card-radius);
 }
 .ad-slot:hover {
-  border-color: #3a95f5;
-}
-.dark .ad-slot:hover {
-  border-color: #3a95f5;
+  border-color: var(--accent);
 }
 
 /* Sidebar nav item (toffeekit style) */
@@ -97,16 +126,19 @@
 .sidebar-collapsed .side-nav-item { justify-content: center; padding-left: 0; padding-right: 0; }
 
 .btn-primary {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-[#2b8bf2] dark:border-[#3a95f5] bg-[#2b8bf2] dark:bg-[#3a95f5] text-white px-5 py-2.5 text-sm font-bold tracking-tight transition hover:bg-[#1f78dc] hover:border-[#1f78dc] dark:hover:bg-[#2b8bf2] dark:hover:border-[#2b8bf2] active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-[var(--accent)] bg-[var(--accent)] text-white px-5 py-2.5 text-sm font-bold tracking-tight transition hover:bg-[var(--accent-hover)] hover:border-[var(--accent-hover)] active:translate-y-0 disabled:opacity-40 disabled:cursor-not-allowed;
   box-shadow: none;
+  border-radius: var(--card-radius);
 }
 
 .btn-secondary {
   @apply inline-flex items-center justify-center gap-2 rounded-lg border-2 border-[#14161c]/20 dark:border-[#f2f2f4]/20 bg-white dark:bg-[#212124] text-[#14161c] dark:text-[#f2f2f4] px-3.5 py-2 text-xs font-semibold transition hover:border-[#14161c] dark:hover:border-[#f2f2f4] disabled:opacity-40;
+  border-radius: var(--card-radius);
 }
 
 .input-field {
-  @apply w-full rounded-lg border-2 border-[#14161c]/15 dark:border-[#323238] bg-white dark:bg-[#1b1b1e] px-3.5 py-2.5 text-sm text-[#14161c] dark:text-[#f2f2f4] placeholder:text-neutral-400 focus:border-[#2b8bf2] dark:focus:border-[#3a95f5] focus:outline-none transition;
+  @apply w-full rounded-lg border-2 border-[#14161c]/15 dark:border-[#323238] bg-white dark:bg-[#1b1b1e] px-3.5 py-2.5 text-sm text-[#14161c] dark:text-[#f2f2f4] placeholder:text-neutral-400 focus:border-[var(--accent)] focus:outline-none transition;
+  border-radius: var(--card-radius);
 }
 
 /* Global loading state (TOP TO-DO #1) — shared shimmer skeleton + progress bar
@@ -172,3 +204,51 @@
 /* QR generator preview: the qr-code-styling canvas renders at export size;
    scale it to the preview column. */
 .qr-preview canvas { width: 100% !important; height: auto !important; display: block; }
+
+/* Settings-driven accent utilities (used instead of hardcoded #3a95f5 so the
+   accent choice from /settings recolours the whole site). */
+.accent-text { color: var(--accent); }
+.accent-bg { background-color: var(--accent); }
+.accent-hover:hover { color: var(--accent); }
+.group:hover .accent-on-hover { color: var(--accent); }
+.accent-badge {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+
+/* Settings: custom cursor — a rounded ring that turns into a soft accent
+   disc over anything clickable. Off by default; touch devices never get it. */
+.zp-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  pointer-events: none;
+  display: none;
+  will-change: transform;
+}
+.zp-cursor-ring {
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+html[data-cursor='custom'] .zp-cursor { display: block; }
+html[data-cursor='custom'] body,
+html[data-cursor='custom'] a,
+html[data-cursor='custom'] button,
+html[data-cursor='custom'] select,
+html[data-cursor='custom'] label { cursor: none; }
+.zp-cursor.is-hot .zp-cursor-ring { background-color: var(--accent-soft); transform: scale(1.5); }
+.zp-cursor.is-down .zp-cursor-ring { transform: scale(0.8); }
+@media (pointer: coarse) {
+  html[data-cursor='custom'] .zp-cursor { display: none; }
+  html[data-cursor='custom'] body,
+  html[data-cursor='custom'] a,
+  html[data-cursor='custom'] button,
+  html[data-cursor='custom'] select,
+  html[data-cursor='custom'] label { cursor: auto; }
+}
