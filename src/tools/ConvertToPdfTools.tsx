@@ -191,7 +191,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
         }
         const out = await audioToPdf(f, { durationLabel, sampleRate, channels, waveformPng, sizeLabel: formatBytes(f.size) });
         saveBytes(out, `${stripExt(f.name)}.pdf`);
-        setStatus(`Converted audio to PDF — waveform + metadata, original ${f.name} embedded as an attachment (${formatBytes(out.byteLength)}).`);
+        setStatus(`Converted audio to PDF — waveform + metadata, original ${f.name} embedded as an attachment (${formatBytes(f.size)}).`);
       } else if (isTextEditor) {
         const source = files[0] && slug !== 'audio-to-pdf' ? await files[0].text() : textInput;
         if (!source.trim()) throw new Error('Enter text or upload a file first.');
