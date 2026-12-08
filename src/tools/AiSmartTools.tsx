@@ -8,6 +8,7 @@ import PdfPreview from '../components/PdfPreview';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas, localPdfAnswer } from '../lib/pdfEngine';
 import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { bumpAiUsage, readSetting, SETTINGS_KEYS } from '../lib/settings';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 
 const OCR_LANGS = [
@@ -100,7 +101,9 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_AI_ALIAS[tool.slug] || tool.slug;
   const [files, setFiles] = useState<File[]>([]);
   const [apiKey, setApiKey] = useState(() => {
-    try { return sessionStorage.getItem('zeropdf-gemini-key') || ''; } catch { return ''; }
+    // A key saved in /settings (localStorage, persistent) wins; the tool's
+    // own field keeps the old per-session behaviour as a fallback.
+    try { return localStorage.getItem('zeropdf-gemini-key') || sessionStorage.getItem('zeropdf-gemini-key') || ''; } catch { return ''; }
   });
   const [question, setQuestion] = useState('What are the main findings, dates, and action items?');
   const [ocrLang, setOcrLang] = useState('eng');
@@ -129,13 +132,16 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
     const key = apiKey.trim();
     if (!key) throw new Error('Enter your free Google Gemini API key (stays in your browser session).');
     try { sessionStorage.setItem('zeropdf-gemini-key', key); } catch {}
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(key)}`, {
+    // Preferred model chosen in /settings; gemini-2.0-flash is the default.
+    const model = readSetting(SETTINGS_KEYS.geminiModel, '') || 'gemini-2.0-flash';
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error?.message || 'AI request failed.');
+    bumpAiUsage();
     return data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response returned.';
   };
 
