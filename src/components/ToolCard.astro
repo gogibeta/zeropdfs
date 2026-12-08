@@ -34,13 +34,13 @@ const initial = tool.name.charAt(0).toUpperCase();
       {initial}
     </span>
     <span class="min-w-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7b7f8a] dark:text-[#9a9aa0]">{tool.category}</span>
-    {tool.badge && <span class="shrink-0 rounded-full border border-[#3a95f5]/40 bg-[#3a95f5]/10 px-2 py-0.5 text-[10px] font-bold text-[#3a95f5]">{tool.badge}</span>}
+    {tool.badge && <span class="shrink-0 rounded-full border accent-badge px-2 py-0.5 text-[10px] font-bold">{tool.badge}</span>}
   </div>
-  <h3 class="mt-3 text-[17px] font-semibold leading-snug tracking-[-0.01em] group-hover:text-[#3a95f5] transition">
+  <h3 class="mt-3 text-[17px] font-semibold leading-snug tracking-[-0.01em] accent-on-hover transition">
     {num ? <><span class="mr-1.5 font-mono text-xs font-bold text-[#9a9aa0]">{String(num).padStart(2, '0')}</span>{' '}</> : null}{tool.name}
   </h3>
   <p class="mt-1 text-[13.5px] leading-relaxed text-[#7b7f8a] dark:text-[#9a9aa0] line-clamp-2">{tool.desc}</p>
-  <span class="card-arrow pointer-events-none absolute bottom-3 right-3 text-[#3a95f5]" aria-hidden="true">
+  <span class="card-arrow pointer-events-none absolute bottom-3 right-3 accent-text" aria-hidden="true">
     <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" /></svg>
   </span>
 </a>
