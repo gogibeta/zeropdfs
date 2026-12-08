@@ -2993,7 +2993,14 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "quote-generator",
     "name": "Quote Generator",
-    "desc": "Instant client-side Quote Generator utility with copy & download.",
+    "desc": "Make a price quote or estimate — line items, tax, discount and PDF, via GST Invoice or Proforma Invoice.",
+    "category": "Text & Markdown",
+    "module": "jk-text"
+  },
+{
+    "slug": "random-quote-generator",
+    "name": "Random Quote Generator",
+    "desc": "Motivational and inspirational quotes — get a random quote or browse the full list, copy any quote.",
     "category": "Text & Markdown",
     "module": "jk-text"
   },
@@ -4900,7 +4907,8 @@ export const TOOLS: ToolDef[] = [
 {"slug": "gratuity-calculator", "name": "Gratuity Calculator", "desc": "Free browser-based Gratuity Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
 {"slug": "fd-calculator", "name": "FD Calculator", "desc": "Free browser-based FD Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
 {"slug": "ppf-calculator", "name": "PPF Calculator", "desc": "Free browser-based PPF Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
-{"slug": "nps-calculator", "name": "NPS Calculator", "desc": "Free browser-based NPS Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "nps-calculator", "name": "NPS Calculator", "desc": "Net Promoter Score from promoter, passive and detractor counts or raw 0–10 scores — with margin of error and benchmark scale. Runs 100% locally, zero uploads.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
+{"slug": "nps-pension-calculator", "name": "NPS Pension Calculator", "desc": "National Pension System (India) — monthly contribution to retirement corpus, with 60% lump sum / 40% annuity split. Runs 100% locally, zero uploads.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
 {"slug": "cgpa-calculator", "name": "CGPA Calculator (semester entry, India)", "desc": "Free browser-based CGPA Calculator (semester entry, India). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
 {"slug": "attendance-calculator", "name": "Attendance Calculator (75% bunk planner)", "desc": "Free browser-based Attendance Calculator (75% bunk planner). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
 {"slug": "hours-calculator", "name": "Work Hours / Timesheet Calculator", "desc": "Free browser-based Work Hours / Timesheet Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.", "category": "Calculators & Time", "module": "jk-hcalc", "icon": "Calculator"},
