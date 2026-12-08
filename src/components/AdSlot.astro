@@ -1,0 +1,16 @@
+---
+// Empty ad-slot placeholder. No ad network, no third-party code, no sponsor
+// content — a dashed box that says the slot is open. Used in the hero
+// sponsored rail (6 slots) and the full-width banner slot.
+interface Props {
+  slot: number;
+  variant?: 'rail' | 'banner';
+}
+
+const { slot, variant = 'rail' } = Astro.props;
+const size = variant === 'banner' ? 'min-h-[90px]' : 'h-[90px]';
+---
+<div class={`ad-slot ${size}`} role="note" aria-label={`Advertisement slot ${slot} — open`}>
+  <span class="text-[13px] font-semibold text-[#14161c] dark:text-[#f2f2f4]">Your brand here</span>
+  <span class="mt-0.5 text-[11px] text-[#7b7f8a] dark:text-[#9a9aa0]">Ad slot {slot} — open</span>
+</div>
