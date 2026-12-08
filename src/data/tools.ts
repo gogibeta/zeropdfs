@@ -4050,6 +4050,14 @@ export const TOOLS: ToolDef[] = [
     "module": "jk-image"
   },
 {
+    "slug": "x-payout-calculator",
+    "name": "X Payout Calculator",
+    "desc": "Estimate what X pays creators from verified impressions — middle rate and range per topic group, eligibility check and your own rate. Rates from 39 payouts creators posted Sep–Dec 2026; X publishes no rate, so this is an estimate.",
+    "category": "Calculators & Time",
+    "module": "jk-hcalc",
+    "badge": "New"
+  },
+{
     "slug": "x-post-image",
     "name": "X Post Image",
     "desc": "100% browser-based X Post Image \u2014 instant local processing, zero upload.",
