@@ -12,6 +12,15 @@ import {
 } from '../lib/audioWork';
 import type { AudioFileInfo } from '../lib/audioWork';
 
+/** Video converter targets: container → extension, MIME and codec mapping. */
+const CONV_TARGETS: Record<string, { ext: string; mime: string; label: string }> = {
+  mp4: { ext: 'mp4', mime: 'video/mp4', label: 'MP4 (H.264 + AAC)' },
+  webm: { ext: 'webm', mime: 'video/webm', label: 'WebM (VP9 + Opus)' },
+  mov: { ext: 'mov', mime: 'video/quicktime', label: 'MOV (H.264 + AAC)' },
+  mkv: { ext: 'mkv', mime: 'video/x-matroska', label: 'MKV (H.264 + AAC)' },
+  avi: { ext: 'avi', mime: 'video/x-msvideo', label: 'AVI (MPEG-4 + MP3)' },
+};
+
 const VIDEO_CODEC_SIGS: [string, string][] = [
   ['V_MPEG4/ISO/AVC', 'H.264 (AVC)'],
   ['avc1', 'H.264 (AVC)'], ['avc3', 'H.264 (AVC)'],
@@ -99,6 +108,9 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const [outVidUrl, setOutVidUrl] = useState('');
   // Batch-4 video controls
   const [vidQuality, setVidQuality] = useState<'low' | 'medium' | 'high'>('medium');
+  // Video converter: target container + stream-copy vs re-encode.
+  const [convFormat, setConvFormat] = useState<'mp4' | 'webm' | 'mov' | 'mkv' | 'avi'>('mp4');
+  const [convReencode, setConvReencode] = useState(false);
   const [cropX, setCropX] = useState(0);
   const [cropY, setCropY] = useState(0);
   const [cropW, setCropW] = useState(1);
@@ -579,6 +591,67 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       endJob();
     };
 
+    // Video converter — real format conversion via the on-device ffmpeg
+    // engine. Default path is an instant stream-copy repack (no re-encode,
+    // no quality loss) when the source codecs fit the target container;
+    // otherwise it re-encodes at the chosen quality. The old tool had no
+    // format choice at all and always exported .webm.
+    const convertVideo = async () => {
+      if (!files[0]) return;
+      await beginJob(); setError(''); setStatus('Loading on-device media engine…');
+      const target = CONV_TARGETS[convFormat];
+      const inExt = files[0].name.slice(files[0].name.lastIndexOf('.')) || '.mp4';
+      const inN = 'conv_in_' + Date.now() + inExt;
+      const outN = `conv_out_${Date.now()}.${target.ext}`;
+      try {
+        const ff = await getLazyFFmpeg(setStatus);
+        await ff.writeFile(inN, new Uint8Array(await files[0].arrayBuffer()));
+        const useTrim = trimStart > 0.05 || trimEnd < vidDur - 0.05;
+        let copied = false;
+        if (!convReencode) {
+          setStatus(`Trying instant stream-copy to ${target.ext.toUpperCase()}…`);
+          try {
+            const args: string[] = [];
+            if (useTrim) args.push('-ss', String(trimStart), '-to', String(trimEnd));
+            args.push('-i', inN, '-c', 'copy');
+            if (muteOut) args.push('-an');
+            args.push('-y', outN);
+            const code = await ff.exec(args);
+            if (code !== 0) throw new Error(`ffmpeg exited ${code}`);
+            copied = true;
+          } catch {
+            setStatus('Stream-copy did not fit — re-encoding instead…');
+          }
+        }
+        if (!copied) {
+          const crf = vidQuality === 'low' ? '30' : vidQuality === 'high' ? '18' : '24';
+          const args: string[] = ['-i', inN];
+          if (useTrim) args.push('-ss', String(trimStart), '-to', String(trimEnd));
+          if (convFormat === 'webm') {
+            args.push('-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', crf, '-c:a', 'libopus', '-b:a', '128k');
+          } else if (convFormat === 'avi') {
+            args.push('-c:v', 'mpeg4', '-q:v', vidQuality === 'low' ? '6' : vidQuality === 'high' ? '2' : '4', '-c:a', 'libmp3lame', '-b:a', '128k');
+          } else {
+            args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', crf, '-c:a', 'aac', '-b:a', '128k');
+            if (convFormat === 'mp4' || convFormat === 'mov') args.push('-movflags', '+faststart');
+          }
+          if (muteOut) args.push('-an');
+          args.push('-y', outN);
+          setStatus(`Re-encoding to ${target.ext.toUpperCase()} (${target.label}, ${vidQuality} quality)…`);
+          const code = await ff.exec(args);
+          if (code !== 0) throw new Error(`ffmpeg exited ${code} — the ${target.ext.toUpperCase()} encoder may not be available in this build.`);
+        }
+        const data = await ff.readFile(outN);
+        const blob = new Blob([data], { type: target.mime });
+        setOutVidUrl(URL.createObjectURL(blob));
+        downloadBlob(blob, `${stripExt(files[0].name)}_converted.${target.ext}`);
+        setStatus(`Converted to ${target.ext.toUpperCase()} (${formatBytes(blob.size)}) — ${copied ? 'instant stream-copy, no quality loss' : 're-encoded'}.`);
+        try { await ff.deleteFile(inN); await ff.deleteFile(outN); } catch {}
+      } catch (e) {
+        setError(`Conversion failed: ${(e as Error).message || e}. Try “Always re-encode” on, or a different target format.`);
+      } finally { endJob(); }
+    };
+
     const captureFrame = async () => {
       if (!files[0]) return;
       try {
@@ -675,7 +748,36 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
             )}
           </div>
         )}
-        {files[0] && (
+        {files[0] && s === 'video-converter' && (
+          <div className="grid gap-3 sm:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
+            <label>Start Time (s): <strong>{trimStart.toFixed(1)}s</strong>
+              <input type="range" min={0} max={Math.max(0.5, vidDur - 0.1)} step={0.1} value={trimStart} onChange={(e) => setTrimStart(Number(e.currentTarget.value))} className="w-full" />
+            </label>
+            <label>End Time (s): <strong>{trimEnd.toFixed(1)}s</strong>
+              <input type="range" min={0.1} max={Math.max(0.5, vidDur)} step={0.1} value={trimEnd} onChange={(e) => setTrimEnd(Number(e.currentTarget.value))} className="w-full" />
+            </label>
+            <label>Convert to:
+              <select value={convFormat} onChange={(e) => setConvFormat(e.target.value as typeof convFormat)} className="input-field mt-1">
+                {(Object.keys(CONV_TARGETS) as Array<keyof typeof CONV_TARGETS>).map((k) => (
+                  <option key={k} value={k}>{CONV_TARGETS[k].label}</option>
+                ))}
+              </select>
+            </label>
+            <label>Quality:
+              <select value={vidQuality} onChange={(e) => setVidQuality(e.target.value as any)} className="input-field mt-1">
+                <option value="low">Low (smaller file)</option>
+                <option value="medium">Medium</option>
+                <option value="high">High (larger file)</option>
+              </select>
+            </label>
+            <div className="sm:col-span-4 flex flex-wrap gap-4 items-center pt-1">
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={convReencode} onChange={(e) => setConvReencode(e.target.checked)} /> Always re-encode (off = instant stream-copy when the codecs fit)</label>
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={muteOut} onChange={(e) => setMuteOut(e.target.checked)} /> Remove audio track</label>
+            </div>
+            <div className="sm:col-span-4 text-neutral-500">Stream-copy is instant and lossless when the source codecs fit the target (e.g. H.264/AAC → MP4/MOV/MKV). When they don&apos;t fit — or when “Always re-encode” is on — the video is re-encoded at the chosen quality. Speed, scale and rotation are not applied by the converter; use Trim / Speed / Resize for those.</div>
+          </div>
+        )}
+        {files[0] && s !== 'video-converter' && (
           <div className="grid gap-3 sm:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
             <label>Start Time (s): <strong>{trimStart.toFixed(1)}s</strong>
               <input type="range" min={0} max={Math.max(0.5, vidDur - 0.1)} step={0.1} value={trimStart} onChange={(e) => setTrimStart(Number(e.currentTarget.value))} className="w-full" />
@@ -750,9 +852,15 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
               endJob();
             }}>⚡ Instant Lossless Trim (No Re-encode)</button>
           )}
-          <button type="button" disabled={!files[0] || busy} className="btn-secondary" onClick={exportProcessedVideo}>
-            {busy ? 'Encoding Video...' : s === 'video-trim' ? 'Trim & Export Video (.webm)' : s === 'video-compress' ? `Export ${tool.name}` : `Export ${tool.name} (.webm)`}
-          </button>
+          {s === 'video-converter' ? (
+            <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={convertVideo}>
+              {busy ? 'Converting Video...' : `Convert to ${CONV_TARGETS[convFormat].ext.toUpperCase()}`}
+            </button>
+          ) : (
+            <button type="button" disabled={!files[0] || busy} className="btn-secondary" onClick={exportProcessedVideo}>
+              {busy ? 'Encoding Video...' : s === 'video-trim' ? 'Trim & Export Video (.webm)' : s === 'video-compress' ? `Export ${tool.name}` : `Export ${tool.name} (.webm)`}
+            </button>
+          )}
           <button type="button" disabled={!files[0] || busy} className="btn-secondary" onClick={captureFrame}>Capture Frame PNG</button>
           {thumbUrl && <button type="button" className="btn-secondary" onClick={() => { const a = document.createElement('a'); a.href = thumbUrl; a.download = 'video_frame.png'; a.click(); }}>Download Frame</button>}
         </div>
