@@ -194,7 +194,13 @@ export async function audioToPdf(
     mimeType: file.type || undefined,
     description: `Original audio file ${file.name}`,
   });
-  return doc.save({ useObjectStreams: true });
+  // NOTE: object streams MUST stay off here. pdf-lib 1.17.1 drops the
+  // EmbeddedFiles name tree when saving with useObjectStreams: true, so
+  // the attachment silently vanishes from the file (proven in Node:
+  // 1710 B, no EmbeddedFiles with true; 2409 B, EmbeddedFiles present
+  // with false). The other save() calls in this file have no attachments
+  // and keep object streams on.
+  return doc.save({ useObjectStreams: false });
 }
 
 export interface OcrWord {
