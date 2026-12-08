@@ -1,10 +1,54 @@
-# ZeroPDFs — 875 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 878 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **875 client-side tools across 910 static pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **878 client-side tools across 1854 static pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
 ---
+
+## Muse fixes — 2026-12-09 (batch 37: X Payout Calculator)
+
+Thirty-seventh batch — see [`muse changes/37th-changes.md`](muse%20changes/37th-changes.md).
+Headlines: **new X Payout Calculator, live-verified 4/4** on deployment
+`d6994bbd`: estimate from verified impressions + topic group using rates
+from 39 payouts creators posted Sep 25–Dec 4, 2026 (all $0.89, tech $1.23,
+finance $0.59, other $0.71, few $0.13 per 1,000 verified impressions;
+p25–p75 range + middle estimate; $30 minimum note; yearly projection),
+eligibility check (Premium Basic does NOT qualify; 500 verified followers;
+500,000 verified impressions in 90 days), your-own-rate check. Research
+saved in `~/workspace/postmoderno-research/` (Postmoderno page + all 14
+assets it loads). Own code and words; nothing copied. Also in this deploy:
+the recents denylist (settings/tools/about no longer count as "recent
+tools") and the sidebar repaint on list clears.
+
+## Muse fixes — 2026-12-09 (batch 36: Settings page)
+
+Thirty-sixth batch — see [`muse changes/36th-changes.md`](muse%20changes/36th-changes.md).
+Headlines: **new `/settings/` page (like Toffeekit settings), live-verified**
+on deployment `8bd14bda`: Appearance (theme Light/Dark/System, accent
+Blue/Green/Violet/Orange, font, corners, custom ring cursor, interface
+sounds), AI (Gemini key stored only in this browser, test-key model list +
+preferred model, usage today), Offline and app (Install, offline copies
+status + clear), Your data (favorites/recent counts + clears, clear
+everything, What's stored). Accent/font/radius are now CSS vars site-wide
+(hardcoded `#3a95f5` removed); AiSmartTools reads the saved key + preferred
+model and counts usage. Recent-count bug fixed in three steps (unique
+`*-settings` IDs, recents denylist, sidebar repaint on clears).
+
+## Muse fixes — 2026-12-09 (batch 33: the 36 UNPROVEN tools)
+
+Thirty-third batch — see [`muse changes/33rd-changes.md`](muse%20changes/33rd-changes.md).
+Headlines: **all 36 UNPROVEN tools live-verified 36/36** (deployments
+`0ee0284e` → `55ad551f` → `9908665a` → `22624c03` → `ca623e44`): image/viewer
+formats, archives, data/dev formats, hardware/recorders and audio/voice.
+The last five closed 2026-12-09: text-to-speech + pdf-to-audio (honest
+no-voices messages), audio-to-pdf (real waveform/metadata PDF, attachment
+proven by byte inspection), mic-test + webcam-test (honest permission
+messages after the root-cause fix — `status`/`setStatus` were never
+declared, an unbound identifier the build never catches). Also fixed:
+pdf-lib 1.17.1 drops EmbeddedFiles when saving with `useObjectStreams:
+true`; `audioToPdf` now saves `false`. Fix-list recount: DONE 410 · FIXED
+18 · UNPROVEN 0 · OPEN 0 of 428 (425 live tools + 3 MERGED aliases).
 
 ## Muse fixes — 2026-12-09 (batch 34b)
 
