@@ -49,7 +49,7 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     'gratuity-calculator': [60000, 7, 0],
     'fd-calculator': [100000, 7.2, 5],
     'ppf-calculator': [150000, 7.1, 15],
-    'nps-calculator': [10000, 10, 25],
+    'nps-pension-calculator': [10000, 10, 25],
     'hours-calculator': [9, 17.5, 0.5],
     'days-until': [30, 0, 0],
     'amortization-schedule': [250000, 6.5, 30],
@@ -94,6 +94,12 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const [milHour12, setMilHour12] = useState(6);
   const [milMin, setMilMin] = useState(30);
   const [milAmPm, setMilAmPm] = useState<'AM' | 'PM'>('PM');
+  // Net Promoter Score states
+  const [npsMode, setNpsMode] = useState<'counts' | 'scores'>('counts');
+  const [npsProm, setNpsProm] = useState(120);
+  const [npsPass, setNpsPass] = useState(50);
+  const [npsDetr, setNpsDetr] = useState(30);
+  const [npsScores, setNpsScores] = useState('10\n9\n10\n8\n7\n5\n10\n9\n6\n10');
   useEffect(() => {
     if (s !== 'currency-converter') return;
     let alive = true;
@@ -140,13 +146,19 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <button type="button" className="btn-primary" onClick={async () => {
+          setStatus('');
           try {
             const st = await navigator.mediaDevices.getUserMedia({ video: true });
             if (videoRef.current) { videoRef.current.srcObject = st; await videoRef.current.play(); }
             setCamActive(true);
-          } catch {}
+          } catch (e) {
+            // Batch 33: the old code swallowed the getUserMedia failure, so the
+            // page sat on a black "Unable to play media." video with no message.
+            setStatus(`Camera unavailable (${(e as Error)?.name || 'permission denied'}) — allow camera access in your browser, or try Chrome on your device.`);
+          }
         }}>{camActive ? 'Webcam Active' : 'Start Webcam Test'}</button>
         <video ref={videoRef} className="w-full max-w-xl rounded-xl border bg-black" playsInline muted />
+        {status && <p className="text-xs font-medium text-red-600 dark:text-red-400">{status}</p>}
       </div>
     );
   }
@@ -154,6 +166,7 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <button type="button" className="btn-primary" onClick={async () => {
+          setStatus('');
           try {
             const st = await navigator.mediaDevices.getUserMedia({ audio: true });
             const ctx = new AudioContext();
@@ -163,12 +176,17 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
             setMicActive(true);
             const loop = () => { an.getByteFrequencyData(data); setMicLevel(Math.round(data.reduce((x, y) => x + y, 0) / data.length)); requestAnimationFrame(loop); };
             loop();
-          } catch {}
+          } catch (e) {
+            // Batch 33: the old code swallowed the getUserMedia failure, so the
+            // meter sat at 0 dB with no message.
+            setStatus(`Microphone unavailable (${(e as Error)?.name || 'permission denied'}) — allow microphone access in your browser, or try Chrome on your device.`);
+          }
         }}>{micActive ? 'Microphone Listening...' : 'Start Microphone Meter'}</button>
         <div className="h-6 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
           <div className="h-full bg-emerald-500 transition-all" style={{ width: `${Math.min(100, micLevel * 1.4)}%` }} />
         </div>
         <div className="font-mono">Live Input Level: {micLevel} dB</div>
+        {status && <p className="text-xs font-medium text-red-600 dark:text-red-400">{status}</p>}
       </div>
     );
   }
@@ -589,6 +607,66 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  // Net Promoter Score — from promoter/passive/detractor counts or raw 0–10
+  // scores. (Was: the Indian National Pension System under this name; that
+  // moved to nps-pension-calculator.)
+  if (s === 'nps-calculator') {
+    const scores = npsMode === 'scores'
+      ? npsScores.split(/[\s,;]+/).map(Number).filter((n) => Number.isFinite(n) && n >= 0 && n <= 10)
+      : [];
+    const prom = npsMode === 'counts' ? Math.max(0, Math.round(npsProm)) : scores.filter((n) => n >= 9).length;
+    const pass = npsMode === 'counts' ? Math.max(0, Math.round(npsPass)) : scores.filter((n) => n >= 7 && n <= 8).length;
+    const detr = npsMode === 'counts' ? Math.max(0, Math.round(npsDetr)) : scores.filter((n) => n <= 6).length;
+    const total = prom + pass + detr;
+    const pctP = total ? (prom / total) * 100 : 0;
+    const pctA = total ? (pass / total) * 100 : 0;
+    const pctD = total ? (detr / total) * 100 : 0;
+    const nps = pctP - pctD;
+    // Margin of error: scores are +1 (promoter), 0 (passive), −1 (detractor);
+    // NPS = mean × 100, so SE = 100 × sd / √n and 95% MOE = 1.96 × SE.
+    const mean = total ? (prom - detr) / total : 0;
+    const variance = total ? (prom + detr) / total - mean * mean : 0;
+    const moe = total ? 1.96 * 100 * Math.sqrt(Math.max(0, variance) / total) : 0;
+    const verdict = !total ? 'Enter responses to see your score' : nps < 0 ? 'Needs improvement' : nps < 30 ? 'Good' : nps < 50 ? 'Great' : nps < 70 ? 'Excellent' : 'World class';
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          <button type="button" className={npsMode === 'counts' ? 'btn-primary' : 'btn-secondary'} onClick={() => setNpsMode('counts')}>Counts</button>
+          <button type="button" className={npsMode === 'scores' ? 'btn-primary' : 'btn-secondary'} onClick={() => setNpsMode('scores')}>Raw 0–10 scores</button>
+        </div>
+        {npsMode === 'counts' ? (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <NumField label="Promoters (9–10)" value={npsProm} onChange={setNpsProm} />
+            <NumField label="Passives (7–8)" value={npsPass} onChange={setNpsPass} />
+            <NumField label="Detractors (0–6)" value={npsDetr} onChange={setNpsDetr} />
+          </div>
+        ) : (
+          <label>Paste scores (0–10, one per line or comma-separated)
+            <textarea value={npsScores} onChange={(e) => setNpsScores(e.target.value)} rows={5} className="input-field mt-1 font-mono" placeholder={'10\n9\n8\n7\n5\n10'} />
+          </label>
+        )}
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono space-y-2">
+          <div className="text-2xl font-bold">NPS: {total ? nps.toFixed(1) : '—'}</div>
+          <div>{verdict}{total ? ` · ${total} responses · ±${moe.toFixed(1)} margin of error (95%)` : ''}</div>
+          {total > 0 && (
+            <>
+              <div className="flex h-4 overflow-hidden rounded-full">
+                <div className="bg-emerald-500" style={{ width: `${pctP}%` }} title={`Promoters ${pctP.toFixed(1)}%`} />
+                <div className="bg-amber-400" style={{ width: `${pctA}%` }} title={`Passives ${pctA.toFixed(1)}%`} />
+                <div className="bg-red-500" style={{ width: `${pctD}%` }} title={`Detractors ${pctD.toFixed(1)}%`} />
+              </div>
+              <div>Promoters {prom} ({pctP.toFixed(1)}%) · Passives {pass} ({pctA.toFixed(1)}%) · Detractors {detr} ({pctD.toFixed(1)}%)</div>
+            </>
+          )}
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="font-semibold">Benchmark scale</div>
+          <div className="mt-1 text-neutral-500">Below 0 — needs improvement · 0–30 — good · 30–50 — great · 50–70 — excellent · 70+ — world class. NPS = % promoters − % detractors, from −100 to +100.</div>
+        </div>
+      </div>
+    );
+  }
+
   const LABELS: Record<string, [string, string, string]> = {
     'grade-calculator': ['Assignment 1 Score (%)', 'Assignment 2 Score (%)', 'Assignment 3 Score (%)'],
     'gpa-calculator': ['Course 1 GPA (0–4)', 'Course 2 GPA (0–4)', 'Course 3 GPA (0–4)'],
@@ -615,7 +693,7 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     'gratuity-calculator': ['Last Drawn Monthly Basic+DA (₹)', 'Years of Service', 'Bonus'],
     'fd-calculator': ['FD Principal (₹)', 'Annual Interest Rate (%)', 'Tenure (Years)'],
     'ppf-calculator': ['Annual PPF Deposit (₹)', 'Interest Rate (%)', 'Years (min 15)'],
-    'nps-calculator': ['Monthly NPS Contribution (₹)', 'Expected Return (%)', 'Investment Years'],
+    'nps-pension-calculator': ['Monthly NPS Contribution (₹)', 'Expected Return (%)', 'Investment Years'],
     'hours-calculator': ['Start Hour (24h, e.g. 9)', 'End Hour (24h, e.g. 17.5)', 'Unpaid Break (Hours)'],
     'amortization-schedule': ['Loan Amount', 'Annual Interest Rate (%)', 'Loan Term (Years)'],
     'currency-converter': ['Amount', 'Exchange Rate (1 Base → Target)', 'Bank Fee (%)'],
@@ -748,10 +826,10 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
       const mat = a * ((Math.pow(1 + r, c) - 1) / r) * (1 + r);
       return `PPF Maturity (${c} yrs @ ${b}%): ₹${Math.round(mat).toLocaleString('en-IN')} • Invested: ₹${Math.round(a * c).toLocaleString('en-IN')}`;
     }
-    if (s === 'nps-calculator') {
+    if (s === 'nps-pension-calculator') {
       const r = b / 1200, n = c * 12;
       const mat = a * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
-      return `NPS Corpus: ₹${Math.round(mat).toLocaleString('en-IN')} • 60% Lump Sum: ₹${Math.round(mat * 0.6).toLocaleString('en-IN')} • 40% Annuity: ₹${Math.round(mat * 0.4).toLocaleString('en-IN')}`;
+      return `NPS Pension Corpus: ₹${Math.round(mat).toLocaleString('en-IN')} • 60% Lump Sum: ₹${Math.round(mat * 0.6).toLocaleString('en-IN')} • 40% Annuity: ₹${Math.round(mat * 0.4).toLocaleString('en-IN')}`;
     }
     if (s === 'hours-calculator') {
       const hrs = Math.max(0, b - a - c);
