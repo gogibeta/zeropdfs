@@ -3,6 +3,18 @@ import { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
 import NumField from '../components/NumField';
 
+// X payout calculator — $ per 1,000 verified impressions, from 39 payouts
+// creators posted Sep 25–Dec 4, 2026 (27 creators; newest data Dec 4, 2026).
+// X publishes no rate; these are reported figures, not a promise.
+// p25–p75 = the middle half of reports; median = the middle payout.
+const XP_RATES: Record<'all' | 'tech' | 'finance' | 'other' | 'few', { label: string; short: string; n: number; min: number; p25: number; median: number; p75: number; max: number }> = {
+  all: { label: 'All reports', short: 'All reports', n: 39, min: 0.07, p25: 0.52, median: 0.89, p75: 1.24, max: 4.82 },
+  tech: { label: 'Tech, AI and builders', short: 'Tech, AI and builders', n: 17, min: 0.74, p25: 0.95, median: 1.23, p75: 1.47, max: 4.82 },
+  finance: { label: 'Finance and investing', short: 'Finance and investing', n: 7, min: 0.47, p25: 0.52, median: 0.59, p75: 0.81, max: 0.97 },
+  other: { label: 'Other topics', short: 'Other topics', n: 11, min: 0.28, p25: 0.51, median: 0.71, p75: 0.85, max: 2.9 },
+  few: { label: 'Few verified viewers (under 15% of impressions)', short: 'Few verified viewers', n: 4, min: 0.07, p25: 0.08, median: 0.13, p75: 0.18, max: 0.2 },
+};
+
 export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
 
@@ -10,6 +22,13 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const [camActive, setCamActive] = useState(false);
   const [micLevel, setMicLevel] = useState(0);
   const [micActive, setMicActive] = useState(false);
+  // Batch 33 fix (2026-12-09): this state was NEVER declared — the mic/webcam
+  // handlers called setStatus() and the render read `status`, both unbound.
+  // esbuild ships unbound names as runtime globals with only a build warning,
+  // so `status` silently read window.status ("") and setStatus() threw a
+  // ReferenceError inside the async handler: the buttons did nothing at all.
+  // Declared here, next to the other device-test state.
+  const [status, setStatus] = useState('');
   const [reactState, setReactState] = useState<'idle' | 'wait' | 'go' | 'done'>('idle');
   const [reactMs, setReactMs] = useState<number[]>([]);
   const reactStartRef = useRef(0);
@@ -100,6 +119,14 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const [npsPass, setNpsPass] = useState(50);
   const [npsDetr, setNpsDetr] = useState(30);
   const [npsScores, setNpsScores] = useState('10\n9\n10\n8\n7\n5\n10\n9\n6\n10');
+  // X payout calculator states
+  const [xpViews, setXpViews] = useState(250000);
+  const [xpGroup, setXpGroup] = useState<'all' | 'tech' | 'finance' | 'other' | 'few'>('all');
+  const [xpPlan, setXpPlan] = useState('');
+  const [xpFollowers, setXpFollowers] = useState(0);
+  const [xpViews90, setXpViews90] = useState(0);
+  const [xpPaid, setXpPaid] = useState(0);
+  const [xpPaidViews, setXpPaidViews] = useState(0);
   useEffect(() => {
     if (s !== 'currency-converter') return;
     let alive = true;
@@ -142,19 +169,43 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   }, [s, spaceRunning, spaceTimer]);
 
   // === §6 DEVICE TESTS ===
+  // getUserMedia can hang forever when the browser neither grants nor denies
+  // (headless/cloud browsers show no prompt and never settle) — the old
+  // code then sat silent with no message. Race it against a 5 s timeout so
+  // the page always answers honestly.
+  const gumWithTimeout = (constraints: MediaStreamConstraints, ms = 5000): Promise<MediaStream> => {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      const e = new Error('mediaDevices unavailable') as Error & { name: string };
+      e.name = 'NotSupportedError';
+      return Promise.reject(e);
+    }
+    return Promise.race([
+      navigator.mediaDevices.getUserMedia(constraints),
+      new Promise<MediaStream>((_, rej) => setTimeout(() => {
+        const e = new Error('permission request unanswered') as Error & { name: string };
+        e.name = 'TimeoutError';
+        rej(e);
+      }, ms)),
+    ]);
+  };
+
   if (s === 'webcam-test') {
     return (
       <div className="space-y-4 text-xs">
         <button type="button" className="btn-primary" onClick={async () => {
           setStatus('');
           try {
-            const st = await navigator.mediaDevices.getUserMedia({ video: true });
+            const st = await gumWithTimeout({ video: true });
             if (videoRef.current) { videoRef.current.srcObject = st; await videoRef.current.play(); }
             setCamActive(true);
           } catch (e) {
             // Batch 33: the old code swallowed the getUserMedia failure, so the
             // page sat on a black "Unable to play media." video with no message.
-            setStatus(`Camera unavailable (${(e as Error)?.name || 'permission denied'}) — allow camera access in your browser, or try Chrome on your device.`);
+            // The timeout race (above) covers the hang case too.
+            const name = (e as Error)?.name || 'permission denied';
+            setStatus(name === 'TimeoutError'
+              ? 'Camera did not answer within 5 seconds — this browser has no camera, or the permission request is blocked. Try Chrome on your device.'
+              : `Camera unavailable (${name}) — allow camera access in your browser, or try Chrome on your device.`);
           }
         }}>{camActive ? 'Webcam Active' : 'Start Webcam Test'}</button>
         <video ref={videoRef} className="w-full max-w-xl rounded-xl border bg-black" playsInline muted />
@@ -168,7 +219,7 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
         <button type="button" className="btn-primary" onClick={async () => {
           setStatus('');
           try {
-            const st = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const st = await gumWithTimeout({ audio: true });
             const ctx = new AudioContext();
             const src = ctx.createMediaStreamSource(st);
             const an = ctx.createAnalyser(); an.fftSize = 256; src.connect(an);
@@ -178,8 +229,12 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
             loop();
           } catch (e) {
             // Batch 33: the old code swallowed the getUserMedia failure, so the
-            // meter sat at 0 dB with no message.
-            setStatus(`Microphone unavailable (${(e as Error)?.name || 'permission denied'}) — allow microphone access in your browser, or try Chrome on your device.`);
+            // meter sat at 0 dB with no message. The timeout race (above)
+            // covers the hang case too.
+            const name = (e as Error)?.name || 'permission denied';
+            setStatus(name === 'TimeoutError'
+              ? 'Microphone did not answer within 5 seconds — this browser has no microphone, or the permission request is blocked. Try Chrome on your device.'
+              : `Microphone unavailable (${name}) — allow microphone access in your browser, or try Chrome on your device.`);
           }
         }}>{micActive ? 'Microphone Listening...' : 'Start Microphone Meter'}</button>
         <div className="h-6 rounded-full bg-neutral-200 dark:bg-neutral-800 overflow-hidden">
@@ -662,6 +717,100 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
         <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="font-semibold">Benchmark scale</div>
           <div className="mt-1 text-neutral-500">Below 0 — needs improvement · 0–30 — good · 30–50 — great · 50–70 — excellent · 70+ — world class. NPS = % promoters − % detractors, from −100 to +100.</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (s === 'x-payout-calculator') {
+    const r = XP_RATES[xpGroup];
+    const usd = (v: number) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const k = Math.max(0, xpViews) / 1000;
+    const estLow = k * r.p25;
+    const estMid = k * r.median;
+    const estHigh = k * r.p75;
+    const belowMin = xpViews > 0 && estMid < 30;
+    // Eligibility: Premium Basic does NOT qualify; no subscription does not.
+    const planOk = xpPlan === 'premium' || xpPlan === 'plus' || xpPlan === 'business' || xpPlan === 'subscription';
+    const planKnown = xpPlan !== '';
+    const follOk = xpFollowers >= 500;
+    const viewsOk = xpViews90 >= 500000;
+    const joinMissing: string[] = [];
+    if (planKnown && !planOk) joinMissing.push(xpPlan === 'basic' ? 'an eligible plan (Premium Basic does not qualify)' : 'an eligible plan');
+    if (!planKnown) joinMissing.push('a plan');
+    if (!follOk) joinMissing.push('500 verified followers');
+    if (!viewsOk) joinMissing.push('500,000 verified impressions in the last 90 days');
+    const joinDone = planOk && follOk && viewsOk;
+    const ownRate = xpPaid > 0 && xpPaidViews > 0 ? (xpPaid / xpPaidViews) * 1000 : 0;
+    const ownVs = ownRate > 0 ? (ownRate > r.median ? 'above' : ownRate < r.median ? 'below' : 'equal to') : '';
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <NumField label="Verified impressions (this pay period)" value={xpViews} onChange={setXpViews} />
+          <div>
+            <label className="block font-medium">Topic group
+              <select value={xpGroup} onChange={(e) => setXpGroup(e.target.value as typeof xpGroup)} className="input-field mt-1">
+                {(Object.keys(XP_RATES) as (keyof typeof XP_RATES)[]).map((g) => (
+                  <option key={g} value={g}>{XP_RATES[g].label} — {XP_RATES[g].n} reports</option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono space-y-2">
+          <div className="text-2xl font-bold">{xpViews > 0 ? `${usd(estLow)} – ${usd(estHigh)}` : '—'}</div>
+          <div>{xpViews > 0 ? `Middle estimate ${usd(estMid)} for ${Math.max(0, xpViews).toLocaleString('en-US')} verified impressions` : 'Enter your verified impressions to see the estimate'}</div>
+          <div>Rate: {usd(r.median)} per 1,000 verified impressions (middle of {r.n} reports) · middle half {usd(r.p25)}–{usd(r.p75)} · lowest {usd(r.min)} · highest {usd(r.max)}</div>
+          {xpViews > 0 && (
+            <div>At this rate, a year of payouts (about 26 pay periods) would be roughly {usd(estMid * 26)} at the middle estimate — a projection, not a promise.</div>
+          )}
+          {belowMin && (
+            <div className="text-amber-600 dark:text-amber-400">Below X's $30 minimum — an amount under $30 is not sent.</div>
+          )}
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
+          <div className="font-semibold text-sm">Can you join yet?</div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div>
+              <label className="block font-medium">Your plan
+                <select value={xpPlan} onChange={(e) => setXpPlan(e.target.value)} className="input-field mt-1">
+                  <option value="">Choose your plan</option>
+                  <option value="none">No subscription</option>
+                  <option value="basic">Premium Basic</option>
+                  <option value="premium">Premium</option>
+                  <option value="plus">Premium+</option>
+                  <option value="business">Premium Business</option>
+                  <option value="subscription">The X Subscription (Plus / Premium / Super / Ultra)</option>
+                </select>
+              </label>
+            </div>
+            <NumField label="Verified followers" value={xpFollowers} onChange={setXpFollowers} />
+            <NumField label="Verified impressions, last 90 days" value={xpViews90} onChange={setXpViews90} />
+          </div>
+          <div>
+            {joinDone ? (
+              <span className="text-emerald-600 dark:text-emerald-400 font-semibold">You meet the three requirements — apply in Creator Studio. X reviews the application.</span>
+            ) : (
+              <span>Still missing: {joinMissing.join(' · ')}. X needs an eligible plan, 500 verified followers and 500,000 verified Home-timeline impressions in the last 90 days (replies do not count).</span>
+            )}
+          </div>
+          {planKnown && xpPlan === 'basic' && (
+            <div className="text-amber-600 dark:text-amber-400">Premium Basic is not on X's list of qualifying plans — Premium, Premium+ or Premium Business (or The X Subscription) is needed.</div>
+          )}
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
+          <div className="font-semibold text-sm">Check your own rate</div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <NumField label="What X paid you ($)" value={xpPaid} onChange={setXpPaid} />
+            <NumField label="Verified impressions for that payout" value={xpPaidViews} onChange={setXpPaidViews} />
+          </div>
+          {ownRate > 0 && (
+            <div>Your rate: <span className="font-mono font-semibold">{usd(ownRate)} per 1,000 verified impressions</span> — {ownVs} the middle rate ({usd(r.median)}) for {r.short.toLowerCase()}.</div>
+          )}
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="font-semibold">How X works it out</div>
+          <div className="mt-1 text-neutral-500">X pays on qualified impressions: unique views from Premium subscribers on the Home timeline, where at least 50% of the post is visible. Repeat views, paid or promoted views and fraudulent ones are excluded — and X's analytics show verified impressions, a wider count, which is why the rate differs between accounts. X pays every two weeks from $30. These rates come from 39 payouts creators posted between Sep 25 and Dec 4, 2026; X publishes no rate, so treat every figure as an estimate, not a promise. Two creators with the same impressions can be paid very differently.</div>
         </div>
       </div>
     );
