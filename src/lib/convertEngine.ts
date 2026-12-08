@@ -149,6 +149,54 @@ export async function textToPdf(
   return doc.save({ useObjectStreams: true });
 }
 
+/** Audio → PDF: waveform image + metadata page, with the original audio file
+ * embedded as a PDF attachment (Attachments panel in Acrobat/readers). */
+export async function audioToPdf(
+  file: File,
+  info: { durationLabel?: string; sampleRate?: number; channels?: number; waveformPng?: Uint8Array; sizeLabel: string },
+): Promise<Uint8Array> {
+  const clean = (s: string) => s.replace(/[^\x20-\x7E]/g, ' ');
+  const doc = await PDFDocument.create();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const [pw, ph] = PageSizes.A4;
+  const margin = 48;
+  const page = doc.addPage([pw, ph]);
+  let y = ph - margin;
+  page.drawText(clean(`Audio: ${file.name}`).slice(0, 68), { x: margin, y, size: 16, font: bold, color: rgb(0.05, 0.05, 0.05) });
+  y -= 28;
+  const rows: [string, string][] = [
+    ['File', file.name],
+    ['Format', file.type || file.name.split('.').pop() || 'audio'],
+    ['Size', info.sizeLabel],
+    ['Duration', info.durationLabel || 'unknown (could not decode)'],
+    ['Sample rate', info.sampleRate ? `${info.sampleRate} Hz` : 'unknown'],
+    ['Channels', info.channels ? String(info.channels) : 'unknown'],
+  ];
+  for (const [k, v] of rows) {
+    page.drawText(clean(`${k}: ${v}`).slice(0, 90), { x: margin, y, size: 11, font, color: rgb(0.1, 0.1, 0.1) });
+    y -= 18;
+  }
+  y -= 12;
+  if (info.waveformPng) {
+    const img = await doc.embedPng(info.waveformPng);
+    const w = pw - margin * 2;
+    const h = 140;
+    page.drawText('Waveform', { x: margin, y, size: 11, font: bold, color: rgb(0.1, 0.1, 0.1) });
+    y -= 10;
+    page.drawImage(img, { x: margin, y: y - h, width: w, height: h });
+    y -= h + 18;
+  }
+  page.drawText('The original audio file is embedded in this PDF as an attachment.', { x: margin, y, size: 11, font, color: rgb(0.1, 0.1, 0.1) });
+  y -= 18;
+  page.drawText('Open the Attachments panel in your PDF reader to save it.', { x: margin, y, size: 11, font, color: rgb(0.1, 0.1, 0.1) });
+  await doc.attach(new Uint8Array(await file.arrayBuffer()), file.name, {
+    mimeType: file.type || undefined,
+    description: `Original audio file ${file.name}`,
+  });
+  return doc.save({ useObjectStreams: true });
+}
+
 export interface OcrWord {
   text: string;
   bbox: { x0: number; y0: number; x1: number; y1: number };
@@ -374,6 +422,111 @@ export async function htmlOrMarkdownToPdf(source: string, isMarkdown: boolean, t
   const dom = parser.parseFromString(clean, 'text/html');
   const plainText = (dom.body.innerText || dom.body.textContent || '').trim();
   return textToPdf(plainText || source, { title, fontSize: 11 });
+}
+
+/**
+ * HTML sanitizer that KEEPS <style> blocks and style attributes (for the
+ * Exact-look HTML → PDF render) while still blocking scripts, event handlers,
+ * javascript: URIs, iframes, objects and forms. The result is only ever
+ * rendered inside a sandboxed iframe (sandbox="allow-same-origin", no
+ * allow-scripts), so even a slipped-through script cannot run.
+ */
+export function sanitizeHtmlKeepStyles(unsafeHtml: string): { css: string; body: string } {
+  const doc = new DOMParser().parseFromString(unsafeHtml, 'text/html');
+  const css = Array.from(doc.querySelectorAll('style')).map((el) => el.textContent || '').join('\n');
+  const blockedTags = new Set(['script', 'iframe', 'object', 'embed', 'form', 'input', 'button', 'textarea', 'select', 'meta', 'link', 'base']);
+  const walk = (node: Element) => {
+    for (const child of Array.from(node.children)) {
+      const tag = child.tagName.toLowerCase();
+      if (blockedTags.has(tag)) { child.remove(); continue; }
+      for (const attr of Array.from(child.attributes)) {
+        const aname = attr.name.toLowerCase();
+        const aval = attr.value.trim();
+        if (aname.startsWith('on') || aname === 'srcdoc' || aname === 'formaction') {
+          child.removeAttribute(attr.name);
+        } else if (aname === 'href' || aname === 'src' || aname === 'xlink:href') {
+          if (!/^(https?:|mailto:|#|\/|data:image\/(png|jpeg|webp|gif);base64,)/i.test(aval)) child.removeAttribute(attr.name);
+        }
+      }
+      if (tag === 'a') child.setAttribute('rel', 'noopener noreferrer');
+      walk(child);
+    }
+  };
+  walk(doc.documentElement);
+  // Body <style> elements are dropped from the output (their CSS is already
+  // collected above) so styles are not applied twice.
+  for (const el of Array.from(doc.body.querySelectorAll('style'))) el.remove();
+  return { css, body: doc.body.innerHTML };
+}
+
+/**
+ * HTML → PDF, Exact-look mode: renders the HTML (with its CSS) in a hidden
+ * sandboxed iframe at real page width, rasterizes it with html2canvas and
+ * slices it into A4/Letter pages. The old path stripped all markup to plain
+ * text, so the PDF never looked like the page.
+ */
+export async function htmlToPdfExact(
+  source: string,
+  opts: { pageSize?: 'a4' | 'letter'; orientation?: 'portrait' | 'landscape'; margin?: 'none' | 'small' | 'large'; onStatus?: (msg: string) => void } = {},
+): Promise<Uint8Array> {
+  const pageSize = opts.pageSize ?? 'a4';
+  const orientation = opts.orientation ?? 'portrait';
+  const marginPt = opts.margin === 'none' ? 0 : opts.margin === 'large' ? 72 : 36;
+  const pageWIn = pageSize === 'a4' ? 8.27 : 8.5;
+  const pageHIn = pageSize === 'a4' ? 11.69 : 11;
+  const [pwIn, phIn] = orientation === 'landscape' ? [pageHIn, pageWIn] : [pageWIn, pageHIn];
+  const marginIn = marginPt / 72;
+  const contentWpx = Math.max(320, Math.floor((pwIn - marginIn * 2) * 96));
+  const contentHpx = Math.max(200, Math.floor((phIn - marginIn * 2) * 96));
+  const { css, body } = sanitizeHtmlKeepStyles(source);
+  if (!body.trim() && !css.trim()) throw new Error('Nothing to render — paste some HTML first.');
+  opts.onStatus?.('Rendering your HTML exactly as it looks…');
+  const iframe = document.createElement('iframe');
+  iframe.setAttribute('sandbox', 'allow-same-origin');
+  iframe.style.cssText = `position:fixed;left:-10000px;top:0;width:${contentWpx}px;height:100px;border:0;`;
+  document.body.appendChild(iframe);
+  try {
+    const doc = iframe.contentDocument!;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;background:#fff;}img{max-width:100%;}${css}</style></head><body>${body}</body></html>`);
+    doc.close();
+    await new Promise<void>((res) => {
+      if (doc.readyState === 'complete') res();
+      else { iframe.addEventListener('load', () => res(), { once: true }); setTimeout(res, 5000); }
+    });
+    try { await (doc as Document).fonts?.ready; } catch {}
+    const imgs = Array.from(doc.images || []);
+    await Promise.all(imgs.map((im) => im.complete ? Promise.resolve() : new Promise((r) => { im.onload = () => r(null); im.onerror = () => r(null); setTimeout(() => r(null), 4000); })));
+    const fullH = Math.max(doc.body.scrollHeight, doc.body.offsetHeight, 1);
+    const html2canvas = (await import('html2canvas')).default;
+    const canvas = await html2canvas(doc.body, { scale: 2, useCORS: true, backgroundColor: '#ffffff', width: contentWpx, height: fullH, windowWidth: contentWpx });
+    const pdf = await PDFDocument.create();
+    const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;
+    const [pageW, pageH] = orientation === 'landscape' ? [ph, pw] : [pw, ph];
+    const sliceHpx = contentHpx * 2; // canvas is rendered at scale 2
+    let y = 0;
+    let pages = 0;
+    while (y < canvas.height) {
+      const h = Math.min(sliceHpx, canvas.height - y);
+      const slice = document.createElement('canvas');
+      slice.width = canvas.width; slice.height = h;
+      slice.getContext('2d')!.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+      const dataUrl = slice.toDataURL('image/jpeg', 0.92);
+      const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
+      const img = await pdf.embedJpg(raw);
+      const imgWpt = pageW - marginPt * 2;
+      const imgHpt = (h / 2 / 96) * 72;
+      const page = pdf.addPage([pageW, pageH]);
+      page.drawImage(img, { x: marginPt, y: pageH - marginPt - imgHpt, width: imgWpt, height: imgHpt });
+      pages++;
+      y += h;
+    }
+    if (pages === 0) throw new Error('The page rendered empty.');
+    opts.onStatus?.(`Rendered ${pages} page${pages === 1 ? '' : 's'} from your HTML.`);
+    return pdf.save({ useObjectStreams: true });
+  } finally {
+    iframe.remove();
+  }
 }
 
 export async function epubToPdf(file: File): Promise<Uint8Array> {
