@@ -231,7 +231,10 @@ export default function JellykitTextTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  if (s === 'quote-generator') {
+  // Motivational quotes — their own slug (random-quote-generator). The old
+  // quote-generator slug served this by mistake; a "quote generator" is a
+  // price quote / estimate, which GST Invoice and Proforma Invoice already do.
+  if (s === 'random-quote-generator') {
     return (
       <div className="space-y-4 text-xs">
         <div className="rounded-xl border p-6 text-center">
@@ -246,6 +249,35 @@ export default function JellykitTextTools({ tool }: { tool: ToolDef }) {
           {QUOTES.map((q, i) => (
             <button key={i} type="button" onClick={() => setQuote(q)} className="block w-full text-left p-2.5 hover:bg-neutral-100 dark:hover:bg-neutral-800">“{q.text}” <span className="text-neutral-500">— {q.author}</span></button>
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  // Price quote / estimate. The function is already done properly by GST
+  // Invoice and Proforma Invoice — this page routes there instead of
+  // building a third quote tool.
+  if (s === 'quote-generator') {
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-5">
+          <div className="font-semibold text-sm">Make a price quote or estimate</div>
+          <p className="mt-1 text-neutral-500">A price quote is an invoice-style document — quote number, dates, line items, tax, discount, and a PDF. That tool already exists here, so pick the one that fits instead of a duplicate:</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <a href="/gst-invoice" className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-5 hover:border-blue-500">
+            <div className="font-semibold text-sm">GST Invoice</div>
+            <p className="mt-1 text-neutral-500">Full quote/invoice with line items, GST tax, discount and PDF download.</p>
+            <div className="mt-3 font-semibold text-blue-600 dark:text-blue-400">Open GST Invoice →</div>
+          </a>
+          <a href="/proforma-invoice" className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-5 hover:border-blue-500">
+            <div className="font-semibold text-sm">Proforma Invoice</div>
+            <p className="mt-1 text-neutral-500">A proforma quote/estimate — same line items and PDF, without tax filing.</p>
+            <div className="mt-3 font-semibold text-blue-600 dark:text-blue-400">Open Proforma Invoice →</div>
+          </a>
+        </div>
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-neutral-500">
+          Looking for motivational quotes? They moved to <a href="/random-quote-generator" className="font-semibold text-blue-600 dark:text-blue-400 hover:underline">Random Quote Generator</a>.
         </div>
       </div>
     );
