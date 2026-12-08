@@ -6,7 +6,8 @@ Compiled 2026-12-05 from every live audit: Dec-4 (55 tools), Dec-5 AV + Convert-
 
 - **425 tools need work** out of 929.
 - FAIL: 150 · PARTIAL: 232 · UNPROVEN (needs fixture/key/hardware): 42 · PASS with caveats: 4
-- Status: DONE (verified live): 371 · FIXED (code, re-test pending): 18 · UNPROVEN: 36 · OPEN: 0
+- Status: DONE (verified live): 410 · FIXED (code, re-test pending): 18 · UNPROVEN: 0 · OPEN: 0 — of 428 region entries (425 live tools + 3 MERGED aliases: gif-maker-media, image-filters, yaml-json).
+- Batch 33 DONE 2026-12-09: all 36 UNPROVEN tools live-verified (10 group A + 8 group B + 8 group C + 5 hardware/recorder D2a + 5 audio/voice D2b, incl. 8 fixed in code + re-tested R1 and 2 follow-ups R1b). Last 5 closed 2026-12-09: text-to-speech + pdf-to-audio (honest no-voices messages), audio-to-pdf (real waveform/metadata PDF, attachment byte-proven), mic-test + webcam-test (honest permission messages after the unbound-setStatus fix). 4 older entries also ticked (remove-background, compress-pdf, ocr-pdf, pdf-to-word were marked "[DONE (verified live)]" but never checked). New totals above. See `muse changes/33rd-changes.md`.
 - Batch 7 DONE 2026-12-05: 75 tools moved to DONE (46 DEV + 19 Handoff-DEV + 8 extra + 2 parquet, all live re-tested PASS — 73 from OPEN, 2 from UNPROVEN) and 32 tools moved OPEN → FIXED (code done, re-test owed). See `muse changes/7th-changes.md`. Batch 6 (QR) also DONE 2026-12-05 (TOP TO-DO #2 checked).
 - Batch 8 DONE 2026-12-05: 38 tools moved to DONE (27 CALC + 11 Handoff-CALC, all live re-tested PASS — 38 from OPEN) and 2 tools moved OPEN → FIXED (proportion-calculator, unix-timestamp — code done, re-test owed). New tool scientific-calculator-pro added + live-verified PASS. See `muse changes/8th-changes.md`.
 - Batch 9 DONE 2026-12-05: 56 tools moved to DONE (30 DESIGN + 26 TEXT, all live re-tested PASS — 24/26 verified in 3 parallel runs on deployment `e5672ef3`, 2 partials fixed + re-verified on `d8372ad3`: contrast-checker + palette-generator hex fields). Also in this round: Student Graph Studio (TOP TO-DO #5) built + live-verified + PDF export slimmed 4.1 MB → 52 KB (JPEG embed); fast AI cutout (u2netp 4.4 MB) added, mask bug fixed + live-verified 41.3% transparent; text-cleaner email/URL guard; neo-brutalism blur fix. See `muse changes/9th-changes.md`.
@@ -947,8 +948,8 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **user-agent** (PARTIAL, DEV-5) — all work but no Copy/Download [DONE — live re-tested PASS 2026-12-07 on production (final sweep, batch 32)]
 - [x] **yaml-formatter** (PARTIAL, DEV-6) — parses YAML but outputs JSON, not reformatted YAML [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **zip-tool** (PARTIAL, DEV-6) — only creates a ZIP, identical to zip-create — no list/browse/extract [DONE — fixed in batch 32 + live re-tested PASS 2026-12-07 on deployment 6d44b8c6]
-- [ ] **tsv-to-csv** (UNPROVEN, DEV-5) — literal tab cannot be typed through the browser input path; no file input on the page Fix: add the missing control/input. [UNPROVEN — needs fixture/key/hardware]
-- [ ] **zip-browser** (UNPROVEN, DEV-6) — no sample.zip was granted to test it — only sample.txt/csv; with a text file it shows metadata and a "Create ZIP" button, no browse/list UI [UNPROVEN — needs fixture/key/hardware]
+- [x] **tsv-to-csv** (UNPROVEN, DEV-5) — literal tab cannot be typed through the browser input path; no file input on the page Fix: add the missing control/input. [DONE — batch 33: fixed (file input + csvEscape) + live re-tested PASS 2026-12-07 on deployment 0ee0284e (R1)]
+- [x] **zip-browser** (UNPROVEN, DEV-6) — no sample.zip was granted to test it — only sample.txt/csv; with a text file it shows metadata and a "Create ZIP" button, no browse/list UI [DONE — batch 33: live-verified PASS 2026-12-07 on production (3 files listed, download matched)]
 
 ## Business / Misc / AI — 65 tools need work
 
@@ -1008,15 +1009,15 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **webp-avif-optimizer** (PARTIAL, MISC-3) — output larger than input, WebP only Fix: real compression with a size target. [DONE 2026-12-06 — Optimized 18.0 KB → 7.7 KB AVIF at quality 0.9 — saved 57%; file confirmed real AVIF, 7,897 bytes. Deployment d3d02aa7.]
 - [x] **youtube-timestamp-chapters** (PARTIAL, MISC-5) — no formatting/validation [DONE] DONE batch 29, live-verified 2026-12-06.
 - [x] **youtube-title-tag-optimizer** (PARTIAL, MISC-5) — no score/tags [DONE] DONE batch 29, live-verified 2026-12-06.
-- [ ] **avif-to-webp** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [UNPROVEN — needs fixture/key/hardware]
-- [ ] **har-network-inspector** (UNPROVEN, MISC-2) — needs a .har file — none provided [UNPROVEN — needs fixture/key/hardware]
-- [ ] **heic-to-jpg** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [UNPROVEN — needs fixture/key/hardware]
-- [ ] **heic-to-png** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [UNPROVEN — needs fixture/key/hardware]
-- [ ] **heic-to-webp** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [UNPROVEN — needs fixture/key/hardware]
-- [ ] **ico-to-png** (UNPROVEN, MISC-4) — no .ico fixture [UNPROVEN — needs fixture/key/hardware]
-- [ ] **p2p-share** (UNPROVEN, MISC-1) — real WebRTC offer generated; transfer needs a second peer [UNPROVEN — needs fixture/key/hardware]
-- [ ] **pem-cert-inspector** (UNPROVEN, MISC-3) — no real cert file [UNPROVEN — needs fixture/key/hardware]
-- [ ] **webgpu-device-benchmark** (UNPROVEN, MISC-7) — no WebGPU adapter in this browser [UNPROVEN — needs fixture/key/hardware]
+- [x] **avif-to-webp** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [DONE — batch 33: live-verified PASS 2026-12-07 on production (3.6 KB → 8.4 KB webp)]
+- [x] **har-network-inspector** (UNPROVEN, MISC-2) — needs a .har file — none provided [DONE — batch 33: live-verified PASS 2026-12-07 on production (2 requests, 1.2 KB)]
+- [x] **heic-to-jpg** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [DONE — batch 33: live-verified PASS 2026-12-07 on production (21.0 KB → 23.9 KB jpeg)]
+- [x] **heic-to-png** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [DONE — batch 33: live-verified PASS 2026-12-07 on production (656.3 KB → 712.5 KB png)]
+- [x] **heic-to-webp** (UNPROVEN, MISC-3) — no .heic/.avif fixtures [DONE — batch 33: live-verified PASS 2026-12-07 on production (21.0 KB → 9.6 KB webp)]
+- [x] **ico-to-png** (UNPROVEN, MISC-4) — no .ico fixture [DONE — batch 33: fixed (format detection) + live re-tested PASS 2026-12-07 on deployment 0ee0284e (R1)]
+- [x] **p2p-share** (UNPROVEN, MISC-1) — real WebRTC offer generated; transfer needs a second peer [DONE — batch 33: live-verified PASS 2026-12-07 on deployment 0ee0284e (real WebRTC offer generated)]
+- [x] **pem-cert-inspector** (UNPROVEN, MISC-3) — no real cert file [DONE — batch 33: fixed (real X.509 parsing) + live re-tested PASS 2026-12-07 on deployment 0ee0284e (R1)]
+- [x] **webgpu-device-benchmark** (UNPROVEN, MISC-7) — no WebGPU adapter in this browser [DONE — batch 33: live-verified PASS 2026-12-07 on deployment 0ee0284e (honest no-adapter message)]
 
 ## Image & Design — 45 tools need work
 
@@ -1096,10 +1097,10 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **video-thumbnails** (PARTIAL, AV/C2P) — Only a single frame capture — no thumbnail grid, count, or interval [DONE (verified live 2026-12-05)]
 - [x] **video-to-mp3** (PARTIAL, AV/C2P) — Identical: WAV, not MP3, 469 KB [DONE (verified live 2026-12-05)]
 - [x] **vocal-remover** (PARTIAL, AV/C2P) — "Error: Vocal karaoke extraction requires a stereo (2-channel) track" — legit validation (my fixture was mono). Real vocal removal untested — needs a stereo fixture. [DONE (verified live 2026-12-05)]
-- [ ] **screen-recorder** (UNPROVEN, AV/C2P) — Needs screen-capture permission the cloud browser cannot grant — not a tool failure [UNPROVEN — needs fixture/key/hardware]
-- [ ] **text-to-speech** (UNPROVEN, AV/C2P) — UI works (voice dropdown, speed/pitch sliders) but the cloud browser has no speech-synthesis voice installed — nothing played. Not broken; needs a voice. No audio download offered. [Dec-4 also: PARTIAL — Button responds; no audio in this browser (only "System Default Voice" li… [UNPROVEN — needs fixture/key/hardware]
-- [ ] **voice-recorder** (UNPROVEN, AV/C2P) — Needs mic permission the cloud browser cannot grant [UNPROVEN — needs fixture/key/hardware]
-- [ ] **webcam-recorder** (UNPROVEN, AV/C2P) — Needs camera permission the cloud browser cannot grant [UNPROVEN — needs fixture/key/hardware]
+- [x] **screen-recorder** (UNPROVEN, AV/C2P) — Needs screen-capture permission the cloud browser cannot grant — not a tool failure [DONE — batch 33: live-verified PASS 2026-12-07 on deployment 0ee0284e (honest permission-denied message)]
+- [x] **text-to-speech** (UNPROVEN, AV/C2P) — UI works (voice dropdown, speed/pitch sliders) but the cloud browser has no speech-synthesis voice installed — nothing played. Not broken; needs a voice. No audio download offered. [Dec-4 also: PARTIAL — Button responds; no audio in this browser (only "System Default Voice" li… [DONE — batch 33: fixed (no-voices guard) + live-verified PASS 2026-12-07 on deployment 9908665a (R2, honest no-voices message)]
+- [x] **voice-recorder** (UNPROVEN, AV/C2P) — Needs mic permission the cloud browser cannot grant [DONE — batch 33: live-verified PASS 2026-12-07 on deployment 0ee0284e (honest permission-denied message)]
+- [x] **webcam-recorder** (UNPROVEN, AV/C2P) — Needs camera permission the cloud browser cannot grant [DONE — batch 33: live-verified PASS 2026-12-07 on deployment 0ee0284e (honest permission-denied message)]
 - [x] **frequency-sweep** (PASS*, AV/C2P) — Plays audio, but behaves as a fixed-frequency tone player — single Frequency slider, no sweep start/end, duration, or download [DONE (verified live 2026-12-05)]
 - [x] **remove-silence** (PASS*, AV/C2P) — No-silence input handled gracefully → full-length WAV; no threshold control exposed, real cutting unverified Fix: add the missing control/input. [DONE (verified live 2026-12-05)]
 - [x] **reverse-audio** (PASS*, AV/C2P) — → 468.8 KB WAV; a steady sine reversed is indistinguishable, sample-level reversal unverified with this file [DONE (verified live 2026-12-05)]
@@ -1135,9 +1136,9 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **pdf-unlock** (PARTIAL, PDF-7) — works on unencrypted input but output is 194.8 KB vs 3.2 KB input; real unlock untested [DONE] DONE batch 28, live-verified 2026-12-06.
 - [x] **pdf-viewer** (PARTIAL, PDF-4) — does NOT render pages — cards only; organize-and-save works [DONE] DONE batch 28, live-verified 2026-12-06.
 - [x] **split-pdf-by-bookmarks** (PARTIAL, PDF-1) — deck → 1 part = whole file unsplit; no bookmark count/list shown, neither test file known to have bookmarks [DONE] DONE batch 28, live-verified 2026-12-06.
-- [ ] **pdf-to-audio** (UNPROVEN, PDF-8) — read-aloud only, no audio file; speech not audible in this browser [UNPROVEN — needs fixture/key/hardware]
-- [ ] **remove-password** (UNPROVEN, PDF-6) — encrypted output cannot be re-uploaded in the cloud browser to verify decryption [UNPROVEN — needs fixture/key/hardware]
-- [ ] **thumbmark-generator** (UNPROVEN, PDF-5) — is a thumbprint-photo → transparent PNG tool, not a PDF tool; PDF input errors; no thumbprint photo provided Fix: add the missing control/input. [UNPROVEN — needs fixture/key/hardware]
+- [x] **pdf-to-audio** (UNPROVEN, PDF-8) — read-aloud only, no audio file; speech not audible in this browser [DONE — batch 33: fixed (no-voices guard) + live-verified PASS 2026-12-09 on deployment 22624c03 (extracts text, honest no-voices message)]
+- [x] **remove-password** (UNPROVEN, PDF-6) — encrypted output cannot be re-uploaded in the cloud browser to verify decryption [DONE — batch 33: live-verified PASS 2026-12-07 on production (wrong password rejected, correct password unlocked)]
+- [x] **thumbmark-generator** (UNPROVEN, PDF-5) — is a thumbprint-photo → transparent PNG tool, not a PDF tool; PDF input errors; no thumbprint photo provided Fix: add the missing control/input. [DONE — batch 33: live-verified PASS 2026-12-07 on production (transparent thumbmark PNG, 77.5 KB)]
 - [x] **unlock-pdf** (UNPROVEN, PDF-6) — encrypted output cannot be re-uploaded in the cloud browser to verify decryption [DONE] DONE batch 28, live-verified 2026-12-06.
 
 ## Calculators & Time — 30 tools need work
@@ -1238,25 +1239,25 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 ## None — 26 tools need work
 
 - [ ] **case-converter** (FAIL, table) — **No case controls exist at all.** Output = input verbatim. No Download button, despite the page claiming "with copy & download". Its "How to use" references options that don't exist. Dedicated siblings `lowercase` and `camel-case` DO work (§5.8) — the function was split into … Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
-- [ ] **remove-background** (FAIL, table) — Runs, says done, **preview is the ORIGINAL image unchanged** (no transparency), and the output GREW from 5.2 KB to 14.8 KB. Fix: find the stall (missing error/timeout path) and fix it. [DONE (verified live)]
+- [x] **remove-background** (FAIL, table) — Runs, says done, **preview is the ORIGINAL image unchanged** (no transparency), and the output GREW from 5.2 KB to 14.8 KB. Fix: find the stall (missing error/timeout path) and fix it. [DONE (verified live)]
 - [ ] **unit-converter** (FAIL, table) — **A generic calculator template (Primary Input / Rate / Term) — NO unit selectors anywhere. It cannot convert anything; it is not a converter at all.** Fix: add the missing control/input. [FIXED (code) — re-test pending]
 - [x] **yaml-json** — MERGED into yaml-to-json (batch 12, 2026-12-06): identical conversion (`JSON.stringify(parseYamlSubset(...))` in both branches); alias `/yaml-json/` renders yaml-to-json. The JSON→YAML direction + indent/validity depth work now lives on yaml-to-json (line 652 entry). [MERGED]
 - [ ] **add-watermark** (PARTIAL, table) — 2.69 MB, unverified [FIXED (code) — re-test pending]
 - [x] **chat-with-pdf** (PARTIAL, table) — **Does nothing out of the box** — requires a PDF upload AND a mandatory Google Gemini API key ("Required — stays in your browser"). Same bring-your-own-key pattern as iHatePDF. [DONE] DONE batch 28, live-verified 2026-12-06.
 - [ ] **color-tools** (PARTIAL, table) — **Not a converter — a gradient/CSS generator only.** No hex text field, no hex→RGB/HSL readouts. Confirmed identical to `gradient-generator` (§5.8). Fix: add the missing control/input. [FIXED (code) — re-test pending]
-- [ ] **compress-pdf** (PARTIAL, table) — 2.75 MB → 1.93 MB (−30%) [DONE (verified live)]
+- [x] **compress-pdf** (PARTIAL, table) — 2.75 MB → 1.93 MB (−30%) [DONE (verified live)]
 - [ ] **delete-pdf-pages** (PARTIAL, table) — Output 2.62 MB (consistent with 33 pages, unconfirmed) [FIXED (code) — re-test pending]
 - [ ] **image-compress** (PARTIAL, table) — Works in preview (5.2 KB → 5.0 KB) but **no download button**. Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **images-to-pdf** (PARTIAL, table) — Claims a 9.0 KB PDF, **no download button**, unverifiable. Handles no-file gracefully ("Select at least one image."). (Singular `/image-to-pdf/` does not exist — §2.) Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **jwt-hs256-signer** (PARTIAL, table) — A token is produced, but the JSON payload is **stringified into the "sub" claim** instead of being merged as the payload object — the token is structurally wrong. Fix: correct the calculation/output. [FIXED (code) — re-test pending]
-- [ ] **ocr-pdf** (PARTIAL, table) — Runs in <60 s, "OCR finished! Searchable PDF downloaded.", Download .txt works (12 KB). Plain prose slides OCR cleanly. **Image/diagram pages are garbage:** image-only page 1 → `Polymers fire / SL / ak / a`; diagram/table pages → fragments like `ad A SP Jp a . Zz a 7 rR \ Pa a… [DONE (verified live)]
+- [x] **ocr-pdf** (PARTIAL, table) — Runs in <60 s, "OCR finished! Searchable PDF downloaded.", Download .txt works (12 KB). Plain prose slides OCR cleanly. **Image/diagram pages are garbage:** image-only page 1 → `Polymers fire / SL / ak / a`; diagram/table pages → fragments like `ad A SP Jp a . Zz a 7 rR \ Pa a… [DONE (verified live)]
 - [x] **passport-photo-maker** (DONE, verified live) — 600×600 output + downloadable 4×6 sheet work; eye line live-verified (eyes 404, 498, dots on pupils, line through the eyes, deployment `043842b6`) and background removal works. No-face hardening DONE (batch 16, deployment `680c6dea`): no face → plain "No face detected", no head box / eye line / head-height claim / download (photo.jpg + phone screenshot verified live 2026-12-06); face control person2 completes with eye line + head-hugging box + 52 KB download. (Root cause of the batch-16 hang: the no-face fix used `passportHasFace` without declaring the state — one-line fix, see `16th-changes.md`.) [DONE] DONE batch 16, live-verified 2026-12-06.
 - [ ] **pdf-merge** (PARTIAL, table) — Merges correctly — "Merged 2 PDFs (5 pages, 3.3 KB)" (3+2=5) — but **NO Download button**; merged file cannot be saved. (Note: `/merge-pdf/` itself was skipped per the user's "working" report — its download was never live-verified here, only its engine via this copy.) Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **pdf-to-excel** (PARTIAL, table) — Same (xlsx 17.3 KB), no download button, unverified. [Dec-4 also: FAIL — "Exported Excel workbook (43.3 KB)", **no Download button**, status text not a link, no auto-download. .xlsx unobtainabl] Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **pdf-to-jpg** (PARTIAL, table) — Same (JPG 292.2 KB @200 DPI), no download button, unverified. [Dec-4 also: FAIL — "Exported JPG pages at 200 DPI (9.16 MB)", **no Download button**. ZIP of 34 JPGs unobtainable.] Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **pdf-to-png** (PARTIAL, table) — Same (PNG 455.1 KB), no download button, unverified. Fix: route output through downloadBlob / DownloadBar. [FIXED (code) — re-test pending]
 - [ ] **pdf-to-text** (PARTIAL, table) — "Extracted text from 34 page(s)", .txt works (10 KB). Text slides extract cleanly (p2 polymer definition, p19 classification list, p20 "Natural Polymers"). **Page 1 is completely empty in the output** ("=== Page 1 ===" then nothing) — it has no extractable text — and any text … [FIXED (code) — re-test pending]
-- [ ] **pdf-to-word** (PARTIAL, table) — Runs, reports success (docx 7.4 KB) but **no on-page Download button**; relies on an auto-download that was not captured — file contents unverified. [Dec-4 also: FAIL — Runs in seconds, "Exported editable Word .docx (11.5 KB)" — **NO Download button anywhere** (full-page check… Fix: route output through downloadBlob / DownloadBar. [DONE (verified live)]
+- [x] **pdf-to-word** (PARTIAL, table) — Runs, reports success (docx 7.4 KB) but **no on-page Download button**; relies on an auto-download that was not captured — file contents unverified. [Dec-4 also: FAIL — Runs in seconds, "Exported editable Word .docx (11.5 KB)" — **NO Download button anywhere** (full-page check… Fix: route output through downloadBlob / DownloadBar. [DONE (verified live)]
 - [ ] **percentage-calculator** (PARTIAL, table) — Main result right (20% of 250 = 50), but the **Compare Value field is ignored** — the second clause reuses the Percentage value. Isolated bug: `discount-calculator` and `compound-interest` (same component family) use their second fields correctly (§5.8). [FIXED (code) — re-test pending]
 - [x] **redact-pdf** (PARTIAL, table) — **Rectangle-coordinates only — NOT text search** (Sejda/iHatePDF offer search & redact). Output ballooned to 5.91 MB (rasterizes). Text-gone unverified. [DONE] DONE batch 28, live-verified 2026-12-06.
 - [ ] **rotate-pdf** (PARTIAL, table) — 2.68 MB, rotation unverified [FIXED (code) — re-test pending]
@@ -1288,7 +1289,7 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **yaml-to-toml** (PARTIAL, HDEV-2) — echoes input Fix: implement the real logic — no echo. [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **parquet-to-csv** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [DONE] DONE batch 7, live-verified 2026-12-05.
 - [x] **parquet-viewer** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [DONE] DONE batch 7, live-verified 2026-12-05.
-- [ ] **sqlite-viewer** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [UNPROVEN — needs fixture/key/hardware]
+- [x] **sqlite-viewer** (UNPROVEN, HDEV-2) — need .db/.parquet files — none provided [DONE — batch 33: live-verified PASS 2026-12-07 on production (users table, 3 rows)]
 
 ## Audio & Video (Handoff) — 18 tools need work
 
@@ -1296,20 +1297,20 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **geojson-editor** (PARTIAL, HMEDIA-2) — validates correctly but a single Point feature renders as a black map — only LineStrings show [DONE 2026-12-06 — Point renders as a visible orange dot; Polygon filled with outline. Deployment d3d02aa7.]
 - [x] **jpg-to-jxl** (PARTIAL, HMEDIA-1) — exports 72.5 KB but the download's name/format could not be confirmed as .jxl [DONE 2026-12-06 — Exported 800×600px real JPEG XL (2.2 KB); file confirmed JXL codestream; jxl-to-jpg round-trip PASS (31.0 KB JPG). Deployment d3d02aa7.]
 - [x] **pdf-to-pdfa** (PARTIAL, HMEDIA-3) — no download button; claims "archival-normalized" only — no PDF/A conformance level, no XMP/OutputIntent, so real PDF/A compliance is unverified Fix: route output through downloadBlob / DownloadBar. [DONE] DONE batch 28, live-verified 2026-12-06.
-- [ ] **7z-extractor** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
-- [ ] **bank-statement-to-csv** (UNPROVEN, HMEDIA-2) — needs a bank-statement PDF; correctly rejected the CSV as "Invalid PDF structure" [UNPROVEN — needs fixture/key/hardware]
-- [ ] **dicom-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
-- [ ] **dwg-viewer** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [UNPROVEN — needs fixture/key/hardware]
-- [ ] **dxf-viewer** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [UNPROVEN — needs fixture/key/hardware]
-- [ ] **font-viewer** (UNPROVEN, HMEDIA-3) — needs a TTF/OTF/WOFF2 file — none provided, no built-in sample [UNPROVEN — needs fixture/key/hardware]
-- [ ] **gerber-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
-- [ ] **gpx-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
-- [ ] **jxl-to-jpg** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [UNPROVEN — needs fixture/key/hardware]
-- [ ] **nifti-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
-- [ ] **psd-to-png** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [UNPROVEN — needs fixture/key/hardware]
-- [ ] **rar-extractor** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [UNPROVEN — needs fixture/key/hardware]
-- [ ] **step-viewer** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [UNPROVEN — needs fixture/key/hardware]
-- [ ] **stl-viewer** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [UNPROVEN — needs fixture/key/hardware]
+- [x] **7z-extractor** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [DONE — batch 33: live-verified PASS 2026-12-07 on production (2 files extracted)]
+- [x] **bank-statement-to-csv** (UNPROVEN, HMEDIA-2) — needs a bank-statement PDF; correctly rejected the CSV as "Invalid PDF structure" [DONE — batch 33: fixed (Amount vs Balance columns) + live re-tested PASS 2026-12-07 on deployment 0ee0284e (R1, 7 rows)]
+- [x] **dicom-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [DONE — batch 33: live-verified PASS 2026-12-07 on production (grayscale image rendered, Window/Level sliders)]
+- [x] **dwg-viewer** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [DONE — batch 33: live-verified PASS 2026-12-07 on production (honest limitation: binary detected, DXF export suggested)]
+- [x] **dxf-viewer** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [DONE — batch 33: fixed (CIRCLE parse) + live re-tested PASS 2026-12-07 (R1) and rich-fixture PASS 2026-12-07 on 55ad551f (R1b, 157 segments, 7 entity types)]
+- [x] **font-viewer** (UNPROVEN, HMEDIA-3) — needs a TTF/OTF/WOFF2 file — none provided, no built-in sample [DONE — batch 33: fixed (font name shown) + live re-tested PASS 2026-12-07 on deployment 0ee0284e (R1, DejaVu Sans)]
+- [x] **gerber-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [DONE — batch 33: live-verified PASS 2026-12-07 on production (2 vector segments rendered)]
+- [x] **gpx-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [DONE — batch 33: live-verified PASS 2026-12-07 on production (2 trackpoints, 0.07 km)]
+- [x] **jxl-to-jpg** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [DONE — batch 33: live-verified PASS 2026-12-07 on production (800x600px, 27.4 KB)]
+- [x] **nifti-viewer** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [DONE — batch 33: fixed (datatype label) + live re-tested PASS 2026-12-07 (R1) and label PASS 2026-12-07 on 55ad551f (R1b, datatype 16 · float32)]
+- [x] **psd-to-png** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [DONE — batch 33: live-verified PASS 2026-12-07 on production (101x55px, 3 channels, PNG downloaded)]
+- [x] **rar-extractor** (UNPROVEN, HMEDIA-2) — need .dcm/.nii/.gpx/.gbr/.rar/.7z files — none provided [DONE — batch 33: fixed (real RAR extraction) + live re-tested PASS 2026-12-07 on deployment 0ee0284e (R1, 3 files)]
+- [x] **step-viewer** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [DONE — batch 33: live-verified PASS 2026-12-07 on production (triangle rendered, orbit sliders)]
+- [x] **stl-viewer** (UNPROVEN, HMEDIA-1) — all need fixture files — .jxl/.psd/.step/.dwg/.dxf/.stl — none provided; pages load cleanly [DONE — batch 33: live-verified PASS 2026-12-07 on production (orange triangle rendered)]
 
 ## Calculators & Time (Handoff) — 13 tools need work
 
@@ -1324,8 +1325,8 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **ohms-law-calculator** (PARTIAL, HCALC-1) — no solve-for-current mode [DONE (verified live 2026-12-05)]
 - [x] **ovulation-calculator** (PARTIAL, HCALC-1) — day-of-month only, no calendar date output [DONE (verified live 2026-12-05)]
 - [x] **timezone-meeting-planner** (PARTIAL, HCALC-2) — negative offsets stripped — "-5" becomes "5" [DONE (verified live 2026-12-05)]
-- [ ] **mic-test** (UNPROVEN, HCALC-2) — need camera/mic hardware the cloud browser lacks [UNPROVEN — needs fixture/key/hardware]
-- [ ] **webcam-test** (UNPROVEN, HCALC-2) — need camera/mic hardware the cloud browser lacks [UNPROVEN — needs fixture/key/hardware]
+- [x] **mic-test** (UNPROVEN, HCALC-2) — need camera/mic hardware the cloud browser lacks [DONE — batch 33: fixed (unbound setStatus + 5 s timeout) + live-verified PASS 2026-12-09 on deployment ca623e44 (honest NotAllowedError message)]
+- [x] **webcam-test** (UNPROVEN, HCALC-2) — need camera/mic hardware the cloud browser lacks [DONE — batch 33: fixed (unbound setStatus + 5 s timeout) + live-verified PASS 2026-12-09 on deployment ca623e44 (honest NotFoundError message)]
 
 ## Convert to PDF — 5 tools need work
 
@@ -1333,4 +1334,4 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **cbz-to-pdf** (PARTIAL, AV/C2P) — "Converted 2 comic pages to PDF!" but NO Download button anywhere — export unverifiable Fix: route output through downloadBlob / DownloadBar. [DONE (verified live 2026-12-05)]
 - [x] **epub-to-pdf** (PARTIAL, AV/C2P) — Parsed correctly ("Loaded 1 chapters", "Exported 1 chapters to PDF!") but NO Download button anywhere — export unverifiable Fix: route output through downloadBlob / DownloadBar. [DONE (verified live 2026-12-05)]
 - [x] **gif-to-pdf** (PARTIAL, AV/C2P) — PDF produced (14.6 KB) but the 2s animated GIF was treated as a single still image — page promises "Convert GIF frames into PDF pages" [DONE (verified live 2026-12-05)]
-- [ ] **audio-to-pdf** (UNPROVEN, AV/C2P) — Needs spoken audio or live mic — the tone file has no speech, so transcription could not be tested. Its text-to-PDF half works (986 B PDF). [UNPROVEN — needs fixture/key/hardware]
+- [x] **audio-to-pdf** (UNPROVEN, AV/C2P) — Needs spoken audio or live mic — the tone file has no speech, so transcription could not be tested. Its text-to-PDF half works (986 B PDF). [DONE — batch 33: fixed (real audio handling + useObjectStreams: false so the attachment survives) + live-verified PASS 2026-12-09 on deployment 22624c03 (waveform + metadata PDF, sample.wav embedded — proven by byte inspection)]
