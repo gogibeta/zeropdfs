@@ -78,6 +78,16 @@ export default function HandoffStudentMiscTools({ tool }: Props) {
   const [repSep, setRepSep] = useState('\\n');
   const [lbMode, setLbMode] = useState<'space' | 'keep-para' | 'none'>('keep-para');
 
+  /* JavaScript Minifier (real Terser, not regex surgery) */
+  const [minMangle, setMinMangle] = useState(true);
+  const [minCompress, setMinCompress] = useState(true);
+  const [minDropConsole, setMinDropConsole] = useState(false);
+  const [minTarget, setMinTarget] = useState<'es5' | 'es2017' | 'es2020' | 'module'>('es2020');
+  const [minOut, setMinOut] = useState('');
+  const [minErr, setMinErr] = useState('');
+  const [minStats, setMinStats] = useState<{ orig: number; min: number; gzip: number } | null>(null);
+  const [minBusy, setMinBusy] = useState(false);
+
   /* Image Color Picker */
   const [pickedHex, setPickedHex] = useState('#d97757');
   const [palette, setPalette] = useState<string[]>([]);
@@ -391,7 +401,85 @@ export default function HandoffStudentMiscTools({ tool }: Props) {
     );
   }
 
-  if (slug === 'remove-line-breaks' || slug === 'text-repeater' || slug === 'javascript-minifier') {
+  // JavaScript Minifier — real Terser (parse + mangle + compress), not regex
+  // surgery. The old branch stripped comments with regexes and corrupted
+  // code containing // or /* inside strings, template literals and regexes.
+  if (slug === 'javascript-minifier') {
+    const runMinify = async () => {
+      setMinErr(''); setMinStats(null); setMinBusy(true);
+      try {
+        if (!textIn.trim()) throw new Error('Paste some JavaScript first.');
+        const { minify } = await import('terser');
+        const result = await minify(textIn, {
+          module: minTarget === 'module',
+          ecma: minTarget === 'es5' ? 5 : minTarget === 'es2017' ? 2017 : 2020,
+          compress: minCompress ? (minDropConsole ? { drop_console: true } : {}) : false,
+          mangle: minMangle,
+        });
+        if ((result as any).error) throw (result as any).error;
+        const code = result.code || '';
+        setMinOut(code);
+        let gz = 0;
+        try {
+          if (typeof CompressionStream !== 'undefined') {
+            const stream = new Blob([code]).stream().pipeThrough(new CompressionStream('gzip'));
+            gz = (await new Response(stream).arrayBuffer()).byteLength;
+          }
+        } catch {}
+        setMinStats({ orig: new Blob([textIn]).size, min: new Blob([code]).size, gzip: gz });
+      } catch (e: any) {
+        const line = typeof e?.line === 'number' ? e.line : 0;
+        const col = typeof e?.col === 'number' ? e.col : 0;
+        const srcLine = line > 0 ? (textIn.split('\n')[line - 1] || '') : '';
+        setMinErr(
+          (line > 0 ? `Syntax error at line ${line}, column ${col}: ` : 'Minify failed: ')
+          + (e?.message || String(e))
+          + (srcLine ? `\n${srcLine}\n${' '.repeat(Math.max(0, col - 1))}^` : ''),
+        );
+        setMinOut('');
+      } finally { setMinBusy(false); }
+    };
+    const saved = minStats && minStats.orig > 0 ? Math.round((1 - minStats.min / minStats.orig) * 100) : 0;
+    const savedGz = minStats && minStats.orig > 0 && minStats.gzip > 0 ? Math.round((1 - minStats.gzip / minStats.orig) * 100) : 0;
+    return (
+      <div className="space-y-4">
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={minMangle} onChange={(e) => setMinMangle(e.target.checked)} /> Mangle names</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={minCompress} onChange={(e) => setMinCompress(e.target.checked)} /> Compress</label>
+          <label className="flex items-center gap-1.5"><input type="checkbox" checked={minDropConsole} onChange={(e) => setMinDropConsole(e.target.checked)} /> Drop console.* calls</label>
+          <label className="flex items-center gap-1.5">ES target
+            <select value={minTarget} onChange={(e) => setMinTarget(e.target.value as typeof minTarget)} className="input-field py-1 ml-1">
+              <option value="es5">ES5</option>
+              <option value="es2017">ES2017</option>
+              <option value="es2020">ES2020</option>
+              <option value="module">ES module (import/export)</option>
+            </select>
+          </label>
+        </div>
+        <div className="grid md:grid-cols-2 gap-3">
+          <textarea value={textIn} onInput={(e) => setTextIn(e.currentTarget.value)} rows={10} className="input-field font-mono text-xs" placeholder={'// Paste JavaScript here…\nfunction hello(name) {\n  // a comment with // slashes and a "http://url" string\n  console.log(`Hello, ${name}!`);\n  return name;\n}'} />
+          <textarea readOnly value={minOut} rows={10} className="input-field font-mono text-xs" placeholder="Minified output appears here…" />
+        </div>
+        {minErr && (
+          <pre className="whitespace-pre-wrap rounded-xl border border-red-300 bg-red-50 dark:bg-red-950/30 p-3 font-mono text-xs text-red-700 dark:text-red-300">{minErr}</pre>
+        )}
+        {minStats && (
+          <div className="rounded-xl border p-4 font-mono text-sm font-semibold">
+            Original: {minStats.orig.toLocaleString()} B · Minified: {minStats.min.toLocaleString()} B ({saved}% smaller)
+            {minStats.gzip > 0 && <> · Gzipped: {minStats.gzip.toLocaleString()} B ({savedGz}% smaller)</>}
+          </div>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-primary text-xs" disabled={minBusy} onClick={runMinify}>{minBusy ? 'Minifying…' : 'Minify with Terser'}</button>
+          <button type="button" className="btn-secondary text-xs" disabled={!minOut} onClick={() => { navigator.clipboard?.writeText?.(minOut); setStatus('Copied minified output!'); }}>Copy Minified ({minOut.length} chars)</button>
+          <button type="button" className="btn-secondary text-xs" disabled={!minOut} onClick={() => dlText(minOut, 'minified.min.js', 'text/javascript')}>Download .min.js</button>
+        </div>
+        {status && <div className="text-xs text-emerald-600 dark:text-emerald-400">{status}</div>}
+      </div>
+    );
+  }
+
+  if (slug === 'remove-line-breaks' || slug === 'text-repeater') {
     let out = '';
     if (slug === 'remove-line-breaks') {
       out = lbMode === 'keep-para' ? textIn.replace(/\r?\n\r?\n/g, '§§').replace(/\r?\n/g, ' ').replace(/§§/g, '\n\n')
@@ -399,14 +487,6 @@ export default function HandoffStudentMiscTools({ tool }: Props) {
     } else if (slug === 'text-repeater') {
       const sep = repSep.replace(/\\n/g, '\n').replace(/\\t/g, '\t');
       out = Array.from({ length: Math.min(5000, Math.max(1, repCount)) }, () => textIn).join(sep);
-    } else {
-      // JavaScript minifier (strip comments + collapse safe whitespace)
-      out = textIn
-        .replace(/\/\*[\s\S]*?\*\//g, '')
-        .replace(/(^|[^:\\])\/\/.*$/gm, '$1')
-        .replace(/\s+/g, ' ')
-        .replace(/\s*([{}();,:=+\-*/<>!&|?])\s*/g, '$1')
-        .trim();
     }
     return (
       <div className="space-y-4">
