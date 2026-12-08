@@ -7,6 +7,7 @@ import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
+import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
 import jsQR from 'jsqr';
 import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './JellykitImageSpecial';
 import GeminiWatermarkRemover from '../components/GeminiWatermarkRemover';
@@ -23,7 +24,8 @@ const SOCIAL_PRESETS: Record<string, [number, number]> = {
   'youtube-banner-image': [2560, 1440],
   'youtube-thumbnail-image': [1280, 720],
   'og-image-maker': [1200, 630],
-  'profile-picture-maker': [800, 800],
+  // NOTE: profile-picture-maker is NOT here — it has its own circle-avatar
+  // branch (ring presets, zoom, positioning); the square social maker was wrong for it.
 };
 
 const FILTER_PRESETS: Record<string, string> = {
@@ -332,6 +334,27 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // QR / Barcode states
   const [qrInput, setQrInput] = useState(s === 'wifi-qr' ? 'WIFI:T:WPA;S:MyNetwork;P:SecretPass;;' : s === 'vcard-qr' ? 'BEGIN:VCARD\nVERSION:3.0\nN:Doe;Jane\nEMAIL:jane@example.com\nEND:VCARD' : 'https://zeropdf.pages.dev');
   const [barcodeVal, setBarcodeVal] = useState(s === 'ean-barcode' ? '4006381333931' : s === 'upc-barcode' ? '036000291452' : 'ZEROPDF-2026');
+  const [barcodeFormat, setBarcodeFormat] = useState<BarcodeFormat>(s === 'ean-barcode' ? 'ean13' : s === 'upc-barcode' ? 'upca' : 'code128');
+  const [barcodeWidth, setBarcodeWidth] = useState(2);
+  const [barcodeHeight, setBarcodeHeight] = useState(120);
+  const [barcodeQuiet, setBarcodeQuiet] = useState(10);
+  const [barcodeColor, setBarcodeColor] = useState('#000000');
+  const [barcodeBg, setBarcodeBg] = useState('#ffffff');
+  const [showBarcodeText, setShowBarcodeText] = useState(true);
+  const [code39Checksum, setCode39Checksum] = useState(false);
+  const [barcodeText, setBarcodeText] = useState('');
+  const [barcodeSvg, setBarcodeSvg] = useState('');
+  // Profile picture maker states (real circle avatar — not the social maker)
+  const [ppImg, setPpImg] = useState<HTMLImageElement | null>(null);
+  const [ppZoom, setPpZoom] = useState(100);
+  const [ppX, setPpX] = useState(0);
+  const [ppY, setPpY] = useState(0);
+  const [ppRing, setPpRing] = useState<'none' | 'clean' | 'story' | 'brand'>('clean');
+  const [ppRingWidth, setPpRingWidth] = useState(4);
+  const [ppRingColor, setPpRingColor] = useState('#3a95f5');
+  const [ppRingGap, setPpRingGap] = useState(4);
+  const [ppSize, setPpSize] = useState(800);
+  const [ppFormat, setPpFormat] = useState<'png' | 'webp'>('png');
   // vCard field form (vcard-qr): builds a CRLF vCard into qrInput.
   const [vFirst, setVFirst] = useState('Jane');
   const [vLast, setVLast] = useState('Doe');
@@ -411,42 +434,221 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     );
   }
 
-  // Barcode / EAN / UPC generator (Code-39/bars canvas)
+  // Barcode generator — real symbologies (EAN-13 / UPC-A / EAN-8 / Code 128 /
+  // Code 39 / ITF-14) with computed check digits, quiet zone, PNG + SVG
+  // export and copy. The old branch drew fake bars from character codes
+  // that no scanner could read.
   if (s.includes('barcode')) {
+    const fmt = BARCODE_FORMATS.find((f) => f.id === barcodeFormat) || BARCODE_FORMATS[3];
+    const err = validateBarcode(barcodeFormat, barcodeVal);
     const drawBarcode = () => {
+      if (err) { setError(err); return; }
+      setError('');
+      const res = encodeBarcode(barcodeFormat, barcodeVal, { code39Checksum, quietZone: barcodeQuiet });
+      setBarcodeText(res.text);
+      const bw = barcodeWidth;
+      const textH = showBarcodeText ? 24 : 0;
       const c = document.createElement('canvas');
-      c.width = 520; c.height = 180;
+      c.width = res.modules.length * bw;
+      c.height = barcodeHeight + textH;
       const ctx = c.getContext('2d')!;
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = '#000000';
-      let x = 28;
-      for (const ch of barcodeVal) {
-        const code = ch.charCodeAt(0);
-        for (let b = 0; b < 7; b++) {
-          const w = ((code >> b) & 1) ? 4 : 2;
-          if (b % 2 === 0) ctx.fillRect(x, 20, w, 115);
-          x += w + 1;
-        }
-        x += 3;
+      ctx.fillStyle = barcodeBg; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.fillStyle = barcodeColor;
+      res.modules.forEach((m, i) => { if (m) ctx.fillRect(i * bw, 0, bw, barcodeHeight); });
+      if (showBarcodeText) {
+        ctx.fillStyle = barcodeColor;
+        ctx.font = '16px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(res.text, c.width / 2, barcodeHeight + 18);
       }
-      ctx.font = 'bold 16px monospace'; ctx.textAlign = 'center';
-      ctx.fillText(barcodeVal, c.width / 2, 160);
       setPreview(c.toDataURL('image/png'));
+      setBarcodeSvg(barcodeToSvg(res.modules, { barWidth: bw, height: barcodeHeight, barColor: barcodeColor, bgColor: barcodeBg, text: res.text, showText: showBarcodeText }));
+      setStatus(`Generated ${fmt.label} — ${res.modules.length} modules, check digit included where the format needs one.`);
+    };
+    const copyBarcode = async () => {
+      if (!preview) return;
+      try {
+        const blob = await (await fetch(preview)).blob();
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        setStatus('Barcode image copied to clipboard.');
+      } catch { setError('Copy failed — download the PNG instead.'); }
     };
     return (
       <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Input</div>
-          <input value={barcodeVal} onChange={(e) => setBarcodeVal(e.target.value)} className="input-field font-mono" />
+          <label>Format
+            <select value={barcodeFormat} onChange={(e) => setBarcodeFormat(e.target.value as BarcodeFormat)} className="input-field mt-1">
+              {BARCODE_FORMATS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
+            </select>
+          </label>
+          <input value={barcodeVal} onChange={(e) => setBarcodeVal(e.target.value)} placeholder={fmt.placeholder} className="input-field font-mono" />
+          <div className="text-neutral-500">{fmt.hint}</div>
+          {err && <div className="text-red-600 dark:text-red-400">{err}</div>}
+          <label>Bar width ({barcodeWidth}px)
+            <input type="range" min={1} max={4} step={1} value={barcodeWidth} onChange={(e) => setBarcodeWidth(Number(e.target.value))} className="w-full" />
+          </label>
+          <label>Height ({barcodeHeight}px)
+            <input type="range" min={60} max={200} step={10} value={barcodeHeight} onChange={(e) => setBarcodeHeight(Number(e.target.value))} className="w-full" />
+          </label>
+          <label>Quiet zone ({barcodeQuiet} modules)
+            <input type="range" min={0} max={20} step={1} value={barcodeQuiet} onChange={(e) => setBarcodeQuiet(Number(e.target.value))} className="w-full" />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label>Bar colour <input type="color" value={barcodeColor} onChange={(e) => setBarcodeColor(e.target.value)} className="input-field mt-1 h-9 w-full p-1" /></label>
+            <label>Background <input type="color" value={barcodeBg} onChange={(e) => setBarcodeBg(e.target.value)} className="input-field mt-1 h-9 w-full p-1" /></label>
+          </div>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={showBarcodeText} onChange={(e) => setShowBarcodeText(e.target.checked)} /> Show numbers under the bars</label>
+          {barcodeFormat === 'code39' && (
+            <label className="flex items-center gap-2"><input type="checkbox" checked={code39Checksum} onChange={(e) => setCode39Checksum(e.target.checked)} /> Include check digit (mod 43)</label>
+          )}
           <button type="button" className="btn-primary w-full" onClick={drawBarcode}>Generate Barcode</button>
-          {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); fetch(preview).then((r) => r.blob()).then((b) => announceDownload(b, `${s}.png`)).catch(() => {}); }}>Download PNG</button>}
+          {preview && (
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-secondary flex-1" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); fetch(preview).then((r) => r.blob()).then((b) => announceDownload(b, `${s}.png`)).catch(() => {}); }}>Download PNG</button>
+              <button type="button" className="btn-secondary flex-1" onClick={() => { const blob = new Blob([barcodeSvg], { type: 'image/svg+xml' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = `${s}.svg`; a.click(); announceDownload(blob, `${s}.svg`); setTimeout(() => URL.revokeObjectURL(u), 2000); }}>Download SVG</button>
+              <button type="button" className="btn-secondary flex-1" onClick={copyBarcode}>Copy image</button>
+            </div>
+          )}
         </div>
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
           {preview ? (
-            <img src={preview} alt="Barcode" className="rounded-xl border bg-white p-2 max-w-md" />
+            <>
+              <img src={preview} alt="Barcode" className="rounded-xl border bg-white p-2 max-w-full" />
+              {barcodeText && <div className="font-mono text-center">Encoded: {barcodeText} ({fmt.label})</div>}
+            </>
           ) : (
             <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Enter the value and press Generate — the barcode appears here.</div>
+          )}
+          {status && <div className="text-emerald-600 dark:text-emerald-400">{status}</div>}
+          {error && <div className="text-red-600 dark:text-red-400">{error}</div>}
+        </div>
+      </div>
+    );
+  }
+
+  // Profile picture maker — real circle avatar with ring presets, zoom and
+  // face positioning, transparent outside the circle. (Was: the square
+  // social-image maker — headline/subtitle, no circle at all.)
+  if (s === 'profile-picture-maker') {
+    const drawPp = (canvas: HTMLCanvasElement, size: number) => {
+      const img = ppImg;
+      const ctx = canvas.getContext('2d')!;
+      canvas.width = size; canvas.height = size;
+      ctx.clearRect(0, 0, size, size);
+      if (!img) return;
+      const ringW = ppRing === 'none' ? 0 : Math.round((size * ppRingWidth) / 100);
+      const gap = Math.round((size * ppRingGap) / 100);
+      const innerR = size / 2 - ringW - gap;
+      const scale = Math.max(size / img.naturalWidth, size / img.naturalHeight) * (ppZoom / 100);
+      const dw = img.naturalWidth * scale;
+      const dh = img.naturalHeight * scale;
+      const dx = (size - dw) / 2 + (ppX / 100) * size;
+      const dy = (size - dh) / 2 + (ppY / 100) * size;
+      ctx.save();
+      ctx.beginPath(); ctx.arc(size / 2, size / 2, Math.max(1, innerR), 0, Math.PI * 2); ctx.clip();
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.restore();
+      if (ringW > 0) {
+        const r = size / 2 - ringW / 2;
+        ctx.lineWidth = ringW;
+        if (ppRing === 'story') {
+          const g = (ctx as any).createConicGradient ? (ctx as any).createConicGradient(0, size / 2, size / 2) : null;
+          if (g) {
+            g.addColorStop(0, '#feda75'); g.addColorStop(0.25, '#d62976'); g.addColorStop(0.5, '#962fbf'); g.addColorStop(0.75, '#4f5bd5'); g.addColorStop(1, '#feda75');
+            ctx.strokeStyle = g;
+          } else ctx.strokeStyle = '#d62976';
+        } else {
+          ctx.strokeStyle = ppRingColor;
+        }
+        ctx.beginPath(); ctx.arc(size / 2, size / 2, r, 0, Math.PI * 2); ctx.stroke();
+      }
+    };
+    const onPpFiles = async (fl: File[]) => {
+      if (!fl[0]) return;
+      setFiles(fl);
+      try { setPpImg(await fileToImage(fl[0])); setError(''); } catch { setError('Could not read that image.'); }
+    };
+    const downloadPp = () => {
+      if (!ppImg) return;
+      const c = document.createElement('canvas');
+      drawPp(c, ppSize);
+      c.toBlob((blob) => {
+        if (!blob) return;
+        const ext = ppFormat === 'png' ? 'png' : 'webp';
+        downloadBlob(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);
+        announceDownload(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);
+        setStatus(`Downloaded ${ppSize}×${ppSize} ${ext.toUpperCase()} profile picture (transparent outside the circle).`);
+      }, ppFormat === 'png' ? 'image/png' : 'image/webp', 0.92);
+    };
+    const ringPreset = (p: 'none' | 'clean' | 'story' | 'brand') => {
+      setPpRing(p);
+      if (p === 'none') setPpRingWidth(0);
+      if (p === 'clean') { setPpRingWidth(4); setPpRingColor('#ffffff'); }
+      if (p === 'story') setPpRingWidth(8);
+      if (p === 'brand') setPpRingWidth(6);
+    };
+    return (
+      <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Photo</div>
+          <DropZone accept="image/*" files={files} onFiles={onPpFiles} label="Drop a photo here or click to browse" />
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Ring preset</div>
+          <div className="flex flex-wrap gap-2">
+            {(['none', 'clean', 'story', 'brand'] as const).map((p) => (
+              <button key={p} type="button" className={ppRing === p ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => ringPreset(p)}>
+                {p === 'none' ? 'No ring' : p === 'clean' ? 'Clean circle' : p === 'story' ? 'Story ring' : 'Brand ring'}
+              </button>
+            ))}
+          </div>
+          <label>Zoom ({ppZoom}%)
+            <input type="range" min={100} max={300} step={5} value={ppZoom} onChange={(e) => setPpZoom(Number(e.target.value))} className="w-full" />
+          </label>
+          <label>Horizontal ({ppX}%)
+            <input type="range" min={-50} max={50} step={1} value={ppX} onChange={(e) => setPpX(Number(e.target.value))} className="w-full" />
+          </label>
+          <label>Vertical ({ppY}%)
+            <input type="range" min={-50} max={50} step={1} value={ppY} onChange={(e) => setPpY(Number(e.target.value))} className="w-full" />
+          </label>
+          {ppRing !== 'none' && (
+            <>
+              <label>Ring width ({ppRingWidth}% of size)
+                <input type="range" min={0} max={10} step={1} value={ppRingWidth} onChange={(e) => setPpRingWidth(Number(e.target.value))} className="w-full" />
+              </label>
+              <label>Gap ({ppRingGap}% of size)
+                <input type="range" min={0} max={10} step={1} value={ppRingGap} onChange={(e) => setPpRingGap(Number(e.target.value))} className="w-full" />
+              </label>
+              {ppRing !== 'story' && (
+                <label>Ring colour <input type="color" value={ppRingColor} onChange={(e) => setPpRingColor(e.target.value)} className="input-field mt-1 h-9 w-full p-1" /></label>
+              )}
+            </>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <label>Export size
+              <select value={ppSize} onChange={(e) => setPpSize(Number(e.target.value))} className="input-field mt-1">
+                <option value={400}>400 × 400</option>
+                <option value={800}>800 × 800</option>
+                <option value={1080}>1080 × 1080</option>
+              </select>
+            </label>
+            <label>Format
+              <select value={ppFormat} onChange={(e) => setPpFormat(e.target.value as 'png' | 'webp')} className="input-field mt-1">
+                <option value="png">PNG (transparent)</option>
+                <option value="webp">WebP (transparent)</option>
+              </select>
+            </label>
+          </div>
+          <button type="button" disabled={!ppImg} className="btn-primary w-full" onClick={downloadPp}>Download Profile Picture</button>
+          {error && <div className="text-red-600 dark:text-red-400">{error}</div>}
+          {status && <div className="text-emerald-600 dark:text-emerald-400">{status}</div>}
+        </div>
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Preview</div>
+          {ppImg ? (
+            <canvas ref={(el) => { if (el) drawPp(el, 480); }} className="mx-auto max-h-[480px] w-auto rounded-xl checkerboard" />
+          ) : (
+            <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Upload a photo — the circle avatar preview appears here.</div>
           )}
         </div>
       </div>
