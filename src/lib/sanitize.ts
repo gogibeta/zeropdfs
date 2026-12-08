@@ -1,5 +1,7 @@
 /** Security-hardened helpers (zero eval, strict XSS/path-traversal protection) */
 
+import { playBlip } from './settings';
+
 export function sanitizeFilename(name: string, fallback = 'output'): string {
   const cleaned = (name || fallback)
     .replace(/[\\/:*?"<>|\x00-\x1F]/g, '_')
@@ -100,6 +102,8 @@ export function onDownloadReady(cb: (d: DownloadReadyDetail) => void): () => voi
 
 export function announceDownload(blob: Blob, filename: string): void {
   lastDownload = { blob, filename };
+  // Confirmation sound (only when the user turned sounds on in /settings).
+  playBlip();
   try {
     window.dispatchEvent(new CustomEvent('zeropdf-download-ready', { detail: lastDownload }));
   } catch {
