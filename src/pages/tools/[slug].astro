@@ -1,0 +1,39 @@
+---
+// /tools/<slug>/ -> canonical /<slug>/ (batch 34b follow-up, 2026-12-09).
+// The old quote-generator cards linked /tools/gst-invoice etc., and any
+// /tools/<slug> URL used to serve the home page with HTTP 200 (soft 404).
+// _redirects does NOT work on this project's direct-upload deploy path
+// (verified live 2026-12-09: even a plain static probe rule never fires,
+// on preview or production), so the redirect lives here as a prerendered
+// route: one tiny page per known tool slug, instant meta-refresh + JS
+// replace to the canonical URL, noindex + canonical so search engines
+// consolidate on /<slug>/. Only known tool slugs get a page; unknown
+// /tools/<anything>/ still 404s via dist/404.html.
+// /tools/ itself is src/pages/tools.astro (the index) -- untouched.
+// (Astro.redirect() was tried first: it emits a 2s-delay refresh page.
+// This manual version is identical except 0s -- old links should feel
+// instant, not paused.)
+import { TOOLS } from '../../data/tools';
+
+export function getStaticPaths() {
+  return TOOLS.map((t) => ({ params: { slug: t.slug } }));
+}
+
+const { slug } = Astro.params;
+const target = `/${slug}/`;
+const absolute = `https://zeropdfs.pages.dev${target}`;
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Redirecting to {absolute}</title>
+<meta http-equiv="refresh" content={`0;url=${absolute}`} />
+<meta name="robots" content="noindex" />
+<link rel="canonical" href={absolute} />
+<script set:html={`location.replace(${JSON.stringify(target)});`} />
+</head>
+<body>
+<p>Redirecting from <code>/tools/{slug}/</code> to <a href={target}>{absolute}</a>&hellip;</p>
+</body>
+</html>
