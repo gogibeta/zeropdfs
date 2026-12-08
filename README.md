@@ -6,6 +6,23 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-09 (batch 34b)
+
+Thirty-fifth batch — see [`muse changes/35th-changes.md`](muse%20changes/35th-changes.md).
+Headlines: **the 10 BROKEN Toffeekit tools fixed, live-verified 10/10** on deployment
+`22624c03`: real barcode encoder (EAN-13/UPC-A/EAN-8/Code 128/Code 39/ITF-14)
+with quiet-zone slider; html-to-pdf Exact-look mode that keeps CSS; video
+converter with real on-device ffmpeg MP4/WebM/MOV/AVI (ffmpeg package now
+served same-origin from `/ffmpeg/` — the jsDelivr cross-origin worker block
+is gone); Terser JavaScript minifier; circle-avatar profile-picture-maker;
+Net Promoter Score calculator; duration time-calculator; countdown timer;
+forward markup-calculator; quote-generator now routes to GST/Proforma
+invoices. Also shipped: a real 404 page and a `/tools/<slug>` redirect route
+(ends the site-wide soft-404), and a deploy-script fix for duplicate-content
+upload keys. First verification run was 9 PASS / 2 FAIL; both fails were
+fixed in code and re-verified 2/2, with the MP4 checked independently by
+magic bytes.
+
 ## Muse fixes — 2026-12-08 (batch 34)
 
 Thirty-fourth batch — see [`muse changes/34th-changes.md`](muse%20changes/34th-changes.md).
