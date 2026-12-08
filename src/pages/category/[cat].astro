@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import ToolCard from '../../components/ToolCard.astro';
 import { CATEGORIES, TOOLS, ToolCategory } from '../../data/tools';
 import { CATEGORY_ACCENT, categoryToSlug } from '../../lib/catMeta';
 
@@ -29,19 +30,19 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <main class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-    <nav aria-label="Breadcrumb" class="mb-5 flex items-center gap-2 text-xs text-neutral-500">
-      <a href="/" class="hover:text-indigo-500">← Home</a>
+    <nav aria-label="Breadcrumb" class="mb-5 flex items-center gap-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">
+      <a href="/" class="hover:text-[#3a95f5]">← Home</a>
       <span>/</span>
-      <span class="text-neutral-900 dark:text-neutral-100 font-medium">{category}</span>
+      <span class="font-medium text-[#14161c] dark:text-[#f2f2f4]">{category}</span>
     </nav>
 
     <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
       <div>
         <div class="flex items-center gap-3">
-          <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">{category}</h1>
+          <h1 class="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">{category}</h1>
           <span class={`rounded-full border px-3 py-1 text-xs font-mono font-semibold ${CATEGORY_ACCENT[category]}`}>{list.length} tools</span>
         </div>
-        <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+        <p class="mt-2 text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">
           Every {category.toLowerCase()} utility below executes 100% locally inside your browser with zero file uploads.
         </p>
       </div>
@@ -49,15 +50,7 @@ const jsonLd = {
 
     <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {list.map((t) => (
-        <a href={`/${t.slug}/`} class="tool-card group flex flex-col justify-between">
-          <div>
-            <div class="flex items-start justify-between gap-2">
-              <h2 class="text-sm font-semibold group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition">{t.name}</h2>
-              {t.badge && <span class={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-mono font-medium ${CATEGORY_ACCENT[category]}`}>{t.badge}</span>}
-            </div>
-            <p class="mt-1.5 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">{t.desc}</p>
-          </div>
-        </a>
+        <ToolCard tool={t} />
       ))}
     </div>
   </main>
