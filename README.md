@@ -6,6 +6,23 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-08 (batch 34)
+
+Thirty-fourth batch — see [`muse changes/34th-changes.md`](muse%20changes/34th-changes.md).
+Headlines: **Toffeekit-style design rebuild, live-verified 10/10** on deployment
+`6d0a0c25`: dark Classic default (#1b1b1e / #161618 / #3a95f5), fixed 56px top
+bar (logo, sidebar toggle, breadcrumb, search, favorites, theme), 260px
+sidebar (collapses to a 64px icon rail), rebuilt home (hero + 6-slot ad rail,
+Just added, Start from a task, Most used, Browse by shelf with top tools,
+Private by design), new `/tools/` index page, shared ToolCard everywhere, and
+empty ad-slot placeholders (no third-party ads). First production check showed
+the old homepage because the service worker precaches `/` — the fresh
+deployment URL proved the new design; returning visitors update on next visit.
+Two cosmetic fixes (card-label wrap, theme sun/moon icon) are in code and ship
+with the next deploy. Next: batch 34b, the 10 BROKEN tools.
+
+---
+
 ## Muse fixes — 2026-12-07 (batch 32)
 
 Thirty-second batch — see [`muse changes/32nd-changes.md`](muse%20changes/32nd-changes.md).
