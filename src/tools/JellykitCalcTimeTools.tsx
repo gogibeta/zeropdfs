@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import {
   numberToWords, amountInWords, intToRoman, romanToInt,
@@ -146,6 +146,31 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
   const [durA, setDurA] = useState('1:30:00');
   const [durB, setDurB] = useState('0:45:00');
   const [durOp, setDurOp] = useState<'add' | 'subtract' | 'difference'>('add');
+  // Time calculator (multi-row durations + clock time) states
+  const [timeRows, setTimeRows] = useState<Array<{ h: number; m: number; s: number; sign: 1 | -1 }>>([
+    { h: 1, m: 30, s: 0, sign: 1 },
+    { h: 0, m: 45, s: 0, sign: 1 },
+  ]);
+  const [timeMode, setTimeMode] = useState<'durations' | 'clock'>('durations');
+  const [clockStart, setClockStart] = useState('14:30');
+  const [clockH, setClockH] = useState(2);
+  const [clockM, setClockM] = useState(30);
+  // Markup calculator states
+  const [mkMode, setMkMode] = useState<'forward' | 'reverse'>('forward');
+  const [mkCost, setMkCost] = useState(100);
+  const [mkPct, setMkPct] = useState(25);
+  const [mkPrice, setMkPrice] = useState(125);
+  const [mkUnits, setMkUnits] = useState(1);
+  // Countdown timer states
+  const [timerH, setTimerH] = useState(0);
+  const [timerM, setTimerM] = useState(5);
+  const [timerS, setTimerS] = useState(0);
+  const [timerTotal, setTimerTotal] = useState(300);
+  const [timerVol, setTimerVol] = useState(0.8);
+  const [timerRepeat, setTimerRepeat] = useState(false);
+  const [timerDone, setTimerDone] = useState(false);
+  const [timerMsg, setTimerMsg] = useState('');
+  const timerBoxRef = useRef<HTMLDivElement | null>(null);
   const [tzDate, setTzDate] = useState(new Date().toISOString().slice(0, 10));
   const [tzTime, setTzTime] = useState('12:00');
   const [tzFrom, setTzFrom] = useState('Asia/Kolkata');
@@ -167,11 +192,62 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
   const [cdMin, setCdMin] = useState(5);
   const [cdSec, setCdSec] = useState(0);
 
+  // Countdown alarm (WebAudio beeps — no audio file needed).
+  const playTimerAlarm = (vol: number) => {
+    try {
+      const AC = window.AudioContext || (window as any).webkitAudioContext;
+      const ac: AudioContext = new AC();
+      const gain = ac.createGain();
+      gain.gain.value = Math.max(0, Math.min(1, vol));
+      gain.connect(ac.destination);
+      [0, 0.35, 0.7].forEach((t) => {
+        const o = ac.createOscillator();
+        o.type = 'sine'; o.frequency.value = 880;
+        o.connect(gain);
+        o.start(ac.currentTime + t);
+        o.stop(ac.currentTime + t + 0.25);
+      });
+      setTimeout(() => ac.close().catch(() => {}), 1500);
+    } catch {}
+  };
+
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => setSeconds((v) => (s === 'stopwatch' || s === 'timer' ? v + 1 : Math.max(0, v - 1))), 1000);
+    const id = setInterval(() => setSeconds((v) => {
+      if (s === 'stopwatch') return v + 1;
+      return Math.max(0, v - 1); // timer / countdown-timer / pomodoro count down
+    }), 1000);
     return () => clearInterval(id);
   }, [running, s]);
+
+  // Timer hits zero: stop, sound the alarm, repeat if asked.
+  useEffect(() => {
+    if (s !== 'timer' || seconds !== 0 || !running) return;
+    setRunning(false);
+    setTimerDone(true);
+    playTimerAlarm(timerVol);
+    if (timerRepeat && timerTotal > 0) {
+      setSeconds(timerTotal);
+      setTimerDone(false);
+      setRunning(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seconds, running, s]);
+
+  // Timer share link: ?duration=10m (also 90s, 1h, 1h30m, plain seconds).
+  useEffect(() => {
+    if (s !== 'timer') return;
+    const q = new URLSearchParams(window.location.search).get('duration');
+    if (!q) return;
+    const m = q.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);
+    if (!m || (!m[1] && !m[2] && !m[3])) return;
+    const total = Number(m[1] || 0) * 3600 + Number(m[2] || 0) * 60 + Number(m[3] || 0);
+    if (total > 0 && total <= 99 * 3600) {
+      setTimerTotal(total); setSeconds(total);
+      setTimerH(Math.floor(total / 3600)); setTimerM(Math.floor((total % 3600) / 60)); setTimerS(total % 60);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Dice Roller
   if (s === 'dice-roller') {
@@ -208,11 +284,62 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
         </div>
       );
     }
-    const mm = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const hh = Math.floor(seconds / 3600);
+    const mm = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
     const ss = String(seconds % 60).padStart(2, '0');
+    // Stopwatch keeps counting up past 60 minutes (61:01); the countdown
+    // tools show hh:mm:ss once they pass an hour.
+    const display = s === 'stopwatch'
+      ? `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${ss}`
+      : hh > 0 ? `${String(hh).padStart(2, '0')}:${mm}:${ss}` : `${mm}:${ss}`;
+    const setTimerFromHMS = (h: number, m: number, sec: number) => {
+      const total = Math.max(1, Math.min(99 * 3600, Math.round(h) * 3600 + Math.round(m) * 60 + Math.round(sec)));
+      setTimerTotal(total); setSeconds(total); setTimerDone(false);
+    };
+    const toggleTimerFs = () => {
+      const el = timerBoxRef.current;
+      if (!el) return;
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      else el.requestFullscreen?.().catch(() => {});
+    };
+    const shareTimer = async () => {
+      const total = timerTotal;
+      const dur = total >= 3600
+        ? `${Math.floor(total / 3600)}h${Math.floor((total % 3600) / 60)}m`
+        : total >= 60 ? `${Math.floor(total / 60)}m${total % 60 ? `${total % 60}s` : ''}` : `${total}s`;
+      const url = `${window.location.origin}${window.location.pathname}?duration=${dur}`;
+      try { await navigator.clipboard?.writeText?.(url); setTimerMsg(`Share link copied: ${url}`); }
+      catch { setTimerMsg(`Share link: ${url}`); }
+    };
     return (
-      <div className="space-y-4 text-center">
-        <div className="text-5xl font-mono font-bold">{mm}:{ss}</div>
+      <div ref={timerBoxRef} className="space-y-4 text-center">
+        <div className="text-5xl font-mono font-bold">{display}</div>
+        {s === 'timer' && timerDone && <div className="font-bold text-emerald-600 dark:text-emerald-400">Time's up!</div>}
+        {s === 'timer' && !running && (
+          <>
+            <div className="flex justify-center gap-3 text-xs">
+              <NumField label="Hours (0–99)" value={timerH} onChange={setTimerH} />
+              <NumField label="Minutes" value={timerM} onChange={setTimerM} />
+              <NumField label="Seconds" value={timerS} onChange={setTimerS} />
+              <button type="button" className="btn-secondary self-end" onClick={() => setTimerFromHMS(timerH, timerM, timerS)}>Set Duration</button>
+            </div>
+            <div className="flex flex-wrap justify-center gap-2 text-xs">
+              {([[1, '1 min'], [5, '5 min'], [10, '10 min'], [15, '15 min'], [30, '30 min'], [60, '1 hour']] as Array<[number, string]>).map(([mins, label]) => (
+                <button key={label} type="button" className="btn-secondary text-xs" onClick={() => { setTimerH(0); setTimerM(mins); setTimerS(0); setTimerFromHMS(0, mins, 0); }}>{label}</button>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-4 text-xs">
+              <label className="flex items-center gap-2">Alarm volume ({Math.round(timerVol * 100)}%)
+                <input type="range" min={0} max={1} step={0.1} value={timerVol} onChange={(e) => setTimerVol(Number(e.target.value))} className="w-24" />
+              </label>
+              <button type="button" className="btn-secondary text-xs" onClick={() => playTimerAlarm(timerVol)}>Test Alarm</button>
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={timerRepeat} onChange={(e) => setTimerRepeat(e.target.checked)} /> Repeat (interval)</label>
+              <button type="button" className="btn-secondary text-xs" onClick={toggleTimerFs}>Full screen</button>
+              <button type="button" className="btn-secondary text-xs" onClick={shareTimer}>Share link</button>
+            </div>
+            {timerMsg && <div className="text-xs text-neutral-500 break-all">{timerMsg}</div>}
+          </>
+        )}
         {s === 'countdown-timer' && !running && (
           <div className="flex justify-center gap-3 text-xs">
             <NumField label="Minutes" value={cdMin} onChange={setCdMin} />
@@ -220,10 +347,9 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
             <button type="button" className="btn-secondary self-end" onClick={() => setSeconds(Math.max(0, Math.round(cdMin) * 60 + Math.round(cdSec)))}>Set Duration</button>
           </div>
         )}
-        {s === 'timer' && <div className="text-neutral-500 text-xs">Counts up from 00:00 — use Stopwatch for laps, Countdown Timer to count down from a set time.</div>}
         <div className="flex justify-center gap-2">
-          <button type="button" className="btn-primary" onClick={() => setRunning((r) => !r)}>{running ? 'Pause' : 'Start'}</button>
-          <button type="button" className="btn-secondary" onClick={() => { setRunning(false); setSeconds(s === 'pomodoro-timer' ? 1500 : 0); }}>Reset</button>
+          <button type="button" className="btn-primary" onClick={() => { setTimerDone(false); if (s === 'timer' && seconds === 0 && !running) setSeconds(timerTotal); setRunning((r) => !r); }}>{running ? 'Pause' : 'Start'}</button>
+          <button type="button" className="btn-secondary" onClick={() => { setRunning(false); setTimerDone(false); setSeconds(s === 'pomodoro-timer' ? 1500 : s === 'timer' ? timerTotal : 0); }}>Reset</button>
         </div>
       </div>
     );
@@ -566,8 +692,69 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  // Time calculator — add/subtract durations (multi-row) or add a duration
+  // to a clock time. (Was: the date-difference tool — the wrong tool entirely.)
+  if (s === 'time-calculator') {
+    const totalSec = timeRows.reduce((acc, r) => acc + r.sign * (Math.round(r.h) * 3600 + Math.round(r.m) * 60 + Math.round(r.s)), 0);
+    const fmtHMS = (sec: number) => {
+      const sign = sec < 0 ? '-' : '';
+      const a = Math.abs(Math.round(sec));
+      return `${sign}${Math.floor(a / 3600)}:${String(Math.floor((a % 3600) / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`;
+    };
+    const [sh, sm] = clockStart.split(':').map(Number);
+    const startSec = (Number.isFinite(sh) ? sh : 0) * 3600 + (Number.isFinite(sm) ? sm : 0) * 60;
+    const addSec = Math.round(clockH) * 3600 + Math.round(clockM) * 60;
+    const endSec = startSec + addSec;
+    const days = Math.floor(endSec / 86400);
+    const fmtClock = (sec: number) => `${String(Math.floor((sec % 86400) / 3600)).padStart(2, '0')}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}`;
+    const setRow = (i: number, patch: Partial<{ h: number; m: number; s: number; sign: 1 | -1 }>) =>
+      setTimeRows((rows) => rows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          <button type="button" className={timeMode === 'durations' ? 'btn-primary' : 'btn-secondary'} onClick={() => setTimeMode('durations')}>Add / subtract durations</button>
+          <button type="button" className={timeMode === 'clock' ? 'btn-primary' : 'btn-secondary'} onClick={() => setTimeMode('clock')}>Time of day</button>
+        </div>
+        {timeMode === 'durations' ? (
+          <>
+            <div className="space-y-2">
+              {timeRows.map((r, i) => (
+                <div key={i} className="flex flex-wrap items-center gap-2">
+                  <select value={r.sign} onChange={(e) => setRow(i, { sign: Number(e.target.value) as 1 | -1 })} className="input-field w-16 py-1">
+                    <option value={1}>+</option>
+                    <option value={-1}>−</option>
+                  </select>
+                  <NumField label="Hours" value={r.h} onChange={(v) => setRow(i, { h: v })} />
+                  <NumField label="Minutes" value={r.m} onChange={(v) => setRow(i, { m: v })} />
+                  <NumField label="Seconds" value={r.s} onChange={(v) => setRow(i, { s: v })} />
+                  {timeRows.length > 1 && <button type="button" className="btn-secondary self-end" onClick={() => setTimeRows((rows) => rows.filter((_, j) => j !== i))}>Remove</button>}
+                </div>
+              ))}
+            </div>
+            <button type="button" className="btn-secondary" onClick={() => setTimeRows((rows) => [...rows, { h: 0, m: 0, s: 0, sign: 1 }])}>+ Add duration</button>
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
+              <div>Total: <strong>{fmtHMS(totalSec)}</strong> ({formatDuration(totalSec)})</div>
+              <div>{(totalSec / 3600).toFixed(4)} decimal hours · {(totalSec / 60).toFixed(2)} minutes · {totalSec.toLocaleString()} seconds</div>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <label>Start time <input type="time" value={clockStart} onChange={(e) => setClockStart(e.target.value)} className="input-field mt-1" /></label>
+              <NumField label="Add hours" value={clockH} onChange={setClockH} />
+              <NumField label="Add minutes" value={clockM} onChange={setClockM} />
+            </div>
+            <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+              {fmtClock(startSec)} + {formatDuration(addSec)} = <strong>{fmtClock(endSec)}</strong>{days > 0 ? ` (next day${days > 1 ? ` +${days} days` : ''})` : ''}
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
   // Date & Timestamp tools
-  if (s.includes('date') || s.includes('timestamp') || s.includes('time') || s === 'add-days' || s === 'working-days' || s === 'week-number' || s === 'iso-8601-formatter') {
+  if (s.includes('date') || s.includes('timestamp') || s === 'add-days' || s === 'working-days' || s === 'week-number' || s === 'iso-8601-formatter') {
     const d1 = new Date(date1 + 'T00:00:00');
     const d2 = new Date(date2 + 'T00:00:00');
     const diffDays = Math.round((d2.getTime() - d1.getTime()) / 86400000);
@@ -689,6 +876,63 @@ export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
         </div>
         <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
           {fmt(a)} {from[1]} = {fmt(out)} {to[1]}
+        </div>
+      </div>
+    );
+  }
+
+  // Markup calculator — the headline direction is cost + markup% → selling
+  // price. (Was: required the selling price as an input and worked the
+  // markup out backwards — the answer was the input.)
+  if (s === 'markup-calculator') {
+    const cost = Math.max(0, mkCost);
+    const units = Math.max(0, Math.round(mkUnits));
+    const price = mkMode === 'forward' ? cost * (1 + mkPct / 100) : Math.max(0, mkPrice);
+    const profit = price - cost;
+    const markupPct = cost > 0 ? (profit / cost) * 100 : 0;
+    const marginPct = price > 0 ? (profit / price) * 100 : 0;
+    const common = [10, 20, 25, 30, 40, 50, 100];
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2">
+          <button type="button" className={mkMode === 'forward' ? 'btn-primary' : 'btn-secondary'} onClick={() => setMkMode('forward')}>Cost + Markup% → Price</button>
+          <button type="button" className={mkMode === 'reverse' ? 'btn-primary' : 'btn-secondary'} onClick={() => setMkMode('reverse')}>Cost + Price → Markup%</button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <NumField label="Cost Price" value={mkCost} onChange={setMkCost} />
+          {mkMode === 'forward' ? (
+            <NumField label="Markup (%)" value={mkPct} onChange={setMkPct} />
+          ) : (
+            <NumField label="Selling Price" value={mkPrice} onChange={setMkPrice} />
+          )}
+          <NumField label="Units" value={mkUnits} onChange={setMkUnits} />
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
+          <div>Selling Price: <strong>{price.toFixed(2)}</strong></div>
+          <div>Profit per sale: <strong>{profit.toFixed(2)}</strong> · Markup: <strong>{markupPct.toFixed(2)}%</strong> · Gross Margin: <strong>{marginPct.toFixed(2)}%</strong></div>
+          {units > 0 && <div>{units} units: Total Profit <strong>{(profit * units).toFixed(2)}</strong> · Total Revenue <strong>{(price * units).toFixed(2)}</strong></div>}
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div className="font-semibold">Common markups for a cost of {cost.toFixed(2)}</div>
+          <div className="mt-2 max-h-56 overflow-auto font-mono">
+            <table className="w-full text-left">
+              <thead><tr><th className="pr-2">Markup</th><th className="pr-2">Selling Price</th><th className="pr-2">Profit</th><th>Margin</th></tr></thead>
+              <tbody>
+                {common.map((p) => {
+                  const pr = cost * (1 + p / 100);
+                  const pf = pr - cost;
+                  return (
+                    <tr key={p} className={mkMode === 'forward' && Math.abs(p - mkPct) < 0.001 ? 'font-bold' : ''}>
+                      <td className="pr-2">{p}%</td><td className="pr-2">{pr.toFixed(2)}</td><td className="pr-2">{pf.toFixed(2)}</td><td>{pr > 0 ? ((pf / pr) * 100).toFixed(1) : 0}%</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-neutral-500">
+          Markup vs margin: markup is profit ÷ cost, margin is profit ÷ selling price. A 50% markup is only a 33.3% margin — the same sale, measured from the other side.
         </div>
       </div>
     );
