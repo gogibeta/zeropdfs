@@ -1,0 +1,31 @@
+---
+// 404 page (batch 34b follow-up, 2026-12-09): unknown URLs used to serve
+// the home page with HTTP 200 (soft 404 — verified live on the 19790cfb
+// deployment and on production). Astro builds this to dist/404.html, which
+// Cloudflare Pages serves with a real 404 status for unmatched paths.
+// Known /tools/<slug> URLs are 301-redirected to /<slug>/ by _redirects,
+// so only genuinely unknown paths land here.
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { TOOLS } from '../data/tools';
+---
+<BaseLayout
+  title="Page not found — ZeroPDF"
+  description="That page doesn't exist on ZeroPDF. Pick one of the free tools below instead — everything runs 100% locally in your browser."
+  canonicalPath="/"
+>
+  <main class="mx-auto max-w-3xl px-4 py-16 text-center">
+    <p class="text-6xl font-extrabold tracking-tight text-[#3a95f5]">404</p>
+    <h1 class="mt-4 text-2xl font-extrabold tracking-tight">That page doesn't exist</h1>
+    <p class="mt-2 text-sm leading-relaxed text-neutral-500">
+      The link may be mistyped, or the tool may have moved. Every tool on
+      ZeroPDF lives at its own address, like <code class="rounded bg-neutral-100 px-1.5 py-0.5 dark:bg-[#1e1e24]">/merge-pdf/</code> — not under <code class="rounded bg-neutral-100 px-1.5 py-0.5 dark:bg-[#1e1e24]">/tools/…</code>.
+    </p>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a href="/" class="btn-primary">Back to Home</a>
+      <a href="/tools/" class="btn-secondary">Browse all {TOOLS.length} tools</a>
+    </div>
+    <p class="mt-8 text-xs text-neutral-500">
+      Looking for a PDF tool? Try <a href="/merge-pdf/" class="font-semibold text-[#3a95f5] hover:underline">Merge PDF</a>, <a href="/compress-pdf/" class="font-semibold text-[#3a95f5] hover:underline">Compress PDF</a> or <a href="/pdf-to-word/" class="font-semibold text-[#3a95f5] hover:underline">PDF to Word</a>.
+    </p>
+  </main>
+</BaseLayout>
