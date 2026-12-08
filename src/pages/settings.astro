@@ -1,0 +1,414 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Settings — ZeroPDF"
+  description="Your ZeroPDF preferences: theme, accent, fonts, AI key, offline copies and your data. Everything is stored only in this browser."
+  canonicalPath="/settings/"
+>
+  <main class="mx-auto max-w-3xl px-4 py-10">
+    <a href="/" class="accent-hover text-xs">← Back to Home</a>
+    <h1 class="mt-3 text-3xl font-extrabold tracking-tight">Settings</h1>
+    <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+      Everything here is stored <strong>only in this browser</strong>. ZeroPDF has no accounts and no servers — your files never leave your device, and neither do these preferences.
+    </p>
+
+    <!-- Appearance -->
+    <section class="mt-8 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
+      <h2 class="text-lg font-bold">Appearance</h2>
+
+      <div class="mt-5">
+        <div class="text-sm font-semibold">Theme</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Light, dark, or follow your device.</p>
+        <div class="mt-2 flex flex-wrap gap-2" id="theme-choices">
+          <button type="button" class="choice-btn" data-theme-choice="light">Light</button>
+          <button type="button" class="choice-btn" data-theme-choice="dark">Dark</button>
+          <button type="button" class="choice-btn" data-theme-choice="system">System</button>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Accent colour</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Buttons, links and highlights across the whole site, in light and dark mode.</p>
+        <div class="mt-2 flex flex-wrap gap-2" id="accent-choices">
+          <button type="button" class="choice-btn" data-accent-choice="blue"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#3a95f5"></span> Blue</button>
+          <button type="button" class="choice-btn" data-accent-choice="green"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#22c55e"></span> Green</button>
+          <button type="button" class="choice-btn" data-accent-choice="violet"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#8b5cf6"></span> Violet</button>
+          <button type="button" class="choice-btn" data-accent-choice="orange"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#f97316"></span> Orange</button>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Font</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">The typeface for headings and body text.</p>
+        <div class="mt-2 flex flex-wrap gap-2" id="font-choices">
+          <button type="button" class="choice-btn" data-font-choice="poppins">Poppins</button>
+          <button type="button" class="choice-btn" data-font-choice="inter">Inter</button>
+          <button type="button" class="choice-btn" data-font-choice="system">System</button>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Corners</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">How rounded the cards, buttons and inputs are.</p>
+        <div class="mt-2 flex flex-wrap gap-2" id="radius-choices">
+          <button type="button" class="choice-btn" data-radius-choice="rounded">Rounded</button>
+          <button type="button" class="choice-btn" data-radius-choice="sharp">Sharp</button>
+          <button type="button" class="choice-btn" data-radius-choice="round">Extra round</button>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Cursor</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">The default is your system's usual cursor. The custom one is a rounded ring that turns into a soft accent disc over anything you can click.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" class="choice-btn" id="cursor-toggle">System cursor</button>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Interface sounds</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Soft clicks and confirmations, made in your browser. No audio files.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" class="choice-btn" id="sounds-toggle">Sounds off</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI -->
+    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
+      <h2 class="text-lg font-bold">AI</h2>
+
+      <div class="mt-5">
+        <div class="text-sm font-semibold">Provider</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Your choice applies to every AI tool. More providers are on the way.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" class="choice-btn" data-active="true">Google Gemini</button>
+          <button type="button" class="choice-btn" disabled title="Not available yet">OpenAI — soon</button>
+          <button type="button" class="choice-btn" disabled title="Not available yet">Anthropic — soon</button>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">API key</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+          Your key is never stored by ZeroPDF — it stays in this browser only and goes straight to Google Gemini.
+          <a class="accent-hover font-semibold" href="https://aistudio.google.com" target="_blank" rel="noopener">Get a free key</a>
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <input id="gemini-key" type="password" class="input-field max-w-sm" placeholder="AIza..." autocomplete="off" />
+          <button type="button" class="btn-primary" id="gemini-save">Save key</button>
+          <button type="button" class="btn-secondary" id="gemini-remove">Remove</button>
+        </div>
+        <p id="gemini-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400">No key saved.</p>
+        <p class="mt-2 text-xs font-semibold">We never store your API key</p>
+        <p class="text-xs text-neutral-500 dark:text-neutral-400">It is kept only in this browser — never on our servers, because there are none. Remove it any time here.</p>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Models in tools</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Only models that work with your key are listed — each one is tested with a tiny request. Pick the one AI tools should use.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" class="btn-secondary" id="gemini-test">Check which models this key can use</button>
+        </div>
+        <div id="gemini-models" class="mt-3 space-y-1.5 text-sm">
+          <p class="text-xs text-neutral-500 dark:text-neutral-400">Add a key to see the models it can use.</p>
+        </div>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Usage today</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+          <span id="ai-usage">0</span> AI calls so far today. Counted in this browser. Free limits are set per Google project and reset at midnight Pacific time.
+        </p>
+      </div>
+    </section>
+
+    <!-- Offline and app -->
+    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
+      <h2 class="text-lg font-bold">Offline and app</h2>
+
+      <div class="mt-5">
+        <div class="text-sm font-semibold">Install app</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Install ZeroPDF on your device so it opens like an app. Chrome, Edge and Safari offer it from the browser menu too.</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" class="btn-primary" id="install-btn">Install ZeroPDF</button>
+        </div>
+        <p id="install-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400"></p>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Saved for offline</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400" id="sw-state">Checking offline support…</p>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <button type="button" class="btn-secondary" id="clear-offline">Clear offline copies</button>
+        </div>
+        <p id="offline-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400"></p>
+      </div>
+    </section>
+
+    <!-- Your data -->
+    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
+      <h2 class="text-lg font-bold">Your data</h2>
+      <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Everything below lives only in this browser. Clearing it cannot be undone.</p>
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
+        <div>
+          <div class="text-sm font-semibold">Favorites</div>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400"><span id="fav-count-settings">0</span> tools in favorites.</p>
+        </div>
+        <button type="button" class="btn-secondary" id="clear-favs">Clear favorites</button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
+        <div>
+          <div class="text-sm font-semibold">Recent tools</div>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400"><span id="recent-count-settings">0</span> recently opened tools.</p>
+        </div>
+        <button type="button" class="btn-secondary" id="clear-recent">Clear recent</button>
+      </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
+        <div>
+          <div class="text-sm font-semibold">Everything</div>
+          <p class="text-xs text-neutral-500 dark:text-neutral-400">Favorites, history, AI key, offline copies and preferences.</p>
+        </div>
+        <button type="button" class="btn-secondary" id="clear-all">Clear everything</button>
+      </div>
+
+      <details class="mt-4 border-t border-[#e6e7ea] dark:border-[#323238] pt-4 text-xs text-neutral-500 dark:text-neutral-400">
+        <summary class="cursor-pointer font-semibold text-[#14161c] dark:text-[#f2f2f4]">What's stored</summary>
+        <ul class="mt-2 list-disc space-y-1 pl-5">
+          <li>Favorites — the tools you starred, so they show on the home page.</li>
+          <li>Recent tools — the last tools you opened, newest first.</li>
+          <li>Preferences — theme, accent, font, corners, cursor and sounds.</li>
+          <li>AI key — your Google Gemini key, only if you save one here. It is sent to Google only when an AI tool runs.</li>
+          <li>Offline copies — pages you opened, saved by the service worker so they work without a connection.</li>
+          <li>Invoice and quote drafts — saved by those tools in this browser only.</li>
+        </ul>
+      </details>
+    </section>
+  </main>
+</BaseLayout>
+
+<style>
+  .choice-btn {
+    border: 2px solid rgba(20, 22, 28, 0.15);
+    border-radius: 0.6rem;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    background: transparent;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .dark .choice-btn { border-color: #323238; }
+  .choice-btn:hover { border-color: var(--accent); }
+  .choice-btn[data-active="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .choice-btn:disabled:hover { border-color: rgba(20, 22, 28, 0.15); }
+  .dark .choice-btn:disabled:hover { border-color: #323238; }
+</style>
+
+<script>
+  import { SETTINGS_KEYS, DEFAULTS, readSetting, writeSetting, clearSetting, applySettings, playBlip, getAiUsageToday, readList } from '../lib/settings';
+
+  const $ = (id) => document.getElementById(id);
+  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+  function markActive(group, attr, value) {
+    $$(`[${attr}]`).forEach((b) => {
+      b.dataset.active = b.getAttribute(attr) === value ? 'true' : 'false';
+    });
+  }
+
+  function refreshChoices() {
+    markActive('theme', 'data-theme-choice', readSetting(SETTINGS_KEYS.theme, DEFAULTS.theme));
+    markActive('accent', 'data-accent-choice', readSetting(SETTINGS_KEYS.accent, DEFAULTS.accent));
+    markActive('font', 'data-font-choice', readSetting(SETTINGS_KEYS.font, DEFAULTS.font));
+    markActive('radius', 'data-radius-choice', readSetting(SETTINGS_KEYS.radius, DEFAULTS.radius));
+    const cursor = readSetting(SETTINGS_KEYS.cursor, DEFAULTS.cursor);
+    $('cursor-toggle').textContent = cursor === 'custom' ? 'Custom ring cursor — on' : 'System cursor';
+    $('cursor-toggle').dataset.active = cursor === 'custom' ? 'true' : 'false';
+    const sounds = readSetting(SETTINGS_KEYS.sounds, DEFAULTS.sounds);
+    $('sounds-toggle').textContent = sounds === 'on' ? 'Sounds on' : 'Sounds off';
+    $('sounds-toggle').dataset.active = sounds === 'on' ? 'true' : 'false';
+  }
+
+  function bindChoice(attr, key) {
+    $$(`[${attr}]`).forEach((b) => {
+      b.addEventListener('click', () => {
+        writeSetting(key, b.getAttribute(attr));
+        applySettings();
+        refreshChoices();
+        playBlip();
+        document.dispatchEvent(new CustomEvent('zeropdf:settings-changed'));
+      });
+    });
+  }
+  bindChoice('data-theme-choice', SETTINGS_KEYS.theme);
+  bindChoice('data-accent-choice', SETTINGS_KEYS.accent);
+  bindChoice('data-font-choice', SETTINGS_KEYS.font);
+  bindChoice('data-radius-choice', SETTINGS_KEYS.radius);
+
+  $('cursor-toggle').addEventListener('click', () => {
+    const next = readSetting(SETTINGS_KEYS.cursor, DEFAULTS.cursor) === 'custom' ? 'system' : 'custom';
+    writeSetting(SETTINGS_KEYS.cursor, next);
+    applySettings();
+    refreshChoices();
+    playBlip();
+  });
+  $('sounds-toggle').addEventListener('click', () => {
+    const next = readSetting(SETTINGS_KEYS.sounds, DEFAULTS.sounds) === 'on' ? 'off' : 'on';
+    writeSetting(SETTINGS_KEYS.sounds, next);
+    refreshChoices();
+    playBlip();
+  });
+
+  // --- AI key ---
+  const maskKey = (k) => (k.length > 10 ? `${k.slice(0, 4)}…${k.slice(-4)}` : '••••');
+  function refreshKeyState() {
+    const k = readSetting(SETTINGS_KEYS.geminiKey, '');
+    $('gemini-state').textContent = k ? `Key saved (${maskKey(k)}). It stays in this browser only.` : 'No key saved.';
+    if (k) $('gemini-key').value = '';
+    renderModels(readList(SETTINGS_KEYS.geminiModels), readSetting(SETTINGS_KEYS.geminiModel, ''));
+  }
+  $('gemini-save').addEventListener('click', () => {
+    const v = $('gemini-key').value.trim();
+    if (!v) { $('gemini-state').textContent = 'Paste your Gemini API key first.'; return; }
+    writeSetting(SETTINGS_KEYS.geminiKey, v);
+    $('gemini-key').value = '';
+    refreshKeyState();
+    playBlip();
+  });
+  $('gemini-remove').addEventListener('click', () => {
+    clearSetting(SETTINGS_KEYS.geminiKey);
+    clearSetting(SETTINGS_KEYS.geminiModel);
+    clearSetting(SETTINGS_KEYS.geminiModels);
+    refreshKeyState();
+    playBlip();
+  });
+
+  function renderModels(models, preferred) {
+    const box = $('gemini-models');
+    if (!models.length) {
+      box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">Add a key to see the models it can use.</p>';
+      return;
+    }
+    box.innerHTML = '';
+    models.forEach((m) => {
+      const label = document.createElement('label');
+      label.className = 'flex items-center gap-2 cursor-pointer';
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'gemini-model';
+      radio.checked = m === preferred || (!preferred && models[0] === m);
+      radio.addEventListener('change', () => {
+        writeSetting(SETTINGS_KEYS.geminiModel, m);
+        playBlip();
+      });
+      label.appendChild(radio);
+      label.appendChild(document.createTextNode(m));
+      box.appendChild(label);
+    });
+  }
+
+  $('gemini-test').addEventListener('click', async () => {
+    const key = readSetting(SETTINGS_KEYS.geminiKey, '');
+    const box = $('gemini-models');
+    if (!key) { box.innerHTML = '<p class="text-xs text-red-600 dark:text-red-400">Save a Gemini API key first.</p>'; return; }
+    box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">Testing the key with a tiny request…</p>';
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error?.message || 'Key check failed.');
+      const models = (data.models || [])
+        .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+        .map((m) => String(m.name || '').replace(/^models\//, ''))
+        .filter(Boolean);
+      if (!models.length) throw new Error('This key works, but no text models were returned.');
+      writeSetting(SETTINGS_KEYS.geminiModels, JSON.stringify(models));
+      if (!readSetting(SETTINGS_KEYS.geminiModel, '')) writeSetting(SETTINGS_KEYS.geminiModel, models[0]);
+      renderModels(models, readSetting(SETTINGS_KEYS.geminiModel, ''));
+      playBlip();
+    } catch (e) {
+      box.innerHTML = `<p class="text-xs text-red-600 dark:text-red-400">${(e && e.message) || 'Key check failed.'}</p>`;
+    }
+  });
+
+  $('ai-usage').textContent = String(getAiUsageToday());
+
+  // --- Offline and app ---
+  $('sw-state').textContent = 'serviceWorker' in navigator
+    ? (navigator.serviceWorker.controller ? 'On — pages you open are saved on this device so they work without a connection.' : 'Ready — the service worker will save pages you open for offline use.')
+    : 'Not supported in this browser.';
+  $('install-btn').addEventListener('click', async () => {
+    const bip = window.__zpBip;
+    if (bip) {
+      bip.prompt();
+      const choice = await bip.userChoice.catch(() => null);
+      $('install-state').textContent = choice && choice.outcome === 'accepted' ? 'Installing…' : 'Install dismissed — you can try again from the browser menu.';
+      window.__zpBip = null;
+    } else {
+      $('install-state').textContent = "Use your browser's menu to install ZeroPDF, if it offers that. Chrome, Edge and Safari do.";
+    }
+  });
+  $('clear-offline').addEventListener('click', async () => {
+    try {
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(names.map((n) => caches.delete(n)));
+        $('offline-state').textContent = `Cleared ${names.length} offline cache(s). Pages you open will be saved again.`;
+      } else {
+        $('offline-state').textContent = 'No offline storage in this browser.';
+      }
+    } catch (e) {
+      $('offline-state').textContent = 'Could not clear offline copies.';
+    }
+    playBlip();
+  });
+
+  // --- Your data ---
+  // NOTE: these IDs must NOT collide with the sidebar's fav-count /
+  // recent-count (same page, same keys). getElementById returns the first
+  // match, which is the sidebar's — the first version of this page updated
+  // the sidebar counts and left these at 0 forever.
+  function refreshCounts() {
+    $('fav-count-settings').textContent = String(readList(SETTINGS_KEYS.favs).length);
+    $('recent-count-settings').textContent = String(readList(SETTINGS_KEYS.recent).length);
+  }
+  $('clear-favs').addEventListener('click', () => {
+    clearSetting(SETTINGS_KEYS.favs);
+    refreshCounts();
+    document.dispatchEvent(new CustomEvent('zeropdf:favs-changed'));
+    playBlip();
+  });
+  $('clear-recent').addEventListener('click', () => {
+    clearSetting(SETTINGS_KEYS.recent);
+    refreshCounts();
+    document.dispatchEvent(new CustomEvent('zeropdf:lists-changed'));
+    playBlip();
+  });
+  $('clear-all').addEventListener('click', async () => {
+    Object.values(SETTINGS_KEYS).forEach((k) => clearSetting(k));
+    clearSetting(SETTINGS_KEYS.geminiKey);
+    try {
+      if ('caches' in window) {
+        const names = await caches.keys();
+        await Promise.all(names.map((n) => caches.delete(n)));
+      }
+    } catch (e) { /* ignore */ }
+    try {
+      Object.keys(localStorage).filter((k) => k.startsWith('zeropdf-ai-usage-')).forEach((k) => localStorage.removeItem(k));
+    } catch (e) { /* ignore */ }
+    window.location.reload();
+  });
+
+  refreshChoices();
+  refreshKeyState();
+  refreshCounts();
+  // Counts and key state go stale when the user navigates back to this page
+  // (bfcache) after using tools — re-read on return, not just on first load.
+  window.addEventListener('pageshow', () => { refreshCounts(); refreshKeyState(); $('ai-usage').textContent = String(getAiUsageToday()); });
+  window.addEventListener('focus', () => { refreshCounts(); });
+</script>
