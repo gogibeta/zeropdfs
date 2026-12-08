@@ -10,7 +10,10 @@ import {
   excelOrCsvToPdf,
   pptxToPdf,
   htmlOrMarkdownToPdf,
+  htmlToPdfExact,
+  sanitizeHtmlKeepStyles,
   textToPdf,
+  audioToPdf,
   epubToPdf,
 } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
@@ -31,6 +34,14 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
   );
   const [docTitle, setDocTitle] = useState('Document');
   const [lineNumbers, setLineNumbers] = useState(false);
+  // HTML to PDF: Exact-look mode (keeps CSS) vs Text-document mode.
+  const [htmlMode, setHtmlMode] = useState<'exact' | 'text'>('exact');
+  const [htmlPage, setHtmlPage] = useState<'a4' | 'letter'>('a4');
+  const [htmlOrient, setHtmlOrient] = useState<'portrait' | 'landscape'>('portrait');
+  const [htmlMargin, setHtmlMargin] = useState<'none' | 'small' | 'large'>('small');
+  const htmlPreviewDoc = slug === 'html-to-pdf' && htmlMode === 'exact'
+    ? (() => { try { const { css, body } = sanitizeHtmlKeepStyles(textInput); return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:16px}img{max-width:100%}${css}</style></head><body>${body}</body></html>`; } catch { return ''; } })()
+    : '';
   const { busy, begin: beginJob, end: endJob } = useBusyJob();
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
@@ -131,13 +142,68 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
         const out = await epubToPdf(files[0]);
         saveBytes(out, `${stripExt(files[0].name)}.pdf`);
         setStatus(`Converted Ebook to PDF (${formatBytes(out.byteLength)}).`);
+      } else if (slug === 'audio-to-pdf' && files[0]) {
+        // Real audio handling: decode for duration/waveform, then build a PDF
+        // with waveform + metadata and the original file embedded as an
+        // attachment (batch 33 — the tool used to ignore the uploaded file
+        // and error "Enter text or upload a file first.").
+        const f = files[0];
+        let durationLabel = 'unknown (could not decode)';
+        let sampleRate: number | undefined;
+        let channels: number | undefined;
+        let waveformPng: Uint8Array | undefined;
+        try {
+          const ctx = new AudioContext();
+          try {
+            const buf = await ctx.decodeAudioData(await f.arrayBuffer());
+            const mins = Math.floor(buf.duration / 60);
+            const secs = Math.round(buf.duration % 60);
+            durationLabel = `${mins}:${String(secs).padStart(2, '0')}`;
+            sampleRate = buf.sampleRate;
+            channels = buf.numberOfChannels;
+            const ch = buf.getChannelData(0);
+            const W = 1000, H = 160;
+            const canvas = document.createElement('canvas');
+            canvas.width = W; canvas.height = H;
+            const g = canvas.getContext('2d');
+            if (g) {
+              g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+              g.fillStyle = '#2563eb';
+              const step = Math.max(1, Math.floor(ch.length / W));
+              for (let x = 0; x < W; x++) {
+                let peak = 0;
+                const stride = Math.max(1, Math.floor(step / 8));
+                for (let i = x * step; i < Math.min(ch.length, (x + 1) * step); i += stride) {
+                  const v = Math.abs(ch[i]);
+                  if (v > peak) peak = v;
+                }
+                const h = Math.max(1, peak * H);
+                g.fillRect(x, (H - h) / 2, 1, h);
+              }
+            }
+            const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'));
+            if (blob) waveformPng = new Uint8Array(await blob.arrayBuffer());
+          } finally {
+            await ctx.close().catch(() => undefined);
+          }
+        } catch {
+          // Decode failed (unsupported codec) — still build a metadata PDF with the file embedded.
+        }
+        const out = await audioToPdf(f, { durationLabel, sampleRate, channels, waveformPng, sizeLabel: formatBytes(f.size) });
+        saveBytes(out, `${stripExt(f.name)}.pdf`);
+        setStatus(`Converted audio to PDF — waveform + metadata, original ${f.name} embedded as an attachment (${formatBytes(out.byteLength)}).`);
       } else if (isTextEditor) {
         const source = files[0] && slug !== 'audio-to-pdf' ? await files[0].text() : textInput;
         if (!source.trim()) throw new Error('Enter text or upload a file first.');
-        const out =
-          slug === 'markdown-to-pdf' || slug === 'html-to-pdf'
-            ? await htmlOrMarkdownToPdf(source, slug === 'markdown-to-pdf', docTitle)
-            : await textToPdf(source, { title: docTitle, lineNumbers, monospace: slug === 'txt-to-pdf' });
+        let out: Uint8Array;
+        if (slug === 'html-to-pdf' && htmlMode === 'exact') {
+          setStatus('Rendering HTML exactly as it looks…');
+          out = await htmlToPdfExact(source, { pageSize: htmlPage, orientation: htmlOrient, margin: htmlMargin, onStatus: setStatus });
+        } else if (slug === 'markdown-to-pdf' || slug === 'html-to-pdf') {
+          out = await htmlOrMarkdownToPdf(source, slug === 'markdown-to-pdf', docTitle);
+        } else {
+          out = await textToPdf(source, { title: docTitle, lineNumbers, monospace: slug === 'txt-to-pdf' });
+        }
         saveBytes(out, `${stripExt(docTitle || 'document')}.pdf`);
         setStatus(`Created PDF (${formatBytes(out.byteLength)}).`);
       }
@@ -198,6 +264,44 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
             )}
           </div>
           <textarea rows={10} value={textInput} onChange={(e) => setTextInput(e.target.value)} placeholder="Type or paste content here..." className="input-field font-mono text-xs" />
+          {slug === 'html-to-pdf' && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className={htmlMode === 'exact' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setHtmlMode('exact')}>Exact look (keeps CSS)</button>
+                <button type="button" className={htmlMode === 'text' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setHtmlMode('text')}>Text document</button>
+              </div>
+              {htmlMode === 'exact' && (
+                <div className="flex flex-wrap gap-3 items-center">
+                  <label>Page size
+                    <select value={htmlPage} onChange={(e) => setHtmlPage(e.target.value as typeof htmlPage)} className="input-field mt-1">
+                      <option value="a4">A4</option>
+                      <option value="letter">US Letter</option>
+                    </select>
+                  </label>
+                  <label>Orientation
+                    <select value={htmlOrient} onChange={(e) => setHtmlOrient(e.target.value as typeof htmlOrient)} className="input-field mt-1">
+                      <option value="portrait">Portrait</option>
+                      <option value="landscape">Landscape</option>
+                    </select>
+                  </label>
+                  <label>Margins
+                    <select value={htmlMargin} onChange={(e) => setHtmlMargin(e.target.value as typeof htmlMargin)} className="input-field mt-1">
+                      <option value="none">None</option>
+                      <option value="small">Small (0.5″)</option>
+                      <option value="large">Large (1″)</option>
+                    </select>
+                  </label>
+                </div>
+              )}
+              {htmlMode === 'exact' && textInput.trim() && (
+                <div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Live preview — real page width</div>
+                  <iframe title="HTML preview" sandbox="allow-same-origin" srcDoc={htmlPreviewDoc} className="w-full rounded-xl border bg-white" style={{ height: 420 }} />
+                  <div className="text-neutral-500 mt-1">Scripts never run in the preview; external stylesheets are not loaded — inline &lt;style&gt; blocks are.</div>
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
 
