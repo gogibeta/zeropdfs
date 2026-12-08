@@ -1,3 +1,14 @@
 # Dead slugs — these used to 404 / bounce to the homepage.
 /qr-code-generator/ /qr-generator/ 301
 /image-to-pdf/ /images-to-pdf/ 301
+
+# /tools/<slug> -- old / guessed tool URLs (e.g. from the quote-generator
+# cards before batch 34b, or external links). The canonical tool URL is
+# /<slug>/.
+# NOTE (2026-12-09, verified live): _redirects is NOT honoured by the
+# direct-upload deployment path used here (cf_pages.py) -- even a plain
+# static probe rule never fires, on preview or production. These rules are
+# kept because they are correct for wrangler / git deploys, but the redirect
+# that actually works is the prerendered route src/pages/tools/[slug].astro.
+/tools/:slug/ /:slug/ 301
+/tools/:slug /:slug/ 301
