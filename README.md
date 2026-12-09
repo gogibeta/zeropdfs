@@ -6,6 +6,21 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-09 (batch 39: Custom AI provider in Settings)
+
+Thirty-ninth batch — see [`muse changes/39th-changes.md`](muse%20changes/39th-changes.md).
+Headlines: **custom AI providers in Settings → AI, live-verified 6/6** on deployment
+`8a0ac2e5`: add your own provider (name, base URL, API key) with a reply-format
+selector (OpenAI chat `/chat/completions` vs Anthropic messages `/messages`);
+Load models auto-loads from the provider's `/models` (OpenAI / Anthropic /
+Ollama / plain-array shapes); on failure the error shows AND a manual model
+field appears to type + save. Provider row is now Gemini / Custom only (the
+"OpenAI — soon" / "Anthropic — soon" buttons are gone). AI tools use the
+active provider; everything is stored only in this browser. Pollinations (no
+key) loaded `openai-fast` and answered a real chat-with-pdf question
+correctly. (Batch 38's caption-overlay closeout follows once its final
+re-verification lands.)
+
 ## Muse fixes — 2026-12-09 (batch 37: X Payout Calculator)
 
 Thirty-seventh batch — see [`muse changes/37th-changes.md`](muse%20changes/37th-changes.md).
