@@ -13,6 +13,12 @@
  *   AiSmartTools reads this first, then the per-session key)
  * - zeropdf-gemini-model: preferred Gemini model for AI tools
  * - zeropdf-gemini-models: JSON list of models tested OK with the key
+ * - zeropdf-ai-provider: 'gemini' | 'custom' — which provider AI tools use
+ * - zeropdf-custom-providers: JSON list of user-added OpenAI-compatible /
+ *   Anthropic-compatible providers {id, name, baseUrl, apiKey, apiType,
+ *   model, models[]}. A key here goes ONLY to that provider's own base URL,
+ *   when an AI tool runs — never to ZeroPDF (there is no server).
+ * - zeropdf-custom-active: id of the custom provider AI tools should use
  * - zeropdf-ai-usage-YYYY-MM-DD: AI calls made that day (this browser)
  */
 
@@ -32,6 +38,9 @@ export const SETTINGS_KEYS = {
   geminiKey: 'zeropdf-gemini-key',
   geminiModel: 'zeropdf-gemini-model',
   geminiModels: 'zeropdf-gemini-models',
+  aiProvider: 'zeropdf-ai-provider',
+  customProviders: 'zeropdf-custom-providers',
+  customActive: 'zeropdf-custom-active',
   favs: 'zeropdf-favs',
   recent: 'zeropdf-recent',
   sidebar: 'zeropdf-sidebar',
@@ -140,4 +149,171 @@ export function readList(key: string): string[] {
   } catch {
     return [];
   }
+}
+
+// ---------- Custom AI providers (user order 2026-12-09) ----------
+// A custom provider is any OpenAI-compatible (chat completions) or
+// Anthropic-compatible (messages) API: the user types a name, a base URL
+// and an API key, loads the model list from the provider, picks a model —
+// and if the load fails they get the error plus a manual model field.
+// Everything is stored only in this browser's localStorage, exactly like
+// the Gemini key. Nothing is ever sent to ZeroPDF (no server exists); the
+// key goes only to the provider's own base URL, when an AI tool runs.
+
+export type CustomApiType = 'openai' | 'anthropic';
+
+export interface CustomProvider {
+  id: string;
+  name: string;
+  baseUrl: string;
+  apiKey: string;
+  apiType: CustomApiType;
+  model: string;
+  models: string[];
+}
+
+export function readCustomProviders(): CustomProvider[] {
+  try {
+    const a = JSON.parse(localStorage.getItem(SETTINGS_KEYS.customProviders) || '[]');
+    if (!Array.isArray(a)) return [];
+    return a
+      .filter((p) => p && typeof p === 'object')
+      .map((p) => ({
+        id: String(p.id || ''),
+        name: String(p.name || 'Custom provider'),
+        baseUrl: String(p.baseUrl || ''),
+        apiKey: String(p.apiKey || ''),
+        apiType: p.apiType === 'anthropic' ? ('anthropic' as const) : ('openai' as const),
+        model: String(p.model || ''),
+        models: Array.isArray(p.models) ? p.models.map(String).filter(Boolean) : [],
+      }))
+      .filter((p) => p.id);
+  } catch {
+    return [];
+  }
+}
+
+export function writeCustomProviders(list: CustomProvider[]): void {
+  writeSetting(SETTINGS_KEYS.customProviders, JSON.stringify(list));
+}
+
+export function getActiveCustomProvider(): CustomProvider | null {
+  const list = readCustomProviders();
+  if (!list.length) return null;
+  const activeId = readSetting(SETTINGS_KEYS.customActive, '');
+  return list.find((p) => p.id === activeId) || list[0];
+}
+
+/** Strip trailing slashes and a trailing /chat/completions or /messages path — the user may paste either. */
+export function normalizeBaseUrl(raw: string): string {
+  let u = (raw || '').trim().replace(/\/+$/, '');
+  u = u.replace(/\/(chat\/completions|messages)$/, '');
+  return u;
+}
+
+function modelsUrl(p: CustomProvider): string {
+  return `${normalizeBaseUrl(p.baseUrl)}/models`;
+}
+
+function authHeaders(p: CustomProvider): Record<string, string> {
+  if (p.apiType === 'anthropic') {
+    return {
+      'x-api-key': p.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
+    };
+  }
+  return p.apiKey ? { Authorization: `Bearer ${p.apiKey}` } : {};
+}
+
+/** Parse a model list from any common shape: OpenAI {data:[{id}]},
+ * Anthropic {data:[{id}]}, Ollama {models:[{name}]}, or a plain array. */
+export function parseModelList(data: unknown): string[] {
+  const out: string[] = [];
+  const push = (v: unknown) => {
+    if (typeof v === 'string' && v) out.push(v);
+    else if (v && typeof v === 'object') {
+      const o = v as Record<string, unknown>;
+      const id = o.id || o.name;
+      if (typeof id === 'string' && id) out.push(id);
+    }
+  };
+  if (Array.isArray(data)) data.forEach(push);
+  else if (data && typeof data === 'object') {
+    const o = data as Record<string, unknown>;
+    if (Array.isArray(o.data)) o.data.forEach(push);
+    else if (Array.isArray(o.models)) o.models.forEach(push);
+  }
+  return [...new Set(out)];
+}
+
+/** Load the model list from the provider. Throws a readable Error on any
+ * failure — the Settings page shows it and offers the manual model field. */
+export async function fetchCustomModels(p: CustomProvider): Promise<string[]> {
+  const base = normalizeBaseUrl(p.baseUrl);
+  if (!base || !/^https?:\/\//i.test(base)) throw new Error('Enter a base URL starting with https:// — e.g. https://api.example.com/v1');
+  let res: Response;
+  try {
+    res = await fetch(modelsUrl(p), { headers: { ...authHeaders(p), 'Content-Type': 'application/json' } });
+  } catch {
+    throw new Error(`Could not reach ${base} — check the base URL and your connection.`);
+  }
+  let data: unknown = null;
+  try { data = await res.json(); } catch { /* non-JSON body */ }
+  if (!res.ok) {
+    const msg = (data as { error?: { message?: string } } | null)?.error?.message
+      || (data as { message?: string } | null)?.message
+      || `The provider answered ${res.status} — check the API key and base URL.`;
+    throw new Error(msg);
+  }
+  const models = parseModelList(data);
+  if (!models.length) throw new Error('The provider answered, but returned no models. Type the model name manually below.');
+  return models;
+}
+
+/** One chat call through a custom provider. `keyOverride` lets an AI tool's
+ * own key field win over the saved provider key when the user typed one. */
+export async function callCustomChat(p: CustomProvider, prompt: string, keyOverride?: string): Promise<string> {
+  const base = normalizeBaseUrl(p.baseUrl);
+  const key = (keyOverride || '').trim() || p.apiKey;
+  const model = p.model.trim();
+  if (!model) throw new Error(`Pick a model for ${p.name} in Settings first.`);
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  let url: string;
+  let body: unknown;
+  if (p.apiType === 'anthropic') {
+    if (!key) throw new Error(`Save an API key for ${p.name} in Settings first.`);
+    url = `${base}/messages`;
+    headers['x-api-key'] = key;
+    headers['anthropic-version'] = '2023-06-01';
+    headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    body = { model, max_tokens: 4096, messages: [{ role: 'user', content: prompt }] };
+  } else {
+    url = `${base}/chat/completions`;
+    if (key) headers.Authorization = `Bearer ${key}`;
+    body = { model, messages: [{ role: 'user', content: prompt }] };
+  }
+  let res: Response;
+  try {
+    res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body) });
+  } catch {
+    throw new Error(`Could not reach ${base} — check the base URL and your connection.`);
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    const msg = (data as { error?: { message?: string } } | null)?.error?.message
+      || (data as { error?: { type?: string } } | null)?.error?.type
+      || (data as { message?: string } | null)?.message
+      || `AI request failed (${res.status}).`;
+    throw new Error(msg);
+  }
+  if (p.apiType === 'anthropic') {
+    const blocks = (data as { content?: Array<{ type?: string; text?: string }> } | null)?.content || [];
+    const text = blocks.filter((b) => b.type === 'text').map((b) => b.text || '').join('');
+    if (text) return text;
+  } else {
+    const text = (data as { choices?: Array<{ message?: { content?: string } }> } | null)?.choices?.[0]?.message?.content;
+    if (text) return text;
+  }
+  return 'No response returned.';
 }
