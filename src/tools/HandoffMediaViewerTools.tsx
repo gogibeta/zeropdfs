@@ -15,6 +15,7 @@ import { downloadBlob } from '../lib/sanitize';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, encodeGifFramesToMp4, rgbaToCanvas } from '../lib/audioWork';
 import { epubToPdf } from '../lib/convertEngine';
+import { CaptionOverlay, CaptionControls, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 type Props = { tool: ToolDef };
 
 /** Download + announce to the global DownloadBar (the old local helper only
@@ -272,6 +273,97 @@ function htmlToMd(html: string): string {
     .trim();
 }
 
+/** Read a font's real family/style names from its `name` table (batch 33).
+ *  font-viewer used to show only "X KB loaded" — the family name never
+ *  appeared anywhere. Handles TTF/OTF (sfnt) and WOFF (zlib-compressed
+ *  tables via DecompressionStream); WOFF2 uses Brotli, which browsers
+ *  cannot inflate, so its name is honestly reported as unavailable. */
+type FontMeta = { family: string; subfamily: string; full: string; ps: string };
+
+function decodeNameString(bytes: Uint8Array, platform: number): string {
+  try {
+    if (platform === 3 || platform === 0) return new TextDecoder('utf-16be').decode(bytes);
+    return new TextDecoder('windows-1252').decode(bytes);
+  } catch {
+    return Array.from(bytes).map((c) => (c >= 32 && c < 127 ? String.fromCharCode(c) : '')).join('');
+  }
+}
+
+function parseNameTable(nameTable: Uint8Array): FontMeta | null {
+  if (nameTable.length < 6) return null;
+  const dv = new DataView(nameTable.buffer, nameTable.byteOffset, nameTable.byteLength);
+  const count = dv.getUint16(2, false);
+  const stringOffset = dv.getUint16(4, false);
+  const byId = new Map<number, string>();
+  for (let i = 0; i < count; i++) {
+    const o = 6 + i * 12;
+    if (o + 12 > nameTable.length) break;
+    const platform = dv.getUint16(o, false);
+    const nameId = dv.getUint16(o + 6, false);
+    const length = dv.getUint16(o + 8, false);
+    const offset = dv.getUint16(o + 10, false);
+    const start = stringOffset + offset;
+    if (start + length > nameTable.length) continue;
+    // Prefer Windows Unicode names; keep the first usable value per ID.
+    const value = decodeNameString(nameTable.slice(start, start + length), platform);
+    if (!byId.has(nameId) || platform === 3) byId.set(nameId, value);
+  }
+  const family = byId.get(16) || byId.get(1) || '';
+  if (!family) return null;
+  return {
+    family,
+    subfamily: byId.get(17) || byId.get(2) || '',
+    full: byId.get(4) || '',
+    ps: byId.get(6) || '',
+  };
+}
+
+export async function parseFontMeta(ab: ArrayBuffer): Promise<{ meta: FontMeta | null; note: string }> {
+  const u8 = new Uint8Array(ab);
+  if (u8.length < 12) return { meta: null, note: 'File too small to be a font.' };
+  const tag = String.fromCharCode(...u8.slice(0, 4));
+  const dv = new DataView(ab);
+  if (tag === 'wOF2') {
+    return { meta: null, note: 'WOFF2 uses Brotli compression, which browsers cannot inflate — the name table is unreadable here, but the preview is rendered in the font.' };
+  }
+  if (tag === 'wOFF') {
+    const numTables = dv.getUint16(12, false);
+    for (let i = 0; i < numTables; i++) {
+      const o = 44 + i * 20;
+      if (o + 20 > u8.length) break;
+      const t = String.fromCharCode(...u8.slice(o, o + 4));
+      if (t !== 'name') continue;
+      const offset = dv.getUint32(o + 4, false);
+      const compLength = dv.getUint32(o + 8, false);
+      const origLength = dv.getUint32(o + 12, false);
+      let table = u8.slice(offset, offset + compLength);
+      if (compLength < origLength) {
+        try {
+          const ds = new DecompressionStream('deflate');
+          const out = await new Response(new Blob([table as unknown as BlobPart]).stream().pipeThrough(ds)).arrayBuffer();
+          table = new Uint8Array(out);
+        } catch {
+          return { meta: null, note: 'WOFF name table is compressed and could not be inflated.' };
+        }
+      }
+      return { meta: parseNameTable(table), note: '' };
+    }
+    return { meta: null, note: 'No name table in this WOFF file.' };
+  }
+  // TTF / OTF (sfnt): 16-byte table records at offset 12.
+  const numTables = dv.getUint16(4, false);
+  for (let i = 0; i < numTables; i++) {
+    const o = 12 + i * 16;
+    if (o + 16 > u8.length) break;
+    const t = String.fromCharCode(...u8.slice(o, o + 4));
+    if (t !== 'name') continue;
+    const offset = dv.getUint32(o + 8, false);
+    const length = dv.getUint32(o + 12, false);
+    return { meta: parseNameTable(u8.slice(offset, offset + length)), note: '' };
+  }
+  return { meta: null, note: 'No name table in this font file.' };
+}
+
 export default function HandoffMediaViewerTools({ tool }: Props) {
   const { slug, name } = tool;
   const [status, setStatus] = useState('');
@@ -311,6 +403,11 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   const [vocalWet, setVocalWet] = useState(1.0);
   const [noiseCutoff, setNoiseCutoff] = useState(140);
 
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // image-upscaler, photo-collage-maker, psd-to-png only.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const psdCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
   /* === §8 VIEWERS & PRO CONVERTERS === */
   const [viewerInfo, setViewerInfo] = useState<string>('');
   const [tableRows, setTableRows] = useState<string[][]>([]);
@@ -319,6 +416,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   const [textIn, setTextIn] = useState('');
   const [ytUrl, setYtUrl] = useState('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
   const [fontName, setFontName] = useState('');
+  const [fontMeta, setFontMeta] = useState<FontMeta | null>(null);
   const [fontSample, setFontSample] = useState('The quick brown fox jumps over the lazy dog 0123456789');
   const [geoText, setGeoText] = useState(`{\n  "type": "FeatureCollection",\n  "features": [\n    { "type": "Feature", "properties": { "name": "Point A" }, "geometry": { "type": "Point", "coordinates": [88.3639, 22.5726] } },\n    { "type": "Feature", "properties": { "name": "Route" }, "geometry": { "type": "LineString", "coordinates": [[88.36, 22.57], [88.40, 22.59], [88.43, 22.56]] } }\n  ]\n}`);
   const [epubChapters, setEpubChapters] = useState<{ title: string; html: string }[]>([]);
@@ -519,12 +617,17 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'text-to-speech') {
     const speak = () => {
       if (!('speechSynthesis' in window)) return setStatus('Speech synthesis is not supported in this browser.');
+      // Batch 33: a browser with no installed voices (e.g. headless Chromium)
+      // silently swallows speak() — nothing plays and no event fires. Say so
+      // plainly instead of looking like it is reading aloud.
+      if (!window.speechSynthesis.getVoices().length) return setStatus('No speech voices are available in this browser, so nothing can be played here. Text-to-speech works in a desktop browser with installed voices — try Chrome on your device.');
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(ttsText);
       if (voices[voiceIdx]) u.voice = voices[voiceIdx];
       u.rate = ttsRate; u.pitch = ttsPitch;
       u.onstart = () => setStatus('Speaking...');
       u.onend = () => setStatus('Finished speaking.');
+      u.onerror = (ev) => setStatus(`Speech failed (${(ev as SpeechSynthesisErrorEvent).error || 'no voice'}). Try another voice or browser.`);
       window.speechSynthesis.speak(u);
     };
     return (
@@ -1017,6 +1120,11 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         }
         const mime = 'image/jpeg';
         const ext = slug === 'image-upscaler' ? 'png' : 'jpg';
+        // Burn the caption/signature into the upscaled output (conversions pass through untouched).
+        if (slug === 'image-upscaler') {
+          await preloadCaptionDrawing(caption);
+          drawCaptionOnCanvas(ctx, caption, c.width, c.height);
+        }
         const blob = await new Promise<Blob | null>((res) => c.toBlob(res, slug === 'image-upscaler' ? 'image/png' : mime, 0.92));
         if (blob) {
           setPreviewUrl(URL.createObjectURL(blob));
@@ -1037,7 +1145,10 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           </div>
         )}
         <button className="btn-primary text-xs" disabled={busy} onClick={runImg}>{busy ? 'Processing...' : slug === 'jpg-to-jxl' ? 'Encode JPEG XL & Download .jxl' : slug === 'jxl-to-jpg' ? 'Decode & Download JPG' : `Process & Download`}</button>
-        {previewUrl && <img src={previewUrl} alt="Preview" className="max-h-72 rounded-xl border border-neutral-200 dark:border-neutral-800" />}
+        {slug === 'image-upscaler' && mediaFile && <CaptionControls caption={caption} onChange={setCaption} />}
+        {previewUrl && (slug === 'image-upscaler'
+          ? <CaptionOverlay src={previewUrl} alt="Preview" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" />
+          : <img src={previewUrl} alt="Preview" className="max-h-72 rounded-xl border border-neutral-200 dark:border-neutral-800" />)}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
       </div>
     );
@@ -1072,6 +1183,9 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         const cw = (W - g * 4) / 3, ch = (H - g * 4) / 3;
         imgs.slice(0, 9).forEach((im, i) => drawCover(im, g + (i % 3) * (cw + g), g + Math.floor(i / 3) * (ch + g), cw, ch));
       }
+      // Burn the caption/signature into the collage export.
+      await preloadCaptionDrawing(caption);
+      drawCaptionOnCanvas(ctx, caption, W, H);
       c.toBlob((b) => { if (b) { setPreviewUrl(URL.createObjectURL(b)); dlBlob(b, `collage-${collageLayout}.png`); setStatus('Collage exported!'); } }, 'image/png');
     };
     return (
@@ -1085,7 +1199,8 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           <input type="color" value={collageBg} onInput={(e) => setCollageBg(e.currentTarget.value)} className="h-7 w-10 rounded" />
           <button className="btn-primary text-xs" onClick={buildCollage}>Create & Download Collage ({mediaFiles.length} photos)</button>
         </div>
-        {previewUrl && <img src={previewUrl} alt="Collage" className="max-h-96 rounded-xl border border-neutral-200 dark:border-neutral-800" />}
+        {mediaFiles.length > 0 && <CaptionControls caption={caption} onChange={setCaption} />}
+        {previewUrl && <CaptionOverlay src={previewUrl} alt="Collage" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" />}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
       </div>
     );
@@ -1270,19 +1385,33 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       await beginJob(); setStatus('Parsing PSD composite channels...');
       try {
         const res = parsePsdToCanvas(await f.arrayBuffer());
+        psdCanvasRef.current = res.canvas;
         setViewerInfo(`${f.name} — ${res.width}×${res.height}px · ${res.channels} channels · ${res.depth}-bit · ${res.mode}`);
         res.canvas.toBlob((b) => { if (b) { setPreviewUrl(URL.createObjectURL(b)); setStatus('PSD rendered! Click Download PNG to save.'); } }, 'image/png');
       } catch (e: any) { setStatus(`PSD error: ${e.message}`); }
       endJob();
     };
+    // Download burns the caption/signature into a fresh render of the stored
+    // PSD canvas (the preview URL blob itself stays un-captioned).
+    const downloadPsd = async () => {
+      const src = psdCanvasRef.current;
+      if (!src) return;
+      const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+      const ctx = c.getContext('2d')!;
+      ctx.drawImage(src, 0, 0);
+      await preloadCaptionDrawing(caption);
+      drawCaptionOnCanvas(ctx, caption, c.width, c.height);
+      c.toBlob((b) => { if (b) dlBlob(b, 'converted-psd.png'); }, 'image/png');
+    };
     return (
       <div className="space-y-4">
         <input type="file" accept=".psd" onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) loadPsd(f); }} className="input-field w-full text-xs" />
         {viewerInfo && <p className="text-xs font-mono opacity-80">{viewerInfo}</p>}
+        {previewUrl && <CaptionControls caption={caption} onChange={setCaption} />}
         {previewUrl && (
           <div className="space-y-2">
-            <img src={previewUrl} alt="PSD Preview" className="max-h-96 rounded-xl border border-neutral-200 dark:border-neutral-800" />
-            <a href={previewUrl} download="converted-psd.png" className="btn-primary text-xs inline-block">Download PNG</a>
+            <CaptionOverlay src={previewUrl} alt="PSD Preview" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" />
+            <button type="button" onClick={downloadPsd} className="btn-primary text-xs">Download PNG</button>
           </div>
         )}
         {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
@@ -1361,6 +1490,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       }
       const lines = txt.split(/\r?\n/);
       const segs: [number, number, number, number][] = [];
+      let entitySummary = '';
       if (slug === 'gerber-viewer') {
         let x = 0, y = 0;
         for (const ln of lines) {
@@ -1372,18 +1502,85 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           x = nx; y = ny;
         }
       } else {
-        for (let i = 0; i < lines.length; i++) {
-          if (lines[i].trim() === 'LINE') {
-            let x1 = 0, y1 = 0, x2 = 0, y2 = 0;
-            for (let j = i + 1; j < Math.min(lines.length, i + 30); j += 2) {
-              const code = lines[j]?.trim(), val = Number(lines[j + 1]?.trim());
-              if (code === '0') break;
-              if (code === '10') x1 = val; if (code === '20') y1 = val;
-              if (code === '11') x2 = val; if (code === '21') y2 = val;
-            }
-            segs.push([x1, y1, x2, y2]);
+        // DXF: group-code pairs; an entity starts at code 0. LINE, CIRCLE,
+        // ARC, LWPOLYLINE, POLYLINE/VERTEX, ELLIPSE and POINT are drawn
+        // (batch 33 — only LINE was parsed before, so a CIRCLE silently
+        // vanished from the canvas and the SVG export).
+        const pairs: [string, string][] = [];
+        for (let i = 0; i + 1 < lines.length; i += 2) pairs.push([lines[i].trim(), lines[i + 1].trim()]);
+        const counts: Record<string, number> = {};
+        const addSeg = (a: number, b: number, c: number, d: number) => {
+          if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d)) segs.push([a, b, c, d]);
+        };
+        const polySegs = (pts: [number, number][], closed: boolean) => {
+          for (let k = 0; k + 1 < pts.length; k++) addSeg(pts[k][0], pts[k][1], pts[k + 1][0], pts[k + 1][1]);
+          if (closed && pts.length > 2) addSeg(pts[pts.length - 1][0], pts[pts.length - 1][1], pts[0][0], pts[0][1]);
+        };
+        const arcSegs = (cx: number, cy: number, r: number, a0: number, a1: number) => {
+          if (!(r > 0) || !Number.isFinite(cx) || !Number.isFinite(cy)) return;
+          if (a1 <= a0) a1 += 360;
+          const steps = Math.max(8, Math.min(128, Math.ceil(Math.abs(a1 - a0) / 6)));
+          let prev: [number, number] | null = null;
+          for (let s = 0; s <= steps; s++) {
+            const a = ((a0 + (a1 - a0) * (s / steps)) * Math.PI) / 180;
+            const p: [number, number] = [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+            if (prev) addSeg(prev[0], prev[1], p[0], p[1]);
+            prev = p;
+          }
+        };
+        const get = (from: number, wanted: string): number => {
+          for (let j = from + 1; j < pairs.length && pairs[j][0] !== '0'; j++) {
+            if (pairs[j][0] === wanted) return Number(pairs[j][1]);
+          }
+          return NaN;
+        };
+        const getAll = (from: number, wanted: string): number[] => {
+          const out: number[] = [];
+          for (let j = from + 1; j < pairs.length && pairs[j][0] !== '0'; j++) {
+            if (pairs[j][0] === wanted) out.push(Number(pairs[j][1]));
+          }
+          return out;
+        };
+        let polyPts: [number, number][] | null = null;
+        let polyClosed = false;
+        const flushPoly = () => { if (polyPts) { polySegs(polyPts, polyClosed); polyPts = null; } };
+        for (let idx = 0; idx < pairs.length; idx++) {
+          if (pairs[idx][0] !== '0') continue;
+          const type = pairs[idx][1];
+          if (type === 'LINE') {
+            addSeg(get(idx, '10'), get(idx, '20'), get(idx, '11'), get(idx, '21'));
+            counts.LINE = (counts.LINE || 0) + 1;
+          } else if (type === 'CIRCLE') {
+            arcSegs(get(idx, '10'), get(idx, '20'), get(idx, '40'), 0, 360);
+            counts.CIRCLE = (counts.CIRCLE || 0) + 1;
+          } else if (type === 'ARC') {
+            arcSegs(get(idx, '10'), get(idx, '20'), get(idx, '40'), get(idx, '50'), get(idx, '51'));
+            counts.ARC = (counts.ARC || 0) + 1;
+          } else if (type === 'LWPOLYLINE') {
+            const xs = getAll(idx, '10'), ys = getAll(idx, '20');
+            polySegs(xs.map((x, k) => [x, ys[k] ?? 0] as [number, number]), (get(idx, '70') & 1) === 1);
+            counts.LWPOLYLINE = (counts.LWPOLYLINE || 0) + 1;
+          } else if (type === 'POLYLINE') {
+            flushPoly();
+            polyPts = [];
+            polyClosed = (get(idx, '70') & 1) === 1;
+            counts.POLYLINE = (counts.POLYLINE || 0) + 1;
+          } else if (type === 'VERTEX') {
+            if (polyPts) polyPts.push([get(idx, '10'), get(idx, '20')]);
+          } else if (type === 'SEQEND') {
+            flushPoly();
+          } else if (type === 'ELLIPSE') {
+            // Approximate with the major-axis radius (minor axis ignored).
+            arcSegs(get(idx, '10'), get(idx, '20'), Math.hypot(get(idx, '11'), get(idx, '21')), 0, 360);
+            counts.ELLIPSE = (counts.ELLIPSE || 0) + 1;
+          } else if (type === 'POINT') {
+            const x = get(idx, '10'), y = get(idx, '20');
+            addSeg(x, y, x + 0.001, y);
+            counts.POINT = (counts.POINT || 0) + 1;
           }
         }
+        flushPoly();
+        entitySummary = Object.entries(counts).map(([k, v]) => `${v} ${k.toLowerCase()}${v === 1 ? '' : 's'}`).join(', ');
       }
       let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
       for (const [a, b, c, d] of segs) {
@@ -1393,7 +1590,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       const vw = Math.max(1, maxX - minX), vh = Math.max(1, maxY - minY);
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX - vw * 0.05} ${minY - vh * 0.05} ${vw * 1.1} ${vh * 1.1}" style="background:#111;width:100%;height:380px">${segs.slice(0, 15000).map(([a, b, c, d]) => `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${slug === 'gerber-viewer' ? '#22c55e' : '#38bdf8'}" stroke-width="${Math.max(vw, vh) * 0.003}"/>`).join('')}</svg>`;
       setSvgOut(svg);
-      setViewerInfo(`${f.name} — Parsed ${segs.length.toLocaleString()} vector segments.`);
+      setViewerInfo(`${f.name} — Parsed ${segs.length.toLocaleString()} vector segments${entitySummary ? ` (${entitySummary})` : ''}.`);
     };
     return (
       <div className="space-y-4">
@@ -1424,7 +1621,8 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
         else { const u = new Uint8Array(ab, voxOff, Math.min(count, ab.byteLength - voxOff)); for (let i = 0; i < u.length; i++) out[i] = u[i]; }
         niftiVolRef.current = { dims: [nx, ny, nz], data: out };
         setNiftiMax(nz - 1); setNiftiSlice(Math.floor(nz / 2));
-        setViewerInfo(`${f.name} — NIfTI Volume ${nx}×${ny}×${nz} (datatype ${dtype})`);
+        const dtName = ({ 0: 'unknown', 1: 'binary', 2: 'uint8', 4: 'int16', 8: 'int32', 16: 'float32', 32: 'complex64', 64: 'float64', 128: 'rgb24', 256: 'int8', 512: 'uint16', 768: 'uint32', 1024: 'int64', 1280: 'uint64', 1536: 'float128', 1792: 'complex128', 2048: 'complex256', 2304: 'rgba32' } as Record<number, string>)[dtype] ?? 'unknown';
+        setViewerInfo(`${f.name} — NIfTI Volume ${nx}×${ny}×${nz} (datatype ${dtype} · ${dtName})`);
       } else {
         const u8 = new Uint8Array(ab);
         const isDcm = String.fromCharCode(u8[128], u8[129], u8[130], u8[131]) === 'DICM';
@@ -1686,7 +1884,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       await beginJob(); setStatus('Extracting statement rows locally...');
       try {
         const doc = await loadPdfJs(new Uint8Array(await f.arrayBuffer()));
-        const rows: string[][] = [['Page', 'Date', 'Description', 'Amount']];
+        const rows: string[][] = [['Page', 'Date', 'Description', 'Amount', 'Balance']];
         for (let p = 1; p <= doc.numPages; p++) {
           const page = await doc.getPage(p);
           const tc = await page.getTextContent();
@@ -1700,8 +1898,18 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           for (const y of sortedY) {
             const line = byY.get(y)!.sort((a, b) => a.x - b.x).map((o) => o.s).join(' ').trim();
             const dm = line.match(/(\d{1,2}[\/\-]\d{1,2}[\/\-]\d{2,4}|\d{4}-\d{2}-\d{2})/);
-            const am = line.match(/([+-]?\$?\d{1,3}(?:,\d{3})*\.\d{2})\s*$/);
-            if (dm || am) rows.push([String(p), dm?.[1] || '', line.replace(dm?.[0] || '', '').replace(am?.[0] || '', '').trim(), am?.[1] || '']);
+            // Batch 33: the last amount on a statement line is the running
+            // balance; the one before it (when present) is the transaction
+            // amount. The old code put the balance in the Amount column
+            // and left the transaction amount embedded in the Description.
+            const amounts = [...line.matchAll(/[+-]?\$?\d{1,3}(?:,\d{3})*\.\d{2}/g)].map((m) => m[0]);
+            const balance = amounts.length ? amounts[amounts.length - 1] : '';
+            const txn = amounts.length > 1 ? amounts[amounts.length - 2] : '';
+            let desc = line;
+            if (dm) desc = desc.replace(dm[0], '');
+            for (const a of amounts) desc = desc.replace(a, '');
+            desc = desc.replace(/\s+/g, ' ').trim();
+            if (dm || amounts.length) rows.push([String(p), dm?.[1] || '', desc, txn, balance]);
           }
         }
         setTableRows(rows);
@@ -1986,18 +2194,33 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   if (slug === 'font-viewer') {
     const loadFont = async (f: File) => {
       try {
+      const ab = await f.arrayBuffer();
       const fam = `ZeroFont_${Date.now()}`;
-      const ff = new FontFace(fam, await f.arrayBuffer());
+      const ff = new FontFace(fam, ab);
       await ff.load();
       (document.fonts as any).add(ff);
       setFontName(fam);
-      setViewerInfo(`${f.name} — ${(f.size / 1024).toFixed(1)} KB loaded`);
-      } catch { setFontName(''); setViewerInfo('This file is not a valid TTF, OTF, WOFF, or WOFF2 font file.'); }
+      // Batch 33: the family name used to appear nowhere — read it from
+      // the font's own `name` table and show it above the preview.
+      const { meta, note } = await parseFontMeta(ab);
+      setFontMeta(meta);
+      setViewerInfo(meta
+        ? `${meta.family}${meta.subfamily ? ` ${meta.subfamily}` : ''} — ${f.name} (${(f.size / 1024).toFixed(1)} KB loaded)`
+        : `${f.name} — ${(f.size / 1024).toFixed(1)} KB loaded (${note})`);
+      } catch { setFontName(''); setFontMeta(null); setViewerInfo('This file is not a valid TTF, OTF, WOFF, or WOFF2 font file.'); }
     };
     return (
       <div className="space-y-4">
         <input type="file" accept=".ttf,.otf,.woff,.woff2" onChange={(e) => { const f = e.currentTarget.files?.[0]; if (f) loadFont(f); }} className="input-field w-full text-xs" />
         <input value={fontSample} onInput={(e) => setFontSample(e.currentTarget.value)} className="input-field w-full text-sm" />
+        {fontName && fontMeta && (
+          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+            <div className="text-base font-bold" style={{ fontFamily: fontName }}>{fontMeta.family}</div>
+            <div className="text-xs text-neutral-500 pt-1">
+              {[fontMeta.subfamily, fontMeta.full && fontMeta.full !== fontMeta.family ? fontMeta.full : '', fontMeta.ps ? `PostScript: ${fontMeta.ps}` : ''].filter(Boolean).join(' · ')}
+            </div>
+          </div>
+        )}
         {fontName && (
           <div className="space-y-3 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800" style={{ fontFamily: fontName }}>
             {[16, 24, 36, 52].map((sz) => <div key={sz} style={{ fontSize: `${sz}px` }} className="leading-tight truncate">{fontSample}</div>)}
