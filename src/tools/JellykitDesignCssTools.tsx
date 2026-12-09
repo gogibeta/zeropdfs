@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { wcagContrastRatio } from '../lib/imageEngine';
 import { downloadBlob } from '../lib/sanitize';
+import { CaptionOverlay, CaptionControls, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import {
   paletteFrom, simulateColorBlindness, formatCss, minifyCss, optimizeSvg, inspectSvg,
   ppiCalc, gridCalc, typeScale, spacingScale, blobCss, noiseDataUri, patternCss,
@@ -58,6 +59,12 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
   const [cols, setCols] = useState(12);
   const [gap, setGap] = useState(24);
   const [minPx, setMinPx] = useState(16);
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Applies ONLY to svg-tools → Export PNG (the one raster-image export
+  // here); text-favicon is a 256px icon with no preview — skipped, and
+  // every other tool here exports CSS/SVG text, not images.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
   const [maxPx, setMaxPx] = useState(32);
   const [minVw, setMinVw] = useState(320);
   const [maxVw, setMaxVw] = useState(1200);
@@ -178,19 +185,31 @@ export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
           </div>
         )}
         {tab === 'export' && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" className="btn-primary" onClick={() => {
-              const img = new Image();
-              const url = URL.createObjectURL(new Blob([svgInput], { type: 'image/svg+xml' }));
-              img.onload = () => {
-                const c = document.createElement('canvas'); c.width = 512; c.height = 512;
-                c.getContext('2d')!.drawImage(img, 0, 0, 512, 512);
-                c.toBlob((b) => b && downloadBlob(b, 'svg_export.png'), 'image/png');
-                URL.revokeObjectURL(url);
-              };
-              img.src = url;
-            }}>Export as 512px PNG</button>
-            <button type="button" className="btn-secondary" onClick={() => copy(`data:image/svg+xml,${encodeURIComponent(svgInput)}`)}>{copied ? 'Copied!' : 'Copy data URI'}</button>
+          <div className="space-y-3">
+            <CaptionControls caption={caption} onChange={setCaption} />
+            {/* Preview is a fixed 512×512 box (the export size) — the raw
+                SVG data URL has no intrinsic dimensions, so without this the
+                preview collapses to 0px and the caption chip has nothing to
+                sit on. */}
+            <CaptionOverlay src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgInput)}`} alt="SVG preview" caption={caption} onChange={setCaption} className="relative block w-full max-w-[512px] aspect-square rounded-xl border overflow-hidden bg-white" imgClassName="block h-full w-full object-contain" />
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn-primary" onClick={() => {
+                const img = new Image();
+                const url = URL.createObjectURL(new Blob([svgInput], { type: 'image/svg+xml' }));
+                img.onload = async () => {
+                  const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+                  const ctx = c.getContext('2d')!;
+                  ctx.drawImage(img, 0, 0, 512, 512);
+                  // Burn the caption/signature into the exported PNG.
+                  await preloadCaptionDrawing(caption);
+                  drawCaptionOnCanvas(ctx, caption, 512, 512);
+                  c.toBlob((b) => b && downloadBlob(b, 'svg_export.png'), 'image/png');
+                  URL.revokeObjectURL(url);
+                };
+                img.src = url;
+              }}>Export as 512px PNG</button>
+              <button type="button" className="btn-secondary" onClick={() => copy(`data:image/svg+xml,${encodeURIComponent(svgInput)}`)}>{copied ? 'Copied!' : 'Copy data URI'}</button>
+            </div>
           </div>
         )}
       </div>
