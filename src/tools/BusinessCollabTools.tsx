@@ -6,6 +6,7 @@ import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { mergePdfs, compressPdf, addPageNumbersOrHeaders } from '../lib/pdfEngine';
 import { textToPdf, imagesToPdf } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
+import { CaptionControls, CaptionDragChip, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 
@@ -35,6 +36,26 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
   const wbDrawing = useRef(false);
   const [wbColor, setWbColor] = useState('#111111');
   const [wbSize, setWbSize] = useState(3);
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Applies ONLY to collab-whiteboard (the one raster-image export here);
+  // the invoice/PDF tools stay untouched. The caption is drawn onto a
+  // COPY at export time so the live board is never defaced.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const wbWrapRef = useRef<HTMLDivElement | null>(null);
+
+  const exportWhiteboardPng = async () => {
+    const c = wbRef.current;
+    if (!c) return;
+    await preloadCaptionDrawing(caption);
+    const off = document.createElement('canvas');
+    off.width = 900;
+    off.height = 460;
+    const octx = off.getContext('2d')!;
+    octx.drawImage(c, 0, 0);
+    drawCaptionOnCanvas(octx, caption, 900, 460);
+    off.toBlob((b) => b && downloadBlob(b, 'whiteboard.png'), 'image/png');
+  };
 
   // Shared whiteboard: a #wb=<data-url> hash in the URL restores the drawing.
   useEffect(() => {
@@ -315,7 +336,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
           <input type="color" value={wbColor} onChange={(e) => setWbColor(e.target.value)} className="h-8 w-10 rounded border" />
           <input type="range" min={1} max={18} value={wbSize} onChange={(e) => setWbSize(Number(e.target.value))} />
           <button type="button" className="btn-secondary" onClick={() => wbRef.current?.getContext('2d')?.clearRect(0, 0, 900, 460)}>Clear</button>
-          <button type="button" className="btn-primary" onClick={() => wbRef.current?.toBlob((b) => b && downloadBlob(b, 'whiteboard.png'))}>Export PNG</button>
+          <button type="button" className="btn-primary" onClick={exportWhiteboardPng}>Export PNG</button>
           <button type="button" className="btn-secondary" onClick={() => {
             const c = wbRef.current; if (!c) return;
             const link = `${window.location.origin}${window.location.pathname}#wb=${encodeURIComponent(c.toDataURL('image/png'))}`;
@@ -327,6 +348,8 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
           {error && <span className="text-red-600">{error}</span>}
         </div>
         <p className="text-xs text-neutral-500">Sharing is snapshot-based, not live: the link carries a picture of the board as it is now. Anyone opening it sees your drawing, but their strokes do not come back to you — for live co-drawing use the P2P transfer tool below. Long links can be trimmed by some chat apps; Export PNG always works.</p>
+        <CaptionControls caption={caption} onChange={setCaption} />
+        <div ref={wbWrapRef} className="relative">
         <canvas
           ref={wbRef}
           width={900}
@@ -351,6 +374,8 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
           }}
           onPointerUp={() => { wbDrawing.current = false; }}
         />
+          <CaptionDragChip caption={caption} onChange={setCaption} containerRef={wbWrapRef} />
+        </div>
       </div>
     );
   }
