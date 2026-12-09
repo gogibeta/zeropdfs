@@ -6,6 +6,7 @@ import { DropZone } from '../components/Layout';
 import { fileToImage, processImageCanvas, removeFastBackground } from '../lib/imageEngine';
 import { warmupBgMethod, cutoutInWorker, detectFaceMainThread, warmupFaceDetector, type FaceDetection } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
+import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import { PASSPORT_OUTFITS, drawOutfit, type OutfitTab } from '../lib/passportOutfits';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import SchemaGenerator from './SchemaGenerator';
@@ -49,7 +50,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   }
 
   // ==================== 2. ADVANCED ROBOTS.TXT GENERATOR ====================
-  const [rbSitemap, setRbSitemap] = useState('https://zeropdfs.pages.dev/sitemap.xml');
+  const [rbSitemap, setRbSitemap] = useState('https://zeropdf.cv/sitemap.xml');
   const [rbCrawlDelay, setRbCrawlDelay] = useState('0');
   const [rbAiPolicy, setRbAiPolicy] = useState<'allow' | 'disallow'>('allow');
   const [rbRules, setRbRules] = useState<Array<{ agent: string; type: 'Allow' | 'Disallow'; path: string }>>([
@@ -375,6 +376,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   }, [files]);
   const [targetKB, setTargetKB] = useState(s === 'compress-image-to-50kb' ? 50 : s === 'compress-image-to-200kb' ? 200 : 100);
 
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Passport + compress-image only (this file's visual-output tools).
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const passportWrapRef = useRef<HTMLDivElement | null>(null);
+
   // Warm the AI cutout model in the background worker when the passport
   // tool opens, so the first Run is fast and the page never freezes.
   useEffect(() => {
@@ -604,6 +610,14 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     const base = stripExt(files[0]?.name || 'photo');
     const sc = document.createElement('canvas');
     await renderPassportTo(sc, pw, ph, false);
+    // Clean copy for the printable sheet — the sheet must NOT carry the
+    // caption (the old code drew the sheet from the captioned canvas, so
+    // every copy on the sheet was stamped with it).
+    const clean = document.createElement('canvas');
+    await renderPassportTo(clean, pw, ph, false);
+    // Burn the caption/signature into the single photo only.
+    await preloadCaptionDrawing(caption);
+    drawCaptionOnCanvas(sc.getContext('2d')!, caption, pw, ph);
     sc.toBlob((b) => b && downloadBlob(b, `${base}_passport_${passportPreset}.jpg`), 'image/jpeg', 0.94);
     // Printable 4×6 inch (1800×1200 @ 300 DPI) multi-photo sheet with cut guides.
     const sh = document.createElement('canvas'); sh.width = 1800; sh.height = 1200;
@@ -616,7 +630,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const x = ox + c * (pw + 24); const y = oy + r * (ph + 24);
-        shctx.drawImage(sc, x, y, pw, ph);
+        shctx.drawImage(clean, x, y, pw, ph);
         shctx.strokeStyle = '#d4d4d8'; shctx.lineWidth = 2; shctx.strokeRect(x, y, pw, ph);
       }
     }
@@ -784,8 +798,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           if (cur.blob.size <= capBytes) break;
         }
         setPreview(best.dataUrl);
-        downloadBlob(best.blob, `${base}_under_${targetKB}kb.jpg`);
-        setStatus(`Compressed ${formatBytes(srcFile.size)} → ${formatBytes(best.blob.size)}.`);
+        // Burn the caption/signature into the download (preview shows it live via the overlay chip).
+        const outBlob = await burnCaptionIntoBlob(best.blob, caption);
+        downloadBlob(outBlob, `${base}_under_${targetKB}kb.jpg`);
+        setStatus(`Compressed ${formatBytes(srcFile.size)} → ${formatBytes(outBlob.size)}.`);
       } else {
         // Batch 31: the -avif slugs used to fall through to image/webp, so
         // "JPG to AVIF" downloaded a WebP. AVIF is encoded natively by
@@ -859,7 +875,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           </div>
           <p className="text-[11px] text-neutral-500">AI background removal runs in a background worker, so the page stays responsive on mobile. Drag the photo to re-centre it. Outfits are drawn vector overlays (not photos) — they cover the shoulders, never the face.</p>
           {passportCompliance && <div className={passportCompliance.startsWith('✓') ? 'text-emerald-600' : 'text-amber-600'}>{passportCompliance}</div>}
-          <div>
+          <div ref={passportWrapRef} className="relative inline-block max-w-full">
             {!passportReady && <p className="text-[11px] text-neutral-500">Upload a photo and press Run — the framed preview appears here.</p>}
             <canvas
               ref={passportCanvasRef}
@@ -881,6 +897,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
               onPointerUp={() => { passportDragRef.current = null; }}
               onPointerCancel={() => { passportDragRef.current = null; }}
             />
+            {passportReady && <CaptionDragChip caption={caption} onChange={setCaption} containerRef={passportWrapRef} />}
           </div>
           {passportReady && (
             <div className="flex flex-wrap items-center gap-2">
@@ -891,6 +908,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
               )}
             </div>
           )}
+          {passportReady && <CaptionControls caption={caption} onChange={setCaption} />}
           {passportReady && passportErasing && passportCutoutRef.current && (
             <ManualErase
               image={passportCutoutRef.current.blob}
@@ -909,7 +927,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         {status && <span id="react-status-line" className="text-emerald-600">{status}</span>}
         {error && <span className="text-red-600">{error}</span>}
       </div>
-      {preview && <img src={preview} alt="Output preview" className="max-h-72 rounded-xl border object-contain" />}
+      {s.startsWith('compress-image-to-') && files.length > 0 && <CaptionControls caption={caption} onChange={setCaption} />}
+      {preview && (s.startsWith('compress-image-to-')
+        ? <CaptionOverlay src={preview} alt="Output preview" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border overflow-hidden" />
+        : <img src={preview} alt="Output preview" className="max-h-72 rounded-xl border object-contain" />)}
     </div>
   );
 }
