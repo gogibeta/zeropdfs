@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'preact/hooks';
 import { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
 import { applyWebGL2CameraRaw } from '../lib/gpuEngine';
+import { CaptionControls, CaptionDragChip, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 type BlendMode = 'source-over' | 'multiply' | 'screen' | 'overlay' | 'darken' | 'lighten' | 'difference';
 type StudioTool = 'move' | 'crop' | 'brush' | 'eraser' | 'text' | 'eyedropper';
@@ -56,6 +57,13 @@ const PRESETS: Record<string, Partial<Adjustments>> = {
 
 export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
   const [docSize, setDocSize] = useState({ w: 1200, h: 800 });
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Burned into the export only — the live canvas is never drawn on, so
+  // the editing document stays clean. The chip floats over the canvas so
+  // the caption can be dragged; positions are relative, so they map to the
+  // full-resolution export (exact at 100% zoom).
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const canvasWrapRef = useRef<HTMLDivElement | null>(null);
   const [layers, setLayers] = useState<StudioLayer[]>([]);
   const [activeLayerId, setActiveLayerId] = useState<string>('');
   const [activeTool, setActiveTool] = useState<StudioTool>('move');
@@ -314,10 +322,18 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
     paintAt(pt.x, pt.y);
   };
 
-  const exportImage = () => {
+  const exportImage = async () => {
     const c = canvasRef.current; if (!c) return;
     const ext = exportFmt === 'image/png' ? 'png' : exportFmt === 'image/jpeg' ? 'jpg' : 'webp';
-    c.toBlob((b) => {
+    // Copy to an offscreen canvas — drawing the caption onto the live
+    // canvas would pollute the editing document.
+    const off = document.createElement('canvas');
+    off.width = c.width; off.height = c.height;
+    const octx = off.getContext('2d')!;
+    octx.drawImage(c, 0, 0);
+    await preloadCaptionDrawing(caption);
+    drawCaptionOnCanvas(octx, caption, off.width, off.height);
+    off.toBlob((b) => {
       if (!b) return;
       downloadBlob(b, `zeropdf-studio-export.${ext}`);
       setStatus(`Exported ${c.width}×${c.height} ${ext.toUpperCase()} (${(b.size / 1024).toFixed(1)} KB).`);
@@ -427,7 +443,7 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
               </div>
             </div>
           ) : (
-            <div className="relative" style={{ width: `${Math.min(100, zoom)}%` }}>
+            <div ref={canvasWrapRef} className="relative" style={{ width: `${Math.min(100, zoom)}%` }}>
               <canvas
                 ref={canvasRef}
                 onMouseDown={onCanvasDown}
@@ -436,6 +452,7 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
                 onMouseLeave={() => { drawingRef.current = false; }}
                 className={`max-w-full h-auto mx-auto shadow-2xl border border-[#343841] ${activeTool === 'brush' || activeTool === 'eraser' ? 'cursor-crosshair' : activeTool === 'eyedropper' ? 'cursor-copy' : 'cursor-default'}`}
               />
+              <CaptionDragChip caption={caption} onChange={setCaption} containerRef={canvasWrapRef} />
               {splitCompare && (
                 <div className="mt-2 flex items-center gap-2 justify-center text-[11px] font-mono">
                   <span>Original</span>
@@ -550,6 +567,9 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
                 <div className="col-span-2 pt-2 border-t border-[#2b2f36] space-y-1">
                   <div className="flex justify-between text-[11px] text-neutral-400"><span>Export Quality</span><span>{exportQuality}%</span></div>
                   <input type="range" min={40} max={100} value={exportQuality} onInput={(e) => setExportQuality(Number(e.currentTarget.value))} className="w-full accent-[#d97757]" />
+                </div>
+                <div className="col-span-2 pt-2 border-t border-[#2b2f36]">
+                  <CaptionControls caption={caption} onChange={setCaption} />
                 </div>
               </div>
             )}
