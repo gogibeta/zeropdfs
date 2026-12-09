@@ -5,6 +5,7 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
+import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
@@ -283,7 +284,39 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // Auto-download from inside an async job is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
   const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
-  const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // When on, the caption is burned into every image download (saveBlob —
+  // which also sets the dl blob the Download button re-downloads — the
+  // QR/barcode PNGs, the profile picture, the manual-erase final output).
+  // Zips, GIFs and ICOs pass through burnCaptionIntoBlob untouched, and
+  // with the overlay off/empty the blob is returned as-is, so the normal
+  // export is byte-identical unless the user actually added a caption.
+  // Not wired: gif-maker (animated GIF preview — no per-frame burn path)
+  // and the crop/pixelate/redact region previews (the region selector owns
+  // the preview there; the caption still burns into the Run output).
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const saveBlob = async (blob: Blob, name: string) => {
+    const out = await burnCaptionIntoBlob(blob, caption);
+    setDl({ blob: out, name });
+    downloadBlob(out, name);
+  };
+  // Download the current preview image (data/blob URL) with the caption
+  // burned in — used by the QR and barcode PNG buttons, whose downloads
+  // come from the preview rather than from saveBlob.
+  const downloadPreviewPng = async (name: string) => {
+    if (!preview) return;
+    try {
+      const blob = await (await fetch(preview)).blob();
+      const out = await burnCaptionIntoBlob(blob, caption);
+      downloadBlob(out, name);
+      announceDownload(out, name);
+    } catch {
+      const a = document.createElement('a');
+      a.href = preview;
+      a.download = name;
+      a.click();
+    }
+  };
 
   // Copy the current preview to the clipboard (backbencher has a Copy
   // image button next to Download; falls back to an error, never a lie).
@@ -303,14 +336,19 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
   // ("Erase manually first" — the edited image then feeds Run, or is
   // downloaded as-is). The original upload is the Restore source.
   const eraseOriginalRef = useRef<File | null>(null);
+  // Profile-picture preview wrapper — the CaptionDragChip measures drags
+  // against this box (hooks must stay top-level; the PP branch is conditional).
+  const ppWrapRef = useRef<HTMLDivElement | null>(null);
   const [eraseOpen, setEraseOpen] = useState(false);
   const [eraseBase, setEraseBase] = useState<{ image: Blob; restore: Blob | null; mode: 'post-ai' | 'manual' } | null>(null);
-  const applyErase = (blob: Blob) => {
+  const applyErase = async (blob: Blob) => {
     const base = eraseBase;
     setEraseOpen(false);
     setEraseBase(null);
     if (!base) return;
     if (base.mode === 'manual') {
+      // Working file, not the final output — do NOT burn the caption here;
+      // it burns into the Run output via saveBlob instead.
       const f0 = files[0];
       const edited = new File([blob], f0 ? `${stripExt(f0.name)}_edited.png` : 'edited.png', { type: 'image/png' });
       setFiles([edited]);
@@ -318,8 +356,10 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       setDl({ blob, name: edited.name });
       setStatus('Edited image loaded — press Run to remove the background with AI, or Download to save it as-is.');
     } else {
-      setPreview(URL.createObjectURL(blob));
-      setDl((d) => (d ? { blob, name: d.name } : { blob, name: `${stripExt(files[0]?.name || 'image')}_remove-background.png` }));
+      // Final output — burn the caption so preview and download match.
+      const out = await burnCaptionIntoBlob(blob, caption);
+      setPreview(URL.createObjectURL(out));
+      setDl((d) => (d ? { blob: out, name: d.name } : { blob: out, name: `${stripExt(files[0]?.name || 'image')}_remove-background.png` }));
       setStatus('Touch-up applied — download the edited version below.');
     }
   };
@@ -420,12 +460,13 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           )}
           <textarea rows={4} value={qrInput} onChange={(e) => setQrInput(e.target.value)} className="input-field font-mono" />
           <button type="button" className="btn-primary w-full" onClick={async () => setPreview(await QRCode.toDataURL(qrInput || 'ZeroPDF', { width: 512, margin: 2 }))}>Generate QR Code</button>
-          {preview && <button type="button" className="btn-secondary w-full" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); fetch(preview).then((r) => r.blob()).then((b) => announceDownload(b, `${s}.png`)).catch(() => {}); }}>Download PNG</button>}
+          {preview && <button type="button" className="btn-secondary w-full" onClick={() => downloadPreviewPng(`${s}.png`)}>Download PNG</button>}
+          {preview && <CaptionControls caption={caption} onChange={setCaption} />}
         </div>
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
           {preview ? (
-            <img src={preview} alt="QR Code" className="h-56 w-56 rounded-xl border bg-white p-2" />
+            <CaptionOverlay src={preview} alt="QR Code" caption={caption} onChange={setCaption} className="relative inline-block rounded-xl border bg-white p-2 overflow-hidden" />
           ) : (
             <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Enter the content and press Generate — the QR code appears here.</div>
           )}
@@ -505,17 +546,18 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           <button type="button" className="btn-primary w-full" onClick={drawBarcode}>Generate Barcode</button>
           {preview && (
             <div className="flex flex-wrap gap-2">
-              <button type="button" className="btn-secondary flex-1" onClick={() => { const a = document.createElement('a'); a.href = preview; a.download = `${s}.png`; a.click(); fetch(preview).then((r) => r.blob()).then((b) => announceDownload(b, `${s}.png`)).catch(() => {}); }}>Download PNG</button>
+              <button type="button" className="btn-secondary flex-1" onClick={() => downloadPreviewPng(`${s}.png`)}>Download PNG</button>
               <button type="button" className="btn-secondary flex-1" onClick={() => { const blob = new Blob([barcodeSvg], { type: 'image/svg+xml' }); const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = `${s}.svg`; a.click(); announceDownload(blob, `${s}.svg`); setTimeout(() => URL.revokeObjectURL(u), 2000); }}>Download SVG</button>
               <button type="button" className="btn-secondary flex-1" onClick={copyBarcode}>Copy image</button>
             </div>
           )}
+          {preview && <CaptionControls caption={caption} onChange={setCaption} />}
         </div>
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
           {preview ? (
             <>
-              <img src={preview} alt="Barcode" className="rounded-xl border bg-white p-2 max-w-full" />
+              <CaptionOverlay src={preview} alt="Barcode" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border bg-white p-2 overflow-hidden" />
               {barcodeText && <div className="font-mono text-center">Encoded: {barcodeText} ({fmt.label})</div>}
             </>
           ) : (
@@ -570,10 +612,12 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       setFiles(fl);
       try { setPpImg(await fileToImage(fl[0])); setError(''); } catch { setError('Could not read that image.'); }
     };
-    const downloadPp = () => {
+    const downloadPp = async () => {
       if (!ppImg) return;
       const c = document.createElement('canvas');
       drawPp(c, ppSize);
+      await preloadCaptionDrawing(caption);
+      drawCaptionOnCanvas(c.getContext('2d')!, caption, ppSize, ppSize);
       c.toBlob((blob) => {
         if (!blob) return;
         const ext = ppFormat === 'png' ? 'png' : 'webp';
@@ -640,13 +684,17 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
             </label>
           </div>
           <button type="button" disabled={!ppImg} className="btn-primary w-full" onClick={downloadPp}>Download Profile Picture</button>
+          {ppImg && <CaptionControls caption={caption} onChange={setCaption} />}
           {error && <div className="text-red-600 dark:text-red-400">{error}</div>}
           {status && <div className="text-emerald-600 dark:text-emerald-400">{status}</div>}
         </div>
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Preview</div>
           {ppImg ? (
-            <canvas ref={(el) => { if (el) drawPp(el, 480); }} className="mx-auto max-h-[480px] w-auto rounded-xl checkerboard" />
+            <div ref={ppWrapRef} className="relative mx-auto w-fit max-w-full">
+              <canvas ref={(el) => { if (el) { drawPp(el, 480); drawCaptionOnCanvas(el.getContext('2d')!, caption, 480, 480); } }} className="mx-auto max-h-[480px] w-auto rounded-xl checkerboard" />
+              <CaptionDragChip caption={caption} onChange={setCaption} containerRef={ppWrapRef} />
+            </div>
           ) : (
             <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Upload a photo — the circle avatar preview appears here.</div>
           )}
@@ -657,7 +705,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
 
   // Placeholder image / Code-to-Image (no upload required)
   if (s === 'placeholder-image' || s === 'code-to-image') {
-    const generate = () => {
+    const generate = async () => {
       const c = document.createElement('canvas');
       c.width = Math.max(200, width || 800);
       c.height = Math.max(120, height || 450);
@@ -676,8 +724,16 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
         ctx.textAlign = 'center';
         ctx.fillText(`${c.width} × ${c.height}`, c.width / 2, c.height / 2 + 12);
       }
+      // Caption drawn here (preview + download from the same canvas) — NOT
+      // via saveBlob, which would burn it a second time.
+      await preloadCaptionDrawing(caption);
+      drawCaptionOnCanvas(ctx, caption, c.width, c.height);
       setPreview(c.toDataURL('image/png'));
-      c.toBlob((b) => b && saveBlob(b, `${s}.png`), 'image/png');
+      c.toBlob((b) => {
+        if (!b) return;
+        setDl({ blob: b, name: `${s}.png` });
+        downloadBlob(b, `${s}.png`);
+      }, 'image/png');
     };
     return (
       <div className="grid items-start gap-4 text-xs lg:grid-cols-[320px_minmax(0,1fr)]">
@@ -688,11 +744,12 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           <label className="block space-y-1"><span className="font-medium">Background</span><input type="color" value={bgColor} onChange={(e) => setBgColor(e.target.value)} className="h-9 w-full rounded border" /></label>
           {s === 'code-to-image' && <textarea rows={5} value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} className="input-field font-mono" />}
           <button type="button" className="btn-primary w-full" onClick={generate}>Generate &amp; Download PNG</button>
+          {preview && <CaptionControls caption={caption} onChange={setCaption} />}
         </div>
         <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
           {preview ? (
-            <img src={preview} alt="Generated" className="max-h-80 rounded-xl border" />
+            <CaptionOverlay src={preview} alt="Generated" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border overflow-hidden" />
           ) : (
             <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Set the size and press Generate — the image appears here.</div>
           )}
@@ -1603,6 +1660,9 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
               {preview && (
                 <button type="button" className="btn-secondary w-full" onClick={copyPreview}>Copy image</button>
               )}
+              {files.length > 0 && s !== 'gif-maker' && (
+                <CaptionControls caption={caption} onChange={setCaption} />
+              )}
             </div>
           )}
         </div>
@@ -1632,7 +1692,11 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
               )}
             </div>
           ) : preview ? (
-            <img src={preview} alt="Result preview" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" />
+            s === 'gif-maker' ? (
+              <img src={preview} alt="Result preview" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" />
+            ) : (
+              <CaptionOverlay src={preview} alt="Result preview" caption={caption} onChange={setCaption} className="checkerboard relative block w-full max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" />
+            )
           ) : (
             <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 px-4 text-center text-neutral-400">
               Upload an image and press Run — the preview appears here.
