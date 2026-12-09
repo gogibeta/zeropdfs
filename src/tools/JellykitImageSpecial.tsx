@@ -7,6 +7,7 @@ import JSZip from 'jszip';
 import { ToolDef } from '../data/tools';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
 import { encodeGif, encodeIco } from '../lib/imageEngine';
+import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 // ---------- video-to-gif ----------
 export function VideoToGif({ tool }: { tool: ToolDef }) {
@@ -108,6 +109,11 @@ export function BackgroundGenerator() {
   const [size, setSize] = useState('Desktop 1920×1080');
   const [preview, setPreview] = useState('');
   const [busy, setBusy] = useState(false);
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Drawn onto the generated canvas before preview + download, so the two
+  // always match; render() builds a fresh canvas each time, so toggling the
+  // overlay and pressing Generate again re-renders cleanly.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
 
   const render = (w: number, h: number): HTMLCanvasElement => {
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -185,10 +191,12 @@ export function BackgroundGenerator() {
     return c;
   };
 
-  const generate = (download: boolean) => {
+  const generate = async (download: boolean) => {
     setBusy(true);
     const [w, h] = BG_SIZES[size];
     const c = render(w, h);
+    await preloadCaptionDrawing(caption);
+    drawCaptionOnCanvas(c.getContext('2d')!, caption, w, h);
     setPreview(c.toDataURL('image/png'));
     if (download) c.toBlob((b) => b && downloadBlob(b, `background-${w}x${h}.png`), 'image/png');
     setBusy(false);
@@ -218,10 +226,11 @@ export function BackgroundGenerator() {
         </div>
         <button type="button" onClick={() => generate(false)} className="btn-primary w-full">Generate preview</button>
         <button type="button" disabled={busy} onClick={() => generate(true)} className="btn-secondary w-full">Download PNG</button>
+        {preview && <CaptionControls caption={caption} onChange={setCaption} />}
       </div>
       <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
         <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Result</div>
-        {preview ? <img src={preview} alt="Background" className="max-h-[480px] w-full rounded-xl border object-contain" /> : (
+        {preview ? <CaptionOverlay src={preview} alt="Background" caption={caption} onChange={setCaption} className="relative block w-full max-w-full rounded-xl border overflow-hidden" /> : (
           <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 px-4 py-8 text-center text-neutral-500">Pick a type and press Generate — the background appears here.</div>
         )}
       </div>
@@ -232,10 +241,15 @@ export function BackgroundGenerator() {
 // ---------- webcam-photo ----------
 export function WebcamPhoto() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const videoWrapRef = useRef<HTMLDivElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [shot, setShot] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Burned into the capture at Capture time; the shot can be re-downloaded
+  // with the current caption position via the Download button below.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
 
   const start = async () => {
     setBusy(true); setError('');
@@ -249,17 +263,34 @@ export function WebcamPhoto() {
     } finally { setBusy(false); }
   };
   const stop = () => { stream?.getTracks().forEach((t) => t.stop()); setStream(null); };
-  const capture = () => {
+  const capture = async () => {
     const v = videoRef.current;
     if (!v || !v.videoWidth) return;
     const c = document.createElement('canvas');
     c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext('2d')!.drawImage(v, 0, 0);
+    await preloadCaptionDrawing(caption);
+    drawCaptionOnCanvas(c.getContext('2d')!, caption, c.width, c.height);
     c.toBlob((b) => {
       if (!b) return;
       setShot(URL.createObjectURL(b));
       downloadBlob(b, 'webcam-photo.png');
     }, 'image/png');
+  };
+  // Re-download the captured shot with the CURRENT caption position — the
+  // caption may have been dragged on the preview after the auto-download.
+  const downloadShot = async () => {
+    if (!shot) return;
+    try {
+      const blob = await (await fetch(shot)).blob();
+      const out = await burnCaptionIntoBlob(blob, caption);
+      downloadBlob(out, 'webcam-photo.png');
+    } catch {
+      const a = document.createElement('a');
+      a.href = shot;
+      a.download = 'webcam-photo.png';
+      a.click();
+    }
   };
 
   return (
@@ -273,14 +304,23 @@ export function WebcamPhoto() {
             <button type="button" onClick={stop} className="btn-secondary w-full">Stop camera</button>
           </div>}
         {error && <p className="text-red-600">{error}</p>}
+        {shot && <button type="button" onClick={downloadShot} className="btn-secondary w-full">Download captured photo</button>}
+        {/* Controls render ALWAYS — before any capture, and even with no
+            camera, so the caption can be set first. They used to render only
+            after a shot existed, which meant no-camera browsers never saw
+            them at all. */}
+        <CaptionControls caption={caption} onChange={setCaption} />
         <p className="text-neutral-500">Photos are captured on your device and never uploaded. If this device has no camera, the tool says so instead of pretending.</p>
       </div>
       <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
         <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500">Preview</div>
         {stream
-          ? <video ref={videoRef} autoPlay playsInline muted className="max-h-[480px] w-full rounded-xl border bg-black object-contain" />
+          ? <div ref={videoWrapRef} className="relative">
+              <video ref={videoRef} autoPlay playsInline muted className="max-h-[480px] w-full rounded-xl border bg-black object-contain" />
+              <CaptionDragChip caption={caption} onChange={setCaption} containerRef={videoWrapRef} />
+            </div>
           : shot
-            ? <img src={shot} alt="Captured" className="max-h-[480px] w-full rounded-xl border object-contain" />
+            ? <CaptionOverlay src={shot} alt="Captured" caption={caption} onChange={setCaption} className="relative block w-full max-w-full rounded-xl border overflow-hidden" />
             : <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 px-4 py-8 text-center text-neutral-500">Press Start camera — the live preview appears here.</div>}
       </div>
     </div>
