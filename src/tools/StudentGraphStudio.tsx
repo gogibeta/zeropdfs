@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
+import { CaptionControls, CaptionDragChip, drawCaptionOnCanvas, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import {
   parseNumericList, parseTwoColumnText, validatePairs, niceTicks,
   computeBounds, formatNum, projectToJson, projectFromJson, GraphProject,
@@ -19,7 +20,7 @@ const W = 640;
 const H = 420;
 const M = { l: 58, r: 18, t: 38, b: 50 };
 
-async function svgToPng(svgEl: SVGSVGElement, scale = 2, format: 'png' | 'jpeg' = 'png'): Promise<Blob> {
+async function svgToPng(svgEl: SVGSVGElement, scale = 2, format: 'png' | 'jpeg' = 'png', caption?: CaptionState): Promise<Blob> {
   const xml = new XMLSerializer().serializeToString(svgEl);
   const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
   const img = new Image();
@@ -35,6 +36,7 @@ async function svgToPng(svgEl: SVGSVGElement, scale = 2, format: 'png' | 'jpeg' 
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, c.width, c.height);
   ctx.drawImage(img, 0, 0, c.width, c.height);
+  if (caption) drawCaptionOnCanvas(ctx, caption, c.width, c.height);
   URL.revokeObjectURL(url);
   return new Promise<Blob>((res, rej) =>
     c.toBlob((b) => (b ? res(b) : rej(new Error('Graph export failed'))), format === 'jpeg' ? 'image/jpeg' : 'image/png', 0.92)
@@ -71,6 +73,12 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
+  const graphWrapRef = useRef<HTMLDivElement | null>(null);
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Burned into the PNG export and the PDF's embedded graph image via
+  // svgToPng; the raw SVG download is vector text and stays as-is.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
   const panRef = useRef<{ sx: number; sy: number; v: { x0: number; x1: number; y0: number; y1: number } } | null>(null);
 
   const xParse = useMemo(() => parseNumericList(xText), [xText]);
@@ -138,6 +146,8 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
     setStatus('Generating PDF…');
     try {
       const { jsPDF } = await import('jspdf');
+      // NOTE: the PDF embeds the graph WITHOUT the caption — the PDF is a
+      // clean lab document; the caption/signature applies to the PNG export.
       const png = await svgToPng(svgRef.current, 2, 'jpeg');
       const imgUrl = URL.createObjectURL(png);
       const landscape = pdfPreset === 'graph';
@@ -275,6 +285,7 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
         </div>
         <p className="text-neutral-500">Drag the graph to pan. Tap a point to see its values.</p>
         {canGenerate ? (
+          <div ref={graphWrapRef} className="relative">
           <svg
             ref={svgRef}
             viewBox={`0 0 ${W} ${H}`}
@@ -330,6 +341,8 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
               </g>
             ))}
           </svg>
+            <CaptionDragChip caption={caption} onChange={setCaption} containerRef={graphWrapRef} />
+          </div>
         ) : (
           <div className="rounded-lg border border-dashed p-8 text-center text-neutral-500">Your graph appears here — paste numbers below and it draws itself.</div>
         )}
@@ -349,11 +362,12 @@ export default function StudentGraphStudio({ tool }: { tool: ToolDef }) {
             <label className="block sm:col-span-2">Notes <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} className="input-field mt-1" /></label>
           </div>
         )}
+        <CaptionControls caption={caption} onChange={setCaption} />
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary" disabled={!canGenerate || busy} onClick={exportPdf}>{busy ? 'Generating…' : 'Download PDF'}</button>
           <button type="button" className="btn-secondary" disabled={!canGenerate} onClick={async () => {
             if (!svgRef.current) return;
-            const blob = await svgToPng(svgRef.current, 2);
+            const blob = await svgToPng(svgRef.current, 2, 'png', caption);
             downloadBlob(blob, 'student-graph.png');
             setStatus('PNG downloaded (1280×840)');
           }}>Download PNG</button>
