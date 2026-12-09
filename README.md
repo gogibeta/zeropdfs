@@ -6,6 +6,21 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-09 (batch 40: UI leftovers)
+
+Fortieth batch (watchdog resume — main work had stopped; heartbeat stale
+12:47 → 13:18 IST) — see [`muse changes/40th-changes.md`](muse%20changes/40th-changes.md).
+Headlines: **UI leftovers closed, live-verified 4/5** on deployment `8ae755b9`:
+video/capture results restyled into "Your file is ready" cards with exact-
+filename Download buttons (video export/frame, recording, webcam photo);
+H1 half-clipped under the fixed header fixed site-wide (`scroll-padding-top:
+4.5rem` + H1 `scroll-mt-20`); dropzone labels normalised to "Drop {what}
+here" across all 28 usages (the ALL-CAPS default is gone); ManualErase 6px
+checkerboard live-verified (erased stroke shows grey/white squares, not
+solid white). Phone-width (390px) check still needs the user's phone — the
+cloud browser cannot resize that narrow. Fix-list counts unchanged (DONE 416
+· FIXED 12 of 428).
+
 ## Muse fixes — 2026-12-09 (batch 38: Caption / signature overlay everywhere)
 
 Thirty-eighth batch — see [`muse changes/38th-changes.md`](muse%20changes/38th-changes.md).
