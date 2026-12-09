@@ -18,6 +18,7 @@ import { signPdfCryptographically, signPdfIncrementally, inspectPdfSignatures, g
 import { groupTextItemsIntoLines, removeTextInDoc, removeImageAtPoint, type TextLine } from '../lib/pdfTextEdit';
 import { processImageCanvas } from '../lib/imageEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { CaptionControls, CaptionDragChip, burnCaptionIntoBlob, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 // One-tap colour swatches (the native colour picker is unreliable under
 // automation and slow to use — swatches are plain buttons that always work).
@@ -81,6 +82,12 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
     downloadBytes(bytes, name, mime);
   };
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Applies ONLY to thumbmark-generator (the one raster-image output in
+  // this file); every other tool here exports a PDF and stays untouched.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const thumbWrapRef = useRef<HTMLDivElement | null>(null);
 
 
   // Watermark / Headers / Bates / Invert / Editor / Form / Redact states
@@ -1047,7 +1054,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           removeBg: { tolerance, targetRGB: [255, 255, 255], inkRGB: inkMap[inkChoice] },
         });
         setThumbPreview(res.dataUrl);
-        saveBlob(res.blob, `${stripExt(files[0].name)}_thumbmark_${inkChoice}.png`);
+        saveBlob(await burnCaptionIntoBlob(res.blob, caption), `${stripExt(files[0].name)}_thumbmark_${inkChoice}.png`);
         setStatus(`Transparent thumbmark PNG ready (${formatBytes(res.blob.size)}).`);
         return;
       }
@@ -1492,7 +1499,13 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             <span className="font-medium">Background Removal Tolerance ({tolerance})</span>
             <input type="range" min={10} max={120} value={tolerance} onChange={(e) => setTolerance(Number(e.target.value))} className="w-full" />
           </label>
-          {thumbPreview && <img src={thumbPreview} alt="Thumbmark preview" className="h-32 rounded border border-neutral-200 bg-[repeating-conic-gradient(#e5e5e5_0%_25%,#fff_0%_50%)] bg-[length:16px_16px] object-contain p-2" />}
+          {thumbPreview && (
+            <div ref={thumbWrapRef} className="relative inline-block">
+              <img src={thumbPreview} alt="Thumbmark preview" className="h-32 rounded border border-neutral-200 bg-[repeating-conic-gradient(#e5e5e5_0%_25%,#fff_0%_50%)] bg-[length:16px_16px] object-contain p-2" />
+              <CaptionDragChip caption={caption} onChange={setCaption} containerRef={thumbWrapRef} />
+            </div>
+          )}
+          <div className="sm:col-span-2"><CaptionControls caption={caption} onChange={setCaption} /></div>
         </div>
       )}
 
