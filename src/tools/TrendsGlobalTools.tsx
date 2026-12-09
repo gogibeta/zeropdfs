@@ -1,7 +1,8 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
 import { ToolDef } from '../data/tools';
+import { CaptionControls, CaptionDragChip, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 function dlText(text: string, filename: string, mime = 'text/plain') {
   const u = URL.createObjectURL(new Blob([text], { type: mime }));
@@ -119,6 +120,10 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
   /* Safe Zone Checker */
   const [szPlatform, setSzPlatform] = useState<'all' | 'reels' | 'tiktok' | 'shorts'>('all');
   const [szImgUrl, setSzImgUrl] = useState('');
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default. Safe-zone only.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const szWrapRef = useRef<HTMLDivElement | null>(null);
 
   /* MCP Config Builder */
   const [mcpName, setMcpName] = useState('filesystem');
@@ -813,6 +818,9 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
       drawZone(0, 0, W, topPx, 'rgba(244,63,94,0.40)', '#fb7185', `Top UI (${topPx}px)`);
       drawZone(0, H - botPx, W, botPx, 'rgba(244,63,94,0.40)', '#fb7185', `Captions / Nav (${botPx}px)`);
       drawZone(W - rightPx, topPx, rightPx, H - topPx - botPx, 'rgba(245,158,11,0.35)', '#fbbf24', 'Icons');
+      // Burn the caption/signature into the export (zones stay as drawn).
+      await preloadCaptionDrawing(caption);
+      drawCaptionOnCanvas(ctx, caption, W, H);
       const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
       if (!blob) return;
       const a = document.createElement('a');
@@ -833,12 +841,14 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
           <p className="opacity-75">Red shaded zones indicate where captions, likes, profile icons, or search bars overlap on 1080×1920 vertical video. Keep vital text inside the green safe box.</p>
           <p className="opacity-75">The preview is a 9:16 crop — a landscape photo is centre-cropped to fill the frame, exactly as the export does.</p>
           <button type="button" disabled={!szImgUrl} className="btn-primary text-xs" onClick={exportSafeZone}>Export 1080×1920 PNG with safe zones</button>
+          {szImgUrl && <CaptionControls caption={caption} onChange={setCaption} />}
         </div>
-        <div className="relative mx-auto w-[240px] h-[426px] rounded-2xl overflow-hidden border-2 border-neutral-800 bg-neutral-900">
+        <div ref={szWrapRef} className="relative mx-auto w-[240px] h-[426px] rounded-2xl overflow-hidden border-2 border-neutral-800 bg-neutral-900">
           {szImgUrl && <img src={szImgUrl} alt="Preview" className="w-full h-full object-cover" />}
           <div style={{ height: `${(topPx / 1920) * 100}%` }} className="absolute top-0 inset-x-0 bg-rose-500/40 border-b border-rose-400 text-[10px] text-white text-center pt-1 font-mono">Top UI ({topPx}px)</div>
           <div style={{ height: `${(botPx / 1920) * 100}%` }} className="absolute bottom-0 inset-x-0 bg-rose-500/40 border-t border-rose-400 text-[10px] text-white flex items-center justify-center font-mono">Captions / Nav ({botPx}px)</div>
           <div style={{ width: `${(rightPx / 1080) * 100}%`, top: `${(topPx / 1920) * 100}%`, bottom: `${(botPx / 1920) * 100}%` }} className="absolute right-0 bg-amber-500/35 border-l border-amber-400 text-[9px] text-white flex items-center justify-center font-mono">Icons</div>
+          {szImgUrl && <CaptionDragChip caption={caption} onChange={setCaption} containerRef={szWrapRef} />}
         </div>
       </div>
     );
