@@ -8,6 +8,7 @@ import { extractAllPagesText, loadPdfJs, renderPageToCanvas } from '../lib/pdfEn
 import { epubToPdf, excelOrCsvToPdf, htmlOrMarkdownToPdf, imagesToPdf, pptxToPdf, textToPdf, wordToPdf } from '../lib/convertEngine';
 import { fileToImage, processImageCanvas } from '../lib/imageEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { CaptionOverlay, CaptionControls, burnCaptionIntoBlob, drawCaptionOnCanvas, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
@@ -17,6 +18,11 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
   const [error, setError] = useState('');
   const [output, setOutput] = useState('');
   const [preview, setPreview] = useState('');
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Burned into every image export below (resized PNG/WebP, carousel
+  // slides, tweet card); when off or empty the export is byte-identical.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
 
   // Discord / YouTube / Threads / X / Calculator states
   const [dTitle, setDTitle] = useState('Server Announcement');
@@ -236,20 +242,20 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           const zip = new JSZip();
           for (const sz of [28, 56, 112, 18, 36, 72]) {
             const r = await processImageCanvas(f0, { format: 'image/png', width: sz, height: sz });
-            zip.file(`${base}_${sz}x${sz}.png`, r.blob);
+            zip.file(`${base}_${sz}x${sz}.png`, await burnCaptionIntoBlob(r.blob, caption));
           }
           downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_twitch_emotes_badges.zip`);
           setStatus('Generated all 6 Twitch Emote (28/56/112) & Badge (18/36/72) PNGs in ZIP!');
         } else if (s === 'telegram-sticker-maker') {
           const r = await processImageCanvas(f0, { format: 'image/webp', width: 512, height: 512, quality: 0.92 });
           setPreview(r.dataUrl);
-          downloadBlob(r.blob, `${base}_telegram_512.webp`);
+          downloadBlob(await burnCaptionIntoBlob(r.blob, caption), `${base}_telegram_512.webp`);
           setStatus(`Created 512×512 Telegram Sticker WebP (${formatBytes(r.blob.size)}).`);
         } else if (s === 'discord-server-banner-resizer' || s === 'twitch-overlay-resizer') {
           const [w, h] = s === 'discord-server-banner-resizer' ? [960, 540] : [1920, 1080];
           const r = await processImageCanvas(f0, { format: 'image/png', width: w, height: h });
           setPreview(r.dataUrl);
-          downloadBlob(r.blob, `${base}_${w}x${h}.png`);
+          downloadBlob(await burnCaptionIntoBlob(r.blob, caption), `${base}_${w}x${h}.png`);
           setStatus(`Exported exact ${w}×${h}px PNG.`);
         } else {
           const img = await fileToImage(f0);
@@ -258,6 +264,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           for (let i = 0; i < slidesCount; i++) {
             const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
             c.getContext('2d')!.drawImage(img, i * sw, 0, sw, img.naturalHeight, 0, 0, 1080, 1350);
+            drawCaptionOnCanvas(c.getContext('2d')!, caption, 1080, 1350);
             const b = await new Promise<Blob>((res) => c.toBlob((bl) => res(bl!), 'image/jpeg', 0.92));
             zip.file(`slide_${i + 1}.jpg`, b);
           }
@@ -277,7 +284,8 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           {status && <span className="text-emerald-600">{status}</span>}
           {error && <span className="text-red-600">{error}</span>}
         </div>
-        {preview && <img src={preview} alt="Creator preview" className="max-h-64 rounded-xl border object-contain" />}
+        <CaptionControls caption={caption} onChange={setCaption} />
+        {preview && <CaptionOverlay src={preview} alt="Creator preview" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border overflow-hidden" />}
       </div>
     );
   }
@@ -380,8 +388,12 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
       if (line) ctx.fillText(line, 60, y);
       ctx.fillStyle = '#536471'; ctx.font = '28px system-ui';
       ctx.fillText(`💬 12    🔁 ${tweetReposts.toLocaleString()}    ♥ ${tweetLikes.toLocaleString()}    📊 48.2K views`, 60, 500);
+      // Preview FIRST (clean card — the draggable chip overlays the caption
+      // live), then burn the caption into the download only.
+      const previewUrl = c.toDataURL('image/png');
+      drawCaptionOnCanvas(ctx, caption, 1200, 560);
       const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
-      setPreview(c.toDataURL('image/png'));
+      setPreview(previewUrl);
       downloadBlob(blob, 'tweet-card.png');
       setStatus('Tweet card PNG downloaded (1200×560).');
     };
@@ -402,7 +414,8 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
               <label>Reposts<input type="number" value={tweetReposts} onChange={(e) => setTweetReposts(Number(e.target.value))} className="input-field" /></label>
             </div>
             <button type="button" className="btn-primary" onClick={drawTweetCard}>Render &amp; Download tweet card PNG</button>
-            {preview && <img src={preview} alt="Tweet card preview" className="rounded-xl border max-w-full" />}
+            <CaptionControls caption={caption} onChange={setCaption} />
+            {preview && <CaptionOverlay src={preview} alt="Tweet card preview" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border overflow-hidden" />}
             {status && <span className="text-emerald-600">{status}</span>}
           </>
         ) : s === 'instagram-bio-formatter' ? (
