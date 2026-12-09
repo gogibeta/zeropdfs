@@ -82,11 +82,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
       <div class="mt-5">
         <div class="text-sm font-semibold">Provider</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Your choice applies to every AI tool. More providers are on the way.</p>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Your choice applies to every AI tool. Add your own provider below — any OpenAI-compatible or Anthropic-compatible API.</p>
         <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="choice-btn" data-active="true">Google Gemini</button>
-          <button type="button" class="choice-btn" disabled title="Not available yet">OpenAI — soon</button>
-          <button type="button" class="choice-btn" disabled title="Not available yet">Anthropic — soon</button>
+          <button type="button" class="choice-btn" id="provider-gemini" data-active="true">Google Gemini</button>
+          <button type="button" class="choice-btn" id="provider-custom" data-active="false">Custom provider</button>
         </div>
       </div>
 
@@ -122,6 +121,17 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
           <span id="ai-usage">0</span> AI calls so far today. Counted in this browser. Free limits are set per Google project and reset at midnight Pacific time.
         </p>
+      </div>
+
+      <div class="mt-6">
+        <div class="text-sm font-semibold">Custom providers</div>
+        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+          Add any OpenAI-compatible or Anthropic-compatible API — your own server, a local model (Ollama, LM Studio), or another provider. Name it, paste its base URL and API key, pick which reply format it speaks, then load its models. Everything is saved only in this browser; the key goes only to that provider's own base URL when an AI tool runs.
+        </p>
+        <div id="custom-providers" class="mt-3 space-y-3"></div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" class="btn-secondary" id="custom-add">Add a custom provider</button>
+        </div>
       </div>
     </section>
 
@@ -184,6 +194,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <li>Recent tools — the last tools you opened, newest first.</li>
           <li>Preferences — theme, accent, font, corners, cursor and sounds.</li>
           <li>AI key — your Google Gemini key, only if you save one here. It is sent to Google only when an AI tool runs.</li>
+          <li>Custom providers — the providers you add here (name, base URL, API key, reply format, chosen model). Each key is sent only to that provider's own base URL when an AI tool runs.</li>
           <li>Offline copies — pages you opened, saved by the service worker so they work without a connection.</li>
           <li>Invoice and quote drafts — saved by those tools in this browser only.</li>
         </ul>
@@ -211,7 +222,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 </style>
 
 <script>
-  import { SETTINGS_KEYS, DEFAULTS, readSetting, writeSetting, clearSetting, applySettings, playBlip, getAiUsageToday, readList } from '../lib/settings';
+  import { SETTINGS_KEYS, DEFAULTS, readSetting, writeSetting, clearSetting, applySettings, playBlip, getAiUsageToday, readList, readCustomProviders, writeCustomProviders, getActiveCustomProvider, fetchCustomModels, normalizeBaseUrl } from '../lib/settings';
 
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
@@ -338,6 +349,174 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   $('ai-usage').textContent = String(getAiUsageToday());
 
+  // --- AI provider choice (Gemini / Custom) ---
+  function refreshProviderChoice() {
+    const active = readSetting(SETTINGS_KEYS.aiProvider, 'gemini');
+    $('provider-gemini').dataset.active = active === 'gemini' ? 'true' : 'false';
+    $('provider-custom').dataset.active = active === 'custom' ? 'true' : 'false';
+  }
+  $('provider-gemini').addEventListener('click', () => {
+    writeSetting(SETTINGS_KEYS.aiProvider, 'gemini');
+    refreshProviderChoice();
+    playBlip();
+  });
+  $('provider-custom').addEventListener('click', () => {
+    writeSetting(SETTINGS_KEYS.aiProvider, 'custom');
+    refreshProviderChoice();
+    playBlip();
+    if (!readCustomProviders().length) $('custom-add').focus();
+  });
+
+  // --- Custom providers ---
+  const uid = () => `cp-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
+  function saveProviders(list) { writeCustomProviders(list); renderCustomProviders(); }
+  function renderCustomProviders() {
+    const list = readCustomProviders();
+    const active = getActiveCustomProvider();
+    const box = $('custom-providers');
+    box.innerHTML = '';
+    if (!list.length) {
+      box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">No custom provider yet. Add one to use your own API with the AI tools.</p>';
+      return;
+    }
+    list.forEach((p) => {
+      const card = document.createElement('div');
+      card.className = 'rounded-xl border border-[#e6e7ea] dark:border-[#323238] p-4 space-y-3';
+      const isActive = active && active.id === p.id;
+      card.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-sm font-semibold">${escapeHtml(p.name) || 'Custom provider'}</span>
+          <span class="flex gap-2">
+            <button type="button" class="btn-secondary cp-use" ${isActive ? 'disabled' : ''}>${isActive ? 'In use' : 'Use this provider'}</button>
+            <button type="button" class="btn-secondary cp-remove">Remove</button>
+          </span>
+        </div>
+        <label class="block text-xs font-semibold">Provider name
+          <input class="input-field mt-1 cp-name" value="${escapeAttr(p.name)}" placeholder="My provider" autocomplete="off" />
+        </label>
+        <label class="block text-xs font-semibold">Base URL
+          <input class="input-field mt-1 cp-url" value="${escapeAttr(p.baseUrl)}" placeholder="https://api.example.com/v1" autocomplete="off" inputmode="url" />
+        </label>
+        <label class="block text-xs font-semibold">API key
+          <input type="password" class="input-field mt-1 cp-key" value="${escapeAttr(p.apiKey)}" placeholder="sk-..." autocomplete="off" />
+        </label>
+        <div>
+          <div class="text-xs font-semibold">Reply format — how this provider answers</div>
+          <div class="mt-1 flex flex-wrap gap-2">
+            <button type="button" class="choice-btn cp-type" data-type="openai" data-active="${p.apiType === 'openai' ? 'true' : 'false'}">OpenAI chat</button>
+            <button type="button" class="choice-btn cp-type" data-type="anthropic" data-active="${p.apiType === 'anthropic' ? 'true' : 'false'}">Anthropic messages</button>
+          </div>
+          <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">OpenAI chat = /chat/completions (OpenAI, Groq, Ollama, LM Studio, …). Anthropic messages = /messages (Claude API and compatible gateways).</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn-primary cp-save">Save provider</button>
+          <button type="button" class="btn-secondary cp-load">Load models</button>
+        </div>
+        <p class="cp-state mt-1 text-xs text-neutral-500 dark:text-neutral-400">${p.models.length ? `${p.models.length} model(s) loaded${p.model ? ` — using ${escapeHtml(p.model)}` : ''}.` : 'Save the provider, then load its models.'}</p>
+        <div class="cp-models space-y-1.5 text-sm"></div>
+        <div class="cp-manual" style="display:none">
+          <label class="block text-xs font-semibold">Model name — type it manually
+            <input class="input-field mt-1 cp-manual-input" value="${escapeAttr(p.model)}" placeholder="e.g. gpt-4o-mini" autocomplete="off" />
+          </label>
+          <button type="button" class="btn-secondary mt-2 cp-manual-save">Use this model</button>
+        </div>`;
+      const q = (sel) => card.querySelector(sel);
+      const readCard = () => ({
+        ...p,
+        name: q('.cp-name').value.trim() || 'Custom provider',
+        baseUrl: normalizeBaseUrl(q('.cp-url').value),
+        apiKey: q('.cp-key').value.trim(),
+      });
+      q('.cp-use').addEventListener('click', () => {
+        writeSetting(SETTINGS_KEYS.customActive, p.id);
+        writeSetting(SETTINGS_KEYS.aiProvider, 'custom');
+        refreshProviderChoice();
+        renderCustomProviders();
+        playBlip();
+      });
+      q('.cp-remove').addEventListener('click', () => {
+        saveProviders(list.filter((x) => x.id !== p.id));
+        playBlip();
+      });
+      q('.cp-save').addEventListener('click', () => {
+        const next = readCard();
+        if (!next.baseUrl) { q('.cp-state').textContent = 'Enter a base URL first.'; return; }
+        saveProviders(list.map((x) => (x.id === p.id ? next : x)));
+        q('.cp-state').textContent = 'Provider saved in this browser only.';
+        playBlip();
+      });
+      card.querySelectorAll('.cp-type').forEach((b) => {
+        b.addEventListener('click', () => {
+          const next = { ...readCard(), apiType: b.dataset.type };
+          saveProviders(list.map((x) => (x.id === p.id ? next : x)));
+          playBlip();
+        });
+      });
+      const renderModels = (models, preferred) => {
+        const mbox = q('.cp-models');
+        mbox.innerHTML = '';
+        if (!models.length) return;
+        models.forEach((m) => {
+          const label = document.createElement('label');
+          label.className = 'flex items-center gap-2 cursor-pointer';
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = `cp-model-${p.id}`;
+          radio.checked = m === preferred || (!preferred && models[0] === m);
+          radio.addEventListener('change', () => {
+            const cur = readCustomProviders().find((x) => x.id === p.id);
+            if (cur) saveProviders(readCustomProviders().map((x) => (x.id === p.id ? { ...cur, model: m } : x)));
+            playBlip();
+          });
+          label.appendChild(radio);
+          label.appendChild(document.createTextNode(m));
+          mbox.appendChild(label);
+        });
+      };
+      renderModels(p.models, p.model);
+      q('.cp-load').addEventListener('click', async () => {
+        const cur = readCard();
+        if (!cur.baseUrl) { q('.cp-state').textContent = 'Enter a base URL first.'; return; }
+        q('.cp-state').textContent = 'Loading models from the provider…';
+        q('.cp-manual').style.display = 'none';
+        try {
+          const models = await fetchCustomModels(cur);
+          const saved = { ...cur, models, model: cur.model && models.includes(cur.model) ? cur.model : models[0] };
+          saveProviders(list.map((x) => (x.id === p.id ? saved : x)));
+          q('.cp-state').textContent = `Loaded ${models.length} model(s) from ${cur.name}.`;
+          playBlip();
+        } catch (e) {
+          // Load failed: show the error AND the manual model field — the
+          // user can still type a model name and save it.
+          q('.cp-state').innerHTML = '';
+          const err = document.createElement('p');
+          err.className = 'text-xs text-red-600 dark:text-red-400';
+          err.textContent = (e && e.message) || 'Could not load models.';
+          q('.cp-state').appendChild(err);
+          q('.cp-manual').style.display = '';
+        }
+      });
+      q('.cp-manual-save').addEventListener('click', () => {
+        const m = q('.cp-manual-input').value.trim();
+        if (!m) { q('.cp-state').textContent = 'Type a model name first.'; return; }
+        const next = { ...readCard(), model: m, models: readCustomProviders().find((x) => x.id === p.id)?.models || [] };
+        if (!next.models.includes(m)) next.models = [m, ...next.models];
+        saveProviders(list.map((x) => (x.id === p.id ? next : x)));
+        q('.cp-state').textContent = `Using manually entered model ${m}.`;
+        playBlip();
+      });
+      box.appendChild(card);
+    });
+  }
+  const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const escapeAttr = (s) => escapeHtml(s).replace(/'/g, '&#39;');
+  $('custom-add').addEventListener('click', () => {
+    const list = readCustomProviders();
+    list.push({ id: uid(), name: '', baseUrl: '', apiKey: '', apiType: 'openai', model: '', models: [] });
+    saveProviders(list);
+    playBlip();
+  });
+
   // --- Offline and app ---
   $('sw-state').textContent = 'serviceWorker' in navigator
     ? (navigator.serviceWorker.controller ? 'On — pages you open are saved on this device so they work without a connection.' : 'Ready — the service worker will save pages you open for offline use.')
@@ -407,6 +586,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   refreshChoices();
   refreshKeyState();
   refreshCounts();
+  refreshProviderChoice();
+  renderCustomProviders();
   // Counts and key state go stale when the user navigates back to this page
   // (bfcache) after using tools — re-read on return, not just on first load.
   window.addEventListener('pageshow', () => { refreshCounts(); refreshKeyState(); $('ai-usage').textContent = String(getAiUsageToday()); });
