@@ -6,11 +6,12 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
-import { shaHex } from '../lib/cryptoEngine';
+import { shaHex, inspectPemCertificate } from '../lib/cryptoEngine';
 import { processImageCanvas, parseExif } from '../lib/imageEngine';
 import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
+import { CaptionOverlay, CaptionControls, burnCaptionIntoBlob, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import {
   formatGraphql, inspectOpenApi, jsonToXml, xmlToJson,
   cronExplain, cronNextRuns, parseCsv, rowsToCsv, emailSignatureHtml,
@@ -219,13 +220,16 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [bulkMode, setBulkMode] = useState<'max-limit' | 'equal'>('max-limit');
   const [bulkQrs, setBulkQrs] = useState<Array<{ idx: number; amount: number; note: string; uri: string; dataUrl: string; paid: boolean }>>([]);
   const [output, setOutput] = useState('');
+  // Batch 33: a binary DER (.der/.cer) upload for pem-cert-inspector —
+  // PEM text goes through `input`, raw DER bytes through this state.
+  const [pemDer, setPemDer] = useState<Uint8Array | null>(null);
   const [vaultMode, setVaultMode] = useState<'encrypt' | 'decrypt'>('encrypt');
   const [sigName, setSigName] = useState('Asha Verma');
   const [sigTitle, setSigTitle] = useState('Product Designer');
   const [sigCompany, setSigCompany] = useState('ZeroPDF');
   const [sigEmail, setSigEmail] = useState('asha@example.com');
   const [sigPhone, setSigPhone] = useState('+91 98765 43210');
-  const [sigWebsite, setSigWebsite] = useState('https://zeropdfs.pages.dev');
+  const [sigWebsite, setSigWebsite] = useState('https://zeropdf.cv');
   const [slideIdx, setSlideIdx] = useState(0);
   const [b58Mode, setB58Mode] = useState<'encode' | 'decode'>('encode');
   const [punyMode, setPunyMode] = useState<'encode' | 'decode'>('encode');
@@ -233,6 +237,11 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [optFormat, setOptFormat] = useState<'avif' | 'webp'>('avif');
   const [optUrl, setOptUrl] = useState('');
   const [optName, setOptName] = useState('');
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // webp-avif-optimizer only. Rendered BEFORE the DropZone: the optimizer
+  // runs on drop, so the caption must be set before the file lands.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
   const [icsSummary, setIcsSummary] = useState('Team meeting');
   const [icsDate, setIcsDate] = useState('2026-12-10');
   const [icsStart, setIcsStart] = useState('10:00');
@@ -778,6 +787,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
             <span className="opacity-60">Tries qualities 90→18 and keeps the first result smaller than your file.</span>
           </div>
         )}
+        {s === 'webp-avif-optimizer' && <CaptionControls caption={caption} onChange={setCaption} />}
         <DropZone
           accept={s === 'har-network-inspector' ? '.har,.json' : s === 'audio-trim-fade' ? 'audio/*' : 'image/*'}
           files={files}
@@ -823,8 +833,9 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
                       setOptFormat('webp');
                       const w = await processImageCanvas(fs[0], { format: 'image/webp', quality: 0.8 });
                       setOptUrl(w.dataUrl); setOptName(`${stripExt(fs[0].name)}_optimized.webp`);
-                      downloadBlob(w.blob, `${stripExt(fs[0].name)}_optimized.webp`);
-                      setStatus(`This browser cannot encode AVIF, so the result is WebP instead: ${formatBytes(fs[0].size)} → ${formatBytes(w.blob.size)} (${w.width}×${w.height}, EXIF stripped).`);
+                      const outW = await burnCaptionIntoBlob(w.blob, caption);
+                      downloadBlob(outW, `${stripExt(fs[0].name)}_optimized.webp`);
+                      setStatus(`This browser cannot encode AVIF, so the result is WebP instead: ${formatBytes(fs[0].size)} → ${formatBytes(outW.size)} (${w.width}×${w.height}, EXIF stripped).`);
                       break;
                     }
                     throw e;
@@ -834,11 +845,17 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
                 }
                 if (best) {
                   setOptUrl(best.dataUrl); setOptName(`${stripExt(fs[0].name)}_optimized.${ext}`);
-                  downloadBlob(best.blob, `${stripExt(fs[0].name)}_optimized.${ext}`);
+                  // Burn the caption/signature into the auto-download (the preview shows it live via the overlay chip).
+                  const outBlob = await burnCaptionIntoBlob(best.blob, caption);
+                  downloadBlob(outBlob, `${stripExt(fs[0].name)}_optimized.${ext}`);
+                  // Size note: the optimisation saving is measured on the
+                  // pre-caption output; a caption re-encodes the file, so
+                  // the downloaded file can be larger — say so, don't hide it.
                   const saved = fs[0].size - best.blob.size;
+                  const capNote = outBlob.size !== best.blob.size ? ` Caption added — final file ${formatBytes(outBlob.size)}.` : '';
                   setStatus(saved >= 0
-                    ? `Optimized ${formatBytes(fs[0].size)} → ${formatBytes(best.blob.size)} ${ext.toUpperCase()} at quality ${best.quality} — saved ${formatBytes(saved)} (${Math.round((saved / fs[0].size) * 100)}% smaller, ${best.width}×${best.height}, EXIF stripped).`
-                    : `Smallest ${ext.toUpperCase()} output is still ${formatBytes(-saved)} larger than the original — this image is already well compressed. Downloaded the smallest version (${formatBytes(best.blob.size)}, quality ${best.quality}).`);
+                    ? `Optimized ${formatBytes(fs[0].size)} → ${formatBytes(best.blob.size)} ${ext.toUpperCase()} at quality ${best.quality} — saved ${formatBytes(saved)} (${Math.round((saved / fs[0].size) * 100)}% smaller, ${best.width}×${best.height}, EXIF stripped).${capNote}`
+                    : `Smallest ${ext.toUpperCase()} output is still ${formatBytes(-saved)} larger than the original — this image is already well compressed. Downloaded the smallest version (${formatBytes(best.blob.size)}, quality ${best.quality}).${capNote}`);
                 }
               }
             } catch (e) { setError((e as Error).message); }
@@ -887,8 +904,8 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         {error && <div className="text-red-600">{error}</div>}
         {s === 'webp-avif-optimizer' && optUrl && (
           <div className="space-y-2 rounded-xl border p-3">
-            <img src={optUrl} alt="Optimized result" className="max-h-72 rounded-lg border" />
-            <button type="button" className="btn-primary" onClick={() => fetch(optUrl).then((r) => r.blob()).then((b) => downloadBlob(b, optName))}>Download {optName}</button>
+            <CaptionOverlay src={optUrl} alt="Optimized result" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-lg border overflow-hidden" />
+            <button type="button" className="btn-primary" onClick={async () => { const b = await fetch(optUrl).then((r) => r.blob()); downloadBlob(await burnCaptionIntoBlob(b, caption), optName); }}>Download {optName}</button>
           </div>
         )}
         {output && <pre className="max-h-72 overflow-auto rounded-xl border p-4 font-mono whitespace-pre-wrap">{output}</pre>}
@@ -1035,8 +1052,11 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         downloadBlob(new Blob([ics], { type: 'text/calendar' }), 'event.ics');
         setOutput(ics);
       } else if (s === 'pem-cert-inspector') {
-        const hash = await shaHex('SHA-256', new TextEncoder().encode(input.trim()));
-        setOutput(`PEM Bytes: ${input.length}\nSHA-256 Fingerprint: ${hash}`);
+        // Batch 33: was only "PEM Bytes + SHA-256 of the PEM text" — no
+        // subject, issuer or dates at all. Real X.509 inspection now
+        // (subject/issuer, serial, validity, signature + key algorithms,
+        // SANs, basic constraints, DER fingerprint).
+        setOutput(await inspectPemCertificate(pemDer ?? input));
       } else if (s === 'graphql-formatter') {
         setOutput(formatGraphql(input));
       } else if (s === 'openapi-inspector') {
@@ -1132,6 +1152,21 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
           <button type="button" onClick={() => setVaultMode('encrypt')} className={`rounded-lg border px-3 py-1.5 ${vaultMode === 'encrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Encrypt</button>
           <button type="button" onClick={() => setVaultMode('decrypt')} className={`rounded-lg border px-3 py-1.5 ${vaultMode === 'decrypt' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Decrypt</button>
         </div>
+      )}
+      {s === 'pem-cert-inspector' && (
+        <label className="flex items-center gap-2">
+          <span className="font-medium shrink-0">Or upload a certificate file:</span>
+          <input type="file" accept=".pem,.crt,.cer,.der" onChange={async (e) => {
+            const f = e.currentTarget.files?.[0];
+            if (!f) return;
+            setError(''); setOutput('');
+            const buf = new Uint8Array(await f.arrayBuffer());
+            const text = new TextDecoder().decode(buf);
+            if (text.includes('BEGIN CERTIFICATE')) { setPemDer(null); setInput(text); }
+            else { setPemDer(buf); setInput(''); }
+          }} className="input-field" />
+          {pemDer && <span className="text-neutral-500">DER file loaded — click Run to inspect it.</span>}
+        </label>
       )}
       <textarea rows={6} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
       <div className="flex gap-2">
