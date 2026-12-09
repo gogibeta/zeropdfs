@@ -3,6 +3,7 @@ import QRCodeStyling, { type CornerDotType, type CornerSquareType, type DotType,
 import QRCode from 'qrcode';
 import jsQR from 'jsqr';
 import { downloadBlob } from '../lib/sanitize';
+import { CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from './CaptionOverlay';
 
 // QR Generator rebuild (TOP TO-DO #2, 2026-12-05) — top-level rebuild on
 // qr-code-styling (the proven standard): types, error correction, dot +
@@ -53,8 +54,14 @@ function luminance(hex: string): number {
 export default function QrGenerator() {
   const containerRef = useRef<HTMLDivElement>(null);
   const qrRef = useRef<QRCodeStyling | null>(null);
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // Burned into the PNG download (plain and framed); the SVG export stays
+  // the plain code, as documented on the page. The chip floats over the
+  // live preview so the caption can be dragged to any position.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const qrWrapRef = useRef<HTMLDivElement>(null);
   const [qrType, setQrType] = useState<QrType>('link');
-  const [link, setLink] = useState('https://zeropdfs.pages.dev');
+  const [link, setLink] = useState('https://zeropdf.cv');
   const [text, setText] = useState('');
   const [ssid, setSsid] = useState('');
   const [wifiPass, setWifiPass] = useState('');
@@ -244,12 +251,13 @@ export default function QrGenerator() {
     const blob = await qr.getRawData('png');
     if (!blob) return;
     if (frame === 'none') {
-      downloadBlob(blob as Blob, 'qr-code.png');
+      const out = await burnCaptionIntoBlob(blob as Blob, caption);
+      downloadBlob(out, 'qr-code.png');
       return;
     }
     // Composite the frame on a canvas so the PNG matches the preview.
     const img = new Image();
-    img.onload = () => {
+    img.onload = async () => {
       const pad = Math.round(size * 0.04);
       const labelH = frame === 'label' ? Math.round(size * 0.1) : 0;
       const c = document.createElement('canvas');
@@ -276,6 +284,8 @@ export default function QrGenerator() {
         ctx.textBaseline = 'middle';
         ctx.fillText(frameLabel.trim(), c.width / 2, size + pad * 2 + labelH / 2);
       }
+      await preloadCaptionDrawing(caption);
+      drawCaptionOnCanvas(ctx, caption, c.width, c.height);
       c.toBlob((b) => b && downloadBlob(b, 'qr-code.png'), 'image/png');
     };
     img.src = URL.createObjectURL(blob as Blob);
@@ -510,14 +520,18 @@ export default function QrGenerator() {
             {copied ? 'Copied!' : 'Copy encoded text'}
           </button>
         </div>
+        {payload && !error && <CaptionControls caption={caption} onChange={setCaption} />}
       </div>
 
       <div className="space-y-4 text-xs">
         <div className="rounded-xl border p-3">
           <p className="mb-2 font-semibold">Live preview</p>
           <div style={frameWrapStyle} className="mx-auto w-fit max-w-full">
-            <div style={{ display: payload ? undefined : 'none' }}>
-              <div ref={containerRef} className="qr-preview mx-auto w-full max-w-[320px] bg-white" />
+            <div ref={qrWrapRef} className="relative mx-auto w-fit max-w-full">
+              <div style={{ display: payload ? undefined : 'none' }}>
+                <div ref={containerRef} className="qr-preview mx-auto w-full max-w-[320px] bg-white" />
+              </div>
+              <CaptionDragChip caption={caption} onChange={setCaption} containerRef={qrWrapRef} />
             </div>
             {!payload && (
               <div className="flex h-64 w-64 max-w-[320px] items-center justify-center rounded-xl border border-dashed bg-white p-4 text-center text-neutral-500">
