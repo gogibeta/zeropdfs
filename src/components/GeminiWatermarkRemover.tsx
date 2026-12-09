@@ -10,6 +10,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from './Layout';
 import { announceDownload, downloadBlob, formatBytes } from '../lib/sanitize';
+import { CaptionControls, CaptionDragChip, burnCaptionIntoBlob, defaultCaption, type CaptionState } from './CaptionOverlay';
 
 type ItemStatus = 'queued' | 'processing' | 'done' | 'clean' | 'error';
 
@@ -44,6 +45,12 @@ export default function GeminiWatermarkRemover({ tool }: { tool: ToolDef }) {
   const [view, setView] = useState<'after' | 'before' | 'split'>('after');
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // The cleaned PNG download burns it in via burnCaptionIntoBlob; when off
+  // (or empty) the download is byte-identical to before.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const previewWrapRef = useRef<HTMLDivElement | null>(null);
 
   const dataRef = useRef(new Map<number, ImageData>());
   const blobRef = useRef(new Map<number, Blob>());
@@ -197,12 +204,13 @@ export default function GeminiWatermarkRemover({ tool }: { tool: ToolDef }) {
     pump();
   }
 
-  function downloadOne(it: Item) {
+  async function downloadOne(it: Item) {
     const blob = blobRef.current.get(it.id);
     if (!blob) return;
     const name = it.name.replace(/\.[^.]+$/, '') + '_clean.png';
-    downloadBlob(blob, name);
-    announceDownload(blob, name);
+    const out = await burnCaptionIntoBlob(blob, caption);
+    downloadBlob(out, name);
+    announceDownload(out, name);
   }
 
   // One image file per download — no ZIP. Sequential with a short gap so
@@ -213,8 +221,9 @@ export default function GeminiWatermarkRemover({ tool }: { tool: ToolDef }) {
     for (const it of done) {
       const blob = blobRef.current.get(it.id)!;
       const name = it.name.replace(/\.[^.]+$/, '') + '_clean.png';
-      downloadBlob(blob, name);
-      announceDownload(blob, name);
+      const out = await burnCaptionIntoBlob(blob, caption);
+      downloadBlob(out, name);
+      announceDownload(out, name);
       await new Promise((r) => setTimeout(r, 300));
     }
   }
@@ -290,6 +299,10 @@ export default function GeminiWatermarkRemover({ tool }: { tool: ToolDef }) {
             </div>
           )}
 
+          {selected && selected.status === 'done' && (
+            <CaptionControls caption={caption} onChange={setCaption} />
+          )}
+
           {note && <p className="text-xs text-red-600">{note}</p>}
         </div>
 
@@ -341,7 +354,10 @@ export default function GeminiWatermarkRemover({ tool }: { tool: ToolDef }) {
                 ) : view === 'before' ? (
                   <img src={selected.origUrl} alt="Original with watermark" className="checkerboard max-h-[520px] w-full rounded-xl border object-contain" />
                 ) : selected.resultUrl ? (
-                  <img src={selected.resultUrl} alt="Cleaned" className="checkerboard max-h-[520px] w-full rounded-xl border object-contain" />
+                  <div ref={previewWrapRef} className="relative">
+                    <img src={selected.resultUrl} alt="Cleaned" className="checkerboard max-h-[520px] w-full rounded-xl border object-contain" />
+                    <CaptionDragChip caption={caption} onChange={setCaption} containerRef={previewWrapRef} />
+                  </div>
                 ) : (
                   <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#0c0c10] p-6 text-center text-sm text-neutral-500">
                     {selected.status === 'clean' ? (
