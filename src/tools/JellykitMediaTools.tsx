@@ -11,6 +11,7 @@ import {
   getAudioFileInfo, encodeMp3, measureLoudness, loadMp4Muxer,
 } from '../lib/audioWork';
 import type { AudioFileInfo } from '../lib/audioWork';
+import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 /** Video converter targets: container → extension, MIME and codec mapping. */
 const CONV_TARGETS: Record<string, { ext: string; mime: string; label: string }> = {
@@ -117,6 +118,11 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   const [cropH, setCropH] = useState(1);
   const [frameInterval, setFrameInterval] = useState(1);
   const [frameUrls, setFrameUrls] = useState<string[]>([]);
+
+  // Caption / signature overlay (user order 2026-12-05): OFF by default.
+  // webcam-photo, video-thumbnails/frames, audio-spectrogram/waveform only.
+  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const videoWrapRef = useRef<HTMLDivElement | null>(null);
   const [fpsEstimate, setFpsEstimate] = useState('');
   const [codecInfo, setCodecInfo] = useState('');
   const [mp4FailReason, setMp4FailReason] = useState('');
@@ -690,6 +696,9 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
           v.currentTime = Math.min(t, v.duration - 0.05);
           await new Promise<void>((res) => { v.onseeked = () => res(); });
           ctx.drawImage(v, 0, 0, c.width, c.height);
+          // Burn the caption/signature into each captured frame (also lands in the ZIP).
+          await preloadCaptionDrawing(caption);
+          drawCaptionOnCanvas(ctx, caption, c.width, c.height);
           urls.push(c.toDataURL('image/png'));
         }
         setFrameUrls(urls);
@@ -732,6 +741,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
             <label>Frame interval ({frameInterval}s)
               <input type="range" min={0.25} max={5} step={0.25} value={frameInterval} onChange={(e) => setFrameInterval(Number(e.currentTarget.value))} className="w-full" />
             </label>
+            <CaptionControls caption={caption} onChange={setCaption} />
             <div className="flex flex-wrap gap-2">
               <button type="button" disabled={busy} className="btn-primary" onClick={captureFrames}>{busy ? 'Capturing...' : `Capture Frames (every ${frameInterval}s)`}</button>
               {frameUrls.length > 0 && <button type="button" className="btn-secondary" onClick={downloadFramesZip}>Download All as ZIP ({frameUrls.length} PNGs)</button>}
@@ -935,12 +945,14 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
       const c = document.createElement('canvas');
       c.width = v.videoWidth || 1280; c.height = v.videoHeight || 720;
       c.getContext('2d')!.drawImage(v, 0, 0, c.width, c.height);
-      c.toBlob((blob) => {
+      c.toBlob(async (blob) => {
         if (!blob) return;
-        const u = URL.createObjectURL(blob);
+        // Burn the caption/signature into the captured photo.
+        const out = await burnCaptionIntoBlob(blob, caption);
+        const u = URL.createObjectURL(out);
         setPhotoUrl(u);
-        downloadBlob(blob, `webcam_photo_${Date.now()}.png`);
-        setStatus(`Captured photo (${c.width}×${c.height}, ${formatBytes(blob.size)}).`);
+        downloadBlob(out, `webcam_photo_${Date.now()}.png`);
+        setStatus(`Captured photo (${c.width}×${c.height}, ${formatBytes(out.size)}).`);
       }, 'image/png');
     };
 
@@ -957,7 +969,13 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
             </>
           )}
         </div>
-        {s !== 'voice-recorder' && <video ref={videoRef} className="w-full max-w-lg rounded-xl border" playsInline muted />}
+        {s === 'webcam-photo' && <CaptionControls caption={caption} onChange={setCaption} />}
+        {s !== 'voice-recorder' && (
+          <div ref={videoWrapRef} className="relative w-full max-w-lg">
+            <video ref={videoRef} className="w-full max-w-lg rounded-xl border" playsInline muted />
+            {s === 'webcam-photo' && recording && <CaptionDragChip caption={caption} onChange={setCaption} containerRef={videoWrapRef} />}
+          </div>
+        )}
         {recUrl && (s === 'voice-recorder' ? <audio controls src={recUrl} className="w-full max-w-md" /> : <video controls src={recUrl} className="w-full max-w-lg rounded-xl border" />)}
         {photoUrl && <img src={photoUrl} alt="Captured webcam photo" className="max-h-72 rounded-xl border" />}
         {status && <div className="text-emerald-600 dark:text-emerald-400">{status}</div>}
@@ -1223,12 +1241,13 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
             {busy ? 'Analysing...' : s === 'audio-spectrogram' ? 'Render Spectrogram' : 'Render Waveform'}
           </button>
         </div>
+        {files.length > 0 && <CaptionControls caption={caption} onChange={setCaption} />}
         {busy && <LoadingState status={status || 'Analysing audio…'} variant="image" />}
         {vizUrl && (
           <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
             <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Result</div>
-            <img src={vizUrl} alt={s === 'audio-spectrogram' ? 'Spectrogram' : 'Waveform'} className="w-full rounded-xl border border-neutral-200 dark:border-neutral-800" />
-            <a href={vizUrl} download={`${stripExt(files[0]?.name || 'audio')}_${s}.png`} className="btn-primary block w-full text-center" onClick={() => { fetch(vizUrl).then((r) => r.blob()).then((b) => announceDownload(b, `${stripExt(files[0]?.name || 'audio')}_${s}.png`)).catch(() => {}); }}>Download PNG</a>
+            <CaptionOverlay src={vizUrl} alt={s === 'audio-spectrogram' ? 'Spectrogram' : 'Waveform'} caption={caption} onChange={setCaption} className="relative block w-full max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" />
+            <button type="button" className="btn-primary block w-full text-center" onClick={async () => { const b = await fetch(vizUrl).then((r) => r.blob()); const out = await burnCaptionIntoBlob(b, caption); downloadBlob(out, `${stripExt(files[0]?.name || 'audio')}_${s}.png`); announceDownload(out, `${stripExt(files[0]?.name || 'audio')}_${s}.png`); }}>Download PNG</button>
           </div>
         )}
         {status && <span className="text-emerald-600 dark:text-emerald-400">{status}</span>}
