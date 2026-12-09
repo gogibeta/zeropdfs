@@ -6,6 +6,19 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-09 (batch 38: Caption / signature overlay everywhere)
+
+Thirty-eighth batch — see [`muse changes/38th-changes.md`](muse%20changes/38th-changes.md).
+Headlines: **caption/signature overlay wired into all visual-output tools,
+live-verified 3/3 on the re-test** on deployment `c9ad802b`: shared
+CaptionOverlay component (typed caption, script signature, hand-drawn pad,
+size/color/opacity/font, drag anywhere, off by default), SVG export preview
+fixed to a real 512px box with draggable caption, webcam-photo controls now
+visible before the camera starts, passport 4×6 sheet drawn clean (caption
+only on the single photo, verified by direct file inspection). Also: 6 older
+FIXED PDF tools re-tested PASS and flipped to DONE (fix-list DONE 410 → 416,
+FIXED 18 → 12 of 428).
+
 ## Muse fixes — 2026-12-09 (batch 39: Custom AI provider in Settings)
 
 Thirty-ninth batch — see [`muse changes/39th-changes.md`](muse%20changes/39th-changes.md).
