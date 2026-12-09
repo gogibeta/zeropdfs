@@ -8,7 +8,7 @@ import PdfPreview from '../components/PdfPreview';
 import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas, localPdfAnswer } from '../lib/pdfEngine';
 import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import { bumpAiUsage, readSetting, SETTINGS_KEYS } from '../lib/settings';
+import { bumpAiUsage, readSetting, SETTINGS_KEYS, getActiveCustomProvider, callCustomChat } from '../lib/settings';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 
 const OCR_LANGS = [
@@ -128,6 +128,28 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   };
 
 
+  // AI call: Gemini by default, or the user's active custom provider
+  // (OpenAI chat / Anthropic messages) when Settings says so. A custom
+  // provider with a saved model works even with no key (keyless providers);
+  // the tool's own key field, when filled, overrides the saved provider key.
+  const activeCustom = () => (readSetting(SETTINGS_KEYS.aiProvider, 'gemini') === 'custom' ? getActiveCustomProvider() : null);
+  const aiLabel = () => activeCustom()?.name || 'Gemini';
+  const aiAvailable = () => {
+    if (apiKey.trim()) return true;
+    const cp = activeCustom();
+    return !!(cp && cp.model);
+  };
+
+  const callAi = async (prompt: string) => {
+    const cp = activeCustom();
+    if (cp) {
+      const text = await callCustomChat(cp, prompt, apiKey.trim() || undefined);
+      bumpAiUsage();
+      return text;
+    }
+    return callGemini(prompt);
+  };
+
   const callGemini = async (prompt: string) => {
     const key = apiKey.trim();
     if (!key) throw new Error('Enter your free Google Gemini API key (stays in your browser session).');
@@ -180,22 +202,22 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
         setStatus(`Compared both PDFs: ${parts.filter((p) => p.added || p.removed).length} changed segment(s).`);
       } else if (slug === 'summarize-pdf') {
         const text = (await extractAllPagesText(bytes0)).join('\n\n');
-        if (apiKey.trim()) {
-          setOutput(await callGemini(`Summarize this PDF clearly in bullet points:\n\n${text.slice(0, 28000)}`));
-          setStatus('Generated AI summary.');
+        if (aiAvailable()) {
+          setOutput(await callAi(`Summarize this PDF clearly in bullet points:\n\n${text.slice(0, 28000)}`));
+          setStatus(`Generated AI summary (${aiLabel()}).`);
         } else {
           setOutput(localExtractiveSummary(text));
-          setStatus('Generated 100% offline summary (add optional Gemini key for AI mode).');
+          setStatus('Generated 100% offline summary (add an API key for AI mode).');
         }
       } else if (slug === 'chat-with-pdf') {
         const pages = await extractAllPagesText(bytes0);
         if (!question.trim()) throw new Error('Ask a question first.');
-        if (apiKey.trim()) {
-          setOutput(await callGemini(`Document content:\n${pages.join('\n\n').slice(0, 28000)}\n\nQuestion: ${question}`));
-          setStatus('Answered with Gemini (your API key).');
+        if (aiAvailable()) {
+          setOutput(await callAi(`Document content:\n${pages.join('\n\n').slice(0, 28000)}\n\nQuestion: ${question}`));
+          setStatus(`Answered with ${aiLabel()} (your API key).`);
         } else {
           setOutput(localPdfAnswer(pages, question));
-          setStatus('Answered by local search — no API key needed. Add a Gemini key above for full AI answers.');
+          setStatus('Answered by local search — no API key needed. Add a key in Settings for full AI answers.');
         }
       } else if (slug === 'ocr-pdf') {
         const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement, lang: string, opts?: Record<string, string>) => Promise<{ data: { text: string; confidence: number; words?: Array<{ text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }> } }> } };
