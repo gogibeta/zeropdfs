@@ -417,7 +417,7 @@ const sessionCache: Partial<Record<'fast' | 'portrait' | 'hd', Promise<OrtSessio
 async function loadOrt(): Promise<OrtModule> {
   if (!ortPromise) {
     ortPromise = (async () => {
-      const ort = await import('onnxruntime-web');
+      const ort: OrtModule = await (new Function('u', 'return import(u)'))('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.webgpu.min.mjs');
       ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
       ort.env.wasm.numThreads = 1; // Keep strictly COEP-free
       return ort;
