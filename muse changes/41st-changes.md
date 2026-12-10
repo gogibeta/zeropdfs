@@ -2,7 +2,7 @@
 
 Batch 41, Wed 2026-12-09 (watchdog resume). Todo line 34: "Editor still open".
 Deployment: `106ed8a2` (preview https://106ed8a2.zeropdfs.pages.dev, 2026-12-09) — first live check ran against it; rebuild deployed `d5b662f4` (https://d5b662f4.zeropdfs.pages.dev, 2026-12-10 ~17:01 IST) after the Phase 2 library + editor additions were reimplemented/rebuilt following the tarball-sync loss.
-Status: VERIFIED LIVE 2026-12-11 02:36 IST — 4/4 checks pass on preview d5b662f4 (TJ-kern ×2, crop+clear, reorder+Title+watermark/footer; watermark/footer proven from the downloaded file's content streams). Production deploy follows in this batch.
+Status: VERIFIED LIVE 2026-12-11 02:36 IST — 4/4 checks pass on preview d5b662f4 (TJ-kern ×2, crop+clear, reorder+Title+watermark/footer; watermark/footer proven from the downloaded file's content streams). Production `06daff30` live on zeropdf.cv (verified 02:44 IST: /pdf-editor/ 200 with the new `EditAnnotateTools.DVymIb0n.js` chunk; preview 06daff30 200; pages.dev 301 to zeropdf.cv/pdf-editor/).
 
 ## What was wrong
 
