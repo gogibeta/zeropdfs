@@ -7,7 +7,7 @@ import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
+import { fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
 import jsQR from 'jsqr';
 import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './ZeroImageSpecial';
@@ -146,7 +146,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const [socialPreset, setSocialPreset] = useState('instagram-post-image');
   const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? SOCIAL_PRESETS[socialPreset] : undefined);
   const [files, setFiles] = useState<File[]>([]);
-  const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>(FORMAT_MAP[s] || 'image/webp');
+  const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>(FORMAT_MAP[s] || (s === 'remove-background' ? 'image/png' : 'image/webp'));
   const [quality, setQuality] = useState(0.84);
   const [width, setWidth] = useState(socialDim ? socialDim[0] : s === 'placeholder-image' ? 800 : 0);
   const [height, setHeight] = useState(socialDim ? socialDim[1] : s === 'placeholder-image' ? 450 : 0);
@@ -161,7 +161,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // Remove-background method: AI person cutout (real photos, any background,
   // fastest, ~2 MB model once), AI general cutout (any object, ~30 MB once),
   // or the classic solid-color removal. AI is the default for person photos.
-  const [removeMethod, setRemoveMethod] = useState<'ai' | 'general' | 'fast' | 'color'>('fast');
+  const [removeMethod, setRemoveMethod] = useState<'auto' | 'fast' | 'portrait' | 'hd' | 'color'>('auto');
+  const [lastCutoutMode, setLastCutoutMode] = useState<'color' | 'fast' | 'portrait' | 'hd' | null>(null);
   // IMG batch state: effects/filters, fit, crop + redact regions, split,
   // GIF maker, QR scan result, viewer, social maker, mockups, borders.
   const [effectName, setEffectName] = useState('Duotone');
@@ -253,30 +254,30 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const [cutoutProgress, setCutoutProgress] = useState<{ pct: number | null; detail: string } | null>(null);
   // Whether each AI model is already stored permanently on this device
   // (service-worker Cache Storage) — shown next to the method picker.
-  const [modelCached, setModelCached] = useState<{ general: boolean; person: boolean; fast: boolean }>({ general: false, person: false, fast: false });
-  useEffect(() => { checkModelCache().then(setModelCached); }, []);
-  // Warm up the selected cutout model as soon as the tool opens, so the
-  // (one-time) download is already done when the user picks a photo. Only
-  // the selected method warms — never download 42 MB unprompted. The warmup
-  // runs INSIDE the background worker: the old main-thread warmup froze
-  // phones for seconds (model download + WASM compile on the UI thread).
+  const [modelCached, setModelCached] = useState<{ fast: boolean; portrait: boolean; hd: boolean }>({ fast: false, portrait: false, hd: false });
+  useEffect(() => { getCachedBgModels().then(setModelCached); }, []);
   useEffect(() => {
     if (s !== 'remove-background') return;
-    warmupBgMethod(removeMethod);
+    if (removeMethod === 'fast' || removeMethod === 'portrait') warmupBgMethod(removeMethod);
   }, [s, removeMethod]);
-  // Maps the engine's stage/byte progress onto the status line + loading bar.
-  const cutoutStage = (p: CutoutProgress, method: 'ai' | 'general' | 'fast') => {
-    const isPerson = method === 'ai';
-    const isFast = method === 'fast';
+  const cutoutStage = (p: CutoutProgress, method: 'auto' | 'fast' | 'portrait' | 'hd') => {
+    const label = method === 'portrait' ? 'Portrait studio' : method === 'hd' ? 'HD cutout' : method === 'fast' ? 'Fast cutout' : 'Smart cutout';
     if (p.stage === 'runtime') {
-      setStatus(isPerson ? 'Loading person-segmentation engine…' : 'Loading AI engine (ONNX runtime)…');
-      setCutoutProgress({ pct: null, detail: isPerson ? 'Person model ~2 MB · one-time download, stored on this device' : isFast ? 'Fast model 4.4 MB · one-time download, stored on this device' : 'Engine ~11 MB + model ~42 MB · one-time download, stored on this device' });
+      setStatus(`Preparing ${label.toLowerCase()}…`);
+      const hint = method === 'portrait'
+        ? 'Portrait model ~13 MB · one-time download, saved on this device'
+        : method === 'hd'
+        ? 'HD model ~42 MB · one-time download, saved on this device'
+        : method === 'fast'
+        ? 'Fast model ~4.4 MB · one-time download, saved on this device'
+        : 'Picking best cutout mode locally on your device';
+      setCutoutProgress({ pct: null, detail: hint });
     } else if (p.stage === 'model') {
-      setStatus(isFast ? `Downloading fast model… ${p.pct}%` : `Downloading AI model… ${p.pct}%`);
-      setCutoutProgress({ pct: p.pct, detail: p.total > 0 ? `${formatBytes(p.loaded)} / ${formatBytes(p.total)} · one-time download, stored on this device` : 'Downloading AI model…' });
+      setStatus(`Downloading ${label.toLowerCase()} model… ${p.pct}%`);
+      setCutoutProgress({ pct: p.pct, detail: p.total > 0 ? `${formatBytes(p.loaded)} / ${formatBytes(p.total)} · saved on this device for future use` : 'Downloading model…' });
     } else {
-      setStatus('Model ready — cutting out your photo…');
-      setCutoutProgress({ pct: 100, detail: 'Running on your device — no upload' });
+      setStatus('Cutting out your photo…');
+      setCutoutProgress({ pct: 100, detail: 'Running locally on your device — no upload' });
     }
   };
   const { busy, begin: beginJob, end: endJob } = useBusyJob();
@@ -1201,38 +1202,30 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         // failure (e.g. a very slow connection) falls back to colour.
         const isDecodeError = (msg: string) =>
           /Failed to decode|Could not identify|JPEG XL|HEIC decoder/i.test(msg);
-        if (isRemoveBg && s === 'remove-background' && (removeMethod === 'ai' || removeMethod === 'general' || removeMethod === 'fast')) {
-          const runMainThread = () => removeMethod === 'ai'
-            ? removePersonBackground(f0, (p) => cutoutStage(p, 'ai'))
-            : removeMethod === 'fast'
-            ? removeFastBackground(f0, (p) => cutoutStage(p, 'fast'))
-            : removeGeneralBackground(f0, (p) => cutoutStage(p, 'general'));
+        if (isRemoveBg && s === 'remove-background' && removeMethod !== 'color') {
+          const runCutout = (m: 'auto' | 'fast' | 'portrait' | 'hd') =>
+            m === 'auto'
+              ? removeAutoBackground(f0, (p) => cutoutStage(p, 'auto'))
+              : m === 'portrait'
+              ? removePortraitBackground(f0, (p) => cutoutStage(p, 'portrait'))
+              : m === 'hd'
+              ? removeHdBackground(f0, (p) => cutoutStage(p, 'hd'))
+              : removeFastBackground(f0, (p) => cutoutStage(p, 'fast'));
           try {
-            // Worker first: model download, WASM compile and inference all
-            // happen off the main thread, so the page never freezes (the
-            // old main-thread run froze phones for seconds on select/run).
-            // Falls back to the main-thread functions when the worker is
-            // unavailable or the method fails there — the main-thread path
-            // also converts HEIC first, which the worker cannot decode.
-            let r;
-            if (isBgWorkerAvailable()) {
-              try {
-                r = await cutoutInWorker(f0, removeMethod, (p) => cutoutStage(p, removeMethod));
-              } catch (werr) {
-                setStatus(`Background worker could not run (${(werr as Error).message}) — retrying on the main thread…`);
-                r = await runMainThread();
-              }
-            } else {
-              r = await runMainThread();
-            }
+            const r = isBgWorkerAvailable()
+              ? await cutoutInWorker(f0, removeMethod, (p) => cutoutStage(p, removeMethod)).catch(() => runCutout(removeMethod))
+              : await runCutout(removeMethod);
+            const used = r.methodUsed || (removeMethod === 'auto' ? 'fast' : removeMethod);
+            setLastCutoutMode(used);
             setCutoutProgress(null);
-            checkModelCache().then(setModelCached);
+            getCachedBgModels().then(setModelCached);
             setPreview(r.dataUrl);
             saveBlob(r.blob, `${base}_${s}.png`);
             if (!eraseOriginalRef.current) eraseOriginalRef.current = f0;
             setEraseBase({ image: r.blob, restore: eraseOriginalRef.current, mode: 'post-ai' });
             setEraseOpen(true);
-            setStatus(`${removeMethod === 'ai' ? 'Person' : removeMethod === 'fast' ? 'Subject (fast)' : 'Subject'} cut out with AI (${(r.removed * 100).toFixed(1)}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}). Touch up the result with the eraser below.`);
+            const modeLabel = used === 'color' ? 'Solid color cutout' : used === 'portrait' ? 'Portrait studio' : used === 'hd' ? 'HD cutout' : 'Fast cutout';
+            setStatus(`${modeLabel} complete (${(r.removed * 100).toFixed(1)}% transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}). Touch up any edge with the eraser below.`);
             return;
           } catch (e) {
             const msg = (e as Error).message;
@@ -1240,9 +1233,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
               setError(msg);
               return;
             }
-            setStatus(msg === 'NO_PERSON'
-              ? 'No person detected — using color removal instead…'
-              : `AI cutout could not load (${msg}) — using color removal instead…`);
+            setCutoutProgress(null);
+            setStatus(`Smart cutout could not load (${msg}) — using solid color removal instead…`);
           }
         }
         let targetRGB: [number, number, number] | undefined;
@@ -1609,16 +1601,19 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         {s === 'remove-background' && (
           <label>Method
             <select value={removeMethod} onChange={(e) => setRemoveMethod(e.target.value as typeof removeMethod)} className="input-field mt-1">
-              <option value="fast">AI fast cutout — most photos, ~1 second (4 MB model, once)</option>
-              <option value="ai">AI person cutout — real photos, fastest (~2 MB once)</option>
-              <option value="general">AI general cutout — any object, best edges (~42 MB model + ~11 MB engine, once)</option>
-              <option value="color">Solid color — logos, products, green screen</option>
+              <option value="auto">Auto — picks best cutout for your image</option>
+              <option value="fast">Fast cutout — general photos (~4 MB, once)</option>
+              <option value="portrait">Portrait studio — people &amp; hair (~13 MB, once)</option>
+              <option value="hd">HD cutout — complex scenes, best edges (~42 MB, once)</option>
+              <option value="color">Solid color — logos, memes, white/green bg (instant)</option>
             </select>
             {removeMethod !== 'color' && (
               <span className="mt-1 block text-[11px] text-neutral-500">
-                {(removeMethod === 'ai' ? modelCached.person : removeMethod === 'fast' ? modelCached.fast : modelCached.general)
-                  ? '✓ Model stored on this device — no download, runs instantly.'
-                  : 'First run downloads once, then stored permanently on this device (only cleared if you clear site data).'}
+                {removeMethod === 'auto'
+                  ? 'Automatically selects instant solid-color, portrait, fast, or HD cutout locally.'
+                  : (removeMethod === 'portrait' ? modelCached.portrait : removeMethod === 'fast' ? modelCached.fast : modelCached.hd)
+                  ? '✓ Saved on this device — no download, runs instantly.'
+                  : 'Downloads once and stays saved on this device for future cutouts.'}
               </span>
             )}
           </label>
@@ -1644,6 +1639,30 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
             <div className="space-y-2 border-t border-neutral-200 dark:border-neutral-800 pt-4">
               <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Export</div>
               <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary w-full">{busy ? 'Working…' : `Run ${tool.name}`}</button>
+              {s === 'remove-background' && files.length > 0 && !busy && (lastCutoutMode === 'fast' || lastCutoutMode === 'portrait') && (
+                <button type="button" className="btn-secondary w-full" onClick={async () => {
+                  if (!files[0] || !beginJob()) return;
+                  setError('');
+                  try {
+                    const f0 = files[0];
+                    const r = await removeHdBackground(f0, (p) => cutoutStage(p, 'hd'));
+                    setLastCutoutMode('hd');
+                    setCutoutProgress(null);
+                    getCachedBgModels().then(setModelCached);
+                    setPreview(r.dataUrl);
+                    saveBlob(r.blob, `${stripExt(f0.name)}_${s}.png`);
+                    if (!eraseOriginalRef.current) eraseOriginalRef.current = f0;
+                    setEraseBase({ image: r.blob, restore: eraseOriginalRef.current, mode: 'post-ai' });
+                    setEraseOpen(true);
+                    setStatus(`HD cutout complete (${(r.removed * 100).toFixed(1)}% transparent). ${formatBytes(f0.size)} → ${formatBytes(r.blob.size)} (${r.width}×${r.height}).`);
+                  } catch (e) {
+                    setCutoutProgress(null);
+                    setError((e as Error).message);
+                  } finally {
+                    endJob();
+                  }
+                }}>Not crisp enough? Re-run with HD Cutout</button>
+              )}
               {s === 'remove-background' && files.length > 0 && !busy && (
                 <button type="button" className="btn-secondary w-full" onClick={() => { eraseOriginalRef.current = files[0]; setEraseBase({ image: files[0], restore: files[0], mode: 'manual' }); setEraseOpen(true); }}>Erase manually first</button>
               )}

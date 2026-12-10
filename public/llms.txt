@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdfs.pages.dev/) is a free, zero-sponsor, zero-watermark suite of 875 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdfs.pages.dev/) is a free, zero-sponsor, zero-watermark suite of 878 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **18 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, and Bahasa Indonesia.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 875 private tools
+- [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 878 private tools
 - [Português — Brasil](https://zeropdfs.pages.dev/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdfs.pages.dev/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdfs.pages.dev/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -442,6 +442,7 @@
 - [Weighted Average](https://zeropdfs.pages.dev/weighted-average/): Instant offline Weighted Average calculator & converter.
 - [Working Days](https://zeropdfs.pages.dev/working-days/): Instant offline Working Days calculator & converter.
 - [World Clock](https://zeropdfs.pages.dev/world-clock/): Instant offline World Clock calculator & converter.
+- [X Payout Calculator](https://zeropdfs.pages.dev/x-payout-calculator/): Estimate what X pays creators from verified impressions — middle rate and range per topic group, eligibility check and your own rate. Rates from 39 payouts creators posted Sep–Dec 2026; X publishes no rate, so this is an estimate.
 - [Discord Timestamp Generator](https://zeropdfs.pages.dev/discord-timestamp-generator/): Generate all 9 dynamic Discord <t:UNIX> timezone tags with live preview, timezones, composer and reverse decode.
 - [CPS Click Speed Test](https://zeropdfs.pages.dev/cps-click-speed-test/): Measure your clicks per second for gaming right in your browser.
 - [GTA 6 Release Countdown](https://zeropdfs.pages.dev/gta6-countdown-timer/): Live countdown timer to launch with customizable timezone timestamp.
@@ -480,7 +481,8 @@
 - [Gratuity Calculator](https://zeropdfs.pages.dev/gratuity-calculator/): Free browser-based Gratuity Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [FD Calculator](https://zeropdfs.pages.dev/fd-calculator/): Free browser-based FD Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [PPF Calculator](https://zeropdfs.pages.dev/ppf-calculator/): Free browser-based PPF Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [NPS Calculator](https://zeropdfs.pages.dev/nps-calculator/): Free browser-based NPS Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [NPS Calculator](https://zeropdfs.pages.dev/nps-calculator/): Net Promoter Score from promoter, passive and detractor counts or raw 0–10 scores — with margin of error and benchmark scale. Runs 100% locally, zero uploads.
+- [NPS Pension Calculator](https://zeropdfs.pages.dev/nps-pension-calculator/): National Pension System (India) — monthly contribution to retirement corpus, with 60% lump sum / 40% annuity split. Runs 100% locally, zero uploads.
 - [CGPA Calculator (semester entry, India)](https://zeropdfs.pages.dev/cgpa-calculator/): Free browser-based CGPA Calculator (semester entry, India). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [Attendance Calculator (75% bunk planner)](https://zeropdfs.pages.dev/attendance-calculator/): Free browser-based Attendance Calculator (75% bunk planner). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [Work Hours / Timesheet Calculator](https://zeropdfs.pages.dev/hours-calculator/): Free browser-based Work Hours / Timesheet Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
@@ -894,7 +896,8 @@
 - [Paragraph Counter](https://zeropdfs.pages.dev/paragraph-counter/): Instant client-side Paragraph Counter utility with copy & download.
 - [Pascal Case](https://zeropdfs.pages.dev/pascal-case/): Instant client-side Pascal Case utility with copy & download.
 - [Path Case](https://zeropdfs.pages.dev/path-case/): Instant client-side Path Case utility with copy & download.
-- [Quote Generator](https://zeropdfs.pages.dev/quote-generator/): Instant client-side Quote Generator utility with copy & download.
+- [Quote Generator](https://zeropdfs.pages.dev/quote-generator/): Make a price quote or estimate — line items, tax, discount and PDF, via GST Invoice or Proforma Invoice.
+- [Random Quote Generator](https://zeropdfs.pages.dev/random-quote-generator/): Motivational and inspirational quotes — get a random quote or browse the full list, copy any quote.
 - [Reading Time](https://zeropdfs.pages.dev/reading-time/): Instant client-side Reading Time utility with copy & download.
 - [Remove Duplicate Lines](https://zeropdfs.pages.dev/remove-duplicate-lines/): Instant client-side Remove Duplicate Lines utility with copy & download.
 - [Remove Empty Lines](https://zeropdfs.pages.dev/remove-empty-lines/): Instant client-side Remove Empty Lines utility with copy & download.

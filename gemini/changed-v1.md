@@ -70,3 +70,25 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
 - **Renamed internal module IDs:** Migrated all 15 `jk-*` module identifiers (`jk-image`, `jk-design`, `jk-dev`, `jk-text`, `jk-media`, `jk-calc`, `jk-extra`, `jk-viral`, `jk-social`, `jk-hdev`, `jk-hcalc`, `jk-hmedia`, `jk-hmisc`, `jk-studio`, `jk-trends`) to `zp-*` across `src/data/tools.ts`, `src/pages/[slug].astro`, `src/lib/catMeta.ts`, and `src/lib/calcEngine.ts`.
 - **Updated build hardening & domain defaults:** Updated `scripts/harden-dist.mjs` (`PhotoBaerStudio.` → `ZeroPhotoStudio.`), `scripts/test-all-tools.mjs`, and replaced stray `zeropdf-jac.pages.dev` / `zeropdf.cv` default URLs with `https://zeropdfs.pages.dev`.
 - **Cleaned source comments:** Removed third-party site references (`Jellykit`, `PhotoBaer`, `Toffeekit`, `backbencher`, `Sejda`) from comments across `src/components/`, `src/lib/`, `src/tools/`, and `src/index.css` while preserving intentional SEO comparison pages (`smallpdf-alternative.astro`, `ilovepdf-alternative.astro`, `adobe-acrobat-alternative.astro`).
+
+---
+
+## Update — 2026-12-10 05:45 IST (2026-12-10 00:15 UTC)
+**Timezone:** Indian Standard Time (IST, `UTC+05:30`) / UTC
+
+### `/remove-background/` Full Engine & UX Upgrade (Apache-2.0 Unified Stack)
+- **`src/lib/imageEngine.ts`:**
+  - Replaced global pixel-loop solid color removal with 4-connected **Border-Seeded Flood-Fill** (`removeSolidBackgroundFloodFill`, 0 MB, <10 ms) + 1px anti-aliased edge feathering, preserving white foregrounds on white backgrounds.
+  - Replaced `@mediapipe/tasks-vision` and `@imgly/background-removal` (AGPL-3.0) with a single unified **Apache-2.0** COEP-free (`numThreads = 1`) ONNX Runtime Web `1.21.0` stack supporting 3 permanently cached models in `CacheStorage` (`zeropdf-ai-models-v1`):
+    - **Fast cutout** (`edgetools/u2netp`, 4.36 MiB): removed per-pass min-max normalization, added 16px-feathered ROI second pass (only when foreground area is 5%–85%), `suppressHaze`, **3-channel RGB Guided Filter** (`rgbGuidedFilter`), and full-res RGB preservation.
+    - **Portrait studio** (`Xenova/modnet` `model_fp16.onnx`, 13.0 MiB, WebGPU+WASM): dynamic 512/768 (mult of 32) sizing + enclosed **interior hole-fill** (`fillInteriorHoles`) + RGB Guided Filter.
+    - **HD cutout** (`Orangebot/ormbg-ONNX` `model_uint8.onnx`, 42.26 MiB, WebGPU+WASM): `1024×1024` with raw `[0.0, 1.0]` input normalization (`do_normalize: false`).
+  - Replaced divide-by-small-alpha decontamination with **local confident-foreground estimation** (`decontaminateSafe`, `a > 0.92`) applied at original full resolution.
+  - Added `<15 ms` zero-MB **Automatic Model Router** (`autoSelectBgMethod` + `removeAutoBackground`) classifying solid borders, dark mobile screenshot chrome, portraits, and cluttered scenes.
+  - Added explicit `CacheStorage` read/write (`fetchModelCached` + `getCachedBgModels`).
+- **`src/lib/bgRemoveClient.ts`:** Added clean client wrapper for background cutout warmup, native `FaceDetector` helper, and fallback execution.
+- **`src/tools/ZeroImageStudio.tsx`:**
+  - Switched default method on `/remove-background/` to **Auto** and default export format to lossless **PNG**.
+  - Updated all 5 method labels and progress messages to clean, jargon-free user copy.
+  - Added post-cutout **"Not crisp enough? Re-run with HD Cutout"** quick-action button when Auto picks Fast or Portrait.
+- **`scripts/gen-seo-assets.mjs`, `public/sw.js`, `package.json`:** Updated Service Worker `AI_PREFIXES` for the 3 Apache-2.0 model URLs, regenerated SEO/SW assets, added direct `onnxruntime-web@1.21.0` dependency, and removed `@imgly/background-removal` and `@mediapipe/tasks-vision`.

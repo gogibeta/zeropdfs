@@ -246,13 +246,15 @@ export async function processImageCanvas(
   if (opts.removeBg) {
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const [tr, tg, tb] = opts.removeBg.targetRGB || [255, 255, 255];
-    removeBackgroundRGBA(imgData.data, tr, tg, tb, opts.removeBg.tolerance, opts.removeBg.inkRGB);
+    if (opts.removeBg.inkRGB) {
+      removeBackgroundRGBA(imgData.data, tr, tg, tb, opts.removeBg.tolerance, opts.removeBg.inkRGB);
+      let transparent = 0;
+      for (let i = 3; i < imgData.data.length; i += 4) if (imgData.data[i] === 0) transparent++;
+      removed = transparent / Math.max(1, imgData.data.length / 4);
+    } else {
+      removed = removeSolidBackgroundFloodFill(imgData.data, canvas.width, canvas.height, [tr, tg, tb], opts.removeBg.tolerance);
+    }
     ctx.putImageData(imgData, 0, 0);
-    // Report how much background was actually removed, so the UI can warn
-    // when nothing matched (e.g. a photo with no solid background).
-    let transparent = 0;
-    for (let i = 3; i < imgData.data.length; i += 4) if (imgData.data[i] === 0) transparent++;
-    removed = transparent / Math.max(1, imgData.data.length / 4);
   }
 
   if (opts.watermark && opts.watermark.trim()) {
@@ -305,50 +307,10 @@ export interface PersonCutoutResult {
   width: number;
   height: number;
   dataUrl: string;
-  /** Fraction of pixels made transparent. */
   removed: number;
+  methodUsed?: 'color' | 'fast' | 'portrait' | 'hd';
 }
 
-/** Lazily created MediaPipe selfie segmenter (person photos). The model and
- * WASM runtime download from CDN on first use (~2 MB) and are then cached;
- * segmentation itself runs 100% locally. GPU delegate with CPU fallback. */
-let segmenterPromise: Promise<{
-  segment: (src: HTMLCanvasElement) => { categoryMask?: { width: number; height: number; getAsUint8Array: () => Uint8Array } | null };
-}> | null = null;
-
-async function getPersonSegmenter() {
-  if (!segmenterPromise) {
-    segmenterPromise = (async () => {
-      const vision = await import('@mediapipe/tasks-vision');
-      const fileset = await vision.FilesetResolver.forVisionTasks(
-        'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm'
-      );
-      const modelAssetPath =
-        'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite';
-      const opts = (delegate: 'GPU' | 'CPU') => ({
-        baseOptions: { modelAssetPath, delegate },
-        runningMode: 'IMAGE' as const,
-        outputCategoryMask: true,
-      });
-      try {
-        return await vision.ImageSegmenter.createFromOptions(fileset, opts('GPU'));
-      } catch {
-        return await vision.ImageSegmenter.createFromOptions(fileset, opts('CPU'));
-      }
-    })();
-    segmenterPromise = segmenterPromise.catch((e) => {
-      segmenterPromise = null;
-      throw e;
-    });
-  }
-  return segmenterPromise;
-}
-
-/** Cut out the person in a real photo with AI segmentation. Unlike the
- * color-distance method, this works on busy/non-solid backgrounds. Throws
- * Error('NO_PERSON') when no person is found, so the caller can fall back
- * to the color method. Returns a PNG with a transparent background. */
-/** Progress for an AI cutout job: which stage, how many bytes moved, percent. */
 export interface CutoutProgress {
   stage: 'runtime' | 'model' | 'segmenting';
   loaded: number;
@@ -358,477 +320,881 @@ export interface CutoutProgress {
 
 export const AI_MODEL_CACHE = 'zeropdf-ai-models-v1';
 
-/**
- * Is an AI model already stored permanently on this device? Reads the
- * service worker's Cache Storage bucket (same storage the page can read),
- * so the tool can say "stored on this device" instead of "downloading".
- * The browser HTTP cache can be evicted any time; this bucket is only
- * cleared when the user clears site data.
- */
-export async function checkModelCache(): Promise<{ general: boolean; person: boolean; fast: boolean }> {
-  if (typeof caches === 'undefined') return { general: false, person: false, fast: false };
+export const BG_MODEL_URLS = {
+  fast: 'https://huggingface.co/edgetools/u2netp/resolve/main/u2netp.onnx',
+  portrait: 'https://huggingface.co/Xenova/modnet/resolve/main/onnx/model_fp16.onnx',
+  hd: 'https://huggingface.co/Orangebot/ormbg-ONNX/resolve/main/onnx/model_uint8.onnx',
+} as const;
+
+export const BG_MODEL_SIZES = {
+  fast: 4_574_861,
+  portrait: 13_020_000,
+  hd: 44_315_205,
+} as const;
+
+export const U2NETP_URL = BG_MODEL_URLS.fast;
+export const U2NETP_SIZE = BG_MODEL_SIZES.fast;
+
+export async function getCachedBgModels(): Promise<{ fast: boolean; portrait: boolean; hd: boolean }> {
+  if (typeof caches === 'undefined') return { fast: false, portrait: false, hd: false };
   try {
     const cache = await caches.open(AI_MODEL_CACHE);
     const keys = await cache.keys();
     return {
-      general: keys.some((r) => r.url.includes('staticimgly.com/@imgly/background-removal-data')),
-      person: keys.some((r) => r.url.includes('mediapipe-models/image_segmenter')),
-      fast: keys.some((r) => r.url.includes('huggingface.co/edgetools/u2netp')),
+      fast: keys.some((r) => r.url.includes('edgetools/u2netp')),
+      portrait: keys.some((r) => r.url.includes('Xenova/modnet')),
+      hd: keys.some((r) => r.url.includes('Orangebot/ormbg-ONNX')),
     };
   } catch {
-    return { general: false, person: false, fast: false };
+    return { fast: false, portrait: false, hd: false };
   }
 }
 
-export async function removePersonBackground(
-  file: File,
-  onProgress?: (p: CutoutProgress) => void
-): Promise<PersonCutoutResult> {
-  onProgress?.({ stage: 'runtime', loaded: 0, total: 0, pct: 0 });
-  const img = await fileToImage(file);
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0);
-
-  // Segment at most 1024px on the long side: phone photos are 3000–4000px
-  // and the mask does not need full resolution — this is the single biggest
-  // speed win on mobile. The mask is resampled back to full size below.
-  const MAX_SEG = 1024;
-  const segScale = Math.min(1, MAX_SEG / Math.max(w, h));
-  const segW = Math.max(1, Math.round(w * segScale));
-  const segH = Math.max(1, Math.round(h * segScale));
-  const segCanvas = document.createElement('canvas');
-  segCanvas.width = segW;
-  segCanvas.height = segH;
-  const segCtx = segCanvas.getContext('2d')!;
-  segCtx.fillStyle = '#ffffff'; segCtx.fillRect(0, 0, segW, segH);
-  segCtx.drawImage(img, 0, 0, segW, segH);
-
-  onProgress?.({ stage: 'model', loaded: 0, total: 0, pct: 0 });
-  const segmenter = await getPersonSegmenter();
-  onProgress?.({ stage: 'segmenting', loaded: 0, total: 0, pct: 100 });
-  const result = segmenter.segment(segCanvas);
-  const mask = result.categoryMask;
-  if (!mask) throw new Error('NO_PERSON');
-  const raw = mask.getAsUint8Array();
-  const mw = mask.width;
-  const mh = mask.height;
-
-  // Which value means "person" is decided by a vote of the centre of the
-  // mask (portraits are centre-framed), because the value is NOT stable
-  // across builds: the live test on 2026-12-05 proved this exact model
-  // emits 0 = person, non-zero = background — the opposite of the docs —
-  // and the first version shipped the mask inverted (person transparent,
-  // background kept). Fall back to 0 = person when the centre is mixed.
-  const centreVotes = new Map<number, number>();
-  for (let y = Math.floor(mh * 0.3); y < Math.floor(mh * 0.7); y += 4) {
-    for (let x = Math.floor(mw * 0.3); x < Math.floor(mw * 0.7); x += 4) {
-      const v = raw[y * mw + x];
-      centreVotes.set(v, (centreVotes.get(v) || 0) + 1);
-    }
-  }
-  let personValue = 0;
-  let bestVotes = -1;
-  for (const [v, n] of centreVotes) {
-    if (n > bestVotes) { bestVotes = n; personValue = v; }
-  }
-  // Person map + feather at MASK resolution, then one upscale of the alpha:
-  // the old code built the map and ran the 3x3 blur at full resolution with
-  // a floor division per pixel — ~100M ops on a 12 MP phone photo.
-  const person = new Float32Array(mw * mh);
-  let personPx = 0;
-  for (let i = 0; i < mw * mh; i++) { const isP = raw[i] === personValue ? 1 : 0; person[i] = isP; personPx += isP; }
-  const frac = personPx / (mw * mh);
-  if (frac < 0.01 || frac > 0.99) throw new Error('NO_PERSON');
-  const alpha = bilinearResize(boxBlur(person, mw, mh, 1), mw, mh, w, h);
-
-  const imgData = ctx.getImageData(0, 0, w, h);
-  let transparent = 0;
-  for (let i = 0; i < w * h; i++) {
-    const av = Math.round(alpha[i] * 255);
-    imgData.data[i * 4 + 3] = av;
-    if (av === 0) transparent++;
-  }
-  ctx.putImageData(imgData, 0, 0);
-
-  const blob = await new Promise<Blob>((res) => canvas.toBlob((b) => res(b!), 'image/png'));
-  const dataUrl = URL.createObjectURL(blob);
-  return { blob, width: w, height: h, dataUrl, removed: transparent / (w * h) };
+export async function checkModelCache(): Promise<{ fast: boolean; portrait: boolean; hd: boolean; general: boolean; person: boolean }> {
+  const m = await getCachedBgModels();
+  return { ...m, general: m.hd, person: m.portrait };
 }
 
-/** General AI cutout for ANY object (products, pets, cars, …) — the same
- * ISNet model other background-removal sites use (@imgly/background-removal,
- * ONNX Runtime Web, C++ runtime compiled to WASM). Uses the smallest
- * quantized model (isnet_quint8: 42 MB model + ~11 MB engine on first run,
- * stored permanently in Cache Storage by the service worker after that).
- * Slower to load than the person model, but it understands any subject. */
-export async function removeGeneralBackground(
-  file: File,
+async function fetchModelCached(
+  url: string,
+  fallbackBytes: number,
   onProgress?: (p: CutoutProgress) => void
-): Promise<PersonCutoutResult> {
-  // Point the ONNX runtime's WASM at the jsDelivr CDN: the direct-upload
-  // deploy API only carries UTF-8 string values, so the 24 MB .wasm file
-  // is deliberately NOT deployed with the site (see cf_pages.py).
-  onProgress?.({ stage: 'runtime', loaded: 0, total: 0, pct: 0 });
-  const ort = await import('onnxruntime-web');
-  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
-  const { removeBackground } = await import('@imgly/background-removal');
-  const blob = await removeBackground(file, {
-    model: 'isnet_quint8',
-    output: { format: 'image/png' },
-    progress: (_key: string, current: number, total: number) => {
-      const done = current >= total;
-      onProgress?.({
-        stage: done ? 'segmenting' : 'model',
-        loaded: current,
-        total,
-        pct: Math.round((current / Math.max(1, total)) * 100),
+): Promise<Uint8Array> {
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(AI_MODEL_CACHE);
+      const hit = await cache.match(url);
+      if (hit) {
+        const buf = new Uint8Array(await hit.arrayBuffer());
+        onProgress?.({ stage: 'model', loaded: buf.byteLength, total: buf.byteLength, pct: 100 });
+        return buf;
+      }
+    } catch { /* ignore cache read errors */ }
+  }
+
+  const res = await fetch(url);
+  if (!res.ok || !res.body) throw new Error(`Model download failed (${res.status})`);
+  const total = Number(res.headers.get('content-length')) || fallbackBytes;
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let loaded = 0;
+
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    loaded += value.length;
+    onProgress?.({ stage: 'model', loaded, total, pct: Math.min(100, Math.round((loaded / total) * 100)) });
+  }
+
+  const bytes = new Uint8Array(loaded);
+  let offset = 0;
+  for (const c of chunks) {
+    bytes.set(c, offset);
+    offset += c.length;
+  }
+
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open(AI_MODEL_CACHE);
+      await cache.put(
+        url,
+        new Response(bytes, {
+          headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(bytes.byteLength) },
+        })
+      );
+    } catch { /* quota exceeded - still works in-memory */ }
+  }
+  return bytes;
+}
+
+type OrtModule = typeof import('onnxruntime-web');
+type OrtSession = Awaited<ReturnType<OrtModule['InferenceSession']['create']>>;
+
+let ortPromise: Promise<OrtModule> | null = null;
+const sessionCache: Partial<Record<'fast' | 'portrait' | 'hd', Promise<OrtSession>>> = {};
+
+async function loadOrt(): Promise<OrtModule> {
+  if (!ortPromise) {
+    ortPromise = (async () => {
+      const ort = await import('onnxruntime-web');
+      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
+      ort.env.wasm.numThreads = 1; // Keep strictly COEP-free
+      return ort;
+    })();
+  }
+  return ortPromise;
+}
+
+async function createSession(ort: OrtModule, bytes: Uint8Array, allowWebGpu: boolean): Promise<OrtSession> {
+  if (allowWebGpu && typeof navigator !== 'undefined' && 'gpu' in navigator) {
+    try {
+      return await ort.InferenceSession.create(bytes, {
+        executionProviders: ['webgpu', 'wasm'],
+        graphOptimizationLevel: 'all',
       });
-    },
+    } catch { /* fallback to wasm */ }
+  }
+  return ort.InferenceSession.create(bytes, {
+    executionProviders: ['wasm'],
+    graphOptimizationLevel: 'all',
   });
-  const img = await fileToImage(new File([blob], 'cutout.png', { type: 'image/png' }));
-  const w = img.naturalWidth;
-  const h = img.naturalHeight;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d')!;
-  ctx.drawImage(img, 0, 0);
-  const d = ctx.getImageData(0, 0, w, h).data;
-  let transparent = 0;
-  for (let i = 3; i < d.length; i += 4) if (d[i] === 0) transparent++;
-  return { blob, width: w, height: h, dataUrl: URL.createObjectURL(blob), removed: transparent / (w * h) };
 }
 
-// ---- Cutout post-processing: our own implementation of the GreenGale /
-// remove.ac pipeline, written from the technique descriptions (zoomed second
-// pass, band-confined guided filter, foreground-colour decontamination).
-// Pure Float32Array math — no DOM — so it is node-testable. ----
-
-/** Min-max normalise raw model scores to [0,1]. u2netp scores are NOT
- *  probabilities (background ~2-3, subject ~6), so a sigmoid is wrong. */
-export function normalizeScores(scores: Float32Array): Float32Array {
-  let mn = Infinity; let mx = -Infinity;
-  for (let i = 0; i < scores.length; i++) { if (scores[i] < mn) mn = scores[i]; if (scores[i] > mx) mx = scores[i]; }
-  const range = mx - mn || 1;
-  const out = new Float32Array(scores.length);
-  for (let i = 0; i < scores.length; i++) out[i] = (scores[i] - mn) / range;
-  return out;
+function ensureBgSession(
+  kind: 'fast' | 'portrait' | 'hd',
+  onProgress?: (p: CutoutProgress) => void
+): Promise<OrtSession> {
+  if (!sessionCache[kind]) {
+    sessionCache[kind] = (async () => {
+      onProgress?.({ stage: 'runtime', loaded: 0, total: BG_MODEL_SIZES[kind], pct: 0 });
+      const ort = await loadOrt();
+      const bytes = await fetchModelCached(BG_MODEL_URLS[kind], BG_MODEL_SIZES[kind], onProgress);
+      return createSession(ort, bytes, kind !== 'fast');
+    })().catch((err) => {
+      delete sessionCache[kind];
+      throw err;
+    });
+  }
+  return sessionCache[kind]!;
 }
 
-/** Bilinear resize of a single-channel float image (edges clamped). */
+export async function preloadBgModel(kind: 'fast' | 'portrait' | 'hd'): Promise<void> {
+  try {
+    await ensureBgSession(kind);
+  } catch { /* silent warmup failure */ }
+}
+
 export function bilinearResize(src: Float32Array, sw: number, sh: number, dw: number, dh: number): Float32Array {
+  if (sw === dw && sh === dh) return src;
   const out = new Float32Array(dw * dh);
-  const sx = sw / dw; const sy = sh / dh;
+  const xRatio = sw / dw;
+  const yRatio = sh / dh;
   for (let y = 0; y < dh; y++) {
-    const fy = Math.min(sh - 1, Math.max(0, (y + 0.5) * sy - 0.5));
-    const y0 = Math.floor(fy); const y1 = Math.min(sh - 1, y0 + 1); const wy = fy - y0;
+    const sy = Math.min(sh - 1, Math.max(0, (y + 0.5) * yRatio - 0.5));
+    const y0 = Math.floor(sy);
+    const y1 = Math.min(sh - 1, y0 + 1);
+    const fy = sy - y0;
+    const row0 = y0 * sw;
+    const row1 = y1 * sw;
+    const dRow = y * dw;
     for (let x = 0; x < dw; x++) {
-      const fx = Math.min(sw - 1, Math.max(0, (x + 0.5) * sx - 0.5));
-      const x0 = Math.floor(fx); const x1 = Math.min(sw - 1, x0 + 1); const wx = fx - x0;
-      const v00 = src[y0 * sw + x0]; const v01 = src[y0 * sw + x1];
-      const v10 = src[y1 * sw + x0]; const v11 = src[y1 * sw + x1];
-      out[y * dw + x] = (v00 * (1 - wx) + v01 * wx) * (1 - wy) + (v10 * (1 - wx) + v11 * wx) * wy;
+      const sx = Math.min(sw - 1, Math.max(0, (x + 0.5) * xRatio - 0.5));
+      const x0 = Math.floor(sx);
+      const x1 = Math.min(sw - 1, x0 + 1);
+      const fx = sx - x0;
+      const v0 = src[row0 + x0] * (1 - fx) + src[row0 + x1] * fx;
+      const v1 = src[row1 + x0] * (1 - fx) + src[row1 + x1] * fx;
+      out[dRow + x] = v0 * (1 - fy) + v1 * fy;
     }
   }
   return out;
 }
 
-/** Separable box blur (sliding window, edges replicated), O(w*h). */
 export function boxBlur(src: Float32Array, w: number, h: number, r: number): Float32Array {
-  if (r < 1) return src.slice();
+  if (r <= 0) return src;
   const tmp = new Float32Array(w * h);
   const out = new Float32Array(w * h);
-  const n = 2 * r + 1;
-  const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
   for (let y = 0; y < h; y++) {
+    const row = y * w;
     let sum = 0;
-    for (let k = -r; k <= r; k++) sum += src[y * w + clamp(k, 0, w - 1)];
+    let cnt = 0;
+    for (let x = 0; x <= Math.min(r, w - 1); x++) { sum += src[row + x]; cnt++; }
     for (let x = 0; x < w; x++) {
-      tmp[y * w + x] = sum / n;
-      sum -= src[y * w + clamp(x - r, 0, w - 1)];
-      sum += src[y * w + clamp(x + r + 1, 0, w - 1)];
+      tmp[row + x] = sum / cnt;
+      const addX = x + r + 1;
+      const remX = x - r;
+      if (addX < w) { sum += src[row + addX]; cnt++; }
+      if (remX >= 0) { sum -= src[row + remX]; cnt--; }
     }
   }
   for (let x = 0; x < w; x++) {
     let sum = 0;
-    for (let k = -r; k <= r; k++) sum += tmp[clamp(k, 0, h - 1) * w + x];
+    let cnt = 0;
+    for (let y = 0; y <= Math.min(r, h - 1); y++) { sum += tmp[y * w + x]; cnt++; }
     for (let y = 0; y < h; y++) {
-      out[y * w + x] = sum / n;
-      sum -= tmp[clamp(y - r, 0, h - 1) * w + x];
-      sum += tmp[clamp(y + r + 1, 0, h - 1) * w + x];
+      out[y * w + x] = sum / cnt;
+      const addY = y + r + 1;
+      const remY = y - r;
+      if (addY < h) { sum += tmp[addY * w + x]; cnt++; }
+      if (remY >= 0) { sum -= tmp[remY * w + x]; cnt--; }
     }
   }
   return out;
 }
 
-/** Guided filter (He et al.) confined to the uncertain band. guide is the
- *  greyscale image, p the coarse mask. r and eps per GreenGale
- *  (r = max(2, round(max(w,h)/100)), eps = 1e-3). The filter only acts where
- *  the mask is uncertain: wt = min(1, lo*8) * min(1, (1-hi)*8) with lo/hi the
- *  blurred (p>0.02)/(p>0.98) masks; result = wt*q + (1-wt)*p. */
-export function guidedFilter(guide: Float32Array, p: Float32Array, w: number, h: number, r: number, eps: number): Float32Array {
-  const n = w * h;
-  const meanI = boxBlur(guide, w, h, r);
-  const meanP = boxBlur(p, w, h, r);
-  const gg = new Float32Array(n); const gp = new Float32Array(n);
-  for (let i = 0; i < n; i++) { gg[i] = guide[i] * guide[i]; gp[i] = guide[i] * p[i]; }
-  const meanII = boxBlur(gg, w, h, r);
-  const meanIP = boxBlur(gp, w, h, r);
-  const a = new Float32Array(n); const b = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const varI = meanII[i] - meanI[i] * meanI[i];
-    const covIP = meanIP[i] - meanI[i] * meanP[i];
-    a[i] = covIP / (varI + eps);
-    b[i] = meanP[i] - a[i] * meanI[i];
+function suppressHaze(alpha: Float32Array, low = 0.06, high = 0.94): Float32Array {
+  const out = new Float32Array(alpha.length);
+  const span = high - low;
+  for (let i = 0; i < alpha.length; i++) {
+    const v = (alpha[i] - low) / span;
+    out[i] = v <= 0 ? 0 : v >= 1 ? 1 : v;
   }
-  const meanA = boxBlur(a, w, h, r);
-  const meanB = boxBlur(b, w, h, r);
-  const loM = new Float32Array(n); const hiM = new Float32Array(n);
-  for (let i = 0; i < n; i++) { loM[i] = p[i] > 0.02 ? 1 : 0; hiM[i] = p[i] > 0.98 ? 1 : 0; }
-  const lo = boxBlur(loM, w, h, r);
-  const hi = boxBlur(hiM, w, h, r);
+  return out;
+}
+
+function rgbGuidedFilter(
+  r01: Float32Array,
+  g01: Float32Array,
+  b01: Float32Array,
+  p: Float32Array,
+  w: number,
+  h: number,
+  radius: number,
+  eps = 1e-4
+): Float32Array {
+  const n = w * h;
+  const mul = (a: Float32Array, b: Float32Array) => {
+    const o = new Float32Array(n);
+    for (let i = 0; i < n; i++) o[i] = a[i] * b[i];
+    return o;
+  };
+  const mR = boxBlur(r01, w, h, radius);
+  const mG = boxBlur(g01, w, h, radius);
+  const mB = boxBlur(b01, w, h, radius);
+  const mP = boxBlur(p, w, h, radius);
+
+  const mRP = boxBlur(mul(r01, p), w, h, radius);
+  const mGP = boxBlur(mul(g01, p), w, h, radius);
+  const mBP = boxBlur(mul(b01, p), w, h, radius);
+
+  const mRR = boxBlur(mul(r01, r01), w, h, radius);
+  const mRG = boxBlur(mul(r01, g01), w, h, radius);
+  const mRB = boxBlur(mul(r01, b01), w, h, radius);
+  const mGG = boxBlur(mul(g01, g01), w, h, radius);
+  const mGB = boxBlur(mul(g01, b01), w, h, radius);
+  const mBB = boxBlur(mul(b01, b01), w, h, radius);
+
+  const aR = new Float32Array(n);
+  const aG = new Float32Array(n);
+  const aB = new Float32Array(n);
+  const bCoef = new Float32Array(n);
+
+  for (let i = 0; i < n; i++) {
+    const vrr = mRR[i] - mR[i] * mR[i] + eps;
+    const vrg = mRG[i] - mR[i] * mG[i];
+    const vrb = mRB[i] - mR[i] * mB[i];
+    const vgg = mGG[i] - mG[i] * mG[i] + eps;
+    const vgb = mGB[i] - mG[i] * mB[i];
+    const vbb = mBB[i] - mB[i] * mB[i] + eps;
+
+    const c00 = vgg * vbb - vgb * vgb;
+    const c01 = vrb * vgb - vrg * vbb;
+    const c02 = vrg * vgb - vrb * vgg;
+    const c11 = vrr * vbb - vrb * vrb;
+    const c12 = vrg * vrb - vrr * vgb;
+    const c22 = vrr * vgg - vrg * vrg;
+    const det = vrr * c00 + vrg * c01 + vrb * c02 + 1e-12;
+
+    const covR = mRP[i] - mR[i] * mP[i];
+    const covG = mGP[i] - mG[i] * mP[i];
+    const covB = mBP[i] - mB[i] * mP[i];
+
+    aR[i] = (c00 * covR + c01 * covG + c02 * covB) / det;
+    aG[i] = (c01 * covR + c11 * covG + c12 * covB) / det;
+    aB[i] = (c02 * covR + c12 * covG + c22 * covB) / det;
+    bCoef[i] = mP[i] - aR[i] * mR[i] - aG[i] * mG[i] - aB[i] * mB[i];
+  }
+
+  const maR = boxBlur(aR, w, h, radius);
+  const maG = boxBlur(aG, w, h, radius);
+  const maB = boxBlur(aB, w, h, radius);
+  const mb = boxBlur(bCoef, w, h, radius);
+
+  const w1 = new Float32Array(n);
+  const w2 = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    w1[i] = p[i] > 0.03 ? 1 : 0;
+    w2[i] = p[i] > 0.97 ? 1 : 0;
+  }
+  const bw1 = boxBlur(w1, w, h, radius);
+  const bw2 = boxBlur(w2, w, h, radius);
+
   const out = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    const q = meanA[i] * guide[i] + meanB[i];
-    const wt = Math.min(1, lo[i] * 8) * Math.min(1, (1 - hi[i]) * 8);
-    out[i] = Math.min(1, Math.max(0, wt * q + (1 - wt) * p[i]));
+    const q = maR[i] * r01[i] + maG[i] * g01[i] + maB[i] * b01[i] + mb[i];
+    const band = Math.min(1, 6 * bw1[i]) * Math.min(1, 6 * (1 - bw2[i]));
+    const v = band * q + (1 - band) * p[i];
+    out[i] = v <= 0 ? 0 : v >= 1 ? 1 : v;
   }
   return out;
 }
 
-/** Foreground-colour decontamination: a semi-transparent edge pixel is
- *  I = a*F + (1-a)*B. B is estimated per pixel from nearby confident
- *  background (alpha < 0.05) via a weighted box blur; then F is solved and
- *  clamped. Fully transparent pixels get RGB 0 so invisible background
- *  cannot reappear in editors. r/g/b are [0,255], alpha [0,1]. */
-export function decontaminate(r: Float32Array, g: Float32Array, b: Float32Array, alpha: Float32Array, w: number, h: number, blurR: number): { r: Float32Array; g: Float32Array; b: Float32Array } {
+function decontaminateSafe(
+  rgba: Uint8ClampedArray,
+  alpha: Float32Array,
+  w: number,
+  h: number,
+  radius: number
+): void {
   const n = w * h;
-  const wgt = new Float32Array(n); const rw = new Float32Array(n); const gw = new Float32Array(n); const bw = new Float32Array(n);
-  let bgR = 0; let bgG = 0; let bgB = 0; let bgN = 0;
+  const fgMask = new Float32Array(n);
+  const fgR = new Float32Array(n);
+  const fgG = new Float32Array(n);
+  const fgB = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    if (alpha[i] < 0.05) { wgt[i] = 1; rw[i] = r[i]; gw[i] = g[i]; bw[i] = b[i]; bgR += r[i]; bgG += g[i]; bgB += b[i]; bgN++; }
-  }
-  const fR = bgN ? bgR / bgN : 255; const fG = bgN ? bgG / bgN : 255; const fB = bgN ? bgB / bgN : 255;
-  const wBlur = boxBlur(wgt, w, h, blurR);
-  const rBlur = boxBlur(rw, w, h, blurR);
-  const gBlur = boxBlur(gw, w, h, blurR);
-  const bBlur = boxBlur(bw, w, h, blurR);
-  const outR = new Float32Array(n); const outG = new Float32Array(n); const outB = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    const a = alpha[i];
-    if (a <= 0.02) { outR[i] = 0; outG[i] = 0; outB[i] = 0; continue; }
-    if (a >= 0.98) { outR[i] = r[i]; outG[i] = g[i]; outB[i] = b[i]; continue; }
-    const wb = wBlur[i];
-    const Br = wb > 0.01 ? rBlur[i] / wb : fR;
-    const Bg = wb > 0.01 ? gBlur[i] / wb : fG;
-    const Bb = wb > 0.01 ? bBlur[i] / wb : fB;
-    outR[i] = Math.min(255, Math.max(0, (r[i] - (1 - a) * Br) / a));
-    outG[i] = Math.min(255, Math.max(0, (g[i] - (1 - a) * Bg) / a));
-    outB[i] = Math.min(255, Math.max(0, (b[i] - (1 - a) * Bb) / a));
-  }
-  return { r: outR, g: outG, b: outB };
-}
-
-/** Bounding box of mask values above `threshold`, in mask coordinates.
- *  Null when nothing is above it. */
-export function subjectBox(mask: Float32Array, mw: number, mh: number, threshold: number): { x0: number; y0: number; x1: number; y1: number } | null {
-  let x0 = mw; let y0 = mh; let x1 = -1; let y1 = -1;
-  for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
-    if (mask[y * mw + x] > threshold) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  }
-  if (x1 < 0) return null;
-  return { x0, y0, x1, y1 };
-}
-
-/** Fast AI cutout — our own ONNX inference with u2netp, the compact
- * U²-Net variant (4,574,861 bytes, Apache-2.0, rembg export, SHA-256 pinned
- * below). ~10× smaller download than ISNet and runs at 320×320, so a photo
- * finishes in about a second once warm. Post-processing (own code, GreenGale
- * pipeline): zoomed second pass on the subject crop, band-confined guided
- * filter, foreground-colour decontamination — crisp edges, no pale fringe.
- * Quality is good for >90% of shots; hair/fur/fine edges are where the 42 MB
- * ISNet still wins, so that stays as the HQ option. Model comes from the
- * Hugging Face CDN (free, CORS enabled, cached permanently by the service
- * worker after the first run). No server, no upload — the photo never leaves
- * the device. */
-export const U2NETP_URL = 'https://huggingface.co/edgetools/u2netp/resolve/main/u2netp.onnx';
-export const U2NETP_SIZE = 4574861;
-
-type OrtModule = { Tensor: any; InferenceSession: { create: (data: Uint8Array, opts: any) => Promise<any> } };
-type U2Session = { inputNames: string[]; outputNames: string[]; run: (feeds: Record<string, unknown>) => Promise<Record<string, { data: Float32Array }>> };
-
-let fastSessionPromise: Promise<U2Session> | null = null;
-
-function ensureFastSession(ort: OrtModule, onProgress?: (p: CutoutProgress) => void): Promise<U2Session> {
-  if (!fastSessionPromise) {
-    fastSessionPromise = (async () => {
-      const res = await fetch(U2NETP_URL);
-      if (!res.ok || !res.body) throw new Error(`Fast model download failed (${res.status})`);
-      const total = Number(res.headers.get('content-length')) || U2NETP_SIZE;
-      const reader = res.body.getReader();
-      const chunks: Uint8Array[] = [];
-      let loaded = 0;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        chunks.push(value);
-        loaded += value.length;
-        onProgress?.({ stage: 'model', loaded, total, pct: Math.round((loaded / total) * 100) });
-      }
-      const bytes = new Uint8Array(loaded);
-      let off = 0;
-      for (const c of chunks) { bytes.set(c, off); off += c.length; }
-      return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-    })();
-    fastSessionPromise = fastSessionPromise.catch((e) => { fastSessionPromise = null; throw e; });
-  }
-  return fastSessionPromise;
-}
-
-/** Run u2netp on one crop of the source image and return the min-max
- *  normalised 320x320 mask. (sx, sy, sw, sh) is the crop in image pixels. */
-async function inferU2netp(session: U2Session, ort: OrtModule, img: HTMLImageElement, sx: number, sy: number, sw: number, sh: number): Promise<Float32Array> {
-  const SIZE = 320;
-  const c = document.createElement('canvas');
-  c.width = SIZE; c.height = SIZE;
-  const ctx = c.getContext('2d')!;
-  // Flatten onto white: a PNG with transparent pixels reads as BLACK rgb
-  // here, and the model then treats an erased (transparent) stroke as a
-  // black subject part instead of background.
-  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, SIZE, SIZE);
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, SIZE, SIZE);
-  const d = ctx.getImageData(0, 0, SIZE, SIZE).data;
-  const input = new Float32Array(3 * SIZE * SIZE);
-  const mean = [0.485, 0.456, 0.406];
-  const std = [0.229, 0.224, 0.225];
-  for (let i = 0; i < SIZE * SIZE; i++) {
-    for (let ch = 0; ch < 3; ch++) {
-      input[ch * SIZE * SIZE + i] = (d[i * 4 + ch] / 255 - mean[ch]) / std[ch];
+    if (alpha[i] > 0.92) {
+      fgMask[i] = 1;
+      fgR[i] = rgba[4 * i];
+      fgG[i] = rgba[4 * i + 1];
+      fgB[i] = rgba[4 * i + 2];
     }
   }
-  const tensor = new ort.Tensor('float32', input, [1, 3, SIZE, SIZE]);
-  const out = await session.run({ [session.inputNames[0]]: tensor });
-  return normalizeScores(out[session.outputNames[0]].data);
+  const wFg = boxBlur(fgMask, w, h, radius);
+  const sR = boxBlur(fgR, w, h, radius);
+  const sG = boxBlur(fgG, w, h, radius);
+  const sB = boxBlur(fgB, w, h, radius);
+
+  for (let i = 0; i < n; i++) {
+    const a = alpha[i];
+    if (a <= 0.02) {
+      rgba[4 * i] = 0;
+      rgba[4 * i + 1] = 0;
+      rgba[4 * i + 2] = 0;
+      rgba[4 * i + 3] = 0;
+      continue;
+    }
+    if (a < 0.98 && wFg[i] > 0.01) {
+      const inv = 1 / wFg[i];
+      const blend = Math.min(0.85, (1 - a) * 0.85);
+      const keep = 1 - blend;
+      rgba[4 * i] = Math.round(rgba[4 * i] * keep + sR[i] * inv * blend);
+      rgba[4 * i + 1] = Math.round(rgba[4 * i + 1] * keep + sG[i] * inv * blend);
+      rgba[4 * i + 2] = Math.round(rgba[4 * i + 2] * keep + sB[i] * inv * blend);
+    }
+    rgba[4 * i + 3] = Math.round(a * 255);
+  }
 }
 
+function fillInteriorHoles(alpha: Float32Array, w: number, h: number, maxHoleRatio = 0.02): void {
+  const n = w * h;
+  const visited = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let head = 0;
+  let tail = 0;
+
+  const trySeed = (idx: number) => {
+    if (!visited[idx] && alpha[idx] < 0.5) {
+      visited[idx] = 1;
+      queue[tail++] = idx;
+    }
+  };
+  for (let x = 0; x < w; x++) {
+    trySeed(x);
+    trySeed((h - 1) * w + x);
+  }
+  for (let y = 1; y < h - 1; y++) {
+    trySeed(y * w);
+    trySeed(y * w + (w - 1));
+  }
+
+  while (head < tail) {
+    const cur = queue[head++];
+    const x = cur % w;
+    const y = (cur - x) / w;
+    if (x > 0) trySeed(cur - 1);
+    if (x < w - 1) trySeed(cur + 1);
+    if (y > 0) trySeed(cur - w);
+    if (y < h - 1) trySeed(cur + w);
+  }
+
+  let holeCount = 0;
+  for (let i = 0; i < n; i++) if (!visited[i] && alpha[i] < 0.5) holeCount++;
+  if (holeCount > 0 && holeCount < n * maxHoleRatio) {
+    for (let i = 0; i < n; i++) if (!visited[i] && alpha[i] < 0.5) alpha[i] = 1;
+  }
+}
+
+export function removeSolidBackgroundFloodFill(
+  rgba: Uint8ClampedArray,
+  w: number,
+  h: number,
+  targetRGB: [number, number, number],
+  tolerance = 36
+): number {
+  const n = w * h;
+  const [tr, tg, tb] = targetRGB;
+  const tolSq = tolerance * tolerance;
+  const isBg = new Uint8Array(n);
+  const queue = new Int32Array(n);
+  let head = 0;
+  let tail = 0;
+
+  const distSq = (idx: number) => {
+    const dr = rgba[4 * idx] - tr;
+    const dg = rgba[4 * idx + 1] - tg;
+    const db = rgba[4 * idx + 2] - tb;
+    return dr * dr + dg * dg + db * db;
+  };
+
+  const trySeed = (idx: number) => {
+    if (!isBg[idx] && distSq(idx) <= tolSq) {
+      isBg[idx] = 1;
+      queue[tail++] = idx;
+    }
+  };
+
+  for (let x = 0; x < w; x++) { trySeed(x); trySeed((h - 1) * w + x); }
+  for (let y = 1; y < h - 1; y++) { trySeed(y * w); trySeed(y * w + (w - 1)); }
+
+  while (head < tail) {
+    const cur = queue[head++];
+    const x = cur % w;
+    const y = (cur - x) / w;
+    if (x > 0) trySeed(cur - 1);
+    if (x < w - 1) trySeed(cur + 1);
+    if (y > 0) trySeed(cur - w);
+    if (y < h - 1) trySeed(cur + w);
+  }
+
+  const alpha = new Float32Array(n);
+  let removed = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x;
+      if (isBg[i]) {
+        alpha[i] = 0;
+        removed++;
+        continue;
+      }
+      const touchesBg =
+        (x > 0 && isBg[i - 1]) ||
+        (x < w - 1 && isBg[i + 1]) ||
+        (y > 0 && isBg[i - w]) ||
+        (y < h - 1 && isBg[i + w]);
+      if (touchesBg) {
+        const d = Math.sqrt(distSq(i));
+        alpha[i] = Math.min(1, Math.max(0, (d - tolerance * 0.6) / (tolerance * 0.8)));
+      } else {
+        alpha[i] = 1;
+      }
+    }
+  }
+
+  decontaminateSafe(rgba, alpha, w, h, Math.max(2, Math.round(Math.max(w, h) / 250)));
+  return removed / Math.max(1, n);
+}
+
+export function subjectBox(mask: Float32Array, mw: number, mh: number, threshold: number): { x0: number; y0: number; x1: number; y1: number } | null {
+  let x0 = mw, y0 = mh, x1 = -1, y1 = -1;
+  for (let y = 0; y < mh; y++) {
+    const row = y * mw;
+    for (let x = 0; x < mw; x++) {
+      if (mask[row + x] >= threshold) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  return x1 < x0 ? null : { x0, y0, x1, y1 };
+}
+
+function getMedianBorderRGB(rgba: Uint8ClampedArray, w: number, h: number): { rgb: [number, number, number]; uniformity: number } {
+  const rs: number[] = [];
+  const gs: number[] = [];
+  const bs: number[] = [];
+  const push = (idx: number) => {
+    rs.push(rgba[4 * idx]);
+    gs.push(rgba[4 * idx + 1]);
+    bs.push(rgba[4 * idx + 2]);
+  };
+  for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
+  for (let y = 1; y < h - 1; y++) { push(y * w); push(y * w + (w - 1)); }
+  const sR = [...rs].sort((a, b) => a - b);
+  const sG = [...gs].sort((a, b) => a - b);
+  const sB = [...bs].sort((a, b) => a - b);
+  const mid = Math.floor(rs.length / 2);
+  const mr = sR[mid], mg = sG[mid], mb = sB[mid];
+  let close = 0;
+  for (let i = 0; i < rs.length; i++) {
+    const dr = rs[i] - mr;
+    const dg = gs[i] - mg;
+    const db = bs[i] - mb;
+    if (dr * dr + dg * dg + db * db < 22 * 22) close++;
+  }
+  return { rgb: [mr, mg, mb], uniformity: close / Math.max(1, rs.length) };
+}
+
+/** Zero-MB automatic model router (<15 ms on 160x160 canvas). */
+export async function autoSelectBgMethod(
+  img: HTMLImageElement,
+  cached?: { fast: boolean; portrait: boolean; hd: boolean }
+): Promise<{ method: 'color' | 'portrait' | 'fast' | 'hd'; borderRGB: [number, number, number] }> {
+  const S = 160;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, S, S);
+  const d = ctx.getImageData(0, 0, S, S).data;
+
+  const { rgb: borderRGB, uniformity: borderUniformity } = getMedianBorderRGB(d, S, S);
+
+  const bandRows = Math.floor(S * 0.12);
+  let topDark = 0, botDark = 0;
+  const bandPx = bandRows * S;
+  for (let y = 0; y < bandRows; y++) {
+    for (let x = 0; x < S; x++) {
+      const ti = (y * S + x) * 4;
+      if (d[ti] <= 24 && d[ti + 1] <= 24 && d[ti + 2] <= 24) topDark++;
+      const bi = ((S - 1 - y) * S + x) * 4;
+      if (d[bi] <= 24 && d[bi + 1] <= 24 && d[bi + 2] <= 24) botDark++;
+    }
+  }
+  const isScreenshotChrome = (topDark / bandPx >= 0.72) && (botDark / bandPx >= 0.72);
+
+  if (borderUniformity >= 0.80 && !isScreenshotChrome) {
+    return { method: 'color', borderRGB };
+  }
+
+  let highSat = 0;
+  let edgeSum = 0;
+  let edgeCnt = 0;
+  let skinUpper = 0;
+  let upperCnt = 0;
+
+  for (let y = 1; y < S - 1; y++) {
+    for (let x = 1; x < S - 1; x++) {
+      const i = (y * S + x) * 4;
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+      if (sat > 0.55 && maxC > 40) highSat++;
+
+      const isOuter = x < S * 0.18 || x > S * 0.82 || y < S * 0.18 || y > S * 0.82;
+      if (isOuter) {
+        const ir = i + 4;
+        const ib = i + S * 4;
+        const gx = Math.abs(r - d[ir]) + Math.abs(g - d[ir + 1]) + Math.abs(b - d[ir + 2]);
+        const gy = Math.abs(r - d[ib]) + Math.abs(g - d[ib + 1]) + Math.abs(b - d[ib + 2]);
+        if (gx + gy > 90) edgeSum++;
+        edgeCnt++;
+      }
+
+      if (x >= S * 0.25 && x <= S * 0.75 && y >= S * 0.08 && y <= S * 0.58) {
+        upperCnt++;
+        const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+        const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+        if (cb >= 77 && cb <= 127 && cr >= 133 && cr <= 173 && r > 60) skinUpper++;
+      }
+    }
+  }
+
+  const highSatRatio = highSat / ((S - 2) * (S - 2));
+  const bgEdgeDensity = edgeSum / Math.max(1, edgeCnt);
+  const skinInUpperCenter = skinUpper / Math.max(1, upperCnt);
+
+  let nativeFace = false;
+  try {
+    if (typeof window !== 'undefined' && 'FaceDetector' in window) {
+      const fd = new (window as any).FaceDetector({ fastMode: true, maxDetectedFaces: 2 });
+      const faces = await fd.detect(c);
+      nativeFace = Array.isArray(faces) && faces.length > 0;
+    }
+  } catch { /* FaceDetector unavailable */ }
+
+  const hasHumanPortrait = (nativeFace || skinInUpperCenter >= 0.08) && highSatRatio < 0.48;
+  const cacheState = cached || await getCachedBgModels();
+
+  if (hasHumanPortrait && !isScreenshotChrome && bgEdgeDensity < 0.16) {
+    return { method: 'portrait', borderRGB };
+  }
+  if (isScreenshotChrome) {
+    if (cacheState.hd) return { method: 'hd', borderRGB };
+    return { method: hasHumanPortrait ? 'portrait' : 'fast', borderRGB };
+  }
+  if (cacheState.hd && bgEdgeDensity >= 0.16) {
+    return { method: 'hd', borderRGB };
+  }
+  return { method: 'fast', borderRGB };
+}
+
+async function applyFullResAlphaAndExport(
+  img: HTMLImageElement,
+  alphaAtWork: Float32Array,
+  aw: number,
+  ah: number,
+  methodUsed: 'color' | 'fast' | 'portrait' | 'hd'
+): Promise<PersonCutoutResult> {
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const full = document.createElement('canvas');
+  full.width = w;
+  full.height = h;
+  const fctx = full.getContext('2d')!;
+  fctx.drawImage(img, 0, 0, w, h);
+  const imgData = fctx.getImageData(0, 0, w, h);
+  const fullAlpha = (aw === w && ah === h) ? alphaAtWork : bilinearResize(alphaAtWork, aw, ah, w, h);
+
+  decontaminateSafe(imgData.data, fullAlpha, w, h, Math.max(2, Math.round(Math.max(w, h) / 220)));
+
+  let transparent = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (imgData.data[i * 4 + 3] === 0) transparent++;
+  }
+  fctx.putImageData(imgData, 0, 0);
+  const blob = await new Promise<Blob>((res) => full.toBlob((b) => res(b!), 'image/png'));
+  return {
+    blob,
+    width: w,
+    height: h,
+    dataUrl: URL.createObjectURL(blob),
+    removed: transparent / Math.max(1, w * h),
+    methodUsed,
+  };
+}
+
+async function inferU2netp(
+  session: OrtSession,
+  ort: OrtModule,
+  img: HTMLImageElement,
+  sx: number,
+  sy: number,
+  sw: number,
+  sh: number
+): Promise<Float32Array> {
+  const S = 320;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, S, S);
+  const px = ctx.getImageData(0, 0, S, S).data;
+  const chw = new Float32Array(3 * S * S);
+  const mean = [0.485, 0.456, 0.406];
+  const std = [0.229, 0.224, 0.225];
+  const plane = S * S;
+  for (let i = 0; i < plane; i++) {
+    chw[i] = (px[i * 4] / 255 - mean[0]) / std[0];
+    chw[plane + i] = (px[i * 4 + 1] / 255 - mean[1]) / std[1];
+    chw[2 * plane + i] = (px[i * 4 + 2] / 255 - mean[2]) / std[2];
+  }
+  const inputName = session.inputNames[0];
+  const outMap = await session.run({ [inputName]: new ort.Tensor('float32', chw, [1, 3, S, S]) });
+  const raw = outMap[session.outputNames[0]].data as Float32Array;
+  const clamped = new Float32Array(raw.length);
+  for (let i = 0; i < raw.length; i++) {
+    const v = raw[i];
+    clamped[i] = v <= 0 ? 0 : v >= 1 ? 1 : v;
+  }
+  return clamped;
+}
+
+/** Fast Cutout (4.36 MiB, Apache-2.0) with fixed ROI blending, RGB Guided Filter & full-res RGB preservation. */
 export async function removeFastBackground(
   file: File,
   onProgress?: (p: CutoutProgress) => void
 ): Promise<PersonCutoutResult> {
-  onProgress?.({ stage: 'runtime', loaded: 0, total: 0, pct: 0 });
-  const ort = await import('onnxruntime-web');
-  ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
-  const session = await ensureFastSession(ort, onProgress);
-  onProgress?.({ stage: 'segmenting', loaded: U2NETP_SIZE, total: U2NETP_SIZE, pct: 100 });
   const img = await fileToImage(file);
   const w = img.naturalWidth;
   const h = img.naturalHeight;
+  const session = await ensureBgSession('fast', onProgress);
+  const ort = await loadOrt();
+  onProgress?.({ stage: 'segmenting', loaded: 1, total: 1, pct: 100 });
 
-  // Working size: cap the long side at 1600 px (~2 MP). All post-processing
-  // runs here — the old code did a full-resolution 3x3 blur loop, ~100M ops
-  // on a 12 MP phone photo. The final alpha is upscaled to full size below.
-  const WORK = 1600;
-  const ws = Math.min(1, WORK / Math.max(w, h));
-  const ww = Math.max(1, Math.round(w * ws));
-  const wh = Math.max(1, Math.round(h * ws));
-  const work = document.createElement('canvas');
-  work.width = ww; work.height = wh;
-  const wctx = work.getContext('2d')!;
-  // Capture the input's own alpha FIRST (a manual erase is transparent
-  // pixels — the model must not resurrect them as subject below).
-  wctx.drawImage(img, 0, 0, ww, wh);
-  const wdata0 = wctx.getImageData(0, 0, ww, wh).data;
-  const n = ww * wh;
-  const inputAlpha = new Uint8Array(n);
-  for (let i = 0; i < n; i++) inputAlpha[i] = wdata0[i * 4 + 3];
-  // Flatten onto white: transparent input pixels would otherwise read as
-  // black rgb in the mask inputs and the output.
-  wctx.fillStyle = '#ffffff'; wctx.fillRect(0, 0, ww, wh);
-  wctx.drawImage(img, 0, 0, ww, wh);
-  const wdata = wctx.getImageData(0, 0, ww, wh).data;
-  const R = new Float32Array(n); const G = new Float32Array(n); const B = new Float32Array(n); const grey = new Float32Array(n);
-  for (let i = 0; i < n; i++) {
-    R[i] = wdata[i * 4]; G[i] = wdata[i * 4 + 1]; B[i] = wdata[i * 4 + 2];
-    grey[i] = (0.2126 * R[i] + 0.7152 * G[i] + 0.0722 * B[i]) / 255;
-  }
+  const globalMask = await inferU2netp(session, ort, img, 0, 0, w, h);
 
-  // Pass 1: whole image.
-  const SIZE = 320;
-  const mask320 = await inferU2netp(session, ort, img, 0, 0, w, h);
-  const p = bilinearResize(mask320, SIZE, SIZE, ww, wh);
+  const MAX_WORK = 1024;
+  const scale = Math.min(1, MAX_WORK / Math.max(w, h));
+  const ww = Math.max(1, Math.round(w * scale));
+  const wh = Math.max(1, Math.round(h * scale));
+  let mask = bilinearResize(globalMask, 320, 320, ww, wh);
 
-  // Pass 2 (zoomed): re-run on a crop around the subject box, so the subject
-  // gets the model's full 320 px instead of its fraction of the frame.
-  const box = subjectBox(mask320, SIZE, SIZE, 0.2);
+  let fgCount = 0;
+  for (let i = 0; i < globalMask.length; i++) if (globalMask[i] >= 0.45) fgCount++;
+  const fgRatio = fgCount / globalMask.length;
+  const box = fgRatio > 0.05 && fgRatio < 0.85 ? subjectBox(globalMask, 320, 320, 0.45) : null;
   if (box) {
-    const boxW = box.x1 - box.x0 + 1; const boxH = box.y1 - box.y0 + 1;
-    const frac = (boxW * boxH) / (SIZE * SIZE);
-    if (frac > 0.05 && frac < 0.95) {
-      const pad = 0.1;
-      const cx0 = Math.max(0, Math.floor((box.x0 / SIZE - pad * (boxW / SIZE)) * w));
-      const cy0 = Math.max(0, Math.floor((box.y0 / SIZE - pad * (boxH / SIZE)) * h));
-      const cx1 = Math.min(w, Math.ceil((box.x1 / SIZE + pad * (boxW / SIZE)) * w));
-      const cy1 = Math.min(h, Math.ceil((box.y1 / SIZE + pad * (boxH / SIZE)) * h));
-      const cw = cx1 - cx0; const ch = cy1 - cy0;
-      if (cw > 8 && ch > 8) {
-        const cropMask = await inferU2netp(session, ort, img, cx0, cy0, cw, ch);
-        const cwW = Math.max(1, Math.round(cw * ws)); const chH = Math.max(1, Math.round(ch * ws));
-        const cropP = bilinearResize(cropMask, SIZE, SIZE, cwW, chH);
-        const ox = Math.round(cx0 * ws); const oy = Math.round(cy0 * ws);
-        const feather = 6;
-        for (let y = 0; y < chH; y++) {
-          for (let x = 0; x < cwW; x++) {
-            const gx = ox + x; const gy = oy + y;
-            if (gx < 0 || gx >= ww || gy < 0 || gy >= wh) continue;
-            const edge = Math.min(x, y, cwW - 1 - x, chH - 1 - y);
-            const f = Math.min(1, Math.max(0, edge / feather));
-            const idx = gy * ww + gx;
-            p[idx] = f * cropP[y * cwW + x] + (1 - f) * p[idx];
-          }
-        }
+    const padX = Math.max(10, Math.round((box.x1 - box.x0) * 0.14));
+    const padY = Math.max(10, Math.round((box.y1 - box.y0) * 0.14));
+    const bx0 = Math.max(0, box.x0 - padX);
+    const by0 = Math.max(0, box.y0 - padY);
+    const bx1 = Math.min(319, box.x1 + padX);
+    const by1 = Math.min(319, box.y1 + padY);
+    const sx = (bx0 / 320) * w;
+    const sy = (by0 / 320) * h;
+    const sw = Math.max(1, ((bx1 - bx0 + 1) / 320) * w);
+    const sh = Math.max(1, ((by1 - by0 + 1) / 320) * h);
+    const dx0 = Math.floor((bx0 / 320) * ww);
+    const dy0 = Math.floor((by0 / 320) * wh);
+    const dw = Math.max(1, Math.min(ww - dx0, Math.ceil(((bx1 - bx0 + 1) / 320) * ww)));
+    const dh = Math.max(1, Math.min(wh - dy0, Math.ceil(((by1 - by0 + 1) / 320) * wh)));
+    const roiRaw = await inferU2netp(session, ort, img, sx, sy, sw, sh);
+    const roiResized = bilinearResize(roiRaw, 320, 320, dw, dh);
+    const feather = 16;
+    for (let y = 0; y < dh; y++) {
+      const wy = Math.min(1, y / feather, (dh - 1 - y) / feather);
+      for (let x = 0; x < dw; x++) {
+        const wx = Math.min(1, x / feather, (dw - 1 - x) / feather);
+        const blend = Math.max(0, Math.min(1, Math.min(wx, wy)));
+        const gi = (dy0 + y) * ww + (dx0 + x);
+        mask[gi] = mask[gi] * (1 - blend) + roiResized[y * dw + x] * blend;
       }
     }
   }
 
-  // Guided filter on the uncertain band, then decontamination.
-  const r = Math.max(2, Math.round(Math.max(ww, wh) / 100));
-  const alpha = guidedFilter(grey, p, ww, wh, r, 1e-3);
-  // Honor the input's transparency: a manually erased pixel stays
-  // transparent — the model must not resurrect it as subject.
-  for (let i = 0; i < n; i++) if (inputAlpha[i] < 128) alpha[i] = 0;
-  const fg = decontaminate(R, G, B, alpha, ww, wh, Math.max(2, Math.round(Math.max(ww, wh) / 200)));
+  mask = suppressHaze(mask, 0.08, 0.92);
 
-  // Compose at working size, upscale to full size, zero RGB where alpha is 0.
-  const out = wctx.createImageData(ww, wh);
+  const work = document.createElement('canvas');
+  work.width = ww;
+  work.height = wh;
+  const wctx = work.getContext('2d')!;
+  wctx.drawImage(img, 0, 0, ww, wh);
+  const wd = wctx.getImageData(0, 0, ww, wh).data;
+  const n = ww * wh;
+  const r01 = new Float32Array(n);
+  const g01 = new Float32Array(n);
+  const b01 = new Float32Array(n);
   for (let i = 0; i < n; i++) {
-    out.data[i * 4] = Math.round(fg.r[i]);
-    out.data[i * 4 + 1] = Math.round(fg.g[i]);
-    out.data[i * 4 + 2] = Math.round(fg.b[i]);
-    out.data[i * 4 + 3] = Math.round(alpha[i] * 255);
+    r01[i] = wd[4 * i] / 255;
+    g01[i] = wd[4 * i + 1] / 255;
+    b01[i] = wd[4 * i + 2] / 255;
   }
-  wctx.putImageData(out, 0, 0);
-  const full = document.createElement('canvas');
-  full.width = w; full.height = h;
-  const fctx = full.getContext('2d')!;
-  fctx.drawImage(work, 0, 0, w, h);
-  const imgData = fctx.getImageData(0, 0, w, h);
-  let transparent = 0;
-  for (let i = 0; i < w * h; i++) {
-    if (imgData.data[i * 4 + 3] === 0) {
-      imgData.data[i * 4] = 0; imgData.data[i * 4 + 1] = 0; imgData.data[i * 4 + 2] = 0;
-      transparent++;
-    }
-  }
-  fctx.putImageData(imgData, 0, 0);
-  const blob = await new Promise<Blob>((res) => full.toBlob((b) => res(b!), 'image/png'));
-  return { blob, width: w, height: h, dataUrl: URL.createObjectURL(blob), removed: transparent / (w * h) };
+
+  const r = Math.max(4, Math.round(Math.max(ww, wh) / 90));
+  let alpha = rgbGuidedFilter(r01, g01, b01, mask, ww, wh, r, 1e-4);
+  alpha = suppressHaze(alpha, 0.04, 0.96);
+
+  return applyFullResAlphaAndExport(img, alpha, ww, wh, 'fast');
 }
+
+/** Portrait Studio (13.0 MiB, Apache-2.0) with interior hole-fill & RGB Guided Filter. */
+export async function removePortraitBackground(
+  file: File,
+  onProgress?: (p: CutoutProgress) => void
+): Promise<PersonCutoutResult> {
+  const img = await fileToImage(file);
+  const w = img.naturalWidth;
+  const h = img.naturalHeight;
+  const session = await ensureBgSession('portrait', onProgress);
+  const ort = await loadOrt();
+  onProgress?.({ stage: 'segmenting', loaded: 1, total: 1, pct: 100 });
+
+  let mw: number, mh: number;
+  if (w <= h) {
+    mw = 512;
+    mh = Math.min(768, Math.round((h * 512) / w));
+  } else {
+    mh = 512;
+    mw = Math.min(768, Math.round((w * 512) / h));
+  }
+  mw = Math.max(32, Math.round(mw / 32) * 32);
+  mh = Math.max(32, Math.round(mh / 32) * 32);
+
+  const c = document.createElement('canvas');
+  c.width = mw;
+  c.height = mh;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, mw, mh);
+  const px = ctx.getImageData(0, 0, mw, mh).data;
+  const plane = mw * mh;
+  const chw = new Float32Array(3 * plane);
+  for (let i = 0; i < plane; i++) {
+    chw[i] = (px[i * 4] / 255 - 0.5) / 0.5;
+    chw[plane + i] = (px[i * 4 + 1] / 255 - 0.5) / 0.5;
+    chw[2 * plane + i] = (px[i * 4 + 2] / 255 - 0.5) / 0.5;
+  }
+
+  const inputName = session.inputNames[0];
+  const outMap = await session.run({ [inputName]: new ort.Tensor('float32', chw, [1, 3, mh, mw]) });
+  const raw = outMap[session.outputNames[0]].data as Float32Array;
+
+  const MAX_WORK = 1024;
+  const scale = Math.min(1, MAX_WORK / Math.max(w, h));
+  const ww = Math.max(1, Math.round(w * scale));
+  const wh = Math.max(1, Math.round(h * scale));
+  let alpha = bilinearResize(raw, mw, mh, ww, wh);
+  fillInteriorHoles(alpha, ww, wh, 0.02);
+  alpha = suppressHaze(alpha, 0.05, 0.95);
+
+  const work = document.createElement('canvas');
+  work.width = ww;
+  work.height = wh;
+  const wctx = work.getContext('2d')!;
+  wctx.drawImage(img, 0, 0, ww, wh);
+  const wd = wctx.getImageData(0, 0, ww, wh).data;
+  const n = ww * wh;
+  const r01 = new Float32Array(n);
+  const g01 = new Float32Array(n);
+  const b01 = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    r01[i] = wd[4 * i] / 255;
+    g01[i] = wd[4 * i + 1] / 255;
+    b01[i] = wd[4 * i + 2] / 255;
+  }
+  const r = Math.max(3, Math.round(Math.max(ww, wh) / 140));
+  alpha = rgbGuidedFilter(r01, g01, b01, alpha, ww, wh, r, 1e-4);
+
+  return applyFullResAlphaAndExport(img, alpha, ww, wh, 'portrait');
+}
+
+/** HD Cutout (42.26 MiB, Apache-2.0). Feeds raw [0.0, 1.0] floats ONLY (do_normalize: false). */
+export async function removeHdBackground(
+  file: File,
+  onProgress?: (p: CutoutProgress) => void
+): Promise<PersonCutoutResult> {
+  const img = await fileToImage(file);
+  const session = await ensureBgSession('hd', onProgress);
+  const ort = await loadOrt();
+  onProgress?.({ stage: 'segmenting', loaded: 1, total: 1, pct: 100 });
+
+  const S = 1024;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d')!;
+  ctx.drawImage(img, 0, 0, S, S);
+  const px = ctx.getImageData(0, 0, S, S).data;
+  const plane = S * S;
+  const chw = new Float32Array(3 * plane);
+  for (let i = 0; i < plane; i++) {
+    chw[i] = px[i * 4] / 255;
+    chw[plane + i] = px[i * 4 + 1] / 255;
+    chw[2 * plane + i] = px[i * 4 + 2] / 255;
+  }
+
+  const inputName = session.inputNames[0];
+  const outMap = await session.run({ [inputName]: new ort.Tensor('float32', chw, [1, 3, S, S]) });
+  const raw = outMap[session.outputNames[0]].data as Float32Array;
+  const alpha = suppressHaze(raw, 0.04, 0.96);
+
+  return applyFullResAlphaAndExport(img, alpha, S, S, 'hd');
+}
+
+/** Automatic Cutout - routes to Solid Color (0 MB), Portrait (13 MB), Fast (4.4 MB), or HD (42 MB). */
+export async function removeAutoBackground(
+  file: File,
+  onProgress?: (p: CutoutProgress) => void
+): Promise<PersonCutoutResult> {
+  const img = await fileToImage(file);
+  const cached = await getCachedBgModels();
+  const { method, borderRGB } = await autoSelectBgMethod(img, cached);
+
+  if (method === 'color') {
+    onProgress?.({ stage: 'segmenting', loaded: 1, total: 1, pct: 100 });
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const full = document.createElement('canvas');
+    full.width = w;
+    full.height = h;
+    const fctx = full.getContext('2d')!;
+    fctx.drawImage(img, 0, 0, w, h);
+    const imgData = fctx.getImageData(0, 0, w, h);
+    const removed = removeSolidBackgroundFloodFill(imgData.data, w, h, borderRGB, 36);
+    fctx.putImageData(imgData, 0, 0);
+    const blob = await new Promise<Blob>((res) => full.toBlob((b) => res(b!), 'image/png'));
+    return { blob, width: w, height: h, dataUrl: URL.createObjectURL(blob), removed, methodUsed: 'color' };
+  }
+  if (method === 'portrait') return removePortraitBackground(file, onProgress);
+  if (method === 'hd') return removeHdBackground(file, onProgress);
+  return removeFastBackground(file, onProgress);
+}
+
+export const removePersonBackground = removePortraitBackground;
+export const removeGeneralBackground = removeHdBackground;
 
 export async function extractPalette(file: File, count = 6): Promise<string[]> {
   const img = await fileToImage(file);
