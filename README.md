@@ -6,6 +6,11 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-11 (batch 41: Editor still open)
+
+Forty-first batch — see [`muse changes/41st-changes.md`](muse%20changes/41st-changes.md).
+Headlines: **Editor closed, live-verified 4/4** on preview `d5b662f4`, production `06daff30` (live on zeropdf.cv): TJ-kern Phase 2 in `src/lib/pdfTextEdit.ts` (kern-replace removed runs, partial-op rewrite, font metrics); editor gains per-page crop (drag rect, Clear crop), page reorder (Move ←/→), Page panel (crop status, watermark toggle, header/footer toggle, Document info Title/Author/Subject/Keywords); phone toolbar rows scroll horizontally under 640px. Live checks: 'world' removed from 'Hello world from Word' with no shift, mid-string 'remove' removed with no shift, crop + clear, reorder + Title + watermark/footer (watermark/footer proven from the downloaded file's content streams — CONFIDENTIAL at 45°, 'Page 1 of 2'/'Page 2 of 2'). Phone-width 390px still needs the user's phone. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428).
+
 ## Muse fixes — 2026-12-09 (batch 40: UI leftovers)
 
 Fortieth batch (watchdog resume — main work had stopped; heartbeat stale
