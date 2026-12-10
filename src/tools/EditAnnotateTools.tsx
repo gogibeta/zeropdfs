@@ -15,7 +15,7 @@ import {
   loadPdfJs,
 } from '../lib/pdfEngine';
 import { signPdfCryptographically, signPdfIncrementally, inspectPdfSignatures, getOrCreateSigningIdentity, storedIdentityCertDer, type PdfSignatureReport, type StoredSigningIdentity } from '../lib/pdfCryptoSign';
-import { groupTextItemsIntoLines, removeTextInDoc, removeImageAtPoint, type TextLine } from '../lib/pdfTextEdit';
+import { groupTextItemsIntoLines, removeTextInDoc, editTextLineInDoc, removeImageAtPoint, type TextLine } from '../lib/pdfTextEdit';
 import { processImageCanvas } from '../lib/imageEngine';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import { CaptionControls, CaptionDragChip, burnCaptionIntoBlob, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
@@ -56,6 +56,7 @@ const ToolIcon = ({ k }: { k: string }) => {
     case 'field-check': return (<svg {...common}><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8.5 12.5l2.5 2.5 4.5-5" /></svg>);
     case 'field-dropdown': return (<svg {...common}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M8 10l4 4 4-4" /></svg>);
     case 'field-radio': return (<svg {...common}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" /></svg>);
+    case 'crop': return (<svg {...common}><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14" /></svg>);
     default: return (<svg {...common}><rect x="5" y="5" width="14" height="14" rx="2" /></svg>);
   }
 };
@@ -291,7 +292,19 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // `imageKey` looks up bytes in overlayDataRef (images + signatures).
   type EditOverlay = { id: number; kind: 'text' | 'rect' | 'highlight' | 'whiteout' | 'ellipse' | 'line' | 'arrow' | 'strike' | 'underline' | 'draw' | 'link' | 'image' | 'stamp' | 'signature' | 'field-text' | 'field-check' | 'field-dropdown' | 'field-radio'; x: number; y: number; w: number; h: number; text: string; size: number; points?: number[]; color?: string; url?: string; fieldName?: string; imageKey?: string };
   const [overlaysByPage, setOverlaysByPage] = useState<Record<number, EditOverlay[]>>({});
-  const [toolMode, setToolMode] = useState<'select' | 'add-text' | 'rect' | 'highlight' | 'whiteout' | 'ellipse' | 'line' | 'arrow' | 'strike' | 'underline' | 'draw' | 'link' | 'image' | 'stamp' | 'signature' | 'field-text' | 'field-check' | 'field-dropdown' | 'field-radio' | 'delete-image'>('select');
+  const [toolMode, setToolMode] = useState<'select' | 'add-text' | 'rect' | 'highlight' | 'whiteout' | 'ellipse' | 'line' | 'arrow' | 'strike' | 'underline' | 'draw' | 'link' | 'image' | 'stamp' | 'signature' | 'field-text' | 'field-check' | 'field-dropdown' | 'field-radio' | 'delete-image' | 'crop'>('select');
+  // Per-page crop rects (PDF points, bottom-left origin) — baked in by
+  // Apply via page.setCropBox. Content outside is hidden, not deleted.
+  const [cropByPage, setCropByPage] = useState<Record<number, { x: number; y: number; w: number; h: number }>>({});
+  // "Page" panel: watermark / header-footer toggles (OFF by default — the
+  // CONFIDENTIAL / "Page {page} of {total}" defaults belong to the
+  // dedicated tools) + Document info, prefilled from the file on upload.
+  const [pageWmOn, setPageWmOn] = useState(false);
+  const [pageHfOn, setPageHfOn] = useState(false);
+  const [metaTitle, setMetaTitle] = useState('');
+  const [metaAuthor, setMetaAuthor] = useState('');
+  const [metaSubject, setMetaSubject] = useState('');
+  const [metaKeywords, setMetaKeywords] = useState('');
   const [overlayText, setOverlayText] = useState('New text');
   const [overlaySize, setOverlaySize] = useState(12);
   const [overlayColor, setOverlayColor] = useState('#111827');
@@ -333,7 +346,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [selectedOverlayId, setSelectedOverlayId] = useState<number | null>(null);
   const overlaySeq = useRef(1);
   const totalEdits = Object.values(editsByPage).reduce((n, p) => n + Object.keys(p).length, 0)
-    + Object.values(overlaysByPage).reduce((n, o) => n + o.length, 0);
+    + Object.values(overlaysByPage).reduce((n, o) => n + o.length, 0)
+    + Object.keys(cropByPage).length;
 
   const loadEditPage = async (file: File, pageNum: number, zoomOverride?: number) => {
     try {
@@ -635,6 +649,20 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       const h = Math.abs(d.curY - d.startY);
       const x = Math.min(d.startX, d.curX);
       const y = Math.min(d.startY, d.curY);
+      if (toolMode === 'crop') {
+        // Crop drag: the rect becomes this page's pending crop (PDF
+        // points, clamped to the page). A click with no drag does nothing.
+        if (w < 4 || h < 4) { setStatus('Drag a rectangle on the page to crop it.'); return; }
+        const pw = editPageSize.w;
+        const ph = editPageSize.h;
+        const cx = Math.max(0, Math.min(x, pw - 1));
+        const cy = Math.max(0, Math.min(y, ph - 1));
+        const cw = Math.max(1, Math.min(w, pw - cx));
+        const ch = Math.max(1, Math.min(h, ph - cy));
+        setCropByPage((prev) => ({ ...prev, [editPage]: { x: cx, y: cy, w: cw, h: ch } }));
+        setStatus(`Crop set on page ${editPage} — Apply to bake it in (clear it from the Page panel).`);
+        return;
+      }
       if (w < 4 && h < 4) {
         // Plain click: default size per tool (old click-to-place behaviour).
         const defaults: Record<string, [number, number]> = { 'add-text': [200, 24], rect: [180, 60], highlight: [180, 24], whiteout: [180, 24], ellipse: [180, 120], line: [180, 24], arrow: [180, 24], strike: [180, 24], underline: [180, 24], link: [180, 60], image: [200, 120], stamp: [160, 40], signature: [160, 46], 'field-text': [180, 24], 'field-check': [18, 18], 'field-dropdown': [180, 24], 'field-radio': [18, 18] };
@@ -791,7 +819,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // duplicate. Applied to the file in memory immediately; the user still
   // downloads via Apply. Page indices shift on delete/insert/duplicate, so
   // per-page edits are dropped (the status says so).
-  const pageOp = async (op: 'delete' | 'rotateL' | 'rotateR' | 'insert' | 'duplicate') => {
+  const pageOp = async (op: 'delete' | 'rotateL' | 'rotateR' | 'insert' | 'duplicate' | 'moveL' | 'moveR') => {
     if (!files[0]) { setStatus('Upload a PDF first.'); return; }
     try {
       const doc = await PDFDocument.load(new Uint8Array(await files[0].arrayBuffer()), { ignoreEncryption: true });
@@ -805,6 +833,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         p.setRotation(degrees((p.getRotation().angle + (op === 'rotateL' ? 270 : 90)) % 360));
       } else if (op === 'insert') {
         doc.insertPage(idx + 1);
+      } else if (op === 'moveL' || op === 'moveR') {
+        // pdf-lib has no move: copy the page, drop the original, insert
+        // the copy at the neighbouring slot.
+        if (total <= 1) { setStatus('Only one page — nothing to move.'); return; }
+        const target = idx + (op === 'moveL' ? -1 : 1);
+        if (target < 0 || target >= total) { setStatus('Already at the edge.'); return; }
+        const [copy] = await doc.copyPages(doc, [idx]);
+        doc.removePage(idx);
+        doc.insertPage(target, copy);
       } else {
         const [copy] = await doc.copyPages(doc, [idx]);
         doc.insertPage(idx + 1, copy);
@@ -814,15 +851,16 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       setLineStylesByPage({}); lineStylesRef.current = {};
       setLineMovesByPage({}); lineMovesRef.current = {};
       setOverlaysByPage({});
+      setCropByPage({});
       linesByPageRef.current = {};
       pageTouchedRef.current = true;
       const nf = new File([out as unknown as BlobPart], files[0].name, { type: 'application/pdf' });
       setFiles([nf]);
-      const newPage = op === 'delete' ? Math.max(1, Math.min(total - 1, editPage)) : (op === 'insert' || op === 'duplicate') ? editPage + 1 : editPage;
+      const newPage = op === 'delete' ? Math.max(1, Math.min(total - 1, editPage)) : (op === 'insert' || op === 'duplicate') ? editPage + 1 : op === 'moveL' ? editPage - 1 : op === 'moveR' ? editPage + 1 : editPage;
       setEditPage(newPage);
       await loadEditPage(nf, newPage);
       void buildThumbs(nf);
-      setStatus(`Page ${op === 'delete' ? 'deleted' : op === 'insert' ? 'inserted (blank)' : op === 'duplicate' ? 'duplicated' : 'rotated'} — now ${doc.getPageCount()} page(s). Per-page edits were cleared (page numbers shifted). Click Apply to download.`);
+      setStatus(`Page ${op === 'delete' ? 'deleted' : op === 'insert' ? 'inserted (blank)' : op === 'duplicate' ? 'duplicated' : op === 'moveL' ? 'moved left' : op === 'moveR' ? 'moved right' : 'rotated'} — now ${doc.getPageCount()} page(s). Per-page edits were cleared (page numbers shifted). Click Apply to download.`);
     } catch (e) { setError((e as Error).message); }
   };
 
@@ -1013,6 +1051,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       lineMovesRef.current = {};
       setOverlaysByPage({});
       setOverlayPreviews({});
+      setCropByPage({});
       redoStackRef.current = [];
       setRedoCount(0);
       setSelectedOverlayId(null);
@@ -1021,6 +1060,16 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
       setEditPage(1);
       await loadEditPage(selected[0], 1);
       void buildThumbs(selected[0]);
+      // Prefill Document info from the file's own metadata (once per
+      // upload — a file with no metadata leaves the fields blank, which
+      // is correct, not a prefill failure).
+      try {
+        const mdoc = await PDFDocument.load(new Uint8Array(await selected[0].arrayBuffer()), { ignoreEncryption: true });
+        setMetaTitle(mdoc.getTitle() || '');
+        setMetaAuthor(mdoc.getAuthor() || '');
+        setMetaSubject(mdoc.getSubject() || '');
+        setMetaKeywords((mdoc.getKeywords() || '').split(/[,;]/).map((s) => s.trim()).filter(Boolean).join(', '));
+      } catch { /* metadata stays blank */ }
     }
     if (slug === 'fill-pdf-form' && selected[0]) {
       try {
@@ -1107,6 +1156,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         let applied = 0;
         let removedLines = 0;
         const fallbackLines: string[] = [];
+        // Lines whose glyphs don't line up with their text (per-glyph /
+        // Canva encoding) — the kern edit declined, so the whole line was
+        // removed + redrawn instead. Named in the status, not hidden.
+        const partialFallbackLines: string[] = [];
         let nonLatinLines = 0;
         let fieldsAdded = false;
         // Non-Latin replacement text can't be drawn with the built-in font,
@@ -1151,6 +1204,37 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               if (newStr === undefined && !hasStyle && !hasMove) continue;
               if (newStr === line.text && !hasStyle && !hasMove) continue;
               const text = newStr ?? line.text;
+              // TJ-kern edit (Phase 2): a text-only change — no move, no
+              // size/bold/italic/colour change — is removed as a kern span,
+              // so the words around the edit never shift. The replacement
+              // is drawn at the span's own x, not at the line's x.
+              const textOnlyChange = newStr !== undefined && newStr !== line.text && !hasMove && !st.size && st.bold === undefined && st.italic === undefined && !st.color;
+              if (textOnlyChange) {
+                const span = await editTextLineInDoc(doc, pNum - 1, line, newStr);
+                if (span.ok && span.changed) {
+                  removedLines++;
+                  if (span.replacement && span.replacement.trim() && span.spanX !== undefined && span.spanY !== undefined) {
+                    const drawSize = line.fontSize;
+                    const isBold = line.bold ? true : detectLineBold({ ...line, str: line.text }, pNum);
+                    const isItalic = line.italic ?? false;
+                    const drawFont = isBold && isItalic ? fontBI : isBold ? fontB : isItalic ? fontI : font;
+                    if (/[^\x20-\x7E]/.test(span.replacement)) {
+                      nonLatinLines++;
+                      const png = renderTextPng(span.replacement, drawSize);
+                      const img = await doc.embedPng(png.bytes);
+                      p.drawImage(img, { x: span.spanX, y: span.spanY - drawSize * 0.25, width: png.w, height: png.h });
+                    } else {
+                      p.drawText(span.replacement, { x: span.spanX, y: span.spanY, size: drawSize, font: drawFont, color: hexRgb(st.color) });
+                    }
+                  }
+                  applied++;
+                  continue;
+                }
+                // Kern edit declined (glyphs don't line up with the text)
+                // — fall through to the whole-line remove + redraw, and
+                // say so in the status.
+                partialFallbackLines.push(line.text);
+              }
               // TRUE edit (inline): remove the old line from the page
               // content stream first, then draw the replacement. The old
               // text is genuinely gone from the file — not painted over.
@@ -1283,7 +1367,32 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         if (fieldsAdded) {
           try { doc.getForm().updateFieldAppearances(font); } catch {}
         }
-        const out = await doc.save({ useObjectStreams: true });
+        // Per-page crops + Document info, baked into the same doc.
+        let cropsApplied = 0;
+        for (const pNumStr of Object.keys(cropByPage)) {
+          const c = cropByPage[Number(pNumStr)];
+          if (!c) continue;
+          const i = Number(pNumStr) - 1;
+          if (i < 0 || i >= doc.getPageCount()) continue;
+          const pg = doc.getPage(i);
+          const { width, height } = pg.getSize();
+          const cx = Math.max(0, Math.min(c.x, width - 1));
+          const cy = Math.max(0, Math.min(c.y, height - 1));
+          const cw = Math.max(1, Math.min(c.w, width - cx));
+          const ch = Math.max(1, Math.min(c.h, height - cy));
+          pg.setCropBox(cx, cy, cw, ch);
+          cropsApplied++;
+        }
+        let metaApplied = false;
+        if (metaTitle.trim()) { doc.setTitle(metaTitle.trim()); metaApplied = true; }
+        if (metaAuthor.trim()) { doc.setAuthor(metaAuthor.trim()); metaApplied = true; }
+        if (metaSubject.trim()) { doc.setSubject(metaSubject.trim()); metaApplied = true; }
+        if (metaKeywords.trim()) { doc.setKeywords(metaKeywords.split(/[,;]/).map((s) => s.trim()).filter(Boolean)); metaApplied = true; }
+        let out = await doc.save({ useObjectStreams: true });
+        // Page-panel watermark / header-footer run on the saved bytes, so
+        // the editor shares one implementation with the dedicated tools.
+        if (pageWmOn) out = await addWatermark(out, { text: wmText, opacity: wmOpacity, fontSize: 48, angle: wmAngle, colorHex: wmColor });
+        if (pageHfOn) out = await addPageNumbersOrHeaders(out, { headerCenter, footerCenter });
         saveBytes(out, `${base}_edited.pdf`);
         // Refresh the preview from the edited file itself, so the canvas
         // shows the true result — otherwise the pre-edit render keeps the
@@ -1296,9 +1405,10 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         setLineStylesByPage({});
         lineStylesRef.current = {};
         setOverlaysByPage({});
+        setCropByPage({});
         pageTouchedRef.current = false;
         await loadEditPage(editedFile, editPage);
-        setStatus(`Applied ${applied} edit(s) across ${pagesToApply.size} page(s). ${removedLines} line(s) truly removed from the file and rewritten${fallbackLines.length ? `; ${fallbackLines.length} line(s) could not be removed from the content stream and were covered with a white patch instead` : ''}${nonLatinLines ? `; ${nonLatinLines} non-Latin replacement(s) drawn as images (not selectable text)` : ''}. Preview refreshed from the edited file. Download your edited PDF below.`);
+        setStatus(`Applied ${applied} edit(s) across ${pagesToApply.size} page(s). ${removedLines} line(s) truly removed from the file and rewritten${fallbackLines.length ? `; ${fallbackLines.length} line(s) could not be removed from the content stream and were covered with a white patch instead` : ''}${partialFallbackLines.length ? `; ${partialFallbackLines.length} line(s) used the whole-line fallback (per-glyph encoding — surrounding text was redrawn)` : ''}${cropsApplied ? `; ${cropsApplied} page(s) cropped` : ''}${metaApplied ? '; document info updated' : ''}${pageWmOn ? '; watermark applied to every page' : ''}${pageHfOn ? '; header/footer applied' : ''}${nonLatinLines ? `; ${nonLatinLines} non-Latin replacement(s) drawn as images (not selectable text)` : ''}. Preview refreshed from the edited file. Download your edited PDF below.`);
       } else if (slug === 'sign-pdf') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         let pngBytes: Uint8Array | null = null;
@@ -1699,8 +1809,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           </div>
           {/* Toolbar — horizontal, sticky, ZeroPDFs-style: icon + label pills, active = blue pill. */}
           <div className="sticky top-0 z-20 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-2 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-1">
-              {([['select', 'Select'], ['add-text', 'Text'], ['image', 'Image'], ['signature', 'Sign'], ['rect', 'Box'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['draw', 'Draw'], ['highlight', 'Highlight'], ['whiteout', 'Whiteout']] as const).map(([m, label]) => (
+            <div className="flex flex-wrap max-sm:flex-nowrap max-sm:overflow-x-auto items-center gap-1">
+              {([['select', 'Select'], ['add-text', 'Text'], ['image', 'Image'], ['signature', 'Sign'], ['rect', 'Box'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['draw', 'Draw'], ['highlight', 'Highlight'], ['whiteout', 'Whiteout'], ['crop', 'Crop']] as const).map(([m, label]) => (
                 <button key={m} type="button" onClick={() => setToolMode(m)} title={label} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 min-h-9 shrink-0 ${toolMode === m ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-200' : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>
                   <ToolIcon k={m} />
                   <span className="text-[11px] leading-none whitespace-nowrap">{label}</span>
@@ -1718,7 +1828,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               <span className="w-12 text-center shrink-0">{editPage} / {pdfPageCount}</span>
               <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { const n = Math.min(pdfPageCount, editPage + 1); setEditPage(n); if (files[0]) loadEditPage(files[0], n); }}>›</button>
             </div>
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap max-sm:flex-nowrap max-sm:overflow-x-auto items-center gap-1">
               {([['strike', 'Strike'], ['underline', 'Underline'], ['link', 'Link'], ['stamp', 'Stamp'], ['field-text', 'Field: Text'], ['field-check', 'Field: Check'], ['field-dropdown', 'Field: Dropdown'], ['field-radio', 'Field: Radio'], ['delete-image', 'Remove image']] as const).map(([m, label]) => (
                 <button key={m} type="button" onClick={() => setToolMode(m)} title={label} className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 min-h-9 shrink-0 ${toolMode === m ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-200' : 'hover:bg-neutral-100 dark:hover:bg-neutral-800'}`}>
                   <ToolIcon k={m} />
@@ -1731,7 +1841,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             {/* Canvas column. */}
             <main className="flex-1 min-w-0 p-2 sm:p-3 space-y-2">
               <div className="rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 px-3 py-1.5">
-                {toolMode === 'select' ? 'Click any text to rewrite it · Drag any text, image or shape to move it.' : toolMode === 'draw' ? 'Drag on the page to draw.' : toolMode === 'delete-image' ? 'Click an image on the page to remove it from the file.' : toolMode === 'link' ? 'Drag a rectangle — it becomes a clickable link.' : toolMode === 'image' ? 'Choose an image in the panel, then drag a box on the page.' : toolMode === 'add-text' ? 'Drag a box on the page — your text lands there.' : toolMode === 'highlight' ? 'Drag over text to highlight it.' : toolMode === 'whiteout' ? 'Drag over anything to cover it white.' : toolMode.startsWith('field-') ? 'Drag a box — a real fillable form field lands there.' : toolMode === 'stamp' || toolMode === 'signature' ? 'Drag a box — the stamp lands there.' : 'Drag on the page to place it (or click for default size).'}
+                {toolMode === 'select' ? 'Click any text to rewrite it · Drag any text, image or shape to move it.' : toolMode === 'draw' ? 'Drag on the page to draw.' : toolMode === 'crop' ? 'Drag a rectangle — the page is cropped to it on Apply.' : toolMode === 'delete-image' ? 'Click an image on the page to remove it from the file.' : toolMode === 'link' ? 'Drag a rectangle — it becomes a clickable link.' : toolMode === 'image' ? 'Choose an image in the panel, then drag a box on the page.' : toolMode === 'add-text' ? 'Drag a box on the page — your text lands there.' : toolMode === 'highlight' ? 'Drag over text to highlight it.' : toolMode === 'whiteout' ? 'Drag over anything to cover it white.' : toolMode.startsWith('field-') ? 'Drag a box — a real fillable form field lands there.' : toolMode === 'stamp' || toolMode === 'signature' ? 'Drag a box — the stamp lands there.' : 'Drag on the page to place it (or click for default size).'}
               </div>
           {/* Changes so far — per-change revert, per-change undo panel. */}
           {(() => {
@@ -1970,6 +2080,11 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               {draft && !draft.points && (
                 <div ref={draftElRef} style={{ ...pctRect(Math.min(draft.x0, draft.x1), Math.min(draft.y0, draft.y1), Math.abs(draft.x1 - draft.x0), Math.abs(draft.y1 - draft.y0)), border: '2px dashed #2563eb', background: 'rgba(37,99,235,0.08)' }} />
               )}
+              {/* Pending crop rect (dashed amber) — baked in by Apply. */}
+              {cropByPage[editPage] && (() => {
+                const c = cropByPage[editPage];
+                return <div aria-hidden className="absolute pointer-events-none" style={{ ...pctRect(c.x, c.y, c.w, c.h), border: '2px dashed #f59e0b', background: 'rgba(245,158,11,0.08)' }} />;
+              })()}
               {(overlaysByPage[editPage] || []).map((ov) => {
                 if (['line', 'arrow', 'strike', 'underline', 'draw', 'ellipse'].includes(ov.kind)) return null;
                 const isField = ov.kind.startsWith('field-');
@@ -2015,6 +2130,8 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('rotateR')}>Rotate →</button>
                 <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('insert')}>Insert blank page</button>
                 <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => pageOp('duplicate')}>Duplicate page</button>
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" disabled={editPage <= 1} onClick={() => pageOp('moveL')}>Move ←</button>
+                <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" disabled={editPage >= pdfPageCount} onClick={() => pageOp('moveR')}>Move →</button>
                 <span className="opacity-70 ml-auto">{totalEdits} edit(s) kept across pages</span>
               </div>
             </main>
@@ -2121,6 +2238,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                         <li>Click any text on the page to rewrite it.</li>
                         <li>Drag any text, image or shape to move it.</li>
                         <li>Pick a tool in the toolbar above to add text, shapes, images, links or a signature.</li>
+                        <li>Pick Crop and drag a rectangle to crop the page; clear it from the Page panel.</li>
                         <li>Press Apply changes — a new PDF downloads with everything saved.</li>
                       </ol>
                     </div>
@@ -2153,6 +2271,49 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   </div>
                 );
               })()}
+              </div>
+              {/* Page panel — crop status, watermark / header-footer, document info. */}
+              <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-3 space-y-3">
+                <div className="font-bold">Page</div>
+                {cropByPage[editPage] ? (
+                  <div className="space-y-1">
+                    {/* Derived from cropByPage, so clearing the crop clears this line too. */}
+                    <p className="text-amber-700 dark:text-amber-300">Crop set on page {editPage} — Apply to bake it in.</p>
+                    <button type="button" className="btn-secondary !py-1 text-xs" onClick={() => {
+                      setCropByPage((prev) => { const n = { ...prev }; delete n[editPage]; return n; });
+                      setStatus('Crop cleared.');
+                    }}>Clear crop</button>
+                  </div>
+                ) : (
+                  <p className="opacity-60">No crop on this page — pick the Crop tool and drag a rectangle.</p>
+                )}
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={pageWmOn} onChange={(e) => setPageWmOn(e.target.checked)} />
+                  <span className="font-medium">Watermark every page</span>
+                </label>
+                {pageWmOn && (<>
+                  <input value={wmText} onChange={(e) => setWmText(e.target.value)} placeholder="Watermark text" className="input-field !py-1" />
+                  <div className="flex gap-2">
+                    <label className="flex items-center gap-1">Opacity <input type="number" step={0.05} min={0.05} max={1} value={wmOpacity} onChange={(e) => setWmOpacity(Number(e.target.value))} className="input-field !w-20 !py-1" /></label>
+                    <label className="flex items-center gap-1">Angle <input type="number" value={wmAngle} onChange={(e) => setWmAngle(Number(e.target.value))} className="input-field !w-20 !py-1" /></label>
+                  </div>
+                </>)}
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={pageHfOn} onChange={(e) => setPageHfOn(e.target.checked)} />
+                  <span className="font-medium">Header / footer</span>
+                </label>
+                {pageHfOn && (<>
+                  <input value={headerCenter} onChange={(e) => setHeaderCenter(e.target.value)} placeholder="Header center (supports {page}, {total}, {date})" className="input-field !py-1" />
+                  <input value={footerCenter} onChange={(e) => setFooterCenter(e.target.value)} placeholder="Footer center (e.g. Page {page} of {total})" className="input-field !py-1" />
+                </>)}
+                <div className="space-y-2">
+                  <div className="font-bold">Document info</div>
+                  <input value={metaTitle} onChange={(e) => setMetaTitle(e.target.value)} placeholder="Title" className="input-field !py-1" />
+                  <input value={metaAuthor} onChange={(e) => setMetaAuthor(e.target.value)} placeholder="Author" className="input-field !py-1" />
+                  <input value={metaSubject} onChange={(e) => setMetaSubject(e.target.value)} placeholder="Subject" className="input-field !py-1" />
+                  <input value={metaKeywords} onChange={(e) => setMetaKeywords(e.target.value)} placeholder="Keywords (comma separated)" className="input-field !py-1" />
+                  <p className="opacity-60">Filled from the file when it loads; Apply writes them back.</p>
+                </div>
               </div>
               <button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary w-full !py-2 text-sm">{busy ? 'Applying…' : 'Apply changes'}</button>
               <p className="opacity-60 text-center">{totalEdits ? `${totalEdits} edit(s) kept across pages — Apply downloads a new PDF with everything saved.` : 'Add something to the page to enable the download.'}</p>
