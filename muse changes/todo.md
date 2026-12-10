@@ -4,7 +4,25 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-09 05:33 IST.
+Updated: 2026-12-11 02:52 IST.
+
+## PENDING NOW — latest (2026-12-11 02:52 IST)
+
+Everything below is still open, in the order to build. (Older detail stays in the sections below.)
+
+- [ ] **Screenshot editor (NEW, TOP — ordered 2026-12-11 02:48 IST).** Like clearcrowds.com/features/screenshot-editor: edit the EXISTING text inside a screenshot (click text, change it), plus annotations and the rest of its features. Attractive, smooth, same look and behaviour. Research: page + 87/88 resources downloaded to `~/workspace/competitor-research/clearcrowds.com/`; browser run on the user's own screenshot to map every feature before building. Build natively with the exact same logic as the downloaded code — no copy-paste of their files.
+- [ ] **PDF viewer for mobile, from URL (NEW — ordered 2026-12-11 02:56 IST).** Paste a PDF URL and view it — mobile-first viewer (swipe pages, zoom, fit-to-width). Check what our current viewer covers first, then build the URL-source mobile viewer it lacks.
+- [ ] **PDF unlock — beat Jellykit (ordered 2026-12-11 02:52 IST).** We have it (`unlock-pdf`, alias `pdf-unlock`, plus `remove-password`); Jellykit has jellykit.site/tools/pdf-unlock/. Test both with harder passwords: who unlocks more, who is faster. If theirs is better, find how and make ours the best and fastest — works for most PDFs WITHOUT asking for a password where possible (owner/permissions-only protection must unlock with no password prompt). Page to download + analyse: jellykit.site/tools/pdf-unlock/.
+- [ ] **Jellykit invoice-generator, all features (ordered 2026-12-11 02:51 IST).** We have gst-invoice + proforma-invoice + credit-note; compare against Jellykit's invoice-generator and add every feature it has that we lack. Page to download + analyse: jellykit.site/tools/invoice-generator/.
+- [ ] **Jellykit xlsx-to-pdf — CHECKED 2026-12-11: we HAVE it as `excel-to-pdf`** ("Convert .xlsx, .xls, and .csv spreadsheets into formatted PDF tables."). No new tool. Compare its features against Jellykit's xlsx-to-pdf once the download is analysed; add only the missing features. Page: jellykit.site/tools/xlsx-to-pdf/.
+- [ ] **8-site competitor program (ordered 2026-12-11 02:31 IST).** CLI save-all-resources downloads: toffeekit DONE (518), devrel.tools DONE (35/35), devykit.site DONE (247 pages), oddsockit / school4geeks / tinywow / utils.sbs / brokefounder downloading (resumed after a VM restart). Then dedupe-check every tool against our 878 (no duplicates rule) and build the genuinely missing ones with the exact same logic as the downloaded code. Batches: India Exam + Target-KB pack, SaaS & Business PDF pack, DevRel & Creator pack, PDF gaps, image/mockup, file/data, video/audio, AI tools. UX patterns to adopt: "Drop Anything" Smart Router (homepage dropzone routes any file to matching tools) + Unified Multi-Step Studios (PDF/Image/Video/Audio studios that chain edits without re-uploading).
+- [ ] **PDF competitor gaps:** deskew-pdf, grayscale-pdf, pdf-bookmarks (creator), split-pdf-down-the-middle, pdf-forms creator, rename-pdf, URL-to-PDF; pdf-remove-metadata fields-first; file-hash additions (SHA-384, HMAC, Hex/Base64 output, Uppercase, expected-hash verify, per-hash copy, text-input mode).
+- [ ] **Adobe tick on-site** (research done — `~/workspace/research_notes/adobe-tick-on-site-20261205-2238/report.md`).
+- [ ] **162 Toffeekit feature gaps + 106 genuinely-missing tools** (deep scan 2026-12-08; see `~/workspace/toffeekit-research/overlap-gaps.md`).
+- [ ] **12 older FIXED re-tests** (fix-list: case-converter, unit-converter, add-watermark, color-tools, image-compress, images-to-pdf, jwt-hs256-signer, pdf-merge, pdf-to-excel, percentage-calculator, sign-pdf, summarize-pdf).
+- [ ] **Backbencher per-tool UI comparison** (pdf-organizer, photo-editor, image-resize, grayscale-image, color-tools, audio-trimmer + related pages).
+- [ ] **Phone-width checks (user-side):** home page, sidebar drawer, card columns, DownloadBar, editor toolbar at ~390px — cloud browser cannot resize; needs the user's phone.
+- [ ] **Watchdog cron `zeropdf-watchdog-30m` re-enable** — paused 2026-12-05; re-enable when the fix pass is done or you ask.
 
 ## Gemini Watermark Remover — NEW TOOL (ordered 2026-12-06 ~23:02 IST)
 
