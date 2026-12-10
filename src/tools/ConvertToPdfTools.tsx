@@ -230,7 +230,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
           label={isImg ? 'Drop image(s) here or click to browse' : `Drop file for ${tool.name}`}
         />
       )}
-      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
       {files.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">

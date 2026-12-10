@@ -353,7 +353,7 @@
 - [Font File Viewer (TTF/OTF/WOFF2)](https://zeropdfs.pages.dev/font-viewer/): Free browser-based Font File Viewer (TTF/OTF/WOFF2). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [Image Color Picker](https://zeropdfs.pages.dev/image-color-picker/): Free browser-based Image Color Picker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [Chart Maker (bar/line/pie → PNG/SVG)](https://zeropdfs.pages.dev/bar-chart-generator/): Free browser-based Chart Maker (bar/line/pie → PNG/SVG). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Pro Photo Editor Studio (Layers & Raw)](https://zeropdfs.pages.dev/photobaer-studio/): Full-featured dark studio photo editor with multi-layer compositing, blend modes, Camera Raw adjustments, presets, RGB histogram, brush/text tools, and before/after split.
+- [Pro Photo Editor Studio (Layers & Raw)](https://zeropdfs.pages.dev/pro-photo-studio/): Full-featured dark studio photo editor with multi-layer compositing, blend modes, Camera Raw adjustments, presets, RGB histogram, brush/text tools, and before/after split.
 - [Reels, TikTok & Shorts 9:16 Safe-Zone Checker](https://zeropdfs.pages.dev/reels-tiktok-shorts-safe-zone/): Overlay 1080×1920 UI dead zones for Instagram Reels, TikTok, and YouTube Shorts onto your image before publishing.
 
 ## Calculators & Time (https://zeropdfs.pages.dev/category/calculators-and-time/)

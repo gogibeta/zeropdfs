@@ -1,4 +1,4 @@
-/** Developer, Data, Text, Unit, Finance & Web Audio client-side utilities (Jellykit parity) */
+/** Developer, Data, Text, Unit, Finance & Web Audio client-side utilities (ZeroPDFs client-side suite) */
 
 export function formatSql(sql: string): string {
   const keywords = ['SELECT', 'FROM', 'WHERE', 'INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'JOIN', 'ON', 'GROUP BY', 'ORDER BY', 'HAVING', 'LIMIT', 'INSERT INTO', 'VALUES', 'UPDATE', 'SET', 'DELETE FROM', 'AND', 'OR'];

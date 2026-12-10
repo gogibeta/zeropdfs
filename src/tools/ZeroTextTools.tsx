@@ -83,7 +83,7 @@ function transformBySlug(slug: string, text: string, findStr = '', repStr = '', 
   }
 }
 
-export default function JellykitTextTools({ tool }: { tool: ToolDef }) {
+export default function ZeroTextTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [text, setText] = useState(
     s.startsWith('markdown-')

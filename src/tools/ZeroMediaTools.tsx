@@ -62,7 +62,7 @@ const DTMF_TABLE: Record<string, [number, number]> = {
   '*': [941, 1209], '0': [941, 1336], '#': [941, 1477],
 };
 
-export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
+export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [files, setFiles] = useState<File[]>([]);
   const [gain, setGain] = useState(1.0);
@@ -1164,7 +1164,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <DropZone accept="audio/*" files={files} onFiles={onSelectAudio} label="Drop an audio file to inspect" />
-      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
       {files.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -1225,7 +1225,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <DropZone accept="audio/*" files={files} onFiles={onSelectAudio} label="Drop an audio file to analyse" />
-      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
       {files.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
@@ -1259,7 +1259,7 @@ export default function JellykitMediaTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-4 text-xs">
       <DropZone accept="audio/*" multiple={s === 'audio-joiner'} files={files} onFiles={onSelectAudio} label={s === 'audio-joiner' ? 'Drop audio files to join (in order)' : 'Drop MP3, WAV, OGG, or M4A audio'} />
-      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
       {files.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">

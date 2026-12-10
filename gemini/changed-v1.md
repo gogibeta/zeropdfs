@@ -50,3 +50,23 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
 - **Blocker before live Cloudflare deploy:** `src/components/PdfPreview.tsx` is imported by `EssentialPdfTools.tsx`, `EditAnnotateTools.tsx`, `SecurityPrivacyTools.tsx`, `ConvertFromPdfTools.tsx`, `ConvertToPdfTools.tsx`, and `AiSmartTools.tsx`, but is missing from git. Restore `src/components/PdfPreview.tsx` → run `npm run build` → deploy `dist/` to Cloudflare Pages.
 - **Unverified `FIXED` backlog:** 86 tools marked `FIXED` in `muse changes/full-fix-list.md` still need live browser re-testing (29 Image tools from Batch 27, 32 Dev tools from Batch 7, 2 Calc tools from Batch 8, etc.), plus 36 `UNPROVEN` fixture/hardware tools.
 - **Open UI/functional items in `muse changes/todo.md`:** Passport Photo Maker eye-line fix, `JellykitMediaTools` video/capture two-column restyle, `CaptionOverlay` wiring, Manual Eraser 6px checkerboard live check, mobile (`390px`) PDF Editor check, and unbuilt PDF competitor tools (`deskew-pdf`, `grayscale-pdf`, `pdf-bookmarks`, `split-pdf-down-the-middle`, `pdf-forms`, `rename-pdf`, `URL-to-PDF`).
+
+---
+
+## Update — 2026-12-10 05:31 IST (2026-12-10 00:01 UTC)
+**Timezone:** Indian Standard Time (IST, `UTC+05:30`) / UTC
+
+### Third-Party Filename & Reference Cleanup (ZeroPDFs Branding)
+- **Renamed 8 tool modules to ZeroPDFs naming (`git mv`):**
+  - `src/tools/JellykitCalcTimeTools.tsx` → `src/tools/ZeroCalcTimeTools.tsx`
+  - `src/tools/JellykitDesignCssTools.tsx` → `src/tools/ZeroDesignCssTools.tsx`
+  - `src/tools/JellykitDevDataTools.tsx` → `src/tools/ZeroDevDataTools.tsx`
+  - `src/tools/JellykitImageSpecial.tsx` → `src/tools/ZeroImageSpecial.tsx`
+  - `src/tools/JellykitImageStudio.tsx` → `src/tools/ZeroImageStudio.tsx`
+  - `src/tools/JellykitMediaTools.tsx` → `src/tools/ZeroMediaTools.tsx`
+  - `src/tools/JellykitTextTools.tsx` → `src/tools/ZeroTextTools.tsx`
+  - `src/tools/PhotoBaerStudio.tsx` → `src/tools/ZeroPhotoStudio.tsx`
+- **Renamed route slug:** `photobaer-studio` → `pro-photo-studio` across `src/data/tools.ts`, `public/sitemap.xml`, `public/search-index.json`, and `public/llms.txt`.
+- **Renamed internal module IDs:** Migrated all 15 `jk-*` module identifiers (`jk-image`, `jk-design`, `jk-dev`, `jk-text`, `jk-media`, `jk-calc`, `jk-extra`, `jk-viral`, `jk-social`, `jk-hdev`, `jk-hcalc`, `jk-hmedia`, `jk-hmisc`, `jk-studio`, `jk-trends`) to `zp-*` across `src/data/tools.ts`, `src/pages/[slug].astro`, `src/lib/catMeta.ts`, and `src/lib/calcEngine.ts`.
+- **Updated build hardening & domain defaults:** Updated `scripts/harden-dist.mjs` (`PhotoBaerStudio.` → `ZeroPhotoStudio.`), `scripts/test-all-tools.mjs`, and replaced stray `zeropdf-jac.pages.dev` / `zeropdf.cv` default URLs with `https://zeropdfs.pages.dev`.
+- **Cleaned source comments:** Removed third-party site references (`Jellykit`, `PhotoBaer`, `Toffeekit`, `backbencher`, `Sejda`) from comments across `src/components/`, `src/lib/`, `src/tools/`, and `src/index.css` while preserving intentional SEO comparison pages (`smallpdf-alternative.astro`, `ilovepdf-alternative.astro`, `adobe-acrobat-alternative.astro`).

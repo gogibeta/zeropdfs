@@ -10,7 +10,7 @@ import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } 
 import { fileToImage, processImageCanvas, removePersonBackground, removeGeneralBackground, removeFastBackground, checkModelCache, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
 import jsQR from 'jsqr';
-import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './JellykitImageSpecial';
+import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './ZeroImageSpecial';
 import GeminiWatermarkRemover from '../components/GeminiWatermarkRemover';
 import { warmupBgMethod, cutoutInWorker, isBgWorkerAvailable } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
@@ -139,7 +139,7 @@ function RegionOverlay({ img, rects, onRects, single }: {
   );
 }
 
-export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
+export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   // Social preset picker (social-image-maker / social-image-resizer): the
   // dimensions come from the chosen preset, not from the slug.
@@ -318,7 +318,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     }
   };
 
-  // Copy the current preview to the clipboard (backbencher has a Copy
+  // Copy the current preview to the clipboard (ZeroPDFs Copy
   // image button next to Download; falls back to an error, never a lie).
   const copyPreview = async () => {
     if (!preview) return;
@@ -421,7 +421,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
     }
   }, [s, files]);
 
-  // Special tools with their own UIs (JellykitImageSpecial.tsx).
+  // Special tools with their own UIs (ZeroImageSpecial.tsx).
   if (s === 'video-to-gif') return <VideoToGif tool={tool} />;
   if (s === 'gemini-watermark-remover') return <GeminiWatermarkRemover tool={tool} />;
   if (s === 'background-generator') return <BackgroundGenerator />;
@@ -1351,7 +1351,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
       )}
 
       <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-        {/* LEFT — settings panel (backbencher: ~320px, grouped controls). */}
+        {/* LEFT — settings panel (ZeroPDFs: ~320px, grouped controls). */}
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
           <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Settings</div>
           <div className="space-y-3">
@@ -1667,7 +1667,7 @@ export default function JellykitImageStudio({ tool }: { tool: ToolDef }) {
           )}
         </div>
 
-        {/* RIGHT — preview card (backbencher: checkerboard, live result). */}
+        {/* RIGHT — preview card (ZeroPDFs: checkerboard, live result). */}
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Preview</div>

@@ -12,12 +12,12 @@ import AiSmartTools from '../tools/AiSmartTools';
 import ConvertToPdfTools from '../tools/ConvertToPdfTools';
 import ConvertFromPdfTools from '../tools/ConvertFromPdfTools';
 import BusinessCollabTools from '../tools/BusinessCollabTools';
-import JellykitImageStudio from '../tools/JellykitImageStudio';
-import JellykitDesignCssTools from '../tools/JellykitDesignCssTools';
-import JellykitDevDataTools from '../tools/JellykitDevDataTools';
-import JellykitTextTools from '../tools/JellykitTextTools';
-import JellykitMediaTools from '../tools/JellykitMediaTools';
-import JellykitCalcTimeTools from '../tools/JellykitCalcTimeTools';
+import ZeroImageStudio from '../tools/ZeroImageStudio';
+import ZeroDesignCssTools from '../tools/ZeroDesignCssTools';
+import ZeroDevDataTools from '../tools/ZeroDevDataTools';
+import ZeroTextTools from '../tools/ZeroTextTools';
+import ZeroMediaTools from '../tools/ZeroMediaTools';
+import ZeroCalcTimeTools from '../tools/ZeroCalcTimeTools';
 import ExtraWasmSeoTools from '../tools/ExtraWasmSeoTools';
 import ViralTrendsTools from '../tools/ViralTrendsTools';
 import SocialCreatorCalcTools from '../tools/SocialCreatorCalcTools';
@@ -25,7 +25,7 @@ import HandoffDataDevTools from '../tools/HandoffDataDevTools';
 import HandoffCalcDeviceTools from '../tools/HandoffCalcDeviceTools';
 import HandoffMediaViewerTools from '../tools/HandoffMediaViewerTools';
 import HandoffStudentMiscTools from '../tools/HandoffStudentMiscTools';
-import PhotoBaerStudio from '../tools/PhotoBaerStudio';
+import ZeroPhotoStudio from '../tools/ZeroPhotoStudio';
 import TrendsGlobalTools from '../tools/TrendsGlobalTools';
 import StudentGraphStudio from '../tools/StudentGraphStudio';
 
@@ -130,21 +130,21 @@ const jsonLd = [
       {tool.module === 'to-pdf' && <ConvertToPdfTools client:only="preact" tool={tool} />}
       {tool.module === 'from-pdf' && <ConvertFromPdfTools client:only="preact" tool={tool} />}
       {tool.module === 'business' && <BusinessCollabTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-image' && <JellykitImageStudio client:only="preact" tool={tool} />}
-      {tool.module === 'jk-design' && <JellykitDesignCssTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-dev' && <JellykitDevDataTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-text' && <JellykitTextTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-media' && <JellykitMediaTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-calc' && <JellykitCalcTimeTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-extra' && <ExtraWasmSeoTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-viral' && <ViralTrendsTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-social' && <SocialCreatorCalcTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-hdev' && <HandoffDataDevTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-hcalc' && <HandoffCalcDeviceTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-hmedia' && <HandoffMediaViewerTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-hmisc' && <HandoffStudentMiscTools client:only="preact" tool={tool} />}
-      {tool.module === 'jk-studio' && <PhotoBaerStudio client:only="preact" tool={tool} />}
-      {tool.module === 'jk-trends' && <TrendsGlobalTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-image' && <ZeroImageStudio client:only="preact" tool={tool} />}
+      {tool.module === 'zp-design' && <ZeroDesignCssTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-dev' && <ZeroDevDataTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-text' && <ZeroTextTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-media' && <ZeroMediaTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-calc' && <ZeroCalcTimeTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-extra' && <ExtraWasmSeoTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-viral' && <ViralTrendsTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-social' && <SocialCreatorCalcTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-hdev' && <HandoffDataDevTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-hcalc' && <HandoffCalcDeviceTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-hmedia' && <HandoffMediaViewerTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-hmisc' && <HandoffStudentMiscTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-studio' && <ZeroPhotoStudio client:only="preact" tool={tool} />}
+      {tool.module === 'zp-trends' && <TrendsGlobalTools client:only="preact" tool={tool} />}
       {tool.module === 'graph-studio' && <StudentGraphStudio client:only="preact" tool={tool} />}
     </div>
 

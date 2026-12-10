@@ -55,7 +55,7 @@ const PRESETS: Record<string, Partial<Adjustments>> = {
   'Cyberpunk': { contrast: 126, saturation: 142, hue: 18, vignette: 30 },
 };
 
-export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
+export default function ZeroPhotoStudio({ tool }: { tool: ToolDef }) {
   const [docSize, setDocSize] = useState({ w: 1200, h: 800 });
   // Caption / signature overlay (user order 2026-12-05): OFF by default.
   // Burned into the export only — the live canvas is never drawn on, so
@@ -380,7 +380,7 @@ export default function PhotoBaerStudio({ tool }: { tool: ToolDef }) {
         </div>
       </div>
 
-      {/* Main 3-Pane Photoshop/PhotoBaer Workspace */}
+      {/* Main 3-Pane Photoshop/ZeroPhotoStudio Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-[54px_1fr_290px] min-h-[560px]">
         {/* Left Vertical Tool Rail */}
         <div className="flex lg:flex-col items-center gap-1 p-1.5 bg-[#191c21] border-b lg:border-b-0 lg:border-r border-[#2b2f36]">

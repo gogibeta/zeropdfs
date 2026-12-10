@@ -3,7 +3,7 @@
  *
  * Why this exists: the old editor "edited" text by painting a white
  * rectangle over the original words and drawing new text on top. The old
- * text stayed in the file (still extractable, still searchable). Sejda does
+ * text stayed in the file (still extractable, still searchable). In-place PDF editors do
  * better: it removes the old line from the page content and writes the new
  * text back. This module does the same, entirely client-side:
  *
@@ -563,7 +563,7 @@ export async function removeTextInDoc(
 
 /**
  * Remove the image XObject drawn at PDF point (x, y) on page `pageIndex`
- * (0-based) — Sejda's "Delete existing image". Finds the Do op whose
+ * (0-based) — ZeroPDFs "Delete existing image". Finds the Do op whose
  * unit-square placement box (CTM) contains the point, splices that op out
  * of the content stream, and leaves the (now unused) resource alone.
  * Returns the removed XObject name, or null when no image is at the point.

@@ -2,7 +2,7 @@
  * Zero-Overhead Build Hardening & SourceMap Leak Guard (`scripts/harden-dist.mjs`)
  * 1. Audits dist/ to guarantee ZERO real .map files or leaked sourcesContent exist.
  * 2. Attaches zero-runtime-cost Honey SourceMap decoys ONLY to our 5 custom engine chunks
- *    (pdfCryptoSign, gpuEngine, PhotoBaerStudio, pdfEngine, convertEngine).
+ *    (pdfCryptoSign, gpuEngine, ZeroPhotoStudio, pdfEngine, convertEngine).
  *    Browsers never fetch .map files during normal page load and never execute them as scripts
  *    -> 0 ms runtime penalty, 0 B normal download overhead, 100% CSP & SEO safe.
  */
@@ -11,7 +11,7 @@ import path from 'path';
 
 const DIST = path.resolve('dist');
 const ASTRO_DIR = path.join(DIST, '_astro');
-const ENGINE_PREFIXES = ['pdfCryptoSign.', 'gpuEngine.', 'PhotoBaerStudio.', 'pdfEngine.', 'convertEngine.'];
+const ENGINE_PREFIXES = ['pdfCryptoSign.', 'gpuEngine.', 'ZeroPhotoStudio.', 'pdfEngine.', 'convertEngine.'];
 
 function walk(dir) {
   const out = [];
@@ -48,7 +48,7 @@ if (leakedMaps.length > 0) {
 // A trailing Honey decoy comment from a previous run is stripped first so the
 // script is idempotent.
 const REAL_MAP_COMMENT = /(?:^|\n)\s*\/[/#][#@]\s*sourceMappingURL=/;
-const HONEY_TRAIL = /\n\/\/# sourceMappingURL=(pdfCryptoSign|gpuEngine|PhotoBaerStudio|pdfEngine|convertEngine)\.[^/\s]+\.js\.map\n?$/;
+const HONEY_TRAIL = /\n\/\/# sourceMappingURL=(pdfCryptoSign|gpuEngine|ZeroPhotoStudio|pdfEngine|convertEngine)\.[^/\s]+\.js\.map\n?$/;
 let honeyCount = 0;
 if (fs.existsSync(ASTRO_DIR)) {
   for (const fn of fs.readdirSync(ASTRO_DIR)) {

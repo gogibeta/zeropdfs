@@ -61,7 +61,7 @@ export default function QrGenerator() {
   const [caption, setCaption] = useState<CaptionState>(defaultCaption());
   const qrWrapRef = useRef<HTMLDivElement>(null);
   const [qrType, setQrType] = useState<QrType>('link');
-  const [link, setLink] = useState('https://zeropdf.cv');
+  const [link, setLink] = useState('https://zeropdfs.pages.dev');
   const [text, setText] = useState('');
   const [ssid, setSsid] = useState('');
   const [wifiPass, setWifiPass] = useState('');

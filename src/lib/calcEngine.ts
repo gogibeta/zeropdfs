@@ -1,5 +1,5 @@
 // Shared calculator engine (batch 8) — pure functions, node-verifiable.
-// Used by JellykitCalcTimeTools (jk-calc) and HandoffCalcDeviceTools (jk-hcalc).
+// Used by ZeroCalcTimeTools (zp-calc) and HandoffCalcDeviceTools (zp-hcalc).
 
 const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
 const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];

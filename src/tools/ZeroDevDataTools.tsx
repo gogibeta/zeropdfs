@@ -53,7 +53,7 @@ const HTTP_STATUS: Array<[number, string]> = [
   [409,'Conflict'],[422,'Unprocessable Entity'],[429,'Too Many Requests'],[500,'Internal Server Error'],[502,'Bad Gateway'],[503,'Service Unavailable'],[504,'Gateway Timeout']
 ];
 
-export default function JellykitDevDataTools({ tool }: { tool: ToolDef }) {
+export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [input, setInput] = useState(
     s.startsWith('json') ? '{"name":"ZeroPDF","tools":627,"edge":"cloudflare","fast":true}'

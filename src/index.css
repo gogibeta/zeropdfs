@@ -13,7 +13,7 @@
   code, pre, kbd, .font-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
-  /* Toffeekit Classic tokens: dark is the default theme */
+  /* ZeroPDFs Classic tokens: dark is the default theme */
   body {
     background-color: #ffffff;
     color: #14161c;
@@ -84,7 +84,7 @@
   background-image: conic-gradient(#374151 25%, #1f2937 0 50%, #374151 0 75%, #1f2937 0);
 }
 
-/* Card (toffeekit look): same fill as the page, defined by a thin border;
+/* Card (ZeroPDFs editorial look): same fill as the page, defined by a thin border;
    hover lightens the fill, no lift, no shadow. Dark: #1b1b1e bg, #323238
    border, hover #222225. Light: #fff bg, #e6e7ea border, hover #f6f6f7. */
 .tool-card {  @apply relative rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5 transition-colors duration-200;
@@ -115,7 +115,7 @@
   border-color: var(--accent);
 }
 
-/* Sidebar nav item (toffeekit style) */
+/* Sidebar nav item (ZeroPDFs style) */
 .side-nav-item { @apply flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors duration-150 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]; }
 .side-nav-item.active { @apply bg-black/[0.06] dark:bg-white/[0.09] font-semibold; }
 /* Collapsed sidebar = 64px icon rail (desktop). Labels and counts hide. */

@@ -36,7 +36,7 @@ function HexField({ value, onCommit }: { value: string; onCommit: (hex: string) 
   );
 }
 
-export default function JellykitDesignCssTools({ tool }: { tool: ToolDef }) {
+export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [c1, setC1] = useState('#111827');
   const [c2, setC2] = useState('#4f46e5');

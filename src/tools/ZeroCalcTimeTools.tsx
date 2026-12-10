@@ -118,7 +118,7 @@ function SciCalc({ pro }: { pro: boolean }) {
   );
 }
 
-export default function JellykitCalcTimeTools({ tool }: { tool: ToolDef }) {
+export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [a, setA] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 70 : s === 'discount-calculator' ? 200 : s === 'tip-calculator' || s === 'split-bill' ? 120 : s === 'percentage-calculator' ? 250 : 10000);
   const [b, setB] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 175 : s === 'discount-calculator' ? 20 : s === 'tip-calculator' || s === 'split-bill' ? 15 : s === 'percentage-calculator' ? 20 : 10);

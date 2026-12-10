@@ -315,7 +315,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-5">
       <DropZone multiple={slug === 'compare-pdfs' || slug === 'ocr-pdf'} files={files} onFiles={setFiles} label={slug === 'compare-pdfs' ? 'Upload 2 PDFs (Original first, Revised second)' : 'Drop a PDF file here'} />
-      {/* File bar (backbencher: name/size + Change file, above the workspace). */}
+      {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
       {files.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">

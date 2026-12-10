@@ -1,4 +1,4 @@
-/** Maps Jellykit PDF/Business tool slugs to canonical engine handlers + extra modes */
+/** Maps ZeroPDFs PDF/Business tool slugs to canonical engine handlers + extra modes */
 export const PDF_ESSENTIAL_ALIAS: Record<string, string> = {
   'pdf-merge': 'merge-pdf',
   'pdf-compress': 'compress-pdf',

@@ -578,7 +578,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         </select>
       )}
       <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} onPaste={(e) => {
-        // Paste verbatim (see JellykitDevDataTools): the default paste path
+        // Paste verbatim (see ZeroDevDataTools): the default paste path
         // in some browsers/automation collapses newlines, breaking pasted
         // multi-line CSV/JSONL. Insert the clipboard text as-is.
         const text = e.clipboardData.getData('text');

@@ -31,7 +31,7 @@ const Swatches = ({ value, onPick }: { value: string; onPick: (c: string) => voi
   </span>
 );
 
-// Small inline SVG icons for the tool rail (Sejda-style: icon + label, no
+// Small inline SVG icons for the tool rail (ZeroPDFs inline: icon + label, no
 // text-only buttons). Stroke-only, currentColor, 16px.
 const ToolIcon = ({ k }: { k: string }) => {
   const common = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
@@ -153,7 +153,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     const [lx, by] = toDisplay(x, y);
     return [lx, 100 - by];
   };
-  // --- In-place text editing (Sejda-style; deep research 2026-12-05) ---
+  // --- In-place text editing (ZeroPDFs inline; deep research 2026-12-05) ---
   // Display scale: CSS px per PDF point on the rendered canvas. The preview
   // text size MUST use this — raw pt as px is ~2x too big on a phone and
   // ~0.7x on desktop, which is why edited text never covered the old glyphs.
@@ -282,7 +282,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // Find & Replace state (editor only).
   const [findText, setFindText] = useState('');
   const [replaceText, setReplaceText] = useState('');
-  // Click-placed overlays per page. Kinds cover Sejda's full set: text /
+  // Click-placed overlays per page. Kinds cover full overlay set: text /
   // rectangle / highlight / whiteout / ellipse / line / arrow /
   // strike-through / underline / freehand draw / link / image / stamp /
   // signature / form fields (text, checkbox, dropdown, radio). `points`
@@ -306,7 +306,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // Preview data-URLs for image/signature overlays (refs don't re-render).
   const [overlayPreviews, setOverlayPreviews] = useState<Record<number, string>>({});
   // Per-line text style overrides (size / bold / italic / colour) for the
-  // selected line — Sejda's floating-toolbar formatting.
+  // selected line — floating-toolbar formatting.
   const [lineStylesByPage, setLineStylesByPage] = useState<Record<number, Record<number, { size?: number; bold?: boolean; italic?: boolean; color?: string }>>>({});
   const lineStylesRef = useRef<Record<number, Record<number, { size?: number; bold?: boolean; italic?: boolean; color?: string }>>>({});
   // Moved text lines, per page: line id -> new left edge + baseline (PDF
@@ -358,7 +358,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         await page.render({ canvasContext: editCanvasRef.current.getContext('2d')!, viewport: vp }).promise;
       }
       const tc = await page.getTextContent();
-      // Group the raw items into LINES by baseline (Sejda-style: one click
+      // Group the raw items into LINES by baseline (ZeroPDFs inline: one click
       // selects the whole line). Canva-style PDFs hand pdf.js one item per
       // glyph; grouping turns those fragments back into readable lines.
       // Rotated/curved glyphs stay single-item lines (they have no
@@ -469,7 +469,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     } finally { endJob(); }
   };
 
-  // Pointer machinery (Sejda-style drag): drag to place any shape/field,
+  // Pointer machinery (drag-to-place): drag to place any shape/field,
   // freehand draw, or drag an existing overlay to move it. Coordinates come
   // from the wrapping container's rect + the viewport transform, so placement
   // lands where the pointer is (the old drag code measured against the wrong
@@ -532,7 +532,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     setOverlaysByPage((prev) => ({ ...prev, [editPage]: [...(prev[editPage] || []), ov!] }));
     setStatus((s) => (s.startsWith('Applied') ? '' : s));
   };
-  // Delete the image drawn at a clicked point (Sejda's "Delete existing
+  // Delete the image drawn at a clicked point (ZeroPDFs "Delete existing
   // image") — removes the image's Do op from the content stream, so the
   // image is genuinely gone from the file, not painted over.
   const deleteImageAt = async (x: number, y: number) => {
@@ -692,7 +692,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   };
 
   // Per-line style override (size / bold / italic / colour) for the
-  // selected text line — Sejda's floating-toolbar formatting.
+  // selected text line — floating-toolbar formatting.
   const setLineStyle = (lineId: number, patch: Partial<{ size?: number; bold?: boolean; italic?: boolean; color?: string }>) => {
     const cur = (lineStylesRef.current[editPage] || {})[lineId] || {};
     const page = { ...(lineStylesRef.current[editPage] || {}), [lineId]: { ...cur, ...patch } };
@@ -787,7 +787,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
     }
   }, [selectedRunId]);
 
-  // Page operations (Sejda's page tools): delete / rotate / insert blank /
+  // Page operations (page tools): delete / rotate / insert blank /
   // duplicate. Applied to the file in memory immediately; the user still
   // downloads via Apply. Page indices shift on delete/insert/duplicate, so
   // per-page edits are dropped (the status says so).
@@ -1151,7 +1151,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               if (newStr === undefined && !hasStyle && !hasMove) continue;
               if (newStr === line.text && !hasStyle && !hasMove) continue;
               const text = newStr ?? line.text;
-              // TRUE edit (Sejda-style): remove the old line from the page
+              // TRUE edit (inline): remove the old line from the page
               // content stream first, then draw the replacement. The old
               // text is genuinely gone from the file — not painted over.
               // (A style-only change removes + redraws the same text.)
@@ -1697,7 +1697,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             {files[0] && <span className="truncate max-w-72 opacity-70" title={files[0].name}>{files[0].name} · {formatBytes(files[0].size)} · {pdfPageCount} page{pdfPageCount === 1 ? '' : 's'}</span>}
             {files[0] && <button type="button" className="btn-secondary !py-1 text-xs shrink-0 min-h-9" onClick={() => { setFiles([]); setThumbUrls([]); setPdfPageCount(1); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Change file</button>}
           </div>
-          {/* Toolbar — horizontal, sticky, backbencher-style: icon + label pills, active = blue pill. */}
+          {/* Toolbar — horizontal, sticky, ZeroPDFs-style: icon + label pills, active = blue pill. */}
           <div className="sticky top-0 z-20 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm p-2 space-y-1.5">
             <div className="flex flex-wrap items-center gap-1">
               {([['select', 'Select'], ['add-text', 'Text'], ['image', 'Image'], ['signature', 'Sign'], ['rect', 'Box'], ['ellipse', 'Ellipse'], ['line', 'Line'], ['arrow', 'Arrow'], ['draw', 'Draw'], ['highlight', 'Highlight'], ['whiteout', 'Whiteout']] as const).map(([m, label]) => (
@@ -1733,7 +1733,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
               <div className="rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-900 dark:text-blue-200 px-3 py-1.5">
                 {toolMode === 'select' ? 'Click any text to rewrite it · Drag any text, image or shape to move it.' : toolMode === 'draw' ? 'Drag on the page to draw.' : toolMode === 'delete-image' ? 'Click an image on the page to remove it from the file.' : toolMode === 'link' ? 'Drag a rectangle — it becomes a clickable link.' : toolMode === 'image' ? 'Choose an image in the panel, then drag a box on the page.' : toolMode === 'add-text' ? 'Drag a box on the page — your text lands there.' : toolMode === 'highlight' ? 'Drag over text to highlight it.' : toolMode === 'whiteout' ? 'Drag over anything to cover it white.' : toolMode.startsWith('field-') ? 'Drag a box — a real fillable form field lands there.' : toolMode === 'stamp' || toolMode === 'signature' ? 'Drag a box — the stamp lands there.' : 'Drag on the page to place it (or click for default size).'}
               </div>
-          {/* Changes so far — per-change revert, like Sejda's undo panel. */}
+          {/* Changes so far — per-change revert, per-change undo panel. */}
           {(() => {
             const lineEdits: Array<{ pNum: number; id: number; orig: string; next: string; styled: boolean; moved: boolean }> = [];
             for (const [p, map] of Object.entries(editsByPage)) {
@@ -1841,7 +1841,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                 const isB = st.bold !== undefined ? st.bold : (r.bold ? true : detectLineBold(r));
                 const isI = st.italic !== undefined ? st.italic : !!r.italic;
                 if (selectedRunId === r.id) {
-                  // Sejda-style in-place editor: type right on the page. The
+                  // ZeroPDFs in-place editor: type right on the page. The
                   // input IS the patch (opaque sampled background, so the old
                   // glyphs never show through), sized to the text but never
                   // narrower than the original line.
@@ -1875,7 +1875,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
                   type="button"
                   ref={(el) => { if (el) lineElsRef.current[r.id] = el; else delete lineElsRef.current[r.id]; }}
                   onPointerDown={(e) => {
-                    // Drag a text line to move it (Sejda-style). A plain
+                    // Drag a text line to move it (inline). A plain
                     // click still opens the in-place editor.
                     if (toolMode !== 'select') return;
                     e.stopPropagation();

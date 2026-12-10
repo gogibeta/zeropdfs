@@ -11,7 +11,7 @@ import { Document, Packer, Paragraph, TextRun } from 'docx';
 const DIST = path.resolve('dist');
 const toolsTs = fs.readFileSync(path.resolve('src/data/tools.ts'), 'utf8');
 const tools = JSON.parse(toolsTs.match(/export const TOOLS: ToolDef\[\] = (\[[\s\S]*?\]);/)[1]);
-const VALID_MODULES = new Set(['essential','edit','security','ai','to-pdf','from-pdf','business','jk-image','jk-design','jk-dev','jk-text','jk-media','jk-calc','jk-extra','jk-viral','jk-social', 'jk-hdev', 'jk-hcalc', 'jk-hmedia', 'jk-hmisc', 'jk-studio', 'jk-trends']);
+const VALID_MODULES = new Set(['essential','edit','security','ai','to-pdf','from-pdf','business','zp-image','zp-design','zp-dev','zp-text','zp-media','zp-calc','zp-extra','zp-viral','zp-social', 'zp-hdev', 'zp-hcalc', 'zp-hmedia', 'zp-hmisc', 'zp-studio', 'zp-trends']);
 
 let passed = 0;
 const assert = (cond, msg) => { if (!cond) throw new Error('FAIL: ' + msg); passed++; };
