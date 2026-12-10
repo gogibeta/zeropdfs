@@ -94,3 +94,240 @@ export function detectMagicBytes(bytes: Uint8Array): { type: string; mime: strin
   if (starts('00 61 73 6D')) return { type: 'WebAssembly Binary (.wasm)', mime: 'application/wasm', hexHeader: hex };
   return { type: 'Unknown / Plain Text Binary', mime: 'application/octet-stream', hexHeader: hex };
 }
+
+interface Asn1Node {
+  tag: number;
+  constructed: boolean;
+  start: number;
+  headerLen: number;
+  len: number;
+  end: number;
+  children?: Asn1Node[];
+}
+
+function parseAsn1(buf: Uint8Array, offset = 0, limit = buf.length): Asn1Node | null {
+  if (offset >= limit) return null;
+  const tag = buf[offset];
+  const constructed = (tag & 0x20) !== 0;
+  let pos = offset + 1;
+  if (pos >= limit) return null;
+  let len = buf[pos++];
+  if (len & 0x80) {
+    const count = len & 0x7f;
+    if (count === 0 || count > 4 || pos + count > limit) return null;
+    len = 0;
+    for (let i = 0; i < count; i++) len = (len << 8) | buf[pos++];
+  }
+  const headerLen = pos - offset;
+  const end = pos + len;
+  if (end > limit) return null;
+  const node: Asn1Node = { tag, constructed, start: offset, headerLen, len, end };
+  if (constructed) {
+    const children: Asn1Node[] = [];
+    let c = pos;
+    while (c < end) {
+      const ch = parseAsn1(buf, c, end);
+      if (!ch) break;
+      children.push(ch);
+      c = ch.end;
+    }
+    node.children = children;
+  }
+  return node;
+}
+
+function decodeOid(bytes: Uint8Array): string {
+  if (!bytes.length) return '';
+  const parts: number[] = [Math.floor(bytes[0] / 40), bytes[0] % 40];
+  let val = 0;
+  for (let i = 1; i < bytes.length; i++) {
+    val = (val << 7) | (bytes[i] & 0x7f);
+    if ((bytes[i] & 0x80) === 0) {
+      parts.push(val);
+      val = 0;
+    }
+  }
+  return parts.join('.');
+}
+
+const OID_NAMES: Record<string, string> = {
+  '2.5.4.3': 'CN',
+  '2.5.4.6': 'C',
+  '2.5.4.7': 'L',
+  '2.5.4.8': 'ST',
+  '2.5.4.10': 'O',
+  '2.5.4.11': 'OU',
+  '1.2.840.113549.1.9.1': 'emailAddress',
+  '1.2.840.113549.1.1.1': 'RSA',
+  '1.2.840.113549.1.1.5': 'SHA1withRSA',
+  '1.2.840.113549.1.1.11': 'SHA256withRSA',
+  '1.2.840.113549.1.1.12': 'SHA384withRSA',
+  '1.2.840.113549.1.1.13': 'SHA512withRSA',
+  '1.2.840.113549.1.1.10': 'RSASSA-PSS',
+  '1.2.840.10045.2.1': 'EC Public Key',
+  '1.2.840.10045.3.1.7': 'P-256 (prime256v1)',
+  '1.3.132.0.34': 'P-384 (secp384r1)',
+  '1.3.132.0.35': 'P-521 (secp521r1)',
+  '1.2.840.10045.4.3.2': 'ECDSAwithSHA256',
+  '1.2.840.10045.4.3.3': 'ECDSAwithSHA384',
+  '1.2.840.10045.4.3.4': 'ECDSAwithSHA512',
+  '1.3.101.112': 'Ed25519',
+  '2.5.29.17': 'subjectAltName',
+  '2.5.29.19': 'basicConstraints',
+};
+
+function nodeBytes(buf: Uint8Array, n: Asn1Node): Uint8Array {
+  return buf.subarray(n.start + n.headerLen, n.end);
+}
+
+function decodeText(buf: Uint8Array, n: Asn1Node): string {
+  return new TextDecoder('utf-8', { fatal: false }).decode(nodeBytes(buf, n));
+}
+
+function decodeTime(buf: Uint8Array, n: Asn1Node): string {
+  const s = decodeText(buf, n);
+  if (n.tag === 0x17 && s.length >= 12) {
+    const yy = parseInt(s.slice(0, 2), 10);
+    const year = yy >= 50 ? 1900 + yy : 2000 + yy;
+    return `${year}-${s.slice(2, 4)}-${s.slice(4, 6)} ${s.slice(6, 8)}:${s.slice(8, 10)}:${s.slice(10, 12)} UTC`;
+  }
+  if (n.tag === 0x18 && s.length >= 14) {
+    return `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)} ${s.slice(8, 10)}:${s.slice(10, 12)}:${s.slice(12, 14)} UTC`;
+  }
+  return s;
+}
+
+function decodeName(buf: Uint8Array, seq: Asn1Node): string {
+  const parts: string[] = [];
+  for (const rdn of seq.children || []) {
+    for (const atv of rdn.children || []) {
+      const ch = atv.children || [];
+      if (ch.length >= 2 && ch[0].tag === 0x06) {
+        const oid = decodeOid(nodeBytes(buf, ch[0]));
+        const key = OID_NAMES[oid] || oid;
+        parts.push(`${key}=${decodeText(buf, ch[1])}`);
+      }
+    }
+  }
+  return parts.join(', ') || '(empty)';
+}
+
+function toHexColon(bytes: Uint8Array): string {
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0').toUpperCase()).join(':');
+}
+
+export async function inspectPemCertificate(input: string | Uint8Array): Promise<string> {
+  let der: Uint8Array;
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    if (!trimmed) throw new Error('Paste a PEM certificate or upload a .pem / .crt / .der file.');
+    const m = trimmed.match(/-----BEGIN [^-]+-----([\s\S]+?)-----END [^-]+-----/);
+    const b64 = (m ? m[1] : trimmed).replace(/\s+/g, '');
+    const bin = atob(b64);
+    der = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) der[i] = bin.charCodeAt(i);
+  } else {
+    der = input;
+  }
+
+  const sha256 = (await shaHex('SHA-256', der)).toUpperCase().match(/.{1,2}/g)?.join(':') || '';
+  const sha1 = (await shaHex('SHA-1', der)).toUpperCase().match(/.{1,2}/g)?.join(':') || '';
+
+  const root = parseAsn1(der);
+  if (!root || root.tag !== 0x30 || !root.children || root.children.length < 3) {
+    return [
+      `DER Size: ${der.length} bytes`,
+      `SHA-256 Fingerprint: ${sha256}`,
+      `SHA-1 Fingerprint: ${sha1}`,
+      'Note: Input is not a standard X.509 Certificate SEQUENCE.',
+    ].join('\n');
+  }
+
+  const tbs = root.children[0];
+  const sigAlgNode = root.children[1];
+  const tbsCh = tbs.children || [];
+  let idx = 0;
+  let version = 'v1';
+  if (tbsCh[0] && tbsCh[0].tag === 0xa0) {
+    const vNode = tbsCh[0].children?.[0];
+    if (vNode) {
+      const vBytes = nodeBytes(der, vNode);
+      version = `v${(vBytes[0] ?? 0) + 1}`;
+    }
+    idx = 1;
+  }
+
+  const serialNode = tbsCh[idx++];
+  idx++; // signature algorithm inside tbs
+  const issuerNode = tbsCh[idx++];
+  const validityNode = tbsCh[idx++];
+  const subjectNode = tbsCh[idx++];
+  const spkiNode = tbsCh[idx++];
+
+  const serial = serialNode ? toHexColon(nodeBytes(der, serialNode)) : '(unknown)';
+  const issuer = issuerNode ? decodeName(der, issuerNode) : '(unknown)';
+  const subject = subjectNode ? decodeName(der, subjectNode) : '(unknown)';
+  const notBefore = validityNode?.children?.[0] ? decodeTime(der, validityNode.children[0]) : '(unknown)';
+  const notAfter = validityNode?.children?.[1] ? decodeTime(der, validityNode.children[1]) : '(unknown)';
+
+  const sigOid = sigAlgNode.children?.[0]?.tag === 0x06 ? decodeOid(nodeBytes(der, sigAlgNode.children[0])) : '';
+  const sigAlg = OID_NAMES[sigOid] || sigOid || '(unknown)';
+
+  let keyAlg = '(unknown)';
+  const spkiAlg = spkiNode?.children?.[0];
+  if (spkiAlg?.children?.[0]?.tag === 0x06) {
+    const kOid = decodeOid(nodeBytes(der, spkiAlg.children[0]));
+    const pOid = spkiAlg.children[1]?.tag === 0x06 ? decodeOid(nodeBytes(der, spkiAlg.children[1])) : '';
+    keyAlg = (OID_NAMES[kOid] || kOid) + (pOid ? ` (${OID_NAMES[pOid] || pOid})` : '');
+  }
+
+  const sans: string[] = [];
+  let basicConstraints = 'Not present';
+  for (let i = idx; i < tbsCh.length; i++) {
+    if (tbsCh[i].tag === 0xa3) {
+      const extSeq = tbsCh[i].children?.[0];
+      for (const ext of extSeq?.children || []) {
+        const ech = ext.children || [];
+        if (!ech.length || ech[0].tag !== 0x06) continue;
+        const extOid = decodeOid(nodeBytes(der, ech[0]));
+        const valOctet = ech[ech.length - 1];
+        if (!valOctet || valOctet.tag !== 0x04) continue;
+        const inner = parseAsn1(nodeBytes(der, valOctet));
+        if (extOid === '2.5.29.17' && inner?.children) {
+          const valBuf = nodeBytes(der, valOctet);
+          for (const gn of inner.children) {
+            if (gn.tag === 0x82) sans.push(`DNS:${decodeText(valBuf, gn)}`);
+            else if (gn.tag === 0x81) sans.push(`email:${decodeText(valBuf, gn)}`);
+            else if (gn.tag === 0x86) sans.push(`URI:${decodeText(valBuf, gn)}`);
+            else if (gn.tag === 0x87) {
+              const ip = nodeBytes(valBuf, gn);
+              if (ip.length === 4) sans.push(`IP:${Array.from(ip).join('.')}`);
+            }
+          }
+        } else if (extOid === '2.5.29.19' && inner) {
+          const valBuf = nodeBytes(der, valOctet);
+          const isCa = inner.children?.some((c) => c.tag === 0x01 && nodeBytes(valBuf, c)[0] !== 0);
+          basicConstraints = isCa ? 'CA:TRUE' : 'CA:FALSE';
+        }
+      }
+    }
+  }
+
+  const lines = [
+    `X.509 Certificate (${version})`,
+    `Subject:             ${subject}`,
+    `Issuer:              ${issuer}`,
+    `Serial Number:       ${serial}`,
+    `Valid From:          ${notBefore}`,
+    `Valid Until:         ${notAfter}`,
+    `Signature Algorithm: ${sigAlg}`,
+    `Public Key:          ${keyAlg}`,
+    `Basic Constraints:   ${basicConstraints}`,
+    `Subject Alt Names:   ${sans.length ? sans.join(', ') : '(none)'}`,
+    `DER Size:            ${der.length} bytes`,
+    `SHA-256 Fingerprint: ${sha256}`,
+    `SHA-1 Fingerprint:   ${sha1}`,
+  ];
+  return lines.join('\n');
+}
+
