@@ -8,7 +8,7 @@
 // (text redrawn as dark ink on white relative to its own local background,
 // so text on buttons, dark bars and gradients reads like print) — then
 // word filtering, de-duplication by overlap, and grouping into lines.
-import { loadTesseract } from './photoTextTesseract';
+import { loadTesseract, resetTesseract } from './photoTextTesseract';
 
 export interface OcrWord {
   text: string;
@@ -46,22 +46,70 @@ interface RawWord {
 let workerPromise: any = null;
 let queue: Promise<any> = Promise.resolve();
 let progressCb: ((p: number) => void) | null = null;
+let loadCb: ((msg: string) => void) | null = null;
+
+// Human labels for the worker's load phases — tesseract.js reports these
+// through its logger, but only 'recognizing text' was forwarded before,
+// so a stalled core/language download showed a frozen
+// "Loading OCR engine…" with no clue what was stuck.
+const LOAD_PHASES: Record<string, string> = {
+  'loading tesseract core': 'downloading engine core',
+  'initializing tesseract': 'starting engine',
+  'loading language traineddata': 'downloading language data',
+  'initializing api': 'finishing setup',
+};
+
+// The worker downloads its WASM core + language data from CDNs on first
+// use; a stalled fetch never settles, so race it — without this the UI
+// can sit on "Loading OCR engine…" for minutes (seen live: 3+ min).
+const WORKER_TIMEOUT_MS = 60000;
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: any;
+  const timeout = new Promise<T>((_, reject) => {
+    timer = setTimeout(
+      () =>
+        reject(
+          new Error(
+            `The text-recognition engine took too long to start (${ms / 1000}s). Check your internet connection and try again.`,
+          ),
+        ),
+      ms,
+    );
+  });
+  return Promise.race([p, timeout]).finally(() => clearTimeout(timer));
+}
 
 function getWorker(): Promise<any> {
   if (!workerPromise) {
     workerPromise = (async () => {
       const Tesseract = await loadTesseract();
-      return Tesseract.createWorker('eng', 1, {
-        workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
-        // The WASM core is NOT in the tesseract.js package — it lives in the
-        // separate tesseract.js-core package (proven by batch 43: the dist/
-        // path 404s and kills every recognition).
-        corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core.wasm.js',
-        langPath: 'https://tessdata.projectnaptha.com/4.0.0',
-        logger: (m: any) => {
-          if (m.status === 'recognizing text' && progressCb) progressCb(m.progress);
-        },
+      const worker = await withTimeout(
+        Tesseract.createWorker('eng', 1, {
+          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+          // The WASM core is NOT in the tesseract.js package — it lives in the
+          // separate tesseract.js-core package (proven by batch 43: the dist/
+          // path 404s and kills every recognition).
+          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core.wasm.js',
+          langPath: 'https://tessdata.projectnaptha.com/4.0.0',
+          logger: (m: any) => {
+            if (m.status === 'recognizing text' && progressCb) progressCb(m.progress);
+            else if (loadCb && LOAD_PHASES[m.status]) {
+              const pct = typeof m.progress === 'number' ? ` ${Math.round(m.progress * 100)}%` : '';
+              loadCb(`Loading OCR engine… ${LOAD_PHASES[m.status]}${pct}`);
+            }
+          },
+        }),
+        WORKER_TIMEOUT_MS,
+      ).catch((err: any) => {
+        // A failed/timed-out worker may still finish in the background;
+        // drop the cached promise so the next attempt starts fresh
+        // instead of re-throwing (or awaiting) the dead one forever.
+        workerPromise = null;
+        resetTesseract();
+        throw err;
       });
+      return worker;
     })();
   }
   return workerPromise;
@@ -425,6 +473,9 @@ export function groupLines(words: OcrWord[]): OcrLine[] {
     .sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
 }
 
-export function warmUp(): Promise<any> {
-  return getWorker();
+export function warmUp(onLoad?: (msg: string) => void): Promise<any> {
+  loadCb = onLoad || null;
+  return getWorker().finally(() => {
+    loadCb = null;
+  });
 }
