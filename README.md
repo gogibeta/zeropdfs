@@ -6,6 +6,11 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-11 (batch 47: Scientific Calculator Pro — Jellykit parity)
+
+Forty-seventh batch — see [`muse changes/47th-changes.md`](muse%20changes/47th-changes.md).
+Headlines: **Scientific Calculator Pro now matches Jellykit's feature set and goes past it** — nCr/nPr, nth root, gamma, gcd/lcm, 10ˣ, 1/x, Ans and engineering notation added. The engine was proven offline first (27/27 correct values, 6 honest errors), then the live check passed 10/11 — the one failure was real (the Ans key stuck *5 onto the old sum instead of starting fresh; fixed so Ans starts a new sum with the answer, and typing `Ans` in the box works too), and the focused re-check passed 4/4. Production deploy `384cc71d`, live on zeropdf.cv. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — calculator upgrade, outside the counted region). Next: 8 more languages, SignValid, GTA Tools.
+
 ## Muse fixes — 2026-12-11 (batch 46: Editor CropBox fix)
 
 Forty-sixth batch — see [`muse changes/46th-changes.md`](muse%20changes/46th-changes.md).
