@@ -3299,6 +3299,13 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-media"
   },
 {
+    "slug": "screenshot-editor",
+    "name": "Screenshot Editor",
+    "desc": "Edit the text inside any screenshot — click a word, type the replacement — plus add text, shapes, blur, crop and filters. 100% in your browser, free, no watermark.",
+    "category": "Image & Design",
+    "module": "zp-image"
+  },
+{
     "slug": "screenshot-stitch-horizontal",
     "name": "Screenshot Stitch Horizontal",
     "desc": "100% browser-based Screenshot Stitch Horizontal \u2014 instant local processing, zero upload.",
