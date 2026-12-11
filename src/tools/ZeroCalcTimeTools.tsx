@@ -42,25 +42,76 @@ function UnitConv({ units, initial, label }: { units: Array<[string, string, num
 }
 
 // Scientific calculator keypad (shared by scientific-calculator and -pro).
+// Engineering notation: exponent snapped to a multiple of 3 (12.345×10^3).
+function formatEng(v: number): string {
+  if (v === 0) return '0';
+  const exp = Math.floor(Math.log10(Math.abs(v)) / 3) * 3;
+  const mant = v / Math.pow(10, exp);
+  const m = String(Number(mant.toPrecision(12)));
+  return exp === 0 ? m : `${m}×10^${exp}`;
+}
 function SciCalc({ pro }: { pro: boolean }) {
   const [expr, setExpr] = useState('');
   const [deg, setDeg] = useState(true);
+  const [eng, setEng] = useState(false);
   const [result, setResult] = useState('');
+  const [resultNum, setResultNum] = useState<number | null>(null);
+  const [lastAns, setLastAns] = useState<number | null>(null);
+  const [justEvaluated, setJustEvaluated] = useState(false);
   const [history, setHistory] = useState<string[]>([]);
   const [mem, setMem] = useState<number | null>(null);
   const append = (tok: string) => {
+    // After =, a digit / function / constant starts a FRESH expression (the
+    // old one is done); an operator continues it (2+3=5, then +1, = → 6).
+    // (Fix 2026-12-11: Ans appended *5 to the old expression instead.)
+    const startsFresh = /^[0-9.(a-z]/.test(tok) || tok === 'pi' || tok === 'e' || tok === '10^(' || tok === '1/(';
+    if (justEvaluated && startsFresh) {
+      setExpr(tok);
+      setResult('');
+      setResultNum(null);
+      setJustEvaluated(false);
+      return;
+    }
     // Implicit multiplication: 2 followed by sin(/pi/( gets a * inserted.
-    const needsMul = /[0-9.)!]$/.test(expr) && (/^[a-z(]/.test(tok) || tok === 'pi' || tok === 'e');
+    // Multi-char tokens starting with a digit (10^(, 1/() need it too.
+    const needsMul = /[0-9.)!]$/.test(expr) && (/^[a-z(]/.test(tok) || tok === 'pi' || tok === 'e' || tok === '10^(' || tok === '1/(');
     setExpr(expr + (needsMul ? '*' : '') + tok);
     setResult('');
+    setResultNum(null);
+    setJustEvaluated(false);
+  };
+  const clearAll = () => { setExpr(''); setResult(''); setResultNum(null); setJustEvaluated(false); };
+  const insertAns = () => {
+    if (lastAns === null) return;
+    // After =, Ans starts a NEW expression with the answer (2+3=5, Ans, +1, = → 6);
+    // mid-expression it inserts the value (2+Ans → 2+5, 2 Ans → 2*5).
+    if (justEvaluated) {
+      setExpr(String(lastAns));
+    } else {
+      const a = String(lastAns);
+      const needsMul = /[0-9.)!]$/.test(expr);
+      setExpr(expr + (needsMul ? '*' : '') + a);
+    }
+    setResult('');
+    setResultNum(null);
+    setJustEvaluated(false);
   };
   const equals = () => {
     try {
-      const v = evaluateMath(expr, deg);
+      // "Ans" typed in the box means the last answer (evaluateMath is stateless).
+      let e = expr;
+      if (/\bAns\b/i.test(e)) {
+        if (lastAns === null) throw new Error('No previous answer yet — calculate something first.');
+        e = e.replace(/\bAns\b/gi, String(lastAns));
+      }
+      const v = evaluateMath(e, deg);
       const shown = String(Number(v.toPrecision(12)));
       setResult(shown);
+      setResultNum(v);
+      setLastAns(v);
+      setJustEvaluated(true);
       setHistory((h) => [`${expr} = ${shown}`, ...h].slice(0, 5));
-    } catch (e: any) { setResult('Error: ' + e.message); }
+    } catch (e: any) { setResult('Error: ' + e.message); setResultNum(null); setJustEvaluated(false); }
   };
   const keys: Array<[string, string, string?]> = [
     ['7', '7'], ['8', '8'], ['9', '9'], ['÷', '/'],
@@ -76,14 +127,24 @@ function SciCalc({ pro }: { pro: boolean }) {
     ['sin⁻¹', 'asin('], ['cos⁻¹', 'acos('], ['tan⁻¹', 'atan('], ['log₂', 'log2('],
     ['sinh', 'sinh('], ['cosh', 'cosh('], ['tanh', 'tanh('], ['∛', 'cbrt('],
   ];
+  // Batch 47 (Jellykit parity): combinations/permutations, nth root, gamma,
+  // gcd/lcm, 10^x, reciprocal, Ans. Two-arg keys take (a, b): nCr(n,r), nPr(n,r),
+  // gcd(a,b), lcm(a,b), nthroot(n, x).
+  const proKeys2: Array<[string, string, boolean?]> = [
+    ['nCr', 'nCr('], ['nPr', 'nPr('], ['ⁿ√', 'nthroot('], ['Γ', 'gamma('],
+    ['gcd', 'gcd('], ['lcm', 'lcm('], ['10ˣ', '10^('], ['1/x', '1/('],
+    ['Ans', 'ans', true],
+  ];
+  const shownResult = eng && resultNum !== null ? formatEng(resultNum) : (result || '—');
   return (
     <div className="space-y-3 text-xs">
       <div className="flex gap-2 items-center">
-        <input value={expr} onChange={(e) => { setExpr(e.target.value); setResult(''); }} onKeyDown={(e) => { if (e.key === 'Enter') equals(); }} placeholder="Type an expression, e.g. sin(30)+sqrt(16)" className="input-field font-mono flex-1" />
+        <input value={expr} onChange={(e) => { setExpr(e.target.value); setResult(''); setResultNum(null); setJustEvaluated(false); }} onKeyDown={(e) => { if (e.key === 'Enter') equals(); }} placeholder="Type an expression, e.g. sin(30)+sqrt(16)" className="input-field font-mono flex-1" />
         <button type="button" className="btn-secondary" onClick={() => setDeg(!deg)}>{deg ? 'DEG' : 'RAD'}</button>
+        <button type="button" className={`btn-secondary ${eng ? 'border-[#2b8bf2] bg-[#2b8bf2]/10' : ''}`} onClick={() => setEng(!eng)} title="Engineering notation (exponent in multiples of 3)">ENG</button>
         <button type="button" className="btn-primary" onClick={equals}>=</button>
       </div>
-      <div className="rounded-xl border p-4 font-mono text-base font-bold min-h-[3rem]">{result || '—'}</div>
+      <div className="rounded-xl border p-4 font-mono text-base font-bold min-h-[3rem]">{shownResult}</div>
       <div className="grid grid-cols-4 gap-2">
         {keys.map(([label, tok]) => (
           <button key={label} type="button" className="btn-secondary font-mono py-2" onClick={() => { if (tok === 'back') setExpr(expr.slice(0, -1)); else append(tok); }}>{label}</button>
@@ -96,24 +157,29 @@ function SciCalc({ pro }: { pro: boolean }) {
               <button key={label} type="button" className="btn-secondary font-mono py-2" onClick={() => append(tok)}>{label}</button>
             ))}
           </div>
+          <div className="grid grid-cols-4 gap-2">
+            {proKeys2.map(([label, tok, isAns]) => (
+              <button key={label} type="button" className="btn-secondary font-mono py-2" disabled={isAns ? lastAns === null : false} onClick={() => { if (isAns) insertAns(); else append(tok); }}>{label}</button>
+            ))}
+          </div>
           <div className="flex gap-2">
-            <button type="button" className="btn-secondary" onClick={() => { if (result && !result.startsWith('Error')) setMem(Number(result)); }}>M+</button>
+            <button type="button" className="btn-secondary" onClick={() => { if (resultNum !== null) setMem(resultNum); }}>M+</button>
             <button type="button" className="btn-secondary" onClick={() => { if (mem !== null) append(String(mem)); }}>MR{mem !== null ? ` (${mem})` : ''}</button>
             <button type="button" className="btn-secondary" onClick={() => setMem(null)}>MC</button>
-            <button type="button" className="btn-secondary" onClick={() => { setExpr(''); setResult(''); }}>C</button>
+            <button type="button" className="btn-secondary" onClick={clearAll}>C</button>
           </div>
         </>
       )}
-      {!pro && <button type="button" className="btn-secondary" onClick={() => { setExpr(''); setResult(''); }}>Clear</button>}
+      {!pro && <button type="button" className="btn-secondary" onClick={clearAll}>Clear</button>}
       {history.length > 0 && (
         <div className="rounded-xl border p-3 font-mono space-y-1">
           <div className="text-neutral-500">History (tap to reuse)</div>
           {history.map((h, i) => (
-            <button key={i} type="button" className="block w-full text-left hover:underline" onClick={() => { const e = h.split(' = ')[0]; setExpr(e); setResult(''); }}>{h}</button>
+            <button key={i} type="button" className="block w-full text-left hover:underline" onClick={() => { const e = h.split(' = ')[0]; setExpr(e); setResult(''); setResultNum(null); setJustEvaluated(false); }}>{h}</button>
           ))}
         </div>
       )}
-      <div className="text-neutral-500">Functions: sqrt sin cos tan asin acos atan sinh cosh tanh log (base 10) ln log₂ exp cbrt abs floor ceil round, constants π e, ^ power, ! factorial, % modulo. Trig uses {deg ? 'degrees' : 'radians'}.</div>
+      <div className="text-neutral-500">Functions: sqrt sin cos tan asin acos atan sinh cosh tanh log (base 10) ln log₂ exp cbrt abs floor ceil round, constants π e, ^ power, ! factorial, % modulo. Trig uses {deg ? 'degrees' : 'radians'}.{pro ? ' Pro adds: nCr(n,r) nPr(n,r) gcd(a,b) lcm(a,b) nthroot(n,x) gamma(x) 10ˣ 1/x Ans, memory M+/MR/MC, ENG notation.' : ''}</div>
     </div>
   );
 }
