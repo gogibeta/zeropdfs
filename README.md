@@ -6,6 +6,11 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-12 (batch 54: screenshot editor de-slopped with no-ai-slop + ui-ux-pro-max)
+
+Fifty-fourth batch — see [`muse changes/54th-changes.md`](muse%20changes/54th-changes.md).
+Headlines: **the editor was de-slopped against the two skills the user named** — 12px sentence-case labels instead of 11px tracked-out caps, 44px touch targets everywhere, SVG undo/redo/zoom icons instead of text glyphs, toolbar grouped by intent, one primary CTA at a time (Upload drops to secondary once an image loads), Spacing/Align/Nudge/Italic behind an Advanced disclosure, 4/8 spacing rhythm, light muted darkened to `#71717a` for 4.5:1 contrast, visible focus rings, aria-labels on icon-only buttons, repeated copy cut. The repos were read-only reference — their code was never run or installed (execution-risk check). Proof is local only (build exit 0, bare-name 0, CDP 0 exceptions, 6 screenshots judged by eye incl. 390px mobile with no overflow); the cloud live check did not run because the deploy was stopped mid-run at the user's 02:01 IST message so it would not race his own Cloudflare deploy of the new PDF editor pro (commit `3f3b466f`, pulled into the local copy so the next local build includes `/pdf-editor-pro/`). Batch 54 is committed to GitHub; production deploy rides with the user's deploy. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428). Next: live check once the user's deploy lands, then GTA Tools.
+
 ## Muse fixes — 2026-12-12 (batch 53: screenshot editor restyled to ZeroPDF's own theme)
 
 Fifty-third batch — see [`muse changes/53rd-changes.md`](muse%20changes/53rd-changes.md).
