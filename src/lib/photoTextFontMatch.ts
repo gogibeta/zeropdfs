@@ -130,7 +130,7 @@ function rowExtent(
   return { y0: e.y0 + lo + 1 - rowMax(lo), y1: e.y0 + hi + rowMax(hi) };
 }
 
-export function match(item: MatchableItem, candidates: FontCandidate[]): MatchResult {
+export function match(item: MatchableItem, candidates: FontCandidate[], opts?: { capSize?: number }): MatchResult {
   const text = item.text.trim();
   const ink = item.ink;
   const inkH0 = ink.y1 - ink.y0;
@@ -142,7 +142,12 @@ export function match(item: MatchableItem, candidates: FontCandidate[]): MatchRe
     family: fallbackFamily,
     weight: 400,
     italic: false,
-    size: Math.max(6, inkH0 / 0.72),
+    // Empty region: analyze() sets ink to the WHOLE dragged rect when no
+    // ink pixels pass the threshold, so inkH0/0.72 is the rect height, not
+    // a font size — a loosely dragged box reads 300px+. Cap it at the
+    // median detected size when the caller has one (batch 56); the 6px
+    // floor still applies after the cap.
+    size: !text && opts?.capSize ? Math.max(6, Math.min(inkH0 / 0.72, opts.capSize)) : Math.max(6, inkH0 / 0.72),
     letterSpacing: 0,
     iou: 0,
     originX: ink.x0,
