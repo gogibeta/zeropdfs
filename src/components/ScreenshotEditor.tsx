@@ -104,6 +104,9 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
   const itemsRef = useRef<TextItem[]>([]);
   const nextIdRef = useRef(1);
   const selectedRef = useRef<TextItem | null>(null);
+  // Item deselected by an undo (e.g. undo of a + Region add) — a redo that
+  // brings it back re-selects it, so its editor panel returns (batch 56).
+  const lastSelectedRef = useRef<TextItem | null>(null);
   const modeRef = useRef<'sparse' | 'auto'>('sparse');
   const loadGuardRef = useRef(false);
   const pendingDetectRef = useRef(false);
@@ -222,6 +225,9 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
       h.undo.push(snapshot());
       if (h.undo.length > 200) h.undo.shift();
       h.redo = [];
+      // New branch: the redo stack is gone, so a remembered deselected
+      // item can never come back — forget it (batch 56).
+      lastSelectedRef.current = null;
       h.lastKey = key;
       h.lastTime = now;
       updateHistoryButtons();
@@ -231,19 +237,39 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
 
   const restore = useCallback(
     (snap: HistorySnap) => {
+      const prevSel = selectedRef.current;
       itemsRef.current = snap.items;
       for (const v of snap.vals) {
         v.it.newText = v.newText;
         v.it.edited = v.edited;
         v.it.style = v.style && { ...v.style };
       }
-      if (selectedRef.current && !itemsRef.current.includes(selectedRef.current)) {
+      if (prevSel && itemsRef.current.includes(prevSel)) {
+        // Selection survived the undo/redo — re-match it if its match was
+        // cleared meanwhile, so its editor panel keeps its fields.
+        if (!prevSel.match || !prevSel.style) ensureMatched(prevSel);
+      } else if (prevSel) {
+        // The selected item was removed (e.g. undo of a + Region add):
+        // remember it so a redo that brings it back can re-select it.
+        lastSelectedRef.current = prevSel;
         selectedRef.current = null;
         setSelected(null);
+      } else if (lastSelectedRef.current) {
+        const back = itemsRef.current.find((it) => it.id === lastSelectedRef.current!.id);
+        if (back) {
+          lastSelectedRef.current = null;
+          selectedRef.current = back;
+          setSelected(back);
+          if (!back.match || !back.style) ensureMatched(back);
+        }
       }
       bump();
       scheduleRender();
     },
+    // NOTE: ensureMatched/scheduleRender are declared below this block; the
+    // body only runs from event handlers, after the first render has
+    // initialised them — same as the existing scheduleRender() call here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [bump],
   );
 
@@ -254,6 +280,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
     restore(h.undo.pop()!);
     h.lastKey = null;
     updateHistoryButtons();
+    setStatus(`Undid the last change — ${plural(itemsRef.current.length, 'text line')} on the image.`);
   }, [restore, snapshot, updateHistoryButtons]);
 
   const redo = useCallback(() => {
@@ -263,6 +290,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
     restore(h.redo.pop()!);
     h.lastKey = null;
     updateHistoryButtons();
+    setStatus(`Redid the last change — ${plural(itemsRef.current.length, 'text line')} on the image.`);
   }, [restore, snapshot, updateHistoryButtons]);
 
   const clearHistory = useCallback(() => {
@@ -337,12 +365,26 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
     };
   }, []);
 
+  // Median size of the other lines (matched size, else the ink-height
+  // estimate) — the cap for an empty region's fallback size, so a loosely
+  // dragged box doesn't default to a 300px+ font (batch 56).
+  const medianSize = useCallback((except?: TextItem): number | undefined => {
+    const sizes = itemsRef.current
+      .filter((o) => o !== except)
+      .map((o) => o.match?.size ?? (o.ink ? (o.ink.y1 - o.ink.y0) / 0.72 : 0))
+      .filter((s) => s > 0)
+      .sort((a, b) => a - b);
+    if (!sizes.length) return undefined;
+    const mid = Math.floor(sizes.length / 2);
+    return sizes.length % 2 ? sizes[mid] : (sizes[mid - 1] + sizes[mid]) / 2;
+  }, []);
+
   const ensureMatched = useCallback(
     (it: TextItem) => {
-      if (!it.match) it.match = fontMatch(it as any, candidates());
+      if (!it.match) it.match = fontMatch(it as any, candidates(), { capSize: medianSize(it) });
       if (!it.style) resetStyle(it);
     },
-    [candidates, resetStyle],
+    [candidates, medianSize, resetStyle],
   );
 
   const backgroundMatch = useCallback(async () => {
@@ -1316,12 +1358,15 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
                 </div>
                 <div className="flex flex-col gap-1">
                   <label className={LABEL}>Color</label>
-                  <input
-                    type="color"
-                    className="w-12 h-11 p-0.5 rounded-lg border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#212124]"
-                    value={selStyle.color}
-                    onChange={(e) => edit((it, s) => { s.color = e.target.value; }, 'color')}
-                  />
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      className="w-12 h-11 p-0.5 rounded-lg border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#212124]"
+                      value={selStyle.color}
+                      onChange={(e) => edit((it, s) => { s.color = e.target.value; }, 'color')}
+                    />
+                    <span className="text-[13px] tabular-nums text-[#71717a] dark:text-[#9a9aa0]">{selStyle.color.toUpperCase()}</span>
+                  </div>
                 </div>
               </div>
               {/* Advanced: progressive disclosure — the fine-tuning controls most
@@ -1400,7 +1445,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
                     await fontsReady();
                     checkpoint();
                     const keepColor = it.style && it.style.color;
-                    it.match = fontMatch(it as any, candidates());
+                    it.match = fontMatch(it as any, candidates(), { capSize: medianSize(it) });
                     resetStyle(it);
                     if (keepColor) it.style.color = keepColor;
                     bump();
