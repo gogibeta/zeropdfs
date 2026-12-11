@@ -80,14 +80,18 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const nextTick = () => new Promise<void>((r) => setTimeout(r, 0));
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Site styling (batch 53): the shared ZeroPDF classes from src/index.css —
-// .btn-primary / .btn-secondary / .input-field — instead of the repo's
-// grey/blue look. Accent is var(--accent) (settings-driven), never hardcoded.
-const BTN = 'btn-secondary';
-const BTN_ICON = 'btn-secondary !px-2.5';
-const BTN_PRIMARY = 'btn-primary';
-const INPUT = 'input-field';
-const LABEL = 'text-[11px] font-semibold uppercase tracking-[0.08em] text-[#7b7f8a] dark:text-[#9a9aa0]';
+// Site styling (batch 53) + de-slop pass (batch 54, ui-ux-pro-max + no-ai-slop):
+// shared .btn-primary/.btn-secondary/.input-field; accent is var(--accent).
+// 44px min touch targets, visible focus rings, 12px sentence-case labels,
+// tabular numbers on numeric fields. No text glyphs as icons (see toolbar SVGs).
+const BTN =
+  'btn-secondary min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
+const BTN_ICON =
+  'btn-secondary min-h-11 min-w-11 !px-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
+const BTN_PRIMARY =
+  'btn-primary min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]';
+const INPUT = 'input-field min-h-11 tabular-nums';
+const LABEL = 'text-xs font-medium text-[#71717a] dark:text-[#9a9aa0]';
 
 export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
   const viewRef = useRef<HTMLCanvasElement>(null);
@@ -940,15 +944,17 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Toolbar — same controls as the repo's top bar, ZeroPDF styling. */}
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          className={BTN_PRIMARY}
-          onClick={() => fileInputRef.current?.click()}
-          title="Upload an image"
-        >
-          Upload image
-        </button>
+      {/* Toolbar — grouped by intent (upload+detect | region+font | undo/redo |
+          view | zoom | reset+copy | download), one primary CTA at a time. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="flex items-center gap-2">
+          <button
+            className={(hasImage ? BTN : BTN_PRIMARY) + ' whitespace-nowrap'}
+            onClick={() => fileInputRef.current?.click()}
+            title="Upload an image"
+          >
+            Upload image
+          </button>
         <input
           ref={fileInputRef}
           type="file"
@@ -963,6 +969,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           className={INPUT}
           style={{ width: 'auto' }}
           value={mode}
+          aria-label="Detection mode"
           onChange={(e) => {
             const m = e.target.value as 'sparse' | 'auto';
             modeRef.current = m;
@@ -981,6 +988,8 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           <option value="sparse">Screenshot / UI</option>
           <option value="auto">Document / paragraphs</option>
         </select>
+        </span>
+        <span className="flex items-center gap-2">
         <button
           className={`${BTN} ${adding ? '!border-[var(--accent)] bg-[var(--accent-soft)]' : ''}`}
           disabled={!hasImage || busy}
@@ -1012,14 +1021,22 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
             e.target.value = '';
           }}
         />
-        <span className="flex gap-0.5">
-          <button className={BTN_ICON} disabled={!canUndo} onClick={undo} title="Undo (Ctrl+Z)">
-            ↶
+        </span>
+        <span className="flex items-center gap-2">
+          <button className={BTN_ICON} disabled={!canUndo} onClick={undo} title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 7v6h6" />
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+            </svg>
           </button>
-          <button className={BTN_ICON} disabled={!canRedo} onClick={redo} title="Redo (Ctrl+Shift+Z)">
-            ↷
+          <button className={BTN_ICON} disabled={!canRedo} onClick={redo} title="Redo (Ctrl+Shift+Z)" aria-label="Redo (Ctrl+Shift+Z)">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M21 7v6h-6" />
+              <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13" />
+            </svg>
           </button>
         </span>
+        <span className="flex items-center gap-2">
         <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
           <input type="checkbox" className="accent-[var(--accent)]" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} /> Boxes
         </label>
@@ -1034,17 +1051,24 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
         >
           Hold to compare
         </button>
-        <span className="flex gap-0.5">
-          <button className={BTN_ICON} onClick={() => { st.zoom = Math.max(0.05, st.zoom / 1.25); applyZoom(); }} title="Zoom out">
-            −
+        </span>
+        <span className="flex items-center gap-2">
+          <button className={BTN_ICON} onClick={() => { st.zoom = Math.max(0.05, st.zoom / 1.25); applyZoom(); }} title="Zoom out" aria-label="Zoom out">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M5 12h14" />
+            </svg>
           </button>
-          <button className={BTN_ICON} onClick={fitZoom} title="Fit to screen">
+          <button className={BTN_ICON} onClick={fitZoom} title="Fit to screen" aria-label="Fit to screen">
             Fit
           </button>
-          <button className={BTN_ICON} onClick={() => { st.zoom = Math.min(8, st.zoom * 1.25); applyZoom(); }} title="Zoom in">
-            +
+          <button className={BTN_ICON} onClick={() => { st.zoom = Math.min(8, st.zoom * 1.25); applyZoom(); }} title="Zoom in" aria-label="Zoom in">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M5 12h14" />
+              <path d="M12 5v14" />
+            </svg>
           </button>
         </span>
+        <span className="flex items-center gap-2">
         <button
           className={BTN}
           disabled={!hasImage}
@@ -1064,9 +1088,12 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
         <button className={BTN} disabled={!hasImage} onClick={copyImage} title="Copy the edited image to the clipboard (Ctrl+C)">
           Copy
         </button>
-        <button className={BTN_PRIMARY} disabled={!hasImage} onClick={downloadPng}>
-          Download PNG
-        </button>
+        </span>
+        <span className="flex items-center gap-2">
+          <button className={BTN_PRIMARY} disabled={!hasImage} onClick={downloadPng}>
+            Download PNG
+          </button>
+        </span>
       </div>
 
       <div className="flex flex-col lg:flex-row gap-3 items-start">
@@ -1092,9 +1119,6 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
                 files={[]}
                 onFiles={(files) => loadFile(files[0])}
               />
-              <p className="text-center text-sm text-[#7b7f8a] dark:text-[#9a9aa0] mt-3">
-                Text is detected automatically. Click any box to edit it. The tool keeps the font, size and color.
-              </p>
               <div className="text-center mt-2">
                 <button className="accent-text font-medium underline underline-offset-2 text-sm bg-none border-none cursor-pointer" onClick={trySample}>
                   No screenshot handy? Try a sample
@@ -1163,7 +1187,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
 
         {/* Side panel */}
         <aside className="w-full lg:w-[360px] shrink-0 bg-white dark:bg-[#1b1b1e] border border-[#e6e7ea] dark:border-[#323238] rounded-xl flex flex-col min-h-0 lg:max-h-[80vh]">
-          <div className="px-4 pt-3 pb-2 text-[13px] leading-snug text-[#7b7f8a] dark:text-[#9a9aa0]">{status}</div>
+          <div className="px-4 pt-3 pb-2 text-[13px] leading-snug text-[#71717a] dark:text-[#9a9aa0]">{status}</div>
           {progress !== null && (
             <div className="h-[3px] mx-4 mb-2 bg-[#e6e7ea] dark:bg-[#323238] rounded overflow-hidden">
               <div className="h-full bg-[var(--accent)] transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
@@ -1171,15 +1195,15 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           )}
 
           {selected && selStyle && (
-            <div className="px-4 py-3 border-t border-[#e6e7ea] dark:border-[#323238] flex flex-col gap-2.5">
+            <div className="px-4 py-3 border-t border-[#e6e7ea] dark:border-[#323238] flex flex-col gap-3">
               <div>
                 <div className={LABEL}>
                   Original{' '}
-                  <span className="text-[#7b7f8a] dark:text-[#9a9aa0] normal-case tracking-normal font-normal">
+                  <span className="text-[#71717a] dark:text-[#9a9aa0]">
                     {selected.text ? `· ${Math.round(selected.conf)}% confident` : ''}
                   </span>
                 </div>
-                <div className="text-[13px] px-2 py-1.5 border border-[#e6e7ea] dark:border-[#323238] bg-[#f6f6f7] dark:bg-[#161618] rounded-lg break-words mt-1">
+                <div className="text-[13px] px-2 py-2 border border-[#e6e7ea] dark:border-[#323238] bg-[#f6f6f7] dark:bg-[#161618] rounded-lg break-words mt-1">
                   {selected.text || '(nothing recognized)'}
                 </div>
               </div>
@@ -1214,7 +1238,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
                 <div className="flex flex-col gap-1 flex-1 min-w-0">
                   <label className={LABEL}>
                     Font{' '}
-                    <span className="text-[#7b7f8a] dark:text-[#9a9aa0] normal-case tracking-normal font-normal">
+                    <span className="text-[#71717a] dark:text-[#9a9aa0]">
                       {selected.text ? `· auto-matched ${Math.round((selected.match?.iou || 0) * 100)}%` : ''}
                     </span>
                   </label>
@@ -1249,7 +1273,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
                   </select>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-3">
                 <div className="flex flex-col gap-1 flex-1 min-w-0">
                   <label className={LABEL}>Size (px)</label>
                   <input
@@ -1261,76 +1285,83 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
                     onChange={(e) => edit((it, s) => { const v = +e.target.value; if (v > 0) s.size = v; }, 'size')}
                   />
                 </div>
-                <div className="flex flex-col gap-1 flex-1 min-w-0">
-                  <label className={LABEL}>Spacing</label>
-                  <input
-                    type="number"
-                    step="0.05"
-                    className={INPUT}
-                    disabled={!hasLetterSpacing}
-                    value={round(selStyle.letterSpacing)}
-                    onChange={(e) => edit((it, s) => { s.letterSpacing = +e.target.value || 0; }, 'spacing')}
-                  />
-                </div>
                 <div className="flex flex-col gap-1">
                   <label className={LABEL}>Color</label>
                   <input
                     type="color"
-                    className="w-12 h-8 p-0.5 rounded-lg border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#212124]"
+                    className="w-12 h-11 p-0.5 rounded-lg border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#212124]"
                     value={selStyle.color}
                     onChange={(e) => edit((it, s) => { s.color = e.target.value; }, 'color')}
                   />
                 </div>
               </div>
-              <div className="flex flex-col gap-1 min-w-0">
-                <span className={LABEL}>Align</span>
-                <div className="flex">
-                  {(['left', 'center', 'right'] as const).map((a, i) => (
-                    <button
-                      key={a}
-                      className={`flex-1 whitespace-nowrap text-xs px-2 py-1.5 border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#212124] ${
-                        i === 0 ? 'rounded-l-lg' : ''
-                      } ${i === 2 ? 'rounded-r-lg' : ''} ${i > 0 ? 'border-l-0' : ''} ${
-                        selStyle.align === a ? 'bg-[var(--accent-soft)] !border-[var(--accent)] accent-text' : ''
-                      }`}
-                      onClick={() => edit((it, s) => { s.align = a; })}
-                    >
-                      {a[0].toUpperCase() + a.slice(1)}
-                    </button>
-                  ))}
+              {/* Advanced: progressive disclosure — the fine-tuning controls most
+                  edits never need, kept out of the way until asked for. */}
+              <details className="rounded-lg border border-[#e6e7ea] dark:border-[#323238]">
+                <summary className="px-3 py-2 text-sm font-semibold cursor-pointer select-none tracking-tight">Advanced</summary>
+                <div className="px-3 pb-3 flex flex-col gap-3">
+                  <div className="flex flex-col gap-1">
+                    <label className={LABEL}>Spacing</label>
+                    <input
+                      type="number"
+                      step="0.05"
+                      className={INPUT}
+                      disabled={!hasLetterSpacing}
+                      value={round(selStyle.letterSpacing)}
+                      onChange={(e) => edit((it, s) => { s.letterSpacing = +e.target.value || 0; }, 'spacing')}
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1 min-w-0">
+                    <span className={LABEL}>Align</span>
+                    <div className="flex">
+                      {(['left', 'center', 'right'] as const).map((a, i) => (
+                        <button
+                          key={a}
+                          className={`flex-1 whitespace-nowrap text-xs px-2 py-2 min-h-11 border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#212124] ${
+                            i === 0 ? 'rounded-l-lg' : ''
+                          } ${i === 2 ? 'rounded-r-lg' : ''} ${i > 0 ? 'border-l-0' : ''} ${
+                            selStyle.align === a ? 'bg-[var(--accent-soft)] !border-[var(--accent)] accent-text' : ''
+                          }`}
+                          onClick={() => edit((it, s) => { s.align = a; })}
+                        >
+                          {a[0].toUpperCase() + a.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex gap-3">
+                    <div className="flex flex-col gap-1 flex-1 min-w-0">
+                      <label className={LABEL}>Nudge X</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        className={INPUT}
+                        value={round(selStyle.dx)}
+                        onChange={(e) => edit((it, s) => { s.dx = +e.target.value || 0; }, 'move')}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1 flex-1 min-w-0">
+                      <label className={LABEL}>Nudge Y</label>
+                      <input
+                        type="number"
+                        step="0.5"
+                        className={INPUT}
+                        value={round(selStyle.dy)}
+                        onChange={(e) => edit((it, s) => { s.dy = +e.target.value || 0; }, 'move')}
+                      />
+                    </div>
+                  </div>
+                  <label className="inline-flex items-center gap-2 text-sm cursor-pointer">
+                    <input
+                      type="checkbox"
+                      className="accent-[var(--accent)]"
+                      checked={selStyle.italic}
+                      onChange={(e) => edit((it, s) => { s.italic = e.target.checked; })}
+                    />{' '}
+                    Italic
+                  </label>
                 </div>
-              </div>
-              <div className="flex gap-2">
-                <div className="flex flex-col gap-1 flex-1 min-w-0">
-                  <label className={LABEL}>Nudge X</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    className={INPUT}
-                    value={round(selStyle.dx)}
-                    onChange={(e) => edit((it, s) => { s.dx = +e.target.value || 0; }, 'move')}
-                  />
-                </div>
-                <div className="flex flex-col gap-1 flex-1 min-w-0">
-                  <label className={LABEL}>Nudge Y</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    className={INPUT}
-                    value={round(selStyle.dy)}
-                    onChange={(e) => edit((it, s) => { s.dy = +e.target.value || 0; }, 'move')}
-                  />
-                </div>
-              </div>
-              <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
-                <input
-                  type="checkbox"
-                  className="accent-[var(--accent)]"
-                  checked={selStyle.italic}
-                  onChange={(e) => edit((it, s) => { s.italic = e.target.checked; })}
-                />{' '}
-                Italic
-              </label>
+              </details>
               <div className="flex gap-2">
                 <button
                   className={`${BTN} flex-1 !px-1`}
@@ -1406,7 +1437,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
                   <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
                     <input type="checkbox" className="accent-[var(--accent)]" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} /> Match case
                   </label>
-                  <span className="flex-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">
+                  <span className="flex-1 text-xs text-[#71717a] dark:text-[#9a9aa0]">
                     {findQuery
                       ? find.total
                         ? `${plural(find.total, 'match')} in ${plural(find.lines, 'line')}`
@@ -1435,7 +1466,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
             {visibleItems.map((it) => (
               <li
                 key={it.id}
-                className={`px-2 py-1.5 rounded-lg cursor-pointer flex gap-2 items-baseline whitespace-nowrap overflow-hidden text-ellipsis text-sm hover:bg-[#f6f6f7] dark:hover:bg-[#222225] ${
+                className={`px-2 py-2 rounded-lg cursor-pointer flex gap-2 items-baseline whitespace-nowrap overflow-hidden text-ellipsis text-sm hover:bg-[#f6f6f7] dark:hover:bg-[#222225] ${
                   it === selected ? 'bg-[var(--accent-soft)]' : ''
                 }`}
                 onClick={() => select(it)}
@@ -1447,10 +1478,9 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           </ul>
         </aside>
       </div>
-      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">
-        Runs entirely in your browser — your image is never uploaded. Text is detected automatically; click any box to edit it in the
-        original font, size and color. Shortcuts: Ctrl+V paste · Enter/Tab next line · Ctrl+Z undo · arrows nudge (Shift = 10px) ·
-        Ctrl+C copy. Font matching rebuilt from the photo-text-editor project (MIT).
+      <p className="text-xs text-[#71717a] dark:text-[#9a9aa0]">
+        Shortcuts: Ctrl+V paste · Enter/Tab next line · Ctrl+Z undo · arrows nudge (Shift = 10px) · Ctrl+C copy. Font matching
+        rebuilt from the photo-text-editor project (MIT).
       </p>
     </div>
   );
