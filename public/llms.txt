@@ -78,7 +78,7 @@
 - [Auto-Redact PII](https://zeropdfs.pages.dev/auto-redact-pii/): Auto-detect Aadhaar, PAN, cards, emails & phones and permanently redact.
 - [Privacy Scanner](https://zeropdfs.pages.dev/privacy-scanner/): Audit hidden metadata, scripts, attachments & revisions and strip them.
 - [Redaction Checker](https://zeropdfs.pages.dev/redaction-checker/): Verify whether hidden text or incremental saves survive in a PDF.
-- [PDF Signature Checker](https://zeropdfs.pages.dev/pdf-signature-checker/): Verify PDF digital signatures, X.509 certificates, and document integrity locally.
+- [PDF Signature Checker](https://zeropdfs.pages.dev/pdf-signature-checker/): Verify PDF digital signatures against CCA India roots, recognise e-Aadhaar / e-PAN / DigiLocker documents, unlock password-protected files, and download a verified display copy — all locally.
 - [Fingerprint PDF](https://zeropdfs.pages.dev/fingerprint-pdf/): Compute SHA-256, SHA-1, and MD5 integrity hashes locally.
 - [Edit PDF Metadata](https://zeropdfs.pages.dev/edit-pdf-metadata/): View, edit, or wipe Title, Author, Subject, Creator, and Keywords.
 - [Decrypt File](https://zeropdfs.pages.dev/decrypt-file/): Cryptographic browser-only Decrypt File privately on your device.
