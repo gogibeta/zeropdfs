@@ -22,6 +22,20 @@ const jsonLd = {
   jsonLd={jsonLd}
 >
   <main class="w-full">
+    <!-- Static skeleton: the editor is client-only, so without this the
+         page is blank until its JS loads (~10s seen on a phone). The
+         component removes this node on mount; if JS never loads it stays
+         as an honest "Loading editor…" instead of a black page. -->
+    <div id="pdf-editor-pro-skeleton" class="mx-auto max-w-5xl px-4 py-10 text-center">
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Edit PDFs — Free, Fast, Private</h1>
+      <p class="mx-auto mt-3 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
+        Edit existing PDF text, fill &amp; create forms, sign, whiteout, permanently redact, run OCR on scans, organize pages, and convert — all right in your browser.
+      </p>
+      <div class="mt-7 rounded-2xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] p-10">
+        <span class="inline-flex items-center gap-2.5 rounded-xl bg-emerald-600 text-white font-bold px-7 py-3.5 text-base opacity-80">Upload PDF file</span>
+        <p class="mt-3 text-xs text-neutral-500 dark:text-neutral-400">Loading editor…</p>
+      </div>
+    </div>
     <PdfEditorPro client:only="preact" />
   </main>
 </BaseLayout>
