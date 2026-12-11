@@ -1,10 +1,20 @@
-# ZeroPDFs — 879 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 880 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **879 client-side tools across 1856 static pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **880 client-side tools across 1858 static pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
 ---
+
+## Muse fixes — 2026-12-11 (batch 45: PDF Reader advanced options)
+
+Forty-fifth batch — see [`muse changes/45th-changes.md`](muse%20changes/45th-changes.md).
+Headlines: **PDF Reader advanced options built, live-verified** (round 2 on preview `52832729`: 5/6 — highlight, select/move, undo/redo, export, red-underline regression all pass; Delete key failed) **+ Delete key fixed and re-verified 5/5** on preview `05c04ffe`: smooth zoom slider (live CSS-transform preview while dragging) + typed % input + ±25% buttons; annotation tools — highlight, underline, circle, rectangle, arrow, pen, text — with 8 colours + custom picker, line widths, text sizes, tap-to-select + drag-to-move, Delete key/button, undo/redo 50-deep, Clear page/all, marks saved per document in localStorage, and Download annotated that writes the marks into the PDF vector-style via pdf-lib (raster fallback). Three bugs found and fixed across the rounds: a dragged highlight stored as a ~3px hairline and was invisible (now snapped to a real line height at draw/export/hit-test/commit); the batch-45b history refactor accidentally deleted the `commitZoom` definition, so the whole Reader failed to mount on preview `ae1396f8` (7 failed loads, 3 browsers — restored, mount proven locally via headless Chromium + CDP); the same refactor dropped the window keydown effect, so the Delete key did nothing (restored, proven locally and re-verified 5/5 in the browser). Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — new tool, outside the counted region). Next: CropBox watermark/footer follow-up, Scientific Calculator Pro, 8 more languages.
+
+## Muse fixes — 2026-12-11 (batch 44: PDF Reader)
+
+Forty-fourth batch — see [`muse changes/44th-changes.md`](muse%20changes/44th-changes.md).
+Headlines: **PDF Reader built, live-verified 9/9** on preview `dcc3d771`, production deploy (live on zeropdf.cv): paste a PDF link and read it — swipe pages, pinch/double-tap zoom, fit-to-width/page, rotate, thumbnails, page jump, keyboard nav, upload fallback, password-prompt support, download of the original. A blocked link (CORS) shows an honest error and offers the upload path instead of a spinner. Slug is `pdf-reader` — `pdf-viewer` was already an alias for the page organizer. Found in this batch: the watchdog's 13:40 run edited the alias file mid-build and dropped the /pdf-viewer/ page from one build (rebuilt fine); the reader's first draft used three CSS variables that don't exist (`--border`/`--panel`/`--muted` — only `--accent` does), fixed to Tailwind classes. Also noticed, not fixed: the sitemap generator still hardcodes the old pages.dev domain even though the canonical domain is zeropdf.cv. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — new tool, outside the counted region). Next: CropBox watermark/footer follow-up, Scientific Calculator Pro, 8 more languages.
 
 ## Muse fixes — 2026-12-11 (batch 43: Screenshot editor)
 
