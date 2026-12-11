@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdfs.pages.dev/) is a free, zero-sponsor, zero-watermark suite of 880 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdfs.pages.dev/) is a free, zero-sponsor, zero-watermark suite of 881 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 880 private tools
+- [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 881 private tools
 - [Português — Brasil](https://zeropdfs.pages.dev/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdfs.pages.dev/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdfs.pages.dev/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -173,6 +173,7 @@
 - [Invert / Dark Mode PDF](https://zeropdfs.pages.dev/invert-pdf/): Smart dark mode keeping photos natural, B&W, sepia, or grayscale.
 - [Bates Numbering](https://zeropdfs.pages.dev/bates-numbering/): Add continuous zero-padded legal Bates stamps across pages.
 - [PDF Editor](https://zeropdfs.pages.dev/pdf-editor/): Free PDF editor: click text to rewrite it, add text, rectangles, highlights and whiteout — then download the edited file.
+- [PDF Editor Pro](https://zeropdfs.pages.dev/pdf-editor-pro/): Full PDF editor: edit existing text, fill and create forms, sign, whiteout, redact permanently, OCR scans, organize pages — 100% on-device.
 
 ## AI & Smart (https://zeropdfs.pages.dev/category/ai-and-smart/)
 
