@@ -4,11 +4,13 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-12 01:10 IST.
+Updated: 2026-12-12 01:48 IST.
 
-## PENDING NOW — latest (2026-12-12 01:10 IST)
+## PENDING NOW — latest (2026-12-12 01:48 IST)
 
 Everything below is still open, in the order to build. (Older detail stays in the sections below.)
+
+- [x] **Screenshot editor RESTYLED to ZeroPDF's own theme (ordered 2026-12-12 01:33 IST).** [DONE — restyled + live-verified 2026-12-12, batch 53, production on zeropdf.cv: styling only, zero logic — shared .btn-primary/.btn-secondary/.input-field, var(--accent), dark Classic tokens, eyebrow labels, hairline stage/panel borders, no gradients/shadows/emoji. Live check 5/5 on deployment 024af938 (12 lines, Poppins 700 / 56.07 px, edit + find & replace, real 690 KB PNG); the check found the Align row truncating "Right" to "Righ" — fixed (Align on its own row, Nudge X/Y below), re-checked 3/3 on deployment 5e0b2024, download 689 KB verified. See `muse changes/53rd-changes.md`.] The editor works but looks the same as the other guy's — same features, same logic, but make the look according to our site, full same theme, super good-looking, but don't make it look AI slop.
 
 - [x] **Screenshot editor REBUILT from THRISHAL12345/photo-text-editor (ordered 2026-12-12 00:43 IST).** [DONE — rebuilt + live-verified 2026-12-12, batch 52, production on zeropdf.cv: old editor fully removed and recoded natively from the repo (exact features/logic, ZeroPDF UI) — OCR line detection (Tesseract, 2 passes), per-line font matching (Poppins 700 / 56.07 px proven live), edit, find & replace, + Region, + Font, undo/redo, copy, Download PNG. Live check 10/10 on deployment bce40c70 (12 lines detected, "Summer Launch 2026" → "Winter Release 2026", real 690 KB PNG downloaded). First deployment 88e4312d failed live (first-upload crash: viewRef dereferenced before canvas mount, guard bricked) — fixed with a mount effect + try/finally + visible errors; a second TDZ bug (effect dep array referencing detectAll/fitZoom before their declarations) killed hydration and was caught by local CDP. See `muse changes/52nd-changes.md`.] Git clone https://github.com/THRISHAL12345/photo-text-editor and update our screenshot editor — use exact all features, all same, just the UI like our other pages; fully remove our existing screenshot editor, complete all code, recode it using it, all same features, all logic all same, more optimised way.
 - [ ] **Screenshot editor quirks (follow-up from batch 52 live check).** Empty-region default size is huge (329.17 px — fallback `max(6, inkHeight / 0.72)` over the whole dragged rect; cap it, e.g. median detected size). Stale status + panel after undo/redo of a region (message stays after undo; after Redo the panel shows the message without editor fields — re-match a restored selected item, refresh status on undo/redo). Colour shows as a swatch only, no hex (as in the repo).
