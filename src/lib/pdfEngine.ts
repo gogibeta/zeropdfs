@@ -433,12 +433,26 @@ export async function addWatermark(
   const g = parseInt(opts.colorHex.slice(3, 5), 16) / 255 || 0;
   const b = parseInt(opts.colorHex.slice(5, 7), 16) / 255 || 0;
   for (const page of doc.getPages()) {
-    const { width, height } = page.getSize();
-    const tw = font.widthOfTextAtSize(opts.text, opts.fontSize);
+    // Draw inside the CropBox (the visible area), NOT the MediaBox:
+    // page.getSize() is the full page, so on a cropped page a watermark
+    // centred on it lands outside the visible crop and is invisible.
+    // getCropBox() equals the MediaBox when a page is uncropped, so
+    // uncropped pages are positioned exactly as before.
+    const crop = page.getCropBox();
+    const angleRad = (opts.angle * Math.PI) / 180;
+    const cos = Math.abs(Math.cos(angleRad));
+    const sin = Math.abs(Math.sin(angleRad));
+    const twFull = font.widthOfTextAtSize(opts.text, opts.fontSize);
+    // Shrink only when the rotated text would overflow the crop box.
+    const rotW = twFull * cos + opts.fontSize * sin;
+    const rotH = twFull * sin + opts.fontSize * cos;
+    const scale = Math.min(1, (crop.width - 40) / rotW, (crop.height - 40) / rotH);
+    const size = Math.max(8, opts.fontSize * (Number.isFinite(scale) ? scale : 1));
+    const tw = font.widthOfTextAtSize(opts.text, size);
     page.drawText(opts.text, {
-      x: Math.max(20, (width - tw * 0.7) / 2),
-      y: height / 2,
-      size: opts.fontSize,
+      x: crop.x + Math.max(20, (crop.width - tw * 0.7) / 2),
+      y: crop.y + crop.height / 2,
+      size,
       font,
       color: rgb(r, g, b),
       opacity: opts.opacity,
@@ -471,7 +485,11 @@ export async function addPageNumbersOrHeaders(
     (tpl || '').replace(/\{page\}/g, String(start + idx)).replace(/\{total\}/g, String(total)).replace(/\{date\}/g, new Date().toLocaleDateString());
 
   pages.forEach((page, idx) => {
-    const { width, height } = page.getSize();
+    // Positions are relative to the CropBox (the visible area), not the
+    // MediaBox — on a cropped page the old full-page coordinates put the
+    // header/footer outside the visible crop. Uncropped pages are
+    // unaffected: getCropBox() equals the MediaBox there.
+    const crop = page.getCropBox();
     const margin = 28;
     const draw = (txt: string, x: number, y: number, align: 'left' | 'center' | 'right') => {
       if (!txt) return;
@@ -479,12 +497,12 @@ export async function addPageNumbersOrHeaders(
       const ax = align === 'center' ? x - w / 2 : align === 'right' ? x - w : x;
       page.drawText(txt, { x: ax, y, size, font, color: rgb(0.2, 0.2, 0.2) });
     };
-    draw(sub(opts.headerLeft, idx), margin, height - 22, 'left');
-    draw(sub(opts.headerCenter, idx), width / 2, height - 22, 'center');
-    draw(sub(opts.headerRight, idx), width - margin, height - 22, 'right');
-    draw(sub(opts.footerLeft, idx), margin, 16, 'left');
-    draw(sub(opts.footerCenter, idx), width / 2, 16, 'center');
-    draw(sub(opts.footerRight, idx), width - margin, 16, 'right');
+    draw(sub(opts.headerLeft, idx), crop.x + margin, crop.y + crop.height - 22, 'left');
+    draw(sub(opts.headerCenter, idx), crop.x + crop.width / 2, crop.y + crop.height - 22, 'center');
+    draw(sub(opts.headerRight, idx), crop.x + crop.width - margin, crop.y + crop.height - 22, 'right');
+    draw(sub(opts.footerLeft, idx), crop.x + margin, crop.y + 16, 'left');
+    draw(sub(opts.footerCenter, idx), crop.x + crop.width / 2, crop.y + 16, 'center');
+    draw(sub(opts.footerRight, idx), crop.x + crop.width - margin, crop.y + 16, 'right');
   });
   return doc.save({ useObjectStreams: true });
 }
@@ -497,10 +515,12 @@ export async function addBatesNumbers(
   const font = await doc.embedFont(StandardFonts.CourierBold);
   doc.getPages().forEach((page, idx) => {
     const label = `${opts.prefix}${String(opts.startNumber + idx).padStart(opts.digits, '0')}${opts.suffix}`;
-    const { width, height } = page.getSize();
+    // Same CropBox rule as watermark / header-footer: keep the label
+    // inside the visible crop, not the full MediaBox.
+    const crop = page.getCropBox();
     const w = font.widthOfTextAtSize(label, 10);
-    const x = opts.position === 'bottom-left' ? 24 : width - w - 24;
-    const y = opts.position === 'top-right' ? height - 22 : 16;
+    const x = opts.position === 'bottom-left' ? crop.x + 24 : crop.x + crop.width - w - 24;
+    const y = opts.position === 'top-right' ? crop.y + crop.height - 22 : crop.y + 16;
     page.drawText(label, { x, y, size: 10, font, color: rgb(0.1, 0.1, 0.1) });
   });
   return doc.save({ useObjectStreams: true });
