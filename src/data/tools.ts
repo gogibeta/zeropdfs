@@ -2829,6 +2829,13 @@ export const TOOLS: ToolDef[] = [
     "category": "Edit & Annotate",
     "module": "edit"
   },
+  {
+    "slug": "pdf-editor-pro",
+    "name": "PDF Editor Pro",
+    "desc": "Full PDF editor: edit existing text, fill and create forms, sign, whiteout, redact permanently, OCR scans, organize pages — 100% on-device.",
+    "category": "Edit & Annotate",
+    "module": "edit"
+  },
 {
     "slug": "pdf-reverse",
     "name": "PDF Reverse",
