@@ -74,6 +74,9 @@ const urls = [
   { loc: `${SITE}/ilovepdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/smallpdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/adobe-acrobat-alternative/`, prio: '0.8', freq: 'monthly' },
+  { loc: `${SITE}/guides/fix-validity-unknown-pdf/`, prio: '0.8', freq: 'monthly' },
+  { loc: `${SITE}/guides/digilocker-pdf-signature-verify/`, prio: '0.8', freq: 'monthly' },
+  { loc: `${SITE}/guides/certificate-authorities/`, prio: '0.8', freq: 'monthly' },
   ...tools.filter((t) => !sitemapExcluded.has(t.slug)).map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
 ];
 fs.writeFileSync(
