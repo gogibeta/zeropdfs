@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, PDFNumber, PDFHexString, PDFString, PDFArray, PDFDict } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFNumber, PDFHexString, PDFString, PDFArray, PDFDict, rgb, StandardFonts } from 'pdf-lib';
 import forge from 'node-forge';
 import { encryptPDF } from '@pdfsmaller/pdf-encrypt-lite';
 import { verifyCcaChain } from './ccaTrust';
@@ -1079,6 +1079,289 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
     fileSize: pdfBytes.length,
     summary,
   };
+}
+
+// ---- SignValid parity (batch 51): document recognition + verified display copy ----
+
+/** True when the file carries a standard-security /Encrypt dictionary. */
+export function isPdfEncrypted(pdfBytes: Uint8Array): boolean {
+  return /\/Encrypt\b/.test(bytesToLatin1(pdfBytes).slice(0, Math.min(pdfBytes.length, 200000)));
+}
+
+/** Read a metadata string (/Title, /Producer, /Creator) from the raw file text.
+ *  Handles both literal ( ... ) and hex <...> forms. Returns '' when absent. */
+function pdfMetaString(latin1: string, key: string): string {
+  const lit = latin1.match(new RegExp(`/${key}\\s*\\(([^)]*)\\)`));
+  if (lit) return lit[1].replace(/\\([()\\])/g, '$1');
+  const hex = latin1.match(new RegExp(`/${key}\\s*<([0-9A-Fa-f\\s]+)>`));
+  if (hex) {
+    const h = hex[1].replace(/\s+/g, '');
+    let out = '';
+    for (let i = 0; i + 1 < h.length; i += 2) {
+      const code = parseInt(h.slice(i, i + 2), 16);
+      if (code >= 32 && code < 127) out += String.fromCharCode(code);
+    }
+    return out;
+  }
+  return '';
+}
+
+export interface DocumentRecognition {
+  /** e.g. 'e-Aadhaar', 'e-PAN Card', 'ITR-V Acknowledgement', 'GST Registration Certificate' */
+  type: string;
+  /** What it was recognised from — signer/issuer and, where needed, the document family. */
+  detail: string;
+  /** The issuing organisation / department, e.g. 'Unique Identification Authority of India (UIDAI)'. */
+  signedFor: string;
+  confidence: 'high' | 'medium';
+}
+
+/**
+ * Recognise the kind of Indian government document a signed PDF is, from its
+ * SIGNATURE and FILE STRUCTURE — never from what is printed on the page alone.
+ * The signer/issuer certificate names the issuing authority; the text layer is
+ * only ever used to tell apart documents from the SAME issuer (e-PAN vs ITR-V
+ * vs Form 16 all come from the Income Tax Department). Returns null when the
+ * file carries no recognisable government signature.
+ */
+export function recognizePdfDocument(
+  pdfBytes: Uint8Array,
+  report: PdfSignatureReport,
+  textSample = '',
+): DocumentRecognition | null {
+  if (!report.signatures.length) return null;
+  const latin1 = bytesToLatin1(pdfBytes);
+  const text = textSample.toLowerCase();
+  const hayParts: string[] = [];
+  for (const sig of report.signatures) {
+    for (const c of sig.certificates) {
+      hayParts.push(c.commonName, c.organization, c.organizationalUnit, c.issuerCN, c.issuerOrg);
+    }
+    hayParts.push(sig.name);
+  }
+  hayParts.push(pdfMetaString(latin1, 'Producer'), pdfMetaString(latin1, 'Creator'), pdfMetaString(latin1, 'Title'));
+  const hay = hayParts.join(' ').toLowerCase();
+  const has = (...needles: string[]) => needles.some((n) => hay.includes(n));
+
+  // e-Aadhaar — signed by UIDAI.
+  if (has('uidai', 'unique identification authority')) {
+    return { type: 'e-Aadhaar', detail: 'Signed by the Unique Identification Authority of India (UIDAI).', signedFor: 'Unique Identification Authority of India (UIDAI)', confidence: 'high' };
+  }
+  // Income Tax family — disambiguated by the document's own text.
+  if (has('income tax department', 'income-tax department', 'nsdl e-governance', 'protean e-gov', 'central board of direct taxes')) {
+    if (text.includes('form 16') || text.includes('form no. 16')) {
+      return { type: 'Form 16', detail: 'Signed by the Income Tax Department; identified as Form 16.', signedFor: 'Income Tax Department', confidence: 'high' };
+    }
+    if (text.includes('itr-v') || (text.includes('acknowledgement') && text.includes('income-tax return'))) {
+      return { type: 'ITR-V Acknowledgement', detail: 'Signed by the Income Tax Department; identified as an ITR-V acknowledgement.', signedFor: 'Income Tax Department', confidence: 'high' };
+    }
+    if (text.includes('permanent account number') || text.includes('e-pan') || text.includes('income tax department') && text.includes('pan card')) {
+      return { type: 'e-PAN Card', detail: 'Signed by the Income Tax Department; identified as an e-PAN card.', signedFor: 'Income Tax Department', confidence: 'high' };
+    }
+    return { type: 'Income Tax Department document', detail: 'Signed by the Income Tax Department; the exact form (e-PAN, ITR-V, Form 16) could not be told apart.', signedFor: 'Income Tax Department', confidence: 'medium' };
+  }
+  if (has('goods and services tax', 'gstn', 'gst network')) {
+    return { type: 'GST Registration Certificate', detail: 'Signed by the Goods and Services Tax Network.', signedFor: 'Goods and Services Tax Network (GSTN)', confidence: 'high' };
+  }
+  if (has('cowin', 'ministry of health and family welfare')) {
+    return { type: 'CoWIN Vaccination Certificate', detail: 'Signed by the CoWIN / Ministry of Health and Family Welfare chain.', signedFor: 'Ministry of Health and Family Welfare (CoWIN)', confidence: 'high' };
+  }
+  if (has('election commission')) {
+    return { type: 'Voter ID (EPIC)', detail: 'Signed by the Election Commission of India.', signedFor: 'Election Commission of India', confidence: 'high' };
+  }
+  if (has('udyam', 'micro, small and medium enterprises', 'ministry of msme')) {
+    return { type: 'Udyam Registration Certificate', detail: 'Signed under the Ministry of Micro, Small and Medium Enterprises.', signedFor: 'Ministry of Micro, Small and Medium Enterprises', confidence: 'high' };
+  }
+  if (has('ecourts', 'district court', 'high court', 'supreme court of india')) {
+    return { type: 'eCourts Order', detail: 'Signed by a court in the eCourts chain.', signedFor: 'eCourts (District / High Court)', confidence: 'medium' };
+  }
+  if (has('registrar general', 'crs', 'civil registration system')) {
+    if (text.includes('birth certificate')) return { type: 'CRS Birth Certificate', detail: 'Signed under the Civil Registration System; identified as a birth certificate.', signedFor: 'Office of the Registrar General (CRS)', confidence: 'high' };
+    if (text.includes('death certificate')) return { type: 'CRS Death Certificate', detail: 'Signed under the Civil Registration System; identified as a death certificate.', signedFor: 'Office of the Registrar General (CRS)', confidence: 'high' };
+    return { type: 'CRS Birth / Death Certificate', detail: 'Signed under the Civil Registration System.', signedFor: 'Office of the Registrar General (CRS)', confidence: 'medium' };
+  }
+  if (has('digilocker', 'national e-governance services')) {
+    return { type: 'DigiLocker Issued Document', detail: 'Issued through DigiLocker and signed by the issuing authority.', signedFor: 'DigiLocker (issuing authority)', confidence: 'high' };
+  }
+  if (has('meeseva', 'sewa setu', 'rtps', 'e-district', 'edistrict', 'digital gujarat', 'e district')) {
+    const stateM = text.match(/government of ([a-z ]+)/);
+    const state = stateM ? stateM[1].trim().replace(/\b\w/g, (c) => c.toUpperCase()) : '';
+    return { type: 'e-District Certificate', detail: 'Signed through a state e-District portal.', signedFor: state ? `Government of ${state} (e-District)` : 'State e-District portal', confidence: 'medium' };
+  }
+  if (has('food and civil supplies', 'civil supplies', 'public distribution', 'department of food')) {
+    return { type: 'Ration Card', detail: 'Signed by a food / civil supplies department.', signedFor: 'Department of Food & Civil Supplies', confidence: 'medium' };
+  }
+  if (has('maharashtra state board')) {
+    return { type: 'Maharashtra SSC / HSC Marksheet', detail: 'Signed by the Maharashtra State Board.', signedFor: 'Maharashtra State Board of Secondary & Higher Secondary Education', confidence: 'medium' };
+  }
+  // Generic fallback — a CCA-trusted signature is an Indian government
+  // document even when the exact form is not in the known list.
+  const trusted = report.signatures.find((s) => s.chainTrusted === true);
+  if (trusted) {
+    const issuer = trusted.certificates[0]?.issuerOrg || trusted.certificates[0]?.organization || 'a CCA-licensed authority';
+    return { type: 'Indian government document', detail: `Signed by ${issuer}; the exact document form is not in the recognised list yet.`, signedFor: issuer, confidence: 'medium' };
+  }
+  return null;
+}
+
+export interface VerifiedCopyEligibility {
+  ok: boolean;
+  reason: string;
+  sigIndex?: number;
+  signer?: string;
+  signingDate?: string;
+  rootName?: string;
+}
+
+/**
+ * Whether this report earns a verified display copy. The copy is only ever
+ * produced on a full pass of the four checks a browser can run — integrity,
+ * CCA chain, no post-signing changes, certificate valid at signing time.
+ * Revocation is NOT checked in the browser (it needs a network lookup to the
+ * issuing CA); the stamp on the copy says so in plain words instead of
+ * pretending otherwise. A tick that appeared regardless of the result would
+ * be worth nothing to anyone.
+ */
+export function verifiedCopyEligibility(report: PdfSignatureReport): VerifiedCopyEligibility {
+  if (!report.signatures.length) {
+    return { ok: false, reason: 'No digital signature was found in this file — there is nothing to verify.' };
+  }
+  const passing = report.signatures.find(
+    (s) => s.integrityValid === true && s.chainTrusted === true && s.coversWholeDocument && s.signingTime && s.signingTime !== '—',
+  );
+  if (passing) {
+    return {
+      ok: true,
+      reason: 'All four browser checks passed — integrity, CCA India chain, no changes after signing, certificate valid at signing time.',
+      sigIndex: passing.index,
+      signer: passing.name,
+      signingDate: passing.signingTime,
+      rootName: passing.chainRoot || 'CCA India',
+    };
+  }
+  // Explain the first failing check on the best candidate, so the user knows
+  // exactly what stands between this file and a verified copy.
+  const cand = report.signatures.find((s) => s.integrityValid === false)
+    || report.signatures.find((s) => s.chainTrusted === false)
+    || report.signatures.find((s) => !s.coversWholeDocument)
+    || report.signatures[0];
+  if (cand.integrityValid === false) {
+    return { ok: false, reason: 'The file was changed after it was signed — a verified copy would vouch for tampered bytes. Keep the original and ask the issuer for a fresh copy.' };
+  }
+  if (cand.chainTrusted === false) {
+    return { ok: false, reason: 'The signature does not chain to a CCA India root, so it cannot be shown as a verified Indian government document.' };
+  }
+  if (!cand.coversWholeDocument) {
+    return { ok: false, reason: 'There are changes after the signature (incremental data) — the signed content and the current file are not the same.' };
+  }
+  if (!cand.signingTime || cand.signingTime === '—') {
+    return { ok: false, reason: 'The signing date is missing, so the certificate cannot be confirmed valid at signing time.' };
+  }
+  return { ok: false, reason: 'Not every check passed — see the five checks above for which one failed.' };
+}
+
+const VERIFIED_COPY_MAX_PAGES = 50;
+
+/** Strip anything Helvetica (WinAnsi) cannot draw, so the stamp never throws. */
+function asciiSafe(s: string): string {
+  return (s || '').replace(/[^\x20-\x7E]/g, '?').replace(/\s+/g, ' ').trim().slice(0, 90);
+}
+
+/**
+ * pdf-lib overwrites /Producer with its own default on every save, so the
+ * "this is a display copy" marker has to be patched into the saved bytes.
+ * The replacement is written in place (same total length, whitespace-padded
+ * inside the hex string, which PDF ignores) so no offset or xref moves.
+ * Requires a save with useObjectStreams: false (plain-text Info dict).
+ */
+function patchProducerInPlace(pdfBytes: Uint8Array, producer: string): Uint8Array {
+  const latin1 = bytesToLatin1(pdfBytes);
+  const m = latin1.match(/\/Producer\s*<([0-9A-Fa-f]+)>/);
+  if (!m || !m.index) return pdfBytes;
+  const hexLen = m[1].length;
+  // UTF-16BE with BOM, hex-encoded; truncate the text to fit, pad with
+  // space code units (0020) — plain ASCII spaces inside the hex confuse
+  // some parsers into NUL code units, a 0020 pad decodes as harmless spaces.
+  const maxChars = Math.max(0, Math.floor(hexLen / 4) - 1); // 4 hex chars per UTF-16 code unit, minus BOM
+  const text = producer.slice(0, maxChars);
+  let hex = 'FEFF';
+  for (let i = 0; i < text.length; i++) hex += text.charCodeAt(i).toString(16).padStart(4, '0');
+  const padUnits = Math.max(0, Math.floor((hexLen - hex.length) / 4));
+  const padded = (hex + '0020'.repeat(padUnits)).slice(0, hexLen);
+  const out = new Uint8Array(pdfBytes);
+  const start = m.index + m[0].indexOf('<') + 1;
+  const enc = new TextEncoder();
+  out.set(enc.encode(padded), start);
+  return out;
+}
+
+/**
+ * Build a verified display copy: a flattened rendering of the document with a
+ * green verification stamp drawn on the first page — signer, signing date and
+ * the CCA root it chained to, exactly as a reader shows a validated signature.
+ * The copy carries NO signature by design (signature fields are removed and
+ * the metadata says so); the original PDF remains the signed record.
+ * Only call after verifiedCopyEligibility() says ok. Throws on encrypted
+ * files (the stamp cannot be drawn correctly without decrypting first —
+ * remove the password with Unlock PDF, then re-check) and on files over 50 pages.
+ */
+export async function createVerifiedDisplayCopy(
+  pdfBytes: Uint8Array,
+  report: PdfSignatureReport,
+): Promise<{ bytes: Uint8Array; pages: number; signer: string; signingDate: string; rootName: string }> {
+  const elig = verifiedCopyEligibility(report);
+  if (!elig.ok) throw new Error(`No verified copy: ${elig.reason}`);
+  if (isPdfEncrypted(pdfBytes)) {
+    throw new Error('This PDF is password-protected — the verified copy cannot be drawn on an encrypted file. Remove the password with the Unlock PDF tool, then re-check the unlocked file.');
+  }
+  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const pageCount = doc.getPageCount();
+  if (pageCount > VERIFIED_COPY_MAX_PAGES) {
+    throw new Error(`This document has ${pageCount} pages. Verified copies are made for documents of up to ${VERIFIED_COPY_MAX_PAGES} pages — the check above still covers every page. Keep the original PDF: it is the signed record.`);
+  }
+
+  // The copy carries no signature by design — drop every signature field.
+  try {
+    const form = doc.getForm();
+    for (const field of [...form.getFields()]) {
+      if ((field as any)?.constructor?.name === 'PDFSignature') form.removeField(field);
+    }
+  } catch { /* no form — nothing to remove */ }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const signer = asciiSafe(elig.signer || 'Document Signer');
+  const signingDate = asciiSafe(elig.signingDate || '');
+  const rootName = asciiSafe(elig.rootName || 'CCA India');
+  const page = doc.getPages()[0];
+  const { width } = page.getSize();
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const margin = 36;
+  const bannerH = 62;
+  const bannerY = page.getHeight() - margin - bannerH;
+  const bannerW = Math.max(200, width - margin * 2);
+  const green = rgb(0.04, 0.45, 0.22);
+  const white = rgb(1, 1, 1);
+
+  page.drawRectangle({ x: margin, y: bannerY, width: bannerW, height: bannerH, color: green, borderColor: green });
+  // White circle + green tick, drawn as vectors (no font glyph needed).
+  const cx = margin + 26;
+  const cy = bannerY + bannerH / 2;
+  page.drawCircle({ x: cx, y: cy, size: 13, color: white });
+  page.drawLine({ start: { x: cx - 6, y: cy }, end: { x: cx - 1.5, y: cy - 5 }, thickness: 2.4, color: green, opacity: 1 });
+  page.drawLine({ start: { x: cx - 1.5, y: cy - 5 }, end: { x: cx + 6.5, y: cy + 5 }, thickness: 2.4, color: green, opacity: 1 });
+  const tx = margin + 48;
+  page.drawText(`VERIFIED - Digitally signed by ${signer}`, { x: tx, y: bannerY + bannerH - 20, size: 11, font: bold, color: white, maxWidth: bannerW - 60 });
+  page.drawText(`Signed ${signingDate}  |  Chain verified to ${rootName}`, { x: tx, y: bannerY + bannerH - 36, size: 9, font, color: white, maxWidth: bannerW - 60 });
+  page.drawText(`Verified by ZeroPDF against CCA India roots on ${today} - revocation not checked.`, { x: tx, y: bannerY + bannerH - 50, size: 8, font, color: white, maxWidth: bannerW - 60 });
+
+  doc.setProducer('ZeroPDF verified display copy - it carries no signature by design. Validate the original PDF instead.');
+  doc.setCreator('ZeroPDF');
+  // Save WITHOUT object streams (plain-text Info dict) so the /Producer
+  // marker below can be patched in place — pdf-lib overwrites it on save.
+  const saved = await doc.save({ useObjectStreams: false });
+  const bytes = patchProducerInPlace(saved, 'ZeroPDF verified display copy - carries no signature by design. Validate the original PDF instead.');
+  return { bytes, pages: pageCount, signer, signingDate, rootName };
 }
 
 /**
