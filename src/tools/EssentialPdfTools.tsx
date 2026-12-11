@@ -5,6 +5,7 @@ import { PDFDocument } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
+import PdfViewer from '../components/PdfViewer';
 import {
   mergePdfs,
   compressPdf,
@@ -35,6 +36,12 @@ import LoadingState, { useBusyJob } from '../components/LoadingState';
 
 export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_ESSENTIAL_ALIAS[tool.slug] || tool.slug;
+
+  // Standalone mobile-first reader (batch 44) — its own component, not the
+  // multi-tool switch below. (Slug is pdf-reader: pdf-viewer was already an
+  // alias for organize-pages, and reusing it made /pdf-viewer/ render the
+  // organizer instead of this tool.)
+  if (slug === 'pdf-reader') return <PdfViewer tool={tool} />;
 
   const [files, setFiles] = useState<File[]>([]);
   const { busy, begin: beginJob, end: endJob } = useBusyJob();
