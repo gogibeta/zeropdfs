@@ -6,6 +6,11 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-12 (batch 53: screenshot editor restyled to ZeroPDF's own theme)
+
+Fifty-third batch — see [`muse changes/53rd-changes.md`](muse%20changes/53rd-changes.md).
+Headlines: **the screenshot editor now looks like ours, not the repo's** — styling only, zero logic changed: the shared `.btn-primary` / `.btn-secondary` / `.input-field` classes, the dark Classic tokens, `var(--accent)` everywhere instead of hardcoded blue, eyebrow labels in the edit panel, hairline-bordered stage and panel, no gradients, no shadows, no emoji. The live check passed 5/5 on deployment `024af938` and judged the look native to the site — but caught the Align row truncating "Right" to "Righ" at desktop width; fixed with Align on its own full row and Nudge X/Y below, and the focused re-check passed 3/3 on deployment `5e0b2024` (Align fully visible, edit works, real 689 KB PNG download verified). Production deploy `5e0b2024`, live on zeropdf.cv. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — editor restyle, outside the counted region). Next: GTA Tools.
+
 ## Muse fixes — 2026-12-12 (batch 52: screenshot editor rebuilt from THRISHAL12345/photo-text-editor)
 
 Fifty-second batch — see [`muse changes/52nd-changes.md`](muse%20changes/52nd-changes.md).
