@@ -6,6 +6,11 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-11 (batch 50: self-hosted webfonts for the 6 Indic/Urdu scripts)
+
+Fiftieth batch — see [`muse changes/50th-changes.md`](muse%20changes/50th-changes.md).
+Headlines: **the 6 new language pages now render in their own scripts everywhere** — Google's own Noto woff2 subsets (Bengali, Nastaliq Urdu, Tamil, Telugu, Kannada, Malayalam — 701 KB total) are self-hosted in `public/fonts/`, wired with 12 `@font-face` rules (unicode-range, so each font downloads only when its script appears) plus per-language font stacks and a taller line-height for Nastaliq. The deploy script had to learn binary uploads first (base64 + `base64: true` flag — verified byte-identical on the live deployment). Local browser proof passed 6/6 and the live check confirmed all six headings render as real letters, no tofu boxes. Tool and category names stay English on the language pages, by design. Production deploy `0bbf0f4d`, live on zeropdf.cv. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — webfonts, outside the counted region). Next: SignValid parts 2–4, GTA Tools.
+
 ## Muse fixes — 2026-12-11 (batch 48: 8 more languages)
 
 Forty-eighth batch — see [`muse changes/48th-changes.md`](muse%20changes/48th-changes.md).
