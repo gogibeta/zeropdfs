@@ -128,3 +128,12 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
   - Mobile & tablet (`<1024px`): compact single-row 52px top bar (Pages, Open, Undo, Redo, Save), slide-over Pages drawer, fixed bottom thumb-reachable 48px+ tool dock with safe-area padding (`env(safe-area-inset-bottom)`), expandable Tool Options sheet, and bottom-sheet modals for Signature and More Tools.
   - Desktop (`1024px+`): full Sejda-style single-row sticky top ribbon, inline contextual formatting bar, collapsible left thumbnail rail, and bottom status bar.
   - Removed landing hero eyebrow badge, upgraded all tap targets to 40–52px minimum, and added subtle persistent tap-outlines on detected PDF text lines for touch devices.
+
+## 2026-12-12 02:35 IST (2026-12-11 21:05 UTC) — Fix `/pdf-editor-pro/` Text-Editing Bugs & Add GitHub Actions Cloudflare Pages Auto-Deploy
+- **Fixed `/pdf-editor-pro/` text editing & rendering (`src/lib/pdfEditorSession.ts`, `src/tools/PdfEditorPro.tsx`):**
+  - Stopped `onPointerDown` event bubbling on detected PDF text lines so clicking existing text no longer spawns a duplicate empty `"Type text here"` box.
+  - Preserved exact baseline coordinates and applied drag deltas (`origBoxX`/`origBoxY`) when saving edited text, matching CSS ascent (`fontSize * 0.88`) for new text and adding a background-matched cover fallback if content-stream text removal matches 0 operators.
+  - Added canvas border/interior color sampling (`sampleLineColors`) so editing text on colored banners (verified against `SATWIKPHYSICS.pdf`) preserves banner background color and contrasting text ink instead of painting white boxes.
+  - Wired Font, Size, Bold, Italic, Color, and Permanent/Cover toolbar controls to live-update the selected text element without blurring the active textarea (`onMouseDown` focus preservation) and enabled auto-expanding text boxes.
+- **Added GitHub Actions auto-deploy workflow (`.github/workflows/deploy.yml`):**
+  - Automatically builds (`npm ci && npm run build`) and deploys `dist/` to Cloudflare Pages (`zeropdfs`) on every push to `main` (and via manual `workflow_dispatch`) using the repository secret `API`.

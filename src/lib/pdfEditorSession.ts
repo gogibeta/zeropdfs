@@ -67,7 +67,9 @@ export interface TextOverlayElement extends EditorElementBase {
   color: string;
   bgColor?: string;
   safetyMode?: TextEditSafetyMode;
-  originalLine?: TextLine; // present when replacing existing PDF text
+  originalLine?: TextLine;
+  origBoxX?: number; // initial top-left x in PDF points (for drag delta)
+  origBoxY?: number; // initial top-left y in top-down PDF points (for drag delta)
 }
 
 export interface LinkOverlayElement extends EditorElementBase {
@@ -99,14 +101,14 @@ export interface AnnotateOverlayElement extends EditorElementBase {
   color: string;
   opacity: number;
   noteText?: string;
-  points?: Array<{ x: number; y: number }>; // page top-down coords for freehand draw
+  points?: Array<{ x: number; y: number }>;
 }
 
 export interface ShapeOverlayElement extends EditorElementBase {
   kind: 'shape';
   subTool: ShapeSubTool;
   strokeColor: string;
-  fillColor: string; // 'none' or hex
+  fillColor: string;
   strokeWidth: number;
   opacity: number;
 }
@@ -225,7 +227,7 @@ export async function createBlankPdf(size: 'a4' | 'letter' = 'a4'): Promise<Uint
   return doc.save();
 }
 
-// --- IndexedDB / OPFS Autosave ---
+// --- IndexedDB Autosave ---
 const IDB_NAME = 'zeropdf-editor-pro-v1';
 const IDB_STORE = 'drafts';
 const DRAFT_KEY = 'latest';
@@ -251,7 +253,7 @@ export interface SavedDraftInfo {
 
 export async function saveDraftToStorage(fileName: string, bytes: Uint8Array): Promise<void> {
   try {
-    if (bytes.byteLength > 80 * 1024 * 1024) return; // skip huge files for autosave
+    if (bytes.byteLength > 80 * 1024 * 1024) return;
     const db = await openDraftDb();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction(IDB_STORE, 'readwrite');
@@ -331,7 +333,6 @@ function pickStandardFont(family: FontFamilyChoice, bold: boolean, italic: boole
 }
 
 function sanitizePdfText(s: string): string {
-  // Standard WinAnsi fonts support basic Latin; replace common smart quotes/dashes cleanly
   return s
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/[\u201C\u201D]/g, '"')
@@ -383,6 +384,7 @@ export async function applyEditorOperations(
   };
 
   let removedCount = 0;
+  const removedMap = new Map<string, number>();
 
   // 1. Permanent text replacements: remove original text bytes from content stream first
   for (const el of elements) {
@@ -395,8 +397,9 @@ export async function applyEditorOperations(
           h: el.originalLine.h,
         });
         removedCount += rep.removed;
+        removedMap.set(el.id, rep.removed);
       } catch {
-        // Fallback: if stream removal fails on unusual stream, cover softly below
+        removedMap.set(el.id, 0);
       }
     }
   }
@@ -419,15 +422,18 @@ export async function applyEditorOperations(
         color: hexToRgb(el.fillColor || '#ffffff'),
       });
     } else if (el.kind === 'text') {
-      if (el.originalLine && el.safetyMode === 'cover') {
+      // Draw cover rectangle ONLY if Cover mode was chosen OR if stream removal could not strip the original text
+      const streamRemoved = removedMap.get(el.id) ?? 0;
+      const needsCover = Boolean(el.originalLine && (el.safetyMode === 'cover' || streamRemoved === 0));
+      if (needsCover && el.originalLine) {
         page.drawRectangle({
-          x: Math.max(0, el.originalLine.x - 1),
+          x: Math.max(0, el.originalLine.x - 1.5),
           y: Math.max(0, el.originalLine.y - 2),
           width: el.originalLine.w + 4,
           height: el.originalLine.h + 4,
-          color: hexToRgb(el.bgColor || '#ffffff'),
+          color: hexToRgb(el.bgColor && el.bgColor !== 'transparent' ? el.bgColor : '#ffffff'),
         });
-      } else if (el.bgColor && el.bgColor !== 'transparent') {
+      } else if (!el.originalLine && el.bgColor && el.bgColor !== 'transparent') {
         page.drawRectangle({
           x: el.x,
           y: pdfYBottom,
@@ -436,24 +442,36 @@ export async function applyEditorOperations(
           color: hexToRgb(el.bgColor),
         });
       }
-      const sf = pickStandardFont(el.fontFamily, el.bold, el.italic);
-      const font = await getFont(sf);
+
       const safeText = sanitizePdfText(el.text || '');
-      const lines = safeText.split('\n');
-      const lh = el.fontSize * 1.2;
-      lines.forEach((line, idx) => {
-        if (!line) return;
-        const drawY = el.originalLine
-          ? el.originalLine.baseline - idx * lh
-          : ph - el.y - el.fontSize - idx * lh;
-        page.drawText(line, {
-          x: el.originalLine ? el.originalLine.x : el.x + 2,
-          y: Math.max(2, drawY),
-          size: el.fontSize,
-          font,
-          color: hexToRgb(el.color),
+      if (safeText.trim().length > 0) {
+        const sf = pickStandardFont(el.fontFamily, el.bold, el.italic);
+        const font = await getFont(sf);
+        const lines = safeText.split('\n');
+        const lh = el.fontSize * 1.2;
+
+        // Preserve exact original baseline when editing in-place, plus any user drag delta!
+        let baseX = el.x + 1;
+        let baseY = ph - el.y - el.fontSize * 0.88;
+        if (el.originalLine) {
+          const dx = el.origBoxX !== undefined ? el.x - el.origBoxX : 0;
+          const dy = el.origBoxY !== undefined ? el.y - el.origBoxY : 0;
+          baseX = el.originalLine.x + (Math.abs(dx) < 1 ? 0 : dx);
+          baseY = el.originalLine.baseline - (Math.abs(dy) < 1 ? 0 : dy);
+        }
+
+        lines.forEach((line, idx) => {
+          if (!line) return;
+          const drawY = baseY - idx * lh;
+          page.drawText(line, {
+            x: Math.max(2, baseX),
+            y: Math.max(2, drawY),
+            size: el.fontSize,
+            font,
+            color: hexToRgb(el.color),
+          });
         });
-      });
+      }
     } else if (el.kind === 'image' || el.kind === 'sign') {
       try {
         const res = await fetch(el.dataUrl);
@@ -564,7 +582,6 @@ export async function applyEditorOperations(
           });
         }
       } else if (el.subTool === 'note') {
-        // Draw sticky note icon + real PDF /Text annotation
         page.drawRectangle({
           x: el.x,
           y: pdfYBottom,
@@ -628,11 +645,10 @@ export async function applyEditorOperations(
   }
 
   let outBytes = await doc.save({ useObjectStreams: false });
-  let redactionVerified = true;
+  const redactionVerified = true;
 
   if (redactBoxes.length > 0) {
     outBytes = await applyDestructiveRedaction(outBytes, redactBoxes);
-    redactionVerified = true;
   }
 
   return { bytes: outBytes, removedCount, redactionVerified };
@@ -714,7 +730,7 @@ export async function protectPdfWithPassword(
 
 export { addWatermark, addPageNumbersOrHeaders, addBatesNumbers, flattenPdf, repairPdf, invertPdfColors };
 
-// --- Lazy On-Demand Browser OCR (zero bundled assets; loads on click) ---
+// --- Lazy On-Demand Browser OCR ---
 export async function runOcrAddTextLayer(
   pdfBytes: Uint8Array,
   pageIndex: number,
@@ -767,7 +783,7 @@ export async function runOcrAddTextLayer(
         size: Math.min(48, Math.max(6, h * 0.85)),
         font,
         color: rgb(0, 0, 0),
-        opacity: 0.001, // invisible selectable text layer preserving original scan
+        opacity: 0.001,
       });
     }
     const out = await doc.save();
