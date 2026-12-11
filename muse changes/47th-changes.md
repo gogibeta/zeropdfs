@@ -1,0 +1,30 @@
+# 47th changes — Scientific Calculator Pro: Jellykit parity (nCr/nPr, nth root, gamma, gcd/lcm, ENG)
+
+## Gap analysis (2026-12-11 ~20:35 IST)
+- Jellykit's Scientific Calculator Pro page was downloaded earlier (200, 82,708 bytes, 80/80 resources). Its own metadata describes it as: "Full scientific calculator: trig, logs, powers, roots, factorials, nCr, memory and history" with keywords: sin cos tan, logarithm, ln, square root, **nth root**, exponent, factorial, **gamma**, **ncr**, **npr**, permutation, combination, **gcd**, **lcm**, modulo, hyperbolic, degrees radians, **engineering notation**, memory, casio, ti-84, fx-991.
+- Our Pro already had: trig, inverse + hyperbolic trig, log, ln, log₂, sqrt, cbrt, exp, abs, floor/ceil/round, π/e, ^, !, % modulo, DEG/RAD, memory M+/MR/MC, history (5, tap to reuse). Gaps vs Jellykit: **nCr, nPr, nth root, gamma, gcd, lcm, engineering notation** (plus 10ˣ, 1/x, Ans as standard pro keys).
+
+## Implementation
+- `src/lib/devEngine2.ts`: new `gammaFn` (Lanczos g=7, reflection formula; throws at 0/negative integers), `factFn` (shared by `!` and nCr/nPr; same 0–170 validation and error message as before), `twoArgFn` (nCr/nPr/gcd/lcm/nthroot with honest validation errors), and a two-arg branch in `evaluateMath`'s parser (`fn(a, b)` with a comma; gamma added to the single-arg list). All additions only — existing behaviour unchanged.
+- `src/tools/ZeroCalcTimeTools.tsx` (SciCalc, pro only): new key row — nCr, nPr, ⁿ√ (nthroot(), Γ (gamma(), gcd, lcm, 10ˣ, 1/x, Ans; ENG toggle next to DEG/RAD (exponent snapped to multiples of 3, e.g. 12345 → 12.345×10^3); `resultNum` state so M+ and Ans use the real number (fixes a latent bug where M+ did `Number(result)` on a formatted/ENG string); C/typing/history-reuse clear it; implicit multiplication extended to `10^(` and `1/(` tokens so `2` + `10ˣ` becomes `2*10^(`.
+- `src/data/tools.ts`: pro description updated to list the new functions.
+
+## Offline engine proof (2026-12-11 ~20:40 IST, esbuild + Node, /tmp/test-math.mjs)
+- ALL 27 value cases PASS: nCr(5,2)=10, nPr(5,2)=20, nCr(10,3)=120, nPr(10,0)=1, nCr(0,0)=1, gcd(12,18)=6, lcm(4,6)=12, gcd(0,5)=5, lcm(0,5)=0, gcd(17,5)=1, nthroot(3,27)=3, nthroot(2,16)=4, nthroot(3,-8)=-2, nthroot(5,32)=2, gamma(5)=24, gamma(1)=1, gamma(4)=6, gamma(0.5)=√π, 5!=120, 2^10=1024, sqrt(16)=4, log2(8)=3, cbrt(27)=3, 10%3=1, nCr(5,2)+nPr(5,2)=30, 2*nCr(4,2)=12, gamma(3)+1=3. sin(30) DEG = 0.5 (to float precision; UI rounds via toPrecision(12)).
+- All 6 error cases throw honestly: nCr(3,5), nthroot(2,-4), gamma(0), nCr(5.5,2), gcd(0,0), nthroot(1,5).
+- Build note: the first build attempt was killed by a VM/service restart mid-build (empty log, no new chunk) — rebuilt from scratch. Build 47 exit 0, 1858 pages, harden 0 leaks; chunk `ZeroCalcTimeTools.Cu8cCGw3.js`, 0 bare names for evaluateMath/gammaFn/factFn/twoArgFn/formatEng; nthroot present in the chunk.
+
+## Live verification (browser task, dispatched 2026-12-11 ~20:45 IST, preview 88833acd)
+- Status: RUNNING — 12 checks (nCr, nPr, nthroot, gamma, gcd, lcm, ENG, 10ˣ, Ans, sin(30)/5! regression, nCr(3,5) error, phone-width layout). No file upload needed.
+
+## Ans bug found by the browser check (2026-12-11 ~20:47 IST) — FIXED
+- Check result on preview 88833acd: **10/11 functional checks PASS** (nCr 10, nPr 20, nthroot 3, gamma 24, gcd 6, lcm 12, ENG 12.345×10^3, 10ˣ → 1000, sin(30)=0.5, 5!=120, nCr(3,5) honest error, 1/x → 0.25). **Ans FAIL**: after 2+3=5, clicking Ans appended `*5` to the old expression (`2+3*5+1` = 18, not 6); typing `Ans+1` errored ("Unexpected token at position 0") because the engine has no `Ans` identifier. Mobile check NOT TESTED (browser cannot resize that narrow — user-side, same as before).
+- Fix (`ZeroCalcTimeTools.tsx`): `justEvaluated` flag + `lastAns` state (separate from the displayed `resultNum`, so Ans survives typing a new expression). After `=`, Ans starts a FRESH expression with the answer (2+3=5, Ans, +1, = → 6); mid-expression Ans inserts the value with implicit multiplication (2 Ans → 2*5). After `=`, a digit/function/constant also starts fresh (4 → "4", not "2+34"); operators continue the old expression (mathematically identical to continuing from the result). Typing `Ans` in the box is substituted with the last answer in `equals()`; with no previous answer it errors honestly ("No previous answer yet — calculate something first."). The 1/x note (4 then 1/x → `4*1/(`) is correct implicit multiplication, not a bug — left as is.
+- Local CDP proof on the rebuilt dist (2026-12-11 ~20:55 IST, /tmp/cdp-ans-test*.mjs): 2+3=5; Ans → input "5"; Ans+1 → 6; digit 4 after = → input "4"; typed Ans+1 → 6; operator-chaining and mid-expression Ans (9*8=72) all correct. (First run's typed-Ans read 4 was a test artifact: Enter dispatched in the same JS task as the input event, before Preact re-rendered; re-run with a pause gave 6.)
+- Build 47c exit 0, 1858 pages; chunk `ZeroCalcTimeTools.Cc4vLoO5.js` (new strings present: "No previous answer yet", nthroot, Engineering notation). Preview `0a305e32` live (200, new chunk confirmed). Focused Ans re-check dispatched 2026-12-11 ~21:00 IST (4 scenarios only).
+
+## Ans re-check + production (2026-12-11 ~20:56 IST) — BATCH 47 CLOSED
+- Focused re-check on preview 0a305e32 (20:54–20:56 IST): **4/4 PASS** — Ans after 2+3=5 → input "5", +1 = 6 (history "5+1 = 6"); typed `Ans+1` → 6; digit 4 after = → fresh input "4", result reset to "—"; regression nCr(5,2)=10, gamma(5)=24, ENG 12345 → 12.345×10^3.
+- Screenshot-editor GitHub re-check before the production deploy: ZeroImageStudio.tsx still 111917 bytes, sha 59c2e00f94413414bba6a2d5a7009a33567b80bc (the "59c2e00f94" recorded earlier is the first 10 chars of this full sha) — **unchanged, safe to deploy**.
+- Production deploy `384cc71d` live on zeropdf.cv: /scientific-calculator-pro/ 200 with chunk `ZeroCalcTimeTools.Cc4vLoO5.js`; /pdf-reader/ and /pdf-editor/ both 200 (no regression on the recent batches).
+- Closeout: todo line ticked (43 done / 39 left), README + your-audit + full-fix-list updated, code + docs pushed to GitHub. Next: 8 more languages, SignValid, GTA Tools.
