@@ -1,10 +1,15 @@
 # ZeroPDFs — 880 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **880 client-side tools across 1866 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **880 client-side tools across 1869 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
 ---
+
+## Muse fixes — 2026-12-12 (batch 51: SignValid parts 2–4 — verified display copy, password support, document recognition, guide pages)
+
+Fifty-first batch — see [`muse changes/51st-changes.md`](muse%20changes/51st-changes.md).
+Headlines: **the PDF Signature Checker now closes the SignValid gap** — a verified display copy downloads on a full pass of the four browser checks (green-tick banner with signer, signing date and CCA root drawn on page 1; revocation honestly "not checked"; the copy carries no signature by design), password-protected signed PDFs verify from the stored bytes with the password only unlocking the preview and recognition, the checker recognises e-Aadhaar / e-PAN / ITR-V / Form 16 / GST / CoWIN / EPIC / Udyam / eCourts / CRS / DigiLocker / e-District documents from their signature and file structure, and three guide pages (fix "Validity Unknown", DigiLocker signatures, the CCA trust store with all 7 roots) are live under `/guides/`. Offline proof passed 25/25, local browser proof 20/20, live check 4/4 on preview `c67b90d9`. Production deploy `5e3f3c53`, live on zeropdf.cv. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — SignValid parity, outside the counted region). Next: GTA Tools.
 
 ## Muse fixes — 2026-12-11 (batch 50: self-hosted webfonts for the 6 Indic/Urdu scripts)
 
