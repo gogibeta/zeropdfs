@@ -3287,7 +3287,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "scientific-calculator-pro",
     "name": "Scientific Calculator Pro",
-    "desc": "Pro scientific calculator — inverse & hyperbolic trig, log base 2, cube root, memory, history, degrees/radians.",
+    "desc": "Pro scientific calculator — inverse & hyperbolic trig, log base 2, cube root, nCr/nPr, nth root, gamma, gcd/lcm, 10^x, Ans, memory, history, degrees/radians, engineering notation.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
