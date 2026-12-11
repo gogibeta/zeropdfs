@@ -419,7 +419,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "pdf-signature-checker",
     "name": "PDF Signature Checker",
-    "desc": "Verify PDF digital signatures, X.509 certificates, and document integrity locally.",
+    "desc": "Verify PDF digital signatures against CCA India roots, recognise e-Aadhaar / e-PAN / DigiLocker documents, unlock password-protected files, and download a verified display copy — all locally.",
     "category": "Security & Privacy",
     "module": "security"
   },
