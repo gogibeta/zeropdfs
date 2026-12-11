@@ -5,7 +5,7 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
-import { inspectPdfSignatures, encryptPdfWithPassword, type PdfSignatureReport, type PdfEncryptOptions } from '../lib/pdfCryptoSign';
+import { inspectPdfSignatures, encryptPdfWithPassword, recognizePdfDocument, verifiedCopyEligibility, createVerifiedDisplayCopy, isPdfEncrypted, type PdfSignatureReport, type PdfEncryptOptions, type DocumentRecognition } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
 import { downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
@@ -42,6 +42,62 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const [privacyReport, setPrivacyReport] = useState<Awaited<ReturnType<typeof privacyScanPdf>> | null>(null);
   const [sigReport, setSigReport] = useState<PdfSignatureReport | null>(null);
   const [meta, setMeta] = useState({ title: '', author: '', subject: '', keywords: '', creator: '' });
+  // Batch 51 (SignValid parts 2-4): password unlock, document recognition,
+  // verified display copy. The password is only ever used to open THIS file
+  // in this tab (pdf.js) — it is never stored or uploaded.
+  const [isEncryptedFile, setIsEncryptedFile] = useState(false);
+  const [unlocked, setUnlocked] = useState(false);
+  const [docRec, setDocRec] = useState<DocumentRecognition | null>(null);
+  const [copyBusy, setCopyBusy] = useState(false);
+  const [copyMsg, setCopyMsg] = useState('');
+
+  const runRecognition = async (bytes: Uint8Array, rep: PdfSignatureReport, pw?: string) => {
+    let text = '';
+    try {
+      const pdf = await loadPdfJs(bytes, pw);
+      const pages = Math.min(pdf.numPages, 3);
+      const parts: string[] = [];
+      for (let i = 1; i <= pages; i++) {
+        const page = await pdf.getPage(i);
+        const tc: any = await page.getTextContent();
+        parts.push((tc.items || []).map((it: any) => it.str || '').join(' '));
+      }
+      try { pdf.destroy?.(); } catch {}
+      text = parts.join(' ').slice(0, 4000);
+    } catch { /* text is only a disambiguator — recognition still runs on the signature */ }
+    setDocRec(recognizePdfDocument(bytes, rep, text));
+  };
+
+  const unlockWithPassword = async () => {
+    if (!files[0] || !password) return;
+    setError('');
+    try {
+      const bytes = new Uint8Array(await files[0].arrayBuffer());
+      await loadPdfJs(bytes, password); // throws on a wrong password
+      setUnlocked(true);
+      setStatus('Password accepted — preview unlocked.');
+      if (sigReport) await runRecognition(bytes, sigReport, password);
+    } catch {
+      setError('That password didn’t open the file.');
+    }
+  };
+
+  const downloadVerifiedCopy = async () => {
+    if (!files[0] || !sigReport) return;
+    setCopyBusy(true);
+    setCopyMsg('');
+    setError('');
+    try {
+      const bytes = new Uint8Array(await files[0].arrayBuffer());
+      const copy = await createVerifiedDisplayCopy(bytes, sigReport);
+      saveBytes(copy.bytes, `${stripExt(files[0].name)}_verified_copy.pdf`);
+      setCopyMsg(`Verified display copy downloaded (${copy.pages} page${copy.pages === 1 ? '' : 's'}). The green tick is now part of the page — visible in any viewer and on paper. Keep the original PDF: it is the signed record.`);
+    } catch (e) {
+      setError((e as Error).message || 'Could not make a verified copy.');
+    } finally {
+      setCopyBusy(false);
+    }
+  };
 
   const onFiles = async (selected: File[]) => {
     setFiles(selected);
@@ -51,12 +107,23 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
     setSigReport(null);
     setStatus('');
     setError('');
+    setIsEncryptedFile(false);
+    setUnlocked(false);
+    setDocRec(null);
+    setCopyMsg('');
     if (selected[0] && slug === 'pdf-signature-checker') {
       try {
         const bytes = new Uint8Array(await selected[0].arrayBuffer());
+        setIsEncryptedFile(isPdfEncrypted(bytes));
+        // Signature inspection runs on the file AS STORED: a PDF that was
+        // encrypted first and signed afterwards (how UIDAI/e-Aadhaar and
+        // most issuers produce password-protected signed PDFs) verifies
+        // directly — the password is not needed for the signature itself,
+        // only for the preview and the text layer.
         const rep = inspectPdfSignatures(bytes);
         setSigReport(rep);
         setStatus(rep.summary);
+        await runRecognition(bytes, rep);
       } catch (e) {
         setError((e as Error).message || 'Could not inspect PDF signatures.');
       }
@@ -88,6 +155,8 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         const rep = inspectPdfSignatures(bytes0);
         setSigReport(rep);
         setStatus(rep.summary);
+        setIsEncryptedFile(isPdfEncrypted(bytes0));
+        await runRecognition(bytes0, rep, unlocked ? password : undefined);
       } else if (slug === 'fingerprint-pdf') {
         const [sha256, sha1] = await Promise.all([shaHex('SHA-256', bytes0), shaHex('SHA-1', bytes0)]);
         const md5 = md5Hex(bytes0);
@@ -185,7 +254,36 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       )}
 
       {/* Live preview (batch 14): see the PDF before encrypting / unlocking / checking it. */}
-      {files[0] && <PdfPreview file={files[0]} title="Live preview" />}
+      {files[0] && <PdfPreview file={files[0]} title="Live preview" password={slug === 'pdf-signature-checker' && unlocked ? password : undefined} />}
+
+      {/* Batch 51: password-protected signed PDFs (e-Aadhaar, ITR-V, e-PAN).
+          Inspection already ran on the file as stored; the password only
+          unlocks the preview and the document recognition below. */}
+      {slug === 'pdf-signature-checker' && files[0] && isEncryptedFile && !unlocked && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30 p-4 text-xs space-y-3">
+          <div className="font-bold text-sm">This PDF is password-protected</div>
+          <p className="text-neutral-700 dark:text-neutral-300">
+            The signature check above already ran on the file as stored — a PDF that was encrypted first and signed
+            afterwards (how most issuers produce these files) verifies without the password. Enter the password to
+            unlock the preview and the document recognition.
+          </p>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="block flex-1 min-w-52 space-y-1">
+              <span className="font-medium">PDF password</span>
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') unlockWithPassword(); }} className="input-field" placeholder="Enter password..." />
+            </label>
+            <button type="button" onClick={unlockWithPassword} disabled={!password || busy} className="btn-primary">Unlock &amp; validate</button>
+          </div>
+          <p className="text-neutral-500 dark:text-neutral-400">
+            Common ones: e-Aadhaar — first 4 letters of your name in CAPITALS + birth year. e-PAN — your date of
+            birth as DDMMYYYY. ITR-V — your PAN in small letters + date of birth (abcde1234f07031992). The password
+            stays in this tab and is never stored or uploaded.
+          </p>
+        </div>
+      )}
+      {slug === 'pdf-signature-checker' && files[0] && isEncryptedFile && unlocked && (
+        <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Password accepted — preview unlocked.</p>
+      )}
 
       {['encrypt-pdf', 'pdf-restrict', 'remove-password', 'unlock-pdf'].includes(slug) && (
         <div className="space-y-3">
@@ -256,6 +354,44 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
               </p>
             )}
           </div>
+
+          {/* Batch 51: document-type recognition — from the signature and file
+              structure, never from what is printed on the page alone. */}
+          {docRec && (
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 dark:border-indigo-900 dark:bg-indigo-950/30 p-4 space-y-1">
+              <div className="font-bold text-sm">Recognised as: {docRec.type}</div>
+              <p className="text-neutral-700 dark:text-neutral-300">{docRec.detail}</p>
+              <p className="text-neutral-600 dark:text-neutral-400">Signed for {docRec.signedFor} · Recognised from its signature and file structure, never from what is printed on the page.</p>
+            </div>
+          )}
+
+          {/* Batch 51: verified display copy — only on a full pass. */}
+          {(() => {
+            const elig = verifiedCopyEligibility(sigReport);
+            return (
+              <div className={`rounded-xl border p-4 space-y-2 ${elig.ok ? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30' : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10]'}`}>
+                <div className="font-bold text-sm">Verified display copy</div>
+                {elig.ok ? (
+                  <>
+                    <p className="text-neutral-700 dark:text-neutral-300">
+                      All four browser checks passed for “{elig.signer}” (signed {elig.signingDate}, chain to {elig.rootName}).
+                      Download a flattened copy with the green tick drawn on the first page — visible in any viewer and on paper,
+                      exactly as a reader shows a validated signature. Revocation was not checked (it needs a network lookup to the CA).
+                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button type="button" onClick={downloadVerifiedCopy} disabled={copyBusy || busy} className="btn-primary">
+                        {copyBusy ? 'Preparing your copy…' : 'Download verified display copy'}
+                      </button>
+                      {copyMsg && <span className="text-emerald-600 dark:text-emerald-400 font-medium">{copyMsg}</span>}
+                    </div>
+                    <p className="text-neutral-500 dark:text-neutral-400">Keep the original PDF: it is the signed record. This copy carries no signature by design — validate the original instead.</p>
+                  </>
+                ) : (
+                  <p className="text-neutral-600 dark:text-neutral-400">{elig.reason} If anything fails, you get a clear report and no tick, ever.</p>
+                )}
+              </div>
+            );
+          })()}
 
           {sigReport.signatures.map((sig) => (
             <div key={sig.index} className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
