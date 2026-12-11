@@ -1,6 +1,7 @@
 import { PDFDocument, PDFName, PDFNumber, PDFHexString, PDFString, PDFArray, PDFDict } from 'pdf-lib';
 import forge from 'node-forge';
 import { encryptPDF } from '@pdfsmaller/pdf-encrypt-lite';
+import { verifyCcaChain } from './ccaTrust';
 
 export interface PdfSignOptions {
   signerName: string;
@@ -53,6 +54,12 @@ export interface ParsedPdfSignature {
   integrityDetail: string;
   certificates: ParsedCertInfo[];
   rawDerSize: number;
+  /** Chain-of-trust verdict against the CCA India roots (src/lib/ccaTrust.ts).
+   *  null = could not be checked (unparseable signature bytes, or a stale
+   *  signature dictionary from a file rewritten after signing). */
+  chainTrusted: boolean | null;
+  chainRoot: string;
+  chainDetail: string;
 }
 
 export interface PdfSignatureReport {
@@ -84,6 +91,16 @@ function parsePdfDate(raw: string): string {
   const m = raw.match(/D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/);
   if (!m) return raw;
   return `${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}:${m[6]} UTC`;
+}
+
+/** The signing time as a real Date (for checking certificate validity AT SIGNING
+ *  TIME — a certificate that has since expired still validates a document signed
+ *  while it was valid). Returns null when the /M date is missing or malformed. */
+function parsePdfDateToDate(raw: string): Date | null {
+  const m = raw.match(/D:(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/);
+  if (!m) return null;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]), Number(m[6])));
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 function generateSelfSignedCert(opts: PdfSignOptions) {
@@ -829,6 +846,7 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
     const subFilter = extractDictString(dictCtx, 'SubFilter') || 'adbe.pkcs7.detached';
     const rawM = extractDictString(dictCtx, 'M');
     const signingTime = rawM ? parsePdfDate(rawM) : '';
+    const signingDate = rawM ? parsePdfDateToDate(rawM) : null;
 
     // Trim trailing 00 padding from DER hex safely via ASN.1 length header
     let derBin = forge.util.hexToBytes(cleanHex);
@@ -837,6 +855,10 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
     let integrityValid: boolean | null = null;
     let integrityDetail = 'Could not verify message digest.';
     let rawDerSize = derBin.length;
+    // Chain-of-trust verdict vs the CCA India roots (null = could not be checked).
+    let chainTrusted: boolean | null = null;
+    let chainRoot = '';
+    let chainDetail = 'Chain could not be checked.';
 
     try {
       // Trim trailing 0x00 PDF padding using the top-level ASN.1 DER TLV length header
@@ -866,6 +888,22 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
 
       const now = Date.now();
       const certs: forge.pki.Certificate[] = p7.certificates || [];
+
+      // Chain of trust against the CCA India roots — checked at SIGNING TIME,
+      // so a certificate that has since expired still validates a document
+      // signed while it was valid. This is the check that separates a genuine
+      // Indian government signature from a self-signed one (which Adobe shows
+      // as "Validity Unknown" for exactly this reason).
+      try {
+        const chain = verifyCcaChain(certs, signingDate);
+        chainTrusted = chain.trusted;
+        chainRoot = chain.rootName;
+        chainDetail = chain.detail;
+      } catch (chainErr: any) {
+        chainTrusted = null;
+        chainDetail = `Chain check failed unexpectedly: ${chainErr?.message || 'unknown error'}`;
+      }
+
       parsedCerts = certs.map((c) => {
         const sub = c.subject.attributes;
         const iss = c.issuer.attributes;
@@ -932,6 +970,8 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
     } catch (err: any) {
       integrityValid = false;
       integrityDetail = `PKCS#7 ASN.1 parse error: ${err?.message || 'malformed signature bytes'}`;
+      chainTrusted = null;
+      chainDetail = 'Chain could not be checked — the signature bytes did not parse.';
     }
 
     idx++;
@@ -951,6 +991,9 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
       integrityDetail,
       certificates: parsedCerts,
       rawDerSize,
+      chainTrusted,
+      chainRoot,
+      chainDetail,
     });
     parsedByteRangeIndexes.push(match.index);
   }
@@ -1004,16 +1047,26 @@ export function inspectPdfSignatures(pdfBytes: Uint8Array): PdfSignatureReport {
         'Signature dictionary found, but its ByteRange does not match this file — the file was rewritten after it was signed, so this signature can no longer be verified.',
       certificates: [],
       rawDerSize: 0,
+      chainTrusted: null,
+      chainRoot: '',
+      chainDetail: 'Chain cannot be checked — the file was rewritten after it was signed.',
     });
   }
 
   const hasVisualSignatureHint = /Signed:\s*\d{4}-\d{2}-\d{2}/i.test(latin1) || /\/Subtype\s*\/Stamp/i.test(latin1);
+  const trustedCount = signatures.filter((s) => s.chainTrusted === true).length;
   const summary =
     signatures.length > 0
       ? `Found ${signatures.length} cryptographic PKCS#7 digital signature(s). ${
           signatures.every((s) => s.integrityValid === true)
             ? 'All signature hashes are cryptographically intact.'
             : 'Check individual signature verification statuses below.'
+        }${
+          trustedCount > 0
+            ? ` ${trustedCount} signature(s) chain to a CCA India root — trusted for Indian government documents.`
+            : signatures.some((s) => s.chainTrusted === false)
+              ? ' No signature chains to a CCA India root — Adobe would report this as “Validity Unknown”.'
+              : ''
         }`
       : hasVisualSignatureHint
         ? 'No cryptographic PKCS#7 digital signature found (this PDF appears to have only a visual/drawn stamp).'
