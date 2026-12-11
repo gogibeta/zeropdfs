@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../data/tools';
+---
+
+<BaseLayout
+  title={`Verify DigiLocker PDF Signatures — Free Checker | ZeroPDF`}
+  description={`Documents downloaded from DigiLocker — driving licences, RCs, marksheets, degrees — are digitally signed by their issuers and chain to India's CCA roots. Verify one in your browser, free, with no upload.`}
+  canonicalPath="/guides/digilocker-pdf-signature-verify/"
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/pdf-signature-checker/" class="text-xs text-indigo-500 hover:underline">← Check a signature — PDF Signature Checker</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Verify DigiLocker PDF Signatures</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Documents downloaded from DigiLocker — driving licences, vehicle RCs, CBSE and state-board marksheets, university
+      degrees, caste certificates, insurance policies — are digitally signed by their issuing authorities. Those
+      signatures chain to India's CCA hierarchy, not to Adobe's trust list, so Adobe shows the familiar yellow
+      question mark even though DigiLocker documents are legally valid under the IT Act. Our checker verifies the
+      actual chain — issuing CA, integrity, modifications, signing-time validity — and gives you a verified display
+      copy for everyday submissions.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">Issued documents and uploaded documents are not the same thing</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      This is the single most useful distinction to understand about DigiLocker, and it explains most confusion about
+      its signatures. Documents in the “Issued” section were pushed into your locker directly by the issuing authority —
+      the transport department, a school board, a university, an insurer. They arrive digitally signed, and the checker
+      can verify them. Documents in the “Uploaded” section are files you put there yourself. DigiLocker stores them
+      faithfully and they are convenient to carry, but it does not sign them — uploading a scan of a certificate does
+      not make the scan a signed document, and the checker will correctly report that no signature exists.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">Why there is no signature box on the page</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Many DigiLocker issuers use invisible signatures. The signature is fully present in the file and cryptographically
+      identical in strength to a visible one — it simply has no on-page appearance, so there is nothing to see and
+      nothing to click. In Adobe this catches people out badly: the document opens with no visible marker at all, and
+      the signature is only discoverable through the Signatures navigation pane. A validator does not care whether a
+      signature is visible — drop the PDF in and the embedded signature is read either way, and you are told plainly
+      if the file genuinely carries none.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">Who actually signed your DigiLocker document</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      The signer varies more than people expect, and the report will name it. Some documents are signed by the issuing
+      department itself — a state transport authority on a driving licence, a board on a marksheet. Others are signed
+      by the certifying authority that issued the department's signing certificate. Both are legitimate and both chain
+      to the CCA hierarchy. The distinction matters mainly when a receiving office insists the signature must be the
+      department's own — in which case the signer name in the report is what to show them.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">DigiLocker documents are legally valid — that is the part nobody disputes</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Documents in the Issued section are recognised at par with original physical documents under Rule 9A of the
+      Information Technology (Preservation and Retention of Information by Intermediaries Providing Digital Locker
+      Facilities) Rules. What the rule cannot do is change what the clerk in front of you sees on screen. When a
+      legally-at-par document opens with a yellow question mark, the argument you are having is no longer about law —
+      it is about what the screen shows. That is what the verified display copy is for.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">When a DigiLocker PDF fails the check</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Re-download it from the app or the website first. DigiLocker documents are frequently shared onward through
+      WhatsApp or email, and several of those paths re-encode the file, which breaks the byte-for-byte match the
+      signature covers. If a freshly downloaded issued document still fails on integrity or issuer, that is worth
+      reporting to the issuer — and for anything formal, DigiLocker's own verification route remains the authoritative
+      check. Genuine copies come from digilocker.gov.in.
+    </p>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a href="/pdf-signature-checker/" class="btn-primary">Verify a DigiLocker PDF now</a>
+      <a href="/guides/fix-validity-unknown-pdf/" class="btn-secondary">Why Adobe says “Validity Unknown”</a>
+      <a href="/guides/certificate-authorities/" class="btn-secondary">See the CCA trust store</a>
+    </div>
+    <p class="text-xs text-neutral-500">Everything runs in your browser — the file is never uploaded. {TOOLS.length} tools, free forever.</p>
+  </main>
+</BaseLayout>
