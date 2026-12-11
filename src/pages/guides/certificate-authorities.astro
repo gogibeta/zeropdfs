@@ -1,0 +1,77 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../data/tools';
+import { CCA_ROOTS } from '../../lib/ccaTrust';
+---
+
+<BaseLayout
+  title={`Certificate Authorities We Trust — CCA India Roots | ZeroPDF`}
+  description={`The trust store behind every check of an Indian document: the seven CCA India roots (2002–2022 SPL), the licensed certifying authorities, and how the chain check works — all verified in your browser.`}
+  canonicalPath="/guides/certificate-authorities/"
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/pdf-signature-checker/" class="text-xs text-indigo-500 hover:underline">← Check a signature — PDF Signature Checker</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Certificate Authorities We Trust</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Every digital signature on an Indian government PDF has to lead, step by step, to a root certificate operated by
+      the Controller of Certifying Authorities (CCA), the office set up under the Information Technology Act. This page
+      is the trust store behind every check of an Indian document — the CCA India roots and the licensed certifying
+      authorities that issue the certificates documents are signed with. The roots below are the same public anchors
+      published by the CCA at cca.gov.in, embedded in the checker so the whole validation runs in your browser.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">The root generations</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      The CCA has issued a new root roughly every five to eight years since 2002. Each licensed authority is certified
+      under the root of its generation, and a document signed under an older generation chains to that generation's root.
+      Expired roots are listed on purpose: a certificate issued in 2019 was vouched for by the authority that was valid
+      in 2019, and the document it signed is still genuine today — the checker validates against the signing date, not
+      today's date.
+    </p>
+    <div class="overflow-x-auto rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10]">
+      <table class="w-full text-left text-xs">
+        <thead class="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900">
+          <tr><th class="p-3.5">Root</th><th class="p-3.5">Valid</th><th class="p-3.5">Status</th><th class="p-3.5">SHA-256 fingerprint</th></tr>
+        </thead>
+        <tbody class="divide-y divide-neutral-100 dark:divide-neutral-900">
+          {CCA_ROOTS.map((r) => (
+            <tr>
+              <td class="p-3.5 font-medium">{r.name}</td>
+              <td class="p-3.5">{r.validFrom} → {r.validTo}</td>
+              <td class="p-3.5">{new Date(r.validTo) > new Date() ? <span class="text-emerald-600 font-semibold">Current</span> : <span class="text-neutral-500">Expired — honoured for its period</span>}</td>
+              <td class="p-3.5 font-mono text-[11px] break-all">{r.sha256}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">Licensed certifying authorities</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      The CCA licenses certifying authorities to issue digital signature certificates. The authorities whose
+      certificates sign the Indian government documents you check here include e-Mudhra, (n)Code Solutions, Capricorn,
+      C-DAC, IDRBT, Protean eGov (formerly NSDL e-Governance), CSC e-Governance, SafeScrypt and Verasys, among others.
+      Each authority's issuing certificates chain upward to the CCA root of their generation — that chain is exactly
+      what the checker walks, certificate by certificate, from the signer up to the root. The full, current list of
+      licensed authorities is published by the CCA at cca.gov.in.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">How the chain check works</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      The checker reads the certificates embedded in the signature, then verifies each link: every certificate must
+      have been valid on the day the document was signed (a certificate that has since expired still validates a
+      document signed while it was valid), and the top of the chain must be one of the seven roots above. Revocation
+      is the one check a browser cannot do on its own — it needs a live lookup to the issuing CA — so the checker
+      reports it honestly as “Not checked” instead of pretending. A signature that passes integrity, chain,
+      no-changes-after-signing and signing-time validity earns a verified display copy; anything else gets a clear
+      report and no tick.
+    </p>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a href="/pdf-signature-checker/" class="btn-primary">Verify a PDF signature now</a>
+      <a href="/guides/fix-validity-unknown-pdf/" class="btn-secondary">Why Adobe says “Validity Unknown”</a>
+      <a href="/guides/digilocker-pdf-signature-verify/" class="btn-secondary">DigiLocker signatures</a>
+    </div>
+    <p class="text-xs text-neutral-500">Everything runs in your browser — the file is never uploaded. {TOOLS.length} tools, free forever.</p>
+  </main>
+</BaseLayout>
