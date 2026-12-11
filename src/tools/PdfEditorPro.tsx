@@ -43,97 +43,17 @@ import {
   updatePdfMetadata,
 } from '../lib/pdfEditorSession';
 
-// Consistent 1.75px stroke SVG icon set (zero emojis)
-function Icon({ name, className = 'w-4 h-4' }: { name: string; className?: string }) {
-  const p = {
-    viewBox: '0 0 24 24',
-    fill: 'none',
-    stroke: 'currentColor',
-    strokeWidth: '1.85',
-    strokeLinecap: 'round' as const,
-    strokeLinejoin: 'round' as const,
-    className,
-    'aria-hidden': true,
-  };
-  switch (name) {
-    case 'text':
-      return <svg {...p}><path d="M4 7V4h16v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>;
-    case 'link':
-      return <svg {...p}><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>;
-    case 'form':
-      return <svg {...p}><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10"/><path d="M7 14h6"/></svg>;
-    case 'image':
-      return <svg {...p}><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 16-5-5-6 6-2-2-5 5"/></svg>;
-    case 'sign':
-      return <svg {...p}><path d="M3 19h18"/><path d="M4 15c2-6 5-9 7-6s-1 7 2 5 4-4 6-2"/></svg>;
-    case 'whiteout':
-      return <svg {...p}><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>;
-    case 'annotate':
-      return <svg {...p}><path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/></svg>;
-    case 'shape':
-      return <svg {...p}><rect x="3" y="3" width="9" height="9" rx="1.5"/><circle cx="16.5" cy="16.5" r="4.5"/></svg>;
-    case 'redact':
-      return <svg {...p}><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h10"/><path d="M7 14h7"/></svg>;
-    case 'select':
-      return <svg {...p}><path d="m4 4 7.07 17 2.51-7.39L21 11.07z"/></svg>;
-    case 'more':
-      return <svg {...p}><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>;
-    case 'pages':
-      return <svg {...p}><rect x="4" y="4" width="12" height="16" rx="2"/><path d="M16 8h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2"/></svg>;
-    case 'open':
-      return <svg {...p}><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>;
-    case 'undo':
-      return <svg {...p}><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>;
-    case 'redo':
-      return <svg {...p}><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>;
-    case 'download':
-      return <svg {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>;
-    case 'upload':
-      return <svg {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>;
-    case 'sliders':
-      return <svg {...p}><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="2" y1="14" x2="6" y2="14"/><line x1="10" y1="8" x2="14" y2="8"/><line x1="18" y1="16" x2="22" y2="16"/></svg>;
-    case 'close':
-      return <svg {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
-    case 'trash':
-      return <svg {...p}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>;
-    case 'rotate':
-      return <svg {...p}><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg>;
-    case 'copy':
-      return <svg {...p}><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>;
-    case 'up':
-      return <svg {...p}><polyline points="18 15 12 9 6 15"/></svg>;
-    case 'down':
-      return <svg {...p}><polyline points="6 9 12 15 18 9"/></svg>;
-    case 'left':
-      return <svg {...p}><polyline points="15 18 9 12 15 6"/></svg>;
-    case 'right':
-      return <svg {...p}><polyline points="9 18 15 12 9 6"/></svg>;
-    case 'minus':
-      return <svg {...p}><line x1="5" y1="12" x2="19" y2="12"/></svg>;
-    case 'plus':
-      return <svg {...p}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
-    case 'fit':
-      return <svg {...p}><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>;
-    case 'note':
-      return <svg {...p}><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>;
-    case 'shield':
-      return <svg {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>;
-    default:
-      return null;
-  }
-}
-
 const TOOL_BUTTONS: Array<{ id: EditorToolMode; label: string; icon: string; title: string }> = [
-  { id: 'text', label: 'Text', icon: 'text', title: 'Edit existing text or add new text' },
-  { id: 'sign', label: 'Sign', icon: 'sign', title: 'Draw, type, or upload signature' },
-  { id: 'form', label: 'Forms', icon: 'form', title: 'Add fillable form fields' },
-  { id: 'link', label: 'Links', icon: 'link', title: 'Add clickable web links' },
-  { id: 'image', label: 'Images', icon: 'image', title: 'Insert images or logos' },
-  { id: 'whiteout', label: 'Whiteout', icon: 'whiteout', title: 'Cover areas visually' },
-  { id: 'annotate', label: 'Annotate', icon: 'annotate', title: 'Highlight, underline, draw, or add notes' },
-  { id: 'shape', label: 'Shapes', icon: 'shape', title: 'Draw rectangles, ellipses, lines, or arrows' },
-  { id: 'redact', label: 'Redact', icon: 'redact', title: 'Permanently remove sensitive text and pixels' },
-  { id: 'select', label: 'Select', icon: 'select', title: 'Select, move, or resize placed items' },
+  { id: 'text', label: 'Text', icon: 'T', title: 'Edit existing text or add new text' },
+  { id: 'link', label: 'Links', icon: '🔗', title: 'Add clickable web links' },
+  { id: 'form', label: 'Forms', icon: '☑', title: 'Add fillable form fields' },
+  { id: 'image', label: 'Images', icon: '🖼', title: 'Insert images or logos' },
+  { id: 'sign', label: 'Sign', icon: '✍', title: 'Draw, type, or upload signature' },
+  { id: 'whiteout', label: 'Whiteout', icon: '▭', title: 'Cover areas visually' },
+  { id: 'annotate', label: 'Annotate', icon: '✎', title: 'Highlight, underline, draw, or add notes' },
+  { id: 'shape', label: 'Shapes', icon: '◇', title: 'Draw rectangles, ellipses, lines, or arrows' },
+  { id: 'redact', label: 'Redact', icon: '■', title: 'Permanently remove sensitive text and pixels' },
+  { id: 'select', label: 'Select', icon: '↖', title: 'Select, move, or resize placed items' },
 ];
 
 type MoreDrawerTab = 'watermark' | 'headers' | 'security' | 'metadata' | 'ocr' | 'export';
@@ -148,17 +68,8 @@ export default function PdfEditorPro() {
   const [numPages, setNumPages] = useState(0);
   const [activePage, setActivePage] = useState(0);
   const [pageSize, setPageSize] = useState<{ w: number; h: number }>({ w: 595, h: 842 });
-  const [zoom, setZoom] = useState(1);
-  const [autoFitDone, setAutoFitDone] = useState(false);
-
-  // Responsive panels: sidebar closed by default on <1024px, open on desktop
-  const [isDesktop, setIsDesktop] = useState(
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
-  const [showSidebar, setShowSidebar] = useState(
-    typeof window !== 'undefined' ? window.innerWidth >= 1024 : true
-  );
-  const [mobileOptionsOpen, setMobileOptionsOpen] = useState(false);
+  const [zoom, setZoom] = useState(1.15);
+  const [showSidebar, setShowSidebar] = useState(true);
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
   const [detectedLines, setDetectedLines] = useState<TextLine[]>([]);
 
@@ -188,12 +99,12 @@ export default function PdfEditorPro() {
   const [shapeWidth, setShapeWidth] = useState(2);
   const [shapeOpacity, setShapeOpacity] = useState(1);
 
-  // Pending elements (uncommitted overlays)
+  // Pending elements (uncommitted overlays on current session)
   const [elements, setElements] = useState<EditorElement[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [editingTextId, setEditingTextId] = useState<string | null>(null);
 
-  // Signature modal
+  // Signature modal & saved signature
   const [signModalOpen, setSignModalOpen] = useState(false);
   const [signTab, setSignTab] = useState<'draw' | 'type' | 'upload'>('draw');
   const [typedSig, setTypedSig] = useState('');
@@ -201,7 +112,7 @@ export default function PdfEditorPro() {
   const sigCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const sigDrawingRef = useRef(false);
 
-  // More tools drawer/sheet
+  // More tools modal/drawer
   const [moreOpen, setMoreOpen] = useState(false);
   const [moreTab, setMoreTab] = useState<MoreDrawerTab>('watermark');
   const [wmText, setWmText] = useState('CONFIDENTIAL');
@@ -226,8 +137,7 @@ export default function PdfEditorPro() {
   const [autosaveLabel, setAutosaveLabel] = useState('');
   const [dragOver, setDragOver] = useState(false);
 
-  // Refs
-  const viewportRef = useRef<HTMLDivElement | null>(null);
+  // Refs for canvas & interaction
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const overlayRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -235,6 +145,7 @@ export default function PdfEditorPro() {
   const mergeInputRef = useRef<HTMLInputElement | null>(null);
   const pdfDocRef = useRef<any>(null);
 
+  // Drag-create / drag-move / resize state
   const [draftBox, setDraftBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [draftPoints, setDraftPoints] = useState<Array<{ x: number; y: number }>>([]);
   const pointerStateRef = useRef<{
@@ -248,60 +159,50 @@ export default function PdfEditorPro() {
     origH?: number;
   }>({ mode: null, startX: 0, startY: 0 });
 
-  const showToast = (text: string, kind: 'ok' | 'err' | 'info' = 'ok') => setToast({ kind, text });
-
-  // Track responsive breakpoint cleanly
-  useEffect(() => {
-    const onResize = () => {
-      const desk = window.innerWidth >= 1024;
-      setIsDesktop((prev) => {
-        if (prev !== desk) setShowSidebar(desk);
-        return desk;
-      });
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-
-  // Compute fit-to-width zoom cleanly for any screen (320px phone -> 4K monitor)
-  const fitPageToViewport = (pw = pageSize.w) => {
-    const vpEl = viewportRef.current;
-    const availW = vpEl ? vpEl.clientWidth - (window.innerWidth < 640 ? 20 : 48) : window.innerWidth - 32;
-    const maxTarget = window.innerWidth >= 1024 ? Math.min(availW, 820) : availW;
-    const fitted = Math.max(0.45, Math.min(1.6, Number((maxTarget / Math.max(1, pw)).toFixed(2))));
-    setZoom(fitted);
+  const showToast = (text: string, kind: 'ok' | 'err' | 'info' = 'ok') => {
+    setToast({ kind, text });
   };
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 4000);
+    const t = setTimeout(() => setToast(null), 4200);
     return () => clearTimeout(t);
   }, [toast]);
 
+  // Check for autosaved draft on mount
   useEffect(() => {
+    // The static loading skeleton in the .astro page goes away now that
+    // the editor has mounted (it stays if JS never loads, so the page is
+    // never a blank black area).
+    document.getElementById('pdf-editor-pro-skeleton')?.remove();
     loadDraftFromStorage().then((d) => {
       if (d) setSavedDraft(d);
     });
   }, []);
 
+  // Autosave current session to IndexedDB every 5s when dirty
   useEffect(() => {
     if (!session || !session.dirty) return;
     const timer = setTimeout(() => {
       saveDraftToStorage(session.fileName, session.current).then(() => {
-        setAutosaveLabel(`Saved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+        setAutosaveLabel(`Autosaved ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
       });
     }, 3000);
     return () => clearTimeout(timer);
   }, [session?.version]);
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts: Ctrl+Z, Ctrl+Y, Delete
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const inInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !inInput) {
         e.preventDefault();
-        setSession((s) => (s ? (e.shiftKey ? redoSession(s) : undoSession(s)) : s));
+        if (e.shiftKey) {
+          setSession((s) => (s ? redoSession(s) : s));
+        } else {
+          setSession((s) => (s ? undoSession(s) : s));
+        }
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y' && !inInput) {
         e.preventDefault();
         setSession((s) => (s ? redoSession(s) : s));
@@ -312,8 +213,6 @@ export default function PdfEditorPro() {
       } else if (e.key === 'Escape') {
         setSelectedId(null);
         setEditingTextId(null);
-        setMoreOpen(false);
-        setMobileOptionsOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -327,7 +226,6 @@ export default function PdfEditorPro() {
       setNumPages(0);
       setThumbs({});
       setDetectedLines([]);
-      setAutoFitDone(false);
       return;
     }
 
@@ -347,6 +245,7 @@ export default function PdfEditorPro() {
         setActivePage((p) => Math.min(p, Math.max(0, pdf.numPages - 1)));
         setThumbs({});
 
+        // Render thumbnails progressively (first 24 immediately)
         const limit = Math.min(pdf.numPages, 24);
         for (let i = 0; i < limit; i++) {
           if (cancelled) break;
@@ -363,17 +262,20 @@ export default function PdfEditorPro() {
           ctx.fillRect(0, 0, c.width, c.height);
           await pg.render({ canvasContext: ctx, viewport: vp }).promise;
           if (cancelled) break;
-          setThumbs((prev) => ({ ...prev, [i]: c.toDataURL('image/jpeg', 0.78) }));
+          const url = c.toDataURL('image/jpeg', 0.78);
+          setThumbs((prev) => ({ ...prev, [i]: url }));
         }
       } catch (err: any) {
         if (!cancelled) showToast(err?.message || 'Could not open this PDF.', 'err');
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [session?.version]);
 
-  // Render active page + auto-fit on initial open
+  // Render active page + extract selectable text lines
   useEffect(() => {
     let cancelled = false;
     if (!session || numPages === 0) return;
@@ -385,11 +287,6 @@ export default function PdfEditorPro() {
         const page = await pdf.getPage(activePage + 1);
         const vp1 = page.getViewport({ scale: 1 });
         setPageSize({ w: vp1.width, h: vp1.height });
-
-        if (!autoFitDone) {
-          setAutoFitDone(true);
-          fitPageToViewport(vp1.width);
-        }
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const vp = page.getViewport({ scale: zoom * dpr });
@@ -414,20 +311,22 @@ export default function PdfEditorPro() {
       }
     })();
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [session?.version, numPages, activePage, zoom]);
 
-  // File opening
+  // --- File opening ---
   const openFile = async (file: File) => {
     setBusyMsg('Opening PDF…');
     try {
-      const bytes = new Uint8Array(await file.arrayBuffer());
+      const ab = await file.arrayBuffer();
+      const bytes = new Uint8Array(ab);
       setSession(createSession(file.name, bytes));
       setElements([]);
       setSelectedId(null);
       setEditingTextId(null);
       setActivePage(0);
-      setAutoFitDone(false);
       setAutosaveLabel('');
       showToast(`Opened ${file.name}`);
     } catch (e: any) {
@@ -445,9 +344,8 @@ export default function PdfEditorPro() {
       setElements([]);
       setSelectedId(null);
       setActivePage(0);
-      setAutoFitDone(false);
       setTool('text');
-      showToast('Started a blank PDF');
+      showToast('Started a fresh blank PDF');
     } finally {
       setBusyMsg('');
     }
@@ -458,11 +356,11 @@ export default function PdfEditorPro() {
     setSession(createSession(savedDraft.fileName, savedDraft.bytes));
     setElements([]);
     setActivePage(0);
-    setAutoFitDone(false);
     setSavedDraft(null);
     showToast(`Resumed ${savedDraft.fileName}`, 'info');
   };
 
+  // --- Commit pending edits into PDF bytes ---
   const commitPendingEdits = async (downloadAfter = false) => {
     if (!session) return;
     setBusyMsg(elements.length > 0 ? `Applying ${elements.length} change(s)…` : 'Preparing download…');
@@ -476,11 +374,12 @@ export default function PdfEditorPro() {
         setElements([]);
         setSelectedId(null);
         setEditingTextId(null);
-        const extra = res.removedCount > 0 ? ` (${res.removedCount} text run(s) permanently replaced)` : '';
-        showToast(`Changes applied${extra}.`);
+        const extra = res.removedCount > 0 ? ` (${res.removedCount} original text run(s) permanently replaced)` : '';
+        showToast(`Changes applied cleanly${extra}.`);
       }
       if (downloadAfter) {
-        downloadBlob(new Blob([nextBytes], { type: 'application/pdf' }), `${stripExt(session.fileName)}-edited.pdf`);
+        const outName = `${stripExt(session.fileName)}-edited.pdf`;
+        downloadBlob(new Blob([nextBytes], { type: 'application/pdf' }), outName);
       }
     } catch (e: any) {
       showToast(e?.message || 'Could not apply changes.', 'err');
@@ -489,6 +388,7 @@ export default function PdfEditorPro() {
     }
   };
 
+  // --- Coordinate conversion ---
   const toPageCoords = (clientX: number, clientY: number) => {
     const rect = overlayRef.current?.getBoundingClientRect();
     if (!rect) return { x: 0, y: 0 };
@@ -498,6 +398,7 @@ export default function PdfEditorPro() {
     };
   };
 
+  // --- Pointer interactions on page overlay ---
   const onOverlayPointerDown = (e: PointerEvent) => {
     if (e.target !== overlayRef.current) return;
     setSelectedId(null);
@@ -506,26 +407,24 @@ export default function PdfEditorPro() {
 
     if (tool === 'text') {
       const id = uid('txt');
-      setElements((arr) => [
-        ...arr,
-        {
-          kind: 'text',
-          id,
-          pageIndex: activePage,
-          x: pt.x,
-          y: pt.y,
-          w: Math.min(180, pageSize.w - pt.x),
-          h: Math.max(24, fontSize * 1.5),
-          text: 'Type text here',
-          fontSize,
-          fontFamily,
-          bold,
-          italic,
-          color: textColor,
-          bgColor: textBg,
-          safetyMode: textSafetyMode,
-        },
-      ]);
+      const newEl: EditorElement = {
+        kind: 'text',
+        id,
+        pageIndex: activePage,
+        x: pt.x,
+        y: pt.y,
+        w: 180,
+        h: Math.max(22, fontSize * 1.4),
+        text: 'Type text here',
+        fontSize,
+        fontFamily,
+        bold,
+        italic,
+        color: textColor,
+        bgColor: textBg,
+        safetyMode: textSafetyMode,
+      };
+      setElements((arr) => [...arr, newEl]);
       setSelectedId(id);
       setEditingTextId(id);
       return;
@@ -569,8 +468,8 @@ export default function PdfEditorPro() {
           pageIndex: activePage,
           x: pt.x,
           y: pt.y,
-          w: 26,
-          h: 26,
+          w: 24,
+          h: 24,
           subTool: 'note',
           color: '#fef08a',
           opacity: 1,
@@ -599,12 +498,11 @@ export default function PdfEditorPro() {
     const pt = toPageCoords(e.clientX, e.clientY);
 
     if (st.mode === 'create') {
-      setDraftBox({
-        x: Math.min(st.startX, pt.x),
-        y: Math.min(st.startY, pt.y),
-        w: Math.max(6, Math.abs(pt.x - st.startX)),
-        h: Math.max(6, Math.abs(pt.y - st.startY)),
-      });
+      const x = Math.min(st.startX, pt.x);
+      const y = Math.min(st.startY, pt.y);
+      const w = Math.max(6, Math.abs(pt.x - st.startX));
+      const h = Math.max(6, Math.abs(pt.y - st.startY));
+      setDraftBox({ x, y, w, h });
     } else if (st.mode === 'draw') {
       setDraftPoints((pts) => [...pts, pt]);
     } else if (st.mode === 'move' && st.elId) {
@@ -627,7 +525,11 @@ export default function PdfEditorPro() {
       setElements((arr) =>
         arr.map((el) =>
           el.id === st.elId
-            ? { ...el, w: Math.max(18, (st.origW || 40) + dx), h: Math.max(16, (st.origH || 20) + dy) }
+            ? {
+                ...el,
+                w: Math.max(16, (st.origW || 40) + dx),
+                h: Math.max(14, (st.origH || 20) + dy),
+              }
             : el
         )
       );
@@ -643,6 +545,8 @@ export default function PdfEditorPro() {
       const ys = draftPoints.map((p) => p.y);
       const minX = Math.min(...xs);
       const minY = Math.min(...ys);
+      const maxX = Math.max(...xs);
+      const maxY = Math.max(...ys);
       const id = uid('draw');
       setElements((arr) => [
         ...arr,
@@ -652,8 +556,8 @@ export default function PdfEditorPro() {
           pageIndex: activePage,
           x: minX,
           y: minY,
-          w: Math.max(10, Math.max(...xs) - minX),
-          h: Math.max(10, Math.max(...ys) - minY),
+          w: Math.max(10, maxX - minX),
+          h: Math.max(10, maxY - minY),
           subTool: 'draw',
           color: annotateColor,
           opacity: 0.95,
@@ -677,16 +581,40 @@ export default function PdfEditorPro() {
             id,
             pageIndex: activePage,
             ...draftBox,
-            w: Math.max(formSub === 'checkbox' ? 20 : 90, draftBox.w),
-            h: Math.max(formSub === 'checkbox' ? 20 : 24, draftBox.h),
+            w: Math.max(formSub === 'checkbox' ? 18 : 90, draftBox.w),
+            h: Math.max(formSub === 'checkbox' ? 18 : 22, draftBox.h),
             fieldType: formSub,
             fieldName: formFieldName || 'Field',
           },
         ]);
       } else if (tool === 'annotate') {
-        setElements((arr) => [...arr, { kind: 'annotate', id, pageIndex: activePage, ...draftBox, subTool: annotateSub, color: annotateColor, opacity: annotateOpacity }]);
+        setElements((arr) => [
+          ...arr,
+          {
+            kind: 'annotate',
+            id,
+            pageIndex: activePage,
+            ...draftBox,
+            subTool: annotateSub,
+            color: annotateColor,
+            opacity: annotateOpacity,
+          },
+        ]);
       } else if (tool === 'shape') {
-        setElements((arr) => [...arr, { kind: 'shape', id, pageIndex: activePage, ...draftBox, subTool: shapeSub, strokeColor: shapeStroke, fillColor: shapeFill, strokeWidth: shapeWidth, opacity: shapeOpacity }]);
+        setElements((arr) => [
+          ...arr,
+          {
+            kind: 'shape',
+            id,
+            pageIndex: activePage,
+            ...draftBox,
+            subTool: shapeSub,
+            strokeColor: shapeStroke,
+            fillColor: shapeFill,
+            strokeWidth: shapeWidth,
+            opacity: shapeOpacity,
+          },
+        ]);
       }
       setSelectedId(id);
     }
@@ -696,6 +624,7 @@ export default function PdfEditorPro() {
     setDraftPoints([]);
   };
 
+  // Click an existing detected PDF text line in Text mode -> inline edit!
   const onClickDetectedLine = (line: TextLine) => {
     if (tool !== 'text') return;
     const existing = elements.find(
@@ -708,31 +637,30 @@ export default function PdfEditorPro() {
     }
     const id = uid('edit-txt');
     const topY = Math.max(0, pageSize.h - (line.y + line.h));
-    setElements((arr) => [
-      ...arr,
-      {
-        kind: 'text',
-        id,
-        pageIndex: activePage,
-        x: line.x,
-        y: topY,
-        w: Math.max(48, line.w + 24),
-        h: Math.max(18, line.h + 4),
-        text: line.text,
-        fontSize: Math.round(line.fontSize),
-        fontFamily,
-        bold: Boolean(line.bold),
-        italic: Boolean(line.italic),
-        color: textColor,
-        bgColor: textSafetyMode === 'cover' ? '#ffffff' : 'transparent',
-        safetyMode: textSafetyMode,
-        originalLine: line,
-      },
-    ]);
+    const el: EditorElement = {
+      kind: 'text',
+      id,
+      pageIndex: activePage,
+      x: line.x,
+      y: topY,
+      w: Math.max(40, line.w + 24),
+      h: Math.max(16, line.h + 4),
+      text: line.text,
+      fontSize: Math.round(line.fontSize),
+      fontFamily,
+      bold: Boolean(line.bold),
+      italic: Boolean(line.italic),
+      color: textColor,
+      bgColor: textSafetyMode === 'cover' ? '#ffffff' : 'transparent',
+      safetyMode: textSafetyMode,
+      originalLine: line,
+    };
+    setElements((arr) => [...arr, el]);
     setSelectedId(id);
     setEditingTextId(id);
   };
 
+  // Image upload handler
   const handleImageFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -745,7 +673,16 @@ export default function PdfEditorPro() {
         const id = uid('img');
         setElements((arr) => [
           ...arr,
-          { kind: 'image', id, pageIndex: activePage, x: 48, y: 64, w: maxW, h: Math.max(30, maxW * ratio), dataUrl },
+          {
+            kind: 'image',
+            id,
+            pageIndex: activePage,
+            x: 60,
+            y: 80,
+            w: maxW,
+            h: Math.max(30, maxW * ratio),
+            dataUrl,
+          },
         ]);
         setSelectedId(id);
         showToast('Image placed — drag to move or resize.');
@@ -755,10 +692,12 @@ export default function PdfEditorPro() {
     reader.readAsDataURL(file);
   };
 
+  // Signature pad helpers
   const clearSigPad = () => {
     const c = sigCanvasRef.current;
     if (!c) return;
-    c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+    const ctx = c.getContext('2d');
+    if (ctx) ctx.clearRect(0, 0, c.width, c.height);
   };
 
   const saveSignature = () => {
@@ -767,7 +706,7 @@ export default function PdfEditorPro() {
       if (!c) return;
       setSavedSigUrl(c.toDataURL('image/png'));
       setSignModalOpen(false);
-      showToast('Signature ready — tap anywhere on the page to place it.');
+      showToast('Signature ready — click anywhere on the page to place it.');
     } else if (signTab === 'type') {
       if (!typedSig.trim()) return;
       const c = document.createElement('canvas');
@@ -781,10 +720,11 @@ export default function PdfEditorPro() {
       ctx.fillText(typedSig.trim(), 16, 72);
       setSavedSigUrl(c.toDataURL('image/png'));
       setSignModalOpen(false);
-      showToast('Signature ready — tap anywhere on the page to place it.');
+      showToast('Signature ready — click anywhere on the page to place it.');
     }
   };
 
+  // Page Organizer actions (commit immediately to DocumentSession)
   const runDocAction = async (label: string, op: string, fn: (bytes: Uint8Array) => Promise<Uint8Array>) => {
     if (!session) return;
     setBusyMsg(`${label}…`);
@@ -808,296 +748,41 @@ export default function PdfEditorPro() {
   const pageElements = elements.filter((el) => el.pageIndex === activePage);
   const selectedEl = elements.find((el) => el.id === selectedId) || null;
 
-  // Shared contextual tool options block (renders inline on desktop, in bottom sheet on mobile)
-  const renderToolOptions = () => (
-    <div className="flex flex-wrap items-center gap-2.5 text-xs">
-      {tool === 'text' && (
-        <>
-          <div className="inline-flex rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] p-0.5">
-            <button
-              type="button"
-              onClick={() => setTextSafetyMode('permanent')}
-              className={`min-h-[34px] lg:min-h-[26px] rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                textSafetyMode === 'permanent' ? 'bg-emerald-600 text-white' : 'text-neutral-700 dark:text-neutral-200'
-              }`}
-            >
-              Permanent Replace
-            </button>
-            <button
-              type="button"
-              onClick={() => setTextSafetyMode('cover')}
-              className={`min-h-[34px] lg:min-h-[26px] rounded-md px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                textSafetyMode === 'cover' ? 'bg-amber-500 text-white' : 'text-neutral-700 dark:text-neutral-200'
-              }`}
-            >
-              Cover Only
-            </button>
-          </div>
-          <select
-            aria-label="Font family"
-            value={fontFamily}
-            onChange={(e) => setFontFamily(e.currentTarget.value as FontFamilyChoice)}
-            className="min-h-[36px] lg:min-h-[28px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2.5 text-xs"
-          >
-            <option value="sans">Sans-Serif</option>
-            <option value="serif">Serif</option>
-            <option value="mono">Monospace</option>
-          </select>
-          <label className="flex items-center gap-1.5 font-medium">
-            <span>Size</span>
-            <input
-              type="number"
-              min={7}
-              max={72}
-              value={fontSize}
-              onChange={(e) => setFontSize(Math.max(7, Math.min(72, Number(e.currentTarget.value) || 14)))}
-              className="min-h-[36px] lg:min-h-[28px] w-16 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 text-xs"
-            />
-          </label>
-          <button
-            type="button"
-            aria-pressed={bold}
-            onClick={() => setBold((v) => !v)}
-            className={`min-h-[36px] min-w-[36px] lg:min-h-[28px] lg:min-w-[28px] rounded-lg border font-bold cursor-pointer ${
-              bold ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-neutral-300 dark:border-neutral-700'
-            }`}
-          >
-            B
-          </button>
-          <button
-            type="button"
-            aria-pressed={italic}
-            onClick={() => setItalic((v) => !v)}
-            className={`min-h-[36px] min-w-[36px] lg:min-h-[28px] lg:min-w-[28px] rounded-lg border italic cursor-pointer ${
-              italic ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300' : 'border-neutral-300 dark:border-neutral-700'
-            }`}
-          >
-            I
-          </button>
-          <label className="flex items-center gap-1.5 font-medium">
-            <span>Color</span>
-            <input type="color" value={textColor} onChange={(e) => setTextColor(e.currentTarget.value)} className="h-7 w-8 cursor-pointer rounded border border-neutral-300 dark:border-neutral-700 bg-transparent" />
-          </label>
-          <span className="text-[11px] text-neutral-600 dark:text-neutral-400">
-            {textSafetyMode === 'permanent'
-              ? 'Tap any outlined text line to replace it permanently, or tap empty space to add text.'
-              : 'Visual cover only — original text stays extractable. Use Permanent Replace or Redact for sensitive data.'}
-          </span>
-        </>
-      )}
-
-      {tool === 'link' && (
-        <>
-          <label className="flex flex-wrap items-center gap-2 font-medium w-full sm:w-auto">
-            <span>URL:</span>
-            <input
-              type="url"
-              value={linkUrl}
-              onChange={(e) => setLinkUrl(e.currentTarget.value)}
-              placeholder="https://example.com"
-              className="min-h-[38px] lg:min-h-[28px] flex-1 sm:w-64 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2.5 text-xs"
-            />
-          </label>
-          <span className="text-[11px] text-neutral-500">Drag on the page to place a clickable link area.</span>
-        </>
-      )}
-
-      {tool === 'form' && (
-        <>
-          {(['text', 'checkbox', 'dropdown'] as FormFieldSubTool[]).map((ft) => (
-            <button
-              key={ft}
-              type="button"
-              onClick={() => setFormSub(ft)}
-              className={`min-h-[36px] lg:min-h-[28px] rounded-lg px-3 font-semibold cursor-pointer ${
-                formSub === ft ? 'bg-emerald-600 text-white' : 'border border-neutral-300 dark:border-neutral-700'
-              }`}
-            >
-              {ft === 'text' ? 'Text Field' : ft === 'checkbox' ? 'Checkbox' : 'Dropdown'}
-            </button>
-          ))}
-          <label className="flex items-center gap-1.5 font-medium">
-            <span>Name</span>
-            <input
-              value={formFieldName}
-              onChange={(e) => setFormFieldName(e.currentTarget.value)}
-              className="min-h-[36px] lg:min-h-[28px] w-28 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 text-xs"
-            />
-          </label>
-        </>
-      )}
-
-      {tool === 'image' && (
-        <button type="button" onClick={() => imgInputRef.current?.click()} className="min-h-[38px] lg:min-h-[28px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 font-semibold cursor-pointer">
-          Choose Image (PNG / JPG / SVG)
-        </button>
-      )}
-
-      {tool === 'sign' && (
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button type="button" onClick={() => setSignModalOpen(true)} className="min-h-[38px] lg:min-h-[28px] rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 font-semibold cursor-pointer">
-            {savedSigUrl ? 'New Signature' : 'Create Signature'}
-          </button>
-          {savedSigUrl && (
-            <div className="flex items-center gap-2">
-              <img src={savedSigUrl} alt="Saved signature" className="h-8 rounded border bg-white px-2 object-contain" />
-              <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">Tap page to stamp</span>
-            </div>
-          )}
-        </div>
-      )}
-
-      {tool === 'whiteout' && (
-        <div className="flex flex-wrap items-center gap-2.5">
-          <label className="flex items-center gap-1.5 font-medium">
-            <span>Fill</span>
-            <input type="color" value={whiteoutColor} onChange={(e) => setWhiteoutColor(e.currentTarget.value)} className="h-7 w-8 rounded border border-neutral-300" />
-          </label>
-          <span className="rounded-md bg-amber-100 dark:bg-amber-950/60 px-2.5 py-1 text-[11px] text-amber-900 dark:text-amber-300 font-medium">
-            Visual cover only — use Redact for permanent text removal.
-          </span>
-        </div>
-      )}
-
-      {tool === 'annotate' && (
-        <>
-          {(['highlight', 'strikethrough', 'underline', 'draw', 'note'] as AnnotateSubTool[]).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => {
-                setAnnotateSub(st);
-                if (st === 'highlight') setAnnotateColor('#fde047');
-                if (st === 'strikethrough') setAnnotateColor('#ef4444');
-                if (st === 'underline' || st === 'draw') setAnnotateColor('#2563eb');
-              }}
-              className={`min-h-[36px] lg:min-h-[28px] rounded-lg px-2.5 font-semibold capitalize cursor-pointer ${
-                annotateSub === st ? 'bg-emerald-600 text-white' : 'border border-neutral-300 dark:border-neutral-700'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
-          <input type="color" aria-label="Annotation color" value={annotateColor} onChange={(e) => setAnnotateColor(e.currentTarget.value)} className="h-7 w-8 rounded border border-neutral-300" />
-          {annotateSub === 'note' && (
-            <input
-              value={noteDefaultText}
-              onChange={(e) => setNoteDefaultText(e.currentTarget.value)}
-              placeholder="Sticky note text"
-              className="min-h-[36px] lg:min-h-[28px] w-44 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 text-xs"
-            />
-          )}
-        </>
-      )}
-
-      {tool === 'shape' && (
-        <>
-          {(['rect', 'ellipse', 'line', 'arrow'] as ShapeSubTool[]).map((sh) => (
-            <button
-              key={sh}
-              type="button"
-              onClick={() => setShapeSub(sh)}
-              className={`min-h-[36px] lg:min-h-[28px] rounded-lg px-2.5 font-semibold capitalize cursor-pointer ${
-                shapeSub === sh ? 'bg-emerald-600 text-white' : 'border border-neutral-300 dark:border-neutral-700'
-              }`}
-            >
-              {sh}
-            </button>
-          ))}
-          <label className="flex items-center gap-1">
-            <span>Stroke</span>
-            <input type="color" value={shapeStroke} onChange={(e) => setShapeStroke(e.currentTarget.value)} className="h-7 w-8 rounded" />
-          </label>
-          <label className="flex items-center gap-1">
-            <span>Fill</span>
-            <select
-              value={shapeFill === 'none' ? 'none' : 'color'}
-              onChange={(e) => setShapeFill(e.currentTarget.value === 'none' ? 'none' : '#dbeafe')}
-              className="min-h-[36px] lg:min-h-[28px] rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 text-xs"
-            >
-              <option value="none">None</option>
-              <option value="color">Solid</option>
-            </select>
-            {shapeFill !== 'none' && <input type="color" value={shapeFill} onChange={(e) => setShapeFill(e.currentTarget.value)} className="h-7 w-8 rounded" />}
-          </label>
-          <label className="flex items-center gap-1">
-            <span>Width</span>
-            <input type="number" min={1} max={12} value={shapeWidth} onChange={(e) => setShapeWidth(Number(e.currentTarget.value) || 2)} className="min-h-[36px] lg:min-h-[28px] w-14 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 text-xs" />
-          </label>
-        </>
-      )}
-
-      {tool === 'redact' && (
-        <span className="rounded-md bg-red-100 dark:bg-red-950/60 px-2.5 py-1 text-[11px] font-semibold text-red-800 dark:text-red-300">
-          Permanent Redaction — drag over sensitive regions. Underlying text &amp; pixels are permanently destroyed on Apply.
-        </span>
-      )}
-
-      {tool === 'select' && (
-        <span className="text-[11px] text-neutral-600 dark:text-neutral-400">
-          Tap or drag any placed element to reposition, resize from the corner handle, or delete.
-        </span>
-      )}
-
-      {selectedEl && (
-        <div className="flex items-center gap-2 ml-auto">
-          {selectedEl.kind === 'link' && (
-            <input
-              value={selectedEl.url}
-              onChange={(e) => {
-                const v = e.currentTarget.value;
-                setElements((arr) => arr.map((x) => (x.id === selectedEl.id && x.kind === 'link' ? { ...x, url: v } : x)));
-              }}
-              className="min-h-[34px] lg:min-h-[26px] w-40 rounded-lg border border-blue-400 bg-white dark:bg-[#1b1b1e] px-2 text-xs"
-            />
-          )}
-          <button
-            type="button"
-            onClick={() => {
-              setElements((arr) => arr.filter((x) => x.id !== selectedEl.id));
-              setSelectedId(null);
-            }}
-            className="min-h-[36px] lg:min-h-[26px] inline-flex items-center gap-1 rounded-lg border border-red-300 dark:border-red-800 text-red-600 dark:text-red-400 px-2.5 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-950/30 cursor-pointer"
-          >
-            <Icon name="trash" className="w-3.5 h-3.5" />
-            <span>Delete</span>
-          </button>
-        </div>
-      )}
-    </div>
-  );
-
   // ============================================================
-  // LANDING HERO (Clean, mobile-first, zero-eyebrow, 44px+ CTAs)
+  // LANDING HERO (Sejda-style clean upload screen when no PDF open)
   // ============================================================
   if (!session) {
     return (
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 py-8 sm:py-12">
+      <div className="mx-auto max-w-4xl px-4 py-10">
         <div className="text-center space-y-3">
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-balance">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+            <span>●</span> 100% Private On-Device Studio — Zero Uploads
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
             PDF Editor Pro
           </h1>
-          <p className="mx-auto max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
-            Edit existing PDF text, fill and create forms, sign, whiteout, permanently redact, run OCR on scans, organize pages, and convert — completely private on your device.
+          <p className="mx-auto max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
+            Edit existing PDF text, fill &amp; create forms, sign, whiteout, permanently redact, run OCR on scans, organize pages, and convert — all right in your browser.
           </p>
         </div>
 
         {savedDraft && (
-          <div className="mt-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/80 dark:bg-blue-950/30 px-4 py-3.5 text-xs">
-            <div className="min-w-0">
-              <div className="font-bold text-blue-900 dark:text-blue-200">Autosaved draft available</div>
-              <div className="truncate font-mono text-neutral-600 dark:text-neutral-400 mt-0.5">
-                {savedDraft.fileName} · {formatBytes(savedDraft.bytes.byteLength)} · {new Date(savedDraft.savedAt).toLocaleString()}
-              </div>
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/30 px-4 py-3 text-xs">
+            <div>
+              <span className="font-bold text-blue-800 dark:text-blue-200">Autosaved draft found:</span>{' '}
+              <span className="font-mono">{savedDraft.fileName}</span>{' '}
+              <span className="text-neutral-500">
+                ({formatBytes(savedDraft.bytes.byteLength)} · saved {new Date(savedDraft.savedAt).toLocaleString()})
+              </span>
             </div>
-            <div className="flex gap-2 shrink-0">
-              <button type="button" onClick={handleResumeDraft} className="min-h-[40px] rounded-lg bg-blue-600 hover:bg-blue-700 text-white px-4 font-semibold text-xs cursor-pointer">
+            <div className="flex gap-2">
+              <button type="button" onClick={handleResumeDraft} className="btn-primary py-1.5 text-xs">
                 Resume Draft
               </button>
               <button
                 type="button"
                 onClick={() => { clearDraftFromStorage(); setSavedDraft(null); }}
-                className="min-h-[40px] rounded-lg border border-neutral-300 dark:border-neutral-700 px-3.5 font-semibold text-xs cursor-pointer"
+                className="btn-secondary py-1.5 text-xs"
               >
                 Discard
               </button>
@@ -1114,9 +799,9 @@ export default function PdfEditorPro() {
             const f = e.dataTransfer?.files?.[0];
             if (f) openFile(f);
           }}
-          className={`mt-7 rounded-2xl border-2 border-dashed px-5 py-10 sm:p-12 text-center transition-colors ${
+          className={`mt-7 rounded-2xl border-2 border-dashed p-10 text-center transition-colors ${
             dragOver
-              ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/20'
+              ? 'border-emerald-500 bg-emerald-50/60 dark:bg-emerald-950/20'
               : 'border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e]'
           }`}
         >
@@ -1134,48 +819,41 @@ export default function PdfEditorPro() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full sm:w-auto min-h-[52px] inline-flex items-center justify-center gap-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold px-8 py-3.5 text-base shadow-sm transition-all cursor-pointer"
+            className="inline-flex items-center gap-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-7 py-3.5 text-base shadow-sm transition-colors"
           >
-            <Icon name="upload" className="w-5 h-5" />
-            <span>Upload PDF File</span>
+            <span>Upload PDF file</span>
           </button>
-          <p className="mt-3.5 text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
-            or drag &amp; drop a PDF here · Zero uploads — files stay in your browser
+          <p className="mt-3 text-xs text-neutral-500 dark:text-neutral-400">
+            or drag &amp; drop a PDF here · Files stay on your device and never touch a server
           </p>
-          <div className="mt-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs">
             <button
               type="button"
               onClick={() => handleStartBlank('a4')}
-              className="min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 hover:border-emerald-500 px-4 py-2 text-xs font-semibold transition-colors cursor-pointer"
+              className="btn-secondary py-1.5 text-xs"
             >
-              Start with blank A4 PDF
+              + Start with blank A4 PDF
             </button>
             <button
               type="button"
               onClick={() => handleStartBlank('letter')}
-              className="min-h-[44px] rounded-xl border border-neutral-300 dark:border-neutral-700 hover:border-emerald-500 px-4 py-2 text-xs font-semibold transition-colors cursor-pointer"
+              className="btn-secondary py-1.5 text-xs"
             >
-              Start with US Letter PDF
+              + Blank US Letter
             </button>
           </div>
         </div>
 
-        {/* Clean scannable capability list (no nested card clutter) */}
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 border-t border-neutral-200 dark:border-neutral-800 pt-8 text-sm">
+        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
           {[
-            { icon: 'text', t: 'Inline Text Editing', d: 'Tap any line in an existing PDF to replace text permanently or add new styled text anywhere.' },
-            { icon: 'sign', t: 'Forms, Links & Signatures', d: 'Draw, type, or upload signatures, insert clickable web links, and place fillable form fields.' },
-            { icon: 'shield', t: 'Permanent Redaction & OCR', d: 'Permanently destroy sensitive text and pixels, or add a selectable text layer to scanned pages.' },
-            { icon: 'pages', t: 'Organize, Protect & Convert', d: 'Reorder, rotate, duplicate, merge, watermark, password-protect, and export offline on any device.' },
+            { t: 'Edit Existing Text', d: 'Click any line in your PDF to edit directly with permanent content replacement or visual cover.' },
+            { t: 'Forms, Links & Sign', d: 'Add fillable text fields, checkboxes, dropdowns, clickable links, images, and hand-drawn signatures.' },
+            { t: 'Permanent Redaction & OCR', d: 'Destroy sensitive text and pixels permanently, or add a searchable text layer to scanned pages.' },
+            { t: 'Full Document Suite', d: 'Reorder, rotate, duplicate, merge, watermark, Bates-number, password-protect, and export offline.' },
           ].map((c) => (
-            <div key={c.t} className="flex items-start gap-3.5">
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400">
-                <Icon name={c.icon} className="w-4 h-4" />
-              </div>
-              <div>
-                <h2 className="font-bold text-neutral-900 dark:text-neutral-100">{c.t}</h2>
-                <p className="mt-1 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">{c.d}</p>
-              </div>
+            <div key={c.t} className="rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-4 space-y-1">
+              <div className="font-bold text-sm">{c.t}</div>
+              <p className="text-neutral-500 dark:text-neutral-400 leading-relaxed">{c.d}</p>
             </div>
           ))}
         </div>
@@ -1184,10 +862,10 @@ export default function PdfEditorPro() {
   }
 
   // ============================================================
-  // ACTIVE WORKSPACE (Mobile-first bottom dock + Desktop Sejda ribbon)
+  // ACTIVE SEJDA-STYLE WORKSPACE
   // ============================================================
   return (
-    <div className="flex flex-col h-[calc(100dvh-56px)] min-h-[540px] bg-neutral-100 dark:bg-[#111215] overflow-x-hidden">
+    <div className="flex flex-col min-h-[calc(100vh-64px)] bg-neutral-100 dark:bg-[#111215]">
       {/* Hidden file inputs */}
       <input
         ref={fileInputRef}
@@ -1225,58 +903,51 @@ export default function PdfEditorPro() {
         }}
       />
 
-      {/* TOP STICKY APP BAR (Single crisp row on mobile; full Sejda ribbon on desktop) */}
-      <header className="shrink-0 z-30 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e]">
-        <div className="flex items-center justify-between gap-2 px-2.5 sm:px-3 py-1.5 min-h-[52px]">
-          {/* Left: Pages toggle, Open, Undo, Redo */}
-          <div className="flex items-center gap-1">
+      {/* TOP SEJDA RIBBON */}
+      <div className="sticky top-0 z-30 border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e] shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+          {/* File & Undo/Redo */}
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setShowSidebar((v) => !v)}
-              aria-label="Toggle pages"
-              title="Pages"
-              className={`min-h-[40px] min-w-[40px] lg:min-h-[34px] lg:min-w-[34px] inline-flex items-center justify-center rounded-lg border transition-colors cursor-pointer ${
-                showSidebar
-                  ? 'border-emerald-600 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
-                  : 'border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:border-neutral-400'
-              }`}
+              title="Toggle page thumbnails"
+              className="rounded-lg border border-neutral-200 dark:border-neutral-700 px-2 py-1.5 text-xs font-semibold hover:border-blue-500"
             >
-              <Icon name="pages" className="w-4 h-4" />
+              ☰
             </button>
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              aria-label="Open another PDF"
-              title="Open PDF"
-              className="min-h-[40px] min-w-[40px] lg:min-h-[34px] lg:px-2.5 inline-flex items-center justify-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:border-neutral-400 cursor-pointer"
+              className="rounded-lg border border-neutral-200 dark:border-neutral-700 px-2.5 py-1.5 text-xs font-semibold hover:border-blue-500"
             >
-              <Icon name="open" className="w-4 h-4" />
-              <span className="hidden xl:inline">Open</span>
+              Open
             </button>
             <button
               type="button"
               disabled={session.cursor <= 0}
               onClick={() => setSession((s) => (s ? undoSession(s) : s))}
-              aria-label="Undo"
               title="Undo (Ctrl+Z)"
-              className="min-h-[40px] min-w-[40px] lg:min-h-[34px] lg:min-w-[34px] inline-flex items-center justify-center rounded-lg border border-neutral-200 dark:border-neutral-700 disabled:opacity-35 hover:border-neutral-400 cursor-pointer"
+              className="rounded-lg border border-neutral-200 dark:border-neutral-700 px-2 py-1.5 text-xs font-semibold disabled:opacity-35 hover:border-blue-500"
             >
-              <Icon name="undo" className="w-4 h-4" />
+              ↶
             </button>
             <button
               type="button"
               disabled={session.cursor >= session.history.length - 1}
               onClick={() => setSession((s) => (s ? redoSession(s) : s))}
-              aria-label="Redo"
               title="Redo (Ctrl+Y)"
-              className="min-h-[40px] min-w-[40px] lg:min-h-[34px] lg:min-w-[34px] inline-flex items-center justify-center rounded-lg border border-neutral-200 dark:border-neutral-700 disabled:opacity-35 hover:border-neutral-400 cursor-pointer"
+              className="rounded-lg border border-neutral-200 dark:border-neutral-700 px-2 py-1.5 text-xs font-semibold disabled:opacity-35 hover:border-blue-500"
             >
-              <Icon name="redo" className="w-4 h-4" />
+              ↷
             </button>
+            <span className="hidden md:inline-block max-w-[160px] truncate text-xs font-mono text-neutral-500 dark:text-neutral-400 pl-1">
+              {session.fileName}
+            </span>
           </div>
 
-          {/* Center: Desktop Sejda Tool Strip (hidden on <lg where bottom dock takes over) */}
-          <nav aria-label="Editor tools" className="hidden lg:flex items-center gap-0.5 overflow-x-auto">
+          {/* Sejda Tool Mode Strip */}
+          <div className="flex flex-wrap items-center gap-1">
             {TOOL_BUTTONS.map((tb) => {
               const active = tool === tb.id;
               return (
@@ -1288,7 +959,7 @@ export default function PdfEditorPro() {
                     setTool(tb.id);
                     if (tb.id === 'sign' && !savedSigUrl) setSignModalOpen(true);
                   }}
-                  className={`min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                  className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                     active
                       ? tb.id === 'redact'
                         ? 'bg-red-600 text-white'
@@ -1296,36 +967,41 @@ export default function PdfEditorPro() {
                       : 'text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800'
                   }`}
                 >
-                  <Icon name={tb.icon} className="w-3.5 h-3.5" />
-                  <span>{tb.label}</span>
+                  <span className="text-[13px] leading-none">{tb.icon}</span>
+                  <span className="hidden sm:inline">{tb.label}</span>
                 </button>
               );
             })}
             <button
               type="button"
               onClick={() => setMoreOpen((v) => !v)}
-              className={`min-h-[34px] ml-1 inline-flex items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold border transition-colors cursor-pointer shrink-0 ${
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold border transition-colors ${
                 moreOpen
                   ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300'
-                  : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-400'
+                  : 'border-neutral-200 dark:border-neutral-700 hover:border-blue-500'
               }`}
             >
-              <Icon name="more" className="w-3.5 h-3.5" />
-              <span>More</span>
+              More Tools ▾
             </button>
-          </nav>
+          </div>
 
-          {/* Right: Desktop zoom + Apply & Download */}
+          {/* Zoom + Apply Changes CTA */}
           <div className="flex items-center gap-1.5">
-            <div className="hidden xl:flex items-center rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs">
-              <button type="button" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.45, Number((z - 0.15).toFixed(2))))} className="min-h-[32px] px-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
-                <Icon name="minus" className="w-3.5 h-3.5" />
+            <div className="hidden lg:flex items-center rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs">
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.15).toFixed(2))))}
+                className="px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                −
               </button>
-              <button type="button" onClick={() => fitPageToViewport()} title="Fit to width" className="min-h-[32px] px-2 font-mono text-[11px] hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
-                {Math.round(zoom * 100)}%
-              </button>
-              <button type="button" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))} className="min-h-[32px] px-2 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
-                <Icon name="plus" className="w-3.5 h-3.5" />
+              <span className="px-1.5 font-mono text-[11px]">{Math.round(zoom * 100)}%</span>
+              <button
+                type="button"
+                onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))}
+                className="px-2 py-1 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                +
               </button>
             </div>
 
@@ -1333,7 +1009,7 @@ export default function PdfEditorPro() {
               <button
                 type="button"
                 onClick={() => commitPendingEdits(false)}
-                className="hidden sm:inline-flex min-h-[38px] lg:min-h-[34px] items-center rounded-lg border border-emerald-600 text-emerald-700 dark:text-emerald-300 px-3 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-950/40 cursor-pointer"
+                className="rounded-lg border border-emerald-600 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-bold hover:bg-emerald-50 dark:hover:bg-emerald-950/40"
               >
                 Apply ({elements.length})
               </button>
@@ -1341,56 +1017,553 @@ export default function PdfEditorPro() {
             <button
               type="button"
               onClick={() => commitPendingEdits(true)}
-              className="min-h-[40px] lg:min-h-[34px] inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 text-xs font-bold shadow-sm cursor-pointer shrink-0"
+              className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-bold shadow-sm"
             >
-              <Icon name="download" className="w-4 h-4" />
-              <span>{elements.length > 0 ? `Save (${elements.length})` : 'Download'}</span>
+              {elements.length > 0 ? 'Apply & Download' : 'Download PDF'}
             </button>
           </div>
         </div>
 
-        {/* DESKTOP CONTEXTUAL BAR (hidden on mobile; mobile uses sleek expandable sheet above bottom dock) */}
-        <div className="hidden lg:block border-t border-neutral-100 dark:border-neutral-800 bg-neutral-50/90 dark:bg-[#16171b] px-3 py-1.5">
-          {renderToolOptions()}
-        </div>
-      </header>
-
-      {/* MAIN BODY: SIDEBAR (Desktop rail / Mobile slide-over drawer) + VIEWPORT */}
-      <div className="relative flex flex-1 min-h-0 overflow-hidden">
-        {/* Mobile backdrop for Pages drawer */}
-        {showSidebar && !isDesktop && (
-          <div
-            onClick={() => setShowSidebar(false)}
-            className="fixed inset-0 z-40 bg-black/45 lg:hidden"
-          />
-        )}
-
-        {/* PAGE THUMBNAIL RAIL / DRAWER */}
-        {showSidebar && (
-          <aside
-            className={
-              isDesktop
-                ? 'w-48 shrink-0 border-r border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#17181c] flex flex-col'
-                : 'fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-white dark:bg-[#17181c] shadow-2xl flex flex-col'
-            }
-          >
-            <div className="px-3 py-2.5 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs font-bold">
-              <span className="truncate">{session.fileName} ({numPages})</span>
-              {!isDesktop && (
-                <button type="button" onClick={() => setShowSidebar(false)} aria-label="Close pages" className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
-                  <Icon name="close" className="w-4 h-4" />
+        {/* CONTEXTUAL SECONDARY BAR */}
+        <div className="flex flex-wrap items-center gap-3 border-t border-neutral-100 dark:border-neutral-800/80 bg-neutral-50/90 dark:bg-[#16171b] px-3 py-1.5 text-xs">
+          {tool === 'text' && (
+            <>
+              <div className="flex items-center gap-1 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setTextSafetyMode('permanent')}
+                  className={`rounded px-2 py-0.5 text-[11px] font-semibold ${textSafetyMode === 'permanent' ? 'bg-emerald-600 text-white' : ''}`}
+                >
+                  Permanent Replace
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setTextSafetyMode('cover')}
+                  className={`rounded px-2 py-0.5 text-[11px] font-semibold ${textSafetyMode === 'cover' ? 'bg-amber-500 text-white' : ''}`}
+                >
+                  Cover Only
+                </button>
+              </div>
+              <select
+                value={fontFamily}
+                onChange={(e) => setFontFamily(e.currentTarget.value as FontFamilyChoice)}
+                className="rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 py-0.5 text-xs"
+              >
+                <option value="sans">Sans-Serif</option>
+                <option value="serif">Serif</option>
+                <option value="mono">Monospace</option>
+              </select>
+              <label className="flex items-center gap-1">
+                Size
+                <input
+                  type="number"
+                  min={7}
+                  max={72}
+                  value={fontSize}
+                  onChange={(e) => setFontSize(Math.max(7, Math.min(72, Number(e.currentTarget.value) || 14)))}
+                  className="w-14 rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-1.5 py-0.5 text-xs"
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setBold((v) => !v)}
+                className={`rounded border px-2 py-0.5 font-bold ${bold ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-neutral-300 dark:border-neutral-700'}`}
+              >
+                B
+              </button>
+              <button
+                type="button"
+                onClick={() => setItalic((v) => !v)}
+                className={`rounded border px-2 py-0.5 italic ${italic ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/40' : 'border-neutral-300 dark:border-neutral-700'}`}
+              >
+                I
+              </button>
+              <label className="flex items-center gap-1">
+                Color
+                <input type="color" value={textColor} onChange={(e) => setTextColor(e.currentTarget.value)} className="h-5 w-6 cursor-pointer rounded border-0" />
+              </label>
+              <span className="text-[11px] text-neutral-500">
+                {textSafetyMode === 'permanent'
+                  ? 'Click any highlighted line to replace original text permanently, or click blank space to add text.'
+                  : 'Cover mode draws a background box over text (original text remains extractable — use Permanent Replace or Redact for sensitive data).'}
+              </span>
+            </>
+          )}
+
+          {tool === 'link' && (
+            <>
+              <label className="flex items-center gap-1.5 font-medium">
+                Destination URL:
+                <input
+                  type="url"
+                  value={linkUrl}
+                  onChange={(e) => setLinkUrl(e.currentTarget.value)}
+                  placeholder="https://example.com"
+                  className="w-64 rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 py-0.5 text-xs"
+                />
+              </label>
+              <span className="text-[11px] text-neutral-500">Drag on the page to create a clickable link region.</span>
+            </>
+          )}
+
+          {tool === 'form' && (
+            <>
+              {(['text', 'checkbox', 'dropdown'] as FormFieldSubTool[]).map((ft) => (
+                <button
+                  key={ft}
+                  type="button"
+                  onClick={() => setFormSub(ft)}
+                  className={`rounded px-2.5 py-0.5 font-semibold capitalize ${formSub === ft ? 'bg-blue-600 text-white' : 'border border-neutral-300 dark:border-neutral-700'}`}
+                >
+                  {ft === 'text' ? 'Text Field' : ft === 'checkbox' ? 'Checkbox' : 'Dropdown'}
+                </button>
+              ))}
+              <label className="flex items-center gap-1">
+                Name:
+                <input
+                  value={formFieldName}
+                  onChange={(e) => setFormFieldName(e.currentTarget.value)}
+                  className="w-28 rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 py-0.5 text-xs"
+                />
+              </label>
+              <span className="text-[11px] text-neutral-500">Drag on the page to insert an interactive fillable field.</span>
+            </>
+          )}
+
+          {tool === 'image' && (
+            <>
+              <button type="button" onClick={() => imgInputRef.current?.click()} className="btn-primary py-1 text-xs">
+                Choose Image (PNG / JPG / SVG)
+              </button>
+              <span className="text-[11px] text-neutral-500">Click anywhere on the page or use the button to place an image.</span>
+            </>
+          )}
+
+          {tool === 'sign' && (
+            <>
+              <button type="button" onClick={() => setSignModalOpen(true)} className="btn-primary py-1 text-xs">
+                {savedSigUrl ? 'Create New Signature' : 'Create Signature'}
+              </button>
+              {savedSigUrl && (
+                <div className="flex items-center gap-2">
+                  <img src={savedSigUrl} alt="Saved signature" className="h-7 rounded border bg-white px-2 object-contain" />
+                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+                    Click anywhere on the page to stamp your signature.
+                  </span>
+                </div>
+              )}
+            </>
+          )}
+
+          {tool === 'whiteout' && (
+            <>
+              <label className="flex items-center gap-1">
+                Fill:
+                <input type="color" value={whiteoutColor} onChange={(e) => setWhiteoutColor(e.currentTarget.value)} className="h-5 w-6 rounded border-0" />
+              </label>
+              <span className="rounded bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[11px] text-amber-800 dark:text-amber-300 font-medium">
+                Visual cover only — for confidential data, use the Redact tool to permanently erase underlying text.
+              </span>
+            </>
+          )}
+
+          {tool === 'annotate' && (
+            <>
+              {(['highlight', 'strikethrough', 'underline', 'draw', 'note'] as AnnotateSubTool[]).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => {
+                    setAnnotateSub(st);
+                    if (st === 'highlight') setAnnotateColor('#fde047');
+                    if (st === 'strikethrough') setAnnotateColor('#ef4444');
+                    if (st === 'underline' || st === 'draw') setAnnotateColor('#2563eb');
+                  }}
+                  className={`rounded px-2 py-0.5 font-semibold capitalize ${annotateSub === st ? 'bg-blue-600 text-white' : 'border border-neutral-300 dark:border-neutral-700'}`}
+                >
+                  {st}
+                </button>
+              ))}
+              <input type="color" value={annotateColor} onChange={(e) => setAnnotateColor(e.currentTarget.value)} className="h-5 w-6 rounded border-0" />
+              {annotateSub === 'note' && (
+                <input
+                  value={noteDefaultText}
+                  onChange={(e) => setNoteDefaultText(e.currentTarget.value)}
+                  placeholder="Sticky note text"
+                  className="w-44 rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-2 py-0.5 text-xs"
+                />
+              )}
+            </>
+          )}
+
+          {tool === 'shape' && (
+            <>
+              {(['rect', 'ellipse', 'line', 'arrow'] as ShapeSubTool[]).map((sh) => (
+                <button
+                  key={sh}
+                  type="button"
+                  onClick={() => setShapeSub(sh)}
+                  className={`rounded px-2 py-0.5 font-semibold capitalize ${shapeSub === sh ? 'bg-blue-600 text-white' : 'border border-neutral-300 dark:border-neutral-700'}`}
+                >
+                  {sh}
+                </button>
+              ))}
+              <label className="flex items-center gap-1">
+                Stroke <input type="color" value={shapeStroke} onChange={(e) => setShapeStroke(e.currentTarget.value)} className="h-5 w-6" />
+              </label>
+              <label className="flex items-center gap-1">
+                Fill
+                <select
+                  value={shapeFill === 'none' ? 'none' : 'color'}
+                  onChange={(e) => setShapeFill(e.currentTarget.value === 'none' ? 'none' : '#dbeafe')}
+                  className="rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-1.5 py-0.5 text-xs"
+                >
+                  <option value="none">None</option>
+                  <option value="color">Solid</option>
+                </select>
+                {shapeFill !== 'none' && <input type="color" value={shapeFill} onChange={(e) => setShapeFill(e.currentTarget.value)} className="h-5 w-6" />}
+              </label>
+              <label className="flex items-center gap-1">
+                Width
+                <input type="number" min={1} max={12} value={shapeWidth} onChange={(e) => setShapeWidth(Number(e.currentTarget.value) || 2)} className="w-12 rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-[#1b1b1e] px-1 py-0.5 text-xs" />
+              </label>
+            </>
+          )}
+
+          {tool === 'redact' && (
+            <span className="rounded bg-red-100 dark:bg-red-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-red-700 dark:text-red-300">
+              Permanent Redaction Mode — drag over sensitive text or regions. Underlying text and image pixels are permanently destroyed when you click Apply.
+            </span>
+          )}
+
+          {tool === 'select' && (
+            <span className="text-[11px] text-neutral-500">
+              Click any placed element to move, resize (bottom-right handle), or press Delete to remove.
+            </span>
+          )}
+
+          {selectedEl && (
+            <div className="ml-auto flex items-center gap-2">
+              {selectedEl.kind === 'link' && (
+                <input
+                  value={selectedEl.url}
+                  onChange={(e) => {
+                    const v = e.currentTarget.value;
+                    setElements((arr) => arr.map((x) => (x.id === selectedEl.id && x.kind === 'link' ? { ...x, url: v } : x)));
+                  }}
+                  className="w-44 rounded border border-blue-400 bg-white dark:bg-[#1b1b1e] px-2 py-0.5 text-xs"
+                />
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setElements((arr) => arr.filter((x) => x.id !== selectedEl.id));
+                  setSelectedId(null);
+                }}
+                className="rounded border border-red-300 text-red-600 dark:text-red-400 px-2 py-0.5 text-[11px] font-semibold hover:bg-red-50 dark:hover:bg-red-950/30"
+              >
+                Delete Item
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* MORE TOOLS DRAWER */}
+      {moreOpen && (
+        <div className="border-b border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e] px-4 py-4 shadow-md">
+          <div className="mx-auto max-w-5xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-neutral-100 dark:border-neutral-800">
+              <div className="flex flex-wrap gap-1.5 text-xs">
+                {(
+                  [
+                    ['watermark', 'Watermark'],
+                    ['headers', 'Page Numbers & Bates'],
+                    ['security', 'Protect, Flatten & Repair'],
+                    ['metadata', 'Metadata'],
+                    ['ocr', 'OCR Scan'],
+                    ['export', 'Export & Convert'],
+                  ] as Array<[MoreDrawerTab, string]>
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setMoreTab(id)}
+                    className={`rounded-lg px-3 py-1.5 font-semibold ${moreTab === id ? 'bg-blue-600 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button type="button" onClick={() => setMoreOpen(false)} className="text-xs font-semibold text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200">
+                ✕ Close
+              </button>
+            </div>
+
+            <div className="pt-3 text-xs">
+              {moreTab === 'watermark' && (
+                <div className="flex flex-wrap items-end gap-3">
+                  <label className="space-y-1">
+                    <span className="font-semibold block">Watermark Text</span>
+                    <input value={wmText} onChange={(e) => setWmText(e.currentTarget.value)} className="input-field py-1.5 text-xs w-52" />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold block">Opacity ({Math.round(wmOpacity * 100)}%)</span>
+                    <input type="range" min={0.05} max={0.8} step={0.05} value={wmOpacity} onChange={(e) => setWmOpacity(Number(e.currentTarget.value))} />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="font-semibold block">Angle ({wmAngle}°)</span>
+                    <input type="number" value={wmAngle} onChange={(e) => setWmAngle(Number(e.currentTarget.value))} className="input-field py-1.5 text-xs w-20" />
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => runDocAction('Added watermark', 'watermark', (b) => addWatermark(b, wmText, wmOpacity, wmAngle, 48))}
+                    className="btn-primary py-1.5 text-xs"
+                  >
+                    Apply Watermark
+                  </button>
+                </div>
+              )}
+
+              {moreTab === 'headers' && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+                    <div className="font-bold">Page Numbers / Header &amp; Footer</div>
+                    <div className="flex flex-wrap gap-2">
+                      <input value={hfText} onChange={(e) => setHfText(e.currentTarget.value)} className="input-field py-1 text-xs flex-1" placeholder="Page {n} of {total}" />
+                      <select value={hfPos} onChange={(e) => setHfPos(e.currentTarget.value as any)} className="input-field py-1 text-xs w-36">
+                        <option value="bottom-center">Bottom Center</option>
+                        <option value="bottom-right">Bottom Right</option>
+                        <option value="top-center">Top Center</option>
+                        <option value="top-right">Top Right</option>
+                      </select>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => runDocAction('Added page numbers', 'headers', (b) => addPageNumbersOrHeaders(b, hfText, hfPos))}
+                      className="btn-primary py-1.5 text-xs"
+                    >
+                      Add to All Pages
+                    </button>
+                  </div>
+                  <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+                    <div className="font-bold">Bates Numbering</div>
+                    <div className="flex flex-wrap gap-2">
+                      <input value={batesPrefix} onChange={(e) => setBatesPrefix(e.currentTarget.value)} className="input-field py-1 text-xs w-32" placeholder="Prefix" />
+                      <input type="number" min={1} value={batesStart} onChange={(e) => setBatesStart(Number(e.currentTarget.value) || 1)} className="input-field py-1 text-xs w-24" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => runDocAction('Applied Bates numbering', 'bates', (b) => addBatesNumbers(b, batesPrefix, batesStart, 6))}
+                      className="btn-primary py-1.5 text-xs"
+                    >
+                      Apply Bates Numbers
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {moreTab === 'security' && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+                    <div className="font-bold">Password Protect PDF</div>
+                    <div className="flex flex-wrap gap-2">
+                      <input type="password" value={protectUserPw} onChange={(e) => setProtectUserPw(e.currentTarget.value)} placeholder="Open password" className="input-field py-1 text-xs flex-1" />
+                      <input type="password" value={protectOwnerPw} onChange={(e) => setProtectOwnerPw(e.currentTarget.value)} placeholder="Owner password (optional)" className="input-field py-1 text-xs flex-1" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!protectUserPw.trim()) { showToast('Enter a password first.', 'err'); return; }
+                        await runDocAction('Encrypted PDF', 'protect', (b) => protectPdfWithPassword(b, protectUserPw, protectOwnerPw));
+                        setProtectUserPw('');
+                        setProtectOwnerPw('');
+                      }}
+                      className="btn-primary py-1.5 text-xs"
+                    >
+                      Protect with Password
+                    </button>
+                  </div>
+                  <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3">
+                    <div className="font-bold">Structure &amp; Readability</div>
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => runDocAction('Flattened forms', 'flatten', (b) => flattenPdf(b, false))} className="btn-secondary py-1.5 text-xs">
+                        Flatten Forms
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => runDocAction('Repaired PDF structure', 'repair', async (b) => (await repairPdf(b)).bytes)}
+                        className="btn-secondary py-1.5 text-xs"
+                      >
+                        Repair &amp; Optimize
+                      </button>
+                      <button type="button" onClick={() => runDocAction('Inverted colors', 'invert', (b) => invertPdfColors(b))} className="btn-secondary py-1.5 text-xs">
+                        Invert Colors (Dark Mode)
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {moreTab === 'metadata' && (
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                  <input value={metaTitle} onChange={(e) => setMetaTitle(e.currentTarget.value)} placeholder="Document Title" className="input-field py-1.5 text-xs" />
+                  <input value={metaAuthor} onChange={(e) => setMetaAuthor(e.currentTarget.value)} placeholder="Author" className="input-field py-1.5 text-xs" />
+                  <input value={metaSubject} onChange={(e) => setMetaSubject(e.currentTarget.value)} placeholder="Subject" className="input-field py-1.5 text-xs" />
+                  <input value={metaKeywords} onChange={(e) => setMetaKeywords(e.currentTarget.value)} placeholder="Keywords (comma separated)" className="input-field py-1.5 text-xs" />
+                  <div className="sm:col-span-2 lg:col-span-4">
+                    <button
+                      type="button"
+                      onClick={() => runDocAction('Updated metadata', 'metadata', (b) => updatePdfMetadata(b, { title: metaTitle, author: metaAuthor, subject: metaSubject, keywords: metaKeywords }))}
+                      className="btn-primary py-1.5 text-xs"
+                    >
+                      Save Metadata
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {moreTab === 'ocr' && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="flex items-center gap-1.5 font-semibold">
+                      Language:
+                      <select value={ocrLang} onChange={(e) => setOcrLang(e.currentTarget.value)} className="input-field py-1 text-xs w-36">
+                        <option value="eng">English</option>
+                        <option value="hin">Hindi</option>
+                        <option value="spa">Spanish</option>
+                        <option value="fra">French</option>
+                        <option value="deu">German</option>
+                        <option value="por">Portuguese</option>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setBusyMsg('Starting optical text recognition…');
+                        try {
+                          const res = await runOcrAddTextLayer(session.current, activePage, ocrLang, (m) => setBusyMsg(m));
+                          setSession((s) => (s ? pushSessionSnapshot(s, 'ocr', `OCR page ${activePage + 1}`, res.bytes) : s));
+                          setOcrResultText(res.text);
+                          showToast(`Added searchable text layer to page ${activePage + 1}.`);
+                        } catch (e: any) {
+                          showToast(e?.message || 'OCR failed.', 'err');
+                        } finally {
+                          setBusyMsg('');
+                        }
+                      }}
+                      className="btn-primary py-1.5 text-xs"
+                    >
+                      Run OCR on Current Page (Page {activePage + 1})
+                    </button>
+                    <span className="text-[11px] text-neutral-500">
+                      Preserves your original scanned image and embeds an invisible selectable text layer.
+                    </span>
+                  </div>
+                  {ocrResultText && (
+                    <textarea readOnly value={ocrResultText} rows={4} className="input-field w-full font-mono text-[11px]" />
+                  )}
+                </div>
+              )}
+
+              {moreTab === 'export' && (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBusyMsg('Exporting pages as PNG…');
+                      try {
+                        const zip = await exportPdfToImagesZip(session.current, 'png', 2);
+                        downloadBlob(zip, `${stripExt(session.fileName)}-pages-png.zip`);
+                        showToast('Downloaded PNG pages ZIP.');
+                      } finally { setBusyMsg(''); }
+                    }}
+                    className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 text-left hover:border-blue-500"
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span>PDF → PNG Images</span>
+                      <span className="rounded bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">Exact</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-neutral-500">High-resolution PNG per page inside a ZIP archive.</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBusyMsg('Extracting text…');
+                      try {
+                        const txt = await exportPdfToText(session.current);
+                        downloadBlob(new Blob([txt], { type: 'text/plain' }), `${stripExt(session.fileName)}.txt`);
+                        showToast('Downloaded plain text.');
+                      } finally { setBusyMsg(''); }
+                    }}
+                    className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 text-left hover:border-blue-500"
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span>PDF → Plain Text</span>
+                      <span className="rounded bg-emerald-100 dark:bg-emerald-950 px-1.5 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">Exact</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-neutral-500">Clean UTF-8 text extracted page by page.</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBusyMsg('Building Word document…');
+                      try {
+                        const blob = await exportPdfToDocx(session.current);
+                        downloadBlob(blob, `${stripExt(session.fileName)}.docx`);
+                        showToast('Downloaded Word (.docx) document.');
+                      } finally { setBusyMsg(''); }
+                    }}
+                    className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 text-left hover:border-blue-500"
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span>PDF → Word (.docx)</span>
+                      <span className="rounded bg-amber-100 dark:bg-amber-950 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">Approx</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-neutral-500">Text-focused Word export (layout is approximate).</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setBusyMsg('Building PowerPoint slides…');
+                      try {
+                        const blob = await exportPdfToPptx(session.current);
+                        downloadBlob(blob, `${stripExt(session.fileName)}.pptx`);
+                        showToast('Downloaded PowerPoint (.pptx) deck.');
+                      } finally { setBusyMsg(''); }
+                    }}
+                    className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-3 text-left hover:border-blue-500"
+                  >
+                    <div className="flex items-center justify-between font-bold">
+                      <span>PDF → PowerPoint</span>
+                      <span className="rounded bg-amber-100 dark:bg-amber-950 px-1.5 py-0.5 text-[10px] text-amber-700 dark:text-amber-300">Visual</span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-neutral-500">Each PDF page rendered cleanly onto a 16:9 slide.</p>
+                  </button>
+                </div>
               )}
             </div>
-            <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5">
+          </div>
+        </div>
+      )}
+
+      {/* MAIN WORKSPACE BODY */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* LEFT THUMBNAIL RAIL */}
+        {showSidebar && (
+          <aside className="w-44 shrink-0 border-r border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#17181c] flex flex-col">
+            <div className="p-2 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-[11px] font-bold uppercase tracking-wide text-neutral-500">
+              <span>Pages ({numPages})</span>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2 space-y-2.5 max-h-[calc(100vh-210px)]">
               {Array.from({ length: numPages }, (_, idx) => (
                 <div
                   key={idx}
-                  onClick={() => {
-                    setActivePage(idx);
-                    if (!isDesktop) setShowSidebar(false);
-                  }}
-                  className={`cursor-pointer rounded-xl border p-2 transition-colors ${
+                  onClick={() => setActivePage(idx)}
+                  className={`cursor-pointer rounded-xl border p-1.5 transition-colors ${
                     activePage === idx
                       ? 'border-emerald-500 ring-2 ring-emerald-500/20 bg-emerald-50/40 dark:bg-emerald-950/20'
                       : 'border-neutral-200 dark:border-neutral-800 hover:border-neutral-400'
@@ -1403,41 +1576,31 @@ export default function PdfEditorPro() {
                       <span className="font-mono text-xs text-neutral-400">p.{idx + 1}</span>
                     )}
                   </div>
-                  <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono text-neutral-500">
+                  <div className="mt-1 flex items-center justify-between text-[10px] font-mono text-neutral-500">
                     <span>#{idx + 1}</span>
                     <div className="flex gap-0.5" onClick={(e) => e.stopPropagation()}>
-                      <button type="button" aria-label="Move page up" disabled={idx === 0} onClick={() => runDocAction('Moved page up', 'move', (b) => pageMove(b, idx, -1))} className="min-h-[28px] min-w-[24px] inline-flex items-center justify-center rounded hover:bg-neutral-200 dark:hover:bg-neutral-700 disabled:opacity-30 cursor-pointer">
-                        <Icon name="up" className="w-3.5 h-3.5" />
-                      </button>
-                      <button type="button" aria-label="Move page down" disabled={idx === numPages - 1} onClick={() => runDocAction('Moved page down', 'move', (b) => pageMove(b, idx, 1))} className="min-h-[28px] min-w-[24px] inline-flex items-center justify-center rounded hover:bg-neutral-200 dark:hover:bg-neutral-700 disabled:opacity-30 cursor-pointer">
-                        <Icon name="down" className="w-3.5 h-3.5" />
-                      </button>
-                      <button type="button" aria-label="Rotate 90 degrees" onClick={() => runDocAction('Rotated page', 'rotate', (b) => pageRotate(b, idx, 90))} className="min-h-[28px] min-w-[24px] inline-flex items-center justify-center rounded hover:bg-neutral-200 dark:hover:bg-neutral-700 cursor-pointer">
-                        <Icon name="rotate" className="w-3.5 h-3.5" />
-                      </button>
-                      <button type="button" aria-label="Duplicate page" onClick={() => runDocAction('Duplicated page', 'dup', (b) => pageDuplicate(b, idx))} className="min-h-[28px] min-w-[24px] inline-flex items-center justify-center rounded hover:bg-neutral-200 dark:hover:bg-neutral-700 cursor-pointer">
-                        <Icon name="copy" className="w-3.5 h-3.5" />
-                      </button>
-                      <button type="button" aria-label="Delete page" disabled={numPages <= 1} onClick={() => runDocAction('Deleted page', 'del', (b) => pageDelete(b, idx))} className="min-h-[28px] min-w-[24px] inline-flex items-center justify-center rounded text-red-600 hover:bg-red-100 dark:hover:bg-red-950/40 disabled:opacity-30 cursor-pointer">
-                        <Icon name="trash" className="w-3.5 h-3.5" />
-                      </button>
+                      <button type="button" title="Move up" disabled={idx === 0} onClick={() => runDocAction('Moved page up', 'move', (b) => pageMove(b, idx, -1))} className="px-1 rounded hover:bg-neutral-200 dark:hover:bg-neutral-700 disabled:opacity-30">↑</button>
+                      <button type="button" title="Move down" disabled={idx === numPages - 1} onClick={() => runDocAction('Moved page down', 'move', (b) => pageMove(b, idx, 1))} className="px-1 rounded hover:bg-neutral-200 dark:hover:bg-neutral-700 disabled:opacity-30">↓</button>
+                      <button type="button" title="Rotate 90°" onClick={() => runDocAction('Rotated page', 'rotate', (b) => pageRotate(b, idx, 90))} className="px-1 rounded hover:bg-neutral-200 dark:hover:bg-neutral-700">↻</button>
+                      <button type="button" title="Duplicate" onClick={() => runDocAction('Duplicated page', 'dup', (b) => pageDuplicate(b, idx))} className="px-1 rounded hover:bg-neutral-200 dark:hover:bg-neutral-700">⧉</button>
+                      <button type="button" title="Delete page" disabled={numPages <= 1} onClick={() => runDocAction('Deleted page', 'del', (b) => pageDelete(b, idx))} className="px-1 rounded text-red-500 hover:bg-red-100 dark:hover:bg-red-950/40 disabled:opacity-30">✕</button>
                     </div>
                   </div>
                 </div>
               ))}
             </div>
-            <div className="p-2.5 border-t border-neutral-100 dark:border-neutral-800 space-y-2 pb-[max(0.625rem,env(safe-area-inset-bottom))]">
+            <div className="p-2 border-t border-neutral-100 dark:border-neutral-800 space-y-1.5">
               <button
                 type="button"
                 onClick={() => runDocAction('Inserted blank page', 'insert-blank', (b) => pageInsertBlank(b, activePage))}
-                className="w-full min-h-[40px] lg:min-h-[34px] rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs font-semibold hover:border-emerald-500 cursor-pointer"
+                className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 py-1.5 text-[11px] font-semibold hover:border-blue-500"
               >
                 + Insert Blank Page
               </button>
               <button
                 type="button"
                 onClick={() => mergeInputRef.current?.click()}
-                className="w-full min-h-[40px] lg:min-h-[34px] rounded-lg border border-neutral-200 dark:border-neutral-700 text-xs font-semibold hover:border-emerald-500 cursor-pointer"
+                className="w-full rounded-lg border border-neutral-200 dark:border-neutral-700 py-1.5 text-[11px] font-semibold hover:border-blue-500"
               >
                 + Merge Another PDF
               </button>
@@ -1445,10 +1608,10 @@ export default function PdfEditorPro() {
           </aside>
         )}
 
-        {/* DOCUMENT CANVAS VIEWPORT */}
-        <div ref={viewportRef} className="relative flex-1 overflow-auto p-3 sm:p-6 flex flex-col items-center">
+        {/* MAIN DOCUMENT VIEWPORT */}
+        <div className="flex-1 overflow-auto p-6 flex flex-col items-center">
           <div
-            className="relative shadow-lg rounded bg-white select-none shrink-0"
+            className="relative shadow-xl rounded bg-white select-none"
             style={{
               width: `${Math.round(pageSize.w * zoom)}px`,
               height: `${Math.round(pageSize.h * zoom)}px`,
@@ -1456,20 +1619,29 @@ export default function PdfEditorPro() {
           >
             <canvas ref={canvasRef} className="block rounded" />
 
-            {/* INTERACTIVE OVERLAY */}
+            {/* INTERACTIVE OVERLAY LAYER */}
             <div
               ref={overlayRef}
               onPointerDown={onOverlayPointerDown}
               onPointerMove={onOverlayPointerMove}
               onPointerUp={onOverlayPointerUp}
               className="absolute inset-0 touch-none"
-              style={{ cursor: tool === 'text' ? 'text' : tool === 'select' ? 'default' : 'crosshair' }}
+              style={{
+                cursor:
+                  tool === 'text'
+                    ? 'text'
+                    : tool === 'select'
+                    ? 'default'
+                    : 'crosshair',
+              }}
             >
-              {/* Clickable/tappable existing PDF text lines in Text mode (subtle visible outline on touch devices) */}
+              {/* Sejda-style clickable existing PDF text line hitboxes in Text mode */}
               {tool === 'text' &&
                 detectedLines.map((line) => {
                   const topY = Math.max(0, pageSize.h - (line.y + line.h));
-                  const alreadyEdited = pageElements.some((el) => el.kind === 'text' && el.originalLine?.id === line.id);
+                  const alreadyEdited = pageElements.some(
+                    (el) => el.kind === 'text' && el.originalLine?.id === line.id
+                  );
                   if (alreadyEdited) return null;
                   return (
                     <div
@@ -1478,19 +1650,19 @@ export default function PdfEditorPro() {
                         e.stopPropagation();
                         onClickDetectedLine(line);
                       }}
-                      title="Click to edit text"
-                      className="absolute rounded-sm border border-blue-500/20 lg:border-transparent hover:border-blue-500 hover:bg-blue-500/10 active:bg-blue-500/15 transition-colors cursor-text"
+                      title="Click to edit this text"
+                      className="absolute rounded-sm border border-transparent hover:border-blue-500 hover:bg-blue-500/10 transition-colors cursor-text"
                       style={{
                         left: `${line.x * zoom}px`,
                         top: `${topY * zoom}px`,
-                        width: `${Math.max(14, line.w * zoom)}px`,
-                        height: `${Math.max(14, line.h * zoom)}px`,
+                        width: `${Math.max(12, line.w * zoom)}px`,
+                        height: `${Math.max(12, line.h * zoom)}px`,
                       }}
                     />
                   );
                 })}
 
-              {/* Placed elements */}
+              {/* Placed elements on current page */}
               {pageElements.map((el) => {
                 const isSel = el.id === selectedId;
                 const isEditing = el.id === editingTextId;
@@ -1536,7 +1708,7 @@ export default function PdfEditorPro() {
                           onBlur={() => setEditingTextId(null)}
                           className="w-full h-full resize-none border border-blue-500 bg-white/95 px-1 outline-none"
                           style={{
-                            fontSize: `${Math.max(12, el.fontSize * zoom)}px`,
+                            fontSize: `${el.fontSize * zoom}px`,
                             fontWeight: el.bold ? 700 : 400,
                             fontStyle: el.italic ? 'italic' : 'normal',
                             fontFamily: el.fontFamily === 'serif' ? 'Georgia, serif' : el.fontFamily === 'mono' ? 'monospace' : 'Inter, sans-serif',
@@ -1583,8 +1755,8 @@ export default function PdfEditorPro() {
                     )}
 
                     {el.kind === 'form' && (
-                      <div className="w-full h-full bg-indigo-50/85 border border-indigo-500 flex items-center px-1.5 text-[10px] text-indigo-800 font-mono">
-                        {el.fieldType === 'checkbox' ? 'Check' : el.fieldType === 'dropdown' ? `${el.fieldName} ▾` : el.fieldName}
+                      <div className="w-full h-full bg-indigo-50/80 border border-indigo-500 flex items-center px-1.5 text-[10px] text-indigo-800 font-mono">
+                        {el.fieldType === 'checkbox' ? '☐' : el.fieldType === 'dropdown' ? `${el.fieldName} ▾` : el.fieldName}
                       </div>
                     )}
 
@@ -1592,14 +1764,21 @@ export default function PdfEditorPro() {
                       <div className="w-full h-full" style={{ backgroundColor: el.color, opacity: el.opacity }} />
                     )}
                     {el.kind === 'annotate' && el.subTool === 'strikethrough' && (
-                      <div className="w-full h-full flex items-center"><div className="w-full h-0.5" style={{ backgroundColor: el.color }} /></div>
+                      <div className="w-full h-full flex items-center">
+                        <div className="w-full h-0.5" style={{ backgroundColor: el.color }} />
+                      </div>
                     )}
                     {el.kind === 'annotate' && el.subTool === 'underline' && (
-                      <div className="w-full h-full flex items-end"><div className="w-full h-0.5" style={{ backgroundColor: el.color }} /></div>
+                      <div className="w-full h-full flex items-end">
+                        <div className="w-full h-0.5" style={{ backgroundColor: el.color }} />
+                      </div>
                     )}
                     {el.kind === 'annotate' && el.subTool === 'note' && (
-                      <div title={el.noteText} className="w-full h-full rounded bg-yellow-200 border border-yellow-600 text-yellow-900 flex items-center justify-center shadow">
-                        <Icon name="note" className="w-3.5 h-3.5" />
+                      <div
+                        title={el.noteText}
+                        className="w-full h-full rounded bg-yellow-200 border border-yellow-600 flex items-center justify-center text-xs shadow"
+                      >
+                        💬
                       </div>
                     )}
                     {el.kind === 'annotate' && el.subTool === 'draw' && el.points && (
@@ -1618,18 +1797,44 @@ export default function PdfEditorPro() {
                     {el.kind === 'shape' && (
                       <svg className="w-full h-full overflow-visible pointer-events-none">
                         {el.subTool === 'rect' && (
-                          <rect x={0} y={0} width={el.w * zoom} height={el.h * zoom} stroke={el.strokeColor} strokeWidth={el.strokeWidth * zoom} fill={el.fillColor === 'none' ? 'none' : el.fillColor} opacity={el.opacity} />
+                          <rect
+                            x={0}
+                            y={0}
+                            width={el.w * zoom}
+                            height={el.h * zoom}
+                            stroke={el.strokeColor}
+                            strokeWidth={el.strokeWidth * zoom}
+                            fill={el.fillColor === 'none' ? 'none' : el.fillColor}
+                            opacity={el.opacity}
+                          />
                         )}
                         {el.subTool === 'ellipse' && (
-                          <ellipse cx={(el.w * zoom) / 2} cy={(el.h * zoom) / 2} rx={(el.w * zoom) / 2} ry={(el.h * zoom) / 2} stroke={el.strokeColor} strokeWidth={el.strokeWidth * zoom} fill={el.fillColor === 'none' ? 'none' : el.fillColor} opacity={el.opacity} />
+                          <ellipse
+                            cx={(el.w * zoom) / 2}
+                            cy={(el.h * zoom) / 2}
+                            rx={(el.w * zoom) / 2}
+                            ry={(el.h * zoom) / 2}
+                            stroke={el.strokeColor}
+                            strokeWidth={el.strokeWidth * zoom}
+                            fill={el.fillColor === 'none' ? 'none' : el.fillColor}
+                            opacity={el.opacity}
+                          />
                         )}
                         {(el.subTool === 'line' || el.subTool === 'arrow') && (
-                          <line x1={0} y1={0} x2={el.w * zoom} y2={el.h * zoom} stroke={el.strokeColor} strokeWidth={el.strokeWidth * zoom} opacity={el.opacity} />
+                          <line
+                            x1={0}
+                            y1={0}
+                            x2={el.w * zoom}
+                            y2={el.h * zoom}
+                            stroke={el.strokeColor}
+                            strokeWidth={el.strokeWidth * zoom}
+                            opacity={el.opacity}
+                          />
                         )}
                       </svg>
                     )}
 
-                    {/* Larger touch-friendly resize handle */}
+                    {/* Resize handle */}
                     {isSel && !isEditing && (
                       <div
                         onPointerDown={(e) => {
@@ -1644,13 +1849,14 @@ export default function PdfEditorPro() {
                             origH: el.h,
                           };
                         }}
-                        className="absolute -bottom-2.5 -right-2.5 h-5 w-5 sm:h-4 sm:w-4 cursor-se-resize rounded-full bg-blue-600 border-2 border-white shadow"
+                        className="absolute -bottom-1.5 -right-1.5 h-3.5 w-3.5 cursor-se-resize rounded-full bg-blue-600 border-2 border-white shadow"
                       />
                     )}
                   </div>
                 );
               })}
 
+              {/* Live drag-create preview box */}
               {draftBox && (
                 <div
                   className={`absolute pointer-events-none border-2 border-dashed ${
@@ -1665,6 +1871,7 @@ export default function PdfEditorPro() {
                 />
               )}
 
+              {/* Live freehand stroke preview */}
               {draftPoints.length > 1 && (
                 <svg className="absolute inset-0 w-full h-full pointer-events-none">
                   <polyline
@@ -1679,148 +1886,11 @@ export default function PdfEditorPro() {
               )}
             </div>
           </div>
-
-          {/* Floating Page + Zoom Pill (always accessible on mobile & tablet, compact) */}
-          <div className="sticky bottom-3 mt-4 z-20 flex items-center gap-1 rounded-full border border-neutral-200 dark:border-neutral-700 bg-white/95 dark:bg-[#1b1b1e]/95 px-2 py-1 shadow-lg backdrop-blur text-xs">
-            <button
-              type="button"
-              disabled={activePage <= 0}
-              onClick={() => setActivePage((p) => Math.max(0, p - 1))}
-              aria-label="Previous page"
-              className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-full disabled:opacity-30 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-            >
-              <Icon name="left" className="w-4 h-4" />
-            </button>
-            <span className="px-1.5 font-mono text-[11px] font-semibold">
-              {activePage + 1}/{numPages}
-            </span>
-            <button
-              type="button"
-              disabled={activePage >= numPages - 1}
-              onClick={() => setActivePage((p) => Math.min(numPages - 1, p + 1))}
-              aria-label="Next page"
-              className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-full disabled:opacity-30 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-            >
-              <Icon name="right" className="w-4 h-4" />
-            </button>
-
-            <span className="mx-1 h-4 w-px bg-neutral-200 dark:bg-neutral-700" />
-
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.max(0.45, Number((z - 0.15).toFixed(2))))}
-              aria-label="Zoom out"
-              className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-            >
-              <Icon name="minus" className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => fitPageToViewport()}
-              aria-label="Fit to width"
-              title="Fit to screen width"
-              className="min-h-[34px] px-2 inline-flex items-center gap-1 rounded-full font-mono text-[11px] hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-            >
-              <Icon name="fit" className="w-3.5 h-3.5" />
-              <span>{Math.round(zoom * 100)}%</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setZoom((z) => Math.min(2.2, Number((z + 0.15).toFixed(2))))}
-              aria-label="Zoom in"
-              className="min-h-[34px] min-w-[34px] inline-flex items-center justify-center rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
-            >
-              <Icon name="plus" className="w-3.5 h-3.5" />
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* MOBILE / TABLET BOTTOM TOOL DOCK (< lg) */}
-      <div className="lg:hidden shrink-0 z-30 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e] pb-[env(safe-area-inset-bottom)]">
-        {/* Expandable Mobile Tool Options Sheet */}
-        {mobileOptionsOpen && (
-          <div className="border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#16171b] px-3 py-3 max-h-[42dvh] overflow-y-auto">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold capitalize">{tool} Options</span>
-              <button
-                type="button"
-                onClick={() => setMobileOptionsOpen(false)}
-                className="min-h-[32px] px-2 text-xs font-semibold text-neutral-500 cursor-pointer"
-              >
-                Done
-              </button>
-            </div>
-            {renderToolOptions()}
-          </div>
-        )}
-
-        {/* Quick Context Strip on Mobile (active tool + Options button + Delete if selected) */}
-        <div className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-neutral-100 dark:border-neutral-800/80 text-xs">
-          <button
-            type="button"
-            onClick={() => setMobileOptionsOpen((v) => !v)}
-            className="min-h-[34px] inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 px-2.5 font-semibold text-neutral-700 dark:text-neutral-200 cursor-pointer"
-          >
-            <Icon name="sliders" className="w-3.5 h-3.5" />
-            <span className="capitalize">{tool} Options</span>
-          </button>
-          <div className="flex items-center gap-2 text-[11px] text-neutral-500">
-            {selectedEl && (
-              <button
-                type="button"
-                onClick={() => {
-                  setElements((arr) => arr.filter((x) => x.id !== selectedEl.id));
-                  setSelectedId(null);
-                }}
-                className="min-h-[32px] inline-flex items-center gap-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 px-2.5 font-semibold cursor-pointer"
-              >
-                <Icon name="trash" className="w-3.5 h-3.5" />
-                <span>Delete</span>
-              </button>
-            )}
-            {autosaveLabel && <span>{autosaveLabel}</span>}
-          </div>
-        </div>
-
-        {/* Scrollable 44px+ Thumb Tool Dock */}
-        <div className="flex items-center gap-1 overflow-x-auto px-2 py-1.5">
-          {TOOL_BUTTONS.map((tb) => {
-            const active = tool === tb.id;
-            return (
-              <button
-                key={tb.id}
-                type="button"
-                onClick={() => {
-                  setTool(tb.id);
-                  if (tb.id === 'sign' && !savedSigUrl) setSignModalOpen(true);
-                }}
-                className={`min-h-[48px] min-w-[58px] shrink-0 flex flex-col items-center justify-center gap-1 rounded-xl px-2 text-[10px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? tb.id === 'redact'
-                      ? 'bg-red-600 text-white'
-                      : 'bg-emerald-600 text-white'
-                    : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-                }`}
-              >
-                <Icon name={tb.icon} className="w-4 h-4" />
-                <span>{tb.label}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            className="min-h-[48px] min-w-[58px] shrink-0 flex flex-col items-center justify-center gap-1 rounded-xl px-2 text-[10px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 cursor-pointer"
-          >
-            <Icon name="more" className="w-4 h-4" />
-            <span>More</span>
-          </button>
-        </div>
-      </div>
-
-      {/* DESKTOP STATUS BAR */}
-      <footer className="hidden lg:flex shrink-0 border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e] px-4 py-1.5 items-center justify-between text-[11px] text-neutral-500 dark:text-neutral-400">
+      {/* BOTTOM STATUS BAR */}
+      <div className="border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e] px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-neutral-500 dark:text-neutral-400">
         <div className="flex items-center gap-3">
           <span className="font-semibold text-neutral-700 dark:text-neutral-200">
             Page {activePage + 1} of {numPages}
@@ -1833,300 +1903,26 @@ export default function PdfEditorPro() {
           )}
           {autosaveLabel && <span>· {autosaveLabel}</span>}
         </div>
-        <span>100% on-device — your files never leave this browser</span>
-      </footer>
-
-      {/* MORE TOOLS BOTTOM SHEET (Mobile) / MODAL (Desktop) */}
-      {moreOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-4" onClick={() => setMoreOpen(false)}>
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e] shadow-2xl max-h-[85dvh] flex flex-col pb-[env(safe-area-inset-bottom)]"
-          >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-100 dark:border-neutral-800">
-              <h2 className="text-sm font-bold">Document Tools &amp; Export</h2>
-              <button type="button" onClick={() => setMoreOpen(false)} aria-label="Close tools" className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
-                <Icon name="close" className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="flex gap-1.5 overflow-x-auto px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800 text-xs shrink-0">
-              {(
-                [
-                  ['watermark', 'Watermark'],
-                  ['headers', 'Numbers & Bates'],
-                  ['security', 'Security & Repair'],
-                  ['metadata', 'Metadata'],
-                  ['ocr', 'OCR Scan'],
-                  ['export', 'Export'],
-                ] as Array<[MoreDrawerTab, string]>
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => setMoreTab(id)}
-                  className={`min-h-[36px] shrink-0 rounded-lg px-3 font-semibold cursor-pointer ${
-                    moreTab === id ? 'bg-emerald-600 text-white' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 text-xs space-y-4">
-              {moreTab === 'watermark' && (
-                <div className="space-y-3">
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <label className="space-y-1">
-                      <span className="font-semibold block">Watermark Text</span>
-                      <input value={wmText} onChange={(e) => setWmText(e.currentTarget.value)} className="input-field w-full min-h-[40px] text-xs" />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold block">Opacity ({Math.round(wmOpacity * 100)}%)</span>
-                      <input type="range" min={0.05} max={0.8} step={0.05} value={wmOpacity} onChange={(e) => setWmOpacity(Number(e.currentTarget.value))} className="w-full mt-2" />
-                    </label>
-                    <label className="space-y-1">
-                      <span className="font-semibold block">Angle ({wmAngle}°)</span>
-                      <input type="number" value={wmAngle} onChange={(e) => setWmAngle(Number(e.currentTarget.value))} className="input-field w-full min-h-[40px] text-xs" />
-                    </label>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => runDocAction('Added watermark', 'watermark', (b) => addWatermark(b, wmText, wmOpacity, wmAngle, 48))}
-                    className="w-full sm:w-auto min-h-[42px] rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 font-bold cursor-pointer"
-                  >
-                    Apply Watermark
-                  </button>
-                </div>
-              )}
-
-              {moreTab === 'headers' && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3.5">
-                    <div className="font-bold">Page Numbers / Header &amp; Footer</div>
-                    <input value={hfText} onChange={(e) => setHfText(e.currentTarget.value)} className="input-field w-full min-h-[40px] text-xs" placeholder="Page {n} of {total}" />
-                    <select value={hfPos} onChange={(e) => setHfPos(e.currentTarget.value as any)} className="input-field w-full min-h-[40px] text-xs">
-                      <option value="bottom-center">Bottom Center</option>
-                      <option value="bottom-right">Bottom Right</option>
-                      <option value="top-center">Top Center</option>
-                      <option value="top-right">Top Right</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={() => runDocAction('Added page numbers', 'headers', (b) => addPageNumbersOrHeaders(b, hfText, hfPos))}
-                      className="w-full min-h-[40px] rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
-                    >
-                      Add to All Pages
-                    </button>
-                  </div>
-                  <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3.5">
-                    <div className="font-bold">Bates Numbering</div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <input value={batesPrefix} onChange={(e) => setBatesPrefix(e.currentTarget.value)} className="input-field min-h-[40px] text-xs" placeholder="Prefix" />
-                      <input type="number" min={1} value={batesStart} onChange={(e) => setBatesStart(Number(e.currentTarget.value) || 1)} className="input-field min-h-[40px] text-xs" />
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => runDocAction('Applied Bates numbering', 'bates', (b) => addBatesNumbers(b, batesPrefix, batesStart, 6))}
-                      className="w-full min-h-[40px] rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
-                    >
-                      Apply Bates Numbers
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {moreTab === 'security' && (
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3.5">
-                    <div className="font-bold">Password Protect PDF</div>
-                    <input type="password" value={protectUserPw} onChange={(e) => setProtectUserPw(e.currentTarget.value)} placeholder="Open password" className="input-field w-full min-h-[40px] text-xs" />
-                    <input type="password" value={protectOwnerPw} onChange={(e) => setProtectOwnerPw(e.currentTarget.value)} placeholder="Owner password (optional)" className="input-field w-full min-h-[40px] text-xs" />
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!protectUserPw.trim()) { showToast('Enter a password first.', 'err'); return; }
-                        await runDocAction('Encrypted PDF', 'protect', (b) => protectPdfWithPassword(b, protectUserPw, protectOwnerPw));
-                        setProtectUserPw('');
-                        setProtectOwnerPw('');
-                      }}
-                      className="w-full min-h-[40px] rounded-lg bg-emerald-600 text-white font-semibold cursor-pointer"
-                    >
-                      Protect with Password
-                    </button>
-                  </div>
-                  <div className="space-y-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 p-3.5">
-                    <div className="font-bold">Structure &amp; Readability</div>
-                    <button type="button" onClick={() => runDocAction('Flattened forms', 'flatten', (b) => flattenPdf(b, false))} className="w-full min-h-[40px] rounded-lg border border-neutral-300 dark:border-neutral-700 font-semibold cursor-pointer">
-                      Flatten Forms
-                    </button>
-                    <button type="button" onClick={() => runDocAction('Repaired PDF structure', 'repair', async (b) => (await repairPdf(b)).bytes)} className="w-full min-h-[40px] rounded-lg border border-neutral-300 dark:border-neutral-700 font-semibold cursor-pointer">
-                      Repair &amp; Optimize Structure
-                    </button>
-                    <button type="button" onClick={() => runDocAction('Inverted colors', 'invert', (b) => invertPdfColors(b))} className="w-full min-h-[40px] rounded-lg border border-neutral-300 dark:border-neutral-700 font-semibold cursor-pointer">
-                      Invert Colors (Dark Mode)
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {moreTab === 'metadata' && (
-                <div className="space-y-3">
-                  <div className="grid gap-2.5 sm:grid-cols-2">
-                    <input value={metaTitle} onChange={(e) => setMetaTitle(e.currentTarget.value)} placeholder="Document Title" className="input-field min-h-[40px] text-xs" />
-                    <input value={metaAuthor} onChange={(e) => setMetaAuthor(e.currentTarget.value)} placeholder="Author" className="input-field min-h-[40px] text-xs" />
-                    <input value={metaSubject} onChange={(e) => setMetaSubject(e.currentTarget.value)} placeholder="Subject" className="input-field min-h-[40px] text-xs" />
-                    <input value={metaKeywords} onChange={(e) => setMetaKeywords(e.currentTarget.value)} placeholder="Keywords (comma separated)" className="input-field min-h-[40px] text-xs" />
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => runDocAction('Updated metadata', 'metadata', (b) => updatePdfMetadata(b, { title: metaTitle, author: metaAuthor, subject: metaSubject, keywords: metaKeywords }))}
-                    className="w-full sm:w-auto min-h-[42px] rounded-xl bg-emerald-600 text-white px-5 font-bold cursor-pointer"
-                  >
-                    Save Metadata
-                  </button>
-                </div>
-              )}
-
-              {moreTab === 'ocr' && (
-                <div className="space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-                    <select value={ocrLang} onChange={(e) => setOcrLang(e.currentTarget.value)} className="input-field min-h-[40px] text-xs sm:w-40">
-                      <option value="eng">English</option>
-                      <option value="hin">Hindi</option>
-                      <option value="spa">Spanish</option>
-                      <option value="fra">French</option>
-                      <option value="deu">German</option>
-                      <option value="por">Portuguese</option>
-                    </select>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        setBusyMsg('Starting optical text recognition…');
-                        try {
-                          const res = await runOcrAddTextLayer(session.current, activePage, ocrLang, (m) => setBusyMsg(m));
-                          setSession((s) => (s ? pushSessionSnapshot(s, 'ocr', `OCR page ${activePage + 1}`, res.bytes) : s));
-                          setOcrResultText(res.text);
-                          showToast(`Added searchable text layer to page ${activePage + 1}.`);
-                        } catch (e: any) {
-                          showToast(e?.message || 'OCR failed.', 'err');
-                        } finally {
-                          setBusyMsg('');
-                        }
-                      }}
-                      className="min-h-[42px] rounded-xl bg-emerald-600 text-white px-4 font-bold cursor-pointer"
-                    >
-                      Run OCR on Page {activePage + 1}
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-neutral-500">Preserves your scanned image and embeds an invisible selectable text layer.</p>
-                  {ocrResultText && <textarea readOnly value={ocrResultText} rows={4} className="input-field w-full font-mono text-[11px]" />}
-                </div>
-              )}
-
-              {moreTab === 'export' && (
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {[
-                    {
-                      title: 'PDF to PNG Images (ZIP)',
-                      badge: 'Exact',
-                      badgeCls: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300',
-                      desc: 'High-resolution PNG per page packaged in a ZIP.',
-                      run: async () => {
-                        setBusyMsg('Exporting PNG pages…');
-                        try {
-                          const zip = await exportPdfToImagesZip(session.current, 'png', 2);
-                          downloadBlob(zip, `${stripExt(session.fileName)}-pages-png.zip`);
-                          showToast('Downloaded PNG ZIP.');
-                        } finally { setBusyMsg(''); }
-                      },
-                    },
-                    {
-                      title: 'PDF to Plain Text (.txt)',
-                      badge: 'Exact',
-                      badgeCls: 'bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300',
-                      desc: 'Clean UTF-8 text extracted page by page.',
-                      run: async () => {
-                        setBusyMsg('Extracting text…');
-                        try {
-                          const txt = await exportPdfToText(session.current);
-                          downloadBlob(new Blob([txt], { type: 'text/plain' }), `${stripExt(session.fileName)}.txt`);
-                          showToast('Downloaded plain text.');
-                        } finally { setBusyMsg(''); }
-                      },
-                    },
-                    {
-                      title: 'PDF to Word (.docx)',
-                      badge: 'Approx',
-                      badgeCls: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300',
-                      desc: 'Text-focused Word export (layout is approximate).',
-                      run: async () => {
-                        setBusyMsg('Building Word document…');
-                        try {
-                          const blob = await exportPdfToDocx(session.current);
-                          downloadBlob(blob, `${stripExt(session.fileName)}.docx`);
-                          showToast('Downloaded Word document.');
-                        } finally { setBusyMsg(''); }
-                      },
-                    },
-                    {
-                      title: 'PDF to PowerPoint (.pptx)',
-                      badge: 'Visual',
-                      badgeCls: 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300',
-                      desc: 'Each PDF page rendered cleanly onto a 16:9 slide.',
-                      run: async () => {
-                        setBusyMsg('Building PowerPoint slides…');
-                        try {
-                          const blob = await exportPdfToPptx(session.current);
-                          downloadBlob(blob, `${stripExt(session.fileName)}.pptx`);
-                          showToast('Downloaded PowerPoint deck.');
-                        } finally { setBusyMsg(''); }
-                      },
-                    },
-                  ].map((item) => (
-                    <button
-                      key={item.title}
-                      type="button"
-                      onClick={item.run}
-                      className="min-h-[72px] rounded-xl border border-neutral-200 dark:border-neutral-800 p-3.5 text-left hover:border-emerald-500 transition-colors cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between gap-2 font-bold">
-                        <span>{item.title}</span>
-                        <span className={`rounded px-1.5 py-0.5 text-[10px] ${item.badgeCls}`}>{item.badge}</span>
-                      </div>
-                      <p className="mt-1 text-[11px] text-neutral-500">{item.desc}</p>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
+        <div className="flex items-center gap-2">
+          <span>100% on-device — your files never leave this browser</span>
         </div>
-      )}
+      </div>
 
-      {/* SIGNATURE BOTTOM SHEET (Mobile) / MODAL (Desktop) */}
+      {/* SIGNATURE MODAL */}
       {signModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 sm:p-4" onClick={() => setSignModalOpen(false)}>
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e] p-5 space-y-4 shadow-2xl pb-[max(1.25rem,env(safe-area-inset-bottom))]"
-          >
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#1b1b1e] p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h2 className="text-base font-bold">Create Signature</h2>
-              <button type="button" onClick={() => setSignModalOpen(false)} aria-label="Close" className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
-                <Icon name="close" className="w-4 h-4" />
-              </button>
+              <button type="button" onClick={() => setSignModalOpen(false)} className="text-xs text-neutral-500">✕</button>
             </div>
-            <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="flex gap-2 text-xs">
               {(['draw', 'type', 'upload'] as const).map((t) => (
                 <button
                   key={t}
                   type="button"
                   onClick={() => setSignTab(t)}
-                  className={`min-h-[40px] rounded-lg font-semibold capitalize cursor-pointer ${
-                    signTab === t ? 'bg-emerald-600 text-white' : 'bg-neutral-100 dark:bg-neutral-800'
-                  }`}
+                  className={`rounded-lg px-3 py-1.5 font-semibold capitalize ${signTab === t ? 'bg-emerald-600 text-white' : 'bg-neutral-100 dark:bg-neutral-800'}`}
                 >
                   {t}
                 </button>
@@ -2138,39 +1934,35 @@ export default function PdfEditorPro() {
                 <canvas
                   ref={sigCanvasRef}
                   width={380}
-                  height={150}
+                  height={140}
                   onPointerDown={(e) => {
                     sigDrawingRef.current = true;
                     const c = sigCanvasRef.current;
                     if (!c) return;
                     const r = c.getBoundingClientRect();
-                    const scaleX = c.width / Math.max(1, r.width);
-                    const scaleY = c.height / Math.max(1, r.height);
                     const ctx = c.getContext('2d');
                     if (!ctx) return;
                     ctx.strokeStyle = '#0f172a';
-                    ctx.lineWidth = 2.8;
+                    ctx.lineWidth = 2.6;
                     ctx.lineCap = 'round';
                     ctx.beginPath();
-                    ctx.moveTo((e.clientX - r.left) * scaleX, (e.clientY - r.top) * scaleY);
+                    ctx.moveTo(e.clientX - r.left, e.clientY - r.top);
                   }}
                   onPointerMove={(e) => {
                     if (!sigDrawingRef.current) return;
                     const c = sigCanvasRef.current;
                     if (!c) return;
                     const r = c.getBoundingClientRect();
-                    const scaleX = c.width / Math.max(1, r.width);
-                    const scaleY = c.height / Math.max(1, r.height);
                     const ctx = c.getContext('2d');
                     if (!ctx) return;
-                    ctx.lineTo((e.clientX - r.left) * scaleX, (e.clientY - r.top) * scaleY);
+                    ctx.lineTo(e.clientX - r.left, e.clientY - r.top);
                     ctx.stroke();
                   }}
                   onPointerUp={() => { sigDrawingRef.current = false; }}
                   onPointerLeave={() => { sigDrawingRef.current = false; }}
                   className="w-full h-36 rounded-xl border border-neutral-300 bg-white touch-none cursor-crosshair"
                 />
-                <button type="button" onClick={clearSigPad} className="text-xs font-medium text-neutral-500 hover:underline cursor-pointer">
+                <button type="button" onClick={clearSigPad} className="text-xs text-neutral-500 hover:underline">
                   Clear pad
                 </button>
               </div>
@@ -2178,7 +1970,12 @@ export default function PdfEditorPro() {
 
             {signTab === 'type' && (
               <div className="space-y-2">
-                <input value={typedSig} onChange={(e) => setTypedSig(e.currentTarget.value)} placeholder="Type your full name" className="input-field w-full min-h-[44px]" />
+                <input
+                  value={typedSig}
+                  onChange={(e) => setTypedSig(e.currentTarget.value)}
+                  placeholder="Type your full name"
+                  className="input-field w-full"
+                />
                 <div className="h-24 rounded-xl border border-neutral-200 bg-white flex items-center justify-center px-4 text-3xl italic font-serif text-slate-900">
                   {typedSig || 'Your Signature'}
                 </div>
@@ -2186,7 +1983,7 @@ export default function PdfEditorPro() {
             )}
 
             {signTab === 'upload' && (
-              <div className="py-2">
+              <div className="space-y-2">
                 <input
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
@@ -2197,23 +1994,19 @@ export default function PdfEditorPro() {
                     r.onload = () => {
                       setSavedSigUrl(String(r.result || ''));
                       setSignModalOpen(false);
-                      showToast('Signature ready — tap the page to place it.');
+                      showToast('Signature image loaded — click the page to place it.');
                     };
                     r.readAsDataURL(f);
                   }}
-                  className="text-xs w-full"
+                  className="text-xs"
                 />
               </div>
             )}
 
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setSignModalOpen(false)} className="min-h-[42px] rounded-xl border border-neutral-300 dark:border-neutral-700 px-4 text-xs font-semibold cursor-pointer">
-                Cancel
-              </button>
+              <button type="button" onClick={() => setSignModalOpen(false)} className="btn-secondary text-xs">Cancel</button>
               {signTab !== 'upload' && (
-                <button type="button" onClick={saveSignature} className="min-h-[42px] rounded-xl bg-emerald-600 text-white px-5 text-xs font-bold cursor-pointer">
-                  Save Signature
-                </button>
+                <button type="button" onClick={saveSignature} className="btn-primary text-xs">Save Signature</button>
               )}
             </div>
           </div>
@@ -2222,7 +2015,7 @@ export default function PdfEditorPro() {
 
       {/* BUSY OVERLAY */}
       {busyMsg && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <div className="rounded-xl bg-white dark:bg-[#1b1b1e] px-5 py-3.5 text-sm font-semibold shadow-xl flex items-center gap-3">
             <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
             <span>{busyMsg}</span>
@@ -2233,7 +2026,7 @@ export default function PdfEditorPro() {
       {/* TOAST */}
       {toast && (
         <div
-          className={`fixed bottom-28 lg:bottom-10 right-4 left-4 sm:left-auto z-50 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-lg text-white text-center sm:text-left ${
+          className={`fixed bottom-10 right-4 z-50 rounded-xl px-4 py-2.5 text-xs font-semibold shadow-lg text-white ${
             toast.kind === 'err' ? 'bg-red-600' : toast.kind === 'info' ? 'bg-blue-600' : 'bg-emerald-600'
           }`}
         >
