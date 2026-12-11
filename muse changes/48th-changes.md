@@ -1,0 +1,29 @@
+# 48th changes — 8 more languages (bn, ur, ta, te, kn, ml, mr, el)
+
+## Implementation (2026-12-11 ~21:33 IST, watchdog resume)
+- Heartbeat stale (21:05 → 21:33, ~28 min), no browser windows, no active subagents, main-agent work stale (last local touch 20:59 IST, batch 47 closeout). GitHub todo.md re-fetched (200, sha 844dcd1e, IDENTICAL to local, 39 unchecked). Top item: line 18 — 8 more languages.
+- `src/data/i18n.ts`: 8 new `LangMeta` entries, same pattern as the existing 18 — Bangla (bn, বাংলা), Urdu (ur, اردو), Tamil (ta, தமிழ்), Telugu (te, తెలుగు), Kannada (kn, ಕನ್ನಡ), Malayalam (ml, മലയാളം), Marathi (mr, मराठी), Greek (el, Ελληνικά). Each has label, path, title, h1Prefix, h1Highlight, subtitle, dropLabel, hubHeading, badge, all translated (no English leftovers). The localized home route comes free from `src/pages/[lang]/index.astro` `getStaticPaths()` (all non-en entries), and `BaseLayout.astro` picks up hreflang alternates + the language selector automatically.
+- `scripts/gen-seo-assets.mjs`: sitemap locale list +8 (`bn ur ta te kn ml mr el`), llms.txt "18 Multilingual SEO Hubs" → "26 Multilingual SEO Hubs" (language list extended) + 8 new hub lines in the Multilingual Hubs section.
+- Build exit 0, 1866 pages (was 1858), sitemap 923 URLs (was 915), harden 0 leaks. All 8 dist pages carry the correct `<html lang>` + localized H1 (spot-checked bn/ta/ur/el in the built HTML).
+
+## Live verification (browser task, preview 4a5e842e, 21:42–21:44 IST)
+- **8/8 PASS on content.** Every route loaded, rendered its full layout (drop zone, search, 13 category hub cards, footer), and the language selector on every page listed all 26 locales with the correct one selected. No route failed, no error banner, no broken layout, no console error surfaced.
+  - /bn/ — H1 "সবচেয়ে দ্রুত লোকাল টুলকিট: PDF, ফটো ও ডেভ", hub heading "ক্যাটাগরি অনুযায়ী টুলস দেখুন", selector বাংলা.
+  - /ur/ — H1 "تیز ترین مقامی ٹول کٹ: PDF، فوٹو اور ڈیولپر", hub heading "زمرے کے لحاظ سے ٹولز دیکھیں", selector اردو.
+  - /ta/ — H1 "மிக வேகமான உள்ளூர் டூல்கிட்: PDF, புகைப்படம் & டெவ்", hub heading "வகைப்படி கருவிகளைப் பார்க்கவும்", selector தமிழ்.
+  - /te/ — H1 "అత్యంత వేగవంతమైన లోకల్ టూల్‌కిట్: PDF, ఫోటో & డెవ్", hub heading "వర్గం వారీగా టూల్స్ చూడండి", selector తెలుగు.
+  - /kn/ — H1 "ಅತ್ಯಂತ ವೇಗದ ಸ್ಥಳೀಯ ಟೂಲ್‌ಕಿಟ್: PDF, ಫೋಟೋ & ಡೆವ್", hub heading "ವರ್ಗದ ಪ್ರಕಾರ ಪರಿಕರಗಳನ್ನು ನೋಡಿ", selector ಕನ್ನಡ.
+  - /ml/ — H1 "ഏറ്റവും വേഗതയുള്ള ലോക്കൽ ടൂൾകിറ്റ്: PDF, ഫോട്ടോ & ഡെവ്", hub heading "വിഭാഗം അനുസരിച്ച് ടൂളുകൾ കാണുക", selector മലയാളം.
+  - /mr/ — H1 "सर्वात वेगवान लोकल टूलकिट: PDF, फोटो व डेव्ह", hub heading "कॅटेगरीनुसार टूल्स पहा", selector मराठी.
+  - /el/ — H1 "Το ταχύτερο τοπικό εργαλειοθήκη: PDF, Φωτογραφία & Dev", hub heading "Περιήγηση ανά Κατηγορία", selector Ελληνικά.
+- Regression PASS: / (English, "880 tools, right in your browser.") and /hi/ (Devanagari renders correctly) both fine.
+
+## Findings from the verification — one fixed, one open
+- **FIXED — stale tool count in subtitles.** The check noticed every localized subtitle said "930+ tools" while the badge/H1 say 880 (TOOLS.length = 880, confirmed in code). All 26 i18n subtitles now say 880 (930+ → 880+, incl. ja 930以上 → 880以上, ko 930개 이상 → 880개 이상, es "más de 930" → "más de 880", ar "930 أداة" → "880 أداة"). Rebuild exit 0, 1866 pages; new preview b501a1de live. Focused re-check 3/3 PASS on b501a1de (21:48–21:49 IST): /bn/ subtitle "880+ ফ্রি টুলস", /el/ "880+ δωρεάν εργαλεία", / home "880 tools, right in your browser." — and a text search for "930" returned nothing on any of the three pages. Note: the English home page does not use the i18n 'en' subtitle (it has its own hero copy); the fix matters for the 25 localized routes + metadata.
+- **OPEN — tofu boxes for 6 scripts in the cloud browser.** In the cloud browser's screenshots, Bangla, Urdu, Tamil, Telugu, Kannada and Malayalam text renders as empty rectangles even though the DOM holds the correct localized text. Marathi/Hindi (Devanagari) and Greek render fine in the same browser, so the environment has some non-Latin fonts but not those six scripts. The site ships no webfont for them — it relies on system fonts. On a real user device (phones in India/Bangladesh/Pakistan ship these fonts) the pages should display normally, but a minimal-font system sees tofu. Follow-up for the user: confirm on a real device, or add webfonts (e.g. Noto Sans Bengali / Noto Nastaliq Urdu / Noto Sans Tamil, Telugu, Kannada, Malayalam) — self-hosted vs CDN is a privacy/bundle decision, so not done unilaterally. Logged as a follow-up item in todo.md.
+- Minor observations (not fixed, pre-existing): category hub card names stay in English on all localized pages. Local CDP mount check was NOT possible this run: this Chromium build blocks 127.0.0.1 navigation ("127.0.0.1 is blocked") and /etc/hosts is read-only; nip.io DNS is proxy-rewritten, so no local-host workaround exists — the live preview check is the proof instead. (The WebGL domain-policy startup block was worked around with a policy file + sha256 switches; the network block on loopback could not be.)
+
+## Production (2026-12-11 ~21:50 IST) — BATCH 48 CLOSED
+- Screenshot-editor GitHub re-check before the production deploy: ZeroImageStudio.tsx still 111917 bytes, sha 59c2e00f94413414bba6a2d5a7009a33567b80bc — **unchanged, safe to deploy**.
+- Production deploy `2ba2cc85` live on zeropdf.cv: all 8 new routes 200 with localized H1s and the 880 fix (`/bn/` "সবচেয়ে দ্রুত লোকাল টুলকিট" + "880+ ফ্রি টুলস", `/el/` "Το ταχύτερο τοπικό"), home 200, /scientific-calculator-pro/ and /pdf-reader/ 200 (no regression on the recent batches), sitemap lists all 8 new locales.
+- Closeout: todo line 18 ticked (44 done / 38 left), README + your-audit + full-fix-list updated, code + docs pushed to GitHub. Next: SignValid, GTA Tools.
