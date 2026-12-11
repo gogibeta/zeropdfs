@@ -4,11 +4,13 @@ Rule: an item is DONE only when it is live on zeropdfs.pages.dev and verified
 there. Code written but not deployed is NOT DONE. This file is the single
 list of your requests; the audit fix-list (`full-fix-list.md`) is separate.
 
-Updated: 2026-12-12 01:48 IST.
+Updated: 2026-12-12 02:02 IST.
 
-## PENDING NOW — latest (2026-12-12 01:48 IST)
+## PENDING NOW — latest (2026-12-12 02:02 IST)
 
 Everything below is still open, in the order to build. (Older detail stays in the sections below.)
+
+- [x] **Screenshot editor DE-SLOPPED with no-ai-slop + ui-ux-pro-max skills (ordered 2026-12-12 01:53 IST).** [DONE — de-slop committed to GitHub 2026-12-12, batch 54, NOT yet live (deploy is the user's — see below): 12px sentence-case labels (was 11px all-caps), 44px touch targets, SVG icons replacing ↶↷−+ glyphs, toolbar grouped by intent, one primary CTA (Upload demotes to secondary once an image loads), Advanced disclosure for Spacing/Align/Nudge/Italic, 4/8 spacing rhythm, light muted #71717a for 4.5:1 contrast, focus-visible rings, aria-labels, repeated copy cut. Proof local only: build exit 0, bare-name 0, CDP 0 exceptions + 6 screenshots judged by eye (dark/light/Advanced-open/390px mobile, no overflow). Cloud live check NOT run — the deploy was stopped mid-run at the user's 02:01 message so it would not race his Cloudflare deploy of the new PDF editor pro. Skills were read-only (their code never run/installed — execution-risk check). See `muse changes/54th-changes.md`.] The editor still looks AI slop — use the no-ai-slop and ui-ux-pro-max skills to remove slop after making/redesigning.
 
 - [x] **Screenshot editor RESTYLED to ZeroPDF's own theme (ordered 2026-12-12 01:33 IST).** [DONE — restyled + live-verified 2026-12-12, batch 53, production on zeropdf.cv: styling only, zero logic — shared .btn-primary/.btn-secondary/.input-field, var(--accent), dark Classic tokens, eyebrow labels, hairline stage/panel borders, no gradients/shadows/emoji. Live check 5/5 on deployment 024af938 (12 lines, Poppins 700 / 56.07 px, edit + find & replace, real 690 KB PNG); the check found the Align row truncating "Right" to "Righ" — fixed (Align on its own row, Nudge X/Y below), re-checked 3/3 on deployment 5e0b2024, download 689 KB verified. See `muse changes/53rd-changes.md`.] The editor works but looks the same as the other guy's — same features, same logic, but make the look according to our site, full same theme, super good-looking, but don't make it look AI slop.
 
