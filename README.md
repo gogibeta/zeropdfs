@@ -6,6 +6,11 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-12 (batch 52: screenshot editor rebuilt from THRISHAL12345/photo-text-editor)
+
+Fifty-second batch — see [`muse changes/52nd-changes.md`](muse%20changes/52nd-changes.md).
+Headlines: **the screenshot editor is fully rebuilt from the photo-text-editor repo — exact features, same logic, native TypeScript, our tool-page UI** — Tesseract line detection (plain + region-ink passes), two-stage font matching, per-line editing, find & replace, + Region for missed text, + Font uploads, undo/redo, copy and full-resolution Download PNG. The old editor's add-text/shapes/blur/crop/filters/caption/JPG export are gone on purpose (not in the repo's feature set). The first deployment failed the live check outright ("Try a sample" did nothing — the first upload dereferenced the canvas before it mounted and bricked the load guard); the fix (mount effect + try/finally + visible errors) plus a second bug the local browser check caught (a TDZ error in the effect's dependency array killing hydration) are both in, and the re-check passed 10/10 on deployment `bce40c70` — 12 lines detected, "Summer Launch 2026" matched as Poppins 700 / 56.07 px, edited and find-replaced to "Winter Release 2026", region + undo/redo + a real 690 KB PNG download all confirmed. Production deploy `bce40c70`, live on zeropdf.cv. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — editor rebuild, outside the counted region). Next: GTA Tools.
+
 ## Muse fixes — 2026-12-12 (batch 51: SignValid parts 2–4 — verified display copy, password support, document recognition, guide pages)
 
 Fifty-first batch — see [`muse changes/51st-changes.md`](muse%20changes/51st-changes.md).
