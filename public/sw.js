@@ -26,7 +26,7 @@ self.addEventListener('fetch', (e) => {
     );
     return;
   }
-  if (u.pathname.startsWith('/_astro/') || u.hostname.includes('fonts.gstatic.com') || u.hostname.includes('cdn.jsdelivr.net')) {
+  if (u.pathname.startsWith('/_astro/') || u.pathname.startsWith('/fonts/') || u.hostname.includes('fonts.gstatic.com') || u.hostname.includes('cdn.jsdelivr.net')) {
     e.respondWith(caches.match(e.request).then((c) => c || fetch(e.request).then((r) => { if (r && r.ok) { const cp = r.clone(); caches.open(RUNTIME_CACHE).then((ca) => ca.put(e.request, cp)); } return r; })));
   }
 });
