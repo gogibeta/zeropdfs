@@ -6,6 +6,11 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-11 (batch 46: Editor CropBox fix)
+
+Forty-sixth batch — see [`muse changes/46th-changes.md`](muse%20changes/46th-changes.md).
+Headlines: **Editor watermark/footer now respect the page CropBox, live-verified 5/5** on preview `fb088a79`, production deploy (live on zeropdf.cv): `addWatermark`, `addPageNumbersOrHeaders` and `addBatesNumbers` in `src/lib/pdfEngine.ts` position inside `page.getCropBox()` instead of the full page box, and the watermark font auto-shrinks to fit a short crop. The check cropped the top quarter of a page, turned on the CONFIDENTIAL watermark and page-number footer, and both sat fully inside the cropped area — proven visually and at the file level (downloaded PDF: CropBox [17.33, 9.48, 604, 596.15], watermark letters and "Page 1 of 1" all inside it). The first verification sat ~1h18m on an unapproved upload card for the new preview subdomain and was cancelled with the cron timeout; re-dispatched in chat and completed. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — editor fix, outside the counted region). Next: Scientific Calculator Pro, 8 more languages.
+
 ## Muse fixes — 2026-12-11 (batch 45: PDF Reader advanced options)
 
 Forty-fifth batch — see [`muse changes/45th-changes.md`](muse%20changes/45th-changes.md).
