@@ -1,10 +1,15 @@
 # ZeroPDFs — 880 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **880 client-side tools across 1858 static pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **880 client-side tools across 1866 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
 ---
+
+## Muse fixes — 2026-12-11 (batch 48: 8 more languages)
+
+Forty-eighth batch — see [`muse changes/48th-changes.md`](muse%20changes/48th-changes.md).
+Headlines: **8 more languages live — site now has 26 locales** (Bangla, Urdu, Tamil, Telugu, Kannada, Malayalam, Marathi, Greek added to the existing 18). Each new locale got a full translated home (title, H1, subtitle, drop label, hub heading, badge) and its own route, sitemap entry and llms.txt hub line. Live check passed 8/8 on preview `4a5e842e` — every route rendered its localized H1, hub heading and 26-option language selector with the right locale selected, and / + /hi/ regressed clean. The check also caught a stale count: every subtitle said "930+ tools" while the live count is 880 — fixed in all 26 subtitles and re-verified 3/3 on preview `b501a1de` (no "930" left on any checked page). One open follow-up: Bangla/Urdu/Tamil/Telugu/Kannada/Malayalam show as tofu boxes in the cloud browser because the site ships no webfont for those scripts — real phones ship the fonts, so it needs a real-device check or a webfont decision (logged in todo.md). Production deploy `2ba2cc85`, live on zeropdf.cv. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — new locales, outside the counted region). Next: SignValid, GTA Tools.
 
 ## Muse fixes — 2026-12-11 (batch 47: Scientific Calculator Pro — Jellykit parity)
 
