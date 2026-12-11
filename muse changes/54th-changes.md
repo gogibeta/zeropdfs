@@ -71,7 +71,7 @@ skills, the editor failed on:
   already explains the tool); the footer now says only the shortcuts and the
   photo-text-editor attribution — the repeated privacy line is gone.
 
-## Proof (local only — the cloud check did NOT run; see below)
+## Proof (local + live)
 
 - **Build: exit 0, 1869 pages, harden 0 real `.map` leaks across 1975 dist files.**
   Two builds: chunk `ZeroImageStudio.D08C00to.js`, then `ZeroImageStudio.DQXpT8Ij.js`
@@ -87,12 +87,17 @@ skills, the editor failed on:
   (groups wrap cleanly, every target 44px, Download PNG the single primary, no
   overflow). The panel reads like a real tool now — the form is short, the labels
   don't shout, one thing is blue.
-- **Cloud-browser live check: NOT RUN.** The deploy command was stopped mid-run at
-  the user's 02:01 IST message (build had finished, the deploy step never started —
-  the process log proves it) because he is deploying the new PDF editor pro to
-  Cloudflare himself and the two deploys would have raced on the same project.
-  The de-slop is committed to GitHub in this batch; the live check + production
-  deploy ride with his deploy / the next batch.
+- **Cloud-browser live check: 4/4 PASS on deployment `7a479bf8`** (device browser,
+  540×1170, 02:07–02:11 IST): page loaded clean, sample OCR found the 12 lines,
+  panel labels sentence-case with essentials only + collapsed Advanced, Download PNG
+  the only blue button, Advanced contents correct, edit to "Winter Launch 2026"
+  applied, real 689,419-byte PNG downloaded and verified independently. The check
+  flagged one friction — tapping an unfiltered list item returned "target_blocked"
+  until the list was filtered — and the user then reported the mobile look/bugs,
+  both fixed in batch 55. (Note: the first deploy attempt was stopped mid-run at
+  the user's 02:01 IST message so it would not race his Cloudflare deploy of the
+  new PDF editor pro; the deploy went out at 02:06 IST as `7a479bf8`, built from
+  the local copy that included the pulled-down pdf-editor-pro files.)
 
 ## Standing rule from this batch
 
