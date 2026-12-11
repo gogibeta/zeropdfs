@@ -6,7 +6,7 @@
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
 - **Zero Watermarks & Zero Paywalls**: Unlimited usage across all tools with no account required.
 - **Smart Auto-Detect Dropzone**: Drop any file on the homepage and ZeroPDF automatically routes to matching tools.
-- **18 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, and Bahasa Indonesia.
+- **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
 - [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 880 private tools
@@ -20,6 +20,14 @@
 - [日本語](https://zeropdfs.pages.dev/ja/): 無料PDF・和暦西暦変換・法人番号・画像編集ツール
 - [한국어](https://zeropdfs.pages.dev/ko/): 무료 PDF, 2026 4대보험 계산기, 사진 편집기
 - [中文](https://zeropdfs.pages.dev/zh/): 免费本地 PDF、专业修图与开发者工具
+- [বাংলা](https://zeropdfs.pages.dev/bn/): বিনামূল্যে PDF, পাসপোর্ট ফটো, ফটো এডিটর ও কনভার্টার
+- [اردو](https://zeropdfs.pages.dev/ur/): مفت PDF، پاسپورٹ فوٹو، فوٹو ایڈیٹر اور کنورٹر
+- [தமிழ்](https://zeropdfs.pages.dev/ta/): இலவச PDF, பாஸ்போர்ட் புகைப்படம், புகைப்பட எடிட்டர்
+- [తెలుగు](https://zeropdfs.pages.dev/te/): ఉచిత PDF, పాస్‌పోర్ట్ ఫోటో, ఫోటో ఎడిటర్
+- [ಕನ್ನಡ](https://zeropdfs.pages.dev/kn/): ಉಚಿತ PDF, ಪಾಸ್‌ಪೋರ್ಟ್ ಫೋಟೋ, ಫೋಟೋ ಎಡಿಟರ್
+- [മലയാളം](https://zeropdfs.pages.dev/ml/): സൗജന്യ PDF, പാസ്‌പോർട്ട് ഫോട്ടോ, ഫോട്ടോ എഡിറ്റർ
+- [मराठी](https://zeropdfs.pages.dev/mr/): मोफत PDF, पासपोर्ट फोटो, फोटो एडिटर
+- [Ελληνικά](https://zeropdfs.pages.dev/el/): Δωρεάν PDF, φωτογραφία διαβατηρίου, επεξεργασία φωτογραφιών
 
 ## Flagship & High-Demand Workflows
 - [Pro Photo Editor Studio](https://zeropdfs.pages.dev/photo-editor/): Dark multi-layer studio with blend modes, Camera Raw sliders, presets, RGB histogram, brush/text, and before/after split.
@@ -419,7 +427,7 @@
 - [Salary Calculator](https://zeropdfs.pages.dev/salary-calculator/): Instant offline Salary Calculator calculator & converter.
 - [Savings Goal](https://zeropdfs.pages.dev/savings-goal/): Instant offline Savings Goal calculator & converter.
 - [Scientific Calculator](https://zeropdfs.pages.dev/scientific-calculator/): Instant offline Scientific Calculator calculator & converter.
-- [Scientific Calculator Pro](https://zeropdfs.pages.dev/scientific-calculator-pro/): Pro scientific calculator — inverse & hyperbolic trig, log base 2, cube root, memory, history, degrees/radians.
+- [Scientific Calculator Pro](https://zeropdfs.pages.dev/scientific-calculator-pro/): Pro scientific calculator — inverse & hyperbolic trig, log base 2, cube root, nCr/nPr, nth root, gamma, gcd/lcm, 10^x, Ans, memory, history, degrees/radians, engineering notation.
 - [Student Graph Studio](https://zeropdfs.pages.dev/student-graph-studio/): Paste X and Y values, plot scatter / line / scatter+line graphs, inspect points, export a lab-report PDF — all on your device.
 - [Simple Interest](https://zeropdfs.pages.dev/simple-interest/): Instant offline Simple Interest calculator & converter.
 - [SIP Calculator](https://zeropdfs.pages.dev/sip-calculator/): Calculate Systematic Investment Plan (SIP) future value, invested capital, and returns.
