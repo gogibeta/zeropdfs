@@ -268,6 +268,35 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
 
               <p className="text-neutral-600 dark:text-neutral-400">{sig.integrityDetail}</p>
 
+              <div className="rounded-lg border border-neutral-200 dark:border-neutral-800 p-3 space-y-1.5">
+                <div className="font-semibold text-neutral-700 dark:text-neutral-300">Five checks — verified in your browser, file never uploaded</div>
+                <div className="flex items-start justify-between gap-2">
+                  <span>1. File unchanged since signing</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 font-semibold ${sig.integrityValid === true ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : sig.integrityValid === false ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'}`}>{sig.integrityValid === true ? 'Passed' : sig.integrityValid === false ? 'Failed' : 'Not assessed'}</span>
+                </div>
+                <div className="flex items-start justify-between gap-2">
+                  <span>2. Chain to a CCA India root {sig.chainTrusted === true && sig.chainRoot ? `(trusted through ${sig.chainRoot})` : ''}</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 font-semibold ${sig.chainTrusted === true ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : sig.chainTrusted === false ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'}`}>{sig.chainTrusted === true ? 'Passed' : sig.chainTrusted === false ? 'Failed' : 'Not assessed'}</span>
+                </div>
+                <div className="flex items-start justify-between gap-2">
+                  <span>3. No changes after signing</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 font-semibold ${sig.coversWholeDocument ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300'}`}>{sig.coversWholeDocument ? 'Passed' : 'Note — incremental data exists after the signature'}</span>
+                </div>
+                <div className="flex items-start justify-between gap-2">
+                  <span>4. Certificate valid at signing time</span>
+                  <span className={`shrink-0 rounded-full px-2 py-0.5 font-semibold ${sig.chainTrusted === true ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300' : sig.chainTrusted === false && /not valid at the checked date/i.test(sig.chainDetail) ? 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300'}`}>{sig.chainTrusted === true ? 'Passed' : sig.chainTrusted === false && /not valid at the checked date/i.test(sig.chainDetail) ? 'Failed' : 'Not assessed'}</span>
+                </div>
+                <div className="flex items-start justify-between gap-2">
+                  <span>5. Revocation status</span>
+                  <span className="shrink-0 rounded-full px-2 py-0.5 font-semibold bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300">Not checked</span>
+                </div>
+                <p className="text-neutral-500 dark:text-neutral-400">Revocation is not checked in your browser — it needs a live lookup to the issuing CA. Integrity and chain were verified above; revocation status is unknown.</p>
+                {sig.chainDetail && <p className="text-neutral-600 dark:text-neutral-400">{sig.chainDetail}</p>}
+                {sig.chainTrusted === false && (
+                  <p className="text-neutral-600 dark:text-neutral-400">Why Adobe says “Validity Unknown”: Adobe trusts its own AATL list, which does not include the CCA India root. A genuine Indian government signature can be cryptographically valid and still show “Validity Unknown” in Adobe — the chain check above is what actually decides whether the signer is trusted.</p>
+                )}
+              </div>
+
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 bg-neutral-50 dark:bg-neutral-900/60 rounded-lg p-3">
                 <div><span className="text-neutral-500">Signer Name:</span> <strong>{sig.name}</strong></div>
                 <div><span className="text-neutral-500">Signing Date:</span> <strong>{sig.signingTime}</strong></div>
