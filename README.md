@@ -6,6 +6,11 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Muse fixes — 2026-12-12 (batch 56: screenshot editor quirks — empty-region size cap, undo/redo status + panel, colour hex)
+
+Fifty-sixth batch — see [`muse changes/56th-changes.md`](muse%20changes/56th-changes.md).
+Headlines: **the three batch-52 follow-up quirks are fixed** — an empty + Region box no longer defaults to a ~329 px font (its size is capped at the median detected size: 29.76 live against a 29.77 median); undo/redo of a region now refreshes the status ("Undid/Redid the last change — N text lines") and redo re-selects the restored region with its editor panel and fields; the colour hex (e.g. #93C5FD) is shown next to the swatch. Proof: offline `match()` test 6/6, build exit 0, bare-name 0, local CDP fixture flow 17/19 + 4/4 re-run with 0 exceptions; preview `9d715122` and production `7d663f6e` live on zeropdf.cv, verified by curl (new chunk `ZeroImageStudio.D35vs-jO.js` served); cloud live check 3/3 + sanity (12 lines detected, empty region Size 29.76, undo/redo status + panel, hex on every line, edit applied, real 689,513-byte 1200×920 PNG verified by byte inspection). Spotted, not fixed: the OCR-failure status has a doubled period ("connection.. Check"). Todo 51 done / 40 left. Next: GTA Tools.
+
 ## Muse fixes — 2026-12-12 (batch 55: screenshot editor mobile look + bugs, PDF Editor Pro blank page + search)
 
 Fifty-fifth batch — see [`muse changes/55th-changes.md`](muse%20changes/55th-changes.md).
