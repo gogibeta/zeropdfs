@@ -1,1115 +1,1455 @@
-// Screenshot Editor — edit the EXISTING text inside a screenshot, like
-// ClearCrowds' screenshot editor, but 100% local and free (no watermark,
-// no paywall, no server round-trip).
+// Screenshot Editor — REBUILT (batch 52, 2026-12-12).
 //
-// How it works, natively in our own code (spec only, no copied files —
-// see ~/workspace/competitor-research/clearcrowds.com/EDITOR-SPEC.md):
-//  1. Upload → Tesseract.js (lazy-loaded from jsDelivr on demand, same
-//     CDN lazy-load pattern as imageEngine's onnxruntime) OCRs the image;
-//     every detected text fragment becomes a clickable box on the canvas.
-//  2. Click a fragment → edit dialog ("Replace with", font, size, weight,
-//     colour). Apply erases the original glyphs by inpainting the box with
-//     the median colour sampled from the box's border ring, then draws the
-//     replacement in the matched size/colour.
-//  3. Add text / shapes (rect, ellipse, line, arrow), drag to move.
-//  4. Privacy blur / pixelate regions, crop (presets incl. passport sizes),
-//     filters (brightness/contrast/saturate/grayscale/sepia).
-//  5. Undo/redo, zoom, export PNG/JPG — free, no watermark on export.
+// The previous editor (ClearCrowds-style, batch 43) is FULLY REMOVED by the
+// user's order (2026-12-12 00:43 IST). This is a native re-implementation of
+// the photo-text-editor repo (THRISHAL12345/photo-text-editor, MIT) — every
+// feature, same logic, optimised where the port allows:
+//   - OCR: Tesseract.js, two passes (plain grayscale + region ink), sparse
+//     (psm 11) for screenshots, document (psm 3) for paragraphs, region
+//     re-read (psm 6) for the + Region tool.
+//   - Pixel analysis: background/text colour from a ring median, ink mask,
+//     centred-in-shape detection, erase by flat fill or inpainting + grain.
+//   - Font matching: two-stage render-and-compare (blurred softIoU shortlist,
+//     then exact-pixel refine of size + sub-pixel offset) over system fonts,
+//     Google Fonts and user-uploaded fonts.
+//   - Editing: per-line font/weight/size/spacing/colour/align/nudge/italic,
+//     drag to move, find & replace, undo/redo (200 deep, merged rapid edits),
+//     + Region for missed text, hold-to-compare, zoom, copy, Download PNG.
+//   - UI is ZeroPDF's own tool-page UI (DropZone, Tailwind toolbar + side
+//     panel), not the repo's stylesheet. No repo file was pasted in; the
+//     algorithms live in src/lib/photoText*.ts, ported from the repo as a spec.
 //
-// Limits, stated honestly: OCR runs on-device (eng only); font matching is
-// approximate (size/weight/colour sampled, family chosen from Roboto /
-// Inter / system sans); inpainting fills flat backgrounds cleanly and
-// approximates busy ones. Server-side AI inpainting (what ClearCrowds
-// does) is out of scope for a browser-only tool.
+// Dropped with the old editor (not in the repo's feature set): add-text,
+// shapes, blur/pixelate, crop presets, filters, caption overlay, JPG export.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from './Layout';
-import LoadingState from './LoadingState';
-import { CaptionControls, defaultCaption, drawCaptionOnCanvas, type CaptionState } from './CaptionOverlay';
-import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
-import { fileToImage } from '../lib/imageEngine';
+import { downloadBlob } from '../lib/sanitize';
+import { analyze, applyErase, colors, measure, setSpacing, toHex, hasLetterSpacing, type Rgb } from '../lib/photoTextAnalyze';
+import { detect, groupLines, overlapRatio, warmUp, type OcrLine, type OcrWord } from '../lib/photoTextOcr';
+import { addFontFile, fontStr, getAll, getAvailable, isFontFile, ready as fontsReady, type FontCandidate } from '../lib/photoTextFonts';
+import { match as fontMatch, type MatchResult } from '../lib/photoTextFontMatch';
 
-const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-const TESSERACT_BASE = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/';
-// The WASM core is NOT in the tesseract.js package — it lives in the separate
-// tesseract.js-core package. Pointing corePath at dist/tesseract-core.wasm.js
-// 404s and kills every recognition (found by live verification 2026-12-11).
-const TESSERACT_CORE = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core.wasm.js';
+const SAMPLE_URL = '/screenshot-editor-sample.png';
 
-interface OcrFragment {
-  id: number;
-  text: string;
-  x: number; y: number; w: number; h: number; // image coords
-  conf: number;
-  medH?: number; // median word height — the true text size (box h can be inflated by a tall outlier word)
-}
-
-interface TextEdit {
-  id: number;
-  fragId: number;
-  text: string;
-  x: number; y: number; w: number; h: number;
-  fontPx: number;
+interface TextStyle {
+  family: string;
   weight: number;
-  color: string;
-  font: string;
   italic: boolean;
-  underline: boolean;
+  size: number;
+  letterSpacing: number;
+  color: string;
   align: 'left' | 'center' | 'right';
-  bg: string; // inpaint colour sampled at apply time
+  dx: number;
+  dy: number;
 }
 
-interface AddedText {
+interface TextItem {
   id: number;
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
   text: string;
-  x: number; y: number; // centre, image coords
-  fontPx: number;
-  weight: number;
-  color: string;
-  font: string;
-  italic: boolean;
-  underline: boolean;
-  align: 'center' | 'left' | 'right';
+  conf: number;
+  newText: string;
+  words: { text: string; x0: number; x1: number }[];
+  edited: boolean;
+  match: MatchResult | null;
+  style: TextStyle | null;
+  drawn: { x0: number; y0: number; x1: number; y1: number } | null;
+  // analysis fields (from photoTextAnalyze)
+  bg?: Rgb;
+  color?: Rgb;
+  bgUniform?: boolean;
+  ink?: { x0: number; y0: number; x1: number; y1: number };
+  alpha?: Float32Array;
+  eraseBox?: { x0: number; y0: number; x1: number; y1: number };
+  autoAlign?: 'left' | 'center';
+  contrast?: number;
+  erase?: { idx: Int32Array; rgb: Uint8ClampedArray } | null;
 }
 
-type ShapeKind = 'rect' | 'ellipse' | 'line' | 'arrow';
-interface ShapeEl {
-  id: number;
-  kind: ShapeKind;
-  x: number; y: number; w: number; h: number;
-  fill: string;
-  stroke: string;
-  strokeW: number;
-  filled: boolean;
+interface HistorySnap {
+  items: TextItem[];
+  vals: { it: TextItem; newText: string; edited: boolean; style: TextStyle | null }[];
 }
 
-interface BlurEl {
-  id: number;
-  x: number; y: number; w: number; h: number;
-  mode: 'blur' | 'pixelate';
-}
+const round = (v: number, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const nextTick = () => new Promise<void>((r) => setTimeout(r, 0));
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-interface FilterState { brightness: number; contrast: number; saturate: number; grayscale: number; sepia: number; }
-const DEFAULT_FILTER: FilterState = { brightness: 100, contrast: 100, saturate: 100, grayscale: 0, sepia: 0 };
-
-interface EditorSnapshot {
-  edits: TextEdit[];
-  texts: AddedText[];
-  shapes: ShapeEl[];
-  blurs: BlurEl[];
-  filter: FilterState;
-  crop: { x: number; y: number; w: number; h: number } | null;
-}
-
-type Sel =
-  | { kind: 'frag'; id: number }
-  | { kind: 'text'; id: number }
-  | { kind: 'shape'; id: number }
-  | { kind: 'blur'; id: number }
-  | null;
-
-const FONTS = [
-  { label: 'Roboto', value: 'Roboto, Arial, sans-serif' },
-  { label: 'Inter', value: 'Inter, system-ui, sans-serif' },
-  { label: 'System sans', value: 'system-ui, sans-serif' },
-  { label: 'Arial', value: 'Arial, Helvetica, sans-serif' },
-  { label: 'Georgia (serif)', value: 'Georgia, serif' },
-  { label: 'Monospace', value: 'ui-monospace, Menlo, monospace' },
-];
-
-let nextId = 1;
-
-// --- Tesseract lazy load (script-tag injection, heic2any precedent) ---
-let tessPromise: Promise<any> | null = null;
-function loadTesseract(): Promise<any> {
-  const w = window as unknown as { Tesseract?: any };
-  if (w.Tesseract) return Promise.resolve(w.Tesseract);
-  if (tessPromise) return tessPromise;
-  tessPromise = new Promise((resolve, reject) => {
-    const sc = document.createElement('script');
-    sc.src = TESSERACT_URL;
-    sc.onload = () => {
-      const t = (window as unknown as { Tesseract?: any }).Tesseract;
-      if (t) resolve(t);
-      else reject(new Error('Tesseract failed to initialise'));
-    };
-    sc.onerror = () => reject(new Error('Could not load the text-recognition engine (check your connection)'));
-    document.head.appendChild(sc);
-  });
-  return tessPromise;
-}
-
-function medianColor(samples: Array<[number, number, number]>): string {
-  if (!samples.length) return '#ffffff';
-  const ch = (i: number) => {
-    const v = samples.map((s) => s[i]).sort((a, b) => a - b);
-    return v[Math.floor(v.length / 2)];
-  };
-  return `rgb(${ch(0)}, ${ch(1)}, ${ch(2)})`;
-}
-
-// Median colour of the ring just OUTSIDE a box — the inpaint fill.
-function sampleBorderColor(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, W: number, H: number): string {
-  const pad = 3;
-  const x0 = Math.max(0, Math.floor(x - pad));
-  const y0 = Math.max(0, Math.floor(y - pad));
-  const x1 = Math.min(W, Math.ceil(x + w + pad));
-  const y1 = Math.min(H, Math.ceil(y + h + pad));
-  const samples: Array<[number, number, number]> = [];
-  try {
-    const d = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-    const bw = x1 - x0;
-    const isRing = (px: number, py: number) => px < pad + 1 || py < pad + 1 || px >= bw - pad - 1 || py >= (y1 - y0) - pad - 1;
-    for (let py = 0; py < y1 - y0; py++) {
-      for (let px = 0; px < bw; px++) {
-        if (!isRing(px, py)) continue;
-        const i = (py * bw + px) * 4;
-        samples.push([d[i], d[i + 1], d[i + 2]]);
-      }
-    }
-  } catch {
-    return '#ffffff';
-  }
-  return medianColor(samples);
-}
-
-// Text colour INSIDE a box: the colour most different from the surrounding
-// background (the border-ring median, same as the inpaint fill). Works for
-// dark text on light AND light text on dark. The old version always took the
-// darkest third, which returns the BACKGROUND on dark screenshots and draws
-// invisible near-black replacements (proven live 2026-12-11: "9"→"12" drawn
-// #1f2124 on a dark notification shade — erased fine, replacement invisible).
-function sampleTextColor(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, W: number, H: number): string {
-  const bgRgb = sampleBorderColor(ctx, x, y, w, h, W, H);
-  const m = bgRgb.match(/(\d+)[, ]+(\d+)[, ]+(\d+)/);
-  const bg: [number, number, number] = m ? [+m[1], +m[2], +m[3]] : [255, 255, 255];
-  const bgLum = 0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2];
-  const fallback = bgLum < 128 ? '#ffffff' : '#111111';
-  const x0 = Math.max(0, Math.floor(x));
-  const y0 = Math.max(0, Math.floor(y));
-  const x1 = Math.min(W, Math.ceil(x + w));
-  const y1 = Math.min(H, Math.ceil(y + h));
-  if (x1 <= x0 || y1 <= y0) return fallback;
-  try {
-    const d = ctx.getImageData(x0, y0, x1 - x0, y1 - y0).data;
-    const px: Array<{ dist: number; c: [number, number, number] }> = [];
-    for (let i = 0; i < d.length; i += 16) {
-      const r = d[i]; const g = d[i + 1]; const b = d[i + 2];
-      const dr = r - bg[0]; const dg = g - bg[1]; const db = b - bg[2];
-      px.push({ dist: dr * dr + dg * dg + db * db, c: [r, g, b] });
-    }
-    px.sort((a, b) => b.dist - a.dist);
-    const maxDist = px.length ? px[0].dist : 0;
-    // No pixel stands out from the background: no readable text in this box.
-    if (maxDist < 30 * 30) return fallback;
-    // Core glyph pixels only. A "farthest third" fails when the box is loose
-    // around a small word (the third is mostly background, median = bg) —
-    // threshold at half the max distance instead, so only glyph pixels count.
-    const core = px.filter((p) => p.dist >= maxDist * 0.5);
-    return medianColor(core.map((p) => p.c));
-  } catch {
-    return fallback;
-  }
-}
-
-function rgbToHex(rgb: string): string {
-  const m = rgb.match(/(\d+)[, ]+(\d+)[, ]+(\d+)/);
-  if (!m) return '#111111';
-  const h = (n: number) => n.toString(16).padStart(2, '0');
-  return `#${h(+m[1])}${h(+m[2])}${h(+m[3])}`;
-}
-
-function medianNums(xs: number[]): number {
-  if (!xs.length) return 0;
-  const s = [...xs].sort((a, b) => a - b);
-  return s[Math.floor(s.length / 2)];
-}
-
-// Group OCR words on the same line into fragments (ClearCrowds shows
-// phrases like "9 updates available", not single words).
-function groupWords(words: any[]): OcrFragment[] {
-  const ws = words
-    .filter((w) => w && typeof w.text === 'string' && w.text.trim() && w.bbox)
-    .map((w) => ({
-      text: w.text.trim(),
-      x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1,
-      conf: typeof w.confidence === 'number' ? w.confidence : 60,
-    }))
-    .sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
-  const frags: OcrFragment[] = [];
-  for (const w of ws) {
-    const h = w.y1 - w.y0;
-    // Same-line merge: words are y0-sorted, so a word can arrive AFTER a
-    // fragment it belongs to and sit to its LEFT (e.g. "9" sorts after
-    // "updates" because the digit's y0 is a few px lower). The old code only
-    // checked the last fragment and only to its right, so "9" never merged
-    // into "9 updates available" — it stayed a lone fragment with a short
-    // box, and its replacement rendered too small (fontPx from frag.h).
-    // Scan recent fragments and merge on either side, keeping reading order.
-    // Height-similarity guard: a junk word misread from a tall graphic
-    // (e.g. "GC" from the Play icon, ~100px tall) must not join a ~40px
-    // text line — it inflates the box and the font size (proven live
-    // 2026-12-11: merged "GC 9 updates available", dialog Size 80px,
-    // replacement 2.5–3x too large, running off the image edge).
-    let target: (OcrFragment & { _y0: number; _y1: number; _x1: number; _hs: number[] }) | undefined;
-    for (let i = frags.length - 1; i >= 0 && frags.length - i <= 8; i--) {
-      const f = frags[i] as (OcrFragment & { _y0: number; _y1: number; _x1: number; _hs: number[] });
-      const medH = medianNums(f._hs);
-      const gap = w.x0 >= f._x1 ? w.x0 - f._x1 : f.x - w.x1;
-      if (Math.abs(w.y0 - f._y0) < h * 0.6 && gap < h * 1.4 && gap >= -2 && h > medH * 0.45 && h < medH * 2.2) { target = f; break; }
-    }
-    if (target) {
-      if (w.x0 < target.x) {
-        target.text = `${w.text} ${target.text}`;
-        target.w = target._x1 - w.x0;
-        target.x = w.x0;
-      } else {
-        target.text = `${target.text} ${w.text}`;
-        target.w = w.x1 - target.x;
-      }
-      target._x1 = Math.max(target._x1, w.x1);
-      target._y0 = Math.min(target._y0, w.y0);
-      target._y1 = Math.max(target._y1, w.y1);
-      target.y = target._y0;
-      target.h = target._y1 - target._y0;
-      target.conf = Math.min(target.conf, w.conf);
-      target._hs.push(h);
-    } else {
-      frags.push({ id: nextId++, text: w.text, x: w.x0, y: w.y0, w: w.x1 - w.x0, h, conf: w.conf, _y0: w.y0, _y1: w.y1, _x1: w.x1, _hs: [h] } as OcrFragment & { _y0: number; _y1: number; _x1: number; _hs: number[] });
-    }
-  }
-  // medH = median word height: the true text size. The box h is the union
-  // (inpaint + click target) and can be taller than the text; font size
-  // must come from medH, never from a box inflated by one tall word.
-  for (const f of frags as any[]) { f.medH = medianNums(f._hs); delete f._y0; delete f._y1; delete f._x1; delete f._hs; }
-  return frags.filter((f) => f.w > 4 && f.h > 4);
-}
+const BTN =
+  'px-3 py-1.5 rounded-md border border-gray-300 dark:border-[#323238] bg-white dark:bg-[#161618] text-sm hover:border-blue-500 disabled:opacity-45 disabled:cursor-default whitespace-nowrap';
+const BTN_PRIMARY =
+  'px-3 py-1.5 rounded-md border border-blue-600 bg-blue-600 text-white text-sm hover:bg-blue-700 disabled:opacity-45 disabled:cursor-default whitespace-nowrap';
+const INPUT =
+  'px-2 py-1.5 rounded-md border border-gray-300 dark:border-[#323238] bg-white dark:bg-[#161618] w-full text-sm min-w-0';
+const LABEL = 'text-xs text-gray-500 dark:text-gray-400';
 
 export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
-  const [files, setFiles] = useState<File[]>([]);
-  const [img, setImg] = useState<HTMLImageElement | null>(null);
-  const [fileName, setFileName] = useState('');
-  const [frags, setFrags] = useState<OcrFragment[]>([]);
-  const [ocrState, setOcrState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
-  const [ocrProgress, setOcrProgress] = useState(0);
-  const [ocrNote, setOcrNote] = useState('');
-  const [edits, setEdits] = useState<TextEdit[]>([]);
-  const [texts, setTexts] = useState<AddedText[]>([]);
-  const [shapes, setShapes] = useState<ShapeEl[]>([]);
-  const [blurs, setBlurs] = useState<BlurEl[]>([]);
-  const [filter, setFilter] = useState<FilterState>(DEFAULT_FILTER);
-  const [crop, setCrop] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const [sel, setSel] = useState<Sel>(null);
-  const [mode, setMode] = useState<'select' | 'crop'>('select');
-  const [editDraft, setEditDraft] = useState<{ fragId: number; text: string; fontPx: number; weight: number; color: string; font: string; italic: boolean; underline: boolean; align: 'left' | 'center' | 'right' } | null>(null);
+  const viewRef = useRef<HTMLCanvasElement>(null);
+  const stageWrapRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fontInputRef = useRef<HTMLInputElement>(null);
+  const textInputRef = useRef<HTMLInputElement>(null);
+
+  const itemsRef = useRef<TextItem[]>([]);
+  const nextIdRef = useRef(1);
+  const selectedRef = useRef<TextItem | null>(null);
+  const modeRef = useRef<'sparse' | 'auto'>('sparse');
+  const loadGuardRef = useRef(false);
+  const pendingDetectRef = useRef(false);
+  const historyRef = useRef<{ undo: HistorySnap[]; redo: HistorySnap[]; lastKey: string | null; lastTime: number }>({
+    undo: [],
+    redo: [],
+    lastKey: null,
+    lastTime: 0,
+  });
+  const stateRef = useRef<{
+    name: string;
+    W: number;
+    H: number;
+    src: HTMLCanvasElement | null;
+    orig: ImageData | null;
+    erased: ImageData | null;
+    erasedKey: string | null;
+    zoom: number;
+    adding: boolean;
+    busy: boolean;
+    renderQueued: boolean;
+    matchRun: number;
+  }>({
+    name: 'image',
+    W: 0,
+    H: 0,
+    src: null,
+    orig: null,
+    erased: null,
+    erasedKey: null,
+    zoom: 1,
+    adding: false,
+    busy: false,
+    renderQueued: false,
+    matchRun: 0,
+  });
+  const suppressClickRef = useRef(false);
+  const boxDragRef = useRef<{
+    it: TextItem;
+    start: { x: number; y: number };
+    cx: number;
+    cy: number;
+    moved: boolean;
+    id: number;
+    dx0: number;
+    dy0: number;
+  } | null>(null);
+  const regionDragRef = useRef<{ start: { x: number; y: number }; end: { x: number; y: number } | null } | null>(null);
+
+  const [version, setVersion] = useState(0);
+  const [hasImage, setHasImage] = useState(false);
+  const [imageTick, setImageTick] = useState(0);
+  const [status, setStatus] = useState('Waiting for an image…');
+  const [progress, setProgress] = useState<number | null>(null);
+  const [selected, setSelected] = useState<TextItem | null>(null);
+  const [mode, setMode] = useState<'sparse' | 'auto'>('sparse');
+  const [showBoxes, setShowBoxes] = useState(true);
+  const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('');
-  const [zoom, setZoom] = useState(1);
-  const [exportFmt, setExportFmt] = useState<'png' | 'jpg'>('png');
-  const [caption, setCaption] = useState<CaptionState>(defaultCaption());
+  const [fontFamilies, setFontFamilies] = useState<string[]>(() => getAll().map((f) => f.family));
+  const [findQuery, setFindQuery] = useState('');
+  const [replaceText, setReplaceText] = useState('');
+  const [matchCase, setMatchCase] = useState(false);
+  const [filter, setFilter] = useState('');
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
 
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-  const baseRef = useRef<HTMLImageElement | null>(null);
-  const undoRef = useRef<EditorSnapshot[]>([]);
-  const redoRef = useRef<EditorSnapshot[]>([]);
-  const dragRef = useRef<{ kind: 'move' | 'crop'; id?: number; el?: 'text' | 'shape' | 'blur'; startX: number; startY: number; orig: any } | null>(null);
-  const [undoDepth, setUndoDepth] = useState(0);
-  const [redoDepth, setRedoDepth] = useState(0);
-  const [dispW, setDispW] = useState(0);
+  const bump = useCallback(() => setVersion((v) => v + 1), []);
+  const st = stateRef.current;
 
-  const snapshot = useCallback((): EditorSnapshot => ({ edits, texts, shapes, blurs, filter, crop }), [edits, texts, shapes, blurs, filter, crop]);
-  const restore = useCallback((s: EditorSnapshot) => {
-    setEdits(s.edits); setTexts(s.texts); setShapes(s.shapes); setBlurs(s.blurs); setFilter(s.filter); setCrop(s.crop);
+  // ---------- candidates / fonts ----------
+  const candidates = useCallback((): FontCandidate[] => {
+    const a = getAvailable();
+    return a.length ? a : getAll();
   }, []);
-  function pushHistory() {
-    undoRef.current.push(snapshot());
-    if (undoRef.current.length > 60) undoRef.current.shift();
-    redoRef.current = [];
-    setUndoDepth(undoRef.current.length);
-    setRedoDepth(0);
-  }
-  function undo() {
-    const prev = undoRef.current.pop();
-    if (!prev) return;
-    redoRef.current.push(snapshot());
-    restore(prev);
-    setUndoDepth(undoRef.current.length);
-    setRedoDepth(redoRef.current.length);
-  }
-  function redo() {
-    const next = redoRef.current.pop();
-    if (!next) return;
-    undoRef.current.push(snapshot());
-    restore(next);
-    setUndoDepth(undoRef.current.length);
-    setRedoDepth(redoRef.current.length);
-  }
 
-  // Rendered (post-crop) size, for the display scale.
-  const viewW = img ? (crop ? crop.w : img.naturalWidth) : 0;
-  const viewH = img ? (crop ? crop.h : img.naturalHeight) : 0;
-
-  // --- composite render: base -> filter -> crop -> inpainted text edits ->
-  // --- blur regions -> added texts -> shapes. Same routine for preview
-  // --- and export, so what you see is what downloads.
-  const drawComposite = useCallback((ctx: CanvasRenderingContext2D, W: number, H: number, forExport: boolean) => {
-    const base = baseRef.current;
-    if (!base) return;
-    ctx.clearRect(0, 0, W, H);
-    ctx.save();
-    const f = filter;
-    ctx.filter = `brightness(${f.brightness}%) contrast(${f.contrast}%) saturate(${f.saturate}%) grayscale(${f.grayscale}%) sepia(${f.sepia}%)`;
-    if (crop) {
-      const sx = W / crop.w;
-      ctx.scale(sx, sx);
-      ctx.translate(-crop.x, -crop.y);
-    }
-    ctx.drawImage(base, 0, 0);
-    ctx.filter = 'none';
-    // Text replacements: erase original glyphs, draw the new text.
-    for (const e of edits) {
-      const pad = Math.max(2, Math.round(e.h * 0.08));
-      ctx.fillStyle = e.bg;
-      ctx.fillRect(e.x - pad, e.y - pad, e.w + pad * 2, e.h + pad * 2);
-      ctx.font = `${e.italic ? 'italic ' : ''}${e.weight} ${e.fontPx}px ${e.font}`;
-      ctx.fillStyle = e.color;
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = e.align;
-      const tx = e.align === 'left' ? e.x : e.align === 'right' ? e.x + e.w : e.x + e.w / 2;
-      ctx.fillText(e.text, tx, e.y + e.h / 2);
-      if (e.underline) {
-        const tw = ctx.measureText(e.text).width;
-        const ux = e.align === 'left' ? e.x : e.align === 'right' ? e.x + e.w - tw : e.x + e.w / 2 - tw / 2;
-        ctx.fillRect(ux, e.y + e.h / 2 + e.fontPx * 0.42, tw, Math.max(1, e.fontPx * 0.05));
-      }
-    }
-    // Blur / pixelate regions (blur only what is underneath). The read
-    // from ctx.canvas needs canvas-pixel coords (the crop transform does
-    // NOT apply to reads), while the draw-back uses image coords.
-    const cs = crop ? W / crop.w : 1;
-    const cox = crop ? crop.x : 0;
-    const coy = crop ? crop.y : 0;
-    for (const b of blurs) {
-      const rx = Math.round((b.x - cox) * cs);
-      const ry = Math.round((b.y - coy) * cs);
-      const rw = Math.max(1, Math.round(b.w * cs));
-      const rh = Math.max(1, Math.round(b.h * cs));
-      const off = document.createElement('canvas');
-      off.width = rw;
-      off.height = rh;
-      const octx = off.getContext('2d')!;
-      octx.drawImage(ctx.canvas, rx, ry, rw, rh, 0, 0, rw, rh);
-      if (b.mode === 'blur') {
-        const tmp = document.createElement('canvas');
-        tmp.width = rw; tmp.height = rh;
-        const tctx = tmp.getContext('2d')!;
-        tctx.filter = `blur(${Math.max(4, Math.round(Math.min(rw, rh) / 12))}px)`;
-        tctx.drawImage(off, 0, 0);
-        ctx.drawImage(tmp, b.x, b.y, b.w, b.h);
-      } else {
-        const cell = Math.max(6, Math.round(Math.min(rw, rh) / 14));
-        const tiny = document.createElement('canvas');
-        tiny.width = Math.max(1, Math.round(rw / cell));
-        tiny.height = Math.max(1, Math.round(rh / cell));
-        const tctx = tiny.getContext('2d')!;
-        tctx.drawImage(off, 0, 0, tiny.width, tiny.height);
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(tiny, b.x, b.y, b.w, b.h);
-        ctx.imageSmoothingEnabled = true;
-      }
-    }
-    // Added texts.
-    for (const t of texts) {
-      ctx.font = `${t.italic ? 'italic ' : ''}${t.weight} ${t.fontPx}px ${t.font}`;
-      ctx.fillStyle = t.color;
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = t.align;
-      ctx.fillText(t.text, t.x, t.y);
-      if (t.underline) {
-        const tw = ctx.measureText(t.text).width;
-        const ux = t.align === 'left' ? t.x : t.align === 'right' ? t.x - tw : t.x - tw / 2;
-        ctx.fillRect(ux, t.y + t.fontPx * 0.42, tw, Math.max(1, t.fontPx * 0.05));
-      }
-    }
-    // Shapes.
-    for (const s of shapes) {
-      ctx.lineWidth = s.strokeW;
-      ctx.strokeStyle = s.stroke;
-      ctx.fillStyle = s.fill;
-      ctx.beginPath();
-      if (s.kind === 'rect') ctx.rect(s.x, s.y, s.w, s.h);
-      else if (s.kind === 'ellipse') ctx.ellipse(s.x + s.w / 2, s.y + s.h / 2, Math.abs(s.w) / 2, Math.abs(s.h) / 2, 0, 0, Math.PI * 2);
-      else if (s.kind === 'line' || s.kind === 'arrow') { ctx.moveTo(s.x, s.y); ctx.lineTo(s.x + s.w, s.y + s.h); }
-      if (s.kind === 'line' || s.kind === 'arrow') {
-        ctx.stroke();
-        if (s.kind === 'arrow') {
-          const ang = Math.atan2(s.h, s.w);
-          const ax = s.x + s.w; const ay = s.y + s.h;
-          const len = Math.max(10, s.strokeW * 4);
-          ctx.beginPath();
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(ax - len * Math.cos(ang - 0.42), ay - len * Math.sin(ang - 0.42));
-          ctx.moveTo(ax, ay);
-          ctx.lineTo(ax - len * Math.cos(ang + 0.42), ay - len * Math.sin(ang + 0.42));
-          ctx.stroke();
-        }
-      } else {
-        if (s.filled) ctx.fill();
-        ctx.stroke();
-      }
-    }
-    ctx.restore();
-    if (forExport && caption.enabled) drawCaptionOnCanvas(ctx, caption, W, H);
-  }, [edits, texts, shapes, blurs, filter, crop, caption]);
-
-  // Redraw the preview canvas whenever anything changes.
   useEffect(() => {
-    const c = canvasRef.current;
-    if (!c || !img) return;
-    const scale = Math.min(1, 1600 / Math.max(viewW, viewH));
-    c.width = Math.max(1, Math.round(viewW * scale));
-    c.height = Math.max(1, Math.round(viewH * scale));
-    const ctx = c.getContext('2d')!;
-    // Draw at preview resolution: temporarily render into a full-res
-    // offscreen canvas only when the image is small; for big images the
-    // preview canvas itself is the draw target (scale handled by canvas size).
-    drawComposite(ctx, c.width, c.height, false);
-  }, [img, viewW, viewH, drawComposite]);
-
-  // Display width tracking for overlay positioning.
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setDispW(el.clientWidth));
-    ro.observe(el);
-    setDispW(el.clientWidth);
-    return () => ro.disconnect();
-  }, [img]);
-
-  const scale = viewW > 0 && dispW > 0 ? (dispW * zoom) / viewW : 1;
-  const toImg = (clientX: number, clientY: number) => {
-    const c = canvasRef.current;
-    if (!c) return { x: 0, y: 0 };
-    const r = c.getBoundingClientRect();
-    const px = (clientX - r.left) / r.width;
-    const py = (clientY - r.top) / r.height;
-    const ox = crop ? crop.x : 0;
-    const oy = crop ? crop.y : 0;
-    return { x: ox + px * viewW, y: oy + py * viewH };
-  };
-
-  async function runOcr(image: HTMLImageElement, file: File) {
-    setOcrState('loading');
-    setOcrProgress(0);
-    setOcrNote('Loading the text-recognition engine…');
-    try {
-      const T = await loadTesseract();
-      setOcrNote('Recognizing text…');
-      const result = await T.recognize(file, 'eng', {
-        workerPath: `${TESSERACT_BASE}worker.min.js`,
-        corePath: TESSERACT_CORE,
-        langPath: 'https://tessdata.projectnaptha.com/4.0.0',
-        logger: (m: any) => {
-          if (!m || typeof m.progress !== 'number') return;
-          if (m.status === 'recognizing text') setOcrProgress(Math.round(m.progress * 100));
-          else if (m.status === 'loading tesseract core') { setOcrNote('Loading the text-recognition engine…'); setOcrProgress(Math.round(5 + m.progress * 20)); }
-          else if (m.status === 'initializing tesseract') { setOcrNote('Starting the text-recognition engine…'); setOcrProgress(Math.round(25 + m.progress * 15)); }
-          else if (m.status === 'loading language traineddata') { setOcrNote('Loading the English text data…'); setOcrProgress(Math.round(40 + m.progress * 30)); }
-          else if (m.status === 'initializing api') { setOcrNote('Preparing text detection…'); setOcrProgress(70); }
-        },
-      });
-      const fragsFound = groupWords(result?.data?.words || []);
-      setFrags(fragsFound);
-      setOcrState('done');
-      setOcrProgress(100);
-      setOcrNote(fragsFound.length ? `${fragsFound.length} text fragments found — click one to edit it.` : 'No text found in this image. You can still add text, shapes, blur and crop.');
-      setStatus(fragsFound.length ? `Detected ${fragsFound.length} text fragments.` : 'No text detected.');
-    } catch (e: any) {
-      setOcrState('error');
-      setOcrNote(e?.message || 'Text detection failed. You can still add text, shapes, blur and crop without it.');
-      setStatus('Text detection failed.');
-    }
-  }
-
-  async function onFiles(fs: File[]) {
-    const f = fs[0];
-    if (!f) return;
-    if (!f.type.startsWith('image/')) { setStatus('Please choose an image file (PNG, JPG, WebP…).'); return; }
-    setFiles([f]);
-    setFileName(f.name);
-    setFrags([]); setEdits([]); setTexts([]); setShapes([]); setBlurs([]);
-    setFilter(DEFAULT_FILTER); setCrop(null); setSel(null); setEditDraft(null);
-    undoRef.current = []; redoRef.current = []; setUndoDepth(0); setRedoDepth(0);
-    setBusy(true);
-    try {
-      const image = await fileToImage(f);
-      baseRef.current = image;
-      setImg(image);
-      setStatus(`Loaded ${image.naturalWidth}×${image.naturalHeight}. Detecting text…`);
-      await runOcr(image, f);
-    } catch (e: any) {
-      setStatus(e?.message || 'Could not load that image.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  function openEditDialog(frag: OcrFragment) {
-    const existing = edits.find((e) => e.fragId === frag.id);
-    const c = canvasRef.current;
-    let color = '#111111';
-    if (c) {
-      // Sample colours from the full-res base image, not the preview.
-      const off = document.createElement('canvas');
-      off.width = baseRef.current!.naturalWidth;
-      off.height = baseRef.current!.naturalHeight;
-      const octx = off.getContext('2d')!;
-      octx.drawImage(baseRef.current!, 0, 0);
-      color = rgbToHex(sampleTextColor(octx, frag.x, frag.y, frag.w, frag.h, off.width, off.height));
-    }
-    setEditDraft({
-      fragId: frag.id,
-      text: existing ? existing.text : frag.text,
-      // medH is the Tesseract word-box height, which runs ~0.84x the visual
-      // glyph span (boxes clip anti-aliased edges) — so 0.78x undershoots
-      // badly (proven live 2026-12-11: medH 26 gave 20px vs a true ~31px
-      // title). 1.2x maps medH back to the true font size.
-      fontPx: existing ? existing.fontPx : Math.max(10, Math.round((frag.medH ?? frag.h) * 1.2)),
-      weight: existing ? existing.weight : 700,
-      color: existing ? existing.color : color,
-      font: existing ? existing.font : FONTS[0].value,
-      italic: existing ? existing.italic : false,
-      underline: existing ? existing.underline : false,
-      align: existing ? existing.align : 'left',
+    setFontFamilies(candidates().map((f) => f.family));
+    fontsReady().then(() => {
+      setFontFamilies(candidates().map((f) => f.family));
+      rematchUnedited();
     });
-    setSel({ kind: 'frag', id: frag.id });
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  function applyEditDraft() {
-    if (!editDraft || !baseRef.current) return;
-    const frag = frags.find((f) => f.id === editDraft.fragId);
-    if (!frag) return;
-    if (!editDraft.text.trim()) { setStatus('Replacement text is empty — nothing applied.'); return; }
-    const off = document.createElement('canvas');
-    off.width = baseRef.current.naturalWidth;
-    off.height = baseRef.current.naturalHeight;
-    const octx = off.getContext('2d')!;
-    octx.drawImage(baseRef.current, 0, 0);
-    const bg = sampleBorderColor(octx, frag.x, frag.y, frag.w, frag.h, off.width, off.height);
-    pushHistory();
-    const existing = edits.find((e) => e.fragId === frag.id);
-    const next: TextEdit = {
-      id: existing ? existing.id : nextId++,
-      fragId: frag.id,
-      text: editDraft.text,
-      x: frag.x, y: frag.y, w: frag.w, h: frag.h,
-      fontPx: editDraft.fontPx, weight: editDraft.weight, color: editDraft.color,
-      font: editDraft.font, italic: editDraft.italic, underline: editDraft.underline,
-      align: editDraft.align, bg,
+  // ---------- undo / redo ----------
+  const updateHistoryButtons = useCallback(() => {
+    setCanUndo(historyRef.current.undo.length > 0);
+    setCanRedo(historyRef.current.redo.length > 0);
+  }, []);
+
+  const snapshot = useCallback((): HistorySnap => {
+    return {
+      items: [...itemsRef.current],
+      vals: itemsRef.current.map((it) => ({
+        it,
+        newText: it.newText,
+        edited: it.edited,
+        style: it.style && { ...it.style },
+      })),
     };
-    setEdits((prev) => (existing ? prev.map((e) => (e.fragId === frag.id ? next : e)) : [...prev, next]));
-    setEditDraft(null);
-    setStatus(`Replaced “${frag.text}” with “${editDraft.text}”.`);
-  }
+  }, []);
 
-  function addText() {
-    if (!img) return;
-    pushHistory();
-    const cx = (crop ? crop.x : 0) + viewW / 2;
-    const cy = (crop ? crop.y : 0) + viewH / 2;
-    // Default colour: max contrast against the background where the text
-    // lands — near-black "Your text" is invisible on a dark screenshot.
-    let color = '#111111';
-    if (baseRef.current) {
-      const off = document.createElement('canvas');
-      off.width = baseRef.current.naturalWidth;
-      off.height = baseRef.current.naturalHeight;
-      const octx = off.getContext('2d')!;
-      octx.drawImage(baseRef.current, 0, 0);
-      const bg = sampleBorderColor(octx, cx - 10, cy - 10, 20, 20, off.width, off.height);
-      const m = bg.match(/(\d+)[, ]+(\d+)[, ]+(\d+)/);
-      if (m && 0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3] < 128) color = '#ffffff';
+  const checkpoint = useCallback(
+    (key: string | null = null) => {
+      const now = Date.now();
+      const h = historyRef.current;
+      if (key && key === h.lastKey && now - h.lastTime < 1000) {
+        h.lastTime = now;
+        return;
+      }
+      h.undo.push(snapshot());
+      if (h.undo.length > 200) h.undo.shift();
+      h.redo = [];
+      h.lastKey = key;
+      h.lastTime = now;
+      updateHistoryButtons();
+    },
+    [snapshot, updateHistoryButtons],
+  );
+
+  const restore = useCallback(
+    (snap: HistorySnap) => {
+      itemsRef.current = snap.items;
+      for (const v of snap.vals) {
+        v.it.newText = v.newText;
+        v.it.edited = v.edited;
+        v.it.style = v.style && { ...v.style };
+      }
+      if (selectedRef.current && !itemsRef.current.includes(selectedRef.current)) {
+        selectedRef.current = null;
+        setSelected(null);
+      }
+      bump();
+      scheduleRender();
+    },
+    [bump],
+  );
+
+  const undo = useCallback(() => {
+    const h = historyRef.current;
+    if (!h.undo.length) return;
+    h.redo.push(snapshot());
+    restore(h.undo.pop()!);
+    h.lastKey = null;
+    updateHistoryButtons();
+  }, [restore, snapshot, updateHistoryButtons]);
+
+  const redo = useCallback(() => {
+    const h = historyRef.current;
+    if (!h.redo.length) return;
+    h.undo.push(snapshot());
+    restore(h.redo.pop()!);
+    h.lastKey = null;
+    updateHistoryButtons();
+  }, [restore, snapshot, updateHistoryButtons]);
+
+  const clearHistory = useCallback(() => {
+    historyRef.current = { undo: [], redo: [], lastKey: null, lastTime: 0 };
+    updateHistoryButtons();
+  }, [updateHistoryButtons]);
+
+  // ---------- rendering ----------
+  const drawText = useCallback((ctx: CanvasRenderingContext2D, it: TextItem) => {
+    const s = it.style!;
+    const text = it.newText;
+    if (!text) return null;
+    ctx.save();
+    ctx.font = fontStr(s.family, s.weight, s.size, s.italic);
+    setSpacing(ctx, s.letterSpacing);
+    ctx.textBaseline = 'alphabetic';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = s.color;
+    const m = measure(ctx, text);
+    let x = it.match!.originX;
+    if (s.align === 'right') x = it.ink!.x1 - m.right;
+    else if (s.align === 'center') x = (it.ink!.x0 + it.ink!.x1) / 2 - (m.right - m.left) / 2;
+    x += s.dx;
+    const y = it.match!.baseline + s.dy;
+    ctx.fillText(text, x, y);
+    setSpacing(ctx, 0);
+    ctx.restore();
+    return { x0: x - m.left, x1: x + m.right, y0: y - m.asc, y1: y + m.desc };
+  }, []);
+
+  const render = useCallback(() => {
+    const canvas = viewRef.current;
+    if (!canvas || !st.orig) return;
+    const vctx = canvas.getContext('2d')!;
+    const edited = itemsRef.current.filter((it) => it.edited);
+    const key = edited.map((it) => it.id).join(',');
+    if (key !== st.erasedKey) {
+      const data = new Uint8ClampedArray(st.orig.data);
+      for (const it of edited) applyErase(it, st.orig, data);
+      st.erased = new ImageData(data, st.W, st.H);
+      st.erasedKey = key;
     }
-    const t: AddedText = {
-      id: nextId++, text: 'Your text', x: cx, y: cy,
-      fontPx: Math.max(18, Math.round(viewW * 0.045)), weight: 700,
-      color, font: FONTS[1].value, italic: false, underline: false, align: 'center',
+    vctx.putImageData(st.erased!, 0, 0);
+    for (const it of itemsRef.current) {
+      it.drawn = it.edited ? drawText(vctx, it) : null;
+    }
+    bump();
+  }, [bump, drawText, st]);
+
+  const scheduleRender = useCallback(() => {
+    if (st.renderQueued) return;
+    st.renderQueued = true;
+    requestAnimationFrame(() => {
+      st.renderQueued = false;
+      render();
+    });
+  }, [render, st]);
+
+  // ---------- font matching ----------
+  const resetStyle = useCallback((it: TextItem) => {
+    const m = it.match!;
+    it.style = {
+      family: m.family,
+      weight: m.weight,
+      italic: m.italic,
+      size: m.size,
+      letterSpacing: m.letterSpacing,
+      color: toHex(it.color!),
+      align: it.autoAlign || 'left',
+      dx: 0,
+      dy: 0,
     };
-    setTexts((prev) => [...prev, t]);
-    setSel({ kind: 'text', id: t.id });
-    setStatus('Text added — drag it to move, edit it in the panel below.');
-  }
+  }, []);
 
-  function addShape(kind: ShapeKind) {
-    if (!img) return;
-    pushHistory();
-    const cx = (crop ? crop.x : 0) + viewW / 2;
-    const cy = (crop ? crop.y : 0) + viewH / 2;
-    const w = Math.round(viewW * 0.3);
-    const h = kind === 'line' || kind === 'arrow' ? 0 : Math.round(viewH * 0.18);
-    const s: ShapeEl = {
-      id: nextId++, kind, x: cx - w / 2, y: cy - h / 2, w: kind === 'line' || kind === 'arrow' ? w : w, h,
-      fill: '#3b82f633', stroke: '#2563eb', strokeW: 4, filled: kind === 'rect' || kind === 'ellipse',
+  const ensureMatched = useCallback(
+    (it: TextItem) => {
+      if (!it.match) it.match = fontMatch(it as any, candidates());
+      if (!it.style) resetStyle(it);
+    },
+    [candidates, resetStyle],
+  );
+
+  const backgroundMatch = useCallback(async () => {
+    await fontsReady();
+    const run = ++st.matchRun;
+    for (const it of itemsRef.current) {
+      if (run !== st.matchRun) return; // superseded (new image, new fonts)
+      if (!it.match) ensureMatched(it);
+      await nextTick();
+    }
+    bump();
+  }, [bump, ensureMatched, st]);
+
+  const rematchUnedited = useCallback(() => {
+    for (const it of itemsRef.current)
+      if (!it.edited) {
+        it.match = null;
+        it.style = null;
+      }
+    // Re-match the selected line right away so its editor panel never
+    // vanishes while the background pass works through the rest.
+    const sel = selectedRef.current;
+    if (sel && !sel.edited) ensureMatched(sel);
+    bump();
+    backgroundMatch();
+  }, [backgroundMatch, bump, ensureMatched]);
+
+  // ---------- loading ----------
+  const loadFile = useCallback(
+    async (file: File | undefined | null) => {
+      if (!file || !file.type.startsWith('image/')) return;
+      if (st.busy || loadGuardRef.current) return;
+      loadGuardRef.current = true;
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.src = url;
+      try {
+        await img.decode();
+      } catch {
+        setStatus('Could not read that image.');
+        loadGuardRef.current = false;
+        return;
+      }
+      try {
+        st.name = (file.name || 'screenshot').replace(/\.[^.]+$/, '') || 'screenshot';
+        const W = img.naturalWidth;
+        const H = img.naturalHeight;
+        st.W = W;
+        st.H = H;
+        const src = document.createElement('canvas');
+        src.width = W;
+        src.height = H;
+        const sctx = src.getContext('2d', { willReadFrequently: true })!;
+        sctx.drawImage(img, 0, 0);
+        st.src = src;
+        st.orig = sctx.getImageData(0, 0, W, H);
+        st.erased = null;
+        st.erasedKey = null;
+        itemsRef.current = [];
+        selectedRef.current = null;
+        setSelected(null);
+        clearHistory();
+        // The visible canvas only mounts once hasImage is true, so it is
+        // sized + drawn in the mount effect below — never touch viewRef here
+        // (it is null on first load and the crash used to brick the guard).
+        pendingDetectRef.current = true;
+        setHasImage(true);
+        setImageTick((t) => t + 1);
+        bump();
+      } catch (err: any) {
+        console.error(err);
+        setStatus(`Could not load that image: ${err.message || err}`);
+      } finally {
+        loadGuardRef.current = false;
+        URL.revokeObjectURL(url);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bump, clearHistory],
+  );
+
+  const addFonts = useCallback(
+    async (files: File[]) => {
+      const fonts = files.filter((f) => isFontFile(f));
+      if (!fonts.length) return;
+      const added: string[] = [];
+      for (const f of fonts) {
+        try {
+          const r = await addFontFile(f);
+          added.push(`${r.family} ${r.weight}${r.italic ? ' italic' : ''}`);
+        } catch (err: any) {
+          console.error(err);
+          setStatus(`Couldn't load font "${f.name}": ${err.message || err}`);
+          return;
+        }
+      }
+      setFontFamilies(candidates().map((f) => f.family));
+      const n = itemsRef.current.filter((it) => !it.edited).length;
+      setStatus(
+        `Added ${added.join(', ')}.${n ? ` Re-matching ${plural(n, 'unedited line')}. Use "Re-match font" for lines you already edited.` : ''}`,
+      );
+      await fontsReady();
+      rematchUnedited();
+    },
+    [candidates, rematchUnedited],
+  );
+
+  // ---------- detection ----------
+  const makeItem = useCallback((line: OcrLine): TextItem => {
+    const it: TextItem = {
+      id: nextIdRef.current++,
+      x0: line.x0,
+      y0: line.y0,
+      x1: line.x1,
+      y1: line.y1,
+      text: line.text,
+      conf: line.conf,
+      newText: line.text,
+      words: line.words || [],
+      edited: false,
+      match: null,
+      style: null,
+      drawn: null,
     };
-    setShapes((prev) => [...prev, s]);
-    setSel({ kind: 'shape', id: s.id });
-    setStatus(`${kind === 'rect' ? 'Rectangle' : kind === 'ellipse' ? 'Ellipse' : kind === 'arrow' ? 'Arrow' : 'Line'} added — drag it to move.`);
-  }
+    analyze(it, st.orig!);
+    return it;
+  }, []);
 
-  function addBlur(mode: 'blur' | 'pixelate') {
-    if (!img) return;
-    pushHistory();
-    const cx = (crop ? crop.x : 0) + viewW / 2;
-    const cy = (crop ? crop.y : 0) + viewH / 2;
-    const w = Math.round(viewW * 0.25);
-    const h = Math.round(viewH * 0.15);
-    const b: BlurEl = { id: nextId++, x: cx - w / 2, y: cy - h / 2, w, h, mode };
-    setBlurs((prev) => [...prev, b]);
-    setSel({ kind: 'blur', id: b.id });
-    setStatus(`${mode === 'blur' ? 'Blur' : 'Pixelate'} area added — drag it over what to hide.`);
-  }
+  const runOCR = useCallback(
+    async (
+      rect: { x: number; y: number; w: number; h: number },
+      opts: { psm?: number; passes?: ('normal' | 'region')[]; regionMode?: boolean; onProgress?: (p: number) => void },
+    ): Promise<OcrLine[]> => {
+      const words: OcrWord[] = await detect(st.src!, rect, opts);
+      for (const w of words) w.color = colors(w, st.orig!).color;
+      return groupLines(words);
+    },
+    [st],
+  );
 
-  function applyCropPreset(ratio: number | null, label: string) {
-    if (!img) return;
-    const W = img.naturalWidth; const H = img.naturalHeight;
-    let w = W; let h = H;
-    if (ratio) {
-      if (W / H > ratio) { h = H; w = Math.round(H * ratio); }
-      else { w = W; h = Math.round(W / ratio); }
-    }
-    pushHistory();
-    setCrop({ x: Math.round((W - w) / 2), y: Math.round((H - h) / 2), w, h });
-    setMode('select');
-    setStatus(`Crop set: ${label} (${w}×${h}). Download to apply it.`);
-  }
-
-  function deleteSelected() {
-    if (!sel) return;
-    pushHistory();
-    if (sel.kind === 'frag') setEdits((p) => p.filter((e) => e.fragId !== sel.id));
-    if (sel.kind === 'text') setTexts((p) => p.filter((t) => t.id !== sel.id));
-    if (sel.kind === 'shape') setShapes((p) => p.filter((s) => s.id !== sel.id));
-    if (sel.kind === 'blur') setBlurs((p) => p.filter((b) => b.id !== sel.id));
-    setSel(null);
-    setEditDraft(null);
-  }
-
-  // --- pointer drag: move elements, or draw the crop rect ---
-  function onCanvasPointerDown(e: React.PointerEvent) {
-    if (!img || mode !== 'crop') return;
-    const p = toImg(e.clientX, e.clientY);
-    pushHistory(); // snapshot BEFORE the crop changes, so Undo restores it
-    dragRef.current = { kind: 'crop', startX: p.x, startY: p.y, orig: null };
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-  }
-  function onOverlayPointerDown(e: React.PointerEvent, kind: 'text' | 'shape' | 'blur', id: number) {
-    e.stopPropagation();
-    if (!img) return;
-    const p = toImg(e.clientX, e.clientY);
-    const orig = kind === 'text' ? texts.find((t) => t.id === id) : kind === 'shape' ? shapes.find((s) => s.id === id) : blurs.find((b) => b.id === id);
-    if (!orig) return;
-    pushHistory(); // snapshot BEFORE the move, so Undo restores the old spot
-    dragRef.current = { kind: 'move', el: kind, id, startX: p.x, startY: p.y, orig: { ...orig } };
-    setSel({ kind, id } as Sel);
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-  }
-  function onPointerMove(e: React.PointerEvent) {
-    const d = dragRef.current;
-    if (!d || !img) return;
-    const p = toImg(e.clientX, e.clientY);
-    const dx = p.x - d.startX;
-    const dy = p.y - d.startY;
-    if (d.kind === 'crop') {
-      const x = Math.min(d.startX, p.x); const y = Math.min(d.startY, p.y);
-      const w = Math.abs(p.x - d.startX); const h = Math.abs(p.y - d.startY);
-      setCrop({ x: Math.max(0, Math.round(x)), y: Math.max(0, Math.round(y)), w: Math.max(4, Math.round(w)), h: Math.max(4, Math.round(h)) });
-      return;
-    }
-    if (d.kind === 'move' && d.el === 'text') {
-      setTexts((prev) => prev.map((t) => (t.id === d.id ? { ...t, x: d.orig.x + dx, y: d.orig.y + dy } : t)));
-    } else if (d.kind === 'move' && d.el === 'shape') {
-      setShapes((prev) => prev.map((s) => (s.id === d.id ? { ...s, x: d.orig.x + dx, y: d.orig.y + dy } : s)));
-    } else if (d.kind === 'move' && d.el === 'blur') {
-      setBlurs((prev) => prev.map((b) => (b.id === d.id ? { ...b, x: d.orig.x + dx, y: d.orig.y + dy } : b)));
-    }
-  }
-  function onPointerUp() {
-    if (dragRef.current) {
-      if (dragRef.current.kind === 'crop' && crop) { setMode('select'); setStatus('Crop area set — Download to apply it, or pick a preset.'); }
-      dragRef.current = null;
-    }
-  }
-
-  async function exportImage() {
-    if (!img || !baseRef.current) return;
+  const detectAll = useCallback(async () => {
+    st.busy = true;
     setBusy(true);
-    setStatus('Rendering your edited image…');
+    setStatus('Loading OCR engine…');
+    setProgress(0);
     try {
-      const c = document.createElement('canvas');
-      c.width = viewW;
-      c.height = viewH;
-      const ctx = c.getContext('2d')!;
-      drawComposite(ctx, viewW, viewH, true);
-      const mime = exportFmt === 'jpg' ? 'image/jpeg' : 'image/png';
-      const blob = await new Promise<Blob | null>((res) => c.toBlob(res, mime, 0.92));
-      if (!blob) throw new Error('Export failed — the browser could not encode the image.');
-      downloadBlob(blob, `${stripExt(fileName) || 'screenshot'}_edited.${exportFmt}`);
-      setStatus(`Your edited image is ready — downloaded as ${exportFmt.toUpperCase()}, free, no watermark.`);
-    } catch (e: any) {
-      setStatus(e?.message || 'Export failed.');
+      await warmUp();
+      setStatus('Detecting text…');
+      const psm = modeRef.current === 'auto' ? 3 : 11;
+      const lines = await runOCR({ x: 0, y: 0, w: st.W, h: st.H }, { psm, onProgress: setProgress });
+      itemsRef.current = lines.map(makeItem);
+      bump();
+      setStatus(
+        itemsRef.current.length
+          ? `Found ${plural(itemsRef.current.length, 'text line')}. Click one to edit it. Use "+ Region" for anything that was missed.`
+          : 'No text detected. Use "+ Region" to drag a box around the text.',
+      );
+      backgroundMatch();
+    } catch (err: any) {
+      console.error(err);
+      setStatus(`Detection failed: ${err.message || err}. Check your internet connection (the OCR engine loads from a CDN).`);
     } finally {
+      setProgress(null);
+      st.busy = false;
       setBusy(false);
     }
-  }
+  }, [backgroundMatch, bump, makeItem, runOCR, st]);
 
-  const selFrag = sel?.kind === 'frag' ? frags.find((f) => f.id === sel.id) : undefined;
-  const selText = sel?.kind === 'text' ? texts.find((t) => t.id === sel.id) : undefined;
-  const selShape = sel?.kind === 'shape' ? shapes.find((s) => s.id === sel.id) : undefined;
-  const selBlur = sel?.kind === 'blur' ? blurs.find((b) => b.id === sel.id) : undefined;
-  const editedFragIds = new Set(edits.map((e) => e.fragId));
+  const detectRegion = useCallback(
+    async (rect: { x: number; y: number; w: number; h: number }) => {
+      st.busy = true;
+      setBusy(true);
+      setStatus('Reading the selected region…');
+      setProgress(0);
+      try {
+        let lines = await runOCR(rect, { psm: 6, regionMode: true, onProgress: setProgress });
+        if (!lines.length)
+          lines = [{ x0: rect.x, y0: rect.y, x1: rect.x + rect.w, y1: rect.y + rect.h, text: '', conf: 0, words: [] }];
+        const fresh = lines.map(makeItem);
+        checkpoint();
+        // Replace any existing items this region covers.
+        itemsRef.current = itemsRef.current.filter((it) => !fresh.some((f) => overlapRatio(f, it) > 0.5));
+        itemsRef.current.push(...fresh);
+        itemsRef.current.sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+        st.erasedKey = null;
+        bump();
+        setStatus(fresh[0].text ? `Added ${plural(fresh.length, 'line')}.` : 'No text recognized there; added an empty box you can type into.');
+        select(fresh[0]);
+        scheduleRender();
+      } catch (err: any) {
+        console.error(err);
+        setStatus(`Region detection failed: ${err.message || err}`);
+      } finally {
+        setProgress(null);
+        st.busy = false;
+        setBusy(false);
+      }
+    },
+    [bump, checkpoint, makeItem, runOCR, scheduleRender, st],
+  );
 
-  const btn = 'px-3 py-2 rounded-lg border text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50';
-  const btnPrimary = 'px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50';
-  const btnActive = 'px-3 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium';
+  // ---------- selection & editor ----------
+  const select = useCallback(
+    async (it: TextItem) => {
+      selectedRef.current = it;
+      setSelected(it);
+      if (!it.match) await fontsReady();
+      ensureMatched(it);
+      bump();
+      textInputRef.current?.focus();
+    },
+    [bump, ensureMatched],
+  );
 
-  const cropBoxStyle = (b: { x: number; y: number; w: number; h: number }) => {
-    const ox = crop ? crop.x : 0;
-    const oy = crop ? crop.y : 0;
+  const deselect = useCallback(() => {
+    selectedRef.current = null;
+    setSelected(null);
+  }, []);
+
+  // Applies a change to the selected item. `kind` groups rapid edits into one undo step.
+  const edit = useCallback(
+    (mutator: (it: TextItem, s: TextStyle) => void, kind: string | null = null) => {
+      const it = selectedRef.current;
+      if (!it) return;
+      ensureMatched(it);
+      checkpoint(kind && `${it.id}:${kind}`);
+      mutator(it, it.style!);
+      it.edited = true;
+      bump();
+      scheduleRender();
+    },
+    [bump, checkpoint, ensureMatched, scheduleRender],
+  );
+
+  const nudge = useCallback(
+    (dx: number, dy: number) => {
+      edit((it, s) => {
+        s.dx = round(s.dx + dx);
+        s.dy = round(s.dy + dy);
+      }, 'nudge');
+    },
+    [edit],
+  );
+
+  // ---------- find & replace ----------
+  const findRe = useCallback(() => {
+    return new RegExp(escapeRe(findQuery), matchCase ? 'g' : 'gi');
+  }, [findQuery, matchCase]);
+
+  const findMatches = useCallback((): { total: number; lines: number; ids: Set<number> } => {
+    let total = 0;
+    let lines = 0;
+    const ids = new Set<number>();
+    if (findQuery) {
+      for (const it of itemsRef.current) {
+        const n = (it.newText.match(findRe()) || []).length;
+        if (n) {
+          total += n;
+          lines++;
+          ids.add(it.id);
+        }
+      }
+    }
+    return { total, lines, ids };
+  }, [findQuery, findRe]);
+
+  const replaceAll = useCallback(async () => {
+    if (!findQuery) return;
+    const targets = itemsRef.current.filter((it) => findRe().test(it.newText));
+    if (!targets.length) return;
+    await fontsReady();
+    checkpoint();
+    let total = 0;
+    for (const [i, it] of targets.entries()) {
+      if (!it.match) {
+        setStatus(`Matching fonts… ${i + 1}/${targets.length}`);
+        await nextTick();
+      }
+      ensureMatched(it);
+      total += (it.newText.match(findRe()) || []).length;
+      it.newText = it.newText.replace(findRe(), () => replaceText);
+      it.edited = true;
+    }
+    bump();
+    scheduleRender();
+    setStatus(`Replaced ${plural(total, 'occurrence')} in ${plural(targets.length, 'line')}.`);
+  }, [bump, checkpoint, ensureMatched, findQuery, findRe, replaceText, scheduleRender]);
+
+  // ---------- compare / zoom ----------
+  const showOriginal = useCallback(() => {
+    const canvas = viewRef.current;
+    if (canvas && st.orig) canvas.getContext('2d')!.putImageData(st.orig, 0, 0);
+  }, [st]);
+
+  const applyZoom = useCallback(() => {
+    if (stageRef.current) stageRef.current.style.width = `${Math.max(1, st.W * st.zoom)}px`;
+  }, [st]);
+
+  const fitZoom = useCallback(() => {
+    const wrap = stageWrapRef.current;
+    if (!wrap || !st.W) return;
+    const r = wrap.getBoundingClientRect();
+    const avW = Math.max(100, r.width - 48);
+    const avH = Math.max(100, r.height - 48);
+    st.zoom = Math.min(1, avW / st.W, avH / st.H);
+    applyZoom();
+  }, [applyZoom, st]);
+
+  // Size + draw the visible canvas once it has mounted (it only exists
+  // after hasImage is true), then run OCR for the freshly loaded image.
+  // NOTE: this effect must stay AFTER detectAll/fitZoom are defined —
+  // its dependency array is evaluated at render time, so referencing them
+  // any earlier throws a TDZ error and kills hydration.
+  useEffect(() => {
+    if (!hasImage || !st.src || !st.orig) return;
+    const canvas = viewRef.current;
+    if (!canvas) return;
+    canvas.width = st.W;
+    canvas.height = st.H;
+    canvas.getContext('2d')!.putImageData(st.orig, 0, 0);
+    fitZoom();
+    if (pendingDetectRef.current) {
+      pendingDetectRef.current = false;
+      detectAll();
+    }
+  }, [hasImage, imageTick, detectAll, fitZoom, st]);
+
+  // ---------- input sources ----------
+  // Paste after an image is loaded (DropZone owns paste before that).
+  useEffect(() => {
+    if (!hasImage) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const file = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+      if (file) {
+        e.preventDefault();
+        loadFile(file);
+      }
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [hasImage, loadFile]);
+
+  // Keyboard shortcuts (same as the repo's).
+  useEffect(() => {
+    const isTyping = (el: Element | null) =>
+      !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT');
+    const ARROWS: Record<string, [number, number]> = {
+      ArrowLeft: [-1, 0],
+      ArrowRight: [1, 0],
+      ArrowUp: [0, -1],
+      ArrowDown: [0, 1],
+    };
+    const onKey = (e: KeyboardEvent) => {
+      const active = document.activeElement;
+      const mod = e.ctrlKey || e.metaKey;
+      const key = e.key.toLowerCase();
+      const ownsUndo = !isTyping(active) || active === textInputRef.current;
+      if (mod && key === 'z' && ownsUndo && st.orig) {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if (mod && key === 'y' && ownsUndo && st.orig) {
+        e.preventDefault();
+        redo();
+      } else if (mod && key === 'c' && !isTyping(active) && !String(window.getSelection())) {
+        if (st.orig) {
+          e.preventDefault();
+          copyImage();
+        }
+      } else if (ARROWS[e.key] && selectedRef.current && (e.altKey || !isTyping(active))) {
+        e.preventDefault();
+        const step = e.shiftKey ? 10 : 1;
+        nudge(ARROWS[e.key][0] * step, ARROWS[e.key][1] * step);
+      } else if (e.key === 'Escape' && !isTyping(active)) {
+        deselect();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deselect, nudge, redo, undo]);
+
+  // Start downloading the OCR engine early so the first detection is faster.
+  useEffect(() => {
+    const t = setTimeout(() => warmUp().catch(() => {}), 500);
+    return () => clearTimeout(t);
+  }, []);
+
+  // ---------- export ----------
+  const pngBlob = useCallback(() => {
+    return new Promise<Blob | null>((resolve) => {
+      render();
+      viewRef.current!.toBlob(resolve, 'image/png');
+    });
+  }, [render]);
+
+  const copyImage = useCallback(async () => {
+    setStatus('Copying…');
+    try {
+      if (!navigator.clipboard || !window.ClipboardItem)
+        throw new Error('your browser does not allow copying images here');
+      // Passing a promise keeps Safari happy (the write must start inside the click).
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngBlob() })]);
+      setStatus('Copied the edited image. Paste it anywhere with Ctrl+V.');
+    } catch (err: any) {
+      setStatus(`Couldn't copy: ${err.message || err}. Use Download PNG instead.`);
+    }
+  }, [pngBlob]);
+
+  const downloadPng = useCallback(async () => {
+    const blob = await pngBlob();
+    if (!blob) return;
+    downloadBlob(blob, `${st.name}-edited.png`);
+  }, [pngBlob, st]);
+
+  const trySample = useCallback(async () => {
+    try {
+      const res = await fetch(SAMPLE_URL);
+      if (!res.ok) throw new Error(`sample image missing (HTTP ${res.status})`);
+      const blob = await res.blob();
+      loadFile(new File([blob], 'sample.png', { type: 'image/png' }));
+    } catch (err: any) {
+      setStatus(`Could not load the sample image: ${err.message || err}`);
+    }
+  }, [loadFile]);
+
+  // ---------- drag helpers ----------
+  const toImageCoords = useCallback(
+    (e: { clientX: number; clientY: number }) => {
+      const r = viewRef.current!.getBoundingClientRect();
+      return {
+        x: Math.max(0, Math.min(st.W, ((e.clientX - r.left) / r.width) * st.W)),
+        y: Math.max(0, Math.min(st.H, ((e.clientY - r.top) / r.height) * st.H)),
+      };
+    },
+    [st],
+  );
+
+  const startBoxDrag = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>, it: TextItem) => {
+      if (adding || e.button !== 0) return;
+      e.stopPropagation();
+      const d = {
+        it,
+        start: toImageCoords(e),
+        cx: e.clientX,
+        cy: e.clientY,
+        moved: false,
+        id: e.pointerId,
+        dx0: 0,
+        dy0: 0,
+      };
+      boxDragRef.current = d;
+      (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+    },
+    [adding, toImageCoords],
+  );
+
+  const moveBoxDrag = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const d = boxDragRef.current;
+      if (!d || e.pointerId !== d.id) return;
+      if (!d.moved) {
+        if (Math.hypot(e.clientX - d.cx, e.clientY - d.cy) < 4) return;
+        d.moved = true;
+        ensureMatched(d.it);
+        if (selectedRef.current !== d.it) {
+          selectedRef.current = d.it;
+          setSelected(d.it);
+        }
+        checkpoint();
+        d.dx0 = d.it.style!.dx;
+        d.dy0 = d.it.style!.dy;
+      }
+      const p = toImageCoords(e);
+      const s = d.it.style!;
+      s.dx = Math.round((d.dx0 + p.x - d.start.x) * 2) / 2;
+      s.dy = Math.round((d.dy0 + p.y - d.start.y) * 2) / 2;
+      d.it.edited = true;
+      bump();
+      scheduleRender();
+    },
+    [bump, checkpoint, ensureMatched, scheduleRender, toImageCoords],
+  );
+
+  const endBoxDrag = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const d = boxDragRef.current;
+    if (!d || e.pointerId !== d.id) return;
+    if (d.moved) {
+      suppressClickRef.current = true;
+      textInputRef.current?.blur(); // so plain arrow keys fine-tune the position next
+    }
+    boxDragRef.current = null;
+  }, []);
+
+  const onBoxClick = useCallback(
+    (e: React.MouseEvent, it: TextItem) => {
+      e.stopPropagation();
+      if (suppressClickRef.current) {
+        suppressClickRef.current = false;
+        return;
+      }
+      select(it);
+    },
+    [select],
+  );
+
+  // Region-tool drag on the stage.
+  const onStagePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!adding || st.busy) return;
+      e.preventDefault();
+      regionDragRef.current = { start: toImageCoords(e), end: null };
+      (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+      bump();
+    },
+    [adding, bump, st, toImageCoords],
+  );
+
+  const onStagePointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      const d = regionDragRef.current;
+      if (!d) return;
+      d.end = toImageCoords(e);
+      bump();
+    },
+    [bump, toImageCoords],
+  );
+
+  const onStagePointerUp = useCallback(() => {
+    const d = regionDragRef.current;
+    regionDragRef.current = null;
+    if (!d || !d.end) return;
+    const x0 = Math.floor(Math.min(d.start.x, d.end.x));
+    const y0 = Math.floor(Math.min(d.start.y, d.end.y));
+    const x1 = Math.ceil(Math.max(d.start.x, d.end.x));
+    const y1 = Math.ceil(Math.max(d.start.y, d.end.y));
+    if (x1 - x0 < 4 || y1 - y0 < 4) return;
+    setAdding(false);
+    st.adding = false;
+    detectRegion({ x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+  }, [detectRegion, st]);
+
+  // ---------- derived render data ----------
+  const items = itemsRef.current;
+  const find = findMatches();
+  const selStyle = selected?.style || null;
+  const q = filter.trim().toLowerCase();
+  const visibleItems = items.filter((it) => {
+    if (!q) return true;
+    const label =
+      it.edited && it.newText !== it.text ? `${it.text} → ${it.newText || '(erased)'}` : it.text || '(empty box)';
+    return label.toLowerCase().includes(q);
+  });
+  const regionRect = regionDragRef.current?.end
+    ? {
+        x0: Math.min(regionDragRef.current.start.x, regionDragRef.current.end.x),
+        y0: Math.min(regionDragRef.current.start.y, regionDragRef.current.end.y),
+        x1: Math.max(regionDragRef.current.start.x, regionDragRef.current.end.x),
+        y1: Math.max(regionDragRef.current.start.y, regionDragRef.current.end.y),
+      }
+    : null;
+
+  const boxStyleFor = (it: TextItem): React.CSSProperties => {
+    const s = it.style;
+    const r = it.drawn
+      ? {
+          x0: Math.min(it.drawn.x0, it.x0 + (s ? s.dx : 0)),
+          y0: Math.min(it.drawn.y0, it.y0 + (s ? s.dy : 0)),
+          x1: it.drawn.x1,
+          y1: Math.max(it.drawn.y1, it.y1 + (s ? s.dy : 0)),
+        }
+      : it;
+    const pad = 2;
     return {
-      left: `${(b.x - ox) * scale}px`,
-      top: `${(b.y - oy) * scale}px`,
-      width: `${Math.max(2, b.w * scale)}px`,
-      height: `${Math.max(2, b.h * scale)}px`,
-    } as React.CSSProperties;
+      left: `${((r.x0 - pad) / st.W) * 100}%`,
+      top: `${((r.y0 - pad) / st.H) * 100}%`,
+      width: `${((r.x1 - r.x0 + 2 * pad) / st.W) * 100}%`,
+      height: `${((r.y1 - r.y0 + 2 * pad) / st.H) * 100}%`,
+    };
   };
+
+  const itemLabel = (it: TextItem) =>
+    it.edited && it.newText !== it.text ? `${it.text} → ${it.newText || '(erased)'}` : it.text || '(empty box)';
+
+  // Test handle (same idea as the repo's window.__app).
+  useEffect(() => {
+    (window as any).__screenshotEditor = {
+      get items() {
+        return itemsRef.current;
+      },
+      get selected() {
+        return selectedRef.current;
+      },
+      loadFile,
+      select,
+      render,
+      undo,
+      redo,
+      addFonts,
+    };
+  }, [loadFile, select, render, undo, redo, addFonts]);
 
   return (
-    <div>
-      <DropZone accept="image/*" label="Drop a screenshot here" files={files} onFiles={onFiles} />
-      {busy && <LoadingState />}
-      {ocrState === 'loading' && (
-        <div className="mt-3 rounded-lg border p-3 text-sm">
-          <div className="font-medium">{ocrNote}</div>
-          <div className="mt-2 h-2 rounded bg-slate-200 dark:bg-slate-700">
-            <div className="h-2 rounded bg-blue-600 transition-all" style={{ width: `${Math.max(4, ocrProgress)}%` }} />
-          </div>
-          <div className="mt-1 text-xs text-slate-500">{ocrProgress}% — the text-recognition engine loads once from a CDN, then everything runs on your device.</div>
-        </div>
-      )}
-      {ocrState !== 'loading' && ocrNote && img && <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{ocrNote}</p>}
-      {ocrState === 'error' && img && (
-        <div className="mt-3 flex gap-2">
-          <button className={btn} onClick={() => img && files[0] && runOcr(img, files[0])}>Retry text detection</button>
-          <span className="text-sm text-slate-500 self-center">Detection is optional — add text, shapes, blur and crop work without it.</span>
-        </div>
-      )}
+    <div className="flex flex-col gap-3">
+      {/* Toolbar — same controls as the repo's top bar, ZeroPDF styling. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          className={BTN_PRIMARY}
+          onClick={() => fileInputRef.current?.click()}
+          title="Upload an image"
+        >
+          Upload image
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(e) => {
+            loadFile(e.target.files?.[0]);
+            e.target.value = '';
+          }}
+        />
+        <select
+          className={INPUT}
+          style={{ width: 'auto' }}
+          value={mode}
+          onChange={(e) => {
+            const m = e.target.value as 'sparse' | 'auto';
+            modeRef.current = m;
+            setMode(m);
+            if (st.orig && !st.busy) {
+              st.erasedKey = null;
+              selectedRef.current = null;
+              setSelected(null);
+              clearHistory();
+              viewRef.current!.getContext('2d')!.putImageData(st.orig, 0, 0);
+              detectAll();
+            }
+          }}
+          title="Detection mode"
+        >
+          <option value="sparse">Screenshot / UI</option>
+          <option value="auto">Document / paragraphs</option>
+        </select>
+        <button
+          className={`${BTN} ${adding ? '!border-blue-500 bg-blue-50 dark:bg-blue-500/10' : ''}`}
+          disabled={!hasImage || busy}
+          onClick={() => {
+            const next = !adding;
+            setAdding(next);
+            st.adding = next;
+            if (next) setStatus('Drag a box around the text you want to edit.');
+          }}
+          title="Drag a box around text that wasn't detected"
+        >
+          + Region
+        </button>
+        <button
+          className={BTN}
+          onClick={() => fontInputRef.current?.click()}
+          title="Upload .ttf / .otf / .woff fonts to match, e.g. SF Pro for Mac and iPhone screenshots. You can also drop font files on the page."
+        >
+          + Font
+        </button>
+        <input
+          ref={fontInputRef}
+          type="file"
+          accept=".ttf,.otf,.woff,.woff2"
+          multiple
+          hidden
+          onChange={(e) => {
+            addFonts([...(e.target.files || [])]);
+            e.target.value = '';
+          }}
+        />
+        <span className="flex gap-0.5">
+          <button className={BTN} disabled={!canUndo} onClick={undo} title="Undo (Ctrl+Z)">
+            ↶
+          </button>
+          <button className={BTN} disabled={!canRedo} onClick={redo} title="Redo (Ctrl+Shift+Z)">
+            ↷
+          </button>
+        </span>
+        <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+          <input type="checkbox" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} /> Boxes
+        </label>
+        <button
+          className={BTN}
+          disabled={!hasImage}
+          onPointerDown={showOriginal}
+          onPointerUp={scheduleRender}
+          onPointerLeave={scheduleRender}
+          onPointerCancel={scheduleRender}
+          title="Hold to view the original"
+        >
+          Hold to compare
+        </button>
+        <span className="flex gap-0.5">
+          <button className={BTN} onClick={() => { st.zoom = Math.max(0.05, st.zoom / 1.25); applyZoom(); }} title="Zoom out">
+            −
+          </button>
+          <button className={BTN} onClick={fitZoom} title="Fit to screen">
+            Fit
+          </button>
+          <button className={BTN} onClick={() => { st.zoom = Math.min(8, st.zoom * 1.25); applyZoom(); }} title="Zoom in">
+            +
+          </button>
+        </span>
+        <button
+          className={BTN}
+          disabled={!hasImage}
+          onClick={() => {
+            checkpoint();
+            for (const it of itemsRef.current) {
+              it.newText = it.text;
+              it.edited = false;
+              if (it.match) resetStyle(it);
+            }
+            bump();
+            scheduleRender();
+          }}
+        >
+          Reset all
+        </button>
+        <button className={BTN} disabled={!hasImage} onClick={copyImage} title="Copy the edited image to the clipboard (Ctrl+C)">
+          Copy
+        </button>
+        <button className={BTN_PRIMARY} disabled={!hasImage} onClick={downloadPng}>
+          Download PNG
+        </button>
+      </div>
 
-      {img && (
-        <div className="mt-4">
-          {/* Toolbar */}
-          <div className="mb-3 flex flex-wrap gap-2">
-            <button className={btn} disabled={!frags.length} onClick={() => setSel(null)}>Select text ({frags.length})</button>
-            <button className={btn} onClick={addText}>+ Add text</button>
-            <button className={btn} onClick={() => addShape('rect')}>▭ Shape</button>
-            <button className={btn} onClick={() => addShape('ellipse')}>◯ Ellipse</button>
-            <button className={btn} onClick={() => addShape('arrow')}>↗ Arrow</button>
-            <button className={btn} onClick={() => addBlur('blur')}>Blur area</button>
-            <button className={btn} onClick={() => addBlur('pixelate')}>Pixelate area</button>
-            <button className={mode === 'crop' ? btnActive : btn} onClick={() => setMode(mode === 'crop' ? 'select' : 'crop')}>
-              {mode === 'crop' ? 'Crop: drag on the image…' : 'Crop'}
-            </button>
-            <button className={btn} onClick={undo} disabled={undoDepth === 0}>↩ Undo</button>
-            <button className={btn} onClick={redo} disabled={redoDepth === 0}>↪ Redo</button>
-            <button className={btn} onClick={() => setZoom((z) => Math.min(2, +(z + 0.25).toFixed(2)))}>Zoom +</button>
-            <button className={btn} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))}>Zoom −</button>
-            {crop && <button className={btn} onClick={() => { pushHistory(); setCrop(null); setStatus('Crop cleared.'); }}>Clear crop</button>}
-          </div>
-
-          {/* Live interactive preview */}
-          <div ref={wrapRef} className="relative mx-auto overflow-auto rounded-lg border bg-[repeating-conic-gradient(#e5e7eb_0%_25%,#ffffff_0%_50%)] bg-[length:16px_16px] dark:bg-[repeating-conic-gradient(#1f2937_0%_25%,#111827_0%_50%)]" style={{ maxWidth: '100%' }}>
-            <div style={{ width: dispW ? `${dispW * zoom}px` : '100%' }} className="relative">
-              <canvas
-                ref={canvasRef}
-                className="block w-full touch-none"
-                style={{ cursor: mode === 'crop' ? 'crosshair' : 'default' }}
-                onPointerDown={onCanvasPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
+      <div className="flex flex-col lg:flex-row gap-3 items-start">
+        {/* Stage */}
+        <div
+          ref={stageWrapRef}
+          className="flex-1 w-full overflow-auto bg-[#e9ebef] dark:bg-[#101215] rounded-lg relative p-6 min-h-[45vh]"
+          onDragEnter={(e) => e.preventDefault()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            const files = [...e.dataTransfer.files];
+            if (files.some((f) => isFontFile(f))) addFonts(files);
+            const img = files.find((f) => f.type.startsWith('image/'));
+            if (img) loadFile(img);
+          }}
+        >
+          {!hasImage ? (
+            <div>
+              <DropZone
+                accept="image/*"
+                label="Drop an image, paste a screenshot (Ctrl+V), or click Upload"
+                files={[]}
+                onFiles={(files) => loadFile(files[0])}
               />
-              {/* OCR fragment boxes */}
-              {mode === 'select' && frags.map((f) => {
-                const edited = editedFragIds.has(f.id);
-                const edit = edits.find((e) => e.fragId === f.id);
-                return (
-                  <button
-                    key={f.id}
-                    type="button"
-                    title={edit ? `“${edit.text}” (was “${f.text}”) — click to edit` : `${f.text} — click to edit`}
-                    onClick={() => openEditDialog(f)}
-                    className="absolute rounded-[2px] border-2"
+              <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-3">
+                Text is detected automatically. Click any box to edit it. The tool keeps the font, size and color.
+              </p>
+              <div className="text-center mt-2">
+                <button className="text-blue-600 underline underline-offset-2 text-sm bg-none border-none cursor-pointer" onClick={trySample}>
+                  No screenshot handy? Try a sample
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div
+              ref={stageRef}
+              className={`relative mx-auto shadow-lg leading-none ${adding ? 'cursor-crosshair' : ''}`}
+              style={{ width: `${Math.max(1, st.W * st.zoom)}px` }}
+              onPointerDown={onStagePointerDown}
+              onPointerMove={onStagePointerMove}
+              onPointerUp={onStagePointerUp}
+            >
+              <canvas ref={viewRef} className="w-full h-auto block" />
+              <div
+                className="absolute inset-0"
+                onClick={() => {
+                  if (!adding) deselect();
+                }}
+              >
+                {showBoxes &&
+                  items.map((it) => {
+                    const cls = [
+                      'absolute border rounded-[2px] cursor-pointer',
+                      it.edited
+                        ? 'border-transparent bg-transparent hover:border-green-600/70 hover:bg-green-600/5'
+                        : 'border-[rgba(37,99,235,0.55)] bg-[rgba(37,99,235,0.06)] hover:bg-[rgba(37,99,235,0.16)]',
+                      it === selected ? '!border-2 !border-blue-600 bg-transparent cursor-move' : '',
+                      find.ids.has(it.id) ? '!border-2 !border-amber-500 bg-amber-500/10' : '',
+                    ].join(' ');
+                    return (
+                      <div
+                        key={it.id}
+                        title={it.text}
+                        className={cls}
+                        style={{ ...boxStyleFor(it), touchAction: 'none' }}
+                        onPointerDown={(e) => startBoxDrag(e, it)}
+                        onPointerMove={moveBoxDrag}
+                        onPointerUp={endBoxDrag}
+                        onPointerCancel={endBoxDrag}
+                        onClick={(e) => onBoxClick(e, it)}
+                        onDoubleClick={(e) => {
+                          e.stopPropagation();
+                          select(it).then(() => textInputRef.current?.select());
+                        }}
+                      />
+                    );
+                  })}
+                {regionRect && (
+                  <div
+                    className="absolute border-[1.5px] border-dashed border-blue-600 bg-blue-500/10 pointer-events-none"
                     style={{
-                      ...cropBoxStyle(f),
-                      borderColor: sel?.kind === 'frag' && sel.id === f.id ? '#2563eb' : edited ? '#16a34a' : '#3b82f6',
-                      // Outline only — a tinted fill dims the small text underneath.
-                      background: 'transparent',
+                      left: `${(regionRect.x0 / st.W) * 100}%`,
+                      top: `${(regionRect.y0 / st.H) * 100}%`,
+                      width: `${((regionRect.x1 - regionRect.x0) / st.W) * 100}%`,
+                      height: `${((regionRect.y1 - regionRect.y0) / st.H) * 100}%`,
                     }}
                   />
-                );
-              })}
-              {/* Added texts (draggable) */}
-              {mode === 'select' && texts.map((t) => (
-                <div
-                  key={t.id}
-                  onPointerDown={(e) => onOverlayPointerDown(e, 'text', t.id)}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp}
-                  className="absolute cursor-move rounded border border-dashed border-violet-500 bg-violet-500/10 px-1 text-center"
-                  style={{
-                    left: `${(t.x - (crop ? crop.x : 0)) * scale}px`,
-                    top: `${(t.y - (crop ? crop.y : 0)) * scale}px`,
-                    transform: 'translate(-50%, -50%)',
-                    fontSize: `${Math.max(9, t.fontPx * scale)}px`,
-                    fontWeight: t.weight,
-                    color: t.color,
-                    fontFamily: t.font,
-                    fontStyle: t.italic ? 'italic' : 'normal',
-                    textDecoration: t.underline ? 'underline' : 'none',
-                    whiteSpace: 'nowrap',
-                  }}
-                >{t.text}</div>
-              ))}
-              {/* Shapes + blur regions (draggable outlines) */}
-              {mode === 'select' && shapes.map((s) => (
-                <div
-                  key={s.id}
-                  onPointerDown={(e) => onOverlayPointerDown(e, 'shape', s.id)}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp}
-                  className="absolute cursor-move rounded-[2px] border-2 border-dashed border-violet-500"
-                  style={cropBoxStyle(s)}
-                />
-              ))}
-              {mode === 'select' && blurs.map((b) => (
-                <div
-                  key={b.id}
-                  onPointerDown={(e) => onOverlayPointerDown(e, 'blur', b.id)}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp}
-                  className="absolute cursor-move rounded-[2px] border-2 border-dashed border-amber-500 bg-amber-500/10"
-                  style={cropBoxStyle(b)}
-                >
-                  <span className="absolute left-1 top-0 text-[10px] font-bold text-amber-700 dark:text-amber-300">{b.mode === 'blur' ? 'BLUR' : 'PIXELATE'}</span>
-                </div>
-              ))}
-              {/* Crop rect */}
-              {crop && (
-                <div className="pointer-events-none absolute rounded-[2px] border-2 border-emerald-500" style={cropBoxStyle(crop)} />
-              )}
-            </div>
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            {img.naturalWidth}×{img.naturalHeight}px{fileName ? ` · ${fileName} (${formatBytes(files[0]?.size || 0)})` : ''} · Blue boxes are detected text — click one to replace it. Green = already replaced. Drag added text, shapes and blur areas to move them.
-          </p>
-
-          {/* Edit-text dialog */}
-          {editDraft && selFrag && (
-            <div className="mt-4 rounded-lg border p-4">
-              <h3 className="font-semibold">Edit text: “{selFrag.text}”</h3>
-              <label className="mt-2 block text-sm">Replace with
-                <input className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={editDraft.text} onChange={(e) => setEditDraft({ ...editDraft, text: (e.target as HTMLInputElement).value })} />
-              </label>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <label className="text-sm">Font
-                  <select className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={editDraft.font} onChange={(e) => setEditDraft({ ...editDraft, font: (e.target as HTMLSelectElement).value })}>
-                    {FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-                  </select>
-                </label>
-                <label className="text-sm">Size (px)
-                  <input type="number" min={6} max={400} className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={editDraft.fontPx} onChange={(e) => setEditDraft({ ...editDraft, fontPx: Math.max(6, +(e.target as HTMLInputElement).value || 10) })} />
-                </label>
-                <label className="text-sm">Weight
-                  <select className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={editDraft.weight} onChange={(e) => setEditDraft({ ...editDraft, weight: +(e.target as HTMLSelectElement).value })}>
-                    {[400, 500, 600, 700, 800, 900].map((w) => <option key={w} value={w}>{w}</option>)}
-                  </select>
-                </label>
-                <label className="text-sm">Colour
-                  <input type="color" className="mt-1 block h-9 w-full rounded border dark:bg-slate-800" value={editDraft.color} onChange={(e) => setEditDraft({ ...editDraft, color: (e.target as HTMLInputElement).value })} />
-                </label>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <label className="flex items-center gap-1"><input type="checkbox" checked={editDraft.italic} onChange={(e) => setEditDraft({ ...editDraft, italic: (e.target as HTMLInputElement).checked })} /> Italic</label>
-                <label className="flex items-center gap-1"><input type="checkbox" checked={editDraft.underline} onChange={(e) => setEditDraft({ ...editDraft, underline: (e.target as HTMLInputElement).checked })} /> Underline</label>
-                <label>Align
-                  <select className="ml-2 rounded border px-2 py-1 dark:bg-slate-800" value={editDraft.align} onChange={(e) => setEditDraft({ ...editDraft, align: (e.target as HTMLSelectElement).value as 'left' | 'center' | 'right' })}>
-                    <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
-                  </select>
-                </label>
-              </div>
-              <p className="mt-2 text-xs text-slate-500">The original glyphs are erased by filling the box with the colour sampled from its surroundings, then the new text is drawn in the matched size and colour. Flat backgrounds erase cleanly; busy photos may leave a faint patch.</p>
-              <div className="mt-3 flex gap-2">
-                <button className={btnPrimary} disabled={!editDraft.text.trim() || editDraft.text === selFrag.text} onClick={applyEditDraft}>Apply replacement</button>
-                <button className={btn} onClick={() => { setEditDraft(null); setSel(null); }}>Cancel</button>
-                {editedFragIds.has(selFrag.id) && <button className={btn} onClick={() => { deleteSelected(); setEditDraft(null); }}>Revert this edit</button>}
+                )}
               </div>
             </div>
           )}
-
-          {/* Selected added-text panel */}
-          {selText && !editDraft && (
-            <div className="mt-4 rounded-lg border p-4">
-              <h3 className="font-semibold">Added text</h3>
-              <label className="mt-2 block text-sm">Text
-                <input className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={selText.text} onChange={(e) => setTexts((p) => p.map((t) => (t.id === selText.id ? { ...t, text: (e.target as HTMLInputElement).value } : t)))} />
-              </label>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <label className="text-sm">Font
-                  <select className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={selText.font} onChange={(e) => setTexts((p) => p.map((t) => (t.id === selText.id ? { ...t, font: (e.target as HTMLSelectElement).value } : t)))}>
-                    {FONTS.map((f) => <option key={f.value} value={f.value}>{f.label}</option>)}
-                  </select>
-                </label>
-                <label className="text-sm">Size (px)
-                  <input type="number" min={6} max={500} className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={selText.fontPx} onChange={(e) => setTexts((p) => p.map((t) => (t.id === selText.id ? { ...t, fontPx: Math.max(6, +(e.target as HTMLInputElement).value || 18) } : t)))} />
-                </label>
-                <label className="text-sm">Weight
-                  <select className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={selText.weight} onChange={(e) => setTexts((p) => p.map((t) => (t.id === selText.id ? { ...t, weight: +(e.target as HTMLSelectElement).value } : t)))}>
-                    {[400, 500, 600, 700, 800, 900].map((w) => <option key={w} value={w}>{w}</option>)}
-                  </select>
-                </label>
-                <label className="text-sm">Colour
-                  <input type="color" className="mt-1 block h-9 w-full rounded border dark:bg-slate-800" value={selText.color} onChange={(e) => setTexts((p) => p.map((t) => (t.id === selText.id ? { ...t, color: (e.target as HTMLInputElement).value } : t)))} />
-                </label>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <button className={btn} onClick={deleteSelected}>Delete text</button>
-                <button className={btn} onClick={() => setSel(null)}>Done</button>
-              </div>
-            </div>
-          )}
-
-          {/* Selected shape panel */}
-          {selShape && (
-            <div className="mt-4 rounded-lg border p-4">
-              <h3 className="font-semibold">Shape — {selShape.kind}</h3>
-              <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <label className="text-sm">Kind
-                  <select className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={selShape.kind} onChange={(e) => setShapes((p) => p.map((s) => (s.id === selShape.id ? { ...s, kind: (e.target as HTMLSelectElement).value as ShapeKind } : s)))}>
-                    <option value="rect">Rectangle</option><option value="ellipse">Ellipse</option><option value="line">Line</option><option value="arrow">Arrow</option>
-                  </select>
-                </label>
-                <label className="text-sm">Fill
-                  <input type="color" className="mt-1 block h-9 w-full rounded border dark:bg-slate-800" value={selShape.fill.slice(0, 7)} onChange={(e) => setShapes((p) => p.map((s) => (s.id === selShape.id ? { ...s, fill: `${(e.target as HTMLInputElement).value}33` } : s)))} />
-                </label>
-                <label className="text-sm">Border
-                  <input type="color" className="mt-1 block h-9 w-full rounded border dark:bg-slate-800" value={selShape.stroke} onChange={(e) => setShapes((p) => p.map((s) => (s.id === selShape.id ? { ...s, stroke: (e.target as HTMLInputElement).value } : s)))} />
-                </label>
-                <label className="text-sm">Border width
-                  <input type="number" min={1} max={40} className="mt-1 w-full rounded border px-2 py-1.5 dark:bg-slate-800" value={selShape.strokeW} onChange={(e) => setShapes((p) => p.map((s) => (s.id === selShape.id ? { ...s, strokeW: Math.max(1, +(e.target as HTMLInputElement).value || 4) } : s)))} />
-                </label>
-              </div>
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <label className="flex items-center gap-1"><input type="checkbox" checked={selShape.filled} onChange={(e) => setShapes((p) => p.map((s) => (s.id === selShape.id ? { ...s, filled: (e.target as HTMLInputElement).checked } : s)))} /> Filled</label>
-                <label>Width (px)
-                  <input type="number" min={4} className="ml-2 w-20 rounded border px-2 py-1 dark:bg-slate-800" value={Math.round(selShape.w)} onChange={(e) => setShapes((p) => p.map((s) => (s.id === selShape.id ? { ...s, w: Math.max(4, +(e.target as HTMLInputElement).value || 10) } : s)))} />
-                </label>
-                <label>Height (px)
-                  <input type="number" min={0} className="ml-2 w-20 rounded border px-2 py-1 dark:bg-slate-800" value={Math.round(selShape.h)} onChange={(e) => setShapes((p) => p.map((s) => (s.id === selShape.id ? { ...s, h: Math.max(0, +(e.target as HTMLInputElement).value || 0) } : s)))} />
-                </label>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <button className={btn} onClick={deleteSelected}>Delete shape</button>
-                <button className={btn} onClick={() => setSel(null)}>Done</button>
-              </div>
-            </div>
-          )}
-
-          {/* Selected blur panel */}
-          {selBlur && (
-            <div className="mt-4 rounded-lg border p-4">
-              <h3 className="font-semibold">Privacy area</h3>
-              <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-                <label>Mode
-                  <select className="ml-2 rounded border px-2 py-1 dark:bg-slate-800" value={selBlur.mode} onChange={(e) => setBlurs((p) => p.map((b) => (b.id === selBlur.id ? { ...b, mode: (e.target as HTMLSelectElement).value as 'blur' | 'pixelate' } : b)))}>
-                    <option value="blur">Blur</option><option value="pixelate">Pixelate</option>
-                  </select>
-                </label>
-                <label>Width (px)
-                  <input type="number" min={8} className="ml-2 w-20 rounded border px-2 py-1 dark:bg-slate-800" value={Math.round(selBlur.w)} onChange={(e) => setBlurs((p) => p.map((b) => (b.id === selBlur.id ? { ...b, w: Math.max(8, +(e.target as HTMLInputElement).value || 8) } : b)))} />
-                </label>
-                <label>Height (px)
-                  <input type="number" min={8} className="ml-2 w-20 rounded border px-2 py-1 dark:bg-slate-800" value={Math.round(selBlur.h)} onChange={(e) => setBlurs((p) => p.map((b) => (b.id === selBlur.id ? { ...b, h: Math.max(8, +(e.target as HTMLInputElement).value || 8) } : b)))} />
-                </label>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <button className={btn} onClick={deleteSelected}>Delete area</button>
-                <button className={btn} onClick={() => setSel(null)}>Done</button>
-              </div>
-            </div>
-          )}
-
-          {/* Crop presets + filters */}
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div className="rounded-lg border p-4">
-              <h3 className="font-semibold">Crop presets</h3>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button className={btn} onClick={() => applyCropPreset(1, 'Square 1:1')}>Square 1:1</button>
-                <button className={btn} onClick={() => applyCropPreset(4 / 5, 'Portrait 4:5')}>Portrait 4:5</button>
-                <button className={btn} onClick={() => applyCropPreset(9 / 16, 'Story 9:16')}>Story 9:16</button>
-                <button className={btn} onClick={() => applyCropPreset(16 / 9, 'Wide 16:9')}>Wide 16:9</button>
-                <button className={btn} onClick={() => applyCropPreset(35 / 45, 'ID photo 35×45')}>ID 35×45</button>
-                <button className={btn} onClick={() => applyCropPreset(51 / 51, 'US passport 51×51')}>US passport</button>
-                <button className={btn} onClick={() => applyCropPreset(null, 'Full image')}>Full image</button>
-              </div>
-              <p className="mt-2 text-xs text-slate-500">Or click “Crop” above and drag a rectangle on the image. {crop ? `Current crop: ${crop.w}×${crop.h}px.` : 'No crop set.'}</p>
-            </div>
-            <div className="rounded-lg border p-4">
-              <h3 className="font-semibold">Filters</h3>
-              {([
-                ['brightness', 'Brightness', 0, 200],
-                ['contrast', 'Contrast', 0, 200],
-                ['saturate', 'Saturation', 0, 200],
-                ['grayscale', 'Grayscale', 0, 100],
-                ['sepia', 'Sepia', 0, 100],
-              ] as Array<[keyof FilterState, string, number, number]>).map(([key, label, min, max]) => (
-                <label key={key} className="mt-2 flex items-center gap-2 text-sm">
-                  <span className="w-24">{label}</span>
-                  <input
-                    type="range" min={min} max={max} value={filter[key]}
-                    className="flex-1"
-                    onChange={(e) => setFilter((f) => ({ ...f, [key]: +(e.target as HTMLInputElement).value }))}
-                    onPointerDown={pushHistory}
-                  />
-                  <span className="w-10 text-right text-xs">{filter[key]}%</span>
-                </label>
-              ))}
-              <div className="mt-2 flex gap-2">
-                <button className={btn} onClick={() => { pushHistory(); setFilter(DEFAULT_FILTER); }}>Reset filters</button>
-                <button className={btn} onClick={() => { pushHistory(); setFilter({ brightness: 100, contrast: 100, saturate: 100, grayscale: 100, sepia: 0 }); }}>Grayscale</button>
-                <button className={btn} onClick={() => { pushHistory(); setFilter({ brightness: 100, contrast: 100, saturate: 100, grayscale: 0, sepia: 100 }); }}>Sepia</button>
-              </div>
-            </div>
-          </div>
-
-          <CaptionControls caption={caption} onChange={setCaption} />
-
-          {/* Export */}
-          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-lg border p-4">
-            <span className="text-sm font-medium">Export as</span>
-            <select className="rounded border px-2 py-1.5 dark:bg-slate-800" value={exportFmt} onChange={(e) => setExportFmt((e.target as HTMLSelectElement).value as 'png' | 'jpg')}>
-              <option value="png">PNG (lossless)</option>
-              <option value="jpg">JPG (smaller)</option>
-            </select>
-            <button className={btnPrimary} disabled={busy} onClick={exportImage}>Download edited image</button>
-            <span className="text-xs text-slate-500">Free — no watermark, no sign-in, nothing leaves your browser.</span>
-          </div>
-          {status && <p className="mt-3 text-sm" role="status">{status}</p>}
         </div>
-      )}
-      {!img && (
-        <p className="mt-3 text-sm text-slate-500">
-          Upload a screenshot to edit the text inside it — click any detected word and type the replacement. You can also add text, shapes, blur private parts, crop and filter. Everything runs in your browser; the edited image downloads free with no watermark.
-        </p>
-      )}
+
+        {/* Side panel */}
+        <aside className="w-full lg:w-[360px] shrink-0 bg-white dark:bg-[#1d2026] border border-gray-200 dark:border-[#2e333b] rounded-lg flex flex-col min-h-0 lg:max-h-[80vh]">
+          <div className="px-4 pt-3 pb-2 text-sm text-gray-500 dark:text-gray-400">{status}</div>
+          {progress !== null && (
+            <div className="h-[3px] mx-4 mb-2 bg-gray-200 dark:bg-[#2e333b] rounded overflow-hidden">
+              <div className="h-full bg-blue-600 transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
+            </div>
+          )}
+
+          {selected && selStyle && (
+            <div className="px-4 py-3 border-t border-gray-200 dark:border-[#2e333b] flex flex-col gap-2.5">
+              <div>
+                <div className={LABEL}>
+                  Original{' '}
+                  <span className="text-gray-400">
+                    {selected.text ? `· ${Math.round(selected.conf)}% confident` : ''}
+                  </span>
+                </div>
+                <div className="text-[13px] px-2 py-1.5 bg-gray-100 dark:bg-[#15171b] rounded-md break-words mt-1">
+                  {selected.text || '(nothing recognized)'}
+                </div>
+              </div>
+              <div>
+                <label className={LABEL} htmlFor="pte-text">
+                  New text
+                </label>
+                <input
+                  id="pte-text"
+                  ref={textInputRef}
+                  type="text"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={INPUT}
+                  value={selected.newText}
+                  onChange={(e) => edit((it) => { it.newText = e.target.value; }, 'text')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === 'Tab') {
+                      e.preventDefault();
+                      const i = itemsRef.current.indexOf(selected);
+                      const next =
+                        itemsRef.current[(i + (e.shiftKey ? -1 : 1) + itemsRef.current.length) % itemsRef.current.length];
+                      if (next) select(next);
+                    } else if (e.key === 'Escape') {
+                      deselect();
+                      textInputRef.current?.blur();
+                    }
+                  }}
+                />
+              </div>
+              <div className="flex gap-2">
+                <div className="flex flex-col gap-1 flex-1 min-w-0">
+                  <label className={LABEL}>
+                    Font{' '}
+                    <span className="text-gray-400">
+                      {selected.text ? `· auto-matched ${Math.round((selected.match?.iou || 0) * 100)}%` : ''}
+                    </span>
+                  </label>
+                  <select
+                    className={INPUT}
+                    value={selStyle.family}
+                    onChange={(e) => edit((it, s) => { s.family = e.target.value; })}
+                  >
+                    {fontFamilies.map((f) => (
+                      <option key={f} value={f}>
+                        {f}
+                      </option>
+                    ))}
+                    {!fontFamilies.includes(selStyle.family) && <option value={selStyle.family}>{selStyle.family}</option>}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className={LABEL}>Weight</label>
+                  <select
+                    className={INPUT}
+                    value={String(selStyle.weight)}
+                    onChange={(e) => edit((it, s) => { s.weight = +e.target.value; })}
+                  >
+                    {[300, 400, 500, 600, 700, 800].map((w) => (
+                      <option key={w} value={w}>
+                        {w}
+                      </option>
+                    ))}
+                    {![300, 400, 500, 600, 700, 800].includes(selStyle.weight) && (
+                      <option value={selStyle.weight}>{selStyle.weight}</option>
+                    )}
+                  </select>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <div className="flex flex-col gap-1 flex-1 min-w-0">
+                  <label className={LABEL}>Size (px)</label>
+                  <input
+                    type="number"
+                    step="0.25"
+                    min="1"
+                    className={INPUT}
+                    value={round(selStyle.size)}
+                    onChange={(e) => edit((it, s) => { const v = +e.target.value; if (v > 0) s.size = v; }, 'size')}
+                  />
+                </div>
+                <div className="flex flex-col gap-1 flex-1 min-w-0">
+                  <label className={LABEL}>Spacing</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    className={INPUT}
+                    disabled={!hasLetterSpacing}
+                    value={round(selStyle.letterSpacing)}
+                    onChange={(e) => edit((it, s) => { s.letterSpacing = +e.target.value || 0; }, 'spacing')}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label className={LABEL}>Color</label>
+                  <input
+                    type="color"
+                    className="w-12 h-8 p-0.5 rounded-md border border-gray-300 dark:border-[#323238] bg-white dark:bg-[#161618]"
+                    value={selStyle.color}
+                    onChange={(e) => edit((it, s) => { s.color = e.target.value; }, 'color')}
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2 items-end">
+                <div className="flex flex-col gap-1 flex-1 min-w-0">
+                  <span className={LABEL}>Align</span>
+                  <div className="flex">
+                    {(['left', 'center', 'right'] as const).map((a, i) => (
+                      <button
+                        key={a}
+                        className={`flex-1 text-xs px-1 py-1.5 border border-gray-300 dark:border-[#323238] bg-white dark:bg-[#161618] ${
+                          i === 0 ? 'rounded-l-md' : ''
+                        } ${i === 2 ? 'rounded-r-md' : ''} ${i > 0 ? 'border-l-0' : ''} ${
+                          selStyle.align === a ? 'bg-blue-50 dark:bg-blue-500/10 !border-blue-500' : ''
+                        }`}
+                        onClick={() => edit((it, s) => { s.align = a; })}
+                      >
+                        {a[0].toUpperCase() + a.slice(1)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="flex flex-col gap-1 flex-1 min-w-0">
+                  <label className={LABEL}>Nudge X</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    className={INPUT}
+                    value={round(selStyle.dx)}
+                    onChange={(e) => edit((it, s) => { s.dx = +e.target.value || 0; }, 'move')}
+                  />
+                </div>
+                <div className="flex flex-col gap-1 flex-1 min-w-0">
+                  <label className={LABEL}>Nudge Y</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    className={INPUT}
+                    value={round(selStyle.dy)}
+                    onChange={(e) => edit((it, s) => { s.dy = +e.target.value || 0; }, 'move')}
+                  />
+                </div>
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={selStyle.italic}
+                  onChange={(e) => edit((it, s) => { s.italic = e.target.checked; })}
+                />{' '}
+                Italic
+              </label>
+              <div className="flex gap-2">
+                <button
+                  className={`${BTN} flex-1 !px-1`}
+                  onClick={async () => {
+                    const it = selectedRef.current;
+                    if (!it) return;
+                    await fontsReady();
+                    checkpoint();
+                    const keepColor = it.style && it.style.color;
+                    it.match = fontMatch(it as any, candidates());
+                    resetStyle(it);
+                    if (keepColor) it.style.color = keepColor;
+                    bump();
+                    if (it.edited) scheduleRender();
+                  }}
+                >
+                  Re-match font
+                </button>
+                <button
+                  className={`${BTN} flex-1 !px-1`}
+                  onClick={() => {
+                    edit((it) => { it.newText = ''; });
+                    if (textInputRef.current) textInputRef.current.value = '';
+                  }}
+                >
+                  Erase text
+                </button>
+                <button
+                  className={`${BTN} flex-1 !px-1`}
+                  onClick={() => {
+                    const it = selectedRef.current;
+                    if (!it) return;
+                    checkpoint();
+                    it.newText = it.text;
+                    it.edited = false;
+                    resetStyle(it);
+                    bump();
+                    scheduleRender();
+                  }}
+                >
+                  Reset
+                </button>
+              </div>
+            </div>
+          )}
+
+          {hasImage && (
+            <details className="border-t border-gray-200 dark:border-[#2e333b]">
+              <summary className="px-4 py-2.5 font-semibold cursor-pointer select-none text-sm">Find &amp; replace</summary>
+              <div className="px-4 pb-3 flex flex-col gap-2">
+                <input
+                  type="text"
+                  placeholder="Find"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={INPUT}
+                  value={findQuery}
+                  onChange={(e) => setFindQuery(e.target.value)}
+                />
+                <input
+                  type="text"
+                  placeholder="Replace with"
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={INPUT}
+                  value={replaceText}
+                  onChange={(e) => setReplaceText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') replaceAll();
+                  }}
+                />
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
+                    <input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} /> Match case
+                  </label>
+                  <span className="flex-1 text-xs text-gray-500 dark:text-gray-400">
+                    {findQuery
+                      ? find.total
+                        ? `${plural(find.total, 'match')} in ${plural(find.lines, 'line')}`
+                        : 'No matches'
+                      : ''}
+                  </span>
+                  <button className={BTN_PRIMARY} disabled={!find.total || busy} onClick={replaceAll}>
+                    Replace all
+                  </button>
+                </div>
+              </div>
+            </details>
+          )}
+
+          <div className="flex items-center gap-2 px-4 py-2.5 font-semibold text-sm">
+            <span className="whitespace-nowrap">Detected text</span>
+            <input
+              type="search"
+              placeholder="Filter…"
+              className={INPUT}
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+            />
+          </div>
+          <ul className="list-none m-0 px-2 pb-4 overflow-auto flex-1">
+            {visibleItems.map((it) => (
+              <li
+                key={it.id}
+                className={`px-2 py-1.5 rounded-md cursor-pointer flex gap-2 items-baseline whitespace-nowrap overflow-hidden text-ellipsis text-sm hover:bg-gray-100 dark:hover:bg-[#15171b] ${
+                  it === selected ? 'bg-blue-50 dark:bg-blue-500/10' : ''
+                }`}
+                onClick={() => select(it)}
+              >
+                <span className={`w-[7px] h-[7px] rounded-full shrink-0 ${it.edited ? 'bg-green-600' : 'bg-gray-300 dark:bg-[#323238]'}`} />
+                <span className="overflow-hidden text-ellipsis">{itemLabel(it)}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      </div>
+      <p className="text-xs text-gray-500 dark:text-gray-400">
+        Runs entirely in your browser — your image is never uploaded. Text is detected automatically; click any box to edit it in the
+        original font, size and color. Shortcuts: Ctrl+V paste · Enter/Tab next line · Ctrl+Z undo · arrows nudge (Shift = 10px) ·
+        Ctrl+C copy. Font matching rebuilt from the photo-text-editor project (MIT).
+      </p>
     </div>
   );
 }
