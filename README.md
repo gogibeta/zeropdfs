@@ -1,10 +1,15 @@
-# ZeroPDFs — 878 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 879 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **878 client-side tools across 1854 static pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **879 client-side tools across 1856 static pages** and **18 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
 ---
+
+## Muse fixes — 2026-12-11 (batch 43: Screenshot editor)
+
+Forty-third batch — see [`muse changes/43rd-changes.md`](muse%20changes/43rd-changes.md).
+Headlines: **Screenshot editor built, live-verified 5/5** on preview `498a5090`, production deploy (live on zeropdf.cv): ClearCrowds-style OCR text editing — upload a screenshot, Tesseract.js finds the text fragments, click one and type the replacement (matched size/colour, inpainted background), plus add text, shapes (rectangle/ellipse/line/arrow), blur/pixelate, crop presets (incl. ID/passport), filters, undo/redo, watermark-free PNG/JPG export. Four bugs found and fixed across the verification rounds: OCR engine core file 404 (wrong CDN path), replacement colour picked from the background on dark screenshots (now most-different-from-background), phrase grouping that left "9" a lone fragment (scan-back merge) and then over-merged junk "GC" from the Play icon (height guard + median word height), and the font-size factor 0.78 → 1.2 (OCR boxes run ~0.84x the visual glyph span). Final proof on the user's own screenshot: "9 updates available" → "12 updates available" at 31px, white bold in place, old text fully erased, replacement glyph span 30px vs the original's 31px. Fix-list counts unchanged (DONE 416 · FIXED 12 of 428 — new tool, outside the counted region). Next: PDF viewer for mobile from URL, CropBox watermark/footer follow-up, Scientific Calculator Pro, 8 more languages.
 
 ## Muse fixes — 2026-12-11 (batch 41: Editor still open)
 
