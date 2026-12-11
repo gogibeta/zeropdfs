@@ -70,6 +70,7 @@ const urls = [
   { loc: `${SITE}/`, prio: '1.0', freq: 'weekly' },
   ...['pt-br','pt','hi','es','de','fr','it','nl','ja','ko','zh','pl','sv','tr','ar','ru','id','bn','ur','ta','te','kn','ml','mr','el'].map((l) => ({ loc: `${SITE}/${l}/`, prio: '0.95', freq: 'weekly' })),
   ...cats.map((c) => ({ loc: `${SITE}/category/${catSlug(c)}/`, prio: '0.9', freq: 'weekly' })),
+  { loc: `${SITE}/pdf-editor-pro/`, prio: '0.95', freq: 'weekly' },
   { loc: `${SITE}/about/`, prio: '0.7', freq: 'monthly' },
   { loc: `${SITE}/ilovepdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/smallpdf-alternative/`, prio: '0.8', freq: 'monthly' },

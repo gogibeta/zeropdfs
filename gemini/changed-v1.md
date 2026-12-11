@@ -104,3 +104,14 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
   - Added `inspectPemCertificate` in `src/lib/cryptoEngine.ts`: zero-dependency ASN.1 DER X.509 certificate inspector (Subject, Issuer, Serial, Validity, Signature/Key Algorithms, SANs, Basic Constraints, SHA-256/SHA-1 fingerprints) for `pem-cert-inspector`.
   - Updated `src/lib/imageEngine.ts` to dynamically import `onnxruntime-web@1.21.0/dist/ort.webgpu.min.mjs` from jsDelivr on demand, removing the 23 MB `ort-wasm-simd-threaded.jsep.*.wasm` asset from `dist/`.
   - Verified full production build (`npm run build`): **1,854 pages built**, `0` ONNX `.wasm` files in `dist/`, `0` real `.map` leaks (5 intentional Honey SourceMaps attached by `scripts/harden-dist.mjs`), `0` third-party `jellykit`/`photobaer` references in `dist/`, and `dist/remove-background/index.html` + `dist/pro-photo-studio/index.html` verified.
+
+---
+
+### New Page: `/pdf-editor-pro/` (Sejda-Style Client-Side PDF Studio)
+- **IST Time:** 2026-12-12 01:48:09 IST (UTC+05:30)
+- **UTC Time:** 2026-12-11 20:18:09 UTC
+- **Changes:**
+  - Created `src/lib/pdfEditorSession.ts`: `DocumentSession` with 20-step undo/redo snapshot history, IndexedDB autosave/recovery, blank PDF creation, permanent content-stream text replacement (`removeTextInDoc`), interactive AcroForm fields, `/Link` annotations, shapes/annotations, destructive redaction, structural page tools (rotate, move, duplicate, delete, insert blank, merge), watermarks, page numbers/Bates, password protection, metadata, flatten/repair/invert, lazy on-demand OCR (`tesseract.js` loaded from CDN on click), and exports (PNG ZIP, Plain Text, DOCX, PPTX).
+  - Created `src/tools/PdfEditorPro.tsx`: full Sejda-style studio workspace with clean upload/draft-resume hero, sticky top action ribbon (`Text`, `Links`, `Forms`, `Images`, `Sign`, `Whiteout`, `Annotate`, `Shapes`, `Redact`, `Select`, `More Tools`), contextual formatting bar, clickable inline editing of existing PDF text lines, draggable/resizable overlays, signature pad (draw/type/upload), collapsible page thumbnail rail, and live status bar.
+  - Created `src/pages/pdf-editor-pro.astro` and added `/pdf-editor-pro/` to `scripts/gen-seo-assets.mjs` (`sitemap.xml`).
+  - Verified clean production build (`npm run build`), `dist/pdf-editor-pro/index.html` generated, `0` real `.map` leaks, and zero internal library/engine jargon in visible UI copy.

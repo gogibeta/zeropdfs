@@ -1,0 +1,27 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PdfEditorPro from '../tools/PdfEditorPro';
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'PDF Editor Pro — ZeroPDF',
+  url: 'https://zeropdfs.pages.dev/pdf-editor-pro/',
+  applicationCategory: 'ProductivityApplication',
+  operatingSystem: 'Any',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+  description:
+    'Edit existing PDF text, fill and create forms, sign, whiteout, permanently redact, run OCR on scans, organize pages, and convert — 100% locally in your browser with zero uploads.',
+};
+---
+
+<BaseLayout
+  title="PDF Editor Pro — Edit PDFs Free & Privately | ZeroPDF"
+  description="Full-featured online PDF editor that runs 100% on your device. Edit existing text, add forms, links, signatures, whiteout, permanent redaction, OCR, watermarks, and page organization with zero uploads."
+  canonicalPath="/pdf-editor-pro/"
+  jsonLd={jsonLd}
+>
+  <main class="w-full">
+    <PdfEditorPro client:only="preact" />
+  </main>
+</BaseLayout>

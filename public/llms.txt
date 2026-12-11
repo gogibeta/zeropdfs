@@ -298,7 +298,7 @@
 - [Remove Metadata](https://zeropdfs.pages.dev/remove-metadata/): 100% browser-based Remove Metadata — instant local processing, zero upload.
 - [Remove White Background](https://zeropdfs.pages.dev/remove-white-background/): 100% browser-based Remove White Background — instant local processing, zero upload.
 - [Rounded Corners](https://zeropdfs.pages.dev/rounded-corners/): 100% browser-based Rounded Corners — instant local processing, zero upload.
-- [Screenshot Editor](https://zeropdfs.pages.dev/screenshot-editor/): Edit the text inside any screenshot — click a word, type the replacement — plus add text, shapes, blur, crop and filters. 100% in your browser, free, no watermark.
+- [Screenshot Editor](https://zeropdfs.pages.dev/screenshot-editor/): Edit the text inside any screenshot — click a word, type the replacement, drawn back in the matched font, size and color. Find & replace, + Region for missed text, custom font upload, undo/redo, copy and Download PNG. 100% in your browser, free, no watermark.
 - [Screenshot Stitch Horizontal](https://zeropdfs.pages.dev/screenshot-stitch-horizontal/): 100% browser-based Screenshot Stitch Horizontal — instant local processing, zero upload.
 - [Screenshot Stitch Vertical](https://zeropdfs.pages.dev/screenshot-stitch-vertical/): 100% browser-based Screenshot Stitch Vertical — instant local processing, zero upload.
 - [Screenshot Studio](https://zeropdfs.pages.dev/screenshot-studio/): 100% browser-based Screenshot Studio — instant local processing, zero upload.
