@@ -12,6 +12,7 @@ import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type Bar
 import jsQR from 'jsqr';
 import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './ZeroImageSpecial';
 import GeminiWatermarkRemover from '../components/GeminiWatermarkRemover';
+import ScreenshotEditor from '../components/ScreenshotEditor';
 import { warmupBgMethod, cutoutInWorker, isBgWorkerAvailable } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
 
@@ -425,6 +426,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // Special tools with their own UIs (ZeroImageSpecial.tsx).
   if (s === 'video-to-gif') return <VideoToGif tool={tool} />;
   if (s === 'gemini-watermark-remover') return <GeminiWatermarkRemover tool={tool} />;
+  if (s === 'screenshot-editor') return <ScreenshotEditor tool={tool} />;
   if (s === 'background-generator') return <BackgroundGenerator />;
   if (s === 'webcam-photo') return <WebcamPhoto />;
   if (s === 'text-favicon') return <TextFavicon />;
