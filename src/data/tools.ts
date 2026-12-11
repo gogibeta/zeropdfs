@@ -3308,7 +3308,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "screenshot-editor",
     "name": "Screenshot Editor",
-    "desc": "Edit the text inside any screenshot — click a word, type the replacement — plus add text, shapes, blur, crop and filters. 100% in your browser, free, no watermark.",
+    "desc": "Edit the text inside any screenshot — click a word, type the replacement, drawn back in the matched font, size and color. Find & replace, + Region for missed text, custom font upload, undo/redo, copy and Download PNG. 100% in your browser, free, no watermark.",
     "category": "Image & Design",
     "module": "zp-image"
   },
