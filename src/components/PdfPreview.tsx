@@ -6,6 +6,8 @@ export interface PdfPreviewProps {
   title?: string;
   maxInitial?: number;
   thumbWidth?: number;
+  /** Open password for encrypted files (checker unlock flow). Only used when set. */
+  password?: string;
   order?: number[];
   rotations?: Record<number, number>;
   selected?: number[];
@@ -21,6 +23,7 @@ export default function PdfPreview({
   title = 'Live preview',
   maxInitial = 6,
   thumbWidth = 120,
+  password,
   order,
   rotations,
   selected,
@@ -61,7 +64,7 @@ export default function PdfPreview({
       try {
         const buf = await file.arrayBuffer();
         if (cancelled) return;
-        const pdf = await loadPdfJs(new Uint8Array(buf));
+        const pdf = await loadPdfJs(new Uint8Array(buf), password);
         if (cancelled) {
           try { pdf.destroy?.(); } catch {}
           return;
@@ -82,7 +85,7 @@ export default function PdfPreview({
     return () => {
       cancelled = true;
     };
-  }, [file]);
+  }, [file, password]);
 
   const pageList = useMemo(() => {
     if (order && order.length > 0) return order;
