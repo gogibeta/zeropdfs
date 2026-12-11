@@ -1,0 +1,87 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../data/tools';
+---
+
+<BaseLayout
+  title={`Fix “Validity Unknown” on Indian Government PDFs — Free Checker | ZeroPDF`}
+  description={`Why Adobe shows a yellow question mark on genuine Indian government PDFs (e-Aadhaar, e-District, GST, DigiLocker) — and how to actually verify the signature in your browser, free, with no upload.`}
+  canonicalPath="/guides/fix-validity-unknown-pdf/"
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/pdf-signature-checker/" class="text-xs text-indigo-500 hover:underline">← Check a signature — PDF Signature Checker</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Fix “Validity Unknown” on Indian Government PDFs</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      “At least one signature has problems.” “Signature validity is UNKNOWN.” If you have downloaded an Indian
+      government PDF — an e-Aadhaar, a birth or income certificate, a GST registration, a DigiLocker document — you
+      have almost certainly seen this yellow question mark. It rarely means the document is fake.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">The three things a PDF reader can say about a signature</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      A reader's banner has three states, and they mean very different things. Telling them apart is most of the battle.
+    </p>
+    <div class="space-y-3">
+      <div class="rounded-xl border border-emerald-300 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30 p-4">
+        <div class="font-bold">Signature valid — green tick</div>
+        <p class="text-neutral-700 dark:text-neutral-300 mt-1">The file is unchanged since signing, and the signer's certificate chains to something the reader already trusts.</p>
+      </div>
+      <div class="rounded-xl border border-amber-300 bg-amber-50/70 dark:border-amber-800 dark:bg-amber-950/30 p-4">
+        <div class="font-bold">Validity unknown — yellow question mark</div>
+        <p class="text-neutral-700 dark:text-neutral-300 mt-1">The file may well be unchanged, but the reader cannot decide whether to trust the issuer, because the chain ends at a root it does not hold. This is not a fail — it is an abstention.</p>
+      </div>
+      <div class="rounded-xl border border-red-300 bg-red-50/70 dark:border-red-800 dark:bg-red-950/30 p-4">
+        <div class="font-bold">Signature invalid — red cross</div>
+        <p class="text-neutral-700 dark:text-neutral-300 mt-1">The reader could complete the check and the check failed. The bytes do not match, or the certificate is genuinely bad. This one deserves attention.</p>
+      </div>
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">Why Adobe abstains on Indian government documents</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Adobe Reader decides trust from the Adobe Approved Trust List (AATL), a set of root certificates Adobe has vetted
+      and ships with the product. Indian government signatures do not chain to any of them. They chain to the roots of
+      the Controller of Certifying Authorities (CCA) of India — <a href="/guides/certificate-authorities/" class="text-indigo-500 hover:underline">seven generations, from 2002 to 2022</a>.
+      That root is not in Adobe's list, so Adobe reaches the top of the chain, finds a certificate it has no opinion
+      about, and reports “unknown” rather than guessing. This affects essentially every digitally signed Indian
+      government PDF — Aadhaar, e-District certificates, GST registrations, Form 16s, DigiLocker downloads, court orders.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">“At least one signature has problems” — the wording that causes the most alarm</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      This message appears in a bar across the top of the document, and it is deliberately vague because it covers
+      several situations at once. On an Indian government PDF it almost always resolves to the “unknown” case above.
+      But not always, and the distinction matters: the same banner appears when a document was modified after signing —
+      including entirely legitimate modifications, such as a form field being filled in. The only way to know which case
+      you have is to run the actual check: whether the bytes match, whether the issuer chains to a CCA root, whether
+      anything changed after signing, and whether the certificate was valid at signing time. That is what our checker
+      reports, check by check.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">Why fixing it inside Adobe does not solve the actual problem</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      You can make the banner turn green on your own machine by adding the CCA India root to Adobe's trusted
+      certificates by hand. The procedure genuinely works. What it cannot do is travel: trust settings live in one
+      installation of Adobe Reader on one computer for one user account. The bank clerk, the admissions office, the
+      passport seva kendra and the HR department each have their own machines, and none of them has your setting.
+      That is the reasoning behind the verified display copy: the verification happens once, properly, and the result
+      is drawn onto the page — so it is visible in any viewer, on any operating system, in an email preview and on paper.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">What a display copy is, and what it is not</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      A verified display copy is a flattened rendering of your document with the verification drawn on the first page —
+      the green tick, the signer, the signing date, and the CCA root it chained to. It is not itself digitally signed,
+      and it does not replace your original: the cryptographic signature lives in the file you downloaded from the
+      issuing portal, and that file remains the legally signed record. And a copy is only ever produced on a full pass
+      of the checks — if anything fails you get an explanation and no copy. A tick that appeared regardless of the
+      result would be worth nothing to anyone.
+    </p>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a href="/pdf-signature-checker/" class="btn-primary">Verify a PDF signature now</a>
+      <a href="/guides/certificate-authorities/" class="btn-secondary">See the CCA trust store</a>
+      <a href="/guides/digilocker-pdf-signature-verify/" class="btn-secondary">DigiLocker signatures</a>
+    </div>
+    <p class="text-xs text-neutral-500">Everything runs in your browser — the file is never uploaded. {TOOLS.length} tools, free forever.</p>
+  </main>
+</BaseLayout>
