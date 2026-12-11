@@ -116,6 +116,13 @@ export const TOOLS: ToolDef[] = [
     "module": "essential"
   },
 {
+    "slug": "pdf-reader",
+    "name": "PDF Reader",
+    "desc": "Paste a PDF link and read it — swipe, zoom, highlight, underline, circle and notes, then download the annotated copy. 100% in your browser.",
+    "category": "Essential PDF",
+    "module": "essential"
+  },
+{
     "slug": "compress-pdf",
     "name": "Compress PDF",
     "desc": "Shrink PDF size up to 80% offline with quality & target-KB solver.",
