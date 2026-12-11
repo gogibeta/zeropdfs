@@ -668,6 +668,44 @@ export function httpieCommand(method: string, url: string, headers: [string, str
 }
 
 // ------------------------------------------------------ math evaluator ---
+// Gamma via the Lanczos approximation (g=7, Numerical Recipes coefficients).
+// Used by the scientific calculator's gamma() — factorial for non-integers.
+const GAMMA_COEF = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+export function gammaFn(z: number): number {
+  if (Number.isInteger(z) && z <= 0) throw new Error('Gamma is undefined at 0 and negative integers.');
+  if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gammaFn(1 - z)); // reflection formula
+  const zz = z - 1;
+  let x = GAMMA_COEF[0];
+  for (let i = 1; i < 9; i++) x += GAMMA_COEF[i] / (zz + i);
+  const t = zz + 7.5;
+  return Math.sqrt(2 * Math.PI) * Math.pow(t, zz + 0.5) * Math.exp(-t) * x;
+}
+export function factFn(n: number): number {
+  if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('Factorial needs an integer 0–170.');
+  let f = 1;
+  for (let i = 2; i <= n; i++) f *= i;
+  return f;
+}
+function twoArgFn(name: string, a: number, b: number): number {
+  if (name === 'nCr' || name === 'nPr') {
+    if (!Number.isInteger(a) || !Number.isInteger(b) || a < 0 || b < 0 || b > a || a > 170) throw new Error(`${name} needs integers with 0 ≤ r ≤ n ≤ 170.`);
+    const top = factFn(a);
+    if (name === 'nCr') return top / (factFn(b) * factFn(a - b));
+    return top / factFn(a - b);
+  }
+  if (name === 'gcd' || name === 'lcm') {
+    if (!Number.isInteger(a) || !Number.isInteger(b)) throw new Error(`${name} needs integers.`);
+    let x = Math.abs(a), y = Math.abs(b);
+    while (y) { const t = x % y; x = y; y = t; }
+    if (name === 'gcd') { if (x === 0) throw new Error('gcd(0, 0) is undefined.'); return x; }
+    if (a === 0 || b === 0) return 0;
+    return Math.abs(a * b) / x;
+  }
+  // nthroot(n, x): the n-th root of x. Odd roots accept negative x.
+  if (!Number.isInteger(a) || a < 2) throw new Error('nthroot needs an integer root degree ≥ 2.');
+  if (b < 0 && a % 2 === 0) throw new Error('An even root of a negative number is not real.');
+  return b < 0 ? -Math.pow(-b, 1 / a) : Math.pow(b, 1 / a);
+}
 export function evaluateMath(expr: string, deg = false): number {
   // deg=true: trig functions take degrees in, inverse trig returns degrees.
   // (Used by the scientific calculators; the math-evaluator tool calls with one arg = radians.)
@@ -703,10 +741,7 @@ export function evaluateMath(expr: string, deg = false): number {
     skip();
     if (s[pos] === '!') {
       pos++;
-      if (!Number.isInteger(v) || v < 0 || v > 170) throw new Error('Factorial needs an integer 0–170.');
-      let f = 1;
-      for (let i = 2; i <= v; i++) f *= i;
-      v = f;
+      v = factFn(v);
       skip();
     }
     if (s[pos] === '^') { pos++; v = Math.pow(v, parseFactor()); }
@@ -715,13 +750,27 @@ export function evaluateMath(expr: string, deg = false): number {
   const parsePrimary = (): number => {
     skip();
     if (s[pos] === '(') { pos++; const v = parseExpr(); skip(); if (s[pos] !== ')') throw new Error('Missing closing parenthesis.'); pos++; return v; }
-    const fn = s.slice(pos).match(/^(sqrt|abs|sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log2|log|ln|exp|cbrt|floor|ceil|round)\s*\(/);
+    const fn2 = s.slice(pos).match(/^(nCr|nPr|gcd|lcm|nthroot)\s*\(/);
+    if (fn2) {
+      pos += fn2[0].length; // past "nCr(" — the match includes the open paren
+      const a = parseExpr();
+      skip();
+      if (s[pos] !== ',') throw new Error(`Missing , in ${fn2[1]}(a, b).`);
+      pos++;
+      const b = parseExpr();
+      skip();
+      if (s[pos] !== ')') throw new Error(`Missing ) after ${fn2[1]}(a, b).`);
+      pos++;
+      return twoArgFn(fn2[1], a, b);
+    }
+    const fn = s.slice(pos).match(/^(sqrt|abs|sin|cos|tan|asin|acos|atan|sinh|cosh|tanh|log2|log|ln|exp|cbrt|floor|ceil|round|gamma)\s*\(/);
     if (fn) {
       pos += fn[0].length; // past "sqrt(" — the match includes the open paren
       const arg = parseExpr();
       skip();
       if (s[pos] !== ')') throw new Error(`Missing ) after ${fn[1]}(.`);
       pos++;
+      if (fn[1] === 'gamma') return gammaFn(arg);
       const fns: Record<string, (x: number) => number> = { sqrt: Math.sqrt, abs: Math.abs, sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, log2: Math.log2, log: Math.log10, ln: Math.log, exp: Math.exp, cbrt: Math.cbrt, floor: Math.floor, ceil: Math.ceil, round: Math.round };
       if (deg && (fn[1] === 'sin' || fn[1] === 'cos' || fn[1] === 'tan')) return fns[fn[1]]((arg * Math.PI) / 180);
       if (deg && (fn[1] === 'asin' || fn[1] === 'acos' || fn[1] === 'atan')) return (fns[fn[1]](arg) * 180) / Math.PI;
