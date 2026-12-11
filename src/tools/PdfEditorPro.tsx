@@ -160,43 +160,65 @@ function sampleLineColors(
     const sx = canvas.width / Math.max(1, pageSize.w);
     const sy = canvas.height / Math.max(1, pageSize.h);
     const topY = Math.max(0, pageSize.h - (line.y + line.h));
-    const rx = Math.max(0, Math.floor((line.x - 3) * sx));
-    const ry = Math.max(0, Math.floor((topY - 3) * sy));
-    const rw = Math.min(canvas.width - rx, Math.max(4, Math.ceil((line.w + 6) * sx)));
-    const rh = Math.min(canvas.height - ry, Math.max(4, Math.ceil((line.h + 6) * sy)));
+    const rx = Math.max(0, Math.floor(line.x * sx));
+    const ry = Math.max(0, Math.floor((topY + 1) * sy));
+    const rw = Math.min(canvas.width - rx, Math.max(4, Math.ceil(line.w * sx)));
+    const rh = Math.min(canvas.height - ry, Math.max(4, Math.ceil(Math.max(4, line.h - 2) * sy)));
     const data = ctx.getImageData(rx, ry, rw, rh).data;
 
-    // Sample border pixels (top/bottom/left/right 2px ring) for background color
-    const br: number[] = [], bg: number[] = [], bb: number[] = [];
-    for (let y = 0; y < rh; y++) {
-      for (let x = 0; x < rw; x++) {
-        if (y < 2 || y >= rh - 2 || x < 2 || x >= rw - 2) {
-          const i = (y * rw + x) * 4;
-          br.push(data[i]); bg.push(data[i + 1]); bb.push(data[i + 2]);
+    // Find dominant interior background color via 16-level quantized histogram (never bleeds into neighboring banners!)
+    const buckets = new Map<string, { count: number; r: number; g: number; b: number }>();
+    const totalPx = rw * rh;
+    const hStep = Math.max(1, Math.floor(totalPx / 800));
+    for (let p = 0; p < totalPx; p += hStep) {
+      const i = p * 4;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const key = `${r >> 4},${g >> 4},${b >> 4}`;
+      const cur = buckets.get(key);
+      if (cur) {
+        cur.count++; cur.r += r; cur.g += g; cur.b += b;
+      } else {
+        buckets.set(key, { count: 1, r, g, b });
+      }
+    }
+    let topBucket = { count: 0, r: 255, g: 255, b: 255 };
+    for (const b of buckets.values()) {
+      if (b.count > topBucket.count) topBucket = b;
+    }
+    const bgR = topBucket.count ? Math.round(topBucket.r / topBucket.count) : 255;
+    const bgG = topBucket.count ? Math.round(topBucket.g / topBucket.count) : 255;
+    const bgB = topBucket.count ? Math.round(topBucket.b / topBucket.count) : 255;
+    const bgColor = rgbToHex(bgR, bgG, bgB);
+
+    // Find dominant contrasting ink bucket inside the inner vertical core (avoids top/bottom border bleed)
+    let inkR = bgR * 0.299 + bgG * 0.587 + bgB * 0.114 > 128 ? 17 : 255;
+    let inkG = bgR * 0.299 + bgG * 0.587 + bgB * 0.114 > 128 ? 24 : 255;
+    let inkB = bgR * 0.299 + bgG * 0.587 + bgB * 0.114 > 128 ? 39 : 255;
+    const inkBuckets = new Map<string, { count: number; r: number; g: number; b: number }>();
+    const yStart = Math.floor(rh * 0.2);
+    const yEnd = Math.max(yStart + 1, Math.ceil(rh * 0.8));
+    const xStep = Math.max(1, Math.floor(rw / 120));
+    for (let y = yStart; y < yEnd; y++) {
+      for (let x = 0; x < rw; x += xStep) {
+        const i = (y * rw + x) * 4;
+        const r = data[i], g = data[i + 1], b = data[i + 2];
+        const d = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+        if (d > 110) {
+          const key = `${r >> 5},${g >> 5},${b >> 5}`;
+          const cur = inkBuckets.get(key);
+          if (cur) { cur.count++; cur.r += r; cur.g += g; cur.b += b; }
+          else inkBuckets.set(key, { count: 1, r, g, b });
         }
       }
     }
-    const med = (arr: number[]) => {
-      if (!arr.length) return 255;
-      const c = arr.slice().sort((a, b) => a - b);
-      return c[Math.floor(c.length / 2)];
-    };
-    const bgR = med(br), bgG = med(bg), bgB = med(bb);
-    const bgColor = rgbToHex(bgR, bgG, bgB);
-
-    // Find interior pixels with highest color distance from background -> text ink color
-    let bestDist = 0;
-    let inkR = bgR > 128 ? 17 : 255;
-    let inkG = bgG > 128 ? 24 : 255;
-    let inkB = bgB > 128 ? 39 : 255;
-    const step = Math.max(1, Math.floor((rw * rh) / 600));
-    for (let p = 0; p < rw * rh; p += step) {
-      const i = p * 4;
-      const d = Math.abs(data[i] - bgR) + Math.abs(data[i + 1] - bgG) + Math.abs(data[i + 2] - bgB);
-      if (d > bestDist && d > 85) {
-        bestDist = d;
-        inkR = data[i]; inkG = data[i + 1]; inkB = data[i + 2];
-      }
+    let bestInk = { count: 0, r: inkR, g: inkG, b: inkB };
+    for (const ib of inkBuckets.values()) {
+      if (ib.count > bestInk.count) bestInk = ib;
+    }
+    if (bestInk.count >= 3) {
+      inkR = Math.round(bestInk.r / bestInk.count);
+      inkG = Math.round(bestInk.g / bestInk.count);
+      inkB = Math.round(bestInk.b / bestInk.count);
     }
     return { bgColor, textColor: rgbToHex(inkR, inkG, inkB) };
   } catch {
@@ -296,6 +318,7 @@ export default function PdfEditorPro() {
   const imgInputRef = useRef<HTMLInputElement | null>(null);
   const mergeInputRef = useRef<HTMLInputElement | null>(null);
   const pdfDocRef = useRef<any>(null);
+  const renderTaskRef = useRef<any>(null);
 
   const [draftBox, setDraftBox] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [draftPoints, setDraftPoints] = useState<Array<{ x: number; y: number }>>([]);
@@ -436,7 +459,25 @@ export default function PdfEditorPro() {
     return () => { cancelled = true; };
   }, [session?.version]);
 
-  // Render active page + auto-fit on initial open
+  // Extract clickable PDF text lines independently of zoom/canvas rendering
+  useEffect(() => {
+    let cancelled = false;
+    if (!session || numPages === 0) {
+      setDetectedLines([]);
+      return;
+    }
+    (async () => {
+      try {
+        const extracted = await extractPageTextLines(session.current, activePage);
+        if (!cancelled) setDetectedLines(extracted.lines);
+      } catch (err) {
+        console.warn('Text line extraction failed:', err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [session?.version, numPages, activePage]);
+
+  // Render active page + auto-fit on initial open (cancels any in-flight pdf.js render task cleanly)
   useEffect(() => {
     let cancelled = false;
     if (!session || numPages === 0) return;
@@ -446,39 +487,63 @@ export default function PdfEditorPro() {
         const pdf = pdfDocRef.current || (await loadPdfJs(session.current));
         if (cancelled) return;
         const page = await pdf.getPage(activePage + 1);
+        if (cancelled) return;
         const vp1 = page.getViewport({ scale: 1 });
         setPageSize({ w: vp1.width, h: vp1.height });
 
         if (!autoFitDone) {
           setAutoFitDone(true);
-          fitPageToViewport(vp1.width);
+          const vpEl = viewportRef.current;
+          const availW = vpEl ? vpEl.clientWidth - (window.innerWidth < 640 ? 20 : 48) : window.innerWidth - 32;
+          const maxTarget = window.innerWidth >= 1024 ? Math.min(availW, 820) : availW;
+          const fitted = Math.max(0.45, Math.min(1.6, Number((maxTarget / Math.max(1, vp1.width)).toFixed(2))));
+          if (Math.abs(fitted - zoom) > 0.01) {
+            setZoom(fitted);
+            return;
+          }
         }
+
+        if (renderTaskRef.current) {
+          try { renderTaskRef.current.cancel(); } catch {}
+          try { await renderTaskRef.current.promise; } catch {}
+          renderTaskRef.current = null;
+        }
+        if (cancelled) return;
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const vp = page.getViewport({ scale: zoom * dpr });
         const canvas = canvasRef.current;
         if (canvas) {
+          const cssW = Math.round(vp1.width * zoom);
+          const cssH = Math.round(vp1.height * zoom);
           canvas.width = Math.max(1, Math.floor(vp.width));
           canvas.height = Math.max(1, Math.floor(vp.height));
-          canvas.style.width = `${Math.round(vp1.width * zoom)}px`;
-          canvas.style.height = `${Math.round(vp1.height * zoom)}px`;
+          canvas.style.width = `${cssW}px`;
+          canvas.style.height = `${cssH}px`;
           const ctx = canvas.getContext('2d');
           if (ctx) {
             ctx.fillStyle = '#ffffff';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
-            await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            const task = page.render({ canvasContext: ctx, viewport: vp });
+            renderTaskRef.current = task;
+            await task.promise;
+            if (renderTaskRef.current === task) renderTaskRef.current = null;
           }
         }
-
-        const extracted = await extractPageTextLines(session.current, activePage);
-        if (!cancelled) setDetectedLines(extracted.lines);
-      } catch {
-        // Ignore transient render race
+      } catch (err: any) {
+        if (err?.name !== 'RenderingCancelledException') {
+          console.warn('Page render error:', err);
+        }
       }
     })();
 
-    return () => { cancelled = true; };
-  }, [session?.version, numPages, activePage, zoom]);
+    return () => {
+      cancelled = true;
+      if (renderTaskRef.current) {
+        try { renderTaskRef.current.cancel(); } catch {}
+      }
+    };
+  }, [session?.version, numPages, activePage, zoom, autoFitDone]);
 
   // File opening
   const openFile = async (file: File) => {
@@ -569,6 +634,8 @@ export default function PdfEditorPro() {
 
     if (tool === 'text') {
       const id = uid('txt');
+      // Ensure new text on light paper is never accidentally invisible white
+      const safeNewColor = textColor.toLowerCase() === '#ffffff' && (textBg === 'transparent' || textBg.toLowerCase() === '#ffffff') ? '#111827' : textColor;
       setElements((arr) => [
         ...arr,
         {
@@ -584,7 +651,7 @@ export default function PdfEditorPro() {
           fontFamily,
           bold,
           italic,
-          color: textColor,
+          color: safeNewColor,
           bgColor: textBg,
           safetyMode: textSafetyMode,
         },
@@ -957,7 +1024,7 @@ export default function PdfEditorPro() {
             <span>Color</span>
             <input type="color" value={textColor} onChange={(e) => { const v = e.currentTarget.value; setTextColor(v); updateSelectedTextProp({ color: v }); }} className="h-7 w-8 cursor-pointer rounded border border-neutral-300 dark:border-neutral-700 bg-transparent" />
           </label>
-          <span className="text-[11px] text-neutral-600 dark:text-neutral-400">
+          <span className="hidden 2xl:inline text-[11px] text-neutral-600 dark:text-neutral-400">
             {textSafetyMode === 'permanent'
               ? 'Tap any outlined text line to replace it permanently, or tap empty space to add text.'
               : 'Visual cover only — original text stays extractable. Use Permanent Replace or Redact for sensitive data.'}
@@ -1355,7 +1422,7 @@ export default function PdfEditorPro() {
           </div>
 
           {/* Center: Desktop Sejda Tool Strip (hidden on <lg where bottom dock takes over) */}
-          <nav aria-label="Editor tools" className="hidden lg:flex items-center gap-0.5 overflow-x-auto">
+          <nav aria-label="Editor tools" className="hidden lg:flex items-center gap-0.5 flex-wrap">
             {TOOL_BUTTONS.map((tb) => {
               const active = tool === tb.id;
               return (
@@ -1367,7 +1434,7 @@ export default function PdfEditorPro() {
                     setTool(tb.id);
                     if (tb.id === 'sign' && !savedSigUrl) setSignModalOpen(true);
                   }}
-                  className={`min-h-[34px] inline-flex items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
+                  className={`min-h-[32px] inline-flex items-center gap-1 rounded-lg px-2 text-[11px] xl:text-xs font-semibold transition-colors cursor-pointer shrink-0 ${
                     active
                       ? tb.id === 'redact'
                         ? 'bg-red-600 text-white'
@@ -1533,7 +1600,7 @@ export default function PdfEditorPro() {
               height: `${Math.round(pageSize.h * zoom)}px`,
             }}
           >
-            <canvas ref={canvasRef} className="block rounded" />
+            <canvas ref={canvasRef} className="block w-full h-full rounded" />
 
             {/* INTERACTIVE OVERLAY */}
             <div
@@ -1616,6 +1683,12 @@ export default function PdfEditorPro() {
                       isEditing ? (
                         <textarea
                           autoFocus
+                          ref={(node) => {
+                            if (node && document.activeElement !== node) {
+                              node.focus();
+                              if (node.value === 'Type text here') node.select();
+                            }
+                          }}
                           value={el.text}
                           onChange={(e) => {
                             const val = e.currentTarget.value;
@@ -1625,7 +1698,7 @@ export default function PdfEditorPro() {
                             const estH = Math.max(el.h, lineCnt * el.fontSize * 1.32 + 6);
                             setElements((arr) => arr.map((x) => (x.id === el.id && x.kind === 'text' ? { ...x, text: val, w: estW, h: estH } : x)));
                           }}
-                          onBlur={() => setEditingTextId(null)}
+                          onBlur={() => setEditingTextId((cur) => (cur === el.id ? null : cur))}
                           className="w-full h-full resize-none border border-blue-500 px-0.5 outline-none"
                           style={{
                             fontSize: `${el.fontSize * zoom}px`,
@@ -1774,7 +1847,7 @@ export default function PdfEditorPro() {
           </div>
 
           {/* Floating Page + Zoom Pill (always accessible on mobile & tablet, compact) */}
-          <div className="sticky bottom-3 mt-4 z-20 flex items-center gap-1 rounded-full border border-neutral-200 dark:border-neutral-700 bg-white/95 dark:bg-[#1b1b1e]/95 px-2 py-1 shadow-lg backdrop-blur text-xs">
+          <div className="lg:hidden sticky bottom-3 mt-4 z-20 flex items-center gap-1 rounded-full border border-neutral-200 dark:border-neutral-700 bg-white/95 dark:bg-[#1b1b1e]/95 px-2 py-1 shadow-lg backdrop-blur text-xs">
             <button
               type="button"
               disabled={activePage <= 0}

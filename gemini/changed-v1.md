@@ -137,3 +137,11 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
   - Wired Font, Size, Bold, Italic, Color, and Permanent/Cover toolbar controls to live-update the selected text element without blurring the active textarea (`onMouseDown` focus preservation) and enabled auto-expanding text boxes.
 - **Added GitHub Actions auto-deploy workflow (`.github/workflows/deploy.yml`):**
   - Automatically builds (`npm ci && npm run build`) and deploys `dist/` to Cloudflare Pages (`zeropdfs`) on every push to `main` (and via manual `workflow_dispatch`) using the repository secret `API`.
+
+## 2026-12-12 03:15 IST (2026-12-11 21:45 UTC) — Browser-Verified `/pdf-editor-pro/` Canvas, Detection & Editing Fixes
+- **Fixed concurrent PDF canvas render race & mobile DPR clipping (`src/tools/PdfEditorPro.tsx`):**
+  - Added `renderTaskRef` cancellation so zooming or auto-fitting never throws a concurrent `pdf.js` canvas render error, eliminating mobile 2x DPR clipping and desktop right-edge gaps.
+  - Decoupled `extractPageTextLines` into its own `useEffect` independent of zoom/canvas rendering so all clickable PDF text lines always detect reliably on desktop and mobile.
+  - Fixed textarea `onBlur` race condition (`cur === el.id ? null : cur`) so clicking directly from one PDF text line to another never prematurely closes editing.
+  - Upgraded `sampleLineColors` to dominant interior histogram sampling + inner-core ink bucketing so stacked colored banners (purple, orange, red, green) preserve exact banner backgrounds and text ink colors without bleeding.
+  - Prevented invisible white-on-white new text boxes, eliminated contextual-bar layout jump, hid desktop floating zoom pill (`lg:hidden`), and verified end-to-end in headless Chromium on `SATWIKPHYSICS.pdf` (8/8 lines preserved, 0 console/page errors, 0 mobile overflow).
