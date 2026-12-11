@@ -115,3 +115,16 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
   - Created `src/tools/PdfEditorPro.tsx`: full Sejda-style studio workspace with clean upload/draft-resume hero, sticky top action ribbon (`Text`, `Links`, `Forms`, `Images`, `Sign`, `Whiteout`, `Annotate`, `Shapes`, `Redact`, `Select`, `More Tools`), contextual formatting bar, clickable inline editing of existing PDF text lines, draggable/resizable overlays, signature pad (draw/type/upload), collapsible page thumbnail rail, and live status bar.
   - Created `src/pages/pdf-editor-pro.astro` and added `/pdf-editor-pro/` to `scripts/gen-seo-assets.mjs` (`sitemap.xml`).
   - Verified clean production build (`npm run build`), `dist/pdf-editor-pro/index.html` generated, `0` real `.map` leaks, and zero internal library/engine jargon in visible UI copy.
+
+---
+
+### Responsive Mobile/Tablet/Desktop Redesign: `/pdf-editor-pro/`
+- **IST Time:** 2026-12-12 02:21:19 IST (UTC+05:30)
+- **UTC Time:** 2026-12-11 20:51:19 UTC
+- **Changes:**
+  - Redesigned `src/tools/PdfEditorPro.tsx` for mobile (375px), tablet (768px), and desktop (1024px–1440px+) while preserving 100% of features.
+  - Replaced all emoji/Unicode toolbar glyphs with a consistent 1.85px-stroke inline SVG icon system (`Icon`).
+  - Added auto-fit-to-viewport zoom calculation on PDF open + floating Page/Zoom/Fit pill accessible on every screen size.
+  - Mobile & tablet (`<1024px`): compact single-row 52px top bar (Pages, Open, Undo, Redo, Save), slide-over Pages drawer, fixed bottom thumb-reachable 48px+ tool dock with safe-area padding (`env(safe-area-inset-bottom)`), expandable Tool Options sheet, and bottom-sheet modals for Signature and More Tools.
+  - Desktop (`1024px+`): full Sejda-style single-row sticky top ribbon, inline contextual formatting bar, collapsible left thumbnail rail, and bottom status bar.
+  - Removed landing hero eyebrow badge, upgraded all tap targets to 40–52px minimum, and added subtle persistent tap-outlines on detected PDF text lines for touch devices.
