@@ -107,6 +107,10 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
   const modeRef = useRef<'sparse' | 'auto'>('sparse');
   const loadGuardRef = useRef(false);
   const pendingDetectRef = useRef(false);
+  // True while the user is on the fit zoom; cleared by manual zoom in/out
+  // so a resize never yanks their zoom back. The stage re-fits itself
+  // when its column narrows (e.g. the editor panel opens) while fit.
+  const fitRef = useRef(true);
   const historyRef = useRef<{ undo: HistorySnap[]; redo: HistorySnap[]; lastKey: string | null; lastTime: number }>({
     undo: [],
     redo: [],
@@ -324,7 +328,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
       family: m.family,
       weight: m.weight,
       italic: m.italic,
-      size: m.size,
+      size: round(m.size),
       letterSpacing: m.letterSpacing,
       color: toHex(it.color!),
       align: it.autoAlign || 'left',
@@ -485,7 +489,9 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
     setStatus('Loading OCR engine…');
     setProgress(0);
     try {
-      await warmUp();
+      // The loader reports its phases (core / language data) through this
+      // callback, and gives up after a timeout instead of hanging forever.
+      await warmUp((msg) => setStatus(msg));
       setStatus('Detecting text…');
       const psm = modeRef.current === 'auto' ? 3 : 11;
       const lines = await runOCR({ x: 0, y: 0, w: st.W, h: st.H }, { psm, onProgress: setProgress });
@@ -640,10 +646,14 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
   const fitZoom = useCallback(() => {
     const wrap = stageWrapRef.current;
     if (!wrap || !st.W) return;
-    const r = wrap.getBoundingClientRect();
-    const avW = Math.max(100, r.width - 48);
-    const avH = Math.max(100, r.height - 48);
+    // clientWidth/clientHeight, NOT getBoundingClientRect: the rect
+    // includes the wrap's 1px border, so it overstates the space by 2px
+    // and the canvas overflows by exactly that on width-limited (mobile)
+    // layouts — a visible horizontal scrollbar.
+    const avW = Math.max(100, wrap.clientWidth - 48);
+    const avH = Math.max(100, wrap.clientHeight - 48);
     st.zoom = Math.min(1, avW / st.W, avH / st.H);
+    fitRef.current = true;
     applyZoom();
   }, [applyZoom, st]);
 
@@ -665,6 +675,25 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
       detectAll();
     }
   }, [hasImage, imageTick, detectAll, fitZoom, st]);
+
+  // Re-fit when the stage column narrows while on the fit zoom — opening
+  // the editor panel shrinks the stage, and without this the canvas keeps
+  // its old width and a horizontal scrollbar appears (seen live).
+  // Only width changes re-fit, so a height change can't loop.
+  useEffect(() => {
+    const wrap = stageWrapRef.current;
+    if (!wrap || typeof ResizeObserver === 'undefined') return;
+    let lastW = wrap.getBoundingClientRect().width;
+    const ro = new ResizeObserver(() => {
+      const w = wrap.getBoundingClientRect().width;
+      if (w !== lastW) {
+        lastW = w;
+        if (fitRef.current) fitZoom();
+      }
+    });
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [fitZoom]);
 
   // ---------- input sources ----------
   // Paste after an image is loaded (DropZone owns paste before that).
@@ -946,8 +975,8 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
     <div className="flex flex-col gap-3">
       {/* Toolbar — grouped by intent (upload+detect | region+font | undo/redo |
           view | zoom | reset+copy | download), one primary CTA at a time. */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="flex items-center gap-2">
+      <div className="flex flex-nowrap items-center gap-x-3 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0">
+        <span className="flex shrink-0 items-center gap-2">
           <button
             className={(hasImage ? BTN : BTN_PRIMARY) + ' whitespace-nowrap'}
             onClick={() => fileInputRef.current?.click()}
@@ -989,7 +1018,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           <option value="auto">Document / paragraphs</option>
         </select>
         </span>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
         <button
           className={`${BTN} ${adding ? '!border-[var(--accent)] bg-[var(--accent-soft)]' : ''}`}
           disabled={!hasImage || busy}
@@ -1022,7 +1051,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           }}
         />
         </span>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
           <button className={BTN_ICON} disabled={!canUndo} onClick={undo} title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)">
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M3 7v6h6" />
@@ -1036,7 +1065,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
             </svg>
           </button>
         </span>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
         <label className="inline-flex items-center gap-1.5 text-sm cursor-pointer">
           <input type="checkbox" className="accent-[var(--accent)]" checked={showBoxes} onChange={(e) => setShowBoxes(e.target.checked)} /> Boxes
         </label>
@@ -1052,8 +1081,8 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           Hold to compare
         </button>
         </span>
-        <span className="flex items-center gap-2">
-          <button className={BTN_ICON} onClick={() => { st.zoom = Math.max(0.05, st.zoom / 1.25); applyZoom(); }} title="Zoom out" aria-label="Zoom out">
+        <span className="flex shrink-0 items-center gap-2">
+          <button className={BTN_ICON} onClick={() => { fitRef.current = false; st.zoom = Math.max(0.05, st.zoom / 1.25); applyZoom(); }} title="Zoom out" aria-label="Zoom out">
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M5 12h14" />
             </svg>
@@ -1061,14 +1090,14 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           <button className={BTN_ICON} onClick={fitZoom} title="Fit to screen" aria-label="Fit to screen">
             Fit
           </button>
-          <button className={BTN_ICON} onClick={() => { st.zoom = Math.min(8, st.zoom * 1.25); applyZoom(); }} title="Zoom in" aria-label="Zoom in">
+          <button className={BTN_ICON} onClick={() => { fitRef.current = false; st.zoom = Math.min(8, st.zoom * 1.25); applyZoom(); }} title="Zoom in" aria-label="Zoom in">
             <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M5 12h14" />
               <path d="M12 5v14" />
             </svg>
           </button>
         </span>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2">
         <button
           className={BTN}
           disabled={!hasImage}
@@ -1089,7 +1118,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
           Copy
         </button>
         </span>
-        <span className="flex items-center gap-2">
+        <span className="flex shrink-0 items-center gap-2 order-first lg:order-none">
           <button className={BTN_PRIMARY} disabled={!hasImage} onClick={downloadPng}>
             Download PNG
           </button>
