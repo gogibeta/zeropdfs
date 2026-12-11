@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdfs.pages.dev/) is a free, zero-sponsor, zero-watermark suite of 878 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdfs.pages.dev/) is a free, zero-sponsor, zero-watermark suite of 880 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **18 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, and Bahasa Indonesia.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 878 private tools
+- [English (Global)](https://zeropdfs.pages.dev/): Main directory of all 880 private tools
 - [Português — Brasil](https://zeropdfs.pages.dev/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdfs.pages.dev/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdfs.pages.dev/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -123,6 +123,7 @@
 
 - [PDF Workflow](https://zeropdfs.pages.dev/workflow/): Chain compress, watermark, page numbers, and flatten into one run.
 - [Merge PDF](https://zeropdfs.pages.dev/merge-pdf/): Combine multiple PDFs into one file with drag-to-reorder.
+- [PDF Reader](https://zeropdfs.pages.dev/pdf-reader/): Paste a PDF link and read it — swipe, zoom, highlight, underline, circle and notes, then download the annotated copy. 100% in your browser.
 - [Compress PDF](https://zeropdfs.pages.dev/compress-pdf/): Shrink PDF size up to 80% offline with quality & target-KB solver.
 - [PDF Size Analyzer](https://zeropdfs.pages.dev/pdf-size-analyzer/): See why a PDF is large: images, fonts, streams, and metadata.
 - [Split PDF](https://zeropdfs.pages.dev/split-pdf/): Split into individual pages or custom ranges like 1-3, 5, 7-10.
@@ -289,6 +290,7 @@
 - [Remove Metadata](https://zeropdfs.pages.dev/remove-metadata/): 100% browser-based Remove Metadata — instant local processing, zero upload.
 - [Remove White Background](https://zeropdfs.pages.dev/remove-white-background/): 100% browser-based Remove White Background — instant local processing, zero upload.
 - [Rounded Corners](https://zeropdfs.pages.dev/rounded-corners/): 100% browser-based Rounded Corners — instant local processing, zero upload.
+- [Screenshot Editor](https://zeropdfs.pages.dev/screenshot-editor/): Edit the text inside any screenshot — click a word, type the replacement — plus add text, shapes, blur, crop and filters. 100% in your browser, free, no watermark.
 - [Screenshot Stitch Horizontal](https://zeropdfs.pages.dev/screenshot-stitch-horizontal/): 100% browser-based Screenshot Stitch Horizontal — instant local processing, zero upload.
 - [Screenshot Stitch Vertical](https://zeropdfs.pages.dev/screenshot-stitch-vertical/): 100% browser-based Screenshot Stitch Vertical — instant local processing, zero upload.
 - [Screenshot Studio](https://zeropdfs.pages.dev/screenshot-studio/): 100% browser-based Screenshot Studio — instant local processing, zero upload.
