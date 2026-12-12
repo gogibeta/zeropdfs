@@ -5013,6 +5013,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "FiveM"
   },
+  {
+    "slug": "fivem-item-icon-maker",
+    "name": "FiveM Item Icon Maker",
+    "desc": "Inventory icons from 71 drawn items or your own art, with rarity styles, 100 to 512 px PNG or WebP and ox_inventory, QBCore or ESX registration code.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-weapon-icon-maker",
+    "name": "FiveM Weapon Icon Maker",
+    "desc": "Weapon inventory icons — pistol, carbine, shotgun, ammo, armour — with rarity glow or tile, 100 to 512 px PNG or WebP and ox weapons.lua, QBCore or ESX code.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-food-icon-maker",
+    "name": "FiveM Food Icon Maker",
+    "desc": "Food and drink inventory icons — burger, pizza, eCola, coffee — with rarity styles, your own art trimmed to centre, and ox_inventory, QBCore or ESX code.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-drug-icon-maker",
+    "name": "FiveM Drug Icon Maker",
+    "desc": "Contraband inventory icons — weed bag, joint, coke brick, meth, pills — with rarity glow or tile, 100 to 512 px exports and framework registration code.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-tool-icon-maker",
+    "name": "FiveM Tool Icon Maker",
+    "desc": "Tool inventory icons — lockpick, repair kit, drill, radio, phone — with rarity styles, line weight and fill controls, and ox_inventory, QBCore or ESX code.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-vehicle-key-icon-maker",
+    "name": "FiveM Vehicle Key Icon Maker",
+    "desc": "Vehicle key inventory icons for cars, bikes, trucks, boats and planes, with rarity styles, 100 to 512 px PNG or WebP and registration code.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
