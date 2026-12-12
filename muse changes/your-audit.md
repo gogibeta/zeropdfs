@@ -986,3 +986,7 @@ Merge queue drag-reorder + remove-file + ranges follow file; crop per-side margi
 ## 2026-12-12 19:14–19:20 IST — Batch 63 DONE: password unblocker on pdfstudio qpdf WASM
 
 User research adopted: qpdfDecrypt.ts rebuilt on pdfstudio@0.4.0 (qpdf 12.3.2 WASM). Probe-on-select UX: restrictions-only auto-unblocks (no password field), real password prompts, wrong-password/damaged/engine-load errors distinct. Encrypt/Restrict now qpdf AES-256 lock(). Production 2ed745fc, live 2/2, downloads byte-verified (707 B, no /Encrypt, text intact). See `muse changes/63rd-changes.md`. GTA batch 64 next (heist/race/shark-card/afk/kd calculators).
+
+## 2026-12-12 19:29–19:37 IST — Batch 64 DONE: audit fixes I
+
+Self-hosted pdfstudio (vendored, no CDN), Tesseract 7.0.0 everywhere we own, qpdf lossless compress candidate. First deploy failed live (deploy script skipped .wasm → 404); script fixed, redeployed c914ee9c, live PASS (auto-unblock 935→707 B). Duplicate-bundle claim not real. pdf.js 6.5 = batch 65. See `muse changes/64th-changes.md`.
