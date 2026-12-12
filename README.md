@@ -913,3 +913,7 @@ Deploy the `dist/` directory directly to **Cloudflare Pages** (Git integration o
 ## Batch 57 (2026-12-12) — canonical domain fixed
 
 zeropdf.cv is the canonical domain everywhere again: sitemap (927 URLs), page canonicals and robots.txt all point at zeropdf.cv (they had regressed to zeropdfs.pages.dev). Production cd87feff, live-verified. Details: `muse changes/57th-changes.md`.
+
+## Batch 58 (2026-12-12) — PDF quality: lossless unlock
+
+Remove Password / Unlock PDF now decrypt losslessly with QPDF (WebAssembly): original quality, text layer and vectors kept exactly; restrictions-only files unlock without a password prompt. Flip PDF is structural, Repair has a lossless QPDF path, and every render-bound PDF tool renders at higher scale/quality. Production 8c747aed, live-verified. Details: `muse changes/58th-changes.md`.
