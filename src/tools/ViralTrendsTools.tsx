@@ -22,6 +22,7 @@ import FivemItemsTools from './FivemItemsTools';
 import FivemIconTools from './FivemIconTools';
 import FivemEconomyTools, { FIVEM_ECONOMY_SLUGS } from './FivemEconomyTools';
 import FivemScriptTools, { FIVEM_SCRIPT_SLUGS } from './FivemScriptTools';
+import FivemDevTools, { FIVEM_DEV_SLUGS } from './FivemDevTools';
 import DiscordTimestamp from './DiscordTimestamp';
 import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
 
@@ -197,6 +198,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // FiveM script tools (batch 78, gtatools.net logic).
   if (FIVEM_SCRIPT_SLUGS.includes(s)) {
     return <FivemScriptTools tool={tool} />;
+  }
+  // FiveM dev reference tools (batch 79, gtatools.net logic).
+  if (FIVEM_DEV_SLUGS.includes(s)) {
+    return <FivemDevTools tool={tool} />;
   }
   // FiveM build tools (batch 70, gtatools.net logic).
   if (s.startsWith('fivem-')) {
