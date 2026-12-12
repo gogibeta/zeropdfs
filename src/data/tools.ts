@@ -4821,6 +4821,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA Online"
   },
+  {
+    "slug": "gta-crew-management-tool",
+    "name": "GTA Online Crew Management Tool",
+    "desc": "Keep a crew roster with roles and specialties, schedule heist and race nights, track attendance and win rate, export to Markdown.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+  {
+    "slug": "gta-heist-planner",
+    "name": "GTA Online Heist Planner",
+    "desc": "Plan 11 GTA Online heists: pick the target, approach, crew and cuts, and get the payout after fees and setup, every prep and a plan for Discord.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+  {
+    "slug": "gta-mission-planner",
+    "name": "GTA Online Mission Planner",
+    "desc": "Set tonight's money target, pick from eight money makers and get the best play order, plus a heist plan with cuts and preps.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+  {
+    "slug": "gta-outfit-creator",
+    "name": "GTA Online Outfit Creator",
+    "desc": "Build an outfit slot by slot with colors, start from five looks, save outfits in your browser and copy them as Markdown or JSON.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+  {
+    "slug": "gta-stat-tracker",
+    "name": "GTA Online Player Stat Tracker",
+    "desc": "Log each session's kills, deaths, money and XP to see lifetime K/D, money per hour, your best session and a 14-day money graph.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+  {
+    "slug": "gta-kd-tracker",
+    "name": "GTA Online K/D Tracker",
+    "desc": "Log your K/D ratio after each session, set a target K/D and see the trend, your best and when you will reach the target.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
 {
     "slug": "anything-to-pdf",
     "name": "Anything to PDF (Universal Batch)",
