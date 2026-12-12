@@ -933,3 +933,7 @@ Merge queue: drag to reorder, remove files, page ranges follow their file. Crop:
 ## Batch 62 (2026-12-12) — GTA Tools I: business calculators
 
 9 new GTA Online tools: Nightclub, Bunker, MC Businesses, CEO, Agency, Arcade, Acid Lab and Hangar calculators plus a 12-business comparison — profit/hr, break-even, weekly/monthly income, buy-or-steal supplies, lobby bonus, your-numbers overrides. Site now 890 tools. Production 853ef940, live-verified. Details: `muse changes/62nd-changes.md`.
+
+## Batch 63 (2026-12-12) — PDF password unblocker rebuilt on pdfstudio qpdf WASM
+
+Remove Password / Unlock PDF probe the file first: restrictions-only PDFs auto-unblock with no password field; a real open password prompts; wrong password vs damaged file told apart. Encrypt PDF / PDF Restrict now AES-256 via qpdf. Production 2ed745fc, live-verified. Details: `muse changes/63rd-changes.md`.
