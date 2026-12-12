@@ -216,7 +216,7 @@ export async function processImageCanvas(
   const ctx = canvas.getContext('2d')!;
   // JPEG has no alpha: flatten transparent pixels onto white (or `bg`)
   // instead of the browser's black default.
-  const outFmt = opts.removeBg ? 'image/png' : (opts.format || 'image/webp');
+  const outFmt = opts.removeBg ? 'image/png' : (opts.format || 'image/png');
   if (outFmt === 'image/jpeg') {
     ctx.fillStyle = opts.bg || '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -276,8 +276,8 @@ export async function processImageCanvas(
     ctx.putImageData(imgData, 0, 0);
   }
 
-  const fmt = opts.removeBg ? 'image/png' : (opts.format || 'image/webp');
-  const q = opts.quality ?? 0.85;
+  const fmt = opts.removeBg ? 'image/png' : (opts.format || 'image/png');
+  const q = opts.quality ?? 0.98;
   if (fmt === 'image/avif') {
     // Real AVIF via the WASM encoder (see encodeAvif above) — never
     // canvas.toBlob, which silently returns PNG where AVIF is unsupported.
