@@ -82,7 +82,7 @@ export default function ZeroPhotoStudio({ tool }: { tool: ToolDef }) {
   const [pickedHex, setPickedHex] = useState('#d97757');
   const [newText, setNewText] = useState('Studio Title');
   const [exportFmt, setExportFmt] = useState<'image/png' | 'image/jpeg' | 'image/webp'>('image/png');
-  const [exportQuality, setExportQuality] = useState(92);
+  const [exportQuality, setExportQuality] = useState(98);
   const [history, setHistory] = useState<Adjustments[]>([DEFAULT_ADJ]);
   const [histIdx, setHistIdx] = useState(0);
   const [status, setStatus] = useState('Drop any photo (PNG, JPG, WebP, GIF, BMP) or create a blank canvas to start editing.');
