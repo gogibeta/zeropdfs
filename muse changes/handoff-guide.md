@@ -481,3 +481,92 @@ exact same logic, our theme.
 - Watchdog: cron zeropdf-watchdog-15m resumes top todo item when
   heartbeat (~/workspace/zeropdfs-audit/heartbeat.md) is 20+ min stale.
   Keep heartbeat fresh while working.
+
+## A5. EVERYTHING ELSE pending (not just GTA) — full master list
+
+Source of truth: `muse changes/todo.md` (46 unchecked items,
+2026-12-13). Duplicates in todo are historical; work each once.
+
+### SignValid (3)
+1. Live positive test — BLOCKED on user's genuine CCA-signed PDF.
+2. Verified display copy for password-protected PDFs (rasterise via
+   pdf.js with user password + green-tick stamp).
+3. 100+ state/document guide pages.
+
+### GTA (215 tools — full names in A1)
+
+### Small fixes (2)
+- Screenshot editor doubled period "connection.. Check"
+  (`src/components/ScreenshotEditor.tsx` detectAll catch).
+- In-page Download button sometimes doesn't start download in cloud
+  browser (toast button works) — investigate.
+
+### Jellykit (3)
+- pdf-unlock beat Jellykit: verify ours unlocks owner-only with no
+  prompt, compare features, add missing.
+- Invoice generator all features (we have gst-invoice + proforma;
+  add Jellykit's missing features).
+- xlsx-to-pdf = our excel-to-pdf; feature-compare, add missing.
+
+### Competitor programme (downloads in ~/workspace/competitor-research/)
+- toffeekit.com — 162 feature gaps + 106 genuinely-missing tools
+  (lists in ~/workspace/toffeekit-research/ overlap-gaps.md;
+  gaps by type: image 35, PDF 17, text 23, calc 53, code etc.;
+  missing clusters: AI-writing ~20, productivity/planners).
+  10 BROKEN tools fix first (html-to-pdf strips to plain text,
+  barcode-generator fake bars, + 8 more in todo).
+- oddsockit.app (1686 html), utils.sbs (733), school4geeks.com (367),
+  brokefounder.com (358), tinywow.com (306), devykit.site (247),
+  signvalid.in (133), devrel.tools (35), clearcrowds.com,
+  jellykit.site — dedupe by function, build missing, exact logic.
+- Live-verify every new tool one by one in real browser, fix bugs.
+
+### PDF gaps (build these tools)
+deskew-pdf, grayscale-pdf, pdf-bookmarks creator,
+split-pdf-down-the-middle, pdf-forms creator, rename-pdf,
+url-to-pdf, pdf metadata removal, file-hash.
+
+### Adobe tick
+Green tick without users leaving site — needs AATL/EUTL certificate,
+no free cert exists. Research in
+~/workspace/research_notes/adobe-tick-on-site-20261205-2238/.
+Do not fake a tick.
+
+### Engine upgrades (4)
+PDFium true text edit + quad redaction (groundwork in repo:
+pdfiumEngine.ts/pdfiumWorker.ts, other agent); MuPDF.js
+(AGPL/commercial — user decision); ZetaOffice Office→PDF
+(hundreds MB + commercial — user decision); PaddleOCR evaluation.
+
+### UI / quality passes
+- Backbencher per-tool UI comparison (pdf-organizer, photo-editor,
+  image-resize, grayscale-image, color-tools, audio-trimmer first).
+- Every tool UI vs equivalents, fix ours; "make ours deeper"
+  (IMG/PDF/MISC batches).
+- Download toast/DownloadBar redesign (ugly, screenshot 2026-12-06).
+- CaptionOverlay wiring everywhere + final re-test sweep.
+- Passport Photo Maker eye line still wrong; manual eraser for
+  background removal.
+- 12 older FIXED re-tests (case-converter, unit-converter,
+  add-watermark, color-tools, image-compressor... skip pdf-merge).
+- Ad slots empty placeholders (toffeekit placements, no real ads).
+
+### User-side only (ask Satwik, cannot do remotely)
+- Phone-width ~390px checks: home, sidebar drawer, cards,
+  DownloadBar, editor toolbar.
+- SignValid genuine signed PDF for positive test.
+- MuPDF/ZetaOffice licensing decisions.
+
+### Ops / indexing
+- Bing: submit next 100 URLs/day (quota 100/day, ~869 left) via
+  bwt.py submit-batch. IndexNow re-submit after big batches via
+  scripts/submit-indexing.py (Brave part 403 — user said skip Brave).
+- Watchdog zeropdf-watchdog-15m keeps batches moving when idle;
+  zeropdf-watchdog-30m re-enable only after fix pass done.
+
+### Other projects (not ZeroPDF, for context)
+- FLOP Labs PAUSED 2026-12-12 user order — do nothing until restart.
+- Zenith EVM stalled on funds — manual 1 ZTH faucet claim needed.
+- Altare daily claim ~09:55 IST, claim only, never spend bolts.
+- Apple ID exists; satwiksamanta@icloud.com not created (borrowed
+  real Apple device only). Revyl account ownership unconfirmed.
