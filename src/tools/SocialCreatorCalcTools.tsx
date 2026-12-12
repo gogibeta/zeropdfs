@@ -247,7 +247,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_twitch_emotes_badges.zip`);
           setStatus('Generated all 6 Twitch Emote (28/56/112) & Badge (18/36/72) PNGs in ZIP!');
         } else if (s === 'telegram-sticker-maker') {
-          const r = await processImageCanvas(f0, { format: 'image/webp', width: 512, height: 512, quality: 0.92 });
+          const r = await processImageCanvas(f0, { format: 'image/webp', width: 512, height: 512, quality: 0.98 });
           setPreview(r.dataUrl);
           downloadBlob(await burnCaptionIntoBlob(r.blob, caption), `${base}_telegram_512.webp`);
           setStatus(`Created 512×512 Telegram Sticker WebP (${formatBytes(r.blob.size)}).`);
@@ -265,8 +265,8 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
             const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
             c.getContext('2d')!.drawImage(img, i * sw, 0, sw, img.naturalHeight, 0, 0, 1080, 1350);
             drawCaptionOnCanvas(c.getContext('2d')!, caption, 1080, 1350);
-            const b = await new Promise<Blob>((res) => c.toBlob((bl) => res(bl!), 'image/jpeg', 0.92));
-            zip.file(`slide_${i + 1}.jpg`, b);
+            const b = await new Promise<Blob>((res) => c.toBlob((bl) => res(bl!), 'image/png'));
+            zip.file(`slide_${i + 1}.png`, b);
           }
           downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_ig_carousel_${slidesCount}.zip`);
           setStatus(`Exported ${slidesCount} seamless 1080×1350 carousel slides in ZIP!`);
