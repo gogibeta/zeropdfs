@@ -5,6 +5,7 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
+import { decryptPdfLossless, WrongPdfPasswordError, PdfPasswordRequiredError } from '../lib/qpdfDecrypt';
 import { inspectPdfSignatures, encryptPdfWithPassword, recognizePdfDocument, verifiedCopyEligibility, createVerifiedDisplayCopy, isPdfEncrypted, type PdfSignatureReport, type PdfEncryptOptions, type DocumentRecognition } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
 import { downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
@@ -194,34 +195,45 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         saveBytes(out, `${base}_metadata.pdf`);
         setStatus(`Updated metadata (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'remove-password' || slug === 'unlock-pdf') {
-        // The old code rasterized EVERY page to JPEG at 2x — a 3.2 KB file
-        // came back at 194.8 KB and lost its text layer. An unencrypted
-        // file just needs a clean re-save (vector, same size); rasterizing
-        // is only the fallback for a genuinely encrypted file opened with
-        // its password.
+        // Lossless unlock: QPDF decrypts the file structure itself, so the
+        // output keeps the original quality, text layer, vectors and
+        // images exactly. (The old path re-rendered pages to JPEG at
+        // scale 1.5 / quality 0.85 — visible quality drop, text lost.)
+        // Owner-password-only files (restrictions, empty user password)
+        // unlock with an empty password, no prompt needed.
         const rawStr = new TextDecoder('latin1').decode(bytes0);
         const isEncrypted = /\/Encrypt\b/.test(rawStr);
         if (!isEncrypted) {
           const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
           const saved = await doc.save({ useObjectStreams: true });
           saveBytes(saved, `${base}_unlocked.pdf`);
-          setStatus(`Re-saved without encryption (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — text and vectors kept, no rasterizing.`);
+          setStatus(`Re-saved without encryption (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text and vectors kept.`);
         } else {
-          if (!password) throw new Error('This PDF is password-protected — enter its open password to unlock it.');
-          const pdf = await loadPdfJs(bytes0, password);
-          const out = await PDFDocument.create();
-          for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const vp = page.getViewport({ scale: 1 });
-            const canvas = await renderPageToCanvas(pdf, i, 1.5);
-            const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.85).split(',')[1]), (c) => c.charCodeAt(0));
-            const img = await out.embedJpg(jpg);
-            const p = out.addPage([vp.width, vp.height]);
-            p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+          try {
+            const saved = await decryptPdfLossless(bytes0, password || undefined);
+            saveBytes(saved, `${base}_unlocked.pdf`);
+            setStatus(`Unlocked losslessly (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text layer and vectors kept exactly.`);
+          } catch (e) {
+            if (e instanceof WrongPdfPasswordError || e instanceof PdfPasswordRequiredError) throw e;
+            // Decrypt engine could not load/run (e.g. CDN unreachable):
+            // fall back to a high-quality render rather than failing, and
+            // say plainly that quality is reduced on this path.
+            if (!password) throw new PdfPasswordRequiredError();
+            const pdf = await loadPdfJs(bytes0, password);
+            const out = await PDFDocument.create();
+            for (let i = 1; i <= pdf.numPages; i++) {
+              const page = await pdf.getPage(i);
+              const vp = page.getViewport({ scale: 1 });
+              const canvas = await renderPageToCanvas(pdf, i, 3);
+              const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
+              const img = await out.embedJpg(jpg);
+              const p = out.addPage([vp.width, vp.height]);
+              p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+            }
+            const saved = await out.save({ useObjectStreams: true });
+            saveBytes(saved, `${base}_unlocked.pdf`);
+            setStatus(`Unlocked by re-rendering ${pdf.numPages} page(s) at high quality (${formatBytes(saved.byteLength)}) — the lossless decrypt engine could not load, so the text layer is not kept on this path. Retry on a better connection for a lossless unlock.`);
           }
-          const saved = await out.save({ useObjectStreams: true });
-          saveBytes(saved, `${base}_unlocked.pdf`);
-          setStatus(`Unlocked by re-rendering ${pdf.numPages} page(s) (${formatBytes(saved.byteLength)}) — the text layer is lost for encrypted files; vectors are kept when the file was not encrypted.`);
         }
       } else if (slug === 'encrypt-pdf' || slug === 'pdf-restrict') {
         if (!isRestrict && (!password || password.length < 4)) throw new Error('Enter a password (at least 4 characters).');
