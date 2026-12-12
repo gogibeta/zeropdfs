@@ -55,6 +55,9 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   // and only shows the password field when a real open password exists.
   const [probe, setProbe] = useState<PdfEncryptionProbe | null>(null);
   const [probing, setProbing] = useState(false);
+  // User flow (2026-12-12): upload → automatic removal is attempted
+  // immediately; only when that fails do we ask for the password.
+  const [autoState, setAutoState] = useState<'idle' | 'working' | 'done' | 'needs-password' | 'failed'>('idle');
   const [copyMsg, setCopyMsg] = useState('');
 
   const runRecognition = async (bytes: Uint8Array, rep: PdfSignatureReport, pw?: string) => {
@@ -118,13 +121,36 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
     setDocRec(null);
     setCopyMsg('');
     setProbe(null);
+    setAutoState('idle');
     if (selected[0] && (slug === 'remove-password' || slug === 'unlock-pdf')) {
+      // Automatic removal first: restrictions-only and unencrypted PDFs
+      // are unlocked and saved right away, no clicks, no password field.
+      // Only a real open password stops it — then we ask.
       setProbing(true);
+      setAutoState('working');
       try {
-        const bytes = new Uint8Array(await selected[0].arrayBuffer());
-        setProbe(await probePdfEncryption(bytes));
+        const file = selected[0];
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const p = await probePdfEncryption(bytes);
+        setProbe(p);
+        if (p.requiresPassword) {
+          setAutoState('needs-password');
+        } else {
+          const saved = p.encrypted
+            ? await decryptPdfLossless(bytes)
+            : await (async () => {
+                const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+                return doc.save({ useObjectStreams: true });
+              })();
+          saveBytes(saved, `${stripExt(file.name)}_unlocked.pdf`);
+          setAutoState('done');
+          setStatus(p.encrypted
+            ? `Password removed automatically (${formatBytes(bytes.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text layer and vectors kept exactly.`
+            : `This PDF had no password — saved a clean copy automatically (${formatBytes(saved.byteLength)}).`);
+        }
       } catch {
-        setProbe(null); // engine unreachable: fall back to ask-and-try
+        setProbe(null);
+        setAutoState('failed');
       } finally {
         setProbing(false);
       }
@@ -229,6 +255,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
           try {
             const saved = await decryptPdfLossless(bytes0, password || undefined);
             saveBytes(saved, `${base}_unlocked.pdf`);
+            setAutoState('done');
             setStatus(probe && probe.encrypted && !probe.requiresPassword && !password
               ? `Auto-unblocked — restrictions removed with no password needed (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}). Original quality, text layer and vectors kept exactly.`
               : `Unlocked losslessly (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text layer and vectors kept exactly.`);
@@ -333,21 +360,21 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
 
       {(slug === 'remove-password' || slug === 'unlock-pdf') && files[0] && (
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
-          {probing
-            ? 'Checking this PDF\'s encryption…'
-            : !probe
-              ? 'Drop the file and run — restrictions-only PDFs unblock automatically; a password is only asked for when the file truly needs one.'
-              : !probe.encrypted
-                ? 'This PDF is not encrypted — running will save a clean copy with no password and no restrictions.'
-                : probe.requiresPassword
-                  ? 'This PDF needs its open password. Enter it below — the unlocked copy keeps the original quality, text and vectors exactly.'
-                  : 'Restrictions only (no open password) — this PDF will auto-unblock with no password needed, keeping the original quality, text and vectors exactly.'}
+          {autoState === 'working' || probing
+            ? 'Trying automatic password removal…'
+            : autoState === 'done'
+              ? 'Done — the unlocked PDF is ready below. Upload another file to remove its password automatically too.'
+              : autoState === 'needs-password'
+                ? 'Automatic removal failed — this PDF is protected by an open password. Enter the password below and run to unlock it.'
+                : autoState === 'failed'
+                  ? 'Automatic removal failed — enter the PDF password below (if it has one) and run to try again.'
+                  : 'Upload a PDF and its password is removed automatically. If automatic removal fails, you will be asked for the password.'}
         </div>
       )}
 
       {['encrypt-pdf', 'pdf-restrict', 'remove-password', 'unlock-pdf'].includes(slug) && (
         <div className="space-y-3">
-          {((slug === 'encrypt-pdf' || slug === 'pdf-restrict') || !probe || probe.requiresPassword) && (
+          {((slug === 'encrypt-pdf' || slug === 'pdf-restrict') || autoState === 'needs-password' || autoState === 'failed') && (
           <label className="block max-w-md text-xs space-y-1">
             <span className="font-medium">{(slug === 'encrypt-pdf' || slug === 'pdf-restrict') ? (isRestrict ? 'Open password (optional — leave empty for restrictions only)' : 'Set PDF Open Password') : 'Existing PDF Password'}</span>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input-field" placeholder="Enter password..." />
