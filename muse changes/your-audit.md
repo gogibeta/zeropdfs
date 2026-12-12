@@ -998,3 +998,7 @@ User flow: upload → automatic removal attempted immediately → success saves 
 ## 2026-12-12 20:07–20:11 IST — Batch 66 DONE: pdf.js 6.5.438
 
 pdfjs-dist 3.11.174 → 6.5.438, worker .mjs, no call-site changes. Production f31b5e48, live regression 2/2. See `muse changes/66th-changes.md`. Audit P0 complete; P1 PDFium / P2 licensing items remain in todo. GTA batch 67 next.
+
+## 2026-12-12 20:33–20:41 IST — Batch 67 DONE: GTA Tools II (watchdog resume)
+
+Heartbeat stale 20 min, nothing running; SignValid top item user-blocked, so resumed GTA batch 67 per heartbeat. 5 new tools (895 total): heist (10 heists), race, Shark Card cheapest-mix, AFK safes, K/D analyzer — exact data/logic from gtatools.net chunks, rebuilt natively, defaults match source SSR to the dollar. Production 66cc6f0c, live 5/5. See `muse changes/67th-changes.md`. Next GTA batches: play trackers/planners, FiveM build/items, roleplay, create canvas makers, compare data, maps (~248 tools left).
