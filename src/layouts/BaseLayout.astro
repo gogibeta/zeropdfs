@@ -83,6 +83,36 @@ if (segments[0] === 'category' && segments[1]) {
         }
       })();
     </script>
+    <!-- Analytics (GTM + Clarity), speed-optimised: preconnect only in
+         head; the tag scripts load on first interaction or browser idle
+         (max ~2.5s), so they never block render or hurt LCP/INP. -->
+    <link rel="preconnect" href="https://www.googletagmanager.com" />
+    <link rel="preconnect" href="https://www.clarity.ms" />
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      (function () {
+        var loaded = false;
+        function loadAnalytics() {
+          if (loaded) return; loaded = true;
+          var g = document.createElement('script');
+          g.async = true;
+          g.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-5T6FFDBD';
+          document.head.appendChild(g);
+          (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src='https://www.clarity.ms/tag/'+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+          })(window, document, 'clarity', 'script', 'zs160b2592');
+        }
+        ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach(function (ev) {
+          window.addEventListener(ev, loadAnalytics, { once: true, passive: true });
+        });
+        if ('requestIdleCallback' in window) requestIdleCallback(loadAnalytics, { timeout: 2500 });
+        else window.addEventListener('load', function () { setTimeout(loadAnalytics, 1500); });
+      })();
+    </script>
   </head>
   <body class="min-h-screen bg-white text-[#14161c] dark:bg-[#1b1b1e] dark:text-[#f2f2f4] antialiased selection:text-white">
     <!-- Fixed top bar (all widths): logo, sidebar toggle, breadcrumb, search, theme -->
