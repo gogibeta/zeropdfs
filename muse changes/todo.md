@@ -413,7 +413,7 @@ Research DONE for all 6 (competitors mapped, best-version specs saved in
 - [x] **Tesseract 5.1 → 7.0.0** — batch 64: loader/worker/core URLs bumped in photoTextTesseract, photoTextOcr, AiSmartTools, ConvertFromPdfTools (all verified 200). pdfEditorSession.ts still 5.1.1 (other agent's file — their call).
 - [x] **Compress lossless stage** — batch 64: qpdf compress() candidate inside compressPdf, smallest lossless wins before raster.
 - [x] **Duplicate pdfEngine bundles** — NOT REAL: current dist has one chunk; audit saw two deployments mixed by 24h edge cache.
-- [ ] **pdf.js 3.11.174 → 6.5.438** — NOT DONE, batch 65 next (worker .mjs, render canvas param, regression-check reader/preview/editor).
+- [x] **pdf.js 3.11.174 → 6.5.438** — DONE batch 66, production f31b5e48, live regression 2/2 (reader render + text extract).
 - [ ] **PDFium core (@embedpdf/pdfium) for true text edit + quad redaction** — NOT DONE, big project; editor is other agent's PdfEditorPro — coordinate before touching.
 - [ ] **MuPDF.js true editing** — NOT DONE, AGPL/commercial licensing decision needed from user.
 - [ ] **Office→PDF fidelity (ZetaOffice)** — NOT DONE, hundreds of MB + commercial runtime; decision needed.
