@@ -14,7 +14,7 @@ interface Props {
   langCode?: string;
 }
 
-const SITE = 'https://zeropdfs.pages.dev';
+const SITE = 'https://zeropdf.cv';
 const { title, description, canonicalPath, jsonLd, langCode = 'en' } = Astro.props;
 const canonicalUrl = `${SITE}${canonicalPath}`;
 const isHome = canonicalPath === '/';
