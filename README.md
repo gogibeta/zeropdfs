@@ -1,6 +1,6 @@
-# ZeroPDFs — 946 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 952 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **946 client-side tools across 2002 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **952 client-side tools across 2014 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 78: FiveM script tools)
+
+Headlines: **six FiveM script tools** from the gtatools.net build section, exact presets/defaults/logic reimplemented natively: map blip editor (109 sprites, 86 colours, radius/legend/route, map preview, Lua/JS resource), coord & heading finder + vector3 finder (9 formats, compass, 8 real spots, between-points distances), Lua + JS script builders (13/12 blocks, 4 sets, reorder, complete resource .zip) and script template generator (16 templates x QBCore/Qbox/ESX/Standalone, minimal/normal/verbose comments). Other agent's newer GitHub files pulled first so nothing regressed. Proof: build exit 0 (2014 pages, sitemap 999), harden 0 leaks, local mount 6/6 exact defaults, production `c819e4be`, cloud browser 6/6 PASS incl. spot/set/template clicks. Site now 952 tools. Next: rest of FiveM build (10), roleplay, create, compare, maps. Details: `muse changes/78th-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 77: FiveM economy tools)
 
