@@ -438,7 +438,7 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
               const ctx = c.getContext('2d')!;
               ctx.filter = 'contrast(1.25) brightness(1.05)';
               ctx.drawImage(v, 0, 0, c.width, c.height);
-              c.toBlob((b) => b && setCaptures((prev) => [...prev, new File([b], `scan_${prev.length + 1}.jpg`, { type: 'image/jpeg' })]), 'image/jpeg', 0.9);
+              c.toBlob((b) => b && setCaptures((prev) => [...prev, new File([b], `scan_${prev.length + 1}.png`, { type: 'image/png' })]), 'image/png');
             }}
           >
             Capture Page ({captures.length})
