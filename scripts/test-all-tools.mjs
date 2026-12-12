@@ -26,7 +26,7 @@ for (const t of tools) {
   const htmlPath = path.join(DIST, t.slug, 'index.html');
   assert(fs.existsSync(htmlPath), `Missing static HTML page for /${t.slug}/`);
   const html = fs.readFileSync(htmlPath, 'utf8');
-  assert(html.includes(`rel="canonical" href="https://zeropdfs.pages.dev/${t.slug}/"`), `Bad canonical on ${t.slug}`);
+  assert(html.includes(`rel="canonical" href="https://zeropdf.cv/${t.slug}/"`), `Bad canonical on ${t.slug}`);
   assert(html.includes('application/ld+json'), `Missing JSON-LD on ${t.slug}`);
   assert(html.includes('astro-island'), `Missing interactive island on ${t.slug}`);
   // Strip <script> and <style> tags before checking visible user text for forbidden tech words
