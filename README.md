@@ -1,6 +1,6 @@
-# ZeroPDFs — 929 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 935 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **929 client-side tools across 1968 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **935 client-side tools across 1980 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,11 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 76: FiveM item icon makers)
+
+Seventy-sixth batch — see [`muse changes/76th-changes.md`](muse%20changes/76th-changes.md).
+Headlines: **six FiveM item icon makers** from the gtatools.net items section, exact presets/defaults reimplemented natively with our own SVG art: item (all 71 presets) / weapon / food / drug / tool / vehicle-key icon makers (category pages locked, exact weights/stack/descriptions), own-art upload alpha-trimmed to centre, 5 rarities, Clean/glow/tile/card backgrounds with the same frame geometry, line weight/lines/fill controls, 100–512 px PNG or WebP named after the item (ox weapons upper-case), Copy PNG, reroll, inventory-slot preview, and exact ox_inventory (items.lua/weapons.lua) / QBCore / ESX registration snippets. Proof: build exit 0 (1980 pages, sitemap 981), harden 0 leaks, bare-name 0, local mount 6/6 exact defaults, production `ef3cf577`, all six pages 200 live, search index 935, cloud browser 6/6 PASS incl. real lockpick.png download. Site now 935 tools. Next: rest of FiveM items (5) + build (17), roleplay, create, compare, maps.
 
 ## Muse fixes — 2026-12-13 (batch 75: FiveM item generators, crafting/drug recipes, loot tables)
 
