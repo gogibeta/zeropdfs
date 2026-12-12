@@ -225,7 +225,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
           setStatus('Loading local OCR language engine...');
           await new Promise<void>((resolve, reject) => {
             const sc = document.createElement('script');
-            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
             sc.onload = () => resolve();
             sc.onerror = () => reject(new Error('Could not load OCR engine. Check your internet connection once to cache it.'));
             document.head.appendChild(sc);
