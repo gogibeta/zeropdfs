@@ -50,7 +50,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   }
 
   // ==================== 2. ADVANCED ROBOTS.TXT GENERATOR ====================
-  const [rbSitemap, setRbSitemap] = useState('https://zeropdfs.pages.dev/sitemap.xml');
+  const [rbSitemap, setRbSitemap] = useState('https://zeropdf.cv/sitemap.xml');
   const [rbCrawlDelay, setRbCrawlDelay] = useState('0');
   const [rbAiPolicy, setRbAiPolicy] = useState<'allow' | 'disallow'>('allow');
   const [rbRules, setRbRules] = useState<Array<{ agent: string; type: 'Allow' | 'Disallow'; path: string }>>([
