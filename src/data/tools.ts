@@ -5061,6 +5061,46 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "FiveM"
   },
+  {
+    "slug": "fivem-clothing-item-generator",
+    "name": "FiveM Clothing Item Generator",
+    "desc": "Wearable clothing items with male and female drawables for tops, pants, shoes, masks, hats and watches, a wear/restore script and shop lines for ox_inventory, QBCore or ESX.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-prop-item-generator",
+    "name": "FiveM Prop Item Generator",
+    "desc": "Usable prop items with bone, offset and rotation attachment data and animations — burger, coffee, phone, tablet, briefcase — exported for ox_inventory, QBCore or ESX.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-shop-stock-generator",
+    "name": "FiveM Shop Stock Generator",
+    "desc": "Full shop configs at real 24/7, LTD, Ammu-Nation and hardware locations: prices by economy tier, stock, licences, job grades, per-location markups and restock timers.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-inventory-designer",
+    "name": "FiveM Inventory Designer",
+    "desc": "Player, drop, stash, glovebox and trunk sizes from ox_inventory, qb-inventory and ESX real defaults, with vehicle classes, a themed live preview and PNG or HTML mockups.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-drug-system-designer",
+    "name": "FiveM Drug System Designer",
+    "desc": "A whole drug economy chain — supplier, lab steps at real locations, street sale — with cost, profit per hour and police alert odds, exported for QBCore, ox_inventory or ESX.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
