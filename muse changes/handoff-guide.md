@@ -457,3 +457,35 @@ pomodoro, habit tracker, to-do, notes tools.
 ### Competitor sources for student tools
 toffeekit gaps list, tinywow, school4geeks, utils.sbs, oddsockit —
 dedupe by function, build missing in batches of ~6, live-verify.
+
+## A7. From memory — user asks not yet added, student/existing-tool related
+
+Checked memory 2026-12-13. These were asked by Satwik, relate to
+existing tools or help students, and are NOT done yet:
+
+1. **Passport Photo Maker eye line still wrong** (asked 2026-12-06,
+   cutout.pro reference): fix framing/eye-line, background removal,
+   missing options, outfit choices. Students need this for exam/
+   admission forms.
+2. **Background remover mobile hang** (2026-12-06): tool freezes on
+   mobile when selecting; add multiple web workers, fastest browser
+   approach (WASM), optimise data. Plus **manual eraser** for
+   background removal (asked 2026-12-06 ~03:15 IST).
+3. **Exam-form image tools**: resize/compress photo + signature to
+   exact KB/dimensions Indian exam forms demand (related to existing
+   image-resize/compressor; add presets).
+4. **Scientific Calculator Pro** done; calc gaps (53) remain —
+   GPA/CGPA, percentage, attendance, marks calculators for students.
+5. **Screenshot editor doubled period** fix; OCR tools for students
+   (image-to-text already exists; PaddleOCR evaluation pending).
+6. **SignValid guides** — students verify signed marksheets/
+   certificates for admissions/jobs; 100+ guide pages pending.
+7. **Invoice generator features** (Jellykit) — freelancing students.
+8. **CaptionOverlay wiring everywhere** + DownloadBar redesign —
+   every tool students download from.
+9. **Backbencher per-tool UI** for student-heavy tools first:
+   pdf-organizer, photo-editor, image-resize, grayscale-image,
+   color-tools, audio-trimmer.
+10. **12 older FIXED re-tests** of student-used tools
+    (case-converter, unit-converter, add-watermark, color-tools,
+    image-compressor...).
