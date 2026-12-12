@@ -318,6 +318,11 @@ export async function organizePdf(bytes: Uint8Array, order: Array<{ index: numbe
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const out = await PDFDocument.create();
   for (const item of order) {
+    if (item.index < 0) {
+      const sz = src.getPageCount() ? src.getPage(0).getSize() : { width: 595.28, height: 841.89 };
+      out.addPage([sz.width, sz.height]);
+      continue;
+    }
     const [copied] = await out.copyPages(src, [item.index]);
     if (item.rotation) {
       copied.setRotation(degrees((copied.getRotation().angle + item.rotation) % 360));
@@ -1132,4 +1137,47 @@ export function localPdfAnswer(pagesText: string[], question: string): string {
   const top = scored.slice(0, 5).sort((a, b) => a.page - b.page || b.score - a.score);
   if (!top.length) return 'Nothing in this PDF matches your question — try different keywords, or check the extracted text below.';
   return `From the document (local search, no AI key needed):\n\n${top.map((t) => `• [p.${t.page}] ${t.sentence}`).join('\n\n')}`;
+}
+
+/** Auto-trim white margins: render each page, find the ink bounding box,
+ *  and set CropBox/MediaBox to it (plus padding). Lossless — only the
+ *  page boxes change, content is untouched. Blank pages keep full size. */
+export async function autoTrimPdf(bytes: Uint8Array, padPt = 12, onProgress?: (p: number) => void): Promise<{ bytes: Uint8Array; trimmed: number }> {
+  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const pdf = await loadPdfJs(bytes);
+  let trimmed = 0;
+  for (let i = 0; i < src.getPageCount(); i++) {
+    const page = src.getPage(i);
+    const { width, height } = page.getSize();
+    const canvas = await renderPageToCanvas(pdf, i + 1, 1.0);
+    const ctx = canvas.getContext('2d')!;
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = img.data;
+    let minX = canvas.width, minY = canvas.height, maxX = -1, maxY = -1;
+    for (let y = 0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        const o = (y * canvas.width + x) * 4;
+        if (d[o] < 245 || d[o + 1] < 245 || d[o + 2] < 245) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX >= 0) {
+      const sx = width / canvas.width;
+      const sy = height / canvas.height;
+      const x = Math.max(0, minX * sx - padPt);
+      const w = Math.min(width - x, (maxX - minX + 1) * sx + padPt * 2);
+      const top = Math.max(0, minY * sy - padPt);
+      const h = Math.min(height - top, (maxY - minY + 1) * sy + padPt * 2);
+      const y = height - top - h;
+      if (w < width - 2 || h < height - 2) trimmed++;
+      page.setCropBox(x, y, w, h);
+      page.setMediaBox(x, y, w, h);
+    }
+    onProgress?.(Math.round(((i + 1) / src.getPageCount()) * 100));
+  }
+  return { bytes: await src.save({ useObjectStreams: true }), trimmed };
 }
