@@ -949,3 +949,7 @@ Upload a PDF to Remove Password / Unlock PDF and removal is attempted automatica
 ## Batch 66 (2026-12-12) — pdf.js 6.5 upgrade
 
 PDF rendering/text engine upgraded from pdf.js 3.11 (2023) to 6.5.438. Production f31b5e48, live-verified. Details: `muse changes/66th-changes.md`.
+
+## Batch 67 (2026-12-12) — GTA Tools II: play calculators
+
+5 new GTA Online tools: Heist Payout Calculator (all 10 heists, July 2026 payouts, secondary loot, crew cuts, weekly bonus, session planner), Race Calculator, Shark Card Calculator (cheapest card mix), AFK Grind Optimizer (all three safes), K/D Analyzer (browser-only session log). Site now 895 tools. Production 66cc6f0c, live-verified 5/5. Details: `muse changes/67th-changes.md`.
