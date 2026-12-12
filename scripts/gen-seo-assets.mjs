@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const SITE = 'https://zeropdfs.pages.dev';
+const SITE = 'https://zeropdf.cv';
 const PUB = path.resolve('public');
 const TODAY = new Date().toISOString().slice(0, 10);
 
