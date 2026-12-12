@@ -199,7 +199,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     : s === 'xml-to-json' ? '<app><name>ZeroPDF</name><tools>667</tools></app>'
     : s === 'subnet-cidr-visualizer' ? '192.168.10.0/24'
     : s === 'cron-next-runs' ? '*/15 * * * *'
-    : s === 'sitemap-xml-generator' ? 'https://zeropdfs.pages.dev/\nhttps://zeropdfs.pages.dev/merge-pdf\nhttps://zeropdfs.pages.dev/compress-pdf'
+    : s === 'sitemap-xml-generator' ? 'https://zeropdf.cv/\nhttps://zeropdf.cv/merge-pdf\nhttps://zeropdf.cv/compress-pdf'
     : s === 'markdown-slide-deck' ? '# Slide 1: ZeroPDF\n667+ Tools in Your Browser\n---\n# Slide 2: Zero Server\nCloudflare Pages Unlimited Bandwidth\n---\n# Slide 3: Privacy First\nFiles Never Leave Your Device'
     : s === 'csv-sql-filter' ? 'name,category,size_kb\nreport.pdf,pdf,420\nphoto.webp,image,85\ninvoice.pdf,pdf,120'
     : s === 'punycode-converter' ? 'münchen.de'
@@ -209,7 +209,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [hex, setHex] = useState('#4f46e5');
   const [title, setTitle] = useState('ZeroPDF — 667+ Free Browser PDF & Dev Tools');
   const [desc, setDesc] = useState('Merge, compress, OCR, convert PDFs, edit images, and format JSON 100% locally in your browser with zero upload and zero watermark.');
-  const [urlVal, setUrlVal] = useState('https://zeropdfs.pages.dev');
+  const [urlVal, setUrlVal] = useState('https://zeropdf.cv');
   const [upiId, setUpiId] = useState('merchant@upi');
   const [upiName, setUpiName] = useState('ZeroPDF Store');
   const [upiAmt, setUpiAmt] = useState('499');
@@ -229,7 +229,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [sigCompany, setSigCompany] = useState('ZeroPDF');
   const [sigEmail, setSigEmail] = useState('asha@example.com');
   const [sigPhone, setSigPhone] = useState('+91 98765 43210');
-  const [sigWebsite, setSigWebsite] = useState('https://zeropdfs.pages.dev');
+  const [sigWebsite, setSigWebsite] = useState('https://zeropdf.cv');
   const [slideIdx, setSlideIdx] = useState(0);
   const [b58Mode, setB58Mode] = useState<'encode' | 'decode'>('encode');
   const [punyMode, setPunyMode] = useState<'encode' | 'decode'>('encode');
