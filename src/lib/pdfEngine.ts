@@ -4,7 +4,7 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 import JSZip from 'jszip';
 import { smartInvertRGBA } from './wasmAccel';
 import { stripExt } from './sanitize';
-import { qpdfRewrite } from './qpdfDecrypt';
+import { qpdfRewrite, ensureDecrypted } from './qpdfDecrypt';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -59,7 +59,7 @@ export async function extractAllPagesText(bytes: Uint8Array): Promise<string[]> 
 export async function mergePdfs(files: File[], onProgress?: (p: number) => void): Promise<Uint8Array> {
   const merged = await PDFDocument.create();
   for (let i = 0; i < files.length; i++) {
-    const bytes = new Uint8Array(await files[i].arrayBuffer());
+    const bytes = await ensureDecrypted(new Uint8Array(await files[i].arrayBuffer()));
     const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
     const copied = await merged.copyPages(src, src.getPageIndices());
     copied.forEach((p) => merged.addPage(p));
@@ -416,7 +416,7 @@ export async function flipPdf(bytes: Uint8Array, direction: 'horizontal' | 'vert
 }
 
 export async function alternateMixPdfs(files: File[], reverseSecond = false): Promise<Uint8Array> {
-  const docs = await Promise.all(files.map(async (f) => PDFDocument.load(new Uint8Array(await f.arrayBuffer()), { ignoreEncryption: true })));
+  const docs = await Promise.all(files.map(async (f) => PDFDocument.load(await ensureDecrypted(new Uint8Array(await f.arrayBuffer())), { ignoreEncryption: true })));
   const out = await PDFDocument.create();
   const maxPages = Math.max(...docs.map((d) => d.getPageCount()));
   for (let p = 0; p < maxPages; p++) {
