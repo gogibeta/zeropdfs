@@ -5101,6 +5101,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "FiveM"
   },
+  {
+    "slug": "fivem-blip-editor",
+    "name": "FiveM Map Blip Editor",
+    "desc": "Set up map blips with 109 real sprite IDs and 86 colours, radius circles, legend groups and a map preview, then download a blips resource in Lua or JavaScript.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-coord-finder",
+    "name": "FiveM Coord & Heading Finder",
+    "desc": "Convert coordinates between vector3, vector4, Lua tables, JSON, C# and more, set headings on a compass and measure distance and facing between points.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-vector3-finder",
+    "name": "FiveM Vector3 Finder",
+    "desc": "Turn coordinates from Lua tables, JSON, C# or plain numbers into vector3, vector4 and seven other formats, with compass headings and distances.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-lua-script-builder",
+    "name": "FiveM Lua Script Builder",
+    "desc": "Stack blocks such as commands, events, threads, menus, blips and oxmysql into a working client.lua, server.lua and fxmanifest, downloaded as a resource .zip.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-js-script-builder",
+    "name": "FiveM JS Script Builder",
+    "desc": "Stack blocks into a working client.js, server.js and fxmanifest for the FiveM JavaScript runtime, with no build step needed.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-script-template-generator",
+    "name": "FiveM Script Template Generator",
+    "desc": "16 complete resource templates, from a teleport command to an NPC shop, for QBCore, Qbox, ESX or Standalone, with minimal, normal or verbose comments.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
