@@ -974,3 +974,7 @@ User order: all PDF/image/every tool lossless unless user selects a lossy option
 ## 2026-12-12 18:55–19:00 IST — Batch 60 DONE: PDF improvement I
 
 Audit (user order): 7 findings in todo. Fixed 1–4: encrypted inputs decrypt losslessly before merge/split/rotate/organize/compress/etc (password field + clear errors, no more silent blank output); split modes (every N / ranges / equal parts); batch rotate ZIP; batch compress target-KB. Production 15601e4d, live 2/2, downloads verified. Remaining: merge queue drag/remove, crop per-side/auto-trim, organize duplicate/blank — batch 61. Then GTA Tools.
+
+## 2026-12-12 19:00–19:05 IST — Batch 61 DONE: PDF improvement II (audit closed)
+
+Merge queue drag-reorder + remove-file + ranges follow file; crop per-side margins + auto-trim white margins (lossless page-box change); organize duplicate page + insert blank. Production 6e443a36, live 2/2, downloads verified (5 pages w/ blank p.2; trim 612×792→244×41). PDF audit items 1–7 all closed. Todo 55 done / 41 left. Next: GTA Tools.
