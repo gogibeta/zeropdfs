@@ -1,88 +1,97 @@
-// Lossless PDF decryption via QPDF compiled to WebAssembly
-// (@neslinesli93/qpdf-wasm, Apache-2.0). Loaded lazily from jsDelivr only
-// when an encrypted file is actually unlocked, so normal tools pay nothing.
+// Lossless PDF password engine: qpdf 12.3.2 compiled to WebAssembly via
+// pdfstudio 0.4.0 (Apache-2.0, fayazara/pdfstudio), loaded lazily from
+// jsDelivr only when a password operation actually runs.
 //
-// Why: the old unlock path re-rendered every page to a JPEG (scale 1.5,
-// quality 0.85) — visible quality loss and the text layer was destroyed.
-// QPDF decrypts the file structure itself: output quality, text, vectors
-// and images are byte-for-byte the original content, just unencrypted.
-// Owner-password-only files (restrictions, empty user password) unlock
-// with an empty password, no prompt needed.
+// Rebuilt 2026-12-12 (batch 63) from the user's deep-research report
+// (browser-pdf-unblock-deep-research): pdfstudio's typed API replaces the
+// raw @neslinesli93/qpdf-wasm CLI driving. Same qpdf core, but now with
+// isEncrypted()/requiresPassword() probing so the UI can auto-unblock
+// restrictions-only files (empty user password) without ever asking for a
+// password, prompt only when a real open password exists, and tell a wrong
+// password apart from a damaged file. lock() gives AES-256 (R6) protect
+// with permissions; unlock() decrypts the file structure itself, so
+// quality, text, vectors and images stay byte-for-byte the original.
 
-const QPDF_JS = 'https://cdn.jsdelivr.net/npm/@neslinesli93/qpdf-wasm@0.3.1/dist/qpdf.js';
-const QPDF_WASM = 'https://cdn.jsdelivr.net/npm/@neslinesli93/qpdf-wasm@0.3.1/dist/qpdf.wasm';
+const PDFSTUDIO_JS = 'https://cdn.jsdelivr.net/npm/pdfstudio@0.4.0/dist/index.js';
+const PDFSTUDIO_WASM = 'https://cdn.jsdelivr.net/npm/pdfstudio@0.4.0/dist/wasm/qpdf.wasm';
 const LOAD_TIMEOUT_MS = 30000;
 
-type QpdfFactory = (opts: Record<string, unknown>) => Promise<any>;
+interface PdfToolkitLike {
+  unlock(pdf: Uint8Array, options: { password: string }): Promise<Uint8Array>;
+  lock(pdf: Uint8Array, options: {
+    userPassword: string;
+    ownerPassword?: string;
+    keyLength?: 40 | 128 | 256;
+    permissions?: {
+      print?: 'full' | 'low' | 'none';
+      modify?: 'all' | 'annotate' | 'form' | 'assembly' | 'none';
+      extract?: boolean;
+      accessibility?: boolean;
+    };
+  }): Promise<Uint8Array>;
+  isEncrypted(pdf: Uint8Array): Promise<boolean>;
+  requiresPassword(pdf: Uint8Array): Promise<boolean>;
+  getInfo(pdf: Uint8Array, options?: { password?: string }): Promise<any>;
+  repair(pdf: Uint8Array, options?: { password?: string }): Promise<Uint8Array>;
+  raw(inputs: Uint8Array[], args: string[]): Promise<Uint8Array>;
+}
 
-let factoryPromise: Promise<QpdfFactory> | null = null;
+let toolkitPromise: Promise<PdfToolkitLike> | null = null;
+let PdfPasswordErrorClass: (new (...args: any[]) => Error) | null = null;
 
-function loadFactory(): Promise<QpdfFactory> {
-  if (factoryPromise) return factoryPromise;
-  factoryPromise = new Promise<QpdfFactory>((resolve, reject) => {
-    const w = window as any;
-    if (typeof w.Module === 'function') {
-      resolve(w.Module as QpdfFactory);
-      return;
+export class QpdfEngineLoadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'QpdfEngineLoadError';
+  }
+}
+
+function loadToolkit(): Promise<PdfToolkitLike> {
+  if (toolkitPromise) return toolkitPromise;
+  toolkitPromise = (async () => {
+    let mod: any;
+    try {
+      mod = await Promise.race([
+        // @vite-ignore — runtime CDN module, deliberately not bundled.
+        import(/* @vite-ignore */ PDFSTUDIO_JS),
+        new Promise((_, reject) =>
+          window.setTimeout(
+            () => reject(new QpdfEngineLoadError('Password engine timed out while loading. Check your connection and try again.')),
+            LOAD_TIMEOUT_MS,
+          ),
+        ),
+      ]);
+    } catch (e) {
+      if (e instanceof QpdfEngineLoadError) throw e;
+      throw new QpdfEngineLoadError('Password engine could not be downloaded. Check your connection and try again.');
     }
-    const script = document.createElement('script');
-    script.src = QPDF_JS;
-    script.async = true;
-    const timer = window.setTimeout(() => {
-      script.remove();
-      reject(new Error('Decrypt engine timed out while loading. Check your connection and try again.'));
-    }, LOAD_TIMEOUT_MS);
-    script.onload = () => {
-      window.clearTimeout(timer);
-      if (typeof w.Module === 'function') resolve(w.Module as QpdfFactory);
-      else reject(new Error('Decrypt engine failed to initialise.'));
-    };
-    script.onerror = () => {
-      window.clearTimeout(timer);
-      script.remove();
-      reject(new Error('Decrypt engine could not be downloaded. Check your connection and try again.'));
-    };
-    document.head.appendChild(script);
-  }).catch((e) => {
+    PdfPasswordErrorClass = mod.PdfPasswordError ?? null;
+    try {
+      return (await Promise.race([
+        mod.createPdfToolkit({ wasmUrl: PDFSTUDIO_WASM }),
+        new Promise((_, reject) =>
+          window.setTimeout(
+            () => reject(new QpdfEngineLoadError('Password engine timed out while starting. Check your connection and try again.')),
+            LOAD_TIMEOUT_MS,
+          ),
+        ),
+      ])) as PdfToolkitLike;
+    } catch (e) {
+      if (e instanceof QpdfEngineLoadError) throw e;
+      throw new QpdfEngineLoadError('Password engine failed to initialise. Check your connection and try again.');
+    }
+  })().catch((e) => {
     // Clear the cached promise so a retry can actually retry (a cached
     // rejected promise would make every later attempt fail instantly).
-    factoryPromise = null;
+    toolkitPromise = null;
     throw e;
   });
-  return factoryPromise;
+  return toolkitPromise;
 }
 
-interface QpdfRun {
-  code: number;
-  out: Uint8Array | null;
-  stderr: string;
-}
-
-async function runQpdf(bytes: Uint8Array, args: string[]): Promise<QpdfRun> {
-  const factory = await loadFactory();
-  let stderr = '';
-  const mod = await factory({
-    locateFile: () => QPDF_WASM,
-    noInitialRun: true,
-    print: () => {},
-    printErr: (line: string) => {
-      stderr += `${line}\n`;
-    },
-  });
-  mod.FS.writeFile('/in.pdf', bytes);
-  let code: number;
-  try {
-    code = mod.callMain(args);
-  } catch (e: any) {
-    code = typeof e?.status === 'number' ? e.status : 2;
-  }
-  let out: Uint8Array | null = null;
-  try {
-    out = mod.FS.readFile('/out.pdf');
-  } catch {
-    out = null;
-  }
-  return { code, out, stderr };
+function isPasswordError(e: unknown): boolean {
+  if (PdfPasswordErrorClass && e instanceof PdfPasswordErrorClass) return true;
+  return (e as Error)?.name === 'PdfPasswordError';
 }
 
 export class WrongPdfPasswordError extends Error {
@@ -99,23 +108,83 @@ export class PdfPasswordRequiredError extends Error {
   }
 }
 
+export interface PdfEncryptionProbe {
+  encrypted: boolean;
+  /** True only when a real open (user) password is set. Restrictions-only
+   *  files (empty user password) report false and auto-unblock. */
+  requiresPassword: boolean;
+  /** qpdf inspection (scheme, permissions, page count) when readable
+   *  without a password; null otherwise. */
+  info: any | null;
+}
+
+/**
+ * Ask qpdf what kind of encryption a file carries, before showing any
+ * password field. Never prompts: restrictions-only files come back
+ * requiresPassword=false and unlock with an empty password.
+ */
+export async function probePdfEncryption(bytes: Uint8Array): Promise<PdfEncryptionProbe> {
+  const pdf = await loadToolkit();
+  const encrypted = await pdf.isEncrypted(bytes);
+  if (!encrypted) return { encrypted: false, requiresPassword: false, info: null };
+  const requiresPassword = await pdf.requiresPassword(bytes);
+  let info: any | null = null;
+  if (!requiresPassword) {
+    // getInfo throws PdfPasswordError on user-password files — only call
+    // it once requiresPassword() says the file opens freely.
+    try {
+      info = await pdf.getInfo(bytes);
+    } catch {
+      info = null;
+    }
+  }
+  return { encrypted: true, requiresPassword, info };
+}
+
 /**
  * Decrypt a PDF losslessly. With no password supplied, an empty password
- * is tried first (owner-password / restrictions-only files). Throws
- * WrongPdfPasswordError / PdfPasswordRequiredError for password problems;
- * other errors mean the engine itself could not run.
+ * is tried first (owner-password / restrictions-only files auto-unblock).
+ * Throws WrongPdfPasswordError / PdfPasswordRequiredError for password
+ * problems, QpdfEngineLoadError when the engine itself could not load,
+ * and a plain Error for damaged/unsupported files (stop asking then).
  */
 export async function decryptPdfLossless(bytes: Uint8Array, password?: string): Promise<Uint8Array> {
   const pw = password ?? '';
-  const run = await runQpdf(bytes, [`--password=${pw}`, '--decrypt', '/in.pdf', '/out.pdf']);
-  // qpdf exit codes: 0 = success, 3 = success with warnings, 2 = error.
-  if ((run.code === 0 || run.code === 3) && run.out && run.out.byteLength > 0) {
-    return run.out;
+  const pdf = await loadToolkit();
+  try {
+    // Always pass the options object: unlock(bytes) with none throws.
+    return await pdf.unlock(bytes, { password: pw });
+  } catch (e) {
+    if (isPasswordError(e)) {
+      throw pw ? new WrongPdfPasswordError() : new PdfPasswordRequiredError();
+    }
+    throw new Error('This PDF could not be decrypted. It may be damaged or use unsupported encryption — try the Repair PDF tool first.');
   }
-  if (/invalid password/i.test(run.stderr)) {
-    throw pw ? new WrongPdfPasswordError() : new PdfPasswordRequiredError();
-  }
-  throw new Error('This PDF could not be decrypted. It may be damaged — try the Repair PDF tool first.');
+}
+
+export interface LockPdfOptions {
+  userPassword: string;
+  ownerPassword?: string;
+  allowPrinting?: boolean;
+  allowModifying?: boolean;
+  allowCopying?: boolean;
+  allowAnnotating?: boolean;
+}
+
+/** Encrypt with AES-256 (PDF R6) via qpdf. Empty userPassword = opens
+ *  without a prompt, restrictions only. */
+export async function lockPdf(bytes: Uint8Array, opts: LockPdfOptions): Promise<Uint8Array> {
+  const pdf = await loadToolkit();
+  return pdf.lock(bytes, {
+    userPassword: opts.userPassword,
+    ownerPassword: opts.ownerPassword || opts.userPassword || 'zeropdf-owner',
+    keyLength: 256,
+    permissions: {
+      print: opts.allowPrinting === false ? 'none' : 'full',
+      modify: opts.allowModifying ? 'all' : opts.allowAnnotating ? 'annotate' : 'none',
+      extract: opts.allowCopying !== false,
+    },
+  });
 }
 
 /**
@@ -125,16 +194,16 @@ export async function decryptPdfLossless(bytes: Uint8Array, password?: string): 
  */
 export async function qpdfRewrite(bytes: Uint8Array): Promise<Uint8Array | null> {
   try {
-    const run = await runQpdf(bytes, ['/in.pdf', '/out.pdf']);
-    if ((run.code === 0 || run.code === 3) && run.out && run.out.byteLength > 0) return run.out;
-    return null;
+    const pdf = await loadToolkit();
+    return await pdf.repair(bytes);
   } catch {
     return null;
   }
 }
 
 /** True when the file carries an /Encrypt dictionary (password or
- *  restrictions). Scans the trailer region first, then the whole file. */
+ *  restrictions). Scans the trailer region first, then the whole file.
+ *  Synchronous pre-check so unencrypted files never load the engine. */
 export function isPdfEncrypted(bytes: Uint8Array): boolean {
   const needle = '/Encrypt';
   const scan = (from: number, to: number): boolean => {
