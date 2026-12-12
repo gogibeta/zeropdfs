@@ -945,3 +945,7 @@ Password engine now served from our own domain (no CDN), OCR upgraded to Tessera
 ## Batch 65 (2026-12-12) — Automatic password removal on upload
 
 Upload a PDF to Remove Password / Unlock PDF and removal is attempted automatically; only if that fails are you asked for the password. Production fea27272, live-verified. Details: `muse changes/65th-changes.md`.
+
+## Batch 66 (2026-12-12) — pdf.js 6.5 upgrade
+
+PDF rendering/text engine upgraded from pdf.js 3.11 (2023) to 6.5.438. Production f31b5e48, live-verified. Details: `muse changes/66th-changes.md`.
