@@ -1,4 +1,8 @@
 import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDict,
+  PDFRawStream,
   PDFDocument,
   StandardFonts,
   rgb,
@@ -394,6 +398,67 @@ function classifyFontMetadata(rawName: string, styleFamily: string): {
   return { fontFamily, originalFontName: display, bold, italic };
 }
 
+
+async function extractOrderedPageBaseFonts(pdfBytes: Uint8Array, pageIndex: number): Promise<string[]> {
+  try {
+    const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+    const page = doc.getPages()[pageIndex];
+    if (!page) return [];
+    const resources = page.node.Resources();
+    const fontDict = resources?.lookupMaybe?.(PDFName.of('Font'), PDFDict);
+    if (!fontDict) return [];
+    const keyToBase = new Map<string, string>();
+    for (const [k, v] of fontDict.entries()) {
+      const keyName = (k as any).decodeText ? (k as any).decodeText() : k.toString().replace(/^\//, '');
+      const fObj = doc.context.lookupMaybe(v, PDFDict);
+      const bf = fObj?.get(PDFName.of('BaseFont'));
+      if (bf) {
+        const bfStr = typeof (bf as any).decodeText === 'function'
+          ? (bf as any).decodeText()
+          : bf.toString().replace(/^\//, '');
+        if (bfStr) keyToBase.set(keyName, bfStr);
+      }
+    }
+    if (keyToBase.size === 0) return [];
+
+    // Order by first /FontKey <size> Tf appearance in page content streams (matches pdf.js g_d0_f1, f2, ...)
+    const ordered: string[] = [];
+    const seen = new Set<string>();
+    const contents = page.node.Contents();
+    const refs: any[] = [];
+    if (contents instanceof PDFArray) {
+      for (let i = 0; i < contents.size(); i++) refs.push(contents.get(i));
+    } else if (contents) {
+      refs.push(contents);
+    }
+    const decoder = new TextDecoder('latin1');
+    for (const ref of refs) {
+      const st = doc.context.lookup(ref);
+      if (st instanceof PDFRawStream) {
+        try {
+          const decoded = decodePDFRawStream(st).decode();
+          const text = decoder.decode(decoded);
+          const re = /\/([A-Za-z0-9._+\-]+)\s+[-+]?\d*\.?\d+\s+Tf\b/g;
+          let m: RegExpExecArray | null;
+          while ((m = re.exec(text)) !== null) {
+            const k = m[1];
+            if (!seen.has(k) && keyToBase.has(k)) {
+              seen.add(k);
+              ordered.push(keyToBase.get(k)!);
+            }
+          }
+        } catch {}
+      }
+    }
+    for (const [k, v] of keyToBase.entries()) {
+      if (!seen.has(k)) ordered.push(v);
+    }
+    return ordered;
+  } catch {
+    return [];
+  }
+}
+
 export async function extractPageTextLines(
   pdfBytes: Uint8Array,
   pageIndex: number
@@ -413,6 +478,18 @@ export async function extractPageTextLines(
     const styles = (tc.styles as Record<string, any>) || {};
     const baseLines = groupTextItemsIntoLines(rawItems);
 
+    // pdfjs-dist v6+ hides FontFaceObject.name; read real PDF /BaseFont names via pdf-lib when needed
+    let hasCommonObjName = false;
+    try {
+      for (const fnKey of Object.keys(styles)) {
+        if (page.commonObjs?.has?.(fnKey) && page.commonObjs.get(fnKey)?.name) {
+          hasCommonObjName = true;
+          break;
+        }
+      }
+    } catch {}
+    const orderedBaseFonts = hasCommonObjName ? [] : await extractOrderedPageBaseFonts(pdfBytes, pageIndex);
+
     const enriched: DetectedTextLine[] = baseLines.map((line) => {
       // Find matching raw text item on this line to read its exact PDF fontName
       const match = rawItems.find((it) => {
@@ -430,6 +507,15 @@ export async function extractPageTextLines(
         }
       } catch {
         // Ignore missing commonObjs
+      }
+      if (!pdfFontName && fn && orderedBaseFonts.length > 0) {
+        const fm = fn.match(/_f(\d+)$/);
+        if (fm) {
+          const idx = parseInt(fm[1], 10) - 1;
+          if (idx >= 0 && idx < orderedBaseFonts.length) {
+            pdfFontName = orderedBaseFonts[idx];
+          }
+        }
       }
       const styleFamily = fn && styles[fn]?.fontFamily ? String(styles[fn].fontFamily) : '';
       const meta = classifyFontMetadata(pdfFontName, styleFamily);
