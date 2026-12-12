@@ -990,3 +990,7 @@ User research adopted: qpdfDecrypt.ts rebuilt on pdfstudio@0.4.0 (qpdf 12.3.2 WA
 ## 2026-12-12 19:29–19:37 IST — Batch 64 DONE: audit fixes I
 
 Self-hosted pdfstudio (vendored, no CDN), Tesseract 7.0.0 everywhere we own, qpdf lossless compress candidate. First deploy failed live (deploy script skipped .wasm → 404); script fixed, redeployed c914ee9c, live PASS (auto-unblock 935→707 B). Duplicate-bundle claim not real. pdf.js 6.5 = batch 65. See `muse changes/64th-changes.md`.
+
+## 2026-12-12 19:58–20:04 IST — Batch 65 DONE: automatic password removal on upload
+
+User flow: upload → automatic removal attempted immediately → success saves unlocked file, no clicks; failure says "Automatic removal failed" and only then asks password. Production fea27272, live 2/2. See `muse changes/65th-changes.md`. pdf.js 6.5 = batch 66.
