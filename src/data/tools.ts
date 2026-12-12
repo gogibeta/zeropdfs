@@ -4782,6 +4782,46 @@ export const TOOLS: ToolDef[] = [
     "badge": "GTA Online"
   },
 {
+    "slug": "gta-achievement-tracker",
+    "name": "GTA Online Achievement Tracker",
+    "desc": "Checklist of 53 achievement-style goals in 11 categories, with search, filters, completion by category and CSV export. Stored only in your browser.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-daily-objectives-tracker",
+    "name": "GTA Online Daily Objectives Tracker",
+    "desc": "Five GTA Online-style objectives every day, with a checklist, progress bar, daily streak and reset countdown. Stored only in your browser.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-weekly-content-tracker",
+    "name": "GTA Online Weekly Content Tracker",
+    "desc": "Five GTA Online-style challenges each week, with a checklist, progress bar, weekly streak and reset countdown. Stored only in your browser.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-level-tracker",
+    "name": "GTA Online Level Tracker",
+    "desc": "Log your rank after each session, set a target level and see your trend, last 7 days and the date you will reach that level.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-money-tracker",
+    "name": "GTA Online Money Tracker",
+    "desc": "Log your balance or net worth over time, set a target and see your trend, best, last 7 days and the date you will reach it.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
     "slug": "anything-to-pdf",
     "name": "Anything to PDF (Universal Batch)",
     "desc": "Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.",
