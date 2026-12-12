@@ -953,3 +953,7 @@ PDF rendering/text engine upgraded from pdf.js 3.11 (2023) to 6.5.438. Productio
 ## Batch 67 (2026-12-12) — GTA Tools II: play calculators
 
 5 new GTA Online tools: Heist Payout Calculator (all 10 heists, July 2026 payouts, secondary loot, crew cuts, weekly bonus, session planner), Race Calculator, Shark Card Calculator (cheapest card mix), AFK Grind Optimizer (all three safes), K/D Analyzer (browser-only session log). Site now 895 tools. Production 66cc6f0c, live-verified 5/5. Details: `muse changes/67th-changes.md`.
+
+## Batch 68 (2026-12-12) — GTA Tools III: play trackers
+
+5 new GTA Online tools: Achievement Tracker (53 goals, 11 categories), Daily Objectives Tracker and Weekly Content Tracker (same seeded rotation as the source), Level Tracker and Money Tracker (trend chart, target pace ETA). All browser-only storage with CSV/JSON export-import. Site now 900 tools. Production 8c5809f5, live-verified 5/5. Details: `muse changes/68th-changes.md`.
