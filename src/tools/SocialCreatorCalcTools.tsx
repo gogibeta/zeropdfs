@@ -161,7 +161,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           for (let i = 1; i <= pdf.numPages; i++) {
             const page = await pdf.getPage(i);
             const vp = page.getViewport({ scale: 1 });
-            const canvas = await renderPageToCanvas(pdf, i, 1.8);
+            const canvas = await renderPageToCanvas(pdf, i, 3);
             const ctx = canvas.getContext('2d')!;
             const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const d = img.data;
@@ -177,7 +177,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
               d[k] = d[k + 1] = d[k + 2] = v;
             }
             ctx.putImageData(img, 0, 0);
-            const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.88).split(',')[1]), (c) => c.charCodeAt(0));
+            const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
             const emb = await out.embedJpg(jpg);
             const p = out.addPage([vp.width, vp.height]);
             p.drawImage(emb, { x: 0, y: 0, width: vp.width, height: vp.height });
