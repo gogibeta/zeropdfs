@@ -128,7 +128,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
     : s === 'docker-run-to-docker-compose-converter' ? 'docker run -d --name myapp -p 8080:80 -e NODE_ENV=production -v ./data:/data nginx:alpine'
     : s === 'env-to-json' ? 'PORT=3000\nAPP_NAME=ZeroPDF\nDEBUG=false'
     : s === 'curl-to-code' ? 'curl -X POST https://api.example.com/v1/items -H "Content-Type: application/json" -d \'{"name":"test"}\''
-    : s === 'safelink-decoder' ? 'https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fzeropdfs.pages.dev%2F&data=01'
+    : s === 'safelink-decoder' ? 'https://nam01.safelinks.protection.outlook.com/?url=https%3A%2F%2Fzeropdf.cv%2F&data=01'
     : s === 'csv-to-vcf' || s === 'csv-to-jsonl' || s === 'csv-to-geojson' ? 'name,email,phone,lat,lon\nAlice,alice@example.com,+15550101,40.7128,-74.0060'
     : s === 'android-strings-to-csv' ? '<resources><string name="app_name">ZeroPDF</string><string name="welcome">Hello</string></resources>'
     : s === 'math-evaluator' ? '(25 * 4) + sqrt(144) / 2'
