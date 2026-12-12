@@ -3,7 +3,7 @@
 // demand, never bundled. The WASM core lives in the separate
 // tesseract.js-core package — pointing corePath at the tesseract.js
 // dist/ path 404s and kills every recognition.
-const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const TESSERACT_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
 
 let tesseractPromise: Promise<any> | null = null;
 
