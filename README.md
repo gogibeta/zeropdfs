@@ -957,3 +957,7 @@ PDF rendering/text engine upgraded from pdf.js 3.11 (2023) to 6.5.438. Productio
 ## Batch 68 (2026-12-12) — GTA Tools III: play trackers
 
 5 new GTA Online tools: Achievement Tracker (53 goals, 11 categories), Daily Objectives Tracker and Weekly Content Tracker (same seeded rotation as the source), Level Tracker and Money Tracker (trend chart, target pace ETA). All browser-only storage with CSV/JSON export-import. Site now 900 tools. Production 8c5809f5, live-verified 5/5. Details: `muse changes/68th-changes.md`.
+
+## Batch 69 (2026-12-12) — GTA Tools IV: play planners, crew, outfit, stat, K/D tracker
+
+6 new GTA Online tools, completing the gtatools.net Play section: Crew Management Tool (10 roles, events, attendance/win rate), Heist Planner (11 heists incl. Kortz Center, cuts, preps, Discord plan), Mission Planner (8 money makers, most-efficient order + heist plan), Outfit Creator (60 items, 6 slots, 5 looks, wardrobe), Player Stat Tracker (lifetime K/D, money/hr, 14-day graph), K/D Tracker (ratio trend + target pace). All browser-only storage with export-import. Site now 906 tools. Production f0317633 (merged with perf(engines) Phase 2), live-verified 6/6. Details: `muse changes/69th-changes.md`.
