@@ -962,3 +962,7 @@ Details: `31st-changes.md`. Tool count 874 → 875.
 ## 2026-12-12 18:32–18:37 IST — Batch 57 DONE: zeropdf.cv canonical switch re-applied
 
 Dec 9 domain switch had regressed site-wide (sitemap 927 URLs, canonicals and robots all back on zeropdfs.pages.dev; regression in source, local = GitHub). Replaced the domain in 15 source files, regenerated sitemap/robots/llms, pulled the other agent's newer PdfEditorPro.tsx (120,003 B) + pdfEditorSession.ts (31,592 B) before building, deployed production cd87feff, verified live cache-busted (sitemap 0 pages.dev / 927 zeropdf.cv, canonicals + robots on zeropdf.cv). See `muse changes/57th-changes.md`. User orders same hour: GTA Tools next; PDF password remover quality drop — fix quality across ALL PDF tools (queued first, live defect); todo updated (52 done / 42 left).
+
+## 2026-12-12 18:35–18:45 IST — Batch 58 DONE: PDF quality (lossless unlock + all-tools audit)
+
+User defect: password remover output quality dropped (it re-rendered pages to JPEG 1.5x/0.85). Fixed with QPDF WASM lossless decrypt (new src/lib/qpdfDecrypt.ts; restrictions-only unlocks with no prompt), structural Flip, QPDF repair strategy, render-bound tools to scale 3/JPEG 0.95, convert outputs raised, compress defaults quality-first. Production 8c747aed, live check 3/3, downloads byte-verified. See `muse changes/58th-changes.md`. Todo 53 done / 41 left. Next: GTA Tools (user order 18:33 IST).
