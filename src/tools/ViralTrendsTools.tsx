@@ -12,6 +12,7 @@ import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import SchemaGenerator from './SchemaGenerator';
 import GtaTools from './GtaTools';
 import GtaBusinessTools from './GtaBusinessTools';
+import ProseForgeTools from './ProseForgeTools';
 import GtaPlayTools from './GtaPlayTools';
 import GtaTrackerTools from './GtaTrackerTools';
 import GtaPlannerTools from './GtaPlannerTools';
@@ -171,6 +172,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // FiveM build tools (batch 70, gtatools.net logic).
   if (s.startsWith('fivem-')) {
     return <FivemBuildTools tool={tool} />;
+  }
+  // ProseForge tools (batch 71, user's proseforge.pages.dev engine).
+  if (['ai-humanizer', 'ai-pattern-checker', 'document-similarity', 'code-comment-humanizer', 'citation-inserter'].includes(s)) {
+    return <ProseForgeTools tool={tool} />;
   }
   // GTA Online business calculators (batch 62, gtatools.net logic).
   if (s.startsWith('gta-')) {
