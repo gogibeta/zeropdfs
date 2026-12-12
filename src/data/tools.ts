@@ -4918,6 +4918,46 @@ export const TOOLS: ToolDef[] = [
     "badge": "FiveM"
   },
 {
+    "slug": "ai-humanizer",
+    "name": "Plagiarism & AI Humanizer",
+    "desc": "Humanize AI-sounding text and documents in place (.docx .xlsx .zip code): 14 rewrite controls, fact audit, C2PA/metadata scrub, deterministic Rust/WASM, zero uploads.",
+    "category": "AI & Smart",
+    "module": "zp-viral",
+    "badge": "ProseForge"
+  },
+{
+    "slug": "ai-pattern-checker",
+    "name": "AI Pattern & Signature Checker",
+    "desc": "AI writing risk score with tell families, burstiness, TTR, compression ratio, risky spans and sentence heatmap. Local Rust/WASM.",
+    "category": "AI & Smart",
+    "module": "zp-viral",
+    "badge": "ProseForge"
+  },
+{
+    "slug": "document-similarity",
+    "name": "Pairwise Document Similarity",
+    "desc": "Compare two documents: composite overlap, 5-gram Jaccard, Winnowing, TF-IDF cosine, LCS, containment and shared passages.",
+    "category": "AI & Smart",
+    "module": "zp-viral",
+    "badge": "ProseForge"
+  },
+{
+    "slug": "code-comment-humanizer",
+    "name": "Code Comment & Docstring Humanizer",
+    "desc": "Rewrite AI-sounding code comments/docstrings in 13 languages with executable tokens verified 100% untouched.",
+    "category": "AI & Smart",
+    "module": "zp-viral",
+    "badge": "ProseForge"
+  },
+{
+    "slug": "citation-inserter",
+    "name": "Citation Inserter & BibTeX Generator",
+    "desc": "Pick references, generate BibTeX/LaTeX/IEEE/APA citations and insert them into your manuscript by keyword match.",
+    "category": "AI & Smart",
+    "module": "zp-viral",
+    "badge": "ProseForge"
+  },
+{
     "slug": "anything-to-pdf",
     "name": "Anything to PDF (Universal Batch)",
     "desc": "Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.",
