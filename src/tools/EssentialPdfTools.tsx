@@ -32,6 +32,7 @@ import {
   loadPdfJs,
 } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
+import { ensureDecrypted } from '../lib/qpdfDecrypt';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 
 export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
@@ -122,6 +123,13 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [mergePageSize, setMergePageSize] = useState<'original' | 'a4' | 'letter'>('original');
   const [mergeDuplex, setMergeDuplex] = useState(false);
   const [mergeReverse2nd, setMergeReverse2nd] = useState(false);
+  // Encrypted inputs: restrictions-only files unlock silently (QPDF);
+  // a real open password is entered here when the tool asks for it.
+  const [pdfPassword, setPdfPassword] = useState('');
+  // Split modes (batch 60): each page / every N pages / ranges / equal parts.
+  const [splitMode, setSplitMode] = useState<'each' | 'every-n' | 'ranges' | 'equal'>('each');
+  const [splitEveryN, setSplitEveryN] = useState(2);
+  const [splitParts, setSplitParts] = useState(2);
 
   const isMulti = ['merge-pdf', 'pdf-to-zip', 'alternate-mix-pdf', 'compress-pdf', 'rotate-pdf'].includes(slug) || slug.startsWith('compress-pdf-to-');
 
@@ -169,14 +177,19 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
     try {
       const f0 = files[0];
       const base = stripExt(f0.name);
-      const bytes0 = new Uint8Array(await f0.arrayBuffer());
+      // Decrypt first: pdf-lib copyPages from an encrypted source silently
+      // produces blank/corrupt pages. Restrictions-only files unlock with
+      // no password; protected files throw a clear "enter password" error.
+      const bytes0 = slug === 'pdf-to-zip'
+        ? new Uint8Array(await f0.arrayBuffer())
+        : await ensureDecrypted(new Uint8Array(await f0.arrayBuffer()), pdfPassword || undefined);
 
       if (slug === 'merge-pdf') {
         if (files.length < 2) throw new Error('Select at least 2 PDF files to merge.');
         const merged = await PDFDocument.create();
         const docs: { src: PDFDocument; indices: number[] }[] = [];
         for (let i = 0; i < files.length; i++) {
-          const b = new Uint8Array(await files[i].arrayBuffer());
+          const b = await ensureDecrypted(new Uint8Array(await files[i].arrayBuffer()), pdfPassword || undefined);
           const src = await PDFDocument.load(b, { ignoreEncryption: true });
           const rStr = (mergeRanges[i] || 'all').trim();
           let indices = !rStr || rStr.toLowerCase() === 'all'
@@ -248,8 +261,10 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         } else {
           const zip = new JSZip();
           for (let fi = 0; fi < files.length; fi++) {
-            const b = new Uint8Array(await files[fi].arrayBuffer());
-            const out = await compressPdf(b, { quality, scale, grayscale, targetKB: targetKB || undefined });
+            const b = await ensureDecrypted(new Uint8Array(await files[fi].arrayBuffer()), pdfPassword || undefined);
+            const out = targetKB > 0
+              ? (await compressPdfToTarget(b, targetKB)).bytes
+              : await compressPdf(b, { quality, scale, grayscale, targetKB: undefined });
             zip.file(`${stripExt(files[fi].name)}_compressed.pdf`, out);
             setProgress(Math.round(((fi + 1) / files.length) * 100));
           }
@@ -264,11 +279,23 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Inspected ${res.pageCount} page(s): PDF ${res.version}, ${res.totalWords} words, ${res.fonts.length} font(s), ${res.attachments.length} attachment(s), ${res.outline.length} bookmark(s).`);
       } else if (slug === 'split-pdf') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
-        const pages = rangeText.trim() ? parsePageRange(rangeText, doc.getPageCount()) : [];
-        const groups = pages.length ? [pages] : undefined;
+        const total = doc.getPageCount();
+        let groups: number[][] | undefined;
+        if (splitMode === 'every-n') {
+          const n = Math.max(1, splitEveryN);
+          groups = [];
+          for (let p = 1; p <= total; p += n) groups.push(Array.from({ length: Math.min(n, total - p + 1) }, (_, k) => p + k));
+        } else if (splitMode === 'ranges') {
+          groups = rangeText.split(';').map((g) => parsePageRange(g.trim(), total)).filter((g) => g.length);
+          if (!groups.length) throw new Error('Enter ranges separated by semicolons, e.g. 1-3; 4-6; 7-10.');
+        } else if (splitMode === 'equal') {
+          const k = Math.max(2, Math.min(splitParts, total));
+          groups = Array.from({ length: k }, () => [] as number[]);
+          for (let p = 1; p <= total; p++) groups[Math.min(k - 1, Math.floor(((p - 1) * k) / total))].push(p);
+        }
         const zip = await splitPdfToZip(bytes0, base, groups);
         saveBlob(zip, `${base}_split.zip`);
-        setStatus(`Split complete (${doc.getPageCount()} pages processed).`);
+        setStatus(`Split complete — ${groups ? groups.length : total} part(s) from ${total} pages.`);
       } else if (slug === 'delete-pdf-pages' || slug === 'extract-pdf-pages') {
         const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
         const total = doc.getPageCount();
@@ -307,11 +334,25 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         saveBytes(out, `${base}_organized.pdf`);
         setStatus(`Saved ${orgPages.length} organized pages (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'rotate-pdf') {
-        const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
-        const sel = rangeText.trim() && rangeText.trim().toLowerCase() !== 'all' ? parsePageRange(rangeText, doc.getPageCount()) : undefined;
-        const out = await rotatePdf(bytes0, angle, sel);
-        saveBytes(out, `${base}_rotated_${angle}.pdf`);
-        setStatus(`Rotated by ${angle}° (${formatBytes(out.byteLength)}).`);
+        if (files.length > 1) {
+          const zip = new JSZip();
+          for (let fi = 0; fi < files.length; fi++) {
+            const b = await ensureDecrypted(new Uint8Array(await files[fi].arrayBuffer()), pdfPassword || undefined);
+            const d = await PDFDocument.load(b, { ignoreEncryption: true });
+            const sel = rangeText.trim() && rangeText.trim().toLowerCase() !== 'all' ? parsePageRange(rangeText, d.getPageCount()) : undefined;
+            zip.file(`${stripExt(files[fi].name)}_rotated_${angle}.pdf`, await rotatePdf(b, angle, sel));
+            setProgress(Math.round(((fi + 1) / files.length) * 100));
+          }
+          const blob = await zip.generateAsync({ type: 'blob' });
+          saveBlob(blob, `batch_rotated_${files.length}_pdfs.zip`);
+          setStatus(`Rotated ${files.length} PDFs by ${angle}° into ZIP (${formatBytes(blob.size)}).`);
+        } else {
+          const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
+          const sel = rangeText.trim() && rangeText.trim().toLowerCase() !== 'all' ? parsePageRange(rangeText, doc.getPageCount()) : undefined;
+          const out = await rotatePdf(bytes0, angle, sel);
+          saveBytes(out, `${base}_rotated_${angle}.pdf`);
+          setStatus(`Rotated by ${angle}° (${formatBytes(out.byteLength)}).`);
+        }
       } else if (slug === 'crop-resize-pdf') {
         const out = await cropOrResizePdf(bytes0, { marginTop: margin, marginRight: margin, marginBottom: margin, marginLeft: margin, preset: resizePreset });
         saveBytes(out, `${base}_resized.pdf`);
@@ -391,6 +432,13 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           </div>
           <button type="button" onClick={() => loadForOrganize([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
         </div>
+      )}
+
+      {files.length > 0 && slug !== 'pdf-to-zip' && (
+        <label className="block max-w-md text-xs space-y-1">
+          <span className="font-medium">PDF password <span className="font-normal text-neutral-500">(only if the PDF is password-protected — restrictions-only files unlock automatically)</span></span>
+          <input type="password" value={pdfPassword} onChange={(e) => setPdfPassword(e.target.value)} placeholder="Open password" className="input-field" autoComplete="off" />
+        </label>
       )}
 
       {/* Live interactive preview (batch 14): real page thumbnails below the
@@ -522,10 +570,32 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           </label>
         </div>
       )}
-      {['split-pdf', 'delete-pdf-pages', 'extract-pdf-pages', 'rotate-pdf'].includes(slug) && (oddEvenMode === 'range' || slug !== 'extract-pdf-pages') && !(slug === 'delete-pdf-pages' && deleteBlankOnly) && (
+      {slug === 'split-pdf' && (
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+          <label className="space-y-1">
+            <span className="font-medium">Split mode</span>
+            <select value={splitMode} onChange={(e) => setSplitMode(e.target.value as typeof splitMode)} className="input-field">
+              <option value="each">Every page as its own PDF</option>
+              <option value="every-n">Every N pages</option>
+              <option value="ranges">Custom ranges (one PDF per range)</option>
+              <option value="equal">Into equal parts</option>
+            </select>
+          </label>
+          {splitMode === 'every-n' && (
+            <label className="space-y-1"><span className="font-medium">Pages per part</span>
+              <input type="number" min={1} value={splitEveryN} onChange={(e) => setSplitEveryN(Number(e.target.value))} className="input-field !w-24" /></label>
+          )}
+          {splitMode === 'equal' && (
+            <label className="space-y-1"><span className="font-medium">Number of parts</span>
+              <input type="number" min={2} value={splitParts} onChange={(e) => setSplitParts(Number(e.target.value))} className="input-field !w-24" /></label>
+          )}
+          {splitMode === 'ranges' && <span className="text-neutral-500">Separate ranges with semicolons below — e.g. 1-3; 4-6; 7-10 makes 3 PDFs.</span>}
+        </div>
+      )}
+      {['split-pdf', 'delete-pdf-pages', 'extract-pdf-pages', 'rotate-pdf'].includes(slug) && (oddEvenMode === 'range' || slug !== 'extract-pdf-pages') && !(slug === 'delete-pdf-pages' && deleteBlankOnly) && (slug !== 'split-pdf' || splitMode === 'ranges') && (
         <div className="grid gap-4 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
           <label className="text-xs space-y-1">
-            <span className="font-medium">Page range {slug === 'rotate-pdf' ? '(blank or "all" = all pages)' : '(e.g. 1-3, 5, 7-10)'}</span>
+            <span className="font-medium">Page range {slug === 'rotate-pdf' ? '(blank or "all" = all pages)' : slug === 'split-pdf' ? '(e.g. 1-3; 4-6; 7-10)' : '(e.g. 1-3, 5, 7-10)'}</span>
             <input value={rangeText} onChange={(e) => setRangeText(e.target.value)} className="input-field" />
           </label>
           {slug === 'rotate-pdf' && (
