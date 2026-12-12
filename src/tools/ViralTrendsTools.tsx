@@ -11,6 +11,7 @@ import { PASSPORT_OUTFITS, drawOutfit, type OutfitTab } from '../lib/passportOut
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import SchemaGenerator from './SchemaGenerator';
 import GtaTools from './GtaTools';
+import GtaBusinessTools from './GtaBusinessTools';
 import DiscordTimestamp from './DiscordTimestamp';
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
@@ -150,6 +151,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // tracker, PC spec checker, heist calculator, character generator, map planner.
   if (s.startsWith('gta6-')) {
     return <GtaTools tool={tool} />;
+  }
+  // GTA Online business calculators (batch 62, gtatools.net logic).
+  if (s.startsWith('gta-')) {
+    return <GtaBusinessTools tool={tool} />;
   }
 
   // ==================== 6. VIRAL UTILITIES (Typing Test, CPS, Teleprompter, Dead Pixel, ATS Resume) ====================
