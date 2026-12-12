@@ -49,7 +49,7 @@ const { tool } = Astro.props as { tool: ToolDef };
 const catSlug = categoryToSlug(tool.category);
 const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
 const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 6);
-const SITE = 'https://zeropdfs.pages.dev';
+const SITE = 'https://zeropdf.cv';
 const pageUrl = `${SITE}/${tool.slug}/`;
 const rawTitle = `${tool.name} — Free Online | ZeroPDF`;
 const title = rawTitle.length <= 60 ? rawTitle : `${tool.name.slice(0, 44).trim()} | ZeroPDF`;
