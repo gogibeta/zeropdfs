@@ -12,6 +12,7 @@ import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import SchemaGenerator from './SchemaGenerator';
 import GtaTools from './GtaTools';
 import GtaBusinessTools from './GtaBusinessTools';
+import GtaPlayTools from './GtaPlayTools';
 import DiscordTimestamp from './DiscordTimestamp';
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
@@ -151,6 +152,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // tracker, PC spec checker, heist calculator, character generator, map planner.
   if (s.startsWith('gta6-')) {
     return <GtaTools tool={tool} />;
+  }
+  // GTA Online play calculators (batch 67, gtatools.net logic).
+  if (['gta-heist-calculator', 'gta-race-calculator', 'gta-shark-card-calculator', 'gta-afk-grind-optimizer', 'gta-kd-analyzer'].includes(s)) {
+    return <GtaPlayTools tool={tool} />;
   }
   // GTA Online business calculators (batch 62, gtatools.net logic).
   if (s.startsWith('gta-')) {
