@@ -1,3 +1,7 @@
+import { clampChroma, converter, formatCss as culoriFormatCss, formatHex } from 'culori';
+
+const toOklch = converter('oklch');
+const toP3 = converter('p3');
 // Shared design engine — pure functions for the CSS & Color Design family (batch 9).
 // Written from first principles (colour maths, WCAG, CSS grammar) — no copied
 // snippets, no new dependencies. Everything runs locally; nothing fetches.
@@ -47,20 +51,37 @@ export function hslToRgb(h: number, s: number, l: number): Rgb {
 /** #AABBCC → #ABC when every pair repeats; leaves other hexes alone. */
 export type PaletteScheme = 'analogous' | 'complementary' | 'triadic' | 'split' | 'mono';
 /** 5-colour palette from one base colour, via HSL rotation / lightness steps. */
+export function toOklchCss(color: string): string {
+  const ok = toOklch(color);
+  if (!ok) return color;
+  const l = (ok.l * 100).toFixed(2);
+  const c = ok.c.toFixed(4);
+  const h = (ok.h ?? 0).toFixed(2);
+  return `oklch(${l}% ${c} ${h})`;
+}
+
+export function toDisplayP3Css(color: string): string {
+  const p3 = toP3(color);
+  return p3 ? culoriFormatCss(p3) : color;
+}
+
+/** 5-colour palette from one base colour, using perceptually uniform OKLCH rotation & gamut clamping via culori. */
 export function paletteFrom(base: string, scheme: PaletteScheme): string[] {
-  const rgb = hexToRgb(base);
-  if (!rgb) return [base];
-  const { h, s, l } = rgbToHsl(rgb.r, rgb.g, rgb.b);
-  const at = (hh: number, ss = s, ll = l) => {
-    const c = hslToRgb(hh, ss, ll);
-    return rgbToHex(c.r, c.g, c.b);
+  const ok = toOklch(base);
+  if (!ok) return [base];
+  const h = ok.h ?? 0;
+  const c = ok.c;
+  const l = ok.l;
+  const at = (hh: number, cc = c, ll = l) => {
+    const safe = clampChroma({ mode: 'oklch', l: Math.max(0.08, Math.min(0.96, ll)), c: Math.max(0, cc), h: ((hh % 360) + 360) % 360 }, 'oklch');
+    return formatHex(safe) || base;
   };
   switch (scheme) {
-    case 'analogous': return [-40, -20, 0, 20, 40].map((d) => at(h + d));
-    case 'complementary': return [at(h), at(h, s, Math.min(95, l + 25)), at(h + 180), at(h + 180, s, Math.min(95, l + 25)), at(h, Math.max(10, s - 30), Math.max(10, l - 20))];
-    case 'triadic': return [at(h), at(h + 120), at(h + 240), at(h, s, Math.min(95, l + 25)), at(h + 120, s, Math.max(10, l - 20))];
-    case 'split': return [at(h), at(h + 150), at(h + 210), at(h, s, Math.min(95, l + 25)), at(h + 150, s, Math.max(10, l - 20))];
-    case 'mono': return [20, 35, 50, 65, 80].map((ll) => at(h, s, ll));
+    case 'analogous': return [-36, -18, 0, 18, 36].map((d) => at(h + d));
+    case 'complementary': return [at(h), at(h, c * 0.85, Math.min(0.92, l + 0.18)), at(h + 180), at(h + 180, c * 0.85, Math.min(0.92, l + 0.18)), at(h, c * 0.6, Math.max(0.18, l - 0.18))];
+    case 'triadic': return [at(h), at(h + 120), at(h + 240), at(h, c * 0.85, Math.min(0.92, l + 0.18)), at(h + 120, c * 0.85, Math.max(0.18, l - 0.18))];
+    case 'split': return [at(h), at(h + 150), at(h + 210), at(h, c * 0.85, Math.min(0.92, l + 0.18)), at(h + 150, c * 0.85, Math.max(0.18, l - 0.18))];
+    case 'mono': return [0.25, 0.42, 0.58, 0.74, 0.88].map((ll) => at(h, c, ll));
   }
 }
 

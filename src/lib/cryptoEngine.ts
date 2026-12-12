@@ -1,3 +1,4 @@
+import { decodeJwt as joseDecodeJwt, decodeProtectedHeader, SignJWT, jwtVerify } from 'jose';
 /** 100% browser-side crypto, hashing, JWT, encoding & magic-bytes file inspector */
 
 export async function shaHex(algorithm: 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512', bytes: Uint8Array): Promise<string> {
@@ -65,17 +66,30 @@ export function generateNanoId(length = 21): string {
 }
 
 export function decodeJwt(token: string) {
-  const parts = token.trim().split('.');
+  const trimmed = token.trim();
+  const parts = trimmed.split('.');
   if (parts.length < 2) throw new Error('Invalid JWT format (expected header.payload.signature)');
-  const b64url = (s: string) => {
-    const pad = s.replace(/-/g, '+').replace(/_/g, '/');
-    return decodeURIComponent(escape(atob(pad + '='.repeat((4 - (pad.length % 4)) % 4))));
-  };
-  const header = JSON.parse(b64url(parts[0]));
-  const payload = JSON.parse(b64url(parts[1]));
-  const now = Math.floor(Date.now() / 1000);
-  const expired = typeof payload.exp === 'number' ? payload.exp < now : null;
+  const header = decodeProtectedHeader(trimmed);
+  const payload = joseDecodeJwt(trimmed);
+  const expired = typeof payload.exp === 'number' ? payload.exp * 1000 < Date.now() : null;
   return { header, payload, signature: parts[2] || '', expired };
+}
+
+export async function signJwtHs256(payload: Record<string, unknown>, secret: string): Promise<string> {
+  const key = new TextEncoder().encode(secret);
+  const jwt = new SignJWT(payload as any).setProtectedHeader({ alg: 'HS256', typ: 'JWT' });
+  if (payload.iat === undefined) jwt.setIssuedAt();
+  return jwt.sign(key);
+}
+
+export async function verifyJwtHs256(token: string, secret: string): Promise<{ valid: boolean; header?: Record<string, unknown>; payload?: Record<string, unknown>; error?: string }> {
+  try {
+    const key = new TextEncoder().encode(secret);
+    const { payload, protectedHeader } = await jwtVerify(token.trim(), key, { algorithms: ['HS256', 'HS384', 'HS512'] });
+    return { valid: true, header: protectedHeader as Record<string, unknown>, payload: payload as Record<string, unknown> };
+  } catch (e: any) {
+    return { valid: false, error: e?.message || 'Signature verification failed' };
+  }
 }
 
 export function detectMagicBytes(bytes: Uint8Array): { type: string; mime: string; hexHeader: string } {

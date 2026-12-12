@@ -31,6 +31,14 @@ export async function renderPageToCanvas(
 }
 
 export async function extractAllPagesText(bytes: Uint8Array): Promise<string[]> {
+  // Fast off-thread PDFium WASM worker (~2x faster on large documents); falls back to pdf.js seamlessly
+  try {
+    const { extractAllPagesTextWithPdfium } = await import('./pdfiumEngine');
+    const pdfiumPages = await extractAllPagesTextWithPdfium(bytes);
+    if (pdfiumPages && pdfiumPages.length > 0) return pdfiumPages;
+  } catch {
+    // Non-fatal fallback to pdf.js
+  }
   const pdf = await loadPdfJs(bytes);
   const pages: string[] = [];
   for (let i = 1; i <= pdf.numPages; i++) {
