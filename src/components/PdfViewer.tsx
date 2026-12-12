@@ -738,7 +738,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
     }
     try {
       const doc = await PDFDocument.create();
-      const scale = numPages > 50 ? 1.25 : 2;
+      const scale = numPages > 50 ? 2 : 3;
       for (let i = 1; i <= numPages; i++) {
         const canvas = await renderPageCanvas(pdf, i, scale, rotation);
         const ctx = canvas.getContext('2d')!;
@@ -747,7 +747,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
           const pxScale = canvas.width / Math.max(1, cssSizeRef.current.w);
           for (const a of list) drawAnnotOnCanvas(ctx, a, canvas.width, canvas.height, pxScale);
         }
-        const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.92));
+        const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.95));
         if (!blob) throw new Error('canvas export failed');
         const buf = new Uint8Array(await blob.arrayBuffer());
         const img = await doc.embedJpg(buf);
