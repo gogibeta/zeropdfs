@@ -222,7 +222,7 @@ export async function buildSearchablePdf(pages: OcrPage[]): Promise<Uint8Array> 
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   for (const pg of pages) {
-    const dataUrl = pg.canvas.toDataURL('image/jpeg', 0.88);
+    const dataUrl = pg.canvas.toDataURL('image/jpeg', 0.92);
     const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
     const img = await doc.embedJpg(raw);
     const page = doc.addPage([pg.widthPt, pg.heightPt]);
@@ -407,7 +407,7 @@ export async function pptxToPdf(file: File): Promise<Uint8Array> {
         const dw = canvas.width * scale;
         const dh = canvas.height * scale;
         if (y - dh < 48) break;
-        const dataUrlJpg = canvas.toDataURL('image/jpeg', 0.88);
+        const dataUrlJpg = canvas.toDataURL('image/jpeg', 0.92);
         const raw = Uint8Array.from(atob(dataUrlJpg.split(',')[1]), (c) => c.charCodeAt(0));
         const img = await doc.embedJpg(raw);
         page.drawImage(img, { x: 42, y: y - dh, width: dw, height: dh });
@@ -628,7 +628,7 @@ export async function pdfToImagesZip(
       zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, encodeTiff(canvas));
     } else {
       const mime = format === 'png' ? 'image/png' : format === 'webp' ? 'image/webp' : 'image/jpeg';
-      const dataUrl = canvas.toDataURL(mime, 0.92);
+      const dataUrl = canvas.toDataURL(mime, 0.95);
       const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
       zip.file(`${stripExt(baseName)}_page_${String(i).padStart(3, '0')}.${ext}`, raw);
     }
@@ -652,8 +652,8 @@ export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
     // was text-only — an 11.5 KB .docx out of a 2.75 MB slide deck, with
     // every image dropped and image-only pages coming out empty.
     try {
-      const canvas = await renderPageToCanvas(pdf, idx + 1, 1.0);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      const canvas = await renderPageToCanvas(pdf, idx + 1, 2.0);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
       const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
       const maxW = 600;
       const scale = Math.min(1, maxW / canvas.width);
@@ -693,8 +693,8 @@ export async function pdfToPptx(bytes: Uint8Array): Promise<Blob> {
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';
   for (let i = 1; i <= pdf.numPages; i++) {
-    const canvas = await renderPageToCanvas(pdf, i, 1.5);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+    const canvas = await renderPageToCanvas(pdf, i, 2.5);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
     const slide = pptx.addSlide();
     slide.addImage({ data: dataUrl, x: 0.2, y: 0.2, w: 9.6, h: 5.2, sizing: { type: 'contain', w: 9.6, h: 5.2 } });
   }
