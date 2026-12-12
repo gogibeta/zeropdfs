@@ -81,10 +81,36 @@ const FAQ = [
 
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: 'ZeroPDF',
-  url: 'https://zeropdf.cv/',
-  description: `${TOOLS.length} free browser-based PDF, image, developer, data, audio, and calculator tools with zero upload and zero watermark.`,
+  '@graph': [
+    {
+      '@type': 'Organization',
+      '@id': 'https://zeropdf.cv/#org',
+      name: 'ZeroPDF',
+      url: 'https://zeropdf.cv/',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://zeropdf.cv/og-image.png',
+        width: 1200,
+        height: 630,
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'https://zeropdf.cv/#website',
+      name: 'ZeroPDF',
+      url: 'https://zeropdf.cv/',
+      publisher: { '@id': 'https://zeropdf.cv/#org' },
+      description: `${TOOLS.length} free browser-based PDF, image, developer, data, audio, and calculator tools with zero upload and zero watermark.`,
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: 'https://zeropdf.cv/tools/?q={search_term_string}',
+        },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ],
 };
 
 // Minimal tool data for the client-rendered Recent / Favorites sections.
@@ -94,7 +120,8 @@ const toolJson = JSON.stringify(
 const iconJson = JSON.stringify(CATEGORY_ICON_BG);
 ---
 <BaseLayout
-  title={`ZeroPDF — ${TOOLS.length} Free Local PDF, Image, Dev & AI Tools (No Upload, No Watermark)`}
+  title={`ZeroPDF — ${TOOLS.length} Free Local PDF, Image & Dev Tools`}
+  isLangHub={true}
   description={`Use ${TOOLS.length} free PDF, image, developer, data, audio, and calculator tools 100% locally in your browser. Zero upload, zero watermark, zero sponsors, works offline.`}
   canonicalPath="/"
   jsonLd={jsonLd}

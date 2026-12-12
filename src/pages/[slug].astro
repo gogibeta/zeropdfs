@@ -4,6 +4,7 @@ import ToolCard from '../components/ToolCard.astro';
 import { TOOLS, ToolDef } from '../data/tools';
 import { CATEGORY_ACCENT, ENGINE_SPECS, categoryToSlug } from '../lib/catMeta';
 import { DEAD_SLUG_REDIRECTS } from '../lib/slugAliases';
+import { getToolSeoGuide } from '../lib/toolSeoContent';
 
 import EssentialPdfTools from '../tools/EssentialPdfTools';
 import EditAnnotateTools from '../tools/EditAnnotateTools';
@@ -51,33 +52,48 @@ const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
 const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 6);
 const SITE = 'https://zeropdf.cv';
 const pageUrl = `${SITE}/${tool.slug}/`;
-const rawTitle = `${tool.name} — Free Online | ZeroPDF`;
-const title = rawTitle.length <= 60 ? rawTitle : `${tool.name.slice(0, 44).trim()} | ZeroPDF`;
-const rawDesc = `${tool.desc} 100% local in your browser — no upload, no watermark.`;
-const description = rawDesc.length <= 155 ? rawDesc : rawDesc.slice(0, 152).trim() + '...';
+const seoGuide = getToolSeoGuide(tool);
+const title = seoGuide.title;
+const description = seoGuide.description;
 
-const jsonLd = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'WebApplication',
-    name: `${tool.name} — ZeroPDF`,
-    url: pageUrl,
-    description,
-    applicationCategory: 'UtilitiesApplication',
-    operatingSystem: 'Any',
-    browserRequirements: 'Requires JavaScript and HTML5',
-    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
-      { '@type': 'ListItem', position: 2, name: tool.category, item: `${SITE}/category/${catSlug}/` },
-      { '@type': 'ListItem', position: 3, name: tool.name, item: pageUrl },
-    ],
-  },
-];
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      '@id': `${pageUrl}#app`,
+      name: `${tool.name} — ZeroPDF`,
+      url: pageUrl,
+      description,
+      applicationCategory: seoGuide.schemaCategory,
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires JavaScript and HTML5',
+      isAccessibleForFree: true,
+      featureList: seoGuide.featureList,
+      publisher: { '@id': `${SITE}/#org` },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: title,
+      description,
+      isPartOf: { '@id': `${SITE}/#website` },
+      mainEntity: { '@id': `${pageUrl}#app` },
+      breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${pageUrl}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: tool.category, item: `${SITE}/category/${catSlug}/` },
+        { '@type': 'ListItem', position: 3, name: tool.name, item: pageUrl },
+      ],
+    },
+  ],
+};
 ---
 <BaseLayout title={title} description={description} canonicalPath={`/${tool.slug}/`} jsonLd={jsonLd}>
   <main class={tool.module === 'edit' ? 'mx-auto w-full px-3 py-6 sm:px-4' : 'mx-auto max-w-5xl px-4 py-8 sm:px-6'}>
@@ -148,38 +164,68 @@ const jsonLd = [
       {tool.module === 'graph-studio' && <StudentGraphStudio client:only="preact" tool={tool} />}
     </div>
 
-    {/* Static 0-JS Technical Specs & How-To HTML for Googlebot & AI Search */}
-    <section class="mt-8 grid gap-4 md:grid-cols-2 text-xs">
-      <div class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5 space-y-2.5">
-        <h2 class="text-sm font-bold">How to use {tool.name}</h2>
-        <ol class="list-decimal pl-4 space-y-1.5 text-[#7b7f8a] dark:text-[#9a9aa0] leading-relaxed">
-          <li>{tool.category === 'Calculators & Time' ? 'Enter your numbers or parameters into the fields above.' : tool.category === 'Developer & Data' || tool.category === 'Text & Markdown' ? 'Paste your text, code, or data into the editor above.' : 'Drop or select your file(s) in the private local workspace above.'}</li>
-          <li>Adjust any options or presets — processing runs immediately inside your browser tab.</li>
-          <li>Download or copy your clean output with zero watermarks, zero daily limits, and zero server uploads.</li>
-        </ol>
-      </div>
-      <div class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5 space-y-2">
-        <h2 class="text-sm font-bold">Technical &amp; Privacy Specifications</h2>
-        <dl class="grid grid-cols-2 gap-y-1.5 text-[#7b7f8a] dark:text-[#9a9aa0]">
-          <dt class="font-medium text-[#14161c] dark:text-[#f2f2f4]">Processing Engine</dt>
-          <dd>{specs.engine}</dd>
-          <dt class="font-medium text-neutral-900 dark:text-neutral-200">Server Uploads</dt>
-          <dd class="text-emerald-600 dark:text-emerald-400 font-semibold">None (0 bytes sent)</dd>
-          <dt class="font-medium text-neutral-900 dark:text-neutral-200">Offline Support</dt>
-          <dd>{specs.offline}</dd>
-          <dt class="font-medium text-neutral-900 dark:text-neutral-200">Supported Input</dt>
-          <dd>{specs.input}</dd>
+    {/* Static 0-JS 1,000+ Word Humanized SEO Guide & Technical Specs */}
+    <article class="mt-10 space-y-6 text-sm leading-relaxed text-[#4b505c] dark:text-[#b4b6be]">
+      <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
+        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">What {tool.name} Does and When to Use It</h2>
+        {seoGuide.intro.map((p) => <p>{p}</p>)}
+        <dl class="mt-4 grid gap-x-6 gap-y-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4 text-xs sm:grid-cols-2">
+          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Processing Mode</dt><dd>{specs.engine}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Server Uploads</dt><dd class="font-semibold text-emerald-600 dark:text-emerald-400">None (0 bytes sent)</dd></div>
+          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Offline Support</dt><dd>{specs.offline}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Supported Input</dt><dd>{specs.input}</dd></div>
         </dl>
-      </div>
-    </section>
+      </section>
 
-    <section class="mt-6 rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5 text-xs space-y-3">
-      <h2 class="text-sm font-bold">Frequently Asked Questions about {tool.name}</h2>
-      <div class="grid gap-3 sm:grid-cols-2 text-[#7b7f8a] dark:text-[#9a9aa0]">
-        <div><h3 class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Is {tool.name} completely free?</h3><p class="mt-0.5">Yes. There are no sign-ups, no daily limits, and no watermarks added to your files.</p></div>
-        <div><h3 class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Are my files uploaded to a server?</h3><p class="mt-0.5">Never. All processing happens privately on your own device and works on Windows, Mac, iPhone, and Android.</p></div>
-      </div>
-    </section>
+      {seoGuide.sections.map((sec) => (
+        <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
+          <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">{sec.h2}</h2>
+          {sec.paragraphs.map((p) => <p>{p}</p>)}
+          {sec.steps && (
+            <ol class="list-decimal space-y-2 pl-5">
+              {sec.steps.map((st) => <li>{st}</li>)}
+            </ol>
+          )}
+          {sec.bullets && (
+            <div class="grid gap-3 pt-1 sm:grid-cols-3">
+              {sec.bullets.map((b) => (
+                <div class="rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-[#f8f9fb] dark:bg-[#161618] p-4 space-y-1.5">
+                  <h3 class="text-xs font-bold text-[#14161c] dark:text-[#f2f2f4]">{b.heading}</h3>
+                  <p class="text-xs leading-relaxed">{b.body}</p>
+                </div>
+              ))}
+
+            </div>
+          )}
+        </section>
+      ))}
+
+      {seoGuide.workflowLinks.length > 0 && (
+        <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
+          <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Companion Tools to Pair with {tool.name}</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            {seoGuide.workflowLinks.map((w) => (
+              <a href={`/${w.slug}/`} class="block rounded-xl border border-[#e6e7ea] dark:border-[#323238] p-4 transition-colors hover:border-blue-500/50">
+                <div class="text-xs font-bold text-[#14161c] dark:text-[#f2f2f4]">{w.name} →</div>
+                <p class="mt-1 text-xs">{w.reason}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-4">
+        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Frequently Asked Questions about {tool.name}</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {seoGuide.faqs.map((faq) => (
+            <div>
+              <h3 class="text-xs font-bold text-[#14161c] dark:text-[#f2f2f4]">{faq.q}</h3>
+              <p class="mt-1 text-xs leading-relaxed">{faq.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </article>
 
     <section class="mt-10">
       <div class="mb-3 flex items-center justify-between">

@@ -1,31 +1,70 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PdfEditorPro from '../tools/PdfEditorPro';
+import { TOOL_MAP } from '../data/tools';
+import { ENGINE_SPECS } from '../lib/catMeta';
+import { getToolSeoGuide } from '../lib/toolSeoContent';
+
+const tool = TOOL_MAP.get('pdf-editor-pro') || {
+  slug: 'pdf-editor-pro',
+  name: 'PDF Editor Pro',
+  desc: 'Edit existing PDF text, fill and create forms, sign, whiteout, permanently redact, run OCR on scans, organize pages, and convert locally in your browser.',
+  category: 'Edit & Annotate' as const,
+  module: 'edit' as const,
+};
+const seoGuide = getToolSeoGuide(tool);
+const specs = ENGINE_SPECS.edit;
+const SITE = 'https://zeropdf.cv';
+const pageUrl = `${SITE}/pdf-editor-pro/`;
+const description = 'Edit existing PDF text, fill forms, sign, whiteout, permanently redact, run OCR, and organize pages directly in your browser with zero uploads.';
 
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'WebApplication',
-  name: 'PDF Editor Pro — ZeroPDF',
-  url: 'https://zeropdf.cv/pdf-editor-pro/',
-  applicationCategory: 'ProductivityApplication',
-  operatingSystem: 'Any',
-  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
-  description:
-    'Edit existing PDF text, fill and create forms, sign, whiteout, permanently redact, run OCR on scans, organize pages, and convert — 100% locally in your browser with zero uploads.',
+  '@graph': [
+    {
+      '@type': 'WebApplication',
+      '@id': `${pageUrl}#app`,
+      name: 'PDF Editor Pro — ZeroPDF',
+      url: pageUrl,
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Any',
+      browserRequirements: 'Requires JavaScript and HTML5',
+      isAccessibleForFree: true,
+      featureList: seoGuide.featureList,
+      publisher: { '@id': `${SITE}/#org` },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      description,
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${pageUrl}#webpage`,
+      url: pageUrl,
+      name: 'PDF Editor Pro — Edit PDFs Free & Privately | ZeroPDF',
+      description,
+      isPartOf: { '@id': `${SITE}/#website` },
+      mainEntity: { '@id': `${pageUrl}#app` },
+      breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${pageUrl}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: 'Edit & Annotate', item: `${SITE}/category/edit-and-annotate/` },
+        { '@type': 'ListItem', position: 3, name: 'PDF Editor Pro', item: pageUrl },
+      ],
+    },
+  ],
 };
 ---
 
 <BaseLayout
   title="PDF Editor Pro — Edit PDFs Free & Privately | ZeroPDF"
-  description="Full-featured online PDF editor that runs 100% on your device. Edit existing text, add forms, links, signatures, whiteout, permanent redaction, OCR, watermarks, and page organization with zero uploads."
+  description={description}
   canonicalPath="/pdf-editor-pro/"
   jsonLd={jsonLd}
 >
   <main class="w-full">
-    <!-- Static skeleton: the editor is client-only, so without this the
-         page is blank until its JS loads (~10s seen on a phone). The
-         component removes this node on mount; if JS never loads it stays
-         as an honest "Loading editor…" instead of a black page. -->
     <div id="pdf-editor-pro-skeleton" class="mx-auto max-w-5xl px-4 py-10 text-center">
       <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Edit PDFs — Free, Fast, Private</h1>
       <p class="mx-auto mt-3 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400">
@@ -37,5 +76,67 @@ const jsonLd = {
       </div>
     </div>
     <PdfEditorPro client:only="preact" />
+
+    <article class="mx-auto max-w-5xl px-4 pb-12 pt-10 space-y-6 text-sm leading-relaxed text-[#4b505c] dark:text-[#b4b6be]">
+      <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
+        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">What PDF Editor Pro Does and When to Use It</h2>
+        {seoGuide.intro.map((p) => <p>{p}</p>)}
+        <dl class="mt-4 grid gap-x-6 gap-y-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4 text-xs sm:grid-cols-2">
+          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Processing Mode</dt><dd>{specs.engine}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Server Uploads</dt><dd class="font-semibold text-emerald-600 dark:text-emerald-400">None (0 bytes sent)</dd></div>
+
+          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Offline Support</dt><dd>{specs.offline}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Supported Input</dt><dd>{specs.input}</dd></div>
+        </dl>
+      </section>
+
+      {seoGuide.sections.map((sec) => (
+        <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
+          <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">{sec.h2}</h2>
+          {sec.paragraphs.map((p) => <p>{p}</p>)}
+          {sec.steps && (
+            <ol class="list-decimal space-y-2 pl-5">
+              {sec.steps.map((st) => <li>{st}</li>)}
+            </ol>
+          )}
+          {sec.bullets && (
+            <div class="grid gap-3 pt-1 sm:grid-cols-3">
+              {sec.bullets.map((b) => (
+                <div class="rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-[#f8f9fb] dark:bg-[#161618] p-4 space-y-1.5">
+                  <h3 class="text-xs font-bold text-[#14161c] dark:text-[#f2f2f4]">{b.heading}</h3>
+                  <p class="text-xs leading-relaxed">{b.body}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      ))}
+
+      {seoGuide.workflowLinks.length > 0 && (
+        <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
+          <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Companion Tools to Pair with PDF Editor Pro</h2>
+          <div class="grid gap-3 sm:grid-cols-2">
+            {seoGuide.workflowLinks.map((w) => (
+              <a href={`/${w.slug}/`} class="block rounded-xl border border-[#e6e7ea] dark:border-[#323238] p-4 transition-colors hover:border-blue-500/50">
+                <div class="text-xs font-bold text-[#14161c] dark:text-[#f2f2f4]">{w.name} →</div>
+                <p class="mt-1 text-xs">{w.reason}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-4">
+        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Frequently Asked Questions about PDF Editor Pro</h2>
+        <div class="grid gap-4 sm:grid-cols-2">
+          {seoGuide.faqs.map((faq) => (
+            <div>
+              <h3 class="text-xs font-bold text-[#14161c] dark:text-[#f2f2f4]">{faq.q}</h3>
+              <p class="mt-1 text-xs leading-relaxed">{faq.a}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+    </article>
   </main>
 </BaseLayout>

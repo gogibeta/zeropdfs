@@ -1,0 +1,1015 @@
+import { TOOLS, type ToolCategory, type ToolDef } from '../data/tools';
+import { ENGINE_SPECS } from './catMeta';
+
+export interface ToolSeoFaq {
+  q: string;
+  a: string;
+}
+
+export interface ToolSeoSection {
+  h2: string;
+  paragraphs: string[];
+  bullets?: { heading: string; body: string }[];
+  steps?: string[];
+}
+
+export interface ToolSeoGuide {
+  title: string;
+  description: string;
+  schemaCategory: string;
+  featureList: string[];
+  intro: string[];
+  sections: ToolSeoSection[];
+  faqs: ToolSeoFaq[];
+  workflowLinks: { slug: string; name: string; reason: string }[];
+}
+
+interface DomainProfile {
+  key: string;
+  schemaCategory: string;
+  inputNoun: string;
+  outputNoun: string;
+  privacySubject: string;
+  standardsNote: string;
+  step1: string;
+  step2: string;
+  step3: string;
+  step4: string;
+  useCases: [string, string, string];
+  techDetails: [string, string, string];
+  privacyComparison: [string, string];
+  pitfalls: [
+    { heading: string; body: string },
+    { heading: string; body: string },
+    { heading: string; body: string },
+  ];
+  extraFaqs: [ToolSeoFaq, ToolSeoFaq, ToolSeoFaq];
+  features: string[];
+  companionSlugs: string[];
+}
+
+function hashSlug(slug: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < slug.length; i++) {
+    h ^= slug.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function pick<T>(arr: readonly T[], seed: number, offset = 0): T {
+  return arr[(seed + offset) % arr.length];
+}
+
+function cleanSentence(s: string): string {
+  const t = (s || '').trim().replace(/\s+/g, ' ');
+  if (!t) return '';
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+}
+
+function lowerFirst(s: string): string {
+  if (!s) return s;
+  if (/^[A-Z]{2,}/.test(s)) return s;
+  return s.charAt(0).toLowerCase() + s.slice(1);
+}
+
+const PROFILES: Record<string, DomainProfile> = {
+  'pdf-compress': {
+    key: 'pdf-compress',
+    schemaCategory: 'UtilitiesApplication',
+    inputNoun: 'PDF file',
+    outputNoun: 'smaller PDF document',
+    privacySubject: 'tax returns, bank statements, visa paperwork, and scanned IDs',
+    standardsNote: 'Standard PDF 1.4 through 2.0 files are supported, including multi-page scans, embedded vector fonts, and form layers. Lossless object-stream optimization runs first before any raster downsampling is applied.',
+    step1: 'Drag your PDF into the dropzone above or click to pick a file from your computer or phone. Multi-page documents load directly into local browser memory without starting an upload.',
+    step2: 'Choose a compression level or target file-size ceiling—such as 100 KB, 200 KB, or 500 KB—matching the exact upload rule of your portal, email client, or archive.',
+    step3: 'Start the compression pass and compare the original size against the reduced byte count right inside the status panel so you can confirm the threshold is met.',
+    step4: 'Download the compressed PDF and inspect a representative page at 100% zoom to confirm small body text, official stamps, and handwritten signatures remain readable.',
+    useCases: [
+      'Submitting applications to government portals, university admissions, scholarship forms, and HR onboarding systems that enforce strict 100 KB, 200 KB, or 500 KB upload caps.',
+      'Shrinking multi-page scanned contracts, inspection reports, and lecture packets so they pass 10 MB or 25 MB email attachment limits without splitting the document apart.',
+      'Archiving monthly invoices, bank statements, and course readings into lighter folders that sync quickly across laptops, tablets, and phones over limited mobile data.'
+    ],
+    techDetails: [
+      'Lossless structural optimization removes duplicate internal objects, unused metadata streams, and uncompressed cross-reference tables before touching image pixels, which keeps vector text sharp.',
+      'When a strict kilobyte ceiling is set on a photo-heavy scan, embedded raster images are selectively resampled to balance legibility and final file size rather than degrading vector fonts.',
+      'Because processing runs inside your browser tab, speed scales with your local CPU and RAM rather than upload bandwidth, remote server queues, or peak-hour throttling.'
+    ],
+    privacyComparison: [
+      'Uploaded PDFs on cloud converters often sit on third-party storage buckets for hours and pass through external logs. For bank statements, passport scans, medical bills, and signed NDAs, keeping every byte on your own machine removes that exposure completely.',
+      'Local compression also skips the slow upload-and-download round trip on mobile data or office Wi-Fi, making repeated size adjustments immediate.'
+    ],
+    pitfalls: [
+      { heading: 'File barely shrinks after compression', body: 'PDFs that already contain heavily compressed JPEG scans or pure vector text have little redundant space left. Try lowering the image DPI setting or stripping hidden embedded thumbnails when a strict portal cap applies.' },
+      { heading: 'Password-protected PDFs fail to open', body: 'Encrypted files restrict structural rewriting by specification. Unlock the PDF first if you hold the owner password, run compression, and reapply password protection afterward if required.' },
+      { heading: 'Blurry fine print on small scans', body: 'Aggressive kilobyte caps force lower image resolution on 300 DPI phone scans. If signatures or financial tables turn soft, step up one quality preset or split the packet into two smaller PDFs.' }
+    ],
+    extraFaqs: [
+      { q: 'Will compressing a PDF ruin searchable text?', a: 'Structural compression preserves selectable vector text and embedded fonts. Only rasterized image pages are resampled when a strict file-size target requires it.' },
+      { q: 'How small can a scanned PDF get?', a: 'Text-heavy PDFs often shrink by 30% to 70% losslessly, while high-resolution phone scans can drop by 80% or more once oversized photo layers are downsampled.' },
+      { q: 'Does this work offline after the page loads?', a: 'Yes. Once your browser loads the page assets, you can disconnect from the internet and compress PDFs without any network request.' }
+    ],
+    features: ['Zero-upload local PDF compression', 'Strict target file-size controls', 'Lossless structural optimization', 'No watermarks or daily file caps'],
+    companionSlugs: ['merge-pdf', 'split-pdf', 'pdf-to-word', 'protect-pdf']
+  },
+  'pdf-core': {
+    key: 'pdf-core',
+    schemaCategory: 'UtilitiesApplication',
+    inputNoun: 'PDF document',
+    outputNoun: 'updated PDF file',
+    privacySubject: 'contracts, legal filings, financial packets, and academic transcripts',
+    standardsNote: 'Compatible with standard PDF 1.4–2.0 documents, preserving original page dimensions (A4, Letter, Legal), vector text layers, bookmarks, and embedded typography.',
+    step1: 'Select or drop one or more PDF files into the workspace above. Page thumbnails and page counts appear locally in seconds with zero server transfer.',
+    step2: 'Configure the exact page order, range, rotation angle, margin, or layout option needed for your finished document.',
+    step3: 'Run the operation inside your browser tab. Every page is rebuilt locally in memory without sending any bytes over the internet.',
+    step4: 'Save the finished PDF to your device and open it in any standard viewer to confirm page sequence, orientation, and formatting.',
+    useCases: [
+      'Assembling multi-document application packets—such as combining a resume, cover letter, degree certificate, and ID proof—into one clean, properly ordered PDF.',
+      'Extracting specific chapters, invoice pages, or signed signature sheets from a 100-page report before emailing only the relevant section to a client or reviewer.',
+      'Cleaning up crooked mobile scans, blank divider pages, or mixed portrait-and-landscape layouts before printing, binding, or long-term archiving.'
+    ],
+    techDetails: [
+      'Page geometry, MediaBox and CropBox coordinates, and embedded font subsets are copied directly when pages are reordered or split, preventing blurry bitmap rasterization.',
+      'Large multi-file jobs execute in local browser memory, so there is no artificial 15 MB cloud upload wall or two-file-per-hour free tier lockout.',
+      'Works identically across desktop Chrome, Firefox, Edge, Safari, and modern Android and iOS browsers without installing heavy desktop suites.'
+    ],
+    privacyComparison: [
+      'Standard online PDF utilities upload your entire document to remote servers before performing simple operations like merging or rotating pages. Keeping those edits inside your browser prevents sensitive client or personal records from leaving your device.',
+      'Teams working under NDA, healthcare staff, accountants, and students can process confidential packets even on restricted corporate networks or airplane Wi-Fi.'
+    ],
+    pitfalls: [
+      { heading: 'Mixed page sizes after combining files', body: 'Combining an A4 invoice with a US Letter cover sheet keeps each page at its original physical dimension unless you normalize page size afterward. Preview page thumbnails before printing.' },
+      { heading: 'Corrupted or non-standard scanner exports', body: 'Older office scanners occasionally write malformed cross-reference tables. If a PDF refuses to parse, run it through a PDF repair pass first to rebuild clean object pointers.' },
+      { heading: 'Browser tab slows down on 300+ page files', body: 'Rendering hundreds of high-resolution thumbnails simultaneously uses RAM. Close unused browser tabs when working with very large architectural drawings or textbook PDFs.' }
+    ],
+    extraFaqs: [
+      { q: 'Does this keep original PDF text selectable and sharp?', a: 'Yes. Structural PDF operations copy vector text and embedded fonts directly rather than flattening pages into bitmaps.' },
+      { q: 'Is there a limit on how many PDFs I can process per day?', a: 'No. There are no hourly quotas, file-count paywalls, or watermarks stamped onto exported documents.' },
+      { q: 'Will digital signatures stay valid after modifying pages?', a: 'Cryptographic PDF signatures seal the exact byte stream of a document, so any structural edit invalidates prior signatures by design. Apply signatures as the final step.' }
+    ],
+    features: ['100% client-side PDF processing', 'Preserves vector text and page quality', 'Unlimited files with no watermarks', 'Works on desktop and mobile browsers'],
+    companionSlugs: ['compress-pdf-to-100kb', 'pdf-editor-pro', 'sign-pdf', 'pdf-to-word']
+  },
+  'pdf-edit': {
+    key: 'pdf-edit',
+    schemaCategory: 'BusinessApplication',
+    inputNoun: 'PDF page',
+    outputNoun: 'edited PDF document',
+    privacySubject: 'signed forms, employment offers, leases, and annotated manuscripts',
+    standardsNote: 'Supports standard AcroForm fields, text overlays, whiteout masks, vector annotations, and image stamps on PDF 1.4–2.0 documents.',
+    step1: 'Load your PDF into the editor workspace above. Pages render at sharp display resolution so you can inspect margins, baselines, and alignment clearly.',
+    step2: 'Pick the editing, annotation, text, whiteout, or signature control you need and click directly on the page where the change belongs.',
+    step3: 'Adjust font size, ink color, placement, or box sizing until the new content sits naturally alongside the surrounding layout.',
+    step4: 'Export the updated PDF directly to disk. Your original source file remains untouched on your computer so you always keep a backup.'
+    ,
+    useCases: [
+      'Filling out non-interactive government, bank, or HR PDF forms that were exported flat without clickable form fields.',
+      'Correcting a typo, date, invoice number, or mailing address on an existing PDF when the original Word or design source file is missing.',
+      'Adding handwritten signatures, initials, reviewer comments, or highlight callouts to contracts, leases, and study notes before returning them.'
+    ],
+    techDetails: [
+      'Text edits and annotations are embedded directly into the exported PDF page stream so they display consistently in Chrome, Preview, Acrobat, and mobile viewers.',
+      'Coordinate mapping respects rotated pages and custom crop boxes so placed text and signatures land accurately where you dropped them.',
+      'No subscription account, cloud sync folder, or desktop installer is required to make quick edits or fill multi-page forms.'
+    ],
+    privacyComparison: [
+      'Forms and contracts almost always carry personal identifiers: home addresses, tax IDs, bank routing numbers, and handwritten signatures. Editing them inside a local browser session keeps that data off remote editing servers.',
+      'Because nothing uploads over the network, page rendering and export remain responsive even when working on multi-page agreements.'
+    ],
+    pitfalls: [
+      { heading: 'Text looks slightly different from an obscure custom font', body: 'When a PDF embeds a proprietary subset font, exact glyph replacement may fall back to a matching standard serif, sans-serif, or monospace face. Match the font size and color closely for clean alignment.' },
+
+      { heading: 'Editing a scanned image PDF', body: 'Scanned pages contain flat pixels rather than editable text runs. Use whiteout plus new text placement, or run OCR first if you need a searchable text layer.' },
+      { heading: 'Forgetting to verify the exported file', body: 'Always open the downloaded PDF once in a separate viewer to check line wrapping, ink contrast, and margins before submitting an official form.' }
+    ],
+    extraFaqs: [
+      { q: 'Does the exported PDF include any ZeroPDF branding or watermark?', a: 'No. Exported PDFs contain only your document and your edits, with zero watermarks or footer stamps.' },
+      { q: 'Can I edit PDFs on an iPhone, iPad, or Android phone?', a: 'Yes. The editor runs in modern mobile browsers, though a desktop screen gives finer precision for dense multi-column forms.' },
+      { q: 'Does editing overwrite my original PDF?', a: 'No. Your browser saves a brand-new downloaded copy, leaving your original file intact.' }
+    ],
+    features: ['Direct in-browser PDF editing and annotation', 'Zero cloud storage or account login', 'Clean watermark-free PDF export', 'Compatible with all standard PDF viewers'],
+    companionSlugs: ['merge-pdf', 'compress-pdf-to-100kb', 'sign-pdf', 'ocr-pdf']
+  },
+  'pdf-security': {
+    key: 'pdf-security',
+    schemaCategory: 'SecurityApplication',
+    inputNoun: 'PDF or sensitive file',
+    outputNoun: 'secured or verified document',
+    privacySubject: 'legal discovery packets, HR files, medical records, and signed government PDFs',
+    standardsNote: 'Applies standard PDF encryption, permission flags, permanent content redaction, or cryptographic signature checks locally inside your browser sandbox.',
+    step1: 'Drop the PDF into the local security workspace above. No bytes are transmitted over the network at any stage of processing.',
+    step2: 'Enter the required password, permission settings, redaction regions, or verification parameters for your document.',
+    step3: 'Execute the security operation and review the verification readout or status summary displayed below the workspace.',
+    step4: 'Download the protected, unlocked, or redacted file and test it in a clean PDF reader to confirm the expected lock or permanent removal.'
+    ,
+    useCases: [
+      'Locking salary slips, medical reports, or investor decks with a strong open password before sending them over email or chat.',
+      'Permanently redacting account numbers, phone numbers, or personal addresses from bank statements and legal exhibits before sharing.',
+      'Inspecting digital signatures or stripping hidden author metadata and revision history before publishing a PDF publicly.'
+    ],
+    techDetails: [
+      'True redaction removes underlying text tokens rather than merely drawing a black rectangle on top, preventing copy-paste recovery of hidden strings.',
+      'Encryption and metadata scrubbing execute inside local browser memory so passphrases and plaintext content never traverse an external API.',
+      'Works completely offline once loaded, which is useful in air-gapped or high-compliance legal and financial environments.'
+    ],
+    privacyComparison: [
+      'Uploading a confidential document to a third-party website just to password-protect or redact it defeats the purpose of security. Local execution ensures both the unredacted source and your password stay strictly on your device.',
+      'Even if your internet connection is monitored or restricted, zero document bytes leave your local browser tab.'
+    ],
+    pitfalls: [
+      { heading: 'Drawing a black box instead of true redaction', body: 'A visual black rectangle over text still leaves the hidden words searchable in the PDF stream. Always use a dedicated redaction pass and test by pressing Ctrl+F on the exported file.' },
+      { heading: 'Losing the document open password', body: 'Strong local encryption cannot be bypassed without the password. Store your passphrase in a password manager before deleting the unencrypted draft.' },
+      { heading: 'Owner restrictions vs. open passwords', body: 'Print and copy restrictions stop casual editing in standard readers, while a user open password encrypts the document payload so it cannot be opened at all without the key.' }
+    ],
+    extraFaqs: [
+      { q: 'Are my passwords or redacted files ever logged or sent to a server?', a: 'Never. Both your password and the original document stay inside your browser memory and are cleared when you close the tab.' },
+      { q: 'Can I verify that redacted text is truly gone?', a: 'Yes. Open the exported PDF and run a text search (Ctrl+F) or drag-select over the blacked-out area to confirm no hidden characters remain.' },
+      { q: 'Does unlocking a PDF work without knowing the password?', a: 'No. If a PDF is encrypted with a user open password, you must supply the valid password to decrypt and save an unlocked copy.' }
+    ],
+    features: ['Zero-knowledge local browser security', 'Passwords never leave your device', 'Permanent text removal and clean export', 'Offline-capable privacy architecture'],
+    companionSlugs: ['sign-pdf', 'compress-pdf-to-100kb', 'pdf-editor-pro', 'merge-pdf']
+  },
+  'pdf-convert': {
+    key: 'pdf-convert',
+    schemaCategory: 'UtilitiesApplication',
+    inputNoun: 'document or image file',
+    outputNoun: 'converted file',
+    privacySubject: 'business proposals, resumes, spreadsheets, study notes, and scanned receipts',
+    standardsNote: 'Preserves text flow, page order, and resolution during conversion between PDF and office, image, Markdown, HTML, or plain-text formats.',
+    step1: 'Drop your source file into the converter above or browse your local storage to select it.',
+    step2: 'Pick any layout, DPI, page range, or formatting options relevant to the target format.',
+    step3: 'Run the conversion locally. Progress updates live inside your browser without waiting on a remote upload queue.',
+    step4: 'Download the converted file—or a neatly bundled ZIP archive for multi-page exports—and open it in your target app.'
+    ,
+    useCases: [
+      'Extracting clean editable text, Word documents, or Markdown from locked PDF reports so you can quote, revise, or feed them into notes.',
+      'Turning images, spreadsheets, HTML pages, or Markdown drafts into print-ready A4 or Letter PDFs with consistent margins.',
+      'Exporting individual PDF slides or diagrams as crisp PNG, JPG, or WebP assets for presentations, documentation, and web publishing.'
+    ],
+    techDetails: [
+      'Text-extraction conversions read embedded PDF character maps directly, keeping Unicode punctuation, paragraphs, and page breaks accurate.',
+      'Image conversions let you control DPI and compression quality so charts and fine typography stay sharp without producing bloated multi-megabyte files.',
+      'Everything executes locally inside your browser tab, avoiding server upload limits and per-day conversion paywalls.'
+    ],
+    privacyComparison: [
+      'Document converters are one of the highest-risk categories for accidental data leaks because people routinely convert resumes, contracts, invoices, and transcripts. Running conversion locally keeps private text and images on your own hardware.',
+      'You also avoid waiting in cloud job queues during peak hours and can convert batches offline.'
+    ],
+    pitfalls: [
+      { heading: 'Scanned PDF produces empty text when converting to Word or TXT', body: 'A scanned PDF is a stack of images with no embedded character layer. Run OCR on the PDF first so the text becomes selectable before converting.' },
+      { heading: 'Complex multi-column magazine layouts shift slightly', body: 'PDF stores absolute x/y coordinates rather than flowing paragraphs. After converting dense brochures to editable formats, review column breaks and tables once.' },
+      { heading: 'Huge ZIP size when exporting 50+ pages to PNG', body: 'Lossless PNG at 300 DPI creates large files for photo-heavy PDFs. Switch to WebP or JPG at 150–200 DPI when sharing over email or web.' }
+    ],
+    extraFaqs: [
+      { q: 'Does conversion work on multi-page documents?', a: 'Yes. Multi-page PDFs convert in full, and image exports automatically package every page into a single downloadable ZIP file.' },
+      { q: 'Will fonts or layouts break when converting to PDF?', a: 'Standard typography, headings, tables, and embedded images are preserved cleanly. Check the page preview for wide tables that may benefit from landscape orientation.' },
+      { q: 'Are converted files watermarked or restricted?', a: 'No. Every converted file is completely clean, unrestricted, and free to use for personal or commercial work.' }
+    ],
+    features: ['Fast local format conversion', 'Batch & multi-page ZIP export support', 'No upload limits or watermarks', 'Preserves text clarity and layout'],
+    companionSlugs: ['ocr-pdf', 'compress-pdf-to-100kb', 'merge-pdf', 'pdf-to-text']
+  },
+  'image-studio': {
+    key: 'image-studio',
+    schemaCategory: 'MultimediaApplication',
+    inputNoun: 'image file',
+    outputNoun: 'processed image',
+    privacySubject: 'personal portraits, passport photos, product photography, and unreleased design mockups',
+    standardsNote: 'Supports PNG, JPEG, WebP, AVIF, GIF, BMP, and SVG workflows with accurate color-space handling, transparency preservation, and optional EXIF metadata removal.',
+    step1: 'Drag your photo or graphic into the workspace above, or paste an image straight from your clipboard.',
+    step2: 'Adjust dimensions, quality slider, crop ratio, filter, or output format while watching the live preview update.',
+    step3: 'Check the live output size and visual clarity before exporting so you hit the exact balance between sharpness and kilobytes.',
+    step4: 'Download the processed image directly to your device, ready for web publishing, print, or upload forms.'
+    ,
+    useCases: [
+      'Shrinking hero banners, blog illustrations, and ecommerce product photos into fast-loading WebP or AVIF assets to improve Core Web Vitals and LCP.',
+      'Preparing exact-dimension passport photos, LinkedIn banners, or social thumbnails without opening heavy desktop photo editors.',
+      'Stripping hidden GPS coordinates and camera EXIF metadata from phone photos before posting them publicly or uploading to listings.'
+    ],
+    techDetails: [
+      'Pixel operations run inside local browser canvas and native-speed codecs, keeping 24-bit RGB and 32-bit RGBA alpha transparency intact where the target format supports it.',
+      'Converting PNG graphics with transparency to JPEG fills transparent areas cleanly with a solid background color instead of leaving black artifacts.',
+      'Processing locally means full-resolution DSLR and smartphone images do not suffer double-compression from third-party upload pipelines.'
+    ],
+    privacyComparison: [
+      'Photos often contain faces, family moments, ID documents, and embedded GPS location tags. Processing images locally inside your browser ensures personal photos never touch an external cloud bucket or AI training scrape.',
+      'Designers and photographers can also edit unreleased brand campaigns without violating client confidentiality rules.'
+    ],
+    pitfalls: [
+      { heading: 'Output file is larger after converting JPG to PNG', body: 'PNG uses lossless compression, which is ideal for sharp UI screenshots and transparent logos but much larger than JPEG or WebP for camera photographs.' },
+      { heading: 'Colors look slightly washed out on wide-gamut displays', body: 'Photos shot in Display P3 on newer phones convert to standard sRGB for broad web compatibility. Preview skin tones and reds before final export.' },
+      { heading: 'Blurry logos after aggressive resizing', body: 'Downscaling small text or icons below 1x display size softens edges. Export at 2x pixel dimensions for Retina and high-DPI screens.' }
+    ],
+    extraFaqs: [
+      { q: 'Does this keep transparent backgrounds?', a: 'Yes, whenever you export to a transparency-capable format such as PNG, WebP, or AVIF. Formats like JPEG do not support alpha transparency.' },
+      { q: 'Will my photos lose quality during resizing or compression?', a: 'You control the exact quality slider and dimensions with live feedback, so you can balance crisp detail against target file size.' },
+      { q: 'Can I process multiple images quickly without signing up?', a: 'Yes. There are no account walls, daily export caps, or watermarks on any exported image.' }
+    ],
+    features: ['Zero-upload local image processing', 'Live quality and file-size preview', 'Supports PNG, JPG, WebP, AVIF & SVG', 'No watermarks or resolution paywalls'],
+    companionSlugs: ['image-compress', 'remove-background', 'passport-photo-maker', 'heic-to-jpg']
+  },
+  'css-color': {
+    key: 'css-color',
+    schemaCategory: 'DesignApplication',
+    inputNoun: 'color value or CSS rule',
+    outputNoun: 'production-ready CSS or palette',
+    privacySubject: 'brand design tokens, unreleased UI themes, and client style sheets',
+    standardsNote: 'Follows modern CSS Color Level 4 (sRGB, HSL, OKLCH, Display P3) and WCAG 2.1/2.2 luminance contrast formulas for accessible web interfaces.',
+    step1: 'Pick a base color, paste your CSS/SVG snippet, or adjust the visual sliders in the interactive studio above.',
+    step2: 'Toggle harmony modes, contrast targets, breakpoints, or shadow layers while inspecting the live preview swatch.',
+    step3: 'Check readability and gamut fit—especially when pairing foreground text with background surfaces in both light and dark themes.',
+    step4: 'Copy the generated CSS custom properties, hex codes, or formatted stylesheet straight into your project.'
+    ,
+    useCases: [
+      'Building perceptually uniform light and dark UI palettes where accent shades maintain equal visual brightness across hues.',
+      'Verifying WCAG AA (4.5:1) and AAA (7:1) text contrast ratios before shipping buttons, badges, and navigation bars.',
+      'Generating clean, copy-ready gradients, layered box shadows, fluid typography clamps, or minified CSS without manual math.'
+    ],
+    techDetails: [
+      'Perceptual OKLCH color math avoids the muddy midtones and uneven lightness jumps common in legacy HSL hue rotations, clamping out-of-gamut colors cleanly to sRGB.',
+      'Generated CSS uses standard syntax supported across modern Chrome, Safari, Firefox, and Edge without vendor-prefix bloat.',
+      'All calculations update instantaneously on every slider movement inside your browser with zero latency.'
+    ],
+    privacyComparison: [
+      'Designers frequently paste proprietary brand palettes, client SVGs, and production stylesheets into online utilities. Running the workspace locally ensures unreleased brand assets stay on your own workstation.',
+      'It also works offline on flights or trains whenever you are tweaking frontend layouts.'
+    ],
+    pitfalls: [
+      { heading: 'Text passes contrast on desktop but fails WCAG AA', body: 'Bright saturated blues and yellows often look vivid to the eye while failing the 4.5:1 luminance ratio for body text. Always verify contrast numerically.' },
+      { heading: 'Colors shift across older monitors', body: 'Wide-gamut Display P3 colors look vivid on modern Apple and OLED screens but clip on standard sRGB displays. Provide sRGB hex fallbacks alongside modern CSS color functions.' },
+      { heading: 'Overly heavy blur radii on box shadows', body: 'Stacking multiple subtle shadows with small offsets looks cleaner and renders faster on mobile GPUs than a single massive blur radius.' }
+    ],
+    extraFaqs: [
+      { q: 'Can I copy the output directly into Tailwind or plain CSS?', a: 'Yes. Generated hex values, CSS variables, and rules paste cleanly into plain CSS, SCSS, Tailwind configs, or Figma.' },
+      { q: 'Why do OKLCH palettes look more balanced than HSL?', a: 'In HSL, yellow at 50% lightness looks far brighter than blue at 50% lightness. OKLCH aligns numeric lightness with human vision so every swatch sits evenly.' },
+      { q: 'Is the generated CSS free for commercial client projects?', a: 'Yes. All palettes, gradients, and CSS snippets you generate are yours to use in personal or commercial products.' }
+    ],
+    features: ['Perceptually accurate color & CSS math', 'Instant live visual preview', 'Copy-ready CSS custom properties & hex', '100% browser-local and offline-ready'],
+    companionSlugs: ['palette-generator', 'color-converter', 'contrast-checker', 'gradient-generator']
+  },
+  'dev-crypto': {
+    key: 'dev-crypto',
+    schemaCategory: 'DeveloperApplication',
+    inputNoun: 'token, hash, key, or payload',
+    outputNoun: 'verified cryptographic output',
+    privacySubject: 'JWT signing secrets, API tokens, password hashes, and authentication payloads',
+    standardsNote: 'Implements RFC 7519 JWT parsing and verification, standard HMAC/SHA digest math, and Web Crypto / local native-speed hashing strictly inside your browser sandbox.',
+    step1: 'Paste your JSON payload, JWT token, plaintext string, or hash into the input field above.',
+    step2: 'Enter the signing secret, cost factor, salt, or verification hash required for your check.',
+    step3: 'Run the operation to sign, hash, decode, or verify locally—zero characters are transmitted to any remote endpoint.',
+    step4: 'Inspect the decoded header, claims, or verification badge and copy the output directly into your test suite or config.'
+    ,
+    useCases: [
+
+      'Debugging production or staging JWT authentication failures by inspecting header algorithms, expiration (`exp`) timestamps, and HS256 signatures safely.',
+      'Generating and verifying bcrypt, SHA-256, or HMAC hashes when seeding local development databases or validating webhook signatures.',
+      'Testing API authorization headers, base64url encoding edge cases, and cryptographic checksums without writing one-off scripts.'
+    ],
+    techDetails: [
+      'Cryptographic operations execute inside local browser Web Crypto and native-speed routines, avoiding network interception and server-side request logging.',
+      'Strict RFC 7519 base64url decoding handles missing padding and UTF-8 claim characters accurately, while signature checks run in constant-time verification paths.',
+      'No telemetry or payload analytics inspect your pasted secrets or tokens.'
+    ],
+    privacyComparison: [
+      'Pasting live JWTs, HMAC secrets, or user passwords into cloud-hosted web debuggers is one of the fastest ways to leak credentials into third-party access logs. Running verification locally keeps secrets strictly inside browser memory.',
+      'You can even open your browser Network tab while clicking Verify to confirm zero outbound requests occur.'
+    ],
+    pitfalls: [
+      { heading: 'Valid JWT fails signature verification', body: 'Check for stray trailing spaces or newlines in your shared secret, and confirm the token header uses HS256 rather than an asymmetric algorithm like RS256 or ES256.' },
+      { heading: 'Expired token still shows valid signature', body: 'Signature verification confirms the payload was not tampered with, while `exp` and `nbf` claims control time validity. Inspect both before debugging auth middleware.' },
+      { heading: 'High bcrypt cost freezes older phones', body: 'Cost factors of 10 to 12 are standard for web apps; jumping to cost 14+ quadruples work per increment and can take several seconds on mobile CPUs.' }
+    ],
+    extraFaqs: [
+      { q: 'Are my JWT secrets or passwords sent over the network?', a: 'Never. All signing, hashing, and verification run 100% inside your local browser tab with zero outbound requests.' },
+      { q: 'Can I verify tokens offline?', a: 'Yes. Once the page loads, all cryptographic routines run without an internet connection.' },
+      { q: 'Does this support both signing and verifying?', a: 'Yes—you can generate fresh signed outputs for testing and immediately paste existing tokens or hashes back in to verify integrity.' }
+    ],
+    features: ['Zero-network local cryptographic execution', 'Standards-compliant RFC 7519 & Web Crypto', 'Instant sign, hash, decode & verify', 'Safe for staging secrets and auth debugging'],
+    companionSlugs: ['jwt-hs256-signer', 'bcrypt', 'json-studio', 'base64']
+  },
+  'dev-data': {
+    key: 'dev-data',
+    schemaCategory: 'DeveloperApplication',
+    inputNoun: 'structured code or data payload',
+    outputNoun: 'formatted, validated, or converted data',
+    privacySubject: 'API responses, database dumps, environment configs, and proprietary schemas',
+    standardsNote: 'Validates strict JSON (RFC 8259), YAML, TOML, XML, SQL, CSV (RFC 4180), and developer config specifications directly inside browser memory.',
+    step1: 'Paste your raw data, config snippet, or drop a local file into the workspace above.',
+    step2: 'Select the desired formatting, indentation, conversion target, or schema validation mode.',
+    step3: 'Review inline syntax error line numbers or live transformed output immediately.',
+    step4: 'Copy the clean result or download it as a formatted file ready to commit to your repository.'
+    ,
+    useCases: [
+      'Prettifying minified API payloads, webhook logs, or HAR network captures to track down nested field mismatches during debugging.',
+      'Converting between JSON, YAML, TOML, CSV, and SQL schemas when migrating configs across CI pipelines, Docker Compose, or Kubernetes manifests.',
+      'Validating syntax, escaping special characters, or inspecting local database and structured files before deploying to production.'
+    ],
+    techDetails: [
+      'Strict parsers pinpoint exact line and column numbers for trailing commas, unescaped quotes, or broken indentation rather than failing silently.',
+      'UTF-8 characters, nested arrays, large numeric strings, and multi-line values are preserved cleanly during format conversion.',
+      'Running locally lets you inspect multi-megabyte JSON or CSV exports without hitting cloud payload size caps.'
+    ],
+    privacyComparison: [
+      'Developer payloads frequently include customer records, internal hostnames, SQL schemas, and API keys. Processing them inside your browser keeps production data out of third-party paste servers and analytics logs.',
+      'Instant local parsing also feels noticeably faster than posting large files over HTTP.'
+    ],
+    pitfalls: [
+      { heading: 'JSON parse fails on trailing commas or comments', body: 'Standard JSON (RFC 8259) forbids trailing commas and `//` comments, even though JavaScript and JSONC allow them. Remove trailing commas before validating strict JSON.' },
+      { heading: 'YAML indentation errors from mixed tabs and spaces', body: 'YAML requires spaces for indentation and rejects literal tab characters. Convert tabs to two spaces before parsing.' },
+      { heading: '64-bit integer precision loss in JavaScript', body: 'Numbers above 2^53 - 1 (such as Snowflake IDs) can round if treated as IEEE-754 floats. Keep large IDs quoted as strings in JSON APIs.' }
+    ],
+    extraFaqs: [
+      { q: 'Is it safe to paste internal API responses or database rows here?', a: 'Yes. All parsing, formatting, and conversion execute locally in your browser with zero server uploads.' },
+      { q: 'How large of a file can I format or convert?', a: 'Files up to tens of megabytes process smoothly on desktop browsers, bounded only by your local tab memory.' },
+      { q: 'Does it preserve UTF-8 symbols and non-Latin text?', a: 'Yes. Full Unicode text—including accented characters, CJK scripts, and emojis—is preserved without corruption.' }
+    ],
+    features: ['Zero-upload local parsing and formatting', 'Exact syntax error diagnostics', 'Handles large payloads in browser memory', 'Clean copy and file download'],
+    companionSlugs: ['json-studio', 'jwt-hs256-signer', 'mcp-config-builder', 'llms-txt-generator-validator']
+  },
+  'fivem-lua': {
+    key: 'fivem-lua',
+    schemaCategory: 'DeveloperApplication',
+    inputNoun: 'FiveM server parameters',
+    outputNoun: 'ready-to-drop Lua config or manifest',
+    privacySubject: 'custom FiveM RP server economies, gang hierarchies, weapon tuning, and private resource configs',
+    standardsNote: 'Outputs clean Lua 5.4 table syntax compatible with QBCore, Qbox, ESX, ox_lib, PolyZone, and standard FiveM `fxmanifest.lua` resource conventions.',
+    step1: 'Fill in your resource names, job grades, coordinates, permissions, or balance values in the structured form above.',
+    step2: 'Select your target framework convention (such as QBCore, ESX, or ox_lib) and toggle optional flags or nested entries.',
+    step3: 'Inspect the live generated Lua block or server.cfg snippet to confirm brackets, quotes, and vector coordinates look right.',
+    step4: 'Copy the generated Lua directly into your server resource folder and restart the resource with `ensure` to test in-game.'
+    ,
+    useCases: [
+      'Setting up new RP server jobs, gang grades, paychecks, and boss menus without hunting down missing commas in 500-line Lua tables.',
+      'Generating clean ACE permission blocks, vehicle handling presets, weapon shop inventories, or PolyZone boundary coordinates in minutes.',
+      'Standardizing configuration files across development and live FiveM servers so junior staff can edit server rules safely.'
+    ],
+    techDetails: [
+      'Every string, nested Lua table, and `vector3` / `vector4` coordinate is properly escaped and indented so FiveM parses it cleanly on resource startup.',
+      'Boolean flags, numeric weights, and grade indices follow strict Lua typing rather than stringified values that break framework lookups.',
+      'Runs 100% in your browser so you can edit server configs alongside your local TxAdmin panel or VS Code window with zero latency.'
+    ],
+    privacyComparison: [
+      'Private RP communities guard their custom economy numbers, hidden stash coordinates, and ACE admin identifiers closely. Generating configs locally ensures your server structure never lands on a shared paste site.',
+      'Everything works offline as well, which is handy when preparing major server wipe updates locally before pushing to production.'
+    ],
+    pitfalls: [
+      { heading: 'Resource fails to start with a Lua syntax error', body: 'Check that you did not drop the generated table inside an unclosed outer bracket when pasting into an existing `shared/jobs.lua` or `config.lua` file.' },
+      { heading: 'Job or gang name casing mismatch', body: 'QBCore and ESX keys are case-sensitive lowercase strings (for example, `police` rather than `Police`). Keep internal keys lowercase and use the `label` field for display names.' },
+      { heading: 'ACE permissions not taking effect', body: 'Ensure `add_ace` and `add_principal` lines execute before the resource that checks them in `server.cfg`, and verify identifier prefixes (`license:`, `discord:`, `fivem:`).' }
+    ],
+    extraFaqs: [
+      { q: 'Does the generated Lua work with QBCore, Qbox, and ESX?', a: 'Yes. The generator formats standard Lua tables and framework-compatible keys so you can paste straight into your resource config.' },
+      { q: 'Are my server identifiers or coordinates stored anywhere?', a: 'No. All config generation runs locally in your browser and clears when you close or refresh the page.' },
+      { q: 'Can I tweak the output after copying it?', a: 'Yes—the output is plain, cleanly indented Lua or CFG text that you can freely customize in VS Code or any text editor.' }
+    ],
+    features: ['Valid Lua 5.4 & FiveM config output', 'Clean indentation and escaped strings', 'Zero server upload for private RP configs', 'Copy-ready for QBCore, ESX & ox_lib'],
+    companionSlugs: ['json-studio', 'discord-timestamp-generator', 'mcp-config-builder', 'base64']
+  },
+  'tax-finance': {
+    key: 'tax-finance',
+    schemaCategory: 'FinanceApplication',
+    inputNoun: 'income, tax, or invoice figures',
+    outputNoun: 'itemized calculation or printable document',
+    privacySubject: 'personal salaries, business revenue, tax brackets, and client billing details',
+    standardsNote: 'Uses published 2026 statutory tax slabs, standard deductions, marginal relief rules, or GST/VAT split logic with clear line-by-line breakdowns.',
+    step1: 'Enter your gross income, invoice line items, tax regime, or filing status into the fields above.',
+    step2: 'Toggle applicable deductions, allowances, surcharge options, or regional rates to match your exact scenario.',
+    step3: 'Review the itemized slab-by-slab breakdown, effective rate, and net take-home or payable total updating live.',
+    step4: 'Export, print, or save the calculation summary for budgeting, payroll verification, or sharing with your accountant.'
+    ,
+    useCases: [
+      'Comparing net take-home pay across competing job offers or checking how a raise interacts with marginal tax brackets and statutory deductions.',
+      'Generating clean, compliant GST invoices, credit notes, or expense summaries with automatic tax splits and grand totals.',
+      'Estimating customs landed costs, property stamp duty, or quarterly tax liabilities before committing to a purchase or contract.'
+    ],
+    techDetails: [
+      'All arithmetic runs locally in double-precision math with transparent intermediate lines so you can verify every bracket, cess, surcharge, or rounding step.',
+      'No personal PAN, SSN, CPF, or salary figures are transmitted to ad networks or external financial lead-generation brokers.',
+      'Printable invoice and summary views format cleanly onto standard A4 and Letter sheets via your browser print dialog.'
+    ],
+    privacyComparison: [
+      'Many online salary and tax calculators act as lead-capture funnels that log your income figures or gate results behind an email signup. Running every calculation locally keeps your financial numbers completely private.',
+      'You can run unlimited what-if scenarios side by side without pop-ups, logins, or tracking forms.'
+    ],
+    pitfalls: [
+      { heading: 'Confusing marginal rate with effective tax rate', body: 'Moving into a higher bracket only taxes the income above that threshold at the higher percentage, not your entire income. Check the effective rate line for your true overall percentage.' },
+      { heading: 'Forgetting employer vs. employee statutory shares', body: 'Payroll deductions like pension, social insurance, or health levies often split between employer and employee contributions. Confirm you entered gross base pay rather than total CTC.' },
+      { heading: 'Using estimates as formal tax filings', body: 'Local calculators follow published 2026 statutory tables for planning and verification; always confirm special exemptions or regional surtaxes with a licensed tax professional before filing.' }
+    ],
+    extraFaqs: [
+      { q: 'Are my salary or invoice numbers stored on any server?', a: 'No. Every calculation runs strictly inside your browser tab with zero server transmission.' },
+      { q: 'Are the 2026 tax brackets and deductions up to date?', a: 'Yes. The calculation tables reflect the published 2026 statutory slabs and standard deductions noted in the tool header.' },
+      { q: 'Can I print or save the result as a PDF?', a: 'Yes. Use the built-in export button or your browser Print → Save as PDF option for a clean paper or digital copy.' }
+    ],
+    features: ['Transparent line-by-line tax & finance math', 'Zero login or lead-capture forms', '100% private local browser calculation', 'Print and PDF-ready summaries'],
+    companionSlugs: ['gst-invoice', 'us-2026-federal-tax-calculator', 'india-marginal-relief-calculator', 'calculadora-salario-liquido-2026']
+  },
+  'id-validator': {
+    key: 'id-validator',
+    schemaCategory: 'BusinessApplication',
+    inputNoun: 'identification or banking code',
+    outputNoun: 'checksum validation and decoded metadata',
+    privacySubject: 'national IDs, tax registration numbers, IBANs, and corporate identifiers',
+    standardsNote: 'Applies official statutory checksum algorithms (ISO 7064 Mod 97-10, Modulo-11, Modulo-23, 11-proef, or country-specific check-digit tables) entirely offline.',
+    step1: 'Type or paste the identifier, tax code, or bank account number into the input box above (spaces and hyphens are stripped automatically).',
+    step2: 'Run validation to check length, character format, and mathematical check digits in real time.',
+    step3: 'Inspect the decoded metadata—such as country code, state or fiscal region, birth date, or embedded entity code where the standard encodes it.',
+    step4: 'Copy the normalized string or QA test value straight into your form, spreadsheet, or automated test fixture.'
+    ,
+    useCases: [
+      'Catching single-digit typos in supplier GSTINs, EU VAT numbers, IBANs, or corporate tax IDs before issuing invoices or wiring payments.',
+      'Decoding embedded regional or structural fields from national tax codes during onboarding and compliance checks.',
+      'Generating mathematically valid dummy identifiers for software QA, staging databases, and form-validation unit tests.'
+    ],
+    techDetails: [
+      'Checksum verification catches over 98% of single-digit entry errors and adjacent digit transpositions instantaneously without calling any external government API.',
+      'Strict structural parsing separates format errors (wrong length or illegal characters) from checksum failures so you know exactly what to fix.',
+      'All validation executes offline inside your browser, keeping real customer and employee IDs strictly confidential.'
+    ],
+    privacyComparison: [
+      'Sending real tax IDs, social security codes, or bank IBANs to an unknown validation API exposes personally identifiable information to third-party servers. Offline checksum math verifies structure with zero data transmission.',
+      'Finance teams and developers can verify sensitive identifiers safely without breaching GDPR, LGPD, or internal data-handling rules.'
+    ],
+    pitfalls: [
+      { heading: 'Valid checksum does not prove an active government registration', body: 'Mathematical validation confirms a number is structurally valid and free of typos, not whether the business is currently active or in good standing with tax authorities.' },
+      { heading: 'Copy-paste formatting characters', body: 'Invisible Unicode spaces or dashes copied from PDFs can trip strict parsers. Use the normalized output string when pasting into banking or ERP portals.' },
+      { heading: 'Using generated test IDs on live forms', body: 'QA-generated identifiers satisfy checksum math for software testing only and must never be submitted on real legal, banking, or government filings.' }
+    ],
+    extraFaqs: [
+      { q: 'Does this send my ID or IBAN to an external server?', a: 'Never. All checksum math and decoding run 100% locally inside your browser.' },
+      { q: 'Can this verify if a company is currently active?', a: 'No. It verifies official format and check-digit math offline; live registration status must be checked on the official government registry.' },
+      { q: 'Why did my valid-looking number fail the check?', a: 'A single mistyped digit or swapped pair of digits breaks the official check digit. Double-check the source document for transposed characters.' }
+    ],
+    features: ['Offline statutory check-digit math', 'Instant structural and metadata decoding', 'Zero PII transmission or server logs', 'Safe for finance, ERP, and QA teams'],
+
+    companionSlugs: ['iban-validator-calculator', 'india-gstin-validator-decoder', 'gerador-validador-cnpj-alfanumerico', 'gerador-validador-cpf']
+  },
+  'media-av': {
+    key: 'media-av',
+    schemaCategory: 'MultimediaApplication',
+    inputNoun: 'audio, video, or subtitle file',
+    outputNoun: 'processed media asset',
+    privacySubject: 'unreleased podcasts, client video shoots, voice memos, and internal meeting recordings',
+    standardsNote: 'Handles standard browser-native and local media formats (MP3, WAV, MP4, WebM, GIF, SRT/VTT) without uploading gigabytes of footage to cloud render farms.',
+    step1: 'Drop your audio clip, video file, or subtitle track into the workspace above, or grant temporary local mic/camera access for hardware tests.',
+    step2: 'Choose your trim range, output format, bitrate, frame rate, or playback option using the controls provided.',
+    step3: 'Run the conversion or analysis locally—progress updates in real time inside your browser tab.',
+    step4: 'Preview the output right on the page and download the clean file with zero watermarks.'
+    ,
+    useCases: [
+      'Trimming podcast clips, converting voice memos, or extracting audio tracks without waiting 15 minutes to upload a 200 MB video.',
+      'Checking microphone levels, webcam framing, speaker channels, or subtitle timing before joining an important call or publishing a video.',
+      'Creating lightweight animated GIFs, thumbnails, or web-ready clips for documentation, bug reports, and social posts.'
+    ],
+    techDetails: [
+      'Local audio and video pipelines process frames and PCM samples directly in browser memory, avoiding double transcoding and cloud queue delays.',
+      'Hardware test tools read your browser MediaDevices stream locally and immediately release the mic or camera when you stop or leave the page.',
+      'Works on modern desktop and mobile browsers without installing bloated desktop transcoders.'
+    ],
+    privacyComparison: [
+      'Raw video footage, voice recordings, and meeting audio often include private conversations and unreleased material. Keeping media processing inside your own browser prevents raw recordings from ever leaving your machine.',
+      'You also save substantial mobile or office bandwidth by skipping multi-hundred-megabyte uploads.'
+    ],
+    pitfalls: [
+      { heading: 'Very large 4K videos hit browser memory limits', body: 'Browser tabs have a finite RAM ceiling (typically 2–4 GB). For multi-gigabyte 4K feature edits, trim into shorter clips first or use a desktop NLE.' },
+      { heading: 'Browser blocks mic or camera access', body: 'Check the site permissions icon in your browser address bar and confirm no other video-conferencing app holds exclusive access to the device.' },
+      { heading: 'Audio codec mismatch on older players', body: 'If a converted clip plays silently in a legacy media player, export to standard MP3/WAV for audio or H.264/AAC MP4 for universal playback.' }
+    ],
+    extraFaqs: [
+      { q: 'Are my audio or video files uploaded to a cloud server?', a: 'No. Every conversion, trim, and hardware check runs strictly inside your browser.' },
+      { q: 'Do exported videos or GIFs have watermarks?', a: 'Never. Your exported media is completely clean and unrestricted.' },
+      { q: 'Does microphone or webcam testing record anything?', a: 'Only locally in temporary browser memory if you explicitly start a test recording; nothing is ever transmitted externally.' }
+    ],
+    features: ['Zero-upload local audio & video processing', 'No cloud render queues or watermarks', 'Supports common web media formats', 'Private local device testing'],
+    companionSlugs: ['audio-to-pdf', 'text-to-speech', 'mic-test', 'webcam-test']
+  },
+  'text-social': {
+    key: 'text-social',
+    schemaCategory: 'UtilitiesApplication',
+    inputNoun: 'text, Markdown, or social post',
+    outputNoun: 'formatted, analyzed, or cleaned copy',
+    privacySubject: 'unpublished articles, client drafts, internal memos, and social campaigns',
+    standardsNote: 'Handles full UTF-8 Unicode graphemes (including compound emojis and non-Latin scripts), standard Markdown syntax, and platform character limits accurately.',
+    step1: 'Paste or type your draft into the text editor above—counts, previews, and transformations update as you type.',
+    step2: 'Choose your formatting rule, case style, diff comparison, or platform preview preset.',
+    step3: 'Review the live output, truncation fold preview, or character breakdown right next to your input.',
+    step4: 'Click copy to grab the clean output and paste it directly into your CMS, LinkedIn, X, Bluesky, or code editor.'
+    ,
+    useCases: [
+      'Checking exact grapheme and character limits for X (280), Bluesky (300), Threads (500), and LinkedIn mobile "See More" folds before publishing.',
+      'Cleaning messy copy-pasted text from PDFs or emails by stripping duplicate lines, stray line breaks, or invisible zero-width characters.',
+      'Comparing two contract or article revisions side by side, converting Markdown to clean HTML, or measuring reading time accurately.'
+    ],
+    techDetails: [
+      'Grapheme-aware counting treats multi-codepoint emojis (such as family or flag emojis) as single visual characters instead of inflating counts with raw UTF-16 code units.',
+      'Real-time processing happens on every keystroke inside local memory with zero network round trips.',
+      'Preserves intentional paragraph breaks, punctuation, and multilingual scripts cleanly.'
+    ],
+    privacyComparison: [
+      'Draft press releases, confidential memos, and client copy should not be pasted into ad-heavy online text tools that log clipboard inputs. Running locally keeps every word inside your browser tab.',
+      'Writers and marketers can also use the workspace offline while traveling.'
+    ],
+    pitfalls: [
+      { heading: 'Unicode bold text hurts screen-reader accessibility', body: 'Mathematical bold Unicode characters look eye-catching in social feeds, but screen readers may spell them out awkwardly. Use them sparingly on short headings rather than full paragraphs.' },
+      { heading: 'Smart quotes breaking code or CSV imports', body: 'Word processors turn straight quotes into curly typographic quotes. Run a clean-text pass before pasting prose into code, JSON, or CSV files.' },
+      { heading: 'Mobile fold cuts off your hook mid-sentence', body: 'LinkedIn and social apps truncate posts earlier on phones than on desktop monitors. Place your main takeaway inside the first 120–140 characters.' }
+    ],
+    extraFaqs: [
+      { q: 'Is the text I paste saved or used to train AI models?', a: 'Never. Your text stays strictly in local browser memory and disappears as soon as you clear or close the tab.' },
+      { q: 'Does this handle non-English scripts and emojis accurately?', a: 'Yes. Full Unicode support ensures accented European, Indian, Arabic, CJK, and emoji characters count and format accurately.' },
+      { q: 'Can I use this offline?', a: 'Yes. Once loaded, all text transformations and counters work without an internet connection.' }
+    ],
+    features: ['Instant real-time text & Markdown tools', 'Accurate Unicode grapheme handling', 'Zero clipboard logging or server uploads', 'Works offline on desktop and mobile'],
+    companionSlugs: ['social-thread-grapheme-counter', 'linkedin-post-formatter', 'pdf-to-markdown', 'json-studio']
+  },
+  'calc-general': {
+    key: 'calc-general',
+    schemaCategory: 'UtilitiesApplication',
+    inputNoun: 'numbers, units, or dates',
+    outputNoun: 'instant computed result',
+    privacySubject: 'personal budgets, engineering measurements, project schedules, and academic data',
+    standardsNote: 'Uses high-precision IEEE-754 floating-point math, ISO 8601 date/time rules, and verified unit conversion factors directly in your browser.',
+    step1: 'Enter your starting figures, dates, or unit values into the labeled input fields above.',
+    step2: 'Adjust secondary parameters, timezones, precision settings, or comparison scenarios as needed.',
+    step3: 'Read the instant computed answer along with any step-by-step intermediate values or visual charts.',
+    step4: 'Copy the final numbers or share the formatted result in your spreadsheet, report, or message.'
+    ,
+    useCases: [
+      'Double-checking engineering, science, or financial formulas quickly without building a throwaway spreadsheet.',
+      'Planning project timelines, timezone overlaps, age/duration intervals, or loan and savings projections with instant slider feedback.',
+      'Checking AI token budgets, GPU VRAM needs, or hardware readiness locally before provisioning cloud resources.'
+    ],
+    techDetails: [
+      'Every formula recalculates instantaneously on input change with clean rounding controls and clear unit labels.',
+      'Date and timestamp calculations honor leap years, month lengths, and UTC/local timezone offsets accurately.',
+      'Zero server calls mean you get immediate answers even on spotty connections.'
+    ],
+    privacyComparison: [
+      'Whether you are modeling personal savings, freelance rates, or internal infrastructure costs, local browser calculation ensures your numbers never leave your device or trigger retargeting ads.',
+      'There are no login prompts, paywalled results, or rate limits.'
+    ],
+    pitfalls: [
+      { heading: 'Mixing imperial and metric units', body: 'Double-check unit dropdowns before copying results into engineering or shipping specs—especially ounces vs. grams and miles vs. kilometers.' },
+      { heading: 'Timezone daylight saving shifts', body: 'When scheduling future dates across regions, confirm whether either region crosses a Daylight Saving Time transition between now and the target date.' },
+      { heading: 'Rounding intermediate steps too early', body: 'Keep full precision during multi-step calculations and round only the final reported figure to avoid cumulative drift.' }
+    ],
+    extraFaqs: [
+      { q: 'Are my inputs saved anywhere?', a: 'No. All calculations happen locally in your browser memory and are not sent to any server.' },
+      { q: 'Does this work on phones and tablets?', a: 'Yes. Every input field uses mobile-friendly numeric keyboards and responsive layouts.' },
+      { q: 'Is there any limit on how many calculations I can run?', a: 'No—run as many scenarios and comparisons as you need completely free.' }
+    ],
+    features: ['Instant real-time browser calculation', 'Clear step-by-step breakdown', 'Zero tracking or login walls', 'Mobile-friendly and offline-capable'],
+    companionSlugs: ['llm-token-cost-calculator', 'local-llm-vram-calculator', 'discord-timestamp-generator', 'us-2026-federal-tax-calculator']
+  },
+  'qr-business': {
+    key: 'qr-business',
+    schemaCategory: 'BusinessApplication',
+    inputNoun: 'business, payment, or link details',
+    outputNoun: 'scannable QR code or business document',
+    privacySubject: 'merchant UPI/Pix/SEPA payment IDs, customer phone numbers, and invoice details',
+    standardsNote: 'Follows ISO/IEC 18004 QR error-correction levels (L/M/Q/H), EMVCo / NPCI UPI / EPC-QR payment specs, and clean print-ready SVG/PNG output.',
+    step1: 'Enter your URL, payment identifier, merchant name, amount, or business details into the form above.',
+    step2: 'Select error-correction level, size, or layout options so the generated code scans reliably in print and on screens.',
+    step3: 'Test-scan the live preview directly from your monitor using your smartphone camera before printing.',
+    step4: 'Download the sharp PNG, SVG, or printable PDF—your QR codes never expire and never route through a paid redirect tracker.'
+    ,
+    useCases: [
+      'Creating permanent UPI, Pix, or SEPA EPC-QR payment stands for retail counters, cafes, and freelance invoices with zero middleman fees.',
+      'Printing high-contrast WhatsApp, Wi-Fi, vCard, or menu QR codes on flyers, packaging, and table tents that keep working indefinitely.',
+      'Issuing clean GST invoices, quotations, proforma bills, and receipts directly from a browser without recurring accounting subscriptions.'
+    ],
+    techDetails: [
+      'Generated QR codes encode your destination data directly (static QR), so they never break if a third-party URL shortener shuts down or demands a monthly renewal.',
+      'SVG exports scale cleanly to any physical poster or billboard size without pixelation, while PNG exports drop straight into digital invoices.',
+      'Payment QR payloads verify mandatory checksums (such as EMVCo CRC-16 or SEPA 331-byte UTF-8 caps) before rendering.'
+    ],
+    privacyComparison: [
+      'Many free QR generators secretly wrap your link or payment string in a tracking redirect that logs every customer scan and later locks the code behind a paywall. Generating static codes locally guarantees full ownership and privacy.',
+      'Your merchant bank IDs, client contact details, and invoice amounts stay strictly on your own device.'
+    ],
+    pitfalls: [
+      { heading: 'QR code fails to scan on dark backgrounds', body: 'Always keep a bright, quiet-zone margin around the QR matrix and maintain high dark-on-light contrast. Inverted light-on-dark codes fail on many older scanner apps.' },
+      { heading: 'Packing too much text into a small printed code', body: 'Long URLs create dense dot grids that blur when printed under 2 cm wide. Shorten tracking parameters or increase physical print size.' },
+      { heading: 'Skipping a real phone scan test', body: 'Before printing 500 flyers or sending out an invoice batch, scan the preview with both an iPhone and an Android payment or camera app.' }
+    ],
+    extraFaqs: [
+      { q: 'Will my QR codes ever expire or stop working?', a: 'Never. These are direct static QR codes generated locally with no redirect server in the middle, so they work forever.' },
+      { q: 'Are there any scan limits or monthly fees?', a: 'No. Once downloaded, your QR code can be scanned an unlimited number of times for free.' },
+      { q: 'Can I use SVG output for commercial printing?', a: 'Yes. Vector SVG files print razor-sharp at any size from business cards to storefront banners.' }
+    ],
+    features: ['Permanent static QR codes that never expire', 'Zero redirect tracking or scan caps', 'Print-ready PNG, SVG, and PDF exports', '100% browser-local business privacy'],
+    companionSlugs: ['qr-generator', 'upi-qr-generator', 'gst-invoice', 'epc-qr-girocode-generator']
+  },
+  'graph-student': {
+    key: 'graph-student',
+    schemaCategory: 'EducationalApplication',
+    inputNoun: 'data series, equations, or study material',
+    outputNoun: 'publication-ready chart or study asset',
+    privacySubject: 'lab measurements, thesis datasets, assignments, and exam notes',
+    standardsNote: 'Generates crisp vector SVG charts, accurate mathematical plots, and clean citation or study outputs ready for Word, LaTeX, and PDF reports.',
+    step1: 'Enter your X/Y data points, formula, or source text into the workspace above.',
+    step2: 'Customize axis labels, titles, gridlines, scale, or formatting style to match your lab manual or assignment rubric.',
+    step3: 'Inspect the live rendered plot or formatted output to verify units, data points, and legibility.',
+    step4: 'Export as crisp SVG, PNG, or clean text to drop straight into your lab report, slides, or thesis.'
+    ,
+    useCases: [
+      'Plotting physics, chemistry, and engineering lab data with clean axes, error bars, or trend lines for university practical submissions.',
+      'Formatting citations, flashcards, or mathematical expressions cleanly without fighting finicky spreadsheet chart defaults.',
+      'Generating publication-quality vector diagrams that stay sharp when printed on A4 lab sheets or projected in seminars.'
+    ],
+    techDetails: [
+      'Vector SVG rendering keeps axis ticks, gridlines, and legends razor-sharp at any zoom level or print DPI.',
+      'Real-time local updates let you spot outlier data points or mistyped decimal places immediately.',
+      'Works on laptops, Chromebooks, and tablets in campus labs even without stable Wi-Fi.'
+    ],
+
+    privacyComparison: [
+      'Unpublished lab results, student assignments, and research datasets remain completely on your device without requiring an institutional account or cloud upload.',
+      'You can export unlimited figures with zero watermarks or student-trial expirations.'
+    ],
+    pitfalls: [
+      { heading: 'Missing axis units on lab graphs', body: 'Always include physical units in parentheses on both axis titles (for example, "Time (s)" and "Voltage (mV)") before exporting for grading.' },
+      { heading: 'Misaligned decimal separators in pasted CSV data', body: 'Check whether your lab spreadsheet uses commas or periods for decimals before pasting multi-row tables.' },
+      { heading: 'Low-resolution screenshots instead of vector export', body: 'Avoid taking screenshots of plots; use the direct SVG or high-DPI PNG export so lines stay crisp in printed PDFs.' }
+    ],
+    extraFaqs: [
+      { q: 'Can I paste the exported graph directly into Word, Google Docs, or LaTeX?', a: 'Yes. High-resolution PNG works everywhere in Word and Google Docs, while SVG scales cleanly for web and LaTeX workflows.' },
+      { q: 'Is there any watermark on exported student charts?', a: 'No. Every chart and study export is completely clean and free of watermarks.' },
+      { q: 'Do I need to create an account to save my work?', a: 'No account is required—open the page, plot your data, and download immediately.' }
+    ],
+    features: ['Crisp vector SVG & high-DPI PNG charts', 'Instant real-time plotting in browser', 'Zero watermarks or student paywalls', 'Offline-capable for labs and classrooms'],
+    companionSlugs: ['merge-pdf', 'compress-pdf-to-100kb', 'pdf-to-markdown', 'ocr-pdf']
+  }
+};
+
+function classifyTool(tool: ToolDef): DomainProfile {
+  const s = tool.slug.toLowerCase();
+  const c = tool.category;
+  const m = tool.module;
+
+  if (s.includes('fivem') || s.includes('qbcore') || s.includes('esx') || s.includes('polyzone') || s.includes('txadmin') || s.includes('ox-')) {
+    return PROFILES['fivem-lua'];
+  }
+  if (s.includes('compress-pdf') || s.includes('pdf-to-100kb') || s.includes('pdf-to-200kb') || s.includes('pdf-to-500kb') || s.includes('shrink-pdf')) {
+    return PROFILES['pdf-compress'];
+  }
+  if (c === 'Essential PDF') return PROFILES['pdf-core'];
+  if (c === 'Edit & Annotate') return PROFILES['pdf-edit'];
+  if (c === 'Security & Privacy') return PROFILES['pdf-security'];
+  if (c === 'Convert to PDF' || c === 'Convert from PDF' || c === 'AI & Smart') return PROFILES['pdf-convert'];
+  if (c === 'Image & Design') return PROFILES['image-studio'];
+  if (c === 'CSS & Color Design') return PROFILES['css-color'];
+  if (c === 'Audio & Video') return PROFILES['media-av'];
+  if (c === 'Text & Markdown') return PROFILES['text-social'];
+  if (m === 'graph-studio' || m === 'zp-hmisc') return PROFILES['graph-student'];
+
+  if (s.includes('jwt') || s.includes('bcrypt') || s.includes('hash') || s.includes('hmac') || s.includes('sha') || s.includes('aes') || s.includes('rsa') || s.includes('password') || s.includes('totp') || s.includes('uuid') || s.includes('crypto')) {
+    return PROFILES['dev-crypto'];
+  }
+  if (s.includes('validator') || s.includes('validador') || s.includes('verificateur') || s.includes('iban') || s.includes('cpf') || s.includes('cnpj') || s.includes('gstin') || s.includes('codice-fiscale') || s.includes('bsn') || s.includes('dni') || s.includes('houjin')) {
+    return PROFILES['id-validator'];
+  }
+  if (s.includes('tax') || s.includes('irrf') || s.includes('salario') || s.includes('rescisao') || s.includes('ferias') || s.includes('decimo') || s.includes('stamp-duty') || s.includes('tariff') || s.includes('marginal-relief') || s.includes('insurance-salary') || s.includes('invoice') || s.includes('credit-note') || s.includes('expense-report') || s.includes('salary') || s.includes('gst')) {
+    return PROFILES['tax-finance'];
+  }
+  if (s.includes('qr') || s.includes('pix') || s.includes('girocode') || s.includes('whatsapp') || s.includes('boleto') || c === 'Business & Collab') {
+    return PROFILES['qr-business'];
+  }
+  if (c === 'Developer & Data') return PROFILES['dev-data'];
+  return PROFILES['calc-general'];
+}
+
+function buildTitle(tool: ToolDef, seed: number): string {
+  const longSuffixes = [
+    'Free Local Browser Tool | ZeroPDF',
+    'Free Online Tool (No Upload) | ZeroPDF',
+    'Private Browser Utility | ZeroPDF',
+    'Free Online Tool | ZeroPDF',
+    'Local Browser Tool | ZeroPDF',
+    'No Upload Needed | ZeroPDF',
+  ];
+  for (let i = 0; i < longSuffixes.length; i++) {
+    const suf = longSuffixes[(seed + i) % longSuffixes.length];
+    const candidate = `${tool.name} — ${suf}`;
+    if (candidate.length >= 32 && candidate.length <= 60) return candidate;
+  }
+  for (const suf of ['Free Online Tool | ZeroPDF', 'Private & Free | ZeroPDF', 'Online | ZeroPDF']) {
+    const candidate = `${tool.name} — ${suf}`;
+    if (candidate.length <= 60) return candidate;
+  }
+  const short = `${tool.name} | ZeroPDF`;
+  if (short.length <= 60) return short;
+  return `${tool.name.slice(0, 49).trim()} | ZeroPDF`;
+}
+
+function buildDescription(tool: ToolDef, profile: DomainProfile, seed: number): string {
+  const base = cleanSentence(tool.desc);
+  const tails = [
+    `Runs privately inside your browser with zero file uploads.`,
+    `Processes ${profile.inputNoun}s directly on your device with no sign-up.`,
+    `Free to use locally with clean output and full offline support.`,
+    `Fast browser execution keeps your ${profile.inputNoun}s off remote servers.`,
+    `Works on desktop and mobile browsers without watermarks or daily caps.`,
+    `No account required—everything executes inside your local tab.`,
+  ];
+  const tail = pick(tails, seed, 2);
+  const combined = base.length + 1 + tail.length <= 155 ? `${base} ${tail}` : base;
+  if (combined.length <= 155) return combined;
+  return combined.slice(0, 152).replace(/\s+\S*$/, '').trim() + '...';
+}
+
+export function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {
+  const profile = classifyTool(tool);
+  const seed = hashSlug(tool.slug);
+  const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
+  const cleanDesc = cleanSentence(tool.desc);
+
+  const presetEntries = tool.preset ? Object.entries(tool.preset) : [];
+  const presetSentence = presetEntries.length > 0
+    ? `This page comes pre-configured with ready-to-use defaults (${presetEntries.map(([k, v]) => `${k}: ${v}`).join(', ')}) so you can get your exact result without manually dialing settings every time.`
+    : `All controls open directly in your browser workspace so you can adjust options, preview changes, and export the final ${profile.outputNoun} in one session.`;
+
+  const openers = [
+    `${tool.name} is a free, browser-based utility in the ${tool.category} collection designed for one focused job: ${lowerFirst(cleanDesc)}`,
+    `Need a fast way to handle ${tool.name.toLowerCase()} without installing desktop software or uploading files to an external server? ${cleanDesc}`,
+    `${cleanDesc} ${tool.name} runs directly inside your browser tab as part of ZeroPDF's ${tool.category} suite, keeping every input and output on your own device.`,
+  ];
+
+  const intro = [
+    pick(openers, seed, 0),
+    `${presetSentence} Unlike conventional web utilities that send your ${profile.inputNoun} to remote cloud queues and gate downloads behind sign-ups or watermarks, ${tool.name} executes locally on your CPU and memory. That gives you predictable speed, unlimited daily runs, and offline reliability on Windows, macOS, Linux, Android, and iOS.`,
+  ];
+
+  const toolBySlug = new Map(TOOLS.map((t) => [t.slug, t]));
+  const sameCatPeers = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug);
+  const companionCandidates: ToolDef[] = [];
+  for (const slug of profile.companionSlugs) {
+    const found = toolBySlug.get(slug);
+    if (found && found.slug !== tool.slug) companionCandidates.push(found);
+  }
+  for (let i = 0; i < sameCatPeers.length && companionCandidates.length < 4; i++) {
+    const peer = sameCatPeers[(seed + i * 7) % sameCatPeers.length];
+    if (peer && !companionCandidates.some((x) => x.slug === peer.slug)) {
+      companionCandidates.push(peer);
+    }
+  }
+  const workflowLinks = companionCandidates.slice(0, 4).map((peer) => ({
+    slug: peer.slug,
+    name: peer.name,
+    reason: cleanSentence(peer.desc),
+  }));
+
+  const h2HowTo = pick([
+    `How to Use ${tool.name} Step by Step`,
+    `Step-by-Step Guide to ${tool.name}`,
+    `Using ${tool.name} in Four Quick Steps`,
+  ], seed, 1);
+
+  const h2UseCases = pick([
+    `Where ${tool.name} Saves Time in Everyday Work`,
+    `Practical Use Cases for ${tool.name}`,
+    `Real-World Workflows Using ${tool.name}`,
+  ], seed, 2);
+
+  const h2Specs = pick([
+    `Supported Formats, Precision, and Technical Details`,
+    `Technical Behavior and Compatibility for ${tool.name}`,
+    `Formats, Limits, and Standards Behind ${tool.name}`,
+  ], seed, 3);
+
+  const h2Privacy = pick([
+    `Why Local Browser Processing Matters for ${tool.name}`,
+    `On-Device Privacy vs. Cloud Upload Tools`,
+    `Keeping Your Data Private with ${tool.name}`,
+  ], seed, 4);
+
+  const h2Troubleshoot = pick([
+    `Common Issues and Quick Fixes`,
+    `Troubleshooting ${tool.name} Results`,
+    `Avoid These Common Mistakes`,
+  ], seed, 5);
+
+  const h2Workflow = pick([
+    `Chaining ${tool.name} with Related ZeroPDF Tools`,
+    `Next Steps After Using ${tool.name}`,
+    `Building a Complete Local Workflow Around ${tool.name}`,
+  ], seed, 6);
+
+  const workflowSummary = workflowLinks.length > 0
+    ? `Most tasks do not stop at a single step. After finishing with ${tool.name}, you can pass your ${profile.outputNoun} straight into ${workflowLinks.slice(0, 2).map((w) => w.name).join(' or ')} without ever leaving your browser or uploading files to a cloud drive.`
+    : `Because every utility on ZeroPDF shares the same zero-upload browser model, you can move your ${profile.outputNoun} directly into another tool without breaking privacy.`;
+
+  const sections: ToolSeoSection[] = [
+    {
+      h2: h2HowTo,
+      paragraphs: [
+        `Getting a clean ${profile.outputNoun} from ${tool.name} takes under a minute. Because the workspace runs inside your current tab, there is no registration screen, no email verification, and no waiting for a remote server to finish a queue.`,
+        `Follow these four steps whenever you work with a new ${profile.inputNoun}:`,
+      ],
+      steps: [
+        profile.step1,
+
+        profile.step2,
+        profile.step3,
+        profile.step4,
+      ],
+    },
+    {
+      h2: h2UseCases,
+      paragraphs: [
+        `People reach for ${tool.name} when they need a reliable result right away without opening a heavy desktop suite or paying for a monthly subscription they only touch twice a month. In the ${tool.category} category, three scenarios come up most often:`,
+      ],
+      bullets: [
+        { heading: 'Everyday individual tasks', body: profile.useCases[0] },
+        { heading: 'Team and client delivery', body: profile.useCases[1] },
+        { heading: 'Archival and repeat workflows', body: profile.useCases[2] },
+      ],
+    },
+    {
+      h2: h2Specs,
+      paragraphs: [
+        `${tool.name} is built around ${specs.engine.toLowerCase()} capabilities accepting ${specs.input.toLowerCase()}. ${profile.standardsNote}`,
+        profile.techDetails[0],
+        `${profile.techDetails[1]} ${profile.techDetails[2]}`,
+      ],
+    },
+    {
+      h2: h2Privacy,
+      paragraphs: [
+        `Most online tools in the ${tool.category} space work by uploading your ${profile.inputNoun} to a cloud server, running a background script, and sending a download link back. That architecture creates unnecessary risk whenever you handle ${profile.privacySubject}.`,
+        profile.privacyComparison[0],
+        `${profile.privacyComparison[1]} ZeroPDF never asks for an account, never writes your files to remote storage, and lets you verify zero network uploads directly in your browser developer tools.`,
+      ],
+    },
+    {
+      h2: h2Troubleshoot,
+      paragraphs: [
+        `If your ${profile.outputNoun} does not look quite right on the first try, the cause is usually an input formatting quirk or a browser setting rather than a broken file. Check these three common issues:`,
+      ],
+      bullets: profile.pitfalls,
+    },
+    {
+      h2: h2Workflow,
+      paragraphs: [
+        workflowSummary,
+        `On desktop browsers you can keep ${tool.name} pinned alongside your file manager or code editor and process repeated batches without reloading the page. On phones and tablets, every button and input adjusts to touch screens so you can finish quick edits on the go without hunting for a paid app store download. Whenever your browser caches the page assets, the same workspace stays available offline during flights, commutes, or restricted office sessions.`,
+        `Keeping your entire ${tool.category.toLowerCase()} workflow inside one local browser session cuts out repeated downloads, temporary cloud links, and incompatible software versions across desktop and mobile devices. Bookmark this page or star it in the top navigation bar so it stays one click away in your Favorites list whenever you need to repeat the job.`,
+      ],
+    },
+  ];
+
+  const faqs: ToolSeoFaq[] = [
+    {
+      q: `Is ${tool.name} completely free to use?`,
+      a: `Yes. ${tool.name} is 100% free with no account sign-up, no daily usage caps, and no watermarks added to your ${profile.outputNoun}.`,
+    },
+    {
+      q: `Are my files or inputs uploaded to a server when I use ${tool.name}?`,
+      a: `Never. Zero bytes of your ${profile.inputNoun} leave your device. Everything executes locally inside your browser tab and clears from memory when you close the page.`,
+    },
+    ...profile.extraFaqs,
+  ];
+
+  return {
+    title: buildTitle(tool, seed),
+    description: buildDescription(tool, profile, seed),
+    schemaCategory: profile.schemaCategory,
+    featureList: profile.features,
+    intro,
+    sections,
+    faqs,
+    workflowLinks,
+  };
+}
+
+export interface CategorySeoInfo {
+  title: string;
+  description: string;
+  heading: string;
+  paragraphs: string[];
+  highlights: string[];
+}
+
+export function getCategorySeoInfo(category: ToolCategory, count: number): CategorySeoInfo {
+  const rawTitle = `${category} Tools (${count} Free) | ZeroPDF`;
+  const title = rawTitle.length <= 60 ? rawTitle : `${category} (${count} Tools) | ZeroPDF`;
+  const rawDesc = `Browse ${count} free browser-based ${category.toLowerCase()} tools on ZeroPDF. Every utility runs locally on your device with no uploads or watermarks.`;
+  const description = rawDesc.length <= 155 ? rawDesc : rawDesc.slice(0, 152).replace(/\s+\S*$/, '').trim() + '...';
+
+  return {
+    title,
+    description,
+    heading: `About ZeroPDF's ${category} Toolkit`,
+    paragraphs: [
+      `This hub brings together all ${count} browser-based utilities in the ${category} category. Every tool listed above runs directly on your own computer, tablet, or phone inside your current browser tab—so files, pasted data, and configuration details never travel to an external server.`,
+      `Because processing executes locally, you skip upload wait times, per-hour file caps, and watermarked trial exports. Open any tool in the grid above, adjust your settings, and save the finished result right away. Most tools also keep working offline once the page loads, making this collection dependable on restricted office networks, campus Wi-Fi, or travel connections.`,
+      `Looking for a multi-step workflow? Start with any tool above, then jump straight into related utilities in the same category or use the top search bar to switch across all ${TOOLS.length} tools on ZeroPDF.`,
+    ],
+    highlights: [
+      `${count} dedicated ${category.toLowerCase()} utilities in one directory`,
+      'Zero server uploads — files stay inside local browser memory',
+      'No account sign-ups, no daily limits, and no watermarks',
+      'Works across Windows, macOS, Linux, iOS, and Android browsers',
+    ],
+  };
+}
+

@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import ToolCard from '../../components/ToolCard.astro';
 import { CATEGORIES, TOOLS, ToolCategory } from '../../data/tools';
 import { CATEGORY_ACCENT, categoryToSlug } from '../../lib/catMeta';
+import { getCategorySeoInfo } from '../../lib/toolSeoContent';
 
 export function getStaticPaths() {
   return CATEGORIES.map((cat) => ({
@@ -15,17 +16,46 @@ const { category } = Astro.props as { category: ToolCategory };
 const list = TOOLS.filter((t) => t.category === category);
 const catSlug = categoryToSlug(category);
 
+const catSeo = getCategorySeoInfo(category, list.length);
+const SITE = 'https://zeropdf.cv';
+const catUrl = `${SITE}/category/${catSlug}/`;
 const jsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'CollectionPage',
-  name: `${category} Tools — ZeroPDF`,
-  url: `https://zeropdf.cv/category/${catSlug}/`,
-  description: `All ${list.length} free browser-based ${category} tools with zero server upload and zero watermark.`,
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${catUrl}#webpage`,
+      name: catSeo.title,
+      url: catUrl,
+      description: catSeo.description,
+      isPartOf: { '@id': `${SITE}/#website` },
+      breadcrumb: { '@id': `${catUrl}#breadcrumb` },
+    },
+    {
+      '@type': 'ItemList',
+      name: `${category} Tools`,
+      numberOfItems: list.length,
+      itemListElement: list.slice(0, 50).map((t, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        name: t.name,
+        url: `${SITE}/${t.slug}/`,
+      })),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${catUrl}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 2, name: category, item: catUrl },
+      ],
+    },
+  ],
 };
 ---
 <BaseLayout
-  title={`${category} Tools (${list.length} Free Online) — Zero Upload | ZeroPDF`}
-  description={`Use all ${list.length} free ${category} tools locally in your browser. Zero upload, zero watermark, zero sponsors, works offline.`}
+  title={catSeo.title}
+  description={catSeo.description}
   canonicalPath={`/category/${catSlug}/`}
   jsonLd={jsonLd}
 >
@@ -48,10 +78,18 @@ const jsonLd = {
       </div>
     </div>
 
+    <h2 class="sr-only">All {category} tools</h2>
     <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {list.map((t) => (
         <ToolCard tool={t} />
       ))}
     </div>
+    <section class="mt-12 rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3 text-sm leading-relaxed text-[#4b505c] dark:text-[#b4b6be]">
+      <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">{catSeo.heading}</h2>
+      {catSeo.paragraphs.map((p) => <p>{p}</p>)}
+      <ul class="list-disc space-y-1 pl-5 text-xs pt-1">
+        {catSeo.highlights.map((h) => <li>{h}</li>)}
+      </ul>
+    </section>
   </main>
 </BaseLayout>
