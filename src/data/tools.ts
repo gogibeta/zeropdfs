@@ -4869,6 +4869,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA Online"
   },
+  {
+    "slug": "fivem-server-cfg-generator",
+    "name": "FiveM Server.cfg Generator",
+    "desc": "Write a clean, validated FXServer server.cfg from a QBCore, Qbox, ESX, VORP or Standalone bundle \u2014 resources, OneSync, database, admins, or paste your current config to clean it up.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-config-generator",
+    "name": "FiveM Config Generator",
+    "desc": "A tuned FXServer config for roleplay, racing, deathmatch, freeroam or custom servers, as a split config pack or one server.cfg, with vMenu permissions.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-esx-resource-generator",
+    "name": "ESX Resource Generator",
+    "desc": "Build a drop-in ESX Legacy resource with client, server, callbacks, an NPC shop starter, NUI, locales and oxmysql, downloaded as a .zip.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-qbcore-resource-generator",
+    "name": "QBCore Resource Generator",
+    "desc": "Build a drop-in QBCore resource with client, server, callbacks, an NPC shop starter, NUI, locales and oxmysql, downloaded as a .zip.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-standalone-resource-generator",
+    "name": "Standalone FiveM Resource Generator",
+    "desc": "Build a framework-free FiveM resource with client, server, callbacks, NUI, locales and oxmysql options, downloaded as a .zip.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-hash-generator",
+    "name": "FiveM Hash Generator",
+    "desc": "GetHashKey (joaat) and FNV hashes for models, weapons and events \u2014 signed, unsigned and hex, with reverse lookup of 814 known names and Lua, JSON, CSV or C# export.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
 {
     "slug": "anything-to-pdf",
     "name": "Anything to PDF (Universal Batch)",
