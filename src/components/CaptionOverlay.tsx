@@ -162,7 +162,7 @@ export async function burnCaptionIntoBlob(blob: Blob, caption: CaptionState): Pr
     ctx.drawImage(bmp, 0, 0);
     drawCaptionOnCanvas(ctx, caption, c.width, c.height);
     bmp.close();
-    const out = await new Promise<Blob | null>((res) => c.toBlob(res, blob.type, 0.92));
+    const out = await new Promise<Blob | null>((res) => c.toBlob(res, blob.type, 0.98));
     return out || blob;
   } catch {
     return blob;
