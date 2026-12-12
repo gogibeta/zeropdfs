@@ -618,7 +618,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     // Burn the caption/signature into the single photo only.
     await preloadCaptionDrawing(caption);
     drawCaptionOnCanvas(sc.getContext('2d')!, caption, pw, ph);
-    sc.toBlob((b) => b && downloadBlob(b, `${base}_passport_${passportPreset}.jpg`), 'image/jpeg', 0.94);
+    sc.toBlob((b) => b && downloadBlob(b, `${base}_passport_${passportPreset}.jpg`), 'image/jpeg', 0.98);
     // Printable 4×6 inch (1800×1200 @ 300 DPI) multi-photo sheet with cut guides.
     const sh = document.createElement('canvas'); sh.width = 1800; sh.height = 1200;
     const shctx = sh.getContext('2d')!;
@@ -659,7 +659,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           });
         }
         const toMime = s === 'heic-to-png' ? 'image/png' : 'image/jpeg';
-        const converted = await w.heic2any!({ blob: srcFile, toType: toMime, quality: 0.9 });
+        const converted = await w.heic2any!({ blob: srcFile, toType: toMime, quality: 0.98 });
         srcFile = new File([converted], `${base}.${toMime === 'image/png' ? 'png' : 'jpg'}`, { type: toMime });
       }
 
@@ -783,8 +783,8 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           for (let c = 0; c < 3; c++) {
             const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
             cv.getContext('2d')!.drawImage(img, c * cw, r * ch, cw, ch, 0, 0, cw, ch);
-            const blob = await new Promise<Blob>((res) => cv.toBlob((b) => res(b!), 'image/jpeg', 0.92));
-            zip.file(`grid_${n++}.jpg`, blob);
+            const blob = await new Promise<Blob>((res) => cv.toBlob((b) => res(b!), 'image/png'));
+            zip.file(`grid_${n++}.png`, blob);
           }
         }
         downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_ig_3x3_grid.zip`);
@@ -808,7 +808,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         // canvas.toBlob in Chrome/Edge (Firefox 93+, Safari 16+); an
         // unsupported browser throws a clear error from processImageCanvas.
         const outFmt = s.endsWith('-avif') ? 'image/avif' : s.endsWith('-png') ? 'image/png' : s.endsWith('-jpg') ? 'image/jpeg' : 'image/webp';
-        const r = await processImageCanvas(srcFile, { format: outFmt, quality: 0.88 });
+        const r = await processImageCanvas(srcFile, { format: outFmt, quality: 0.98 });
         setPreview(r.dataUrl);
         downloadBlob(r.blob, `${base}.${outFmt.split('/')[1]}`);
         setStatus(`Converted ${formatBytes(srcFile.size)} → ${formatBytes(r.blob.size)} (${outFmt}).`);
