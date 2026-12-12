@@ -941,3 +941,7 @@ Remove Password / Unlock PDF probe the file first: restrictions-only PDFs auto-u
 ## Batch 64 (2026-12-12) — Audit fixes: self-hosted qpdf, Tesseract 7, lossless compress
 
 Password engine now served from our own domain (no CDN), OCR upgraded to Tesseract 7, PDF compress tries qpdf lossless structural compression first. Production c914ee9c, live-verified. Details: `muse changes/64th-changes.md`.
+
+## Batch 65 (2026-12-12) — Automatic password removal on upload
+
+Upload a PDF to Remove Password / Unlock PDF and removal is attempted automatically; only if that fails are you asked for the password. Production fea27272, live-verified. Details: `muse changes/65th-changes.md`.
