@@ -6,6 +6,47 @@ Every file operation — cryptographic PDF signing, standard PDF password protec
 
 ---
 
+## Project structure
+
+```
+src/
+  pages/          Astro routes: [slug] (tool pages), tools/[slug], category/[cat],
+                  [lang]/index (26 language hubs), index, about, settings, guides/,
+                  pdf-editor-pro (standalone), *-alternative landing pages, 404
+  layouts/        BaseLayout.astro — shell, SEO head, analytics (GTM+Clarity idle-loaded)
+  data/           tools.ts (tool registry: slug/name/category/module), i18n.ts
+  tools/          Tool UI components, grouped by module (routed from [slug].astro
+                  by tool.module / slug prefix). One file per tool family.
+  components/     Shared UI: PdfPreview, PdfViewer, ScreenshotEditor, SearchIsland,
+                  CaptionOverlay, DownloadBar, ToolCard, AdSlot, NumField, ...
+  lib/            Engines (no UI): pdfEngine, qpdfDecrypt (pdfstudio WASM),
+                  proseforge (Rust/WASM), imageEngine, convertEngine, ccaTrust
+                  (SignValid), pdfCryptoSign, photoText* (OCR), sanitize, slugAliases
+  index.css       Tailwind + design tokens (dark Classic theme)
+public/
+  vendor/         Self-hosted WASM engines: pdfstudio/ (qpdf), proseforge/
+  fonts/ ffmpeg/  Self-hosted webfonts, ffmpeg.wasm
+  _headers        CSP + cache rules      _redirects  (wrangler deploys only)
+  sitemap.xml robots.txt llms.txt search-index.json sw.js   (generated, see scripts/)
+scripts/
+  gen-seo-assets.mjs   Regenerates sitemap/robots/llms/search-index/_headers/sw.js
+  harden-dist.mjs      Post-build source-map hardening
+  test-all-tools.mjs test-real-e2e.mjs   Tool smoke tests
+muse changes/     Numbered batch log (1st-changes.md ...), todo.md, audits
+rust-wasm/        Rust source mirrored by src/lib/wasmAccel.ts (reference)
+gemini/           Gemini watermark-remover change notes
+```
+
+**Build:** `node scripts/gen-seo-assets.mjs && node node_modules/astro/astro.js build && node scripts/harden-dist.mjs`
+**Deploy:** Cloudflare Pages direct upload of `dist/` (project `zeropdfs`, canonical https://zeropdf.cv).
+**Rules:** lossless by default; PDF-in→PDF-out structural (no rasterise); password
+removal attempts automatic unlock on upload first; no duplicate tools (identify by
+function); competitor downloads are a logic spec — reimplement natively, never paste.
+Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed here,
+deployed and live-verified before it counts as done.
+
+---
+
 ## Muse fixes — 2026-12-12 (batch 72: FiveM gang/job/permission/weapon/vehicle/PolyZone config generators)
 
 Seventy-second batch — see [`muse changes/72nd-changes.md`](muse%20changes/72nd-changes.md).
