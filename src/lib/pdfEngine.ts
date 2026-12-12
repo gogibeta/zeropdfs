@@ -1,9 +1,10 @@
-import { PDFDocument, StandardFonts, rgb, degrees, PageSizes } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, degrees, PageSizes, PDFName, PDFArray } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 import JSZip from 'jszip';
 import { smartInvertRGBA } from './wasmAccel';
 import { stripExt } from './sanitize';
+import { qpdfRewrite } from './qpdfDecrypt';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -385,25 +386,33 @@ export async function nUpPdf(bytes: Uint8Array, pagesPerSheet: 2 | 4 | 6 | 9 | 1
 }
 
 export async function flipPdf(bytes: Uint8Array, direction: 'horizontal' | 'vertical' | 'both'): Promise<Uint8Array> {
-  const pdf = await loadPdfJs(bytes);
-  const out = await PDFDocument.create();
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const vp = page.getViewport({ scale: 1 });
-    const srcCanvas = await renderPageToCanvas(pdf, i, 2);
-    const dst = document.createElement('canvas');
-    dst.width = srcCanvas.width;
-    dst.height = srcCanvas.height;
-    const ctx = dst.getContext('2d')!;
-    ctx.translate(direction !== 'vertical' ? dst.width : 0, direction !== 'horizontal' ? dst.height : 0);
-    ctx.scale(direction !== 'vertical' ? -1 : 1, direction !== 'horizontal' ? -1 : 1);
-    ctx.drawImage(srcCanvas, 0, 0);
-    const jpg = Uint8Array.from(atob(dst.toDataURL('image/jpeg', 0.92).split(',')[1]), (c) => c.charCodeAt(0));
-    const img = await out.embedJpg(jpg);
-    const p = out.addPage([vp.width, vp.height]);
-    p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+  // Structural flip: wrap each page's content stream in a mirror matrix.
+  // Lossless — text, vectors and images keep original quality (the old
+  // version re-rendered every page to JPEG). Annotations are dropped
+  // because their rectangles would no longer sit over the flipped content.
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const ctx = doc.context;
+  for (const page of doc.getPages()) {
+    const box = page.getCropBox();
+    const x0 = box.x;
+    const y0 = box.y;
+    const x1 = box.x + box.width;
+    const y1 = box.y + box.height;
+    const a = direction === 'vertical' ? 1 : -1;
+    const d = direction === 'horizontal' ? 1 : -1;
+    const e = direction === 'vertical' ? 0 : x0 + x1;
+    const f = direction === 'horizontal' ? 0 : y0 + y1;
+    const pre = ctx.register(ctx.flateStream(`q ${a} 0 0 ${d} ${e} ${f} cm\n`));
+    const post = ctx.register(ctx.flateStream('\nQ\n'));
+    const contents = page.node.Contents();
+    const parts: unknown[] = [pre];
+    if (contents instanceof PDFArray) parts.push(...contents.asArray());
+    else if (contents) parts.push(contents);
+    parts.push(post);
+    page.node.set(PDFName.of('Contents'), ctx.obj(parts as never[]));
+    page.node.delete(PDFName.of('Annots'));
   }
-  return out.save({ useObjectStreams: true });
+  return doc.save({ useObjectStreams: true });
 }
 
 export async function alternateMixPdfs(files: File[], reverseSecond = false): Promise<Uint8Array> {
@@ -528,7 +537,7 @@ export async function addBatesNumbers(
 
 export async function flattenPdf(bytes: Uint8Array, rasterizeAll = false): Promise<Uint8Array> {
   if (rasterizeAll) {
-    return compressPdf(bytes, { quality: 0.92, scale: 2.0 });
+    return compressPdf(bytes, { quality: 0.95, scale: 3.0 });
   }
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   try {
@@ -553,12 +562,12 @@ export async function invertPdfColors(
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i);
     const vp = page.getViewport({ scale: 1 });
-    const canvas = await renderPageToCanvas(pdf, i, 1.8);
+    const canvas = await renderPageToCanvas(pdf, i, 3);
     const ctx = canvas.getContext('2d')!;
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     smartInvertRGBA(imgData.data, mode);
     ctx.putImageData(imgData, 0, 0);
-    const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.9).split(',')[1]), (c) => c.charCodeAt(0));
+    const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
     const img = await out.embedJpg(jpg);
     const p = out.addPage([vp.width, vp.height]);
     p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
@@ -594,13 +603,13 @@ export async function applyDestructiveRedaction(bytes: Uint8Array, boxes: Redact
       out.addPage(copied);
       continue;
     }
-    const canvas = await renderPageToCanvas(pdf, i, 2.0);
+    const canvas = await renderPageToCanvas(pdf, i, 3);
     const ctx = canvas.getContext('2d')!;
     ctx.fillStyle = '#000000';
     for (const b of boxes.filter((x) => x.page === i)) {
       ctx.fillRect(b.xPct * canvas.width, b.yPct * canvas.height, b.wPct * canvas.width, b.hPct * canvas.height);
     }
-    const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), (c) => c.charCodeAt(0));
+    const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
     const img = await out.embedJpg(jpg);
     const p = out.addPage([vp.width, vp.height]);
     p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
@@ -682,6 +691,10 @@ export async function repairPdf(bytes: Uint8Array): Promise<{ bytes: Uint8Array;
     copied.forEach((p) => out.addPage(p));
     return { bytes: await out.save({ useObjectStreams: true }), strategy: 'XRef & Object Tree Rebuild (pdf-lib)' };
   } catch {
+    // Middle strategy: QPDF structural rewrite — rebuilds xref/object
+    // tree losslessly, keeps original quality and text.
+    const rewritten = await qpdfRewrite(bytes);
+    if (rewritten) return { bytes: rewritten, strategy: 'Structural Rewrite (QPDF)' };
     // Fallback: slice from %PDF- header & re-render via pdf.js
     const raw = new TextDecoder('latin1').decode(bytes);
     const idx = raw.indexOf('%PDF-');
@@ -691,8 +704,8 @@ export async function repairPdf(bytes: Uint8Array): Promise<{ bytes: Uint8Array;
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
       const vp = page.getViewport({ scale: 1 });
-      const canvas = await renderPageToCanvas(pdf, i, 2.0);
-      const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), (c) => c.charCodeAt(0));
+      const canvas = await renderPageToCanvas(pdf, i, 3);
+      const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
       const img = await out.embedJpg(jpg);
       const p = out.addPage([vp.width, vp.height]);
       p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
