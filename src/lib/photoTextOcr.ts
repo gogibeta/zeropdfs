@@ -86,11 +86,11 @@ function getWorker(): Promise<any> {
       const Tesseract = await loadTesseract();
       const worker = await withTimeout(
         Tesseract.createWorker('eng', 1, {
-          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js',
           // The WASM core is NOT in the tesseract.js package — it lives in the
           // separate tesseract.js-core package (proven by batch 43: the dist/
           // path 404s and kills every recognition).
-          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core.wasm.js',
+          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0/tesseract-core.wasm.js',
           langPath: 'https://tessdata.projectnaptha.com/4.0.0',
           logger: (m: any) => {
             if (m.status === 'recognizing text' && progressCb) progressCb(m.progress);
