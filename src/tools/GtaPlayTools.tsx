@@ -56,7 +56,7 @@ const cardCls = 'rounded-2xl border border-neutral-200 dark:border-neutral-800 b
 
 interface PrimaryTarget { name: string; normal: number; hard?: number; note?: string; firstRunOnly?: boolean }
 interface SecondaryLoot { name: string; perStack: [number, number]; bagShare: number; minPlayers?: number }
-interface Heist {
+export interface Heist {
   id: string; name: string; take: number;
   difficulty: Partial<Record<'easy' | 'normal' | 'hard', number>>;
   firstWeeklyMult?: number; setupCost: number; setupNote?: string;
@@ -72,7 +72,7 @@ const CLASSIC_DIFF = { easy: 0.5, normal: 1, hard: 1.25 };
 const CM_TIP = 'Criminal Mastermind: every original heist in order on Hard, same crew, no lives lost, pays $10,000,000 each.';
 const DD_CM_TIP = 'Criminal Mastermind (all three acts in order on Hard, same crew, no deaths) pays $750,000 / $1,750,000 / $3,750,000 each for 2 / 3 / 4 players.';
 
-const HEISTS: Heist[] = [
+export const HEISTS: Heist[] = [
   {
     id: 'cayo-perico', name: 'Cayo Perico Heist', take: 0, difficulty: { normal: 1, hard: 1 },
     setupCost: 100000, setupNote: 'Free on your first run', cooldownMin: 48, soloCooldownMin: 144,
