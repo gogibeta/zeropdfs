@@ -4670,6 +4670,78 @@ export const TOOLS: ToolDef[] = [
     "badge": "GTA 6"
   },
 {
+    "slug": "gta-nightclub-calculator",
+    "name": "GTA Online Nightclub Calculator",
+    "desc": "Nightclub warehouse profit per hour, break-even and weekly income with technicians, Equipment Upgrade and public-lobby bonus.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-bunker-calculator",
+    "name": "GTA Online Bunker Calculator",
+    "desc": "Bunker gunrunning profit per hour, break-even and weekly income with bought or stolen supplies, Los Santos sale and High Demand bonus.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-mc-businesses-calculator",
+    "name": "GTA Online MC Businesses Calculator",
+    "desc": "MC cocaine, meth, cash, weed and document forgery profit per hour, break-even and weekly income, bought or stolen supplies.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-ceo-calculator",
+    "name": "GTA Online CEO Special Cargo Calculator",
+    "desc": "CEO Special Cargo office and large warehouse cost, three-crate source runs, $2.22M full sale, profit per hour and break-even.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-agency-calculator",
+    "name": "GTA Online Agency Calculator",
+    "desc": "Agency Security Contracts profit per hour, break-even and weekly income at each location tier.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-arcade-calculator",
+    "name": "GTA Online Arcade Calculator",
+    "desc": "Arcade safe income per hour, price by location and break-even, next to the Diamond Casino Heist it lets you plan.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-acid-lab-calculator",
+    "name": "GTA Online Acid Lab Calculator",
+    "desc": "Acid Lab profit per hour, break-even and weekly income with the Equipment Upgrade and bought or stolen supplies.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-hangar-calculator",
+    "name": "GTA Online Hangar Calculator",
+    "desc": "Hangar air-freight cargo profit per hour, break-even and weekly income with the type bonus and public-lobby bonus.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-compare-businesses",
+    "name": "GTA Online Businesses Comparison",
+    "desc": "All 12 GTA Online businesses compared: investment, profit per hour, break-even, weekly profit and monthly ROI, sortable.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
     "slug": "anything-to-pdf",
     "name": "Anything to PDF (Universal Batch)",
     "desc": "Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.",
