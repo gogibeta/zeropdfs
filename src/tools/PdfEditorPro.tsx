@@ -244,7 +244,9 @@ export default function PdfEditorPro() {
   );
   const [mobileOptionsOpen, setMobileOptionsOpen] = useState(false);
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
-  const [detectedLines, setDetectedLines] = useState<TextLine[]>([]);
+  const [detectedLines, setDetectedLines] = useState<DetectedTextLine[]>([]);
+  const [detectingText, setDetectingText] = useState(false);
+  const lastHitRef = useRef<{ id: string; ts: number }>({ id: '', ts: 0 });
 
   // Active tool & formatting state
   const [tool, setTool] = useState<EditorToolMode>('text');
@@ -464,14 +466,18 @@ export default function PdfEditorPro() {
     let cancelled = false;
     if (!session || numPages === 0) {
       setDetectedLines([]);
+      setDetectingText(false);
       return;
     }
+    setDetectingText(true);
     (async () => {
       try {
         const extracted = await extractPageTextLines(session.current, activePage);
         if (!cancelled) setDetectedLines(extracted.lines);
       } catch (err) {
         console.warn('Text line extraction failed:', err);
+      } finally {
+        if (!cancelled) setDetectingText(false);
       }
     })();
     return () => { cancelled = true; };
@@ -552,6 +558,7 @@ export default function PdfEditorPro() {
       const bytes = new Uint8Array(await file.arrayBuffer());
       setSession(createSession(file.name, bytes));
       setElements([]);
+      setDetectedLines([]);
       setSelectedId(null);
       setEditingTextId(null);
       setActivePage(0);
@@ -791,14 +798,26 @@ export default function PdfEditorPro() {
         },
       ]);
       setSelectedId(id);
-    } else if (st.mode === 'create' && draftBox && (draftBox.w > 8 || draftBox.h > 8)) {
+    } else if (st.mode === 'create') {
+      // Support both drag-to-draw AND single click-to-place with a sensible default size
+      const isClickOnly = !draftBox || (draftBox.w <= 8 && draftBox.h <= 8);
+      const defW = tool === 'shape' ? 110 : tool === 'form' && formSub === 'checkbox' ? 20 : 130;
+      const defH = tool === 'shape' ? (shapeSub === 'line' || shapeSub === 'arrow' ? 2 : 70) : tool === 'form' && formSub === 'checkbox' ? 20 : 26;
+      const box = isClickOnly
+        ? {
+            x: Math.max(0, Math.min(pageSize.w - defW, st.startX - defW / 2)),
+            y: Math.max(0, Math.min(pageSize.h - defH, st.startY - defH / 2)),
+            w: defW,
+            h: defH,
+          }
+        : draftBox;
       const id = uid(tool);
       if (tool === 'whiteout') {
-        setElements((arr) => [...arr, { kind: 'whiteout', id, pageIndex: activePage, ...draftBox, fillColor: whiteoutColor }]);
+        setElements((arr) => [...arr, { kind: 'whiteout', id, pageIndex: activePage, ...box, fillColor: whiteoutColor }]);
       } else if (tool === 'redact') {
-        setElements((arr) => [...arr, { kind: 'redact', id, pageIndex: activePage, ...draftBox, fillColor: '#000000' }]);
+        setElements((arr) => [...arr, { kind: 'redact', id, pageIndex: activePage, ...box, fillColor: '#000000' }]);
       } else if (tool === 'link') {
-        setElements((arr) => [...arr, { kind: 'link', id, pageIndex: activePage, ...draftBox, url: linkUrl || 'https://' }]);
+        setElements((arr) => [...arr, { kind: 'link', id, pageIndex: activePage, ...box, url: linkUrl || 'https://' }]);
       } else if (tool === 'form') {
         setElements((arr) => [
           ...arr,
@@ -806,17 +825,17 @@ export default function PdfEditorPro() {
             kind: 'form',
             id,
             pageIndex: activePage,
-            ...draftBox,
-            w: Math.max(formSub === 'checkbox' ? 20 : 90, draftBox.w),
-            h: Math.max(formSub === 'checkbox' ? 20 : 24, draftBox.h),
+            ...box,
+            w: Math.max(formSub === 'checkbox' ? 20 : 90, box.w),
+            h: Math.max(formSub === 'checkbox' ? 20 : 24, box.h),
             fieldType: formSub,
             fieldName: formFieldName || 'Field',
           },
         ]);
       } else if (tool === 'annotate') {
-        setElements((arr) => [...arr, { kind: 'annotate', id, pageIndex: activePage, ...draftBox, subTool: annotateSub, color: annotateColor, opacity: annotateOpacity }]);
+        setElements((arr) => [...arr, { kind: 'annotate', id, pageIndex: activePage, ...box, subTool: annotateSub, color: annotateColor, opacity: annotateOpacity }]);
       } else if (tool === 'shape') {
-        setElements((arr) => [...arr, { kind: 'shape', id, pageIndex: activePage, ...draftBox, subTool: shapeSub, strokeColor: shapeStroke, fillColor: shapeFill, strokeWidth: shapeWidth, opacity: shapeOpacity }]);
+        setElements((arr) => [...arr, { kind: 'shape', id, pageIndex: activePage, ...box, subTool: shapeSub, strokeColor: shapeStroke, fillColor: shapeFill, strokeWidth: shapeWidth, opacity: shapeOpacity }]);
       }
       setSelectedId(id);
     }
@@ -826,8 +845,12 @@ export default function PdfEditorPro() {
     setDraftPoints([]);
   };
 
-  const onClickDetectedLine = (line: TextLine) => {
+  const onClickDetectedLine = (line: DetectedTextLine) => {
     if (tool !== 'text') return;
+    const now = Date.now();
+    if (lastHitRef.current.id === line.id && now - lastHitRef.current.ts < 250) return;
+    lastHitRef.current = { id: line.id, ts: now };
+
     const existing = elements.find(
       (el) => el.kind === 'text' && el.pageIndex === activePage && el.originalLine?.id === line.id
     );
@@ -840,6 +863,8 @@ export default function PdfEditorPro() {
     const topY = Math.max(0, pageSize.h - (line.y + line.h));
     const sampled = sampleLineColors(canvasRef.current, line, pageSize);
     const fs = Math.max(7, Math.round(line.fontSize));
+    const detectedFamily: FontFamilyChoice = line.fontFamily || 'sans';
+    setFontFamily(detectedFamily);
     setFontSize(fs);
     setBold(Boolean(line.bold));
     setItalic(Boolean(line.italic));
@@ -856,7 +881,8 @@ export default function PdfEditorPro() {
         h: Math.max(18, line.h + 4),
         text: line.text,
         fontSize: fs,
-        fontFamily,
+        fontFamily: detectedFamily,
+        originalFontName: line.originalFontName,
         bold: Boolean(line.bold),
         italic: Boolean(line.italic),
         color: sampled.textColor,
@@ -1024,6 +1050,19 @@ export default function PdfEditorPro() {
             <span>Color</span>
             <input type="color" value={textColor} onChange={(e) => { const v = e.currentTarget.value; setTextColor(v); updateSelectedTextProp({ color: v }); }} className="h-7 w-8 cursor-pointer rounded border border-neutral-300 dark:border-neutral-700 bg-transparent" />
           </label>
+          {selectedEl?.kind === 'text' && selectedEl.originalFontName && (
+            <span className="rounded-md border border-neutral-200 dark:border-neutral-700 bg-neutral-100 dark:bg-neutral-800 px-2 py-0.5 text-[11px] font-medium text-neutral-700 dark:text-neutral-300">
+              Original: {selectedEl.originalFontName}
+            </span>
+          )}
+          {selectedEl?.kind === 'text' && /[^\x20-\x7E\xA0-\xFF\n]/.test(selectedEl.text || '') && (
+            <span className="rounded-md bg-amber-100 dark:bg-amber-950/60 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:text-amber-300">
+              Non-Latin characters may render as &ldquo;?&rdquo; in standard PDF fonts.
+            </span>
+          )}
+          {detectingText && (
+            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">Detecting text…</span>
+          )}
           <span className="hidden 2xl:inline text-[11px] text-neutral-600 dark:text-neutral-400">
             {textSafetyMode === 'permanent'
               ? 'Tap any outlined text line to replace it permanently, or tap empty space to add text.'
@@ -1100,7 +1139,7 @@ export default function PdfEditorPro() {
             <input type="color" value={whiteoutColor} onChange={(e) => setWhiteoutColor(e.currentTarget.value)} className="h-7 w-8 rounded border border-neutral-300" />
           </label>
           <span className="rounded-md bg-amber-100 dark:bg-amber-950/60 px-2.5 py-1 text-[11px] text-amber-900 dark:text-amber-300 font-medium">
-            Visual cover only — use Redact for permanent text removal.
+            Click or drag on page to cover (drag corner to resize). Visual cover only — use Redact for permanent removal.
           </span>
         </div>
       )}
@@ -1620,13 +1659,28 @@ export default function PdfEditorPro() {
                   return (
                     <div
                       key={line.id}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Edit text: ${line.text.slice(0, 48)}`}
+                      data-text-line-id={line.id}
                       onPointerDown={(e) => {
                         e.stopPropagation();
                         e.preventDefault();
                         onClickDetectedLine(line);
                       }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onClickDetectedLine(line);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          onClickDetectedLine(line);
+                        }
+                      }}
                       title="Click to edit text"
-                      className="absolute rounded-sm border border-blue-500/20 lg:border-transparent hover:border-blue-500 hover:bg-blue-500/10 active:bg-blue-500/15 transition-colors cursor-text"
+                      className="absolute rounded-sm border border-blue-500/20 lg:border-transparent hover:border-blue-500 hover:bg-blue-500/10 focus:border-blue-500 focus:bg-blue-500/10 focus:outline-none active:bg-blue-500/15 transition-colors cursor-text"
                       style={{
                         left: `${line.x * zoom}px`,
                         top: `${topY * zoom}px`,
@@ -1949,39 +2003,46 @@ export default function PdfEditorPro() {
           </div>
         </div>
 
-        {/* Scrollable 44px+ Thumb Tool Dock */}
-        <div className="flex items-center gap-1 overflow-x-auto px-2 py-1.5">
-          {TOOL_BUTTONS.map((tb) => {
-            const active = tool === tb.id;
-            return (
-              <button
-                key={tb.id}
-                type="button"
-                onClick={() => {
-                  setTool(tb.id);
-                  if (tb.id === 'sign' && !savedSigUrl) setSignModalOpen(true);
-                }}
-                className={`min-h-[48px] min-w-[58px] shrink-0 flex flex-col items-center justify-center gap-1 rounded-xl px-2 text-[10px] font-semibold transition-colors cursor-pointer ${
-                  active
-                    ? tb.id === 'redact'
-                      ? 'bg-red-600 text-white'
-                      : 'bg-emerald-600 text-white'
-                    : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
-                }`}
-              >
-                <Icon name={tb.icon} className="w-4 h-4" />
-                <span>{tb.label}</span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            className="min-h-[48px] min-w-[58px] shrink-0 flex flex-col items-center justify-center gap-1 rounded-xl px-2 text-[10px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 cursor-pointer"
-          >
-            <Icon name="more" className="w-4 h-4" />
-            <span>More</span>
-          </button>
+        {/* Scrollable 44px+ Thumb Tool Dock with pinned 'More' button always visible */}
+        <div className="flex items-center gap-1 px-1.5 py-1.5">
+          <div className="relative flex-1 min-w-0">
+            <div className="flex items-center gap-1 overflow-x-auto snap-x snap-mandatory pr-4 no-scrollbar">
+              {TOOL_BUTTONS.map((tb) => {
+                const active = tool === tb.id;
+                return (
+                  <button
+                    key={tb.id}
+                    type="button"
+                    onClick={() => {
+                      setTool(tb.id);
+                      if (tb.id === 'sign' && !savedSigUrl) setSignModalOpen(true);
+                    }}
+                    className={`snap-start min-h-[48px] min-w-[56px] shrink-0 flex flex-col items-center justify-center gap-1 rounded-xl px-2 text-[10px] font-semibold transition-colors cursor-pointer ${
+                      active
+                        ? tb.id === 'redact'
+                          ? 'bg-red-600 text-white'
+                          : 'bg-emerald-600 text-white'
+                        : 'text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'
+                    }`}
+                  >
+                    <Icon name={tb.icon} className="w-4 h-4" />
+                    <span>{tb.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="pointer-events-none absolute inset-y-0 right-0 w-6 bg-gradient-to-l from-white dark:from-[#1b1b1e] to-transparent" />
+          </div>
+          <div className="shrink-0 pl-1 border-l border-neutral-200 dark:border-neutral-800">
+            <button
+              type="button"
+              onClick={() => setMoreOpen(true)}
+              className="min-h-[48px] min-w-[56px] flex flex-col items-center justify-center gap-1 rounded-xl px-2 text-[10px] font-semibold text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 cursor-pointer"
+            >
+              <Icon name="more" className="w-4 h-4" />
+              <span>More</span>
+            </button>
+          </div>
         </div>
       </div>
 

@@ -57,17 +57,23 @@ export interface EditorElementBase {
   h: number;
 }
 
+export interface DetectedTextLine extends TextLine {
+  fontFamily?: FontFamilyChoice;
+  originalFontName?: string;
+}
+
 export interface TextOverlayElement extends EditorElementBase {
   kind: 'text';
   text: string;
   fontSize: number;
   fontFamily: FontFamilyChoice;
+  originalFontName?: string;
   bold: boolean;
   italic: boolean;
   color: string;
   bgColor?: string;
   safetyMode?: TextEditSafetyMode;
-  originalLine?: TextLine;
+  originalLine?: DetectedTextLine;
   origBoxX?: number; // initial top-left x in PDF points (for drag delta)
   origBoxY?: number; // initial top-left y in top-down PDF points (for drag delta)
 }
@@ -156,7 +162,7 @@ export function createSession(fileName: string, bytes: Uint8Array): DocumentSess
     fileName: fileName || 'document.pdf',
     original: copy,
     current: copy,
-    version: 1,
+    version: Date.now(),
     history: [
       {
         id: 'init',
@@ -341,17 +347,93 @@ function sanitizePdfText(s: string): string {
     .replace(/[^\x20-\x7E\xA0-\xFF\n]/g, '?');
 }
 
+function classifyFontMetadata(rawName: string, styleFamily: string): {
+  fontFamily: FontFamilyChoice;
+  originalFontName: string;
+  bold: boolean;
+  italic: boolean;
+} {
+  // Strip 6-letter subset prefix (e.g. "AAAAAA+TimesNewRomanPSMT" -> "TimesNewRomanPSMT")
+  const stripped = (rawName || '').replace(/^[A-Z]{6}\+/, '').trim();
+  const combined = `${stripped} ${styleFamily || ''}`.toLowerCase();
+
+  let fontFamily: FontFamilyChoice = 'sans';
+  if (
+    /(courier|mono|consolas|menlo|monaco|fira.?code|jetbrains|source.?code|inconsolata|lucida.?console|andale)/i.test(combined)
+  ) {
+    fontFamily = 'mono';
+  } else if (
+    /(times|roman|georgia|cambria|garamond|palatino|baskerville|century|minion|charter|merriweather|playfair|didot|bodoni|constantia|perpetua|rockwell|goudy|bookman|bitstream.*serif|liberation.*serif|dejavu.*serif|noto.*serif|pt.*serif|\bserif\b)/i.test(combined) &&
+    !/sans/i.test(combined)
+  ) {
+    fontFamily = 'serif';
+  }
+
+  const bold = /(bold|black|heavy|semibold|demi|extrabold|medi)/i.test(stripped);
+  const italic = /(italic|oblique|slant)/i.test(stripped);
+
+  // Humanize font name for UI display (e.g. "TimesNewRomanPSMT" -> "Times New Roman")
+  let display = stripped
+    .replace(/PSMT$|PS-BoldMT$|PS-ItalicMT$|PS-BoldItalicMT$|MT$|Std$|Pro$/i, '')
+    .replace(/[-_,]+/g, ' ')
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!display) {
+    display = fontFamily === 'serif' ? 'Serif' : fontFamily === 'mono' ? 'Monospace' : 'Sans-Serif';
+  }
+  return { fontFamily, originalFontName: display, bold, italic };
+}
+
 export async function extractPageTextLines(
   pdfBytes: Uint8Array,
   pageIndex: number
-): Promise<{ width: number; height: number; lines: TextLine[] }> {
+): Promise<{ width: number; height: number; lines: DetectedTextLine[] }> {
   const pdf = await loadPdfJs(pdfBytes);
   try {
     const page = await pdf.getPage(pageIndex + 1);
     const vp = page.getViewport({ scale: 1 });
+    // Trigger operator list once so page.commonObjs is populated with real PDF BaseFont names
+    try {
+      await page.getOperatorList();
+    } catch {
+      // Non-fatal fallback to tc.styles
+    }
     const tc = await page.getTextContent();
-    const lines = groupTextItemsIntoLines(tc.items as any[]);
-    return { width: vp.width, height: vp.height, lines };
+    const rawItems = (tc.items as any[]) || [];
+    const styles = (tc.styles as Record<string, any>) || {};
+    const baseLines = groupTextItemsIntoLines(rawItems);
+
+    const enriched: DetectedTextLine[] = baseLines.map((line) => {
+      // Find matching raw text item on this line to read its exact PDF fontName
+      const match = rawItems.find((it) => {
+        if (!it || typeof it.str !== 'string' || !it.str.trim() || !Array.isArray(it.transform)) return false;
+        const ix = it.transform[4];
+        const iy = it.transform[5];
+        return Math.abs(iy - line.baseline) <= Math.max(4, line.fontSize * 0.45) && ix >= line.x - 4 && ix <= line.x + line.w + 4;
+      });
+      const fn = match?.fontName || '';
+      let pdfFontName = '';
+      try {
+        if (fn && page.commonObjs?.has?.(fn)) {
+          const obj = page.commonObjs.get(fn);
+          pdfFontName = obj?.name || '';
+        }
+      } catch {
+        // Ignore missing commonObjs
+      }
+      const styleFamily = fn && styles[fn]?.fontFamily ? String(styles[fn].fontFamily) : '';
+      const meta = classifyFontMetadata(pdfFontName, styleFamily);
+      return {
+        ...line,
+        fontFamily: meta.fontFamily,
+        originalFontName: meta.originalFontName,
+        bold: Boolean(line.bold || meta.bold),
+        italic: Boolean(line.italic || meta.italic),
+      };
+    });
+
+    return { width: vp.width, height: vp.height, lines: enriched };
   } finally {
     try { pdf.destroy?.(); } catch {}
   }
