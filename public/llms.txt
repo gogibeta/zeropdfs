@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 929 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 952 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 929 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 952 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -159,6 +159,8 @@
 - [PDF Reverse](https://zeropdf.cv/pdf-reverse/): Reverse the page order of a PDF — last page first.
 - [PDF Bookmark Inspector](https://zeropdf.cv/pdf-bookmark-viewer/): Inspect PDF outline hierarchy and export table of contents as Markdown/JSON.
 - [Zero-Ink Print Saver PDF](https://zeropdf.cv/zero-ink-pdf/): Convert dark slides & heavy-background PDFs into crisp white ink-saving printouts (saves 70% ink).
+- [Deskew PDF](https://zeropdf.cv/deskew-pdf/): Automatically detect and straighten crooked or tilted scanned PDF pages right in your browser with live alignment preview.
+- [Grayscale PDF](https://zeropdf.cv/grayscale-pdf/): Convert color PDF pages to print-ready grayscale, ink-saver high-contrast, or crisp black-and-white offline with zero uploads.
 
 ## Edit & Annotate (https://zeropdf.cv/category/edit-and-annotate/)
 
@@ -174,6 +176,7 @@
 - [Bates Numbering](https://zeropdf.cv/bates-numbering/): Add continuous zero-padded legal Bates stamps across pages.
 - [PDF Editor](https://zeropdf.cv/pdf-editor/): Free PDF editor: click text to rewrite it, add text, rectangles, highlights and whiteout — then download the edited file.
 - [PDF Editor Pro](https://zeropdf.cv/pdf-editor-pro/): Full PDF editor: edit existing text, fill and create forms, sign, whiteout, redact permanently, OCR scans, organize pages — 100% on-device.
+- [PDF Bookmarks Creator](https://zeropdf.cv/pdf-bookmarks-creator/): Add, nest, reorder, or edit clickable sidebar outline bookmarks in any PDF losslessly without rasterizing a single page.
 
 ## AI & Smart (https://zeropdf.cv/category/ai-and-smart/)
 
@@ -557,6 +560,8 @@
 - [Canada 2026 Federal Income Tax Calculator](https://zeropdf.cv/canada-2026-income-tax-calculator/): Estimate 2026 Canadian federal tax with the reduced 14% lowest bracket and $16,452 Basic Personal Amount.
 - [Australia 2026–27 Resident Tax Calculator](https://zeropdf.cv/australia-2026-27-tax-calculator/): Calculate 2026–27 Australian resident income tax with the 15% lowest bracket plus 2% Medicare levy.
 - [India FY 2026–27 ₹12L Marginal Relief Calculator](https://zeropdf.cv/india-marginal-relief-calculator/): Calculate New Regime tax and Section 156/87A marginal relief for incomes just above ₹12,00,000.
+- [Weekly Study & Class Timetable Builder](https://zeropdf.cv/study-timetable-builder/): Build a color-coded Monday–Sunday class and study schedule with automatic saving, high-res PNG download, and printable PDF view.
+- [Exam Spaced Revision & Study Planner](https://zeropdf.cv/spaced-revision-planner/): Generate a 1-3-7-14 spaced-repetition exam study calendar with countdown, one-click missed-day rebalancing, and CSV export.
 
 ## Developer & Data (https://zeropdf.cv/category/developer-and-data/)
 
@@ -716,6 +721,23 @@
 - [FiveM Crafting Recipe Generator](https://zeropdf.cv/fivem-crafting-recipe-generator/): Benches and recipes with chains, tools and rep, the balance worked out per craft, exported for ox_inventory crafting.lua, qb-crafting or ESX.
 - [FiveM Drug Recipe Generator](https://zeropdf.cv/fivem-drug-recipe-generator/): Processing recipes for a drug lab bench — coca paste to bricks to baggies, a two-step meth cook and joints — with tools, chains and the balance, exported for ox_inventory, qb-crafting or ESX.
 - [FiveM Loot Table Generator](https://zeropdf.cv/fivem-loot-table-generator/): Weighted or per-item odds, ox_inventory dumpster and vehicle loot, real drop chances, value per search and a roll simulator, exported as a ready resource for QBCore, ox_inventory or ESX.
+- [FiveM Item Icon Maker](https://zeropdf.cv/fivem-item-icon-maker/): Inventory icons from 71 drawn items or your own art, with rarity styles, 100 to 512 px PNG or WebP and ox_inventory, QBCore or ESX registration code.
+- [FiveM Weapon Icon Maker](https://zeropdf.cv/fivem-weapon-icon-maker/): Weapon inventory icons — pistol, carbine, shotgun, ammo, armour — with rarity glow or tile, 100 to 512 px PNG or WebP and ox weapons.lua, QBCore or ESX code.
+- [FiveM Food Icon Maker](https://zeropdf.cv/fivem-food-icon-maker/): Food and drink inventory icons — burger, pizza, eCola, coffee — with rarity styles, your own art trimmed to centre, and ox_inventory, QBCore or ESX code.
+- [FiveM Drug Icon Maker](https://zeropdf.cv/fivem-drug-icon-maker/): Contraband inventory icons — weed bag, joint, coke brick, meth, pills — with rarity glow or tile, 100 to 512 px exports and framework registration code.
+- [FiveM Tool Icon Maker](https://zeropdf.cv/fivem-tool-icon-maker/): Tool inventory icons — lockpick, repair kit, drill, radio, phone — with rarity styles, line weight and fill controls, and ox_inventory, QBCore or ESX code.
+- [FiveM Vehicle Key Icon Maker](https://zeropdf.cv/fivem-vehicle-key-icon-maker/): Vehicle key inventory icons for cars, bikes, trucks, boats and planes, with rarity styles, 100 to 512 px PNG or WebP and registration code.
+- [FiveM Clothing Item Generator](https://zeropdf.cv/fivem-clothing-item-generator/): Wearable clothing items with male and female drawables for tops, pants, shoes, masks, hats and watches, a wear/restore script and shop lines for ox_inventory, QBCore or ESX.
+- [FiveM Prop Item Generator](https://zeropdf.cv/fivem-prop-item-generator/): Usable prop items with bone, offset and rotation attachment data and animations — burger, coffee, phone, tablet, briefcase — exported for ox_inventory, QBCore or ESX.
+- [FiveM Shop Stock Generator](https://zeropdf.cv/fivem-shop-stock-generator/): Full shop configs at real 24/7, LTD, Ammu-Nation and hardware locations: prices by economy tier, stock, licences, job grades, per-location markups and restock timers.
+- [FiveM Inventory Designer](https://zeropdf.cv/fivem-inventory-designer/): Player, drop, stash, glovebox and trunk sizes from ox_inventory, qb-inventory and ESX real defaults, with vehicle classes, a themed live preview and PNG or HTML mockups.
+- [FiveM Drug System Designer](https://zeropdf.cv/fivem-drug-system-designer/): A whole drug economy chain — supplier, lab steps at real locations, street sale — with cost, profit per hour and police alert odds, exported for QBCore, ox_inventory or ESX.
+- [FiveM Map Blip Editor](https://zeropdf.cv/fivem-blip-editor/): Set up map blips with 109 real sprite IDs and 86 colours, radius circles, legend groups and a map preview, then download a blips resource in Lua or JavaScript.
+- [FiveM Coord & Heading Finder](https://zeropdf.cv/fivem-coord-finder/): Convert coordinates between vector3, vector4, Lua tables, JSON, C# and more, set headings on a compass and measure distance and facing between points.
+- [FiveM Vector3 Finder](https://zeropdf.cv/fivem-vector3-finder/): Turn coordinates from Lua tables, JSON, C# or plain numbers into vector3, vector4 and seven other formats, with compass headings and distances.
+- [FiveM Lua Script Builder](https://zeropdf.cv/fivem-lua-script-builder/): Stack blocks such as commands, events, threads, menus, blips and oxmysql into a working client.lua, server.lua and fxmanifest, downloaded as a resource .zip.
+- [FiveM JS Script Builder](https://zeropdf.cv/fivem-js-script-builder/): Stack blocks into a working client.js, server.js and fxmanifest for the FiveM JavaScript runtime, with no build step needed.
+- [FiveM Script Template Generator](https://zeropdf.cv/fivem-script-template-generator/): 16 complete resource templates, from a teleport command to an NPC shop, for QBCore, Qbox, ESX or Standalone, with minimal, normal or verbose comments.
 - [Discord Embed & Webhook Builder](https://zeropdf.cv/discord-embed-builder/): Design rich Discord embed cards with live preview and 1-click JSON export.
 - [JSON to Go struct](https://zeropdf.cv/json-to-go/): Free browser-based JSON to Go struct. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [JSON to Python (dataclass/Pydantic)](https://zeropdf.cv/json-to-python/): Free browser-based JSON to Python (dataclass/Pydantic). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
@@ -1005,3 +1027,4 @@
 - [Text Repeater](https://zeropdf.cv/text-repeater/): Free browser-based Text Repeater. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [Bluesky / Threads / X Grapheme Counter](https://zeropdf.cv/social-thread-grapheme-counter/): Count exact visual graphemes (including compound emojis) against Bluesky (300), X (280), Threads (500), and LinkedIn limits.
 - [LinkedIn Post Formatter & See More Fold Preview](https://zeropdf.cv/linkedin-post-formatter/): Format bold Unicode LinkedIn posts and preview the exact 140-character mobile 'See More' truncation point.
+- [Readability & Essay Grade Checker](https://zeropdf.cv/readability-score-checker/): Check Flesch Reading Ease, Flesch-Kincaid, Gunning Fog, SMOG, Coleman-Liau, ARI, long sentences, and passive voice privately.
