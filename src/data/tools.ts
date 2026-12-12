@@ -5149,6 +5149,46 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "FiveM"
   },
+  {
+    "slug": "fivem-animation-dict-browser",
+    "name": "FiveM Animation Dict Browser",
+    "desc": "278 dict and clip pairs, prop anims, two-player anims, 48 walk styles and 39 scenarios, with a flag builder and Lua, JS or C# code.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-audio-editor",
+    "name": "FiveM Custom Sound Builder",
+    "desc": "Your own .ogg sound effects as a NUI resource with distance falloff and server checks, or an add-on engine sound pack wired in.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-mlo-previewer",
+    "name": "FiveM MLO Install Helper",
+    "desc": "Write an MLO's fxmanifest from its file list, catch install mistakes, and get commands to teleport in and switch entity sets.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-model-dictionary-browser",
+    "name": "FiveM Model Dictionary Browser",
+    "desc": "288 vehicles, 88 peds, 120 props and 67 weapons with their hash in hex, signed and backtick form, plus the code to spawn them.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-native-db-search",
+    "name": "FiveM NativeDB Search",
+    "desc": "206 common natives checked against the official declarations, with the hash, signature, client or server side and Lua, JS or C# calls.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
