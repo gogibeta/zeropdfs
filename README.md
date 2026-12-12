@@ -1,6 +1,6 @@
-# ZeroPDFs — 935 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 946 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **935 client-side tools across 1980 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **946 client-side tools across 2002 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,11 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 77: FiveM economy tools)
+
+Seventy-seventh batch — see [`muse changes/77th-changes.md`](muse%20changes/77th-changes.md).
+Headlines: **five FiveM economy tools** finishing the gtatools.net items section, exact presets/defaults/logic reimplemented natively (183-item catalogue + 52 map spots): clothing item generator (4 sets, male/female drawables, wear/restore resource, shop lines), prop item generator (14 presets, bone/offset/rotation/animation, body diagram), shop stock generator (10 shops at real locations, economy tiers, per-location markups, restock timer, import), inventory designer (framework-real defaults, 23 vehicle classes, themed preview, PNG/HTML mockups) and drug system designer (6 chains, supplier + labs + street sale, profit/hour and police-alert odds). Other agent's 6 student/PDF tools pulled from GitHub first so nothing regressed. Proof: build exit 0 (2002 pages, sitemap 992), harden 0 leaks, local mount 5/5 exact defaults, production `499155e4`, cloud browser 5/5 PASS incl. preset-click interactivity. Site now 946 tools. Next: rest of FiveM build (17), roleplay, create, compare, maps.
 
 ## Muse fixes — 2026-12-13 (batch 76: FiveM item icon makers)
 
