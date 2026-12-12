@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, degrees, PageSizes, PDFName, PDFArray } from 'pdf-lib';
 import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
+import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import JSZip from 'jszip';
 import { smartInvertRGBA } from './wasmAccel';
 import { stripExt } from './sanitize';
