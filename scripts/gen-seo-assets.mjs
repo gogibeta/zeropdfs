@@ -71,7 +71,6 @@ const urls = [
   ...['pt-br','pt','hi','es','de','fr','it','nl','ja','ko','zh','pl','sv','tr','ar','ru','id','bn','ur','ta','te','kn','ml','mr','el'].map((l) => ({ loc: `${SITE}/${l}/`, prio: '0.95', freq: 'weekly' })),
   ...cats.map((c) => ({ loc: `${SITE}/category/${catSlug(c)}/`, prio: '0.9', freq: 'weekly' })),
   { loc: `${SITE}/tools/`, prio: '0.95', freq: 'weekly' },
-  { loc: `${SITE}/pdf-editor-pro/`, prio: '0.95', freq: 'weekly' },
   { loc: `${SITE}/about/`, prio: '0.7', freq: 'monthly' },
   { loc: `${SITE}/ilovepdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/smallpdf-alternative/`, prio: '0.8', freq: 'monthly' },
@@ -81,9 +80,11 @@ const urls = [
   { loc: `${SITE}/guides/certificate-authorities/`, prio: '0.8', freq: 'monthly' },
   ...tools.filter((t) => !sitemapExcluded.has(t.slug)).map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
 ];
+const seenLocs = new Set();
+const uniqueUrls = urls.filter((u) => { if (seenLocs.has(u.loc)) return false; seenLocs.add(u.loc); return true; });
 fs.writeFileSync(
   path.join(PUB, 'sitemap.xml'),
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${uniqueUrls
     .map((u) => `  <url><loc>${u.loc}</loc><lastmod>${TODAY}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.prio}</priority></url>`)
     .join('\n')}\n</urlset>\n`
 );
@@ -204,4 +205,4 @@ self.addEventListener('fetch', (e) => {
 });`
 );
 
-console.log(`Generated search-index.json, sitemap.xml (${urls.length} URLs), robots.txt, llms.txt, _headers, sw.js!`);
+console.log(`Generated search-index.json, sitemap.xml (${uniqueUrls.length} URLs), robots.txt, llms.txt, _headers, sw.js!`);
