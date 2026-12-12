@@ -3,7 +3,7 @@ import preact from '@astrojs/preact';
 import tailwind from '@astrojs/tailwind';
 
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || 'https://zeropdfs.pages.dev',
+  site: process.env.PUBLIC_SITE_URL || 'https://zeropdf.cv',
   output: 'static',
   trailingSlash: 'always',
   integrations: [
