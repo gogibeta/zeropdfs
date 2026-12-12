@@ -61,8 +61,8 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   // Shared controls
   const [rangeText, setRangeText] = useState('1-3');
   const [angle, setAngle] = useState<90 | 180 | 270>(90);
-  const [quality, setQuality] = useState(0.72);
-  const [scale, setScale] = useState(1.25);
+  const [quality, setQuality] = useState(0.85);
+  const [scale, setScale] = useState(1.6);
   const [grayscale, setGrayscale] = useState(false);
   const [targetKB, setTargetKB] = useState<number>(Number(tool.preset?.targetKB || 0));
   const [sizeCapKB, setSizeCapKB] = useState(500);
@@ -363,7 +363,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Duplicated pages (${dup.length} total pages, ${formatBytes(out.byteLength)}).`);
       } else if (slug === 'workflow') {
         let cur: Uint8Array = bytes0;
-        if (wfCompress) cur = await compressPdf(cur, { quality: 0.72, scale: 1.25 });
+        if (wfCompress) cur = await compressPdf(cur, { quality: 0.85, scale: 1.6 });
         if (wfWatermark.trim()) cur = await addWatermark(cur, { text: wfWatermark.trim(), opacity: 0.25, fontSize: 44, angle: 45, colorHex: '#444444' });
         if (wfPageNums) cur = await addPageNumbersOrHeaders(cur, { footerCenter: 'Page {page} of {total}' });
         if (wfFlatten) cur = await flattenPdf(cur, false);
