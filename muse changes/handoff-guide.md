@@ -247,7 +247,7 @@ workspace only, never chat.
 
 ## A1. Extras — separate file
 
-Non-student extras live in `zeropdf-extras-gta.md`. This file is student + PDF tools only.
+Non-student extras live in `zeropdf-extras.md`. This file is student + PDF tools only.
 
 ## A2. Competitor programme — sites and state
 
