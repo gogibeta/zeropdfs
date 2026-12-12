@@ -966,3 +966,7 @@ Dec 9 domain switch had regressed site-wide (sitemap 927 URLs, canonicals and ro
 ## 2026-12-12 18:35–18:45 IST — Batch 58 DONE: PDF quality (lossless unlock + all-tools audit)
 
 User defect: password remover output quality dropped (it re-rendered pages to JPEG 1.5x/0.85). Fixed with QPDF WASM lossless decrypt (new src/lib/qpdfDecrypt.ts; restrictions-only unlocks with no prompt), structural Flip, QPDF repair strategy, render-bound tools to scale 3/JPEG 0.95, convert outputs raised, compress defaults quality-first. Production 8c747aed, live check 3/3, downloads byte-verified. See `muse changes/58th-changes.md`. Todo 53 done / 41 left. Next: GTA Tools (user order 18:33 IST).
+
+## 2026-12-12 18:48–18:55 IST — Batch 59 DONE: lossless by default, every tool
+
+User order: all PDF/image/every tool lossless unless user selects a lossy option. Fixed: image tools WebP 0.84 default → PNG; JPG→PDF byte-for-byte JPEG passthrough; JPG→JXL lossless (was quality 0.85 on 0–100 scale); generated JPEG outputs → PNG; video default High/full bitrate, audio 256k; MP3 320 kbps; selected lossy formats 0.98. Production e2ab59b4, live 2/2, downloads verified. See `muse changes/59th-changes.md`. Todo 54 done / 41 left. Next: GTA Tools.
