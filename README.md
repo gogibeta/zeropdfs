@@ -1,6 +1,6 @@
-# ZeroPDFs — 952 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 957 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **952 client-side tools across 2014 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **957 client-side tools across 2024 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 79: FiveM dev reference tools)
+
+Headlines: **five FiveM dev reference tools** from the gtatools.net build section, exact datasets/defaults/logic reimplemented natively: animation dict browser (278 entries, flag builder, prop/pair/walk/scenario code in Lua/JS/C#), custom sound builder (NUI sound effects with distance falloff + engine sound pack data_file wiring), MLO install helper (file-list classification, install-mistake checks, fxmanifest + /mlo_tp preview commands), model dictionary browser (563 models, joaat hashes in every form, spawn code) and NativeDB search (206 natives, signatures, Lua/JS/C# calls). GitHub matched local exactly before building. Proof: build exit 0 (2024 pages, sitemap 1004), harden 0 leaks, local mount 5/5 exact defaults (one vector3 parse bug found and fixed), production `b941cf66`, cloud browser 5/5 PASS incl. category/mode/search clicks. Site now 957 tools. Next: rest of FiveM build (5), roleplay, create, compare, maps. Details: `muse changes/79th-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 78: FiveM script tools)
 
