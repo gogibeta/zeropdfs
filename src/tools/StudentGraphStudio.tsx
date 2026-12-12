@@ -39,7 +39,7 @@ async function svgToPng(svgEl: SVGSVGElement, scale = 2, format: 'png' | 'jpeg' 
   if (caption) drawCaptionOnCanvas(ctx, caption, c.width, c.height);
   URL.revokeObjectURL(url);
   return new Promise<Blob>((res, rej) =>
-    c.toBlob((b) => (b ? res(b) : rej(new Error('Graph export failed'))), format === 'jpeg' ? 'image/jpeg' : 'image/png', 0.92)
+    c.toBlob((b) => (b ? res(b) : rej(new Error('Graph export failed'))), format === 'jpeg' ? 'image/jpeg' : 'image/png', 0.98)
   );
 }
 
