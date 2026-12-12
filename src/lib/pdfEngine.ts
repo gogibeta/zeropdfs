@@ -1071,12 +1071,15 @@ export async function compressPdfToTarget(
   onProgress?: (p: number) => void
 ): Promise<{ bytes: Uint8Array; reachedTarget: boolean; smallestBytes: number; attempts: number }> {
   const targetBytes = Math.max(1, targetKB) * 1024;
-  const lossless = await (async () => {
+  let lossless = await (async () => {
     const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
     doc.setTitle(''); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]);
     doc.setProducer('ZeroPDF'); doc.setCreator('ZeroPDF');
     return doc.save({ useObjectStreams: true, addDefaultPage: false });
   })();
+  // Try qpdf lossless object-stream compression BEFORE any lossy rasterization
+  const qpdfLossless = await compressPdfLossless(lossless);
+  if (qpdfLossless && qpdfLossless.byteLength < lossless.byteLength) lossless = qpdfLossless;
   if (lossless.byteLength <= targetBytes) return { bytes: lossless, reachedTarget: true, smallestBytes: lossless.byteLength, attempts: 0 };
   const pdf = await loadPdfJs(bytes);
   const renderAt = async (scale: number, quality: number, grayscale: boolean): Promise<Uint8Array> => {

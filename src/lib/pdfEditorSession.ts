@@ -822,10 +822,51 @@ export async function applyEditorOperations(
   }
 
   let outBytes = await doc.save({ useObjectStreams: false });
-  const redactionVerified = true;
+  let redactionVerified = true;
 
   if (redactBoxes.length > 0) {
     outBytes = await applyDestructiveRedaction(outBytes, redactBoxes);
+    // Real post-redaction verification: re-extract text on every redacted page and prove 0 text remains inside any redacted box
+    try {
+      const verifyPdf = await loadPdfJs(outBytes);
+      try {
+        const byPage = new Map<number, RedactBox[]>();
+        for (const b of redactBoxes) {
+          const list = byPage.get(b.pageIndex) || [];
+          list.push(b);
+          byPage.set(b.pageIndex, list);
+        }
+        for (const [pgIdx, boxes] of byPage.entries()) {
+          const vPage = await verifyPdf.getPage(pgIdx + 1);
+          const vp = vPage.getViewport({ scale: 1 });
+          const tc = await vPage.getTextContent();
+          for (const it of (tc.items as any[]) || []) {
+            if (!it || typeof it.str !== 'string' || !it.str.trim() || !Array.isArray(it.transform)) continue;
+            const tx = it.transform[4];
+            const ty = it.transform[5];
+            const tw = Math.max(2, it.width || 4);
+            const th = Math.max(4, Math.hypot(it.transform[2], it.transform[3]) || it.height || 10);
+            // Convert PDF bottom-left text item to top-left normalized coords matching RedactBox
+            const ix0 = tx / vp.width;
+            const ix1 = (tx + tw) / vp.width;
+            const iy0 = 1 - (ty + th) / vp.height;
+            const iy1 = 1 - ty / vp.height;
+            for (const b of boxes) {
+              if (ix1 > b.xNorm && ix0 < b.xNorm + b.wNorm && iy1 > b.yNorm && iy0 < b.yNorm + b.hNorm) {
+                redactionVerified = false;
+                break;
+              }
+            }
+            if (!redactionVerified) break;
+          }
+          if (!redactionVerified) break;
+        }
+      } finally {
+        try { verifyPdf.destroy?.(); } catch {}
+      }
+    } catch {
+      redactionVerified = false;
+    }
   }
 
   return { bytes: outBytes, removedCount, redactionVerified };
@@ -916,7 +957,7 @@ export async function runOcrAddTextLayer(
 ): Promise<{ bytes: Uint8Array; text: string }> {
   onProgress?.('Loading optical text recognition engine…');
   const mod: any = await (new Function('u', 'return import(u)'))(
-    'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js'
+    'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.esm.min.js'
   );
   const createWorker = mod.createWorker || mod.default?.createWorker;
   if (!createWorker) throw new Error('Could not initialize text recognition.');

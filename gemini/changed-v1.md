@@ -159,3 +159,10 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
 - **Z-08 & Z-03 (Blank-Area Text Click & Single-Click Whiteout):** Added `e.preventDefault()` on blank-area Text pointerdown so newly opened `<textarea>` is never immediately blurred, plus guarded `onOverlayClick` fallback so both real pointer clicks and synthetic `.click()` place new text boxes and default-sized Whiteout/Redact/Shape/Link/Form/Annotate boxes reliably.
 - **Z-09 (Floating Move Handle):** Added visible `⋮⋮ Move` + `✕` drag handle bar (`data-move-handle`) above selected elements so users can drag inline text boxes while editing.
 - **Verification:** Clean `npm run build` (`1872` pages, `0` real `.map` leaks), full real-Chromium CDP QA suite (`Z-01`, `Z-03`, `Z-04`, `Z-06`, `Z-07`, `Z-08`, `Z-09` all passed, `0` console/page errors).
+
+## 2026-12-12 20:41 IST (UTC+05:30) / 2026-12-12 15:11 UTC — Deep Audit Engineering Upgrades (Verified Redaction, Lossless Target Compress, Local AVIF WASM, Bundled gifenc, Tesseract 7)
+- **Verified Redaction (`src/lib/pdfEditorSession.ts`):** Replaced hardcoded `redactionVerified = true` with a real post-redaction text-extraction verification pass checking that 0 text items intersect any redacted region.
+- **Lossless-First Target PDF Compression (`src/lib/pdfEngine.ts`):** Wired self-hosted `qpdf 12.3.2` lossless object-stream compression (`compressPdfLossless`) into `compressPdfToTarget` before any raster fallback, preserving crisp vector text across all 7 target-KB PDF compressors.
+- **Self-Hosted Local AVIF WASM (`src/lib/imageEngine.ts`):** Switched `@jsquash/avif` encoder to load the already-bundled local `avif_enc.wasm?url` asset instead of fetching 3.4 MB from jsDelivr at runtime.
+- **Bundled `gifenc` Replacing CDN `gif.js@0.2.0` (`src/lib/audioWork.ts`):** Eliminated two jsDelivr runtime fetches (`gif.js` + `gif.worker.js`) with bundled MIT `gifenc` (~6 KB, 5–10x faster, 100% offline).
+- **Tesseract 7.0.0 Parity (`src/lib/pdfEditorSession.ts`):** Upgraded the last remaining `tesseract.js@5.1.1` straggler in PDF Editor Pro OCR to `tesseract.js@7.0.0`.

@@ -18,9 +18,10 @@ async function encodeAvif(imageData: ImageData, quality: number): Promise<Blob> 
     avifModulePromise = (async () => {
       const { initEmscriptenModule } = await import('@jsquash/avif/utils.js');
       const { default: avifEncFactory } = await import('@jsquash/avif/codec/enc/avif_enc.js');
+      const { default: avifWasmUrl } = await import('@jsquash/avif/codec/enc/avif_enc.wasm?url');
       const { defaultOptions } = await import('@jsquash/avif/meta.js');
       const mod: any = await initEmscriptenModule(avifEncFactory, undefined, {
-        locateFile: (p: string) => `https://cdn.jsdelivr.net/npm/@jsquash/avif@2.1.1/codec/enc/${p}`,
+        locateFile: (p: string) => (p.endsWith('.wasm') ? avifWasmUrl : `https://cdn.jsdelivr.net/npm/@jsquash/avif@2.1.1/codec/enc/${p}`),
       });
       return { mod, defaultOptions };
     })();

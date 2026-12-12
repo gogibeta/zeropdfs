@@ -537,43 +537,53 @@ export async function encodeGifFramesToMp4(frames: GifFrame[]): Promise<Blob | n
   }
 }
 
-/* ---------- GIF encode via gif.js (NeuQuant + LZW in a worker) ---------- */
-let gifWorkerUrl: string | null = null;
-
+/* ---------- GIF encode via bundled gifenc (MIT, zero CDN, fast quantize + LZW) ---------- */
 export async function encodeGif(
   frames: { canvas: HTMLCanvasElement; delayMs: number }[],
   opts: { quality?: number; width?: number; height?: number } = {},
 ): Promise<Blob> {
   if (!frames.length) throw new Error('No frames to encode.');
-  await loadScript('https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.js');
-  const GIFCtor = (window as any).GIF;
-  if (!GIFCtor) throw new Error('GIF encoder library failed to initialise.');
-  if (!gifWorkerUrl) {
-    const resp = await fetch('https://cdn.jsdelivr.net/npm/gif.js@0.2.0/dist/gif.worker.js');
-    if (!resp.ok) throw new Error('Could not load the GIF encoder worker — check your connection.');
-    gifWorkerUrl = URL.createObjectURL(new Blob([await resp.text()], { type: 'text/javascript' }));
-  }
+  const { GIFEncoder, quantize, applyPalette } = await import('gifenc');
   const width = opts.width ?? frames[0].canvas.width;
   const height = opts.height ?? frames[0].canvas.height;
-  return new Promise<Blob>((resolve, reject) => {
-    const gif = new GIFCtor({
-      workers: 2,
-      quality: opts.quality ?? 10,
-      width,
-      height,
-      workerScript: gifWorkerUrl,
-      repeat: 0,
-      dither: false,
-    });
-    gif.on('finished', (blob: Blob) => resolve(blob));
-    gif.on('abort', () => reject(new Error('GIF encoding was aborted.')));
-    for (const f of frames) gif.addFrame(f.canvas, { copy: true, delay: Math.max(20, f.delayMs) });
-    try {
-      gif.render();
-    } catch (e) {
-      reject(e instanceof Error ? e : new Error('GIF encoding failed.'));
+  const maxColors = opts.quality && opts.quality > 15 ? 128 : 256;
+  const gif = GIFEncoder();
+
+  // Reusable scratch canvas only if a frame differs from target dimensions
+  let scratch: HTMLCanvasElement | null = null;
+  let scratchCtx: CanvasRenderingContext2D | null = null;
+
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i];
+    let srcCanvas = f.canvas;
+    if (srcCanvas.width !== width || srcCanvas.height !== height) {
+      if (!scratch) {
+        scratch = document.createElement('canvas');
+        scratch.width = width;
+        scratch.height = height;
+        scratchCtx = scratch.getContext('2d', { willReadFrequently: true });
+      }
+      if (scratchCtx) {
+        scratchCtx.clearRect(0, 0, width, height);
+        scratchCtx.drawImage(srcCanvas, 0, 0, width, height);
+        srcCanvas = scratch;
+      }
     }
-  });
+    const ctx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) throw new Error('Could not read frame canvas pixels.');
+    const rgba = ctx.getImageData(0, 0, width, height).data;
+    const palette = quantize(rgba, maxColors, { format: 'rgba4444' });
+    const index = applyPalette(rgba, palette, 'rgba4444');
+    gif.writeFrame(index, width, height, {
+      palette,
+      delay: Math.max(20, Math.round(f.delayMs)),
+      repeat: i === 0 ? 0 : undefined,
+    });
+    // Yield to the main thread every 4 frames so UI progress stays responsive
+    if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0));
+  }
+  gif.finish();
+  return new Blob([gif.bytesView()], { type: 'image/gif' });
 }
 
 /* ---------- TIFF decode via UTIF.js (Photopea) ---------- */
