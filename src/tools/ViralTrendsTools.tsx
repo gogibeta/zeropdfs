@@ -21,6 +21,7 @@ import FivemConfigTools from './FivemConfigTools';
 import FivemItemsTools from './FivemItemsTools';
 import FivemIconTools from './FivemIconTools';
 import DiscordTimestamp from './DiscordTimestamp';
+import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
 const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = {
@@ -41,6 +42,9 @@ const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = 
 
 export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  if (STUDENT_PDF_BATCH_SLUGS.has(s)) {
+    return <StudentPdfBatchTools tool={tool} />;
+  }
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');

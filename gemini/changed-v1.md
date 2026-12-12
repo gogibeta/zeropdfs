@@ -193,3 +193,14 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
   - All 13 category hubs (`src/pages/category/[cat].astro`): `CollectionPage` + `ItemList` + `BreadcrumbList`, fixed H1→H2→H3 hierarchy, and added humanized category overviews.
 - **1,000+ Word Humanized Tool Content (`src/lib/toolSeoContent.ts`, `src/pages/[slug].astro`, `src/pages/pdf-editor-pro.astro`):**
   - Built domain-aware SEO content engine covering all 923 tools (1,130–1,566 words per tool page, `filler_score: 0`, `ai_pattern_score: 0`, `templated_ratio: 0.0`), non-templated 32–60 char titles & 130–155 char descriptions, companion workflow internal links, and 5 tool-specific FAQs per page.
+
+## 2026-12-13 02:45 IST (2026-12-12 21:15 UTC) — Handoff Audit, Verification Meta Cleanup & 6 New Student/PDF Tools
+- Audited `zeropdf-handoff-guide (2).md` against `origin/main` (`22576c3`, 935 tools); confirmed duplicates/already-shipped items were skipped (`split-pdf-in-half`, `file-hash`, `edit-pdf-metadata`, `gpa-calculator`, `cgpa-calculator`, `attendance-calculator`, `pomodoro-timer`, `citation-generator`, `ai-humanizer`, `flashcard-maker`, `ManualErase`, `html-to-pdf`, `javascript-minifier`, `timer`, `time-calculator`, `markup-calculator`).
+- Removed regressed `<meta name="google-site-verification" ... />` from `src/layouts/BaseLayout.astro`.
+- Added 6 genuinely missing, zero-duplicate Student + PDF tools (`src/tools/StudentPdfBatchTools.tsx`, wired via `src/tools/ViralTrendsTools.tsx` and registered in `src/data/tools.ts`, bringing total to 941 tools):
+  1. `deskew-pdf` — Auto-detect (-15° to +15°) & manual PDF page straightening with live alignment grid preview.
+  2. `grayscale-pdf` — Standard Grayscale, High-Contrast Ink Saver, and Pure B&W Print threshold PDF converter with live preview.
+  3. `pdf-bookmarks-creator` — 100% lossless structural PDF `/Outlines` bookmark tree editor (reads existing outlines, supports nested chapters/sub-sections, bulk import, and `/PageMode /UseOutlines`).
+  4. `study-timetable-builder` — Interactive Mon–Sun weekly study & class timetable grid with localStorage persistence, subject hour summary, PNG export, and print/PDF view.
+  5. `spaced-revision-planner` — 1-3-7-14 exam spaced-repetition study planner with live countdown, completion tracking, one-click "I Missed Today" rebalance, and CSV export.
+  6. `readability-score-checker` — Real-time Flesch Reading Ease, Flesch-Kincaid, Gunning Fog, SMOG, Coleman-Liau, ARI, reading/speaking time, and long-sentence/passive-voice highlighter.
