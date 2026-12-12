@@ -4917,6 +4917,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "FiveM"
   },
+  {
+    "slug": "fivem-gang-config-generator",
+    "name": "FiveM Gang Config Generator",
+    "desc": "Gang setups for QBCore, Qbox and ESX: Los Santos presets, ranks and boss access, hideouts with blips, territory circles, ox_inventory stashes and rivals, exported as gangs.lua, gangs.sql and a gang_territories resource.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-job-config-generator",
+    "name": "FiveM Job Config Generator",
+    "desc": "Jobs for QBCore, Qbox and ESX with grades, pay ladders and boss access: LSPD, EMS, taxi and more presets, exported as jobs.lua or jobs.sql with society accounts.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-permission-config-generator",
+    "name": "FiveM Permission Config Generator",
+    "desc": "ACE permission generator: add_ace and add_principal lines for staff groups, inheritance and members from Staff team, QBCore, Qbox, ESX or vMenu presets, with a who-can-do-what table and permissions.cfg export.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-weapon-config-tool",
+    "name": "FiveM Weapon Config Tool",
+    "desc": "Set damage, recoil, jobs, grades, licenses and shop prices per weapon from Serious RP, Police armory or Gun store presets, then download a ready resource and shop lines for QBCore, Qbox or ESX.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-vehicle-spawner-config",
+    "name": "FiveM Vehicle Spawner Config",
+    "desc": "Build a job garage resource or a vehicle shop list: fleets for LSPD, Sheriff, EMS, taxi and tow, grades, liveries, extras, plate prefix, fuel and keys, or vehicles.lua, esx_vehicleshop SQL and JSON shop lists.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-polyzone-generator",
+    "name": "FiveM PolyZone Generator",
+    "desc": "Draw polygon, box and circle zones on world coordinates and export them for PolyZone, ox_lib zones, ox_target or qb-target, with real-spot presets, minZ/maxZ, debug visualizer and enter/exit events.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
