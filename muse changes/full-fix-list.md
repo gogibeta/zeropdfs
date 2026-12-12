@@ -1359,3 +1359,5 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **fivem-config-generators** (batch 72, 2026-12-12) — gang/job/permission/weapon/vehicle/polyzone generators missing vs gtatools.net build section; built with exact extracted presets/defaults/logic, production bc48f670 (coordinate-parse fix after first live check 5/6), live 6/6. See `muse changes/72nd-changes.md`.
 
 - [x] **fivem-item-generators** (batch 75, 2026-12-13) — QBCore/ox_inventory/ESX item generators, crafting/drug recipe generators and loot table generator missing vs gtatools.net items section; built with exact extracted presets/defaults/logic, production 22839974. See `muse changes/75th-changes.md`.
+
+- [x] **fivem-item-icon-makers** (batch 76, 2026-12-13) — item/weapon/food/drug/tool/vehicle-key icon makers missing vs gtatools.net items section; built with exact extracted presets/defaults/logic and our own SVG art, production ef3cf577, live 6/6. See `muse changes/76th-changes.md`.
