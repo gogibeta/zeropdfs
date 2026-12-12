@@ -861,7 +861,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             const outName = 'out_' + Date.now() + '.mp3';
             await ff.writeFile(inName, new Uint8Array(await mediaFile.arrayBuffer()));
             setStatus('Extracting high-speed MP3 audio locally...');
-            await ff.exec(['-i', inName, '-vn', '-c:a', 'libmp3lame', '-q:a', '2', outName]);
+            await ff.exec(['-i', inName, '-vn', '-c:a', 'libmp3lame', '-q:a', '0', outName]);
             const mp3Data = await ff.readFile(outName);
             const mp3Blob = new Blob([mp3Data], { type: 'audio/mpeg' });
             setPreviewUrl(URL.createObjectURL(mp3Blob));
@@ -873,7 +873,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             // exported a WAV while claiming MP3. Fall back to a real MP3
             // encoder (lamejs) first; WAV only as an honestly-labelled last resort.
             try {
-              const mp3Blob = await encodeMp3(decoded, 128);
+              const mp3Blob = await encodeMp3(decoded, 320);
               setPreviewUrl(URL.createObjectURL(mp3Blob));
               dlBlob(mp3Blob, `${mediaFile.name.replace(/\.[^.]+$/, '')}.mp3`);
               setStatus(`Extracted true MP3 (${(mp3Blob.size / 1024).toFixed(1)} KB) locally (ffmpeg unavailable, used the built-in MP3 encoder).`);
@@ -1066,7 +1066,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           const { default: jxlEncFactory } = await import('@jsquash/jxl/codec/enc/jxl_enc.js');
           const { defaultOptions } = await import('@jsquash/jxl/meta.js');
           const mod: any = await initEmscriptenModule(jxlEncFactory, undefined, { locateFile: (p: string) => `https://cdn.jsdelivr.net/npm/@jsquash/jxl@1.3.0/codec/enc/${p}` });
-          const out = mod.encode(imageData.data, c.width, c.height, { ...defaultOptions, quality: 0.85, effort: 7 });
+          const out = mod.encode(imageData.data, c.width, c.height, { ...defaultOptions, lossless: true, effort: 7 });
           if (!out) throw new Error('JPEG XL encoding failed.');
           const blob = new Blob([out as Uint8Array], { type: 'image/jxl' });
           // This browser cannot display .jxl in <img> — preview the same
@@ -1095,7 +1095,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             const c = document.createElement('canvas');
             c.width = decoded.width; c.height = decoded.height;
             c.getContext('2d')!.putImageData(decoded, 0, 0);
-            const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.92));
+            const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.98));
             if (blob) {
               setPreviewUrl(URL.createObjectURL(blob));
               dlBlob(blob, `${mediaFile.name.replace(/\.[^.]+$/, '')}_converted.jpg`);
@@ -1125,7 +1125,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           await preloadCaptionDrawing(caption);
           drawCaptionOnCanvas(ctx, caption, c.width, c.height);
         }
-        const blob = await new Promise<Blob | null>((res) => c.toBlob(res, slug === 'image-upscaler' ? 'image/png' : mime, 0.92));
+        const blob = await new Promise<Blob | null>((res) => c.toBlob(res, slug === 'image-upscaler' ? 'image/png' : mime, 0.98));
         if (blob) {
           setPreviewUrl(URL.createObjectURL(blob));
           dlBlob(blob, `${mediaFile.name.replace(/\.[^.]+$/, '')}_${slug === 'image-upscaler' ? `${mult}x` : 'converted'}.${ext}`);
