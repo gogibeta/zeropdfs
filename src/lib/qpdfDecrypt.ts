@@ -132,3 +132,29 @@ export async function qpdfRewrite(bytes: Uint8Array): Promise<Uint8Array | null>
     return null;
   }
 }
+
+/** True when the file carries an /Encrypt dictionary (password or
+ *  restrictions). Scans the trailer region first, then the whole file. */
+export function isPdfEncrypted(bytes: Uint8Array): boolean {
+  const needle = '/Encrypt';
+  const scan = (from: number, to: number): boolean => {
+    const text = new TextDecoder('latin1').decode(bytes.subarray(from, to));
+    return text.includes(needle);
+  };
+  const tail = Math.max(0, bytes.byteLength - 131072);
+  if (scan(tail, bytes.byteLength)) return true;
+  return tail > 0 ? scan(0, tail) : false;
+}
+
+/**
+ * Return decrypted bytes for tools that edit PDF structure (merge, split,
+ * rotate…). Unencrypted files pass through untouched (no engine load).
+ * Restrictions-only files unlock silently; a real open password throws
+ * PdfPasswordRequiredError / WrongPdfPasswordError so the UI can ask.
+ * Without this, pdf-lib copyPages from an encrypted source silently
+ * produces blank/corrupt pages.
+ */
+export async function ensureDecrypted(bytes: Uint8Array, password?: string): Promise<Uint8Array> {
+  if (!isPdfEncrypted(bytes)) return bytes;
+  return decryptPdfLossless(bytes, password);
+}
