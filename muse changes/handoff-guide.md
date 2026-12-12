@@ -1,6 +1,8 @@
 # ZeroPDF — Complete Handoff Guide for the Next Agent
 
 Written 2026-12-13 02:23 IST by Muse for Satwik Samanta (@0xSatwik).
+Updated 02:25 IST after checking the LATEST GitHub repo state (247 files,
+latest commit = this guide; batch 76 before it).
 Give this file to any agent; it contains everything needed to finish
 the remaining work exactly the way it has been done so far.
 
@@ -34,7 +36,10 @@ src/components/  PdfPreview, PdfViewer, ScreenshotEditor, SearchIsland...
 src/lib/         Engines: pdfEngine (pdf.js 6.5), qpdfDecrypt (pdfstudio
                  qpdf WASM), proseforge (Rust/WASM), imageEngine,
                  convertEngine, ccaTrust (SignValid), pdfCryptoSign,
-                 photoText* (Tesseract 7 OCR), sanitize, slugAliases
+                 photoText* (Tesseract 7 OCR), sanitize, slugAliases,
+                 pdfiumEngine.ts + pdfiumWorker.ts (other agent, PDFium
+                 groundwork — check before duplicating), toolSeoContent.ts
+                 (other agent, 81 KB per-tool SEO copy)
 public/vendor/   Self-hosted WASM: pdfstudio/ (qpdf), proseforge/
 public/          fonts/, ffmpeg/, _headers (CSP), sitemap.xml, robots.txt,
                  llms.txt, search-index.json, sw.js (generated),
@@ -58,6 +63,11 @@ python3 ~/workspace/custom-connectors/custom.cloudflare-ahanmishra07/bin/cf_page
 
 - Every direct-upload deploy is production immediately. Output gives
   `DEPLOYED: https://<id>.zeropdfs.pages.dev`.
+- **GitHub auto-deploy also exists** (other agent, found 2026-12-13):
+  `.github/workflows/deploy.yml` builds + deploys to Cloudflare Pages
+  on every push to main. So a GitHub push alone can deploy — still
+  live-verify after any push, and don't race a direct-upload deploy
+  against a workflow deploy.
 - Verify production with a cache-busting query (`?v=xyz`): zeropdf.cv
   HTML is edge-cached up to 24h. A plain curl can show a stale chunk
   hash that 404s — that is cache, not a broken deploy.
@@ -193,7 +203,9 @@ FivemConfigTools.tsx for the pattern). ~6 tools per batch.
 
 ### C. Engine upgrades (audit P1/P2)
 1. **PDFium** (@embedpdf/pdfium): true text edit + quad redaction in
-   the editor. Editor files belong to the other agent — coordinate.
+   the editor. Groundwork already in repo: `src/lib/pdfiumEngine.ts`
+   + `pdfiumWorker.ts` (other agent). Editor files belong to the
+   other agent — coordinate, build on their groundwork, don't redo.
 2. **MuPDF.js** — AGPL/commercial: **user licensing decision needed.**
 3. **ZetaOffice** Office→PDF — hundreds of MB + commercial: decision.
 4. **PaddleOCR** (gutenye/ocr, light-ocr) evaluation after Tesseract 7.
