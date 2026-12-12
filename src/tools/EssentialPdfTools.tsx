@@ -30,6 +30,7 @@ import {
   addPageNumbersOrHeaders,
   flattenPdf,
   loadPdfJs,
+  autoTrimPdf,
 } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
 import { ensureDecrypted } from '../lib/qpdfDecrypt';
@@ -72,7 +73,9 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [nup, setNup] = useState<2 | 4 | 6 | 9 | 16>(4);
   const [flipDir, setFlipDir] = useState<'horizontal' | 'vertical' | 'both'>('horizontal');
   const [reverseSecond, setReverseSecond] = useState(false);
-  const [margin, setMargin] = useState(20);
+  const [cropMargins, setCropMargins] = useState({ top: 20, right: 20, bottom: 20, left: 20 });
+  const [cropAutoTrim, setCropAutoTrim] = useState(false);
+  const [mergeDragIdx, setMergeDragIdx] = useState<number | null>(null);
   const [resizePreset, setResizePreset] = useState<'keep' | 'a4' | 'letter'>('a4');
   const [analysis, setAnalysis] = useState<Awaited<ReturnType<typeof analyzePdfSize>> | null>(null);
   const [fullAnalysis, setFullAnalysis] = useState<Awaited<ReturnType<typeof analyzePdfFull>> | null>(null);
@@ -354,9 +357,15 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           setStatus(`Rotated by ${angle}° (${formatBytes(out.byteLength)}).`);
         }
       } else if (slug === 'crop-resize-pdf') {
-        const out = await cropOrResizePdf(bytes0, { marginTop: margin, marginRight: margin, marginBottom: margin, marginLeft: margin, preset: resizePreset });
-        saveBytes(out, `${base}_resized.pdf`);
-        setStatus(`Cropped/resized (${formatBytes(out.byteLength)}).`);
+        if (cropAutoTrim) {
+          const res = await autoTrimPdf(bytes0, 12, setProgress);
+          saveBytes(res.bytes, `${base}_trimmed.pdf`);
+          setStatus(`Auto-trimmed white margins on ${res.trimmed} page(s) (${formatBytes(res.bytes.byteLength)}) — content untouched, only page boxes changed.`);
+        } else {
+          const out = await cropOrResizePdf(bytes0, { marginTop: cropMargins.top, marginRight: cropMargins.right, marginBottom: cropMargins.bottom, marginLeft: cropMargins.left, preset: resizePreset });
+          saveBytes(out, `${base}_resized.pdf`);
+          setStatus(`Cropped/resized (${formatBytes(out.byteLength)}).`);
+        }
       } else if (slug === 'split-pdf-by-size') {
         const res = await splitPdfBySize(bytes0, Math.max(20, sizeCapKB) * 1024, base);
         saveBlob(res.zip, `${base}_parts.zip`);
@@ -450,17 +459,18 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       {slug === 'organize-pages' && files[0] && orgPages.length > 0 && (
         <PdfPreview
           file={files[0]}
-          title="Organize pages — ← → reorder, ↻ rotate, ✕ remove"
+          title="Organize pages — ← → reorder, ↻ rotate, ⧉ duplicate, +▭ blank, ✕ remove"
           order={orgPages.map((p) => p.index)}
           rotations={Object.fromEntries(orgPages.map((p) => [p.index, p.rotation]))}
-          onMove={(srcIdx, dir) => setOrgPages((arr) => {
-            const pos = arr.findIndex((x) => x.index === srcIdx);
+          onMove={(pos, dir) => setOrgPages((arr) => {
             const to = pos + dir;
             if (pos < 0 || to < 0 || to >= arr.length) return arr;
             const c = [...arr]; [c[pos], c[to]] = [c[to], c[pos]]; return c;
           })}
-          onRotate={(srcIdx) => setOrgPages((arr) => arr.map((x) => x.index === srcIdx ? { ...x, rotation: (x.rotation + 90) % 360 } : x))}
-          onDelete={(srcIdx) => setOrgPages((arr) => arr.filter((x) => x.index !== srcIdx))}
+          onRotate={(pos) => setOrgPages((arr) => arr.map((x, i) => i === pos ? { ...x, rotation: (x.rotation + 90) % 360 } : x))}
+          onDelete={(pos) => setOrgPages((arr) => arr.filter((_, i) => i !== pos))}
+          onDuplicate={(pos) => setOrgPages((arr) => [...arr.slice(0, pos + 1), { ...arr[pos] }, ...arr.slice(pos + 1)])}
+          onInsertBlank={(pos) => setOrgPages((arr) => [...arr.slice(0, pos + 1), { index: -1, rotation: 0 }, ...arr.slice(pos + 1)])}
         />
       )}
       {slug !== 'merge-pdf' && slug !== 'organize-pages' && files[0] && (
@@ -491,7 +501,17 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           <div className="font-bold uppercase tracking-wide text-[11px]">Pro Merge Options &amp; Reorder Queue</div>
           <div className="space-y-2">
             {files.map((f, i) => (
-              <div key={`${f.name}-${i}`} className="flex flex-wrap items-center gap-2 rounded-xl border border-neutral-200 dark:border-neutral-700 p-2.5">
+              <div key={`${f.name}-${i}`} draggable
+                onDragStart={() => setMergeDragIdx(i)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => {
+                  if (mergeDragIdx === null || mergeDragIdx === i) return;
+                  const move = <T,>(arr: T[]): T[] => { const c = [...arr]; const [it] = c.splice(mergeDragIdx, 1); c.splice(i, 0, it); return c; };
+                  setFiles(move(files)); setMergeRanges(move(mergeRanges)); setMergePageCounts(move(mergePageCounts));
+                  setMergeDragIdx(null);
+                }}
+                className={`flex flex-wrap items-center gap-2 rounded-xl border p-2.5 ${mergeDragIdx === i ? 'border-blue-500 opacity-60' : 'border-neutral-200 dark:border-neutral-700'}`}>
+                <span className="cursor-grab text-neutral-400" title="Drag to reorder">⠿</span>
                 <span className="font-mono font-bold w-6">#{i + 1}</span>
                 <span className="font-semibold truncate max-w-[200px]">{f.name}</span>
                 <span className="rounded bg-neutral-100 dark:bg-neutral-800 px-1.5 py-0.5 font-mono text-[10px]">{mergePageCounts[i] || '?'} pg</span>
@@ -502,8 +522,9 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
                   className="input-field !w-36 !py-1 !text-xs font-mono"
                 />
                 <div className="ml-auto flex gap-1">
-                  <button type="button" className="btn-secondary !px-2 !py-1" onClick={() => { if (i === 0) return; const nf = [...files]; [nf[i-1], nf[i]] = [nf[i], nf[i-1]]; loadForOrganize(nf); }}>↑</button>
-                  <button type="button" className="btn-secondary !px-2 !py-1" onClick={() => { if (i === files.length - 1) return; const nf = [...files]; [nf[i+1], nf[i]] = [nf[i], nf[i+1]]; loadForOrganize(nf); }}>↓</button>
+                  <button type="button" className="btn-secondary !px-2 !py-1" title="Move up" onClick={() => { if (i === 0) return; const swap = <T,>(arr: T[]): T[] => { const c = [...arr]; [c[i-1], c[i]] = [c[i], c[i-1]]; return c; }; setFiles(swap(files)); setMergeRanges(swap(mergeRanges)); setMergePageCounts(swap(mergePageCounts)); }}>↑</button>
+                  <button type="button" className="btn-secondary !px-2 !py-1" title="Move down" onClick={() => { if (i === files.length - 1) return; const swap = <T,>(arr: T[]): T[] => { const c = [...arr]; [c[i+1], c[i]] = [c[i], c[i+1]]; return c; }; setFiles(swap(files)); setMergeRanges(swap(mergeRanges)); setMergePageCounts(swap(mergePageCounts)); }}>↓</button>
+                  <button type="button" className="btn-secondary !px-2 !py-1 !text-red-600" title="Remove from merge" onClick={() => { setFiles(files.filter((_, x) => x !== i)); setMergeRanges(mergeRanges.filter((_, x) => x !== i)); setMergePageCounts(mergePageCounts.filter((_, x) => x !== i)); }}>✕</button>
                 </div>
               </div>
             ))}
@@ -622,10 +643,16 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
               <option value="keep">Keep size (crop margins)</option>
             </select>
           </label>
-          <label className="text-xs space-y-1">
-            <span className="font-medium">Margin / Crop (pt)</span>
-            <input type="number" min={0} max={150} value={margin} onChange={(e) => setMargin(Number(e.target.value))} className="input-field" />
+          <label className="flex items-center gap-2 text-xs pt-4">
+            <input type="checkbox" checked={cropAutoTrim} onChange={(e) => setCropAutoTrim(e.target.checked)} />
+            <span className="font-medium">Auto-trim white margins (detect content per page)</span>
           </label>
+          {!cropAutoTrim && (['top', 'right', 'bottom', 'left'] as const).map((side) => (
+            <label key={side} className="text-xs space-y-1">
+              <span className="font-medium capitalize">{side} margin (pt)</span>
+              <input type="number" min={0} max={300} value={cropMargins[side]} onChange={(e) => setCropMargins((m) => ({ ...m, [side]: Number(e.target.value) }))} className="input-field" />
+            </label>
+          ))}
         </div>
       )}
 
