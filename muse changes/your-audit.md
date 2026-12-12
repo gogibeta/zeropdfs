@@ -982,3 +982,7 @@ Merge queue drag-reorder + remove-file + ranges follow file; crop per-side margi
 ## 2026-12-12 19:06–19:10 IST — Batch 62 DONE: GTA Tools I (business calculators)
 
 9 new tools (890 total): 8 GTA Online business calculators + compare-businesses, exact 12-business data/logic extracted from gtatools.net download, rebuilt natively. Production 853ef940, live 2/2 (Acid Lab $63,960/hr, no-upgrade $9,573/hr, compare 12 rows). See `muse changes/62nd-changes.md`. Next GTA batches: play trackers/calculators, FiveM build/items, roleplay, create canvas makers, compare data, maps (~253 tools left).
+
+## 2026-12-12 19:14–19:20 IST — Batch 63 DONE: password unblocker on pdfstudio qpdf WASM
+
+User research adopted: qpdfDecrypt.ts rebuilt on pdfstudio@0.4.0 (qpdf 12.3.2 WASM). Probe-on-select UX: restrictions-only auto-unblocks (no password field), real password prompts, wrong-password/damaged/engine-load errors distinct. Encrypt/Restrict now qpdf AES-256 lock(). Production 2ed745fc, live 2/2, downloads byte-verified (707 B, no /Encrypt, text intact). See `muse changes/63rd-changes.md`. GTA batch 64 next (heist/race/shark-card/afk/kd calculators).
