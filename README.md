@@ -921,3 +921,7 @@ Remove Password / Unlock PDF now decrypt losslessly with QPDF (WebAssembly): ori
 ## Batch 59 (2026-12-12) — Lossless by default, every tool
 
 Every tool now outputs lossless unless you select a lossy format, quality or compression option: image tools default to PNG, JPG→PDF embeds your original JPEG untouched, JPG→JXL is lossless, generated page/slide images are PNG, video defaults to full bitrate, and selected lossy formats encode at maximum quality. Production e2ab59b4, live-verified. Details: `muse changes/59th-changes.md`.
+
+## Batch 60 (2026-12-12) — PDF tools improvement I
+
+Password-protected PDFs now work in merge/split/rotate/organize/compress and friends: restrictions-only files unlock automatically, protected files take the new password field, and a wrong password errors clearly instead of producing a broken file. Split PDF gained every-N-pages, custom-ranges and equal-parts modes; batch rotate and batch compress-to-target now process every file. Production 15601e4d, live-verified. Details: `muse changes/60th-changes.md`.
