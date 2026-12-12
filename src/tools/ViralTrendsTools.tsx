@@ -20,6 +20,7 @@ import FivemBuildTools from './FivemBuildTools';
 import FivemConfigTools from './FivemConfigTools';
 import FivemItemsTools from './FivemItemsTools';
 import FivemIconTools from './FivemIconTools';
+import FivemEconomyTools, { FIVEM_ECONOMY_SLUGS } from './FivemEconomyTools';
 import DiscordTimestamp from './DiscordTimestamp';
 import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
 
@@ -187,6 +188,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // FiveM item icon makers (batch 76, gtatools.net logic).
   if (['fivem-item-icon-maker', 'fivem-weapon-icon-maker', 'fivem-food-icon-maker', 'fivem-drug-icon-maker', 'fivem-tool-icon-maker', 'fivem-vehicle-key-icon-maker'].includes(s)) {
     return <FivemIconTools tool={tool} />;
+  }
+  // FiveM economy tools (batch 77, gtatools.net logic).
+  if (FIVEM_ECONOMY_SLUGS.includes(s)) {
+    return <FivemEconomyTools tool={tool} />;
   }
   // FiveM build tools (batch 70, gtatools.net logic).
   if (s.startsWith('fivem-')) {
