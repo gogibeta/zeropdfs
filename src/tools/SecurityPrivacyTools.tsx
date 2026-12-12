@@ -5,7 +5,7 @@ import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
-import { decryptPdfLossless, WrongPdfPasswordError, PdfPasswordRequiredError } from '../lib/qpdfDecrypt';
+import { decryptPdfLossless, probePdfEncryption, lockPdf, QpdfEngineLoadError, WrongPdfPasswordError, PdfPasswordRequiredError, type PdfEncryptionProbe } from '../lib/qpdfDecrypt';
 import { inspectPdfSignatures, encryptPdfWithPassword, recognizePdfDocument, verifiedCopyEligibility, createVerifiedDisplayCopy, isPdfEncrypted, type PdfSignatureReport, type PdfEncryptOptions, type DocumentRecognition } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
 import { downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
@@ -50,6 +50,11 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const [unlocked, setUnlocked] = useState(false);
   const [docRec, setDocRec] = useState<DocumentRecognition | null>(null);
   const [copyBusy, setCopyBusy] = useState(false);
+  // Batch 63 (pdfstudio qpdf WASM): probe the file on select so the UI
+  // auto-unblocks restrictions-only PDFs without asking for a password,
+  // and only shows the password field when a real open password exists.
+  const [probe, setProbe] = useState<PdfEncryptionProbe | null>(null);
+  const [probing, setProbing] = useState(false);
   const [copyMsg, setCopyMsg] = useState('');
 
   const runRecognition = async (bytes: Uint8Array, rep: PdfSignatureReport, pw?: string) => {
@@ -112,6 +117,18 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
     setUnlocked(false);
     setDocRec(null);
     setCopyMsg('');
+    setProbe(null);
+    if (selected[0] && (slug === 'remove-password' || slug === 'unlock-pdf')) {
+      setProbing(true);
+      try {
+        const bytes = new Uint8Array(await selected[0].arrayBuffer());
+        setProbe(await probePdfEncryption(bytes));
+      } catch {
+        setProbe(null); // engine unreachable: fall back to ask-and-try
+      } finally {
+        setProbing(false);
+      }
+    }
     if (selected[0] && slug === 'pdf-signature-checker') {
       try {
         const bytes = new Uint8Array(await selected[0].arrayBuffer());
@@ -212,7 +229,9 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
           try {
             const saved = await decryptPdfLossless(bytes0, password || undefined);
             saveBytes(saved, `${base}_unlocked.pdf`);
-            setStatus(`Unlocked losslessly (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text layer and vectors kept exactly.`);
+            setStatus(probe && probe.encrypted && !probe.requiresPassword && !password
+              ? `Auto-unblocked — restrictions removed with no password needed (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}). Original quality, text layer and vectors kept exactly.`
+              : `Unlocked losslessly (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text layer and vectors kept exactly.`);
           } catch (e) {
             if (e instanceof WrongPdfPasswordError || e instanceof PdfPasswordRequiredError) throw e;
             // Decrypt engine could not load/run (e.g. CDN unreachable):
@@ -237,7 +256,22 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         }
       } else if (slug === 'encrypt-pdf' || slug === 'pdf-restrict') {
         if (!isRestrict && (!password || password.length < 4)) throw new Error('Enter a password (at least 4 characters).');
-        const protectedBytes = await encryptPdfWithPassword(bytes0, password, ownerPassword || undefined, perm);
+        let protectedBytes: Uint8Array;
+        try {
+          // qpdf AES-256 (R6) via pdfstudio WASM — the modern standard
+          // every reader honours, permissions included.
+          protectedBytes = await lockPdf(bytes0, {
+            userPassword: password,
+            ownerPassword: ownerPassword || undefined,
+            allowPrinting: perm.allowPrinting,
+            allowModifying: perm.allowModifying,
+            allowCopying: perm.allowCopying,
+            allowAnnotating: perm.allowAnnotating,
+          });
+        } catch (e) {
+          if (!(e instanceof QpdfEngineLoadError)) throw e;
+          protectedBytes = await encryptPdfWithPassword(bytes0, password, ownerPassword || undefined, perm);
+        }
         saveBytes(protectedBytes, isRestrict ? `${base}_restricted.pdf` : `${base}_protected.pdf`, 'application/pdf');
         setStatus(isRestrict
           ? `Restrictions applied (${formatBytes(protectedBytes.byteLength)}) — printing ${perm.allowPrinting ? 'allowed' : 'blocked'}, copying ${perm.allowCopying ? 'allowed' : 'blocked'}, editing ${perm.allowModifying ? 'allowed' : 'blocked'}${password ? '; opens with a password prompt' : '; opens without a prompt (restrictions only)'}.`
@@ -297,12 +331,28 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         <p className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Password accepted — preview unlocked.</p>
       )}
 
+      {(slug === 'remove-password' || slug === 'unlock-pdf') && files[0] && (
+        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+          {probing
+            ? 'Checking this PDF\'s encryption…'
+            : !probe
+              ? 'Drop the file and run — restrictions-only PDFs unblock automatically; a password is only asked for when the file truly needs one.'
+              : !probe.encrypted
+                ? 'This PDF is not encrypted — running will save a clean copy with no password and no restrictions.'
+                : probe.requiresPassword
+                  ? 'This PDF needs its open password. Enter it below — the unlocked copy keeps the original quality, text and vectors exactly.'
+                  : 'Restrictions only (no open password) — this PDF will auto-unblock with no password needed, keeping the original quality, text and vectors exactly.'}
+        </div>
+      )}
+
       {['encrypt-pdf', 'pdf-restrict', 'remove-password', 'unlock-pdf'].includes(slug) && (
         <div className="space-y-3">
+          {((slug === 'encrypt-pdf' || slug === 'pdf-restrict') || !probe || probe.requiresPassword) && (
           <label className="block max-w-md text-xs space-y-1">
-            <span className="font-medium">{(slug === 'encrypt-pdf' || slug === 'pdf-restrict') ? (isRestrict ? 'Open password (optional — leave empty for restrictions only)' : 'Set PDF Open Password') : 'Existing PDF Password (if required)'}</span>
+            <span className="font-medium">{(slug === 'encrypt-pdf' || slug === 'pdf-restrict') ? (isRestrict ? 'Open password (optional — leave empty for restrictions only)' : 'Set PDF Open Password') : 'Existing PDF Password'}</span>
             <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input-field" placeholder="Enter password..." />
           </label>
+          )}
           {(slug === 'encrypt-pdf' || slug === 'pdf-restrict') && (
             <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
               <div className="font-bold uppercase tracking-wide text-[11px]">Permissions — what readers may do</div>
