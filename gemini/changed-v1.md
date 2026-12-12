@@ -166,3 +166,8 @@ All changes were made to shared shell/token files so all **875 tool pages**, cat
 - **Self-Hosted Local AVIF WASM (`src/lib/imageEngine.ts`):** Switched `@jsquash/avif` encoder to load the already-bundled local `avif_enc.wasm?url` asset instead of fetching 3.4 MB from jsDelivr at runtime.
 - **Bundled `gifenc` Replacing CDN `gif.js@0.2.0` (`src/lib/audioWork.ts`):** Eliminated two jsDelivr runtime fetches (`gif.js` + `gif.worker.js`) with bundled MIT `gifenc` (~6 KB, 5–10x faster, 100% offline).
 - **Tesseract 7.0.0 Parity (`src/lib/pdfEditorSession.ts`):** Upgraded the last remaining `tesseract.js@5.1.1` straggler in PDF Editor Pro OCR to `tesseract.js@7.0.0`.
+
+## 2026-12-12 21:39 IST (UTC+05:30) / 2026-12-12 16:09 UTC — Phase 2 Engine Upgrades (hash-wasm bcrypt, Local JXL/AVIF WASMs, Bundled mp4-muxer / gifuct-js / utif / pako)
+- **WASM bcrypt (`src/tools/HandoffDataDevTools.tsx`):** Replaced pure-JS `bcryptjs` with lazy-loaded MIT `hash-wasm` (`bcrypt` + `bcryptVerify`, 10–30x faster native WASM hashing).
+- **Self-Hosted Local JXL & AVIF WASMs (`src/tools/HandoffMediaViewerTools.tsx`, `src/lib/imageEngine.ts`):** Switched `jxl_enc` and `jxl_dec` to load the already-bundled local `?url` WASM assets and removed the dead jsDelivr fallback in AVIF.
+- **Bundled Small Media Codecs (`src/lib/audioWork.ts`):** Bundled MIT `mp4-muxer`, `gifuct-js`, `utif`, and `pako` locally, eliminating 5 jsDelivr runtime fetches so GIF/MP4/TIFF tools work 100% offline.

@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
-import bcrypt from 'bcryptjs';
 import {
   parseCsv, rowsToCsv, cronExplain, cronNextRuns, evaluateMath,
   parseToml, toToml, yamlTreeLines, parsePhone, rotTransform, ulidDecode,
@@ -416,12 +415,14 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         const password = input.trim();
         const candidate = secret.trim();
         if (!password) throw new Error('Enter the password to hash in the text field.');
+        const { bcrypt: wasmBcrypt, bcryptVerify } = await import('hash-wasm');
         if (candidate.startsWith('$2')) {
-          const ok = await bcrypt.compare(password, candidate);
+          const ok = await bcryptVerify({ password, hash: candidate });
           setOutput(ok ? `MATCH — "${password}" matches the given bcrypt hash.` : `NO MATCH — "${password}" does NOT match the given bcrypt hash.`);
         } else {
-          const hash = await bcrypt.hash(password, 10);
-          setOutput(`${hash}\n\nBcrypt $2b$, cost 10. To verify later, paste this hash into the "Secret / Password" field above and run again with the same password.`);
+          const salt = crypto.getRandomValues(new Uint8Array(16));
+          const hash = await wasmBcrypt({ password, salt, costFactor: 10, outputType: 'encoded' });
+          setOutput(`${hash}\n\nBcrypt $2a$, cost 10 (WASM-accelerated). To verify later, paste this hash into the "Secret / Password" field above and run again with the same password.`);
         }
       } else if (s === 'hmac-generator') {
         const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);

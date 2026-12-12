@@ -1064,8 +1064,9 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           setStatus('Encoding JPEG XL (WASM encoder)…');
           const { initEmscriptenModule } = await import('@jsquash/jxl/utils.js');
           const { default: jxlEncFactory } = await import('@jsquash/jxl/codec/enc/jxl_enc.js');
+          const { default: jxlEncWasmUrl } = await import('@jsquash/jxl/codec/enc/jxl_enc.wasm?url');
           const { defaultOptions } = await import('@jsquash/jxl/meta.js');
-          const mod: any = await initEmscriptenModule(jxlEncFactory, undefined, { locateFile: (p: string) => `https://cdn.jsdelivr.net/npm/@jsquash/jxl@1.3.0/codec/enc/${p}` });
+          const mod: any = await initEmscriptenModule(jxlEncFactory, undefined, { locateFile: () => jxlEncWasmUrl });
           const out = mod.encode(imageData.data, c.width, c.height, { ...defaultOptions, lossless: true, effort: 7 });
           if (!out) throw new Error('JPEG XL encoding failed.');
           const blob = new Blob([out as Uint8Array], { type: 'image/jxl' });
@@ -1089,7 +1090,8 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             setStatus('Decoding JPEG XL (WASM decoder)…');
             const { initEmscriptenModule } = await import('@jsquash/jxl/utils.js');
             const { default: jxlDecFactory } = await import('@jsquash/jxl/codec/dec/jxl_dec.js');
-            const mod: any = await initEmscriptenModule(jxlDecFactory, undefined, { locateFile: (p: string) => `https://cdn.jsdelivr.net/npm/@jsquash/jxl@1.3.0/codec/dec/${p}` });
+            const { default: jxlDecWasmUrl } = await import('@jsquash/jxl/codec/dec/jxl_dec.wasm?url');
+            const mod: any = await initEmscriptenModule(jxlDecFactory, undefined, { locateFile: () => jxlDecWasmUrl });
             const decoded = mod.decode(new Uint8Array(await mediaFile.arrayBuffer()));
             if (!decoded) throw new Error('Could not decode this .jxl file.');
             const c = document.createElement('canvas');

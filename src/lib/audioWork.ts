@@ -422,7 +422,7 @@ export interface GifFrame {
 }
 
 export async function decodeGifFrames(ab: ArrayBuffer): Promise<GifFrame[]> {
-  const mod = await esmImport('https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm');
+  const mod: any = await import('gifuct-js');
   const parseGIF = mod.parseGIF ?? mod.default?.parseGIF;
   const decompressFrames = mod.decompressFrames ?? mod.default?.decompressFrames;
   if (!parseGIF || !decompressFrames) throw new Error('GIF decoder library failed to initialise.');
@@ -471,17 +471,12 @@ export async function decodeGifFrames(ab: ArrayBuffer): Promise<GifFrame[]> {
 }
 
 /* ---------- GIF frames -> real MP4 via WebCodecs H.264 + mp4-muxer ---------- */
-/** Lazy-load mp4-muxer from jsDelivr (direct ESM build, +esm wrapper as fallback). */
+/** Lazy-load bundled mp4-muxer (MIT, zero CDN). */
 export async function loadMp4Muxer(): Promise<any | null> {
-  for (const u of [
-    'https://cdn.jsdelivr.net/npm/mp4-muxer@5/build/mp4-muxer.js',
-    'https://cdn.jsdelivr.net/npm/mp4-muxer@5/+esm',
-  ]) {
-    try {
-      const m = await esmImport(u);
-      if (m?.Muxer && m?.ArrayBufferTarget) return m;
-    } catch { /* try the next URL */ }
-  }
+  try {
+    const m: any = await import('mp4-muxer');
+    if (m?.Muxer && m?.ArrayBufferTarget) return m;
+  } catch { /* unavailable */ }
   return null;
 }
 
@@ -594,10 +589,11 @@ export interface TiffPage {
 }
 
 export async function decodeTiffPages(ab: ArrayBuffer): Promise<TiffPage[]> {
-  // UTIF.js needs global pako only for DEFLATE-compressed strips.
-  await loadScript('https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js');
-  await loadScript('https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js');
-  const UTIF = (window as any).UTIF;
+  // Bundled pako + UTIF (MIT, zero CDN); expose pako on globalThis for DEFLATE strips.
+  const pakoMod: any = await import('pako');
+  (globalThis as any).pako = pakoMod.default ?? pakoMod;
+  const utifMod: any = await import('utif');
+  const UTIF = utifMod.default ?? utifMod;
   if (!UTIF) throw new Error('TIFF decoder library failed to initialise.');
   const ifds = UTIF.decode(ab);
   if (!ifds?.length) throw new Error('Could not read this TIFF — no image directories found.');
