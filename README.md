@@ -937,3 +937,7 @@ Merge queue: drag to reorder, remove files, page ranges follow their file. Crop:
 ## Batch 63 (2026-12-12) — PDF password unblocker rebuilt on pdfstudio qpdf WASM
 
 Remove Password / Unlock PDF probe the file first: restrictions-only PDFs auto-unblock with no password field; a real open password prompts; wrong password vs damaged file told apart. Encrypt PDF / PDF Restrict now AES-256 via qpdf. Production 2ed745fc, live-verified. Details: `muse changes/63rd-changes.md`.
+
+## Batch 64 (2026-12-12) — Audit fixes: self-hosted qpdf, Tesseract 7, lossless compress
+
+Password engine now served from our own domain (no CDN), OCR upgraded to Tesseract 7, PDF compress tries qpdf lossless structural compression first. Production c914ee9c, live-verified. Details: `muse changes/64th-changes.md`.
