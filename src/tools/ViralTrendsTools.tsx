@@ -14,6 +14,7 @@ import GtaTools from './GtaTools';
 import GtaBusinessTools from './GtaBusinessTools';
 import GtaPlayTools from './GtaPlayTools';
 import GtaTrackerTools from './GtaTrackerTools';
+import GtaPlannerTools from './GtaPlannerTools';
 import DiscordTimestamp from './DiscordTimestamp';
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
@@ -159,8 +160,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     return <GtaPlayTools tool={tool} />;
   }
   // GTA Online play trackers (batch 68, gtatools.net logic).
-  if (['gta-achievement-tracker', 'gta-daily-objectives-tracker', 'gta-weekly-content-tracker', 'gta-level-tracker', 'gta-money-tracker'].includes(s)) {
+  if (['gta-achievement-tracker', 'gta-daily-objectives-tracker', 'gta-weekly-content-tracker', 'gta-level-tracker', 'gta-money-tracker', 'gta-kd-tracker'].includes(s)) {
     return <GtaTrackerTools tool={tool} />;
+  }
+  // GTA Online play planners (batch 69, gtatools.net logic).
+  if (['gta-crew-management-tool', 'gta-heist-planner', 'gta-mission-planner', 'gta-outfit-creator', 'gta-stat-tracker'].includes(s)) {
+    return <GtaPlannerTools tool={tool} />;
   }
   // GTA Online business calculators (batch 62, gtatools.net logic).
   if (s.startsWith('gta-')) {
