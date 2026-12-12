@@ -4,7 +4,7 @@ import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 import JSZip from 'jszip';
 import { smartInvertRGBA } from './wasmAccel';
 import { stripExt } from './sanitize';
-import { qpdfRewrite, ensureDecrypted } from './qpdfDecrypt';
+import { qpdfRewrite, ensureDecrypted, compressPdfLossless } from './qpdfDecrypt';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
@@ -226,7 +226,12 @@ export async function compressPdf(
   doc.setKeywords([]);
   doc.setProducer('ZeroPDF');
   doc.setCreator('ZeroPDF');
-  const lossless = await doc.save({ useObjectStreams: true, addDefaultPage: false });
+  let lossless = await doc.save({ useObjectStreams: true, addDefaultPage: false });
+  // qpdf structural compression (batch 64): recompress streams + object
+  // streams, image data untouched. Often beats the pdf-lib re-save; take
+  // whichever lossless candidate is smaller before any raster fallback.
+  const qpdfLossless = await compressPdfLossless(lossless);
+  if (qpdfLossless && qpdfLossless.byteLength < lossless.byteLength) lossless = qpdfLossless;
 
   const renderAt = async (scale: number, quality: number, grayscale: boolean): Promise<Uint8Array> => {
     const pdf = await loadPdfJs(bytes);
