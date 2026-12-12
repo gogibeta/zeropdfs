@@ -831,7 +831,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
                     // to WebP once, and say so in the status.
                     if (optFormat === 'avif' && tried === 1) {
                       setOptFormat('webp');
-                      const w = await processImageCanvas(fs[0], { format: 'image/webp', quality: 0.8 });
+                      const w = await processImageCanvas(fs[0], { format: 'image/webp', quality: 0.9 });
                       setOptUrl(w.dataUrl); setOptName(`${stripExt(fs[0].name)}_optimized.webp`);
                       const outW = await burnCaptionIntoBlob(w.blob, caption);
                       downloadBlob(outW, `${stripExt(fs[0].name)}_optimized.webp`);
