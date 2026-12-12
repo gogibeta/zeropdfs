@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 881 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 895 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 881 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 895 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -461,6 +461,20 @@
 - [GTA 6 PC Spec & FPS Estimator](https://zeropdf.cv/gta6-pc-spec-checker/): Estimate expected FPS at 1080p, 1440p, or 4K across popular GPUs.
 - [GTA 6 Heist Payout Calculator](https://zeropdf.cv/gta6-heist-payout-calculator/): Calculate crew cuts, fence fees, and net profit splits per player.
 - [GTA 6 Custom Map Pin Planner](https://zeropdf.cv/gta6-map-pin-planner/): Save your personal Leonida coordinates, loot spots & notes locally.
+- [GTA Online Nightclub Calculator](https://zeropdf.cv/gta-nightclub-calculator/): Nightclub warehouse profit per hour, break-even and weekly income with technicians, Equipment Upgrade and public-lobby bonus.
+- [GTA Online Bunker Calculator](https://zeropdf.cv/gta-bunker-calculator/): Bunker gunrunning profit per hour, break-even and weekly income with bought or stolen supplies, Los Santos sale and High Demand bonus.
+- [GTA Online MC Businesses Calculator](https://zeropdf.cv/gta-mc-businesses-calculator/): MC cocaine, meth, cash, weed and document forgery profit per hour, break-even and weekly income, bought or stolen supplies.
+- [GTA Online CEO Special Cargo Calculator](https://zeropdf.cv/gta-ceo-calculator/): CEO Special Cargo office and large warehouse cost, three-crate source runs, $2.22M full sale, profit per hour and break-even.
+- [GTA Online Agency Calculator](https://zeropdf.cv/gta-agency-calculator/): Agency Security Contracts profit per hour, break-even and weekly income at each location tier.
+- [GTA Online Arcade Calculator](https://zeropdf.cv/gta-arcade-calculator/): Arcade safe income per hour, price by location and break-even, next to the Diamond Casino Heist it lets you plan.
+- [GTA Online Acid Lab Calculator](https://zeropdf.cv/gta-acid-lab-calculator/): Acid Lab profit per hour, break-even and weekly income with the Equipment Upgrade and bought or stolen supplies.
+- [GTA Online Hangar Calculator](https://zeropdf.cv/gta-hangar-calculator/): Hangar air-freight cargo profit per hour, break-even and weekly income with the type bonus and public-lobby bonus.
+- [GTA Online Businesses Comparison](https://zeropdf.cv/gta-compare-businesses/): All 12 GTA Online businesses compared: investment, profit per hour, break-even, weekly profit and monthly ROI, sortable.
+- [GTA Online Heist Payout Calculator](https://zeropdf.cv/gta-heist-calculator/): Payouts for ten GTA Online heists from Cayo Perico to Pacific Standard: primary targets, secondary loot, fees, crew cuts, weekly bonus and money per hour.
+- [GTA Online Race Calculator](https://zeropdf.cv/gta-race-calculator/): Estimate race payout, RP and money per hour from race length, lobby size, class and finishing position, lobby downtime included.
+- [GTA Online Shark Card Calculator](https://zeropdf.cv/gta-shark-card-calculator/): Cheapest mix of the five Shark Cards for any goal, with GTA+ bonus, money left over and how long the same goal takes to grind.
+- [GTA Online AFK Grind Optimizer](https://zeropdf.cv/gta-afk-grind-optimizer/): Nightclub, Arcade and Agency safe earnings while AFK: hourly rate, when each safe caps, and what all three safes pay together.
+- [GTA Online K/D Analyzer](https://zeropdf.cv/gta-kd-analyzer/): Log kills and deaths per session for overall and recent K/D, best session, and the kills needed to reach a target. Stored only in your browser.
 - [YouTube RPM Earnings Calculator](https://zeropdf.cv/youtube-rpm-earnings-calculator/): Estimate monthly & yearly YouTube AdSense income by views and niche RPM.
 - [SaaS MRR, ARR & Churn Calculator](https://zeropdf.cv/saas-mrr-arr-churn-calculator/): Calculate SaaS ARR, customer lifetime months, and LTV instantly.
 - [Cloud Egress Bandwidth Savings Calc](https://zeropdf.cv/cloudflare-aws-egress-calculator/): Compare cloud egress fees against zero-egress static hosting.
