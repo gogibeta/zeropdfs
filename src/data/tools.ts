@@ -4965,6 +4965,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "FiveM"
   },
+  {
+    "slug": "fivem-qbcore-item-generator",
+    "name": "QBCore Item Generator",
+    "desc": "Build one item list and export it for QBCore, ox_inventory, ESX or VORP: 33 presets, usable food, drink, heal and armour, qb-smallresources config and import from existing item files to convert a server.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-ox-inventory-item-generator",
+    "name": "ox_inventory Item Generator",
+    "desc": "data/items.lua entries for ox_inventory and Qbox with label, weight, stack, close, degrade and usable-item client hooks, 33 presets and import to convert from qb-core.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-esx-item-generator",
+    "name": "ESX Item Generator",
+    "desc": "Items for ESX as an INSERT IGNORE SQL statement with weights converted from grams to whole kilos, rare and can_remove columns, esx_basicneeds food and drink config, 33 presets and import from other formats.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-crafting-recipe-generator",
+    "name": "FiveM Crafting Recipe Generator",
+    "desc": "Benches and recipes with chains, tools and rep, the balance worked out per craft, exported for ox_inventory crafting.lua, qb-crafting or ESX.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-drug-recipe-generator",
+    "name": "FiveM Drug Recipe Generator",
+    "desc": "Processing recipes for a drug lab bench — coca paste to bricks to baggies, a two-step meth cook and joints — with tools, chains and the balance, exported for ox_inventory, qb-crafting or ESX.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-loot-table-generator",
+    "name": "FiveM Loot Table Generator",
+    "desc": "Weighted or per-item odds, ox_inventory dumpster and vehicle loot, real drop chances, value per search and a roll simulator, exported as a ready resource for QBCore, ox_inventory or ESX.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
