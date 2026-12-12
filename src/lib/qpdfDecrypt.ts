@@ -12,8 +12,11 @@
 // with permissions; unlock() decrypts the file structure itself, so
 // quality, text, vectors and images stay byte-for-byte the original.
 
-const PDFSTUDIO_JS = 'https://cdn.jsdelivr.net/npm/pdfstudio@0.4.0/dist/index.js';
-const PDFSTUDIO_WASM = 'https://cdn.jsdelivr.net/npm/pdfstudio@0.4.0/dist/wasm/qpdf.wasm';
+// Self-hosted (batch 64, audit P0): pdfstudio 0.4.0 vendored under
+// public/vendor/pdfstudio/ — no CDN, no supply-chain risk, works offline
+// once cached. qpdf.wasm is 2.24 MB, lazy-loaded only on password work.
+const PDFSTUDIO_JS = '/vendor/pdfstudio/index.js';
+const PDFSTUDIO_WASM = '/vendor/pdfstudio/wasm/qpdf.wasm';
 const LOAD_TIMEOUT_MS = 30000;
 
 interface PdfToolkitLike {
@@ -33,6 +36,7 @@ interface PdfToolkitLike {
   requiresPassword(pdf: Uint8Array): Promise<boolean>;
   getInfo(pdf: Uint8Array, options?: { password?: string }): Promise<any>;
   repair(pdf: Uint8Array, options?: { password?: string }): Promise<Uint8Array>;
+  compress(pdf: Uint8Array, options?: { password?: string; compressionLevel?: number; objectStreams?: boolean }): Promise<Uint8Array>;
   raw(inputs: Uint8Array[], args: string[]): Promise<Uint8Array>;
 }
 
@@ -196,6 +200,22 @@ export async function qpdfRewrite(bytes: Uint8Array): Promise<Uint8Array | null>
   try {
     const pdf = await loadToolkit();
     return await pdf.repair(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Lossless structural compression via qpdf: recompress streams at zlib
+ * level 9 and pack objects into object streams. Image data is never
+ * resampled, text/vectors untouched. Returns null when the engine cannot
+ * load or the result is not smaller (caller keeps its own candidate).
+ */
+export async function compressPdfLossless(bytes: Uint8Array): Promise<Uint8Array | null> {
+  try {
+    const pdf = await loadToolkit();
+    const out = await pdf.compress(bytes, { compressionLevel: 9, objectStreams: true });
+    return out.byteLength < bytes.byteLength ? out : null;
   } catch {
     return null;
   }
