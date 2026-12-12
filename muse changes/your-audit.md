@@ -970,3 +970,7 @@ User defect: password remover output quality dropped (it re-rendered pages to JP
 ## 2026-12-12 18:48–18:55 IST — Batch 59 DONE: lossless by default, every tool
 
 User order: all PDF/image/every tool lossless unless user selects a lossy option. Fixed: image tools WebP 0.84 default → PNG; JPG→PDF byte-for-byte JPEG passthrough; JPG→JXL lossless (was quality 0.85 on 0–100 scale); generated JPEG outputs → PNG; video default High/full bitrate, audio 256k; MP3 320 kbps; selected lossy formats 0.98. Production e2ab59b4, live 2/2, downloads verified. See `muse changes/59th-changes.md`. Todo 54 done / 41 left. Next: GTA Tools.
+
+## 2026-12-12 18:55–19:00 IST — Batch 60 DONE: PDF improvement I
+
+Audit (user order): 7 findings in todo. Fixed 1–4: encrypted inputs decrypt losslessly before merge/split/rotate/organize/compress/etc (password field + clear errors, no more silent blank output); split modes (every N / ranges / equal parts); batch rotate ZIP; batch compress target-KB. Production 15601e4d, live 2/2, downloads verified. Remaining: merge queue drag/remove, crop per-side/auto-trim, organize duplicate/blank — batch 61. Then GTA Tools.
