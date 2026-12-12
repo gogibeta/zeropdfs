@@ -147,8 +147,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const [socialPreset, setSocialPreset] = useState('instagram-post-image');
   const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? SOCIAL_PRESETS[socialPreset] : undefined);
   const [files, setFiles] = useState<File[]>([]);
-  const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>(FORMAT_MAP[s] || (s === 'remove-background' ? 'image/png' : 'image/webp'));
-  const [quality, setQuality] = useState(0.84);
+  const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>(FORMAT_MAP[s] || 'image/png');
+  const [quality, setQuality] = useState(0.98);
   const [width, setWidth] = useState(socialDim ? socialDim[0] : s === 'placeholder-image' ? 800 : 0);
   const [height, setHeight] = useState(socialDim ? socialDim[1] : s === 'placeholder-image' ? 450 : 0);
   const [rotate, setRotate] = useState(0);
@@ -627,7 +627,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         downloadBlob(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);
         announceDownload(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);
         setStatus(`Downloaded ${ppSize}×${ppSize} ${ext.toUpperCase()} profile picture (transparent outside the circle).`);
-      }, ppFormat === 'png' ? 'image/png' : 'image/webp', 0.92);
+      }, ppFormat === 'png' ? 'image/png' : 'image/webp', 0.98);
     };
     const ringPreset = (p: 'none' | 'clean' | 'story' | 'brand') => {
       setPpRing(p);
