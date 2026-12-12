@@ -140,7 +140,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         if (!w.Tesseract) {
           await new Promise<void>((resolve, reject) => {
             const sc = document.createElement('script');
-            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
             sc.onload = () => resolve();
             sc.onerror = () => reject(new Error('Could not load Tesseract.js OCR engine from jsDelivr — check the network once, then retry.'));
             document.head.appendChild(sc);
@@ -157,8 +157,8 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         }
         setStatus('Running local WASM OCR on handwriting…');
         const res = await w.Tesseract!.recognize(src, 'eng', {
-          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/worker.min.js',
-          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.0/tesseract-core.wasm.js',
+          workerPath: 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js',
+          corePath: 'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0/tesseract-core.wasm.js',
           langPath: 'https://tessdata.projectnaptha.com/4.0.0',
           logger: (m: { status?: string; progress?: number }) => {
             if (m.status) setStatus(`OCR: ${m.status}${m.progress !== undefined ? ` (${Math.round(m.progress * 100)}%)` : ''}`);
