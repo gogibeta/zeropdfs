@@ -108,7 +108,7 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
   const [muteOut, setMuteOut] = useState(s === 'mute-video');
   const [outVidUrl, setOutVidUrl] = useState('');
   // Batch-4 video controls
-  const [vidQuality, setVidQuality] = useState<'low' | 'medium' | 'high'>('medium');
+  const [vidQuality, setVidQuality] = useState<'low' | 'medium' | 'high'>('high');
   // Video converter: target container + stream-copy vs re-encode.
   const [convFormat, setConvFormat] = useState<'mp4' | 'webm' | 'mov' | 'mkv' | 'avi'>('mp4');
   const [convReencode, setConvReencode] = useState(false);
@@ -358,7 +358,7 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         const eh = (swap ? w : h) + ((swap ? w : h) % 2);
         const dur = v.duration || vidDur || 10;
         const sourceBitrate = files[0].size > 0 && dur > 0 ? (files[0].size * 8) / dur : 2500000;
-        const qualityFactor = vidQuality === 'low' ? 0.4 : vidQuality === 'high' ? 0.8 : 0.6;
+        const qualityFactor = vidQuality === 'low' ? 0.4 : vidQuality === 'high' ? 1.0 : 0.6;
         const targetBitrate = Math.max(24000, Math.min(Math.round(sourceBitrate * qualityFactor), Math.round(sourceBitrate * 0.95)));
         const baseCfg: any = { codec: 'avc1.42001f', width: ew, height: eh, bitrate: targetBitrate, framerate: 24 };
         let cfg: any = { ...baseCfg, bitrateMode: 'constant' };
@@ -455,7 +455,7 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
               output: (chunk: any, meta: any) => muxer.addAudioChunk(chunk, meta),
               error: (e: any) => { audioNote = ` (audio encoder error: ${e?.message || e})`; },
             });
-            const aCfg: any = { codec: 'mp4a.40.2', sampleRate: audioBuf.sampleRate, numberOfChannels: Math.min(2, audioBuf.numberOfChannels), bitrate: 128000 };
+            const aCfg: any = { codec: 'mp4a.40.2', sampleRate: audioBuf.sampleRate, numberOfChannels: Math.min(2, audioBuf.numberOfChannels), bitrate: 256000 };
             if ((await (AudioEncoder as any).isConfigSupported(aCfg))?.supported) {
               aEnc.configure(aCfg);
               const chs = Math.min(2, audioBuf.numberOfChannels);
@@ -547,7 +547,7 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         // a low floor, and downscale at lower qualities (VP9 at full res
         // cannot go below the source bitrate on small files).
         const sourceBitrate = files[0].size > 0 && vidDur > 0 ? (files[0].size * 8) / vidDur : 2500000;
-        const qualityFactor = vidQuality === 'low' ? 0.4 : vidQuality === 'high' ? 0.8 : 0.6;
+        const qualityFactor = vidQuality === 'low' ? 0.4 : vidQuality === 'high' ? 1.0 : 0.6;
         const compressBitrate = Math.max(24000, Math.min(Math.round(sourceBitrate * qualityFactor), Math.round(sourceBitrate * 0.95)));
         const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: s === 'video-compress' ? compressBitrate : 2_500_000 });
         const chunks: Blob[] = [];
@@ -634,11 +634,11 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
           const args: string[] = ['-i', inN];
           if (useTrim) args.push('-ss', String(trimStart), '-to', String(trimEnd));
           if (convFormat === 'webm') {
-            args.push('-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', crf, '-c:a', 'libopus', '-b:a', '128k');
+            args.push('-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', crf, '-c:a', 'libopus', '-b:a', '256k');
           } else if (convFormat === 'avi') {
-            args.push('-c:v', 'mpeg4', '-q:v', vidQuality === 'low' ? '6' : vidQuality === 'high' ? '2' : '4', '-c:a', 'libmp3lame', '-b:a', '128k');
+            args.push('-c:v', 'mpeg4', '-q:v', vidQuality === 'low' ? '6' : vidQuality === 'high' ? '2' : '4', '-c:a', 'libmp3lame', '-b:a', '256k');
           } else {
-            args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', crf, '-c:a', 'aac', '-b:a', '128k');
+            args.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', crf, '-c:a', 'aac', '-b:a', '256k');
             if (convFormat === 'mp4' || convFormat === 'mov') args.push('-movflags', '+faststart');
           }
           if (muteOut) args.push('-an');
@@ -1139,7 +1139,7 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
       }
 
       if (s === 'audio-converter' && outFormat === 'mp3') {
-        const mp3 = await encodeMp3(outBuf, 192);
+        const mp3 = await encodeMp3(outBuf, 320);
         setOutAudUrl(URL.createObjectURL(mp3));
         setOutAudBlob({ blob: mp3, name: `${stripExt(files[0].name)}_${s}.mp3` });
         downloadBlob(mp3, `${stripExt(files[0].name)}_${s}.mp3`);
