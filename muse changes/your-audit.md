@@ -994,3 +994,7 @@ Self-hosted pdfstudio (vendored, no CDN), Tesseract 7.0.0 everywhere we own, qpd
 ## 2026-12-12 19:58–20:04 IST — Batch 65 DONE: automatic password removal on upload
 
 User flow: upload → automatic removal attempted immediately → success saves unlocked file, no clicks; failure says "Automatic removal failed" and only then asks password. Production fea27272, live 2/2. See `muse changes/65th-changes.md`. pdf.js 6.5 = batch 66.
+
+## 2026-12-12 20:07–20:11 IST — Batch 66 DONE: pdf.js 6.5.438
+
+pdfjs-dist 3.11.174 → 6.5.438, worker .mjs, no call-site changes. Production f31b5e48, live regression 2/2. See `muse changes/66th-changes.md`. Audit P0 complete; P1 PDFium / P2 licensing items remain in todo. GTA batch 67 next.
