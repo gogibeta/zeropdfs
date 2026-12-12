@@ -380,7 +380,7 @@ export async function resampleBufferTo(buf: AudioBuffer, targetRate: number): Pr
  * Encode an AudioBuffer to real MP3 (lamejs). Returns a Blob of type audio/mpeg.
  * Resamples to 44100 Hz first when the source rate is one lamejs rejects.
  */
-export async function encodeMp3(buf: AudioBuffer, kbps = 128): Promise<Blob> {
+export async function encodeMp3(buf: AudioBuffer, kbps = 320): Promise<Blob> {
   await loadLame();
   let use = buf;
   if (!LAME_RATES.includes(buf.sampleRate)) use = await resampleBufferTo(buf, 44100);
