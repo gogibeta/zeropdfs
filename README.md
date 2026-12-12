@@ -1,10 +1,15 @@
-# ZeroPDFs — 881 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 923 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **881 client-side tools across 1872 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **923 client-side tools across 1956 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
 ---
+
+## Muse fixes — 2026-12-12 (batch 72: FiveM gang/job/permission/weapon/vehicle/PolyZone config generators)
+
+Seventy-second batch — see [`muse changes/72nd-changes.md`](muse%20changes/72nd-changes.md).
+Headlines: **six FiveM config generators** from the gtatools.net build section, exact presets/defaults reimplemented natively: gang (8 Los Santos presets, hideouts, territory resource, stashes), job (10 presets, pay ladders, jobs.lua/jobs.sql), ACE permissions (5 presets, inheritance, who-can-do-what table), weapon balance (3 presets, ready resource + shop lines), vehicle spawner/shop (5 fleets, server-checked job garage or shop lists) and PolyZone (polygon/box/circle, PolyZone/ox_lib/ox_target/qb-target export). Proof: build exit 0 (1956 pages, sitemap 969), harden 0 leaks, bare-name 0; first deploy live 5/6 (PolyZone coordinate parse bug), fixed and redeployed `bc48f670`, re-check 3/3 with exact coordinates. Site now 923 tools. Next: rest of FiveM build + items, roleplay, create, compare, maps.
 
 ## Muse fixes — 2026-12-12 (batch 56: screenshot editor quirks — empty-region size cap, undo/redo status + panel, colour hex)
 
