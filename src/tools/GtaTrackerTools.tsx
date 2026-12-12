@@ -175,7 +175,7 @@ function TrendChart({ points, goal, format }: {
   );
 }
 
-function ValueTracker({ kind }: { kind: 'level' | 'money' }) {
+function ValueTracker({ kind }: { kind: 'level' | 'money' | 'kd' }) {
   const storageKey = `zeropdf-gta-${kind}-tracker`;
   const [entries, setEntries] = useStored<ValueEntry[]>(storageKey, [], isEntries);
   const [goal, setGoal] = useStored<number | null>(`${storageKey}.goal`, null, isGoal);
@@ -184,8 +184,8 @@ function ValueTracker({ kind }: { kind: 'level' | 'money' }) {
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
 
-  const format = (n: number) => (kind === 'money' ? money(n) : intFmt(n));
-  const unit = kind === 'level' ? 'lvl' : '$';
+  const format = (n: number) => (kind === 'money' ? money(n) : kind === 'kd' ? n.toFixed(2) : intFmt(n));
+  const unit = kind === 'level' ? 'lvl' : kind === 'kd' ? 'ratio' : '$';
   const sorted = useMemo(() => [...entries].sort((a, b) => a.date.localeCompare(b.date)), [entries]);
   const latest = sorted[sorted.length - 1];
   const firstEntry = sorted[0];
@@ -216,7 +216,7 @@ function ValueTracker({ kind }: { kind: 'level' | 'money' }) {
       return;
     }
     setEntries((all) => [...all, {
-      id: newId(), date: date || localToday(), value: Math.round(parsed),
+      id: newId(), date: date || localToday(), value: kind === 'kd' ? Math.round(parsed * 100) / 100 : Math.round(parsed),
       note: note.trim() || undefined,
     }]);
     setValue(''); setNote(''); setError('');
@@ -256,7 +256,7 @@ function ValueTracker({ kind }: { kind: 'level' | 'money' }) {
   return (
     <div className="space-y-4 text-sm">
       <p className="text-neutral-600 dark:text-neutral-400">
-        {kind === 'level' ? 'Log your current level each session.' : 'Log net worth or liquid balance.'}
+        {kind === 'level' ? 'Log your current level each session.' : kind === 'kd' ? 'Log your K/D ratio over time.' : 'Log net worth or liquid balance.'}
         {' '}Data never leaves your browser — export CSV or JSON any time.
       </p>
       <div className={cardCls}>
@@ -292,9 +292,9 @@ function ValueTracker({ kind }: { kind: 'level' | 'money' }) {
         <div className="font-medium">Goal</div>
         <div className="mt-2 flex flex-wrap items-end gap-2">
           <div className="min-w-[180px] flex-1">
-            <label htmlFor={`${kind}-goal`} className={labelCls}>{kind === 'money' ? 'Target balance' : 'Target level'}</label>
-            <input id={`${kind}-goal`} type="number" min={0} max={kind === 'money' ? 1e12 : 8000}
-              step={kind === 'money' ? 100000 : 1} value={goal ?? 0}
+            <label htmlFor={`${kind}-goal`} className={labelCls}>{kind === 'money' ? 'Target balance' : kind === 'kd' ? 'Target K/D' : 'Target level'}</label>
+            <input id={`${kind}-goal`} type="number" min={0} max={kind === 'money' ? 1e12 : kind === 'kd' ? 100 : 8000}
+              step={kind === 'money' ? 100000 : kind === 'kd' ? 0.1 : 1} value={goal ?? 0}
               onChange={(e) => { const n = Number(e.target.value); setGoal(n > 0 ? n : null); }}
               className="input-field w-full" />
           </div>
@@ -703,5 +703,6 @@ export default function GtaTrackerTools({ tool }: { tool: { slug: string } }) {
   if (tool.slug === 'gta-daily-objectives-tracker') return <ObjectivesTracker kind="daily" />;
   if (tool.slug === 'gta-weekly-content-tracker') return <ObjectivesTracker kind="weekly" />;
   if (tool.slug === 'gta-money-tracker') return <ValueTracker kind="money" />;
+  if (tool.slug === 'gta-kd-tracker') return <ValueTracker kind="kd" />;
   return <ValueTracker kind="level" />;
 }
