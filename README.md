@@ -925,3 +925,7 @@ Every tool now outputs lossless unless you select a lossy format, quality or com
 ## Batch 60 (2026-12-12) — PDF tools improvement I
 
 Password-protected PDFs now work in merge/split/rotate/organize/compress and friends: restrictions-only files unlock automatically, protected files take the new password field, and a wrong password errors clearly instead of producing a broken file. Split PDF gained every-N-pages, custom-ranges and equal-parts modes; batch rotate and batch compress-to-target now process every file. Production 15601e4d, live-verified. Details: `muse changes/60th-changes.md`.
+
+## Batch 61 (2026-12-12) — PDF tools improvement II
+
+Merge queue: drag to reorder, remove files, page ranges follow their file. Crop: per-side margins and auto-trim white margins. Organize: duplicate page and insert blank page. Production 6e443a36, live-verified. Details: `muse changes/61st-changes.md`.
