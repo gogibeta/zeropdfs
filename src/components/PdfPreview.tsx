@@ -12,9 +12,13 @@ export interface PdfPreviewProps {
   rotations?: Record<number, number>;
   selected?: number[];
   onToggle?: (pageIdx: number) => void;
-  onMove?: (srcIdx: number, dir: -1 | 1) => void;
-  onRotate?: (srcIdx: number) => void;
-  onDelete?: (srcIdx: number) => void;
+  /** Organize callbacks receive the POSITION in `order` (duplicates and
+   *  blank pages share no unique source index). order entry -1 = blank. */
+  onMove?: (pos: number, dir: -1 | 1) => void;
+  onRotate?: (pos: number) => void;
+  onDelete?: (pos: number) => void;
+  onDuplicate?: (pos: number) => void;
+  onInsertBlank?: (pos: number) => void;
   onPages?: (count: number) => void;
 }
 
@@ -31,6 +35,8 @@ export default function PdfPreview({
   onMove,
   onRotate,
   onDelete,
+  onDuplicate,
+  onInsertBlank,
   onPages,
 }: PdfPreviewProps) {
   const [numPages, setNumPages] = useState(0);
@@ -147,7 +153,7 @@ export default function PdfPreview({
 
   if (!file) return null;
 
-  const hasOrganize = Boolean(onMove || onRotate || onDelete);
+  const hasOrganize = Boolean(onMove || onRotate || onDelete || onDuplicate || onInsertBlank);
 
   return (
     <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-900/40 p-3.5 space-y-2.5">
@@ -220,7 +226,9 @@ export default function PdfPreview({
                   }`}
                   style={{ minHeight: `${Math.round(thumbWidth * 1.3)}px` }}
                 >
-                  {imgSrc ? (
+                  {srcIdx < 0 ? (
+                    <span className="text-[11px] font-mono text-neutral-400">blank page</span>
+                  ) : imgSrc ? (
                     <img
                       src={imgSrc}
                       alt={`Page ${srcIdx + 1}`}
@@ -239,7 +247,7 @@ export default function PdfPreview({
                 </div>
 
                 <div className="mt-1.5 flex items-center justify-between w-full px-0.5 text-[10px] font-mono text-neutral-500 dark:text-neutral-400">
-                  <span>p.{srcIdx + 1}</span>
+                  <span>{srcIdx < 0 ? 'blank' : `p.${srcIdx + 1}`}</span>
                   {rot !== 0 && <span>{rot}°</span>}
                 </div>
 
@@ -249,7 +257,7 @@ export default function PdfPreview({
                       <button
                         type="button"
                         disabled={pos === 0}
-                        onClick={() => onMove(srcIdx, -1)}
+                        onClick={() => onMove(pos, -1)}
                         title="Move left"
                         className="rounded border border-neutral-200 dark:border-neutral-700 px-1.5 py-0.5 text-[10px] disabled:opacity-30 hover:border-blue-500"
                       >
@@ -260,7 +268,7 @@ export default function PdfPreview({
                       <button
                         type="button"
                         disabled={pos === pageList.length - 1}
-                        onClick={() => onMove(srcIdx, 1)}
+                        onClick={() => onMove(pos, 1)}
                         title="Move right"
                         className="rounded border border-neutral-200 dark:border-neutral-700 px-1.5 py-0.5 text-[10px] disabled:opacity-30 hover:border-blue-500"
                       >
@@ -270,17 +278,37 @@ export default function PdfPreview({
                     {onRotate && (
                       <button
                         type="button"
-                        onClick={() => onRotate(srcIdx)}
+                        onClick={() => onRotate(pos)}
                         title="Rotate 90°"
                         className="rounded border border-neutral-200 dark:border-neutral-700 px-1.5 py-0.5 text-[10px] hover:border-blue-500"
                       >
                         ↻
                       </button>
                     )}
+                    {onDuplicate && srcIdx >= 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onDuplicate(pos)}
+                        title="Duplicate page"
+                        className="rounded border border-neutral-200 dark:border-neutral-700 px-1.5 py-0.5 text-[10px] hover:border-blue-500"
+                      >
+                        ⧉
+                      </button>
+                    )}
+                    {onInsertBlank && (
+                      <button
+                        type="button"
+                        onClick={() => onInsertBlank(pos)}
+                        title="Insert blank page after"
+                        className="rounded border border-neutral-200 dark:border-neutral-700 px-1.5 py-0.5 text-[10px] hover:border-blue-500"
+                      >
+                        +▭
+                      </button>
+                    )}
                     {onDelete && (
                       <button
                         type="button"
-                        onClick={() => onDelete(srcIdx)}
+                        onClick={() => onDelete(pos)}
                         title="Remove page"
                         className="rounded border border-neutral-200 dark:border-neutral-700 px-1.5 py-0.5 text-[10px] text-red-600 dark:text-red-400 hover:border-red-500"
                       >
