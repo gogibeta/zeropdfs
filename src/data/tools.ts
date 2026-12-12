@@ -4742,6 +4742,46 @@ export const TOOLS: ToolDef[] = [
     "badge": "GTA Online"
   },
 {
+    "slug": "gta-heist-calculator",
+    "name": "GTA Online Heist Payout Calculator",
+    "desc": "Payouts for ten GTA Online heists from Cayo Perico to Pacific Standard: primary targets, secondary loot, fees, crew cuts, weekly bonus and money per hour.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-race-calculator",
+    "name": "GTA Online Race Calculator",
+    "desc": "Estimate race payout, RP and money per hour from race length, lobby size, class and finishing position, lobby downtime included.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-shark-card-calculator",
+    "name": "GTA Online Shark Card Calculator",
+    "desc": "Cheapest mix of the five Shark Cards for any goal, with GTA+ bonus, money left over and how long the same goal takes to grind.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-afk-grind-optimizer",
+    "name": "GTA Online AFK Grind Optimizer",
+    "desc": "Nightclub, Arcade and Agency safe earnings while AFK: hourly rate, when each safe caps, and what all three safes pay together.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
+    "slug": "gta-kd-analyzer",
+    "name": "GTA Online K/D Analyzer",
+    "desc": "Log kills and deaths per session for overall and recent K/D, best session, and the kills needed to reach a target. Stored only in your browser.",
+    "category": "Calculators & Time",
+    "module": "zp-viral",
+    "badge": "GTA Online"
+  },
+{
     "slug": "anything-to-pdf",
     "name": "Anything to PDF (Universal Batch)",
     "desc": "Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.",
