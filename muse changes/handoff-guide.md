@@ -182,7 +182,7 @@ Order:
    need their datasets extracted from chunks; if a dataset is
    server-only, say plainly and skip that tool.)
 3. **Roleplay, 40** (`pages/tools__roleplay__*.html`).
-4. **Create, 100** canvas makers (`pages/tools__create__*.html`) —
+4. **Create, 99** canvas makers (`pages/tools__create__*.html`) —
    biggest group; batch 6 at a time like previous batches.
 5. **Compare, 25** datasets (`pages/tools__compare__*.html`).
 6. **Maps, 7** (`pages/tools__maps__*.html`).
@@ -284,6 +284,13 @@ exact data/presets/defaults/formulas, reimplement natively in
 category by type), route in `src/tools/ViralTrendsTools.tsx`.
 Dedupe by function against existing tools FIRST. ~6 tools/batch.
 
+TOTAL gtatools.net inventory: 262 tools (build 28, compare 24,
+create 99, items 17, maps 6, play 24, roleplay 39, sell 17).
+Done from it: play 24/24, build 11/28, items 12/17 = 47 tools
+(+ older GTA 6 tools already ours). Pending: 215 tools
+(items 5 + build 17 + roleplay 39 + create 99 + compare 23 +
+maps 6 + sell 17; compare-businesses done, 1 of 24).
+
 DONE already: play section complete (business calculators x9,
 heist/race/shark-card/afk/kd calculators, achievement/daily/weekly/
 level/money trackers, crew/heist-planner/mission-planner/outfit/
@@ -325,7 +332,7 @@ street-name-generator, text-message-generator.
 Mostly template/text generators + canvas card makers (id-card,
 business-card, mugshot, newspaper). Exact templates/wordlists from chunks.
 
-PENDING — Create (100, canvas makers mostly):
+PENDING — Create (99, canvas makers mostly):
 3d-text-generator, alert-designer, before-after-thumbnail,
 best-time-to-post, cam-frame-maker, caption-generator,
 challenge-thumbnail, channel-art-maker, channel-logo-maker,
