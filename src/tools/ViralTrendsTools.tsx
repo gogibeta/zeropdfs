@@ -15,6 +15,7 @@ import GtaBusinessTools from './GtaBusinessTools';
 import GtaPlayTools from './GtaPlayTools';
 import GtaTrackerTools from './GtaTrackerTools';
 import GtaPlannerTools from './GtaPlannerTools';
+import FivemBuildTools from './FivemBuildTools';
 import DiscordTimestamp from './DiscordTimestamp';
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
@@ -166,6 +167,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // GTA Online play planners (batch 69, gtatools.net logic).
   if (['gta-crew-management-tool', 'gta-heist-planner', 'gta-mission-planner', 'gta-outfit-creator', 'gta-stat-tracker'].includes(s)) {
     return <GtaPlannerTools tool={tool} />;
+  }
+  // FiveM build tools (batch 70, gtatools.net logic).
+  if (s.startsWith('fivem-')) {
+    return <FivemBuildTools tool={tool} />;
   }
   // GTA Online business calculators (batch 62, gtatools.net logic).
   if (s.startsWith('gta-')) {
