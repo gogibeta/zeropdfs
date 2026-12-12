@@ -929,3 +929,7 @@ Password-protected PDFs now work in merge/split/rotate/organize/compress and fri
 ## Batch 61 (2026-12-12) — PDF tools improvement II
 
 Merge queue: drag to reorder, remove files, page ranges follow their file. Crop: per-side margins and auto-trim white margins. Organize: duplicate page and insert blank page. Production 6e443a36, live-verified. Details: `muse changes/61st-changes.md`.
+
+## Batch 62 (2026-12-12) — GTA Tools I: business calculators
+
+9 new GTA Online tools: Nightclub, Bunker, MC Businesses, CEO, Agency, Arcade, Acid Lab and Hangar calculators plus a 12-business comparison — profit/hr, break-even, weekly/monthly income, buy-or-steal supplies, lobby bonus, your-numbers overrides. Site now 890 tools. Production 853ef940, live-verified. Details: `muse changes/62nd-changes.md`.
