@@ -917,3 +917,7 @@ zeropdf.cv is the canonical domain everywhere again: sitemap (927 URLs), page ca
 ## Batch 58 (2026-12-12) — PDF quality: lossless unlock
 
 Remove Password / Unlock PDF now decrypt losslessly with QPDF (WebAssembly): original quality, text layer and vectors kept exactly; restrictions-only files unlock without a password prompt. Flip PDF is structural, Repair has a lossless QPDF path, and every render-bound PDF tool renders at higher scale/quality. Production 8c747aed, live-verified. Details: `muse changes/58th-changes.md`.
+
+## Batch 59 (2026-12-12) — Lossless by default, every tool
+
+Every tool now outputs lossless unless you select a lossy format, quality or compression option: image tools default to PNG, JPG→PDF embeds your original JPEG untouched, JPG→JXL is lossless, generated page/slide images are PNG, video defaults to full bitrate, and selected lossy formats encode at maximum quality. Production e2ab59b4, live-verified. Details: `muse changes/59th-changes.md`.
