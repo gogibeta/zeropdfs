@@ -16,5 +16,5 @@ User-agent: Google-Extended
 User-agent: Applebot-Extended
 Allow: /
 
-Sitemap: https://zeropdfs.pages.dev/sitemap.xml
-# Plain-text LLM directory: https://zeropdfs.pages.dev/llms.txt
+Sitemap: https://zeropdf.cv/sitemap.xml
+# Plain-text LLM directory: https://zeropdf.cv/llms.txt
