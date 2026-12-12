@@ -19,6 +19,7 @@ import GtaPlannerTools from './GtaPlannerTools';
 import FivemBuildTools from './FivemBuildTools';
 import FivemConfigTools from './FivemConfigTools';
 import FivemItemsTools from './FivemItemsTools';
+import FivemIconTools from './FivemIconTools';
 import DiscordTimestamp from './DiscordTimestamp';
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
@@ -178,6 +179,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // FiveM item tools (batch 75, gtatools.net logic).
   if (['fivem-qbcore-item-generator', 'fivem-ox-inventory-item-generator', 'fivem-esx-item-generator', 'fivem-crafting-recipe-generator', 'fivem-drug-recipe-generator', 'fivem-loot-table-generator'].includes(s)) {
     return <FivemItemsTools tool={tool} />;
+  }
+  // FiveM item icon makers (batch 76, gtatools.net logic).
+  if (['fivem-item-icon-maker', 'fivem-weapon-icon-maker', 'fivem-food-icon-maker', 'fivem-drug-icon-maker', 'fivem-tool-icon-maker', 'fivem-vehicle-key-icon-maker'].includes(s)) {
+    return <FivemIconTools tool={tool} />;
   }
   // FiveM build tools (batch 70, gtatools.net logic).
   if (s.startsWith('fivem-')) {
