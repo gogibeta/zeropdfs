@@ -31,7 +31,6 @@ src/layouts/     BaseLayout.astro (shell, SEO, GTM+Clarity idle-loaded)
 src/data/        tools.ts (registry: slug/name/category/module/badge), i18n.ts
 src/tools/       Tool UI components by family, routed from [slug].astro
                  by tool.module / slug prefix (ViralTrendsTools.tsx is
-                 the catch-all router for zp-viral: GTA, ProseForge...)
 src/components/  PdfPreview, PdfViewer, ScreenshotEditor, SearchIsland...
 src/lib/         Engines: pdfEngine (pdf.js 6.5), qpdfDecrypt (pdfstudio
                  qpdf WASM), proseforge (Rust/WASM), imageEngine,
@@ -148,8 +147,6 @@ Batches 1–76, all deployed + live-verified + pushed. Highlights:
 Sejda-style PDF editor, PDF Reader + annotate, SignValid CCA-India
 trust checking, screenshot editor rebuilt, 26 languages, canonical
 zeropdf.cv, PDF quality + lossless-by-default passes, merge/split/
-crop/organize improvements, GTA business calculators + play tools
-(complete), FiveM config generators, FiveM item generators + icon
 makers, pdfstudio qpdf password engine (self-hosted, automatic
 removal on upload), Tesseract 7, pdf.js 6.5.438, ProseForge 5 tools
 (/ai-humanizer, /ai-pattern-checker, /document-similarity,
@@ -164,32 +161,8 @@ Full detail: `muse changes/1st..76th-changes.md`, `todo.md`
 
 ## 7. What is LEFT (in priority order)
 
-### A. GTA Tools (gtatools.net) — ~213 tools left
-Downloaded inventory: `~/workspace/competitor-research/gtatools.net/`
-(268 pages in `pages/tools__<cat>__<slug>.html`, JS chunks in
-`static/`, `INVENTORY.md`). Extract exact data/logic/defaults from
-the chunks, reimplement natively, dedupe by function first.
-Order:
-1. **FiveM items, last 5:** clothing-item-generator,
-   prop-item-generator, shop-stock-generator, inventory-designer,
-   drug-system-designer. (Batch 77 — started 2026-12-13 02:22 IST.)
-2. **FiveM build, 17:** animation-dict-browser, audio-editor,
-   blip-editor, coord-finder, js-script-builder, lua-script-builder,
-   mlo-previewer, model-dictionary-browser, native-db-search,
-   ped-builder, ped-model-viewer, script-template-generator,
-   vector3-finder, weapon-builder, weapon-config-tool, ymap-editor,
-   ytyp-editor. (Data-heavy ones like native-db/animation/model dicts
-   need their datasets extracted from chunks; if a dataset is
-   server-only, say plainly and skip that tool.)
-3. **Roleplay, 40** (`pages/tools__roleplay__*.html`).
-4. **Create, 99** canvas makers (`pages/tools__create__*.html`) —
-   biggest group; batch 6 at a time like previous batches.
-5. **Compare, 25** datasets (`pages/tools__compare__*.html`).
-6. **Maps, 7** (`pages/tools__maps__*.html`).
-Register each tool in `src/data/tools.ts` (module `zp-viral`, badge
-"GTA Online"), route in `src/tools/ViralTrendsTools.tsx` by slug
-prefix/set, own component file per family (see GtaBusinessTools.tsx,
-FivemConfigTools.tsx for the pattern). ~6 tools per batch.
+### A. Student + PDF tools first (see Appendix A6)
+Non-student extras are in the separate extras file — not in this plan.
 
 ### B. SignValid follow-ups
 1. **Live positive test — BLOCKED on user:** needs his genuine
@@ -272,9 +245,9 @@ workspace only, never chat.
 
 # APPENDIX — Super-detailed pending list (2026-12-13)
 
-## A1. GTA / extras — moved to separate file
+## A1. Extras — separate file
 
-GTA (215 tools), FiveM, Discord/streamer and other non-student extras are in `zeropdf-extras-gta.md` (repo: `muse changes/extras-gta.md`). This main file covers student + PDF-related tools only.
+Non-student extras live in `zeropdf-extras-gta.md`. This file is student + PDF tools only.
 
 ## A2. Competitor programme — sites and state
 
@@ -312,10 +285,8 @@ exact same logic, our theme.
 - 2026-12-08: Toffeekit redesign + clone missing tools, ad placeholders;
   NO DUPLICATES rule (function, not name).
 - 2026-12-11: CLI-download all competitor sites, rebuild missing tools,
-  exact same logic, never paste their code; GTA Tools build order;
   Jellykit invoice/unlock/xlsx orders.
 - 2026-12-12 01:53: de-slop pass after every make/redesign.
-- 2026-12-12 18:32: fix canonical, then GTA tools.
 - 2026-12-12 18:35: PDF quality must not drop, all PDF tools.
 - 2026-12-12 18:48: every tool lossless by default. FLOP paused.
 - 2026-12-12 18:55: audit merge/split/all PDF tools, add to todo.
@@ -361,7 +332,6 @@ exact same logic, our theme.
   heartbeat (~/workspace/zeropdfs-audit/heartbeat.md) is 20+ min stale.
   Keep heartbeat fresh while working.
 
-## A5. EVERYTHING ELSE pending (not just GTA) — full master list
 
 Source of truth: `muse changes/todo.md` (46 unchecked items,
 2026-12-13). Duplicates in todo are historical; work each once.
@@ -372,7 +342,6 @@ Source of truth: `muse changes/todo.md` (46 unchecked items,
    pdf.js with user password + green-tick stamp).
 3. 100+ state/document guide pages.
 
-### GTA (215 tools — full names in A1)
 
 ### Small fixes (2)
 - Screenshot editor doubled period "connection.. Check"
