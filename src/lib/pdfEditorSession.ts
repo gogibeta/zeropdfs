@@ -355,17 +355,26 @@ function classifyFontMetadata(rawName: string, styleFamily: string): {
 } {
   // Strip 6-letter subset prefix (e.g. "AAAAAA+TimesNewRomanPSMT" -> "TimesNewRomanPSMT")
   const stripped = (rawName || '').replace(/^[A-Z]{6}\+/, '').trim();
-  const combined = `${stripped} ${styleFamily || ''}`.toLowerCase();
+  const strippedLow = stripped.toLowerCase();
+  const styleLow = (styleFamily || '').toLowerCase();
 
+  // Classify from real PDF BaseFont name FIRST so pdf.js's default "sans-serif" fallback
+  // never overrides embedded TrueType serif subsets like AAAAAA+TimesNewRomanPSMT!
   let fontFamily: FontFamilyChoice = 'sans';
-  if (
-    /(courier|mono|consolas|menlo|monaco|fira.?code|jetbrains|source.?code|inconsolata|lucida.?console|andale)/i.test(combined)
-  ) {
+  if (strippedLow) {
+    if (/(courier|mono|consolas|menlo|monaco|fira.?code|jetbrains|source.?code|inconsolata|lucida.?console|andale)/i.test(strippedLow)) {
+      fontFamily = 'mono';
+    } else if (
+      /(times|roman|georgia|cambria|garamond|palatino|baskerville|minion|charter|merriweather|playfair|didot|bodoni|constantia|perpetua|rockwell|goudy|bookman|century\s*(schoolbook|old)|bitstream.*serif|liberation.*serif|dejavu.*serif|noto.*serif|pt.*serif|\bserif\b)/i.test(strippedLow) &&
+      !/(sans|gothic)/i.test(strippedLow)
+    ) {
+      fontFamily = 'serif';
+    } else {
+      fontFamily = 'sans';
+    }
+  } else if (/mono/i.test(styleLow)) {
     fontFamily = 'mono';
-  } else if (
-    /(times|roman|georgia|cambria|garamond|palatino|baskerville|century|minion|charter|merriweather|playfair|didot|bodoni|constantia|perpetua|rockwell|goudy|bookman|bitstream.*serif|liberation.*serif|dejavu.*serif|noto.*serif|pt.*serif|\bserif\b)/i.test(combined) &&
-    !/sans/i.test(combined)
-  ) {
+  } else if (/\bserif\b/i.test(styleLow) && !/sans/i.test(styleLow)) {
     fontFamily = 'serif';
   }
 

@@ -220,6 +220,8 @@ function sampleLineColors(
       inkG = Math.round(bestInk.g / bestInk.count);
       inkB = Math.round(bestInk.b / bestInk.count);
     }
+    if (inkR < 55 && inkG < 55 && inkB < 55) { inkR = 0; inkG = 0; inkB = 0; }
+    else if (inkR > 225 && inkG > 225 && inkB > 225) { inkR = 255; inkG = 255; inkB = 255; }
     return { bgColor, textColor: rgbToHex(inkR, inkG, inkB) };
   } catch {
     return { bgColor: '#ffffff', textColor: '#111827' };
@@ -247,6 +249,7 @@ export default function PdfEditorPro() {
   const [detectedLines, setDetectedLines] = useState<DetectedTextLine[]>([]);
   const [detectingText, setDetectingText] = useState(false);
   const lastHitRef = useRef<{ id: string; ts: number }>({ id: '', ts: 0 });
+  const lastOverlayActionRef = useRef<number>(0);
 
   // Active tool & formatting state
   const [tool, setTool] = useState<EditorToolMode>('text');
@@ -640,6 +643,8 @@ export default function PdfEditorPro() {
     const pt = toPageCoords(e.clientX, e.clientY);
 
     if (tool === 'text') {
+      e.preventDefault();
+      lastOverlayActionRef.current = Date.now();
       const id = uid('txt');
       // Ensure new text on light paper is never accidentally invisible white
       const safeNewColor = textColor.toLowerCase() === '#ffffff' && (textBg === 'transparent' || textBg.toLowerCase() === '#ffffff') ? '#111827' : textColor;
@@ -799,6 +804,7 @@ export default function PdfEditorPro() {
       ]);
       setSelectedId(id);
     } else if (st.mode === 'create') {
+      lastOverlayActionRef.current = Date.now();
       // Support both drag-to-draw AND single click-to-place with a sensible default size
       const isClickOnly = !draftBox || (draftBox.w <= 8 && draftBox.h <= 8);
       const defW = tool === 'shape' ? 110 : tool === 'form' && formSub === 'checkbox' ? 20 : 130;
@@ -843,6 +849,57 @@ export default function PdfEditorPro() {
     pointerStateRef.current = { mode: null, startX: 0, startY: 0 };
     setDraftBox(null);
     setDraftPoints([]);
+  };
+
+  // Fallback click handler for synthetic click() or accessibility activation on blank space / whiteout / shapes
+  const onOverlayClick = (e: MouseEvent) => {
+    if (e.target !== overlayRef.current) return;
+    if (Date.now() - lastOverlayActionRef.current < 350) return;
+    lastOverlayActionRef.current = Date.now();
+    const pt = toPageCoords(e.clientX, e.clientY);
+    if (tool === 'text') {
+      const id = uid('txt');
+      const safeNewColor = textColor.toLowerCase() === '#ffffff' && (textBg === 'transparent' || textBg.toLowerCase() === '#ffffff') ? '#111827' : textColor;
+      setElements((arr) => [
+        ...arr,
+        {
+          kind: 'text',
+          id,
+          pageIndex: activePage,
+          x: pt.x,
+          y: pt.y,
+          w: Math.min(180, pageSize.w - pt.x),
+          h: Math.max(24, fontSize * 1.5),
+          text: 'Type text here',
+          fontSize,
+          fontFamily,
+          bold,
+          italic,
+          color: safeNewColor,
+          bgColor: textBg,
+          safetyMode: textSafetyMode,
+        },
+      ]);
+      setSelectedId(id);
+      setEditingTextId(id);
+    } else if (['link', 'form', 'whiteout', 'annotate', 'shape', 'redact'].includes(tool)) {
+      const defW = tool === 'shape' ? 110 : tool === 'form' && formSub === 'checkbox' ? 20 : 130;
+      const defH = tool === 'shape' ? (shapeSub === 'line' || shapeSub === 'arrow' ? 2 : 70) : tool === 'form' && formSub === 'checkbox' ? 20 : 26;
+      const box = {
+        x: Math.max(0, Math.min(pageSize.w - defW, pt.x - defW / 2)),
+        y: Math.max(0, Math.min(pageSize.h - defH, pt.y - defH / 2)),
+        w: defW,
+        h: defH,
+      };
+      const id = uid(tool);
+      if (tool === 'whiteout') setElements((arr) => [...arr, { kind: 'whiteout', id, pageIndex: activePage, ...box, fillColor: whiteoutColor }]);
+      else if (tool === 'redact') setElements((arr) => [...arr, { kind: 'redact', id, pageIndex: activePage, ...box, fillColor: '#000000' }]);
+      else if (tool === 'link') setElements((arr) => [...arr, { kind: 'link', id, pageIndex: activePage, ...box, url: linkUrl || 'https://' }]);
+      else if (tool === 'form') setElements((arr) => [...arr, { kind: 'form', id, pageIndex: activePage, ...box, fieldType: formSub, fieldName: formFieldName || 'Field' }]);
+      else if (tool === 'annotate') setElements((arr) => [...arr, { kind: 'annotate', id, pageIndex: activePage, ...box, subTool: annotateSub, color: annotateColor, opacity: annotateOpacity }]);
+      else if (tool === 'shape') setElements((arr) => [...arr, { kind: 'shape', id, pageIndex: activePage, ...box, subTool: shapeSub, strokeColor: shapeStroke, fillColor: shapeFill, strokeWidth: shapeWidth, opacity: shapeOpacity }]);
+      setSelectedId(id);
+    }
   };
 
   const onClickDetectedLine = (line: DetectedTextLine) => {
@@ -1647,6 +1704,7 @@ export default function PdfEditorPro() {
               onPointerDown={onOverlayPointerDown}
               onPointerMove={onOverlayPointerMove}
               onPointerUp={onOverlayPointerUp}
+              onClick={onOverlayClick}
               className="absolute inset-0 touch-none"
               style={{ cursor: tool === 'text' ? 'text' : tool === 'select' ? 'default' : 'crosshair' }}
             >
@@ -1847,6 +1905,44 @@ export default function PdfEditorPro() {
                           <line x1={0} y1={0} x2={el.w * zoom} y2={el.h * zoom} stroke={el.strokeColor} strokeWidth={el.strokeWidth * zoom} opacity={el.opacity} />
                         )}
                       </svg>
+                    )}
+
+                    {/* Floating Move + Delete bar for selected text/elements (works even while editing!) */}
+                    {isSel && (
+                      <div
+                        data-move-handle={el.id}
+                        title="Drag to move"
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          const pt = toPageCoords(e.clientX, e.clientY);
+                          pointerStateRef.current = {
+                            mode: 'move',
+                            startX: pt.x,
+                            startY: pt.y,
+                            elId: el.id,
+                            origX: el.x,
+                            origY: el.y,
+                          };
+                        }}
+                        className="absolute -top-7 left-0 z-30 flex items-center gap-1 rounded-md bg-blue-600 text-white px-2 py-0.5 text-[10px] font-semibold shadow cursor-grab active:cursor-grabbing select-none"
+                      >
+                        <span>⋮⋮ Move</span>
+                        <button
+                          type="button"
+                          aria-label="Delete item"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setElements((arr) => arr.filter((x) => x.id !== el.id));
+                            setSelectedId(null);
+                            setEditingTextId((cur) => (cur === el.id ? null : cur));
+                          }}
+                          className="ml-1 rounded px-1 hover:bg-blue-700 cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      </div>
                     )}
 
                     {/* Larger touch-friendly resize handle */}

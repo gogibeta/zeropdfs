@@ -268,6 +268,7 @@ export function tokenizeContentStream(s: string): Tok[] {
     // number, keyword, boolean, null
     let j = i;
     while (j < n && !isDelim(s[j])) j++;
+    if (j === i) { i++; continue; }
     const word = s.slice(i, j);
     if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(word)) {
       toks.push({ kind: 'num', start: i, end: j, text: word, num: parseFloat(word) });
