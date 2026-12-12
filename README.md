@@ -909,3 +909,7 @@ Deploy the `dist/` directory directly to **Cloudflare Pages** (Git integration o
 2. Add an account-level **HTTP 301 Bulk Redirect** from `*.pages.dev/*` to your custom domain so scrapers cannot bypass Zone WAF.
 3. Enable **AI Labyrinth** and **AI Crawler Policies + Managed `robots.txt` (`Bot Preference Sync` ON)** with `Search: Allow` and `Training: Disallow`.
 4. Add **WAF Custom Rule #1:** `(cf.client.bot)` → `Skip` all remaining custom rules so Googlebot/Bingbot crawl freely, and apply your free Rate Limiting Rule to `/_astro/*` with `and not cf.client.bot`.
+
+## Batch 57 (2026-12-12) — canonical domain fixed
+
+zeropdf.cv is the canonical domain everywhere again: sitemap (927 URLs), page canonicals and robots.txt all point at zeropdf.cv (they had regressed to zeropdfs.pages.dev). Production cd87feff, live-verified. Details: `muse changes/57th-changes.md`.
