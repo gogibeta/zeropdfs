@@ -1,6 +1,6 @@
-# ZeroPDFs — 923 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 929 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **923 client-side tools across 1956 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **929 client-side tools across 1968 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,11 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 75: FiveM item generators, crafting/drug recipes, loot tables)
+
+Seventy-fifth batch — see [`muse changes/75th-changes.md`](muse%20changes/75th-changes.md).
+Headlines: **six FiveM item tools** from the gtatools.net items section, exact presets/defaults reimplemented natively: QBCore/ox_inventory/ESX item generators (one engine, 33 presets, usable eat/drink/heal/armour/event, qb-smallresources/esx_basicneeds configs, VORP export, import-and-convert from existing item files, ready my_items resource), crafting + drug recipe generators (6 benches incl. Drug lab, tools with durability, chain balance, qb-crafting/ox_inventory/ESX export) and the loot table generator (11 scenarios, weighted/chance/ox modes, tier scaling, real odds, roll simulator, loot_tables resource or ox server.cfg loot). Proof: build exit 0 (1968 pages, sitemap 975), harden 0 leaks, bare-name 0, production `22839974`, all six pages 200 live, search index 929. Site now 929 tools. Next: rest of FiveM items + build, roleplay, create, compare, maps.
 
 ## Muse fixes — 2026-12-12 (batch 72: FiveM gang/job/permission/weapon/vehicle/PolyZone config generators)
 
