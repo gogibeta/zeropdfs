@@ -19,7 +19,7 @@ async function addCanvasPage(
 ): Promise<void> {
   const w = canvas.width;
   const h = canvas.height;
-  const dataUrl = canvas.toDataURL(preferPng ? 'image/png' : 'image/jpeg', 0.92);
+  const dataUrl = canvas.toDataURL(preferPng ? 'image/png' : 'image/jpeg', 0.98);
   const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
   const embedded = preferPng ? await doc.embedPng(raw) : await doc.embedJpg(raw);
   if (pageSize === 'fit') {
@@ -72,6 +72,26 @@ export async function imagesToPdf(
       });
       const isSvg = f.type.includes('svg') || f.name.toLowerCase().endsWith('.svg');
       const w = isSvg ? Math.min(2400, Math.max(800, imgEl.naturalWidth || 1200)) : imgEl.naturalWidth || 800;
+      // Lossless passthrough: a JPEG input is embedded byte-for-byte
+      // instead of being decoded and re-encoded (quality drop).
+      const head = new Uint8Array(buf.slice(0, 3));
+      const isJpeg = !isSvg && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+      if (isJpeg) {
+        const embedded = await doc.embedJpg(new Uint8Array(buf));
+        const ih = imgEl.naturalHeight || 600;
+        if (pageSize === 'fit') {
+          const p = doc.addPage([w, ih]);
+          p.drawImage(embedded, { x: 0, y: 0, width: w, height: ih });
+        } else {
+          const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;
+          const p = doc.addPage([pw, ph]);
+          const scale = Math.min((pw - margin * 2) / w, (ph - margin * 2) / ih);
+          const dw = w * scale;
+          const dh = ih * scale;
+          p.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+        }
+        continue;
+      }
       const h = isSvg ? Math.round((w * (imgEl.naturalHeight || 900)) / (imgEl.naturalWidth || 1200)) : imgEl.naturalHeight || 600;
       const canvas = document.createElement('canvas');
       canvas.width = w;
@@ -222,9 +242,9 @@ export async function buildSearchablePdf(pages: OcrPage[]): Promise<Uint8Array> 
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   for (const pg of pages) {
-    const dataUrl = pg.canvas.toDataURL('image/jpeg', 0.92);
+    const dataUrl = pg.canvas.toDataURL('image/png');
     const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-    const img = await doc.embedJpg(raw);
+    const img = await doc.embedPng(raw);
     const page = doc.addPage([pg.widthPt, pg.heightPt]);
     page.drawImage(img, { x: 0, y: 0, width: pg.widthPt, height: pg.heightPt });
     const sx = pg.widthPt / pg.canvas.width;
@@ -278,7 +298,7 @@ async function appendImagePages(doc: PDFDocument, dataUrls: string[]): Promise<v
   for (const url of dataUrls) {
     const canvas = await imageToCanvas(url);
     if (!canvas) continue;
-    await addCanvasPage(doc, canvas, 'fit', 16, false);
+    await addCanvasPage(doc, canvas, 'fit', 16, true);
   }
 }
 
@@ -407,9 +427,9 @@ export async function pptxToPdf(file: File): Promise<Uint8Array> {
         const dw = canvas.width * scale;
         const dh = canvas.height * scale;
         if (y - dh < 48) break;
-        const dataUrlJpg = canvas.toDataURL('image/jpeg', 0.92);
-        const raw = Uint8Array.from(atob(dataUrlJpg.split(',')[1]), (c) => c.charCodeAt(0));
-        const img = await doc.embedJpg(raw);
+        const dataUrlPng = canvas.toDataURL('image/png');
+        const raw = Uint8Array.from(atob(dataUrlPng.split(',')[1]), (c) => c.charCodeAt(0));
+        const img = await doc.embedPng(raw);
         page.drawImage(img, { x: 42, y: y - dh, width: dw, height: dh });
         y -= dh + 12;
       }
@@ -517,9 +537,9 @@ export async function htmlToPdfExact(
       const slice = document.createElement('canvas');
       slice.width = canvas.width; slice.height = h;
       slice.getContext('2d')!.drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
-      const dataUrl = slice.toDataURL('image/jpeg', 0.92);
+      const dataUrl = slice.toDataURL('image/png');
       const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-      const img = await pdf.embedJpg(raw);
+      const img = await pdf.embedPng(raw);
       const imgWpt = pageW - marginPt * 2;
       const imgHpt = (h / 2 / 96) * 72;
       const page = pdf.addPage([pageW, pageH]);
@@ -564,7 +584,7 @@ export async function epubToPdf(file: File): Promise<Uint8Array> {
     });
     const canvas = await imageToCanvas(dataUrl);
     if (!canvas) continue;
-    await addCanvasPage(doc, canvas, 'fit', 16, false);
+    await addCanvasPage(doc, canvas, 'fit', 16, true);
   }
   return doc.save({ useObjectStreams: true });
 }
@@ -653,12 +673,12 @@ export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
     // every image dropped and image-only pages coming out empty.
     try {
       const canvas = await renderPageToCanvas(pdf, idx + 1, 2.0);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      const dataUrl = canvas.toDataURL('image/png');
       const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
       const maxW = 600;
       const scale = Math.min(1, maxW / canvas.width);
       children.push(new Paragraph({
-        children: [new ImageRun({ type: 'jpg', data: raw, transformation: { width: Math.round(canvas.width * scale), height: Math.round(canvas.height * scale) } })],
+        children: [new ImageRun({ type: 'png', data: raw, transformation: { width: Math.round(canvas.width * scale), height: Math.round(canvas.height * scale) } })],
       }));
     } catch {
       // A page that cannot render still keeps its extracted text above.
@@ -694,7 +714,7 @@ export async function pdfToPptx(bytes: Uint8Array): Promise<Blob> {
   pptx.layout = 'LAYOUT_16x9';
   for (let i = 1; i <= pdf.numPages; i++) {
     const canvas = await renderPageToCanvas(pdf, i, 2.5);
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+    const dataUrl = canvas.toDataURL('image/png');
     const slide = pptx.addSlide();
     slide.addImage({ data: dataUrl, x: 0.2, y: 0.2, w: 9.6, h: 5.2, sizing: { type: 'contain', w: 9.6, h: 5.2 } });
   }
@@ -791,8 +811,8 @@ export async function textToHandwritingPdf(
         x += ctx.measureText(ch).width + 0.6;
       }
     });
-    const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.88).split(',')[1]), (c) => c.charCodeAt(0));
-    const img = await doc.embedJpg(jpg);
+    const png = Uint8Array.from(atob(canvas.toDataURL('image/png').split(',')[1]), (c) => c.charCodeAt(0));
+    const img = await doc.embedPng(png);
     const p = doc.addPage([pw, ph]);
     p.drawImage(img, { x: 0, y: 0, width: pw, height: ph });
   }
