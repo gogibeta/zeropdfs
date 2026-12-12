@@ -242,7 +242,7 @@ function DeskewPdfTool() {
 
   return (
     <div className="space-y-4 text-sm">
-      <DropZone accept=".pdf,application/pdf" onFiles={handleFiles} label="Drop a crooked or scanned PDF to straighten" />
+      <DropZone accept=".pdf,application/pdf" files={file ? [file] : []} onFiles={handleFiles} label="Drop a crooked or scanned PDF to straighten" />
       {file && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3 rounded-xl border border-zinc-200 dark:border-zinc-800 p-4">
@@ -384,7 +384,7 @@ function GrayscalePdfTool() {
 
   return (
     <div className="space-y-4 text-sm">
-      <DropZone accept=".pdf,application/pdf" onFiles={handleFiles} label="Drop a color PDF to convert to grayscale or print-ready black & white" />
+      <DropZone accept=".pdf,application/pdf" files={file ? [file] : []} onFiles={handleFiles} label="Drop a color PDF to convert to grayscale or print-ready black & white" />
       {file && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="space-y-3 rounded-xl border border-zinc-200 dark:border-zinc-800 p-4">
@@ -654,7 +654,7 @@ function PdfBookmarksCreatorTool() {
 
   return (
     <div className="space-y-4 text-sm">
-      <DropZone accept=".pdf,application/pdf" onFiles={handleFiles} label="Drop a PDF to add, nest, or edit clickable sidebar bookmarks (100% lossless)" />
+      <DropZone accept=".pdf,application/pdf" files={file ? [file] : []} onFiles={handleFiles} label="Drop a PDF to add, nest, or edit clickable sidebar bookmarks (100% lossless)" />
       {file && (
         <div className="space-y-4 rounded-xl border border-zinc-200 dark:border-zinc-800 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
