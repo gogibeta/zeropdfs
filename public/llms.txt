@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 895 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 906 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 895 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 906 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -475,6 +475,17 @@
 - [GTA Online Shark Card Calculator](https://zeropdf.cv/gta-shark-card-calculator/): Cheapest mix of the five Shark Cards for any goal, with GTA+ bonus, money left over and how long the same goal takes to grind.
 - [GTA Online AFK Grind Optimizer](https://zeropdf.cv/gta-afk-grind-optimizer/): Nightclub, Arcade and Agency safe earnings while AFK: hourly rate, when each safe caps, and what all three safes pay together.
 - [GTA Online K/D Analyzer](https://zeropdf.cv/gta-kd-analyzer/): Log kills and deaths per session for overall and recent K/D, best session, and the kills needed to reach a target. Stored only in your browser.
+- [GTA Online Achievement Tracker](https://zeropdf.cv/gta-achievement-tracker/): Checklist of 53 achievement-style goals in 11 categories, with search, filters, completion by category and CSV export. Stored only in your browser.
+- [GTA Online Daily Objectives Tracker](https://zeropdf.cv/gta-daily-objectives-tracker/): Five GTA Online-style objectives every day, with a checklist, progress bar, daily streak and reset countdown. Stored only in your browser.
+- [GTA Online Weekly Content Tracker](https://zeropdf.cv/gta-weekly-content-tracker/): Five GTA Online-style challenges each week, with a checklist, progress bar, weekly streak and reset countdown. Stored only in your browser.
+- [GTA Online Level Tracker](https://zeropdf.cv/gta-level-tracker/): Log your rank after each session, set a target level and see your trend, last 7 days and the date you will reach that level.
+- [GTA Online Money Tracker](https://zeropdf.cv/gta-money-tracker/): Log your balance or net worth over time, set a target and see your trend, best, last 7 days and the date you will reach it.
+- [GTA Online Crew Management Tool](https://zeropdf.cv/gta-crew-management-tool/): Keep a crew roster with roles and specialties, schedule heist and race nights, track attendance and win rate, export to Markdown.
+- [GTA Online Heist Planner](https://zeropdf.cv/gta-heist-planner/): Plan 11 GTA Online heists: pick the target, approach, crew and cuts, and get the payout after fees and setup, every prep and a plan for Discord.
+- [GTA Online Mission Planner](https://zeropdf.cv/gta-mission-planner/): Set tonight's money target, pick from eight money makers and get the best play order, plus a heist plan with cuts and preps.
+- [GTA Online Outfit Creator](https://zeropdf.cv/gta-outfit-creator/): Build an outfit slot by slot with colors, start from five looks, save outfits in your browser and copy them as Markdown or JSON.
+- [GTA Online Player Stat Tracker](https://zeropdf.cv/gta-stat-tracker/): Log each session's kills, deaths, money and XP to see lifetime K/D, money per hour, your best session and a 14-day money graph.
+- [GTA Online K/D Tracker](https://zeropdf.cv/gta-kd-tracker/): Log your K/D ratio after each session, set a target K/D and see the trend, your best and when you will reach the target.
 - [YouTube RPM Earnings Calculator](https://zeropdf.cv/youtube-rpm-earnings-calculator/): Estimate monthly & yearly YouTube AdSense income by views and niche RPM.
 - [SaaS MRR, ARR & Churn Calculator](https://zeropdf.cv/saas-mrr-arr-churn-calculator/): Calculate SaaS ARR, customer lifetime months, and LTV instantly.
 - [Cloud Egress Bandwidth Savings Calc](https://zeropdf.cv/cloudflare-aws-egress-calculator/): Compare cloud egress fees against zero-egress static hosting.
