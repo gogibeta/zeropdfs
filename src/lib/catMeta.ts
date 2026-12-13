@@ -59,5 +59,6 @@ export const ENGINE_SPECS: Record<string, { engine: string; offline: string; inp
   'zp-hmedia': { engine: 'Private On-Device Media, Speech & Viewer Engine', offline: 'Yes (Works Offline)', input: 'Audio, Video, Subtitles, CAD, PSD, EPUB, XLSX' },
   'zp-studio': { engine: 'Pro Multi-Layer Local Photo Studio', offline: 'Yes (Works Offline)', input: 'PNG, JPG, WebP, GIF, BMP' },
   'zp-trends': { engine: '2026 Regional, Compliance & AI Local Engine', offline: 'Yes (Works Offline)', input: 'Numbers, Tax, Pix/SEPA, XML, Prompts' },
+  'zp-devrel': { engine: 'Instant Local Developer Relations Engine', offline: 'Yes (Works Offline)', input: 'Git logs, Markdown, Logs & Text' },
   'zp-hmisc': { engine: 'Instant Local Student & Creator Toolkit', offline: 'Yes (Works Offline)', input: 'Text, Images, Citations, Charts' },
 };
