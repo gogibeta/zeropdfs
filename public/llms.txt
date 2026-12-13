@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 908 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 914 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 908 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 914 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -318,6 +318,10 @@
 - [Invisible Character Remover](https://zeropdf.cv/invisible-characters/): Find zero-width spaces, soft hyphens, byte-order marks and other hidden characters in pasted text, see exactly which ones are there, and copy a cleaned version.
 - [Remove Accents](https://zeropdf.cv/remove-accents/): Strip accents and diacritics from text — café becomes cafe, naïve becomes naive — for filenames, URLs, search indexes and plain-ASCII systems.
 - [Word Frequency Counter](https://zeropdf.cv/word-frequency/): Count how often each word appears in your text, ranked with percentages, with optional stop-word removal and a copyable CSV table.
+- [Prefix & Suffix Lines](https://zeropdf.cv/prefix-suffix-lines/): Add the same text before and after every line — build SQL lists, Markdown lists or HTML items from a plain column, with one-click presets.
+- [Wrap Text](https://zeropdf.cv/wrap-text/): Hard-wrap text to a fixed line width for plain-text email, terminals and commit messages, keeping paragraphs separate.
+- [Remove Emojis](https://zeropdf.cv/remove-emojis/): Strip emojis, flags, skin tones and symbol characters from text and tidy the leftover spaces, leaving plain readable copy.
+- [Reverse Text](https://zeropdf.cv/reverse-text/): Reverse text by character, by word order or line by line — grapheme-aware, so emojis and accented letters stay intact, with a palindrome check.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -671,6 +675,8 @@
 
 - [Talk Pacing Timer](https://zeropdf.cv/talk-timer/): Full-screen speaker timer with talk sections, colour warnings as each section runs low, and a pace check showing whether you are ahead or behind.
 - [Screen PPI Calculator](https://zeropdf.cv/screen-ppi/): Work out a display's pixel density (PPI), dot pitch and physical width and height from its resolution and diagonal size.
+- [Sum Numbers in Text](https://zeropdf.cv/sum-numbers/): Paste a bill, expense list or log and total every number in it — sum, average, smallest and largest, commas and negatives understood.
+- [Download Time Calculator](https://zeropdf.cv/download-time/): How long will that file take? Enter the size and your connection speed for an estimate, with a table for common speeds from 1 Mbps to gigabit.
 - [Add Days](https://zeropdf.cv/add-days/): Instant offline Add Days calculator & converter.
 - [Age Calculator](https://zeropdf.cv/age-calculator/): Instant offline Age Calculator calculator & converter.
 - [Amount In Words](https://zeropdf.cv/amount-in-words/): Instant offline Amount In Words calculator & converter.
