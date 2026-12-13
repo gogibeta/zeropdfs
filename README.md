@@ -1082,3 +1082,7 @@ Password-protected signed PDFs (e-Aadhaar/e-PAN/ITR-V) now get the verified disp
 ## Batch 91 (2026-12-13) — SignValid document signature guides
 
 17 data-driven document guides (e-Aadhaar, e-PAN, ITR-V, Form 16, GST, Udyam, CoWIN, EPIC, eCourts, CRS birth/death, e-District, income, caste, domicile, ration card, marksheet) + `/guides/` index, each with issuer, recognition, password format, failure points and FAQs; sitemap auto-generated from the same data (951 URLs); signature checker links to the guides. Production c0f2c5d4, live-verified 4/4 + fix re-check. State/upload-size guides remain for the 100+ target. Details: `muse changes/91st-changes.md`.
+
+## Batch 92 (2026-12-13) — SignValid upload-size guides
+
+16 data-driven upload-size guides (20 KB–20 MB) under `/guides/upload/`, each covering where that cap appears, what fits, and why compressing/merging/unlocking a signed PDF voids its signature — with the verified-display-copy route instead; guides index gained the upload section; sitemap auto-generated from the same data (967 URLs). Production cfc7b6e9, live curl 4/4, cloud-browser live check 4/4 PASS. State e-District guides remain for the 100+ target (37 guide pages live). Details: `muse changes/92nd-changes.md`.
