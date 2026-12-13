@@ -5189,6 +5189,46 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "FiveM"
   },
+  {
+    "slug": "fivem-ped-builder",
+    "name": "FiveM Ped Builder",
+    "desc": "Placeable peds from 6 presets and 88 models, with components, props, scenarios, relationship, weapon and ox_target or qb-target interaction, as a resource .zip.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-ped-model-viewer",
+    "name": "FiveM Ped Model Viewer",
+    "desc": "88 GTA V peds filtered by gender and group, hash in hex, signed and backtick form, spawn or player-model code in Lua, JS or C#, plus an outfit slot editor.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-weapon-builder",
+    "name": "FiveM Weapon Builder",
+    "desc": "67 weapons with attachments, tint and ammo for Natives, QBCore, Qbox/ox or ESX, plus weapons.meta lines for damage, fire rate, range, recoil and reloads.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-ymap-editor",
+    "name": "FiveM YMAP Editor",
+    "desc": "Place props on a top-down plan and get a CodeWalker .ymap.xml, the fxmanifest and a spawn-script alternative, with entity flags and warnings as you go.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
+  {
+    "slug": "fivem-ytyp-editor",
+    "name": "FiveM YTYP Editor",
+    "desc": "Define custom prop archetypes with size, bounds and flags, and get the .ytyp.xml, the DLC_ITYP_REQUEST manifest line, a test command and the stream file list.",
+    "category": "Developer & Data",
+    "module": "zp-viral",
+    "badge": "FiveM"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
