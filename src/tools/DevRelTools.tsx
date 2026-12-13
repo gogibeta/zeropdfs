@@ -3172,6 +3172,399 @@ function DefaultAliveTool() {
   );
 }
 
+/* ---------------- Batch 110: brokefounder pack part 4 ---------------- */
+
+function AffiliateCommissionTool() {
+  const [price, setPrice] = useState(299);
+  const [margin, setMargin] = useState(95);
+  const [fees, setFees] = useState(3.5);
+  const [refunds, setRefunds] = useState(5);
+  const [rate, setRate] = useState(30);
+  const [flat, setFlat] = useState(50);
+  const [target, setTarget] = useState(100);
+  const [kind, setKind] = useState('one-time');
+  const [months, setMonths] = useState(12);
+  const [commKind, setCommKind] = useState('percent');
+  const r = useMemo(() => {
+    const m = kind === 'subscription' ? Math.max(1, months) : 1;
+    const revenue = price * m;
+    const keptShare = 1 - refunds / 100;
+    const kept = revenue * keptShare;
+    const feeCost = revenue * (fees / 100);
+    const productCost = kept * (1 - margin / 100);
+    const before = kept - feeCost - productCost;
+    const payoutKept = commKind === 'percent' ? revenue * (rate / 100) : flat;
+    const expectedComm = payoutKept * keptShare;
+    const profit = before - expectedComm;
+    const maxRate = revenue * keptShare > 0 ? ((before - target) / (revenue * keptShare)) * 100 : 0;
+    const breakEvenRate = revenue * keptShare > 0 ? (before / (revenue * keptShare)) * 100 : 0;
+    const table = [10, 20, 30, 40, 50].map((x) => ({
+      x,
+      payout: revenue * (x / 100),
+      profit: before - revenue * (x / 100) * keptShare,
+    }));
+    return { revenue, kept, feeCost, productCost, before, payoutKept, expectedComm, profit, maxRate, breakEvenRate, table };
+  }, [price, margin, fees, refunds, rate, flat, target, kind, months, commKind]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="What you sell">
+          <select className="input-field min-h-[44px]" value={kind} onChange={(e) => setKind((e.target as HTMLSelectElement).value)}>
+            <option value="one-time">One-time sale</option>
+            <option value="subscription">Subscription (monthly price)</option>
+          </select>
+        </Field>
+        <Field label={kind === 'subscription' ? 'Monthly price ($)' : 'Sale price ($)'}><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={price} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPrice)} /></Field>
+        {kind === 'subscription' && <Field label="Months a subscriber stays"><input type="number" min={1} step="any" className="input-field min-h-[44px]" value={months} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setMonths)} /></Field>}
+        <Field label="Gross margin (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={margin} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setMargin)} /></Field>
+        <Field label="Payment fees (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={fees} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setFees)} /></Field>
+        <Field label="Refund rate (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={refunds} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRefunds)} /></Field>
+        <Field label="Commission type">
+          <select className="input-field min-h-[44px]" value={commKind} onChange={(e) => setCommKind((e.target as HTMLSelectElement).value)}>
+            <option value="percent">Percentage of price</option>
+            <option value="flat">Flat amount per sale</option>
+          </select>
+        </Field>
+        {commKind === 'percent'
+          ? <Field label="Commission rate (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={rate} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRate)} /></Field>
+          : <Field label="Flat commission ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={flat} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setFlat)} /></Field>}
+        <Field label="Profit you want to keep per sale ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={target} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setTarget)} /></Field>
+      </div>
+      <p className="text-sm" role="status">At {commKind === 'percent' ? `${rate}%` : money2(flat)} you pay <strong>{money2(r.payoutKept)} per kept sale</strong> and keep <strong>{money2(r.profit)} profit</strong> per sale on average. The most you can pay and still keep {money2(target)} is <strong>{r.maxRate.toFixed(1)}%</strong>.</p>
+      <StatCards items={[
+        ['Payout per kept sale', money2(r.payoutKept)],
+        ['Your profit per sale', money2(r.profit)],
+        ['Profit before commission', money2(r.before)],
+        ['Highest rate keeping your target', `${r.maxRate.toFixed(1)}%`],
+        ['Break-even commission rate', `${r.breakEvenRate.toFixed(1)}%`],
+        ['Revenue per sale', money2(r.revenue)],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Commission rate</th><th className="p-3">Payout per kept sale</th><th className="p-3">Your profit per sale</th></tr></thead>
+          <tbody>{r.table.map((row) => (
+            <tr key={row.x} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]"><td className="p-3">{row.x}%</td><td className="p-3">{money2(row.payout)}</td><td className="p-3">{money2(row.profit)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <CopyBtn text={`Affiliate commission: pay ${money2(r.payoutKept)} per kept sale, keep ${money2(r.profit)} profit per sale. Highest rate keeping ${money2(target)} profit: ${r.maxRate.toFixed(1)}%. Break-even: ${r.breakEvenRate.toFixed(1)}%.`} label="Copy result" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Refunds take back their share and pay no commission, payment fees apply to everything billed, and gross margin applies to what you keep. A percentage commission on a subscription pays every month it runs; a flat commission is paid once.</p>
+    </div>
+  );
+}
+
+function AnnualDiscountTool() {
+  const [monthly, setMonthly] = useState(29);
+  const [mode, setMode] = useState('months-free');
+  const [monthsFree, setMonthsFree] = useState(2);
+  const [percentOff, setPercentOff] = useState(20);
+  const [annualPrice, setAnnualPrice] = useState(290);
+  const r = useMemo(() => {
+    const fullYear = monthly * 12;
+    const annual = mode === 'months-free' ? monthly * (12 - monthsFree) : mode === 'percent-off' ? fullYear * (1 - percentOff / 100) : annualPrice;
+    const discount = fullYear > 0 ? (1 - annual / fullYear) * 100 : 0;
+    return {
+      fullYear, annual, discount,
+      effectiveMonthly: annual / 12,
+      saving: fullYear - annual,
+      equivMonthsFree: monthly > 0 ? 12 - annual / monthly : 0,
+    };
+  }, [monthly, mode, monthsFree, percentOff, annualPrice]);
+  const table = [0, 1, 2, 3].map((mf) => ({ mf, annual: monthly * (12 - mf), discount: (mf / 12) * 100 }));
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Monthly price ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={monthly} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setMonthly)} /></Field>
+        <Field label="Annual offer">
+          <select className="input-field min-h-[44px]" value={mode} onChange={(e) => setMode((e.target as HTMLSelectElement).value)}>
+            <option value="months-free">Months free</option>
+            <option value="percent-off">Percentage off</option>
+            <option value="price">Set the annual price</option>
+          </select>
+        </Field>
+        {mode === 'months-free' && <Field label="Months free"><input type="number" min={0} max={11} step="any" className="input-field min-h-[44px]" value={monthsFree} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setMonthsFree)} /></Field>}
+        {mode === 'percent-off' && <Field label="Percentage off (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={percentOff} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPercentOff)} /></Field>}
+        {mode === 'price' && <Field label="Annual price ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={annualPrice} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setAnnualPrice)} /></Field>}
+      </div>
+      <p className="text-sm" role="status">Charge <strong>{money2(r.annual)} a year</strong> — that is <strong>{r.discount.toFixed(1)}% off</strong> a full year at {money2(monthly)} a month, an effective {money2(r.effectiveMonthly)} a month, saving the customer {money2(r.saving)}.</p>
+      <StatCards items={[
+        ['Annual price', money2(r.annual)],
+        ['Effective monthly price', money2(r.effectiveMonthly)],
+        ['Discount vs monthly', `${r.discount.toFixed(1)}%`],
+        ['Customer saving per year', money2(r.saving)],
+        ['Full year at monthly price', money2(r.fullYear)],
+        ['Same as months free', r.equivMonthsFree.toFixed(2)],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Months free</th><th className="p-3">Annual price</th><th className="p-3">Discount</th><th className="p-3">Effective monthly</th></tr></thead>
+          <tbody>{table.map((row) => (
+            <tr key={row.mf} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]"><td className="p-3">{row.mf}</td><td className="p-3">{money2(row.annual)}</td><td className="p-3">{row.discount.toFixed(1)}%</td><td className="p-3">{money2(row.annual / 12)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <CopyBtn text={`Annual plan: ${money2(r.annual)}/year (${r.discount.toFixed(1)}% off, effective ${money2(r.effectiveMonthly)}/month vs ${money2(monthly)}/month monthly).`} label="Copy pricing" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Two months free is 12 months for the price of 10 — a 16.7% discount, not 20%. 15–20% off is the common range; bigger discounts hurt if most customers would have stayed a year anyway.</p>
+    </div>
+  );
+}
+
+function AntiDilutionTool() {
+  const [cp1, setCp1] = useState(1);
+  const [newPrice, setNewPrice] = useState(0.5);
+  const [newShares, setNewShares] = useState(2000000);
+  const [broad, setBroad] = useState(10000000);
+  const [narrow, setNarrow] = useState(3000000);
+  const [pref, setPref] = useState(2000000);
+  const [founders, setFounders] = useState(6000000);
+  const rows = useMemo(() => {
+    const newMoney = newPrice * newShares;
+    const b = cp1 > 0 ? newMoney / cp1 : 0;
+    const methods: [string, number][] = [
+      ['Broad-based weighted average', broad + newShares > 0 ? cp1 * ((broad + b) / (broad + newShares)) : cp1],
+      ['Narrow-based weighted average', narrow + newShares > 0 ? cp1 * ((narrow + b) / (narrow + newShares)) : cp1],
+      ['Full ratchet', newPrice],
+    ];
+    return methods.map(([name, cp2]) => {
+      const ratio = cp2 > 0 ? cp1 / cp2 : 1;
+      const prefConverted = pref * ratio;
+      const extra = prefConverted - pref;
+      const total = broad + newShares + extra;
+      return {
+        name, cp2, ratio, extra, total,
+        founderPct: total > 0 ? (founders / total) * 100 : 0,
+        prefPct: total > 0 ? (prefConverted / total) * 100 : 0,
+        newPct: total > 0 ? (newShares / total) * 100 : 0,
+      };
+    });
+  }, [cp1, newPrice, newShares, broad, narrow, pref, founders]);
+  const fmtShares = (n: number) => Math.round(n).toLocaleString('en-US');
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Original price per share, CP1 ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={cp1} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setCp1)} /></Field>
+        <Field label="New round price per share ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={newPrice} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setNewPrice)} /></Field>
+        <Field label="New shares issued in the round"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={newShares} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setNewShares)} /></Field>
+        <Field label="Shares before the round, fully diluted (broad base)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={broad} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setBroad)} /></Field>
+        <Field label="Narrow base shares"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={narrow} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setNarrow)} /></Field>
+        <Field label="Protected preferred shares"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={pref} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPref)} /></Field>
+        <Field label="Founder shares"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={founders} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setFounders)} /></Field>
+      </div>
+      <p className="text-sm" role="status">Broad-based weighted average moves the conversion price to <strong>${rows[0].cp2.toFixed(4)}</strong> ({fmtShares(rows[0].extra)} extra shares); a full ratchet drops it to <strong>${rows[2].cp2.toFixed(4)}</strong> ({fmtShares(rows[2].extra)} extra shares) and founders fall to {rows[2].founderPct.toFixed(1)}%.</p>
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Method</th><th className="p-3">New conversion price</th><th className="p-3">Extra shares</th><th className="p-3">Founders</th><th className="p-3">Protected investors</th><th className="p-3">New investors</th></tr></thead>
+          <tbody>{rows.map((row) => (
+            <tr key={row.name} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]"><td className="p-3">{row.name}</td><td className="p-3">${row.cp2.toFixed(4)}</td><td className="p-3">{fmtShares(row.extra)}</td><td className="p-3">{row.founderPct.toFixed(1)}%</td><td className="p-3">{row.prefPct.toFixed(1)}%</td><td className="p-3">{row.newPct.toFixed(1)}%</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <CopyBtn text={rows.map((row) => `${row.name}: CP2 $${row.cp2.toFixed(4)}, ${fmtShares(row.extra)} extra shares, founders ${row.founderPct.toFixed(1)}%.`).join('\n')} label="Copy comparison" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Weighted average: CP2 = CP1 × (A + B) ÷ (A + C), where B is the shares the new money would have bought at the old price and C is the shares actually issued. A smaller A (narrow base) drops the price further; a full ratchet resets it to the new price whatever the round size, which is why it is rare.</p>
+    </div>
+  );
+}
+
+function ArrMultipleTool() {
+  const [kind, setKind] = useState('arr');
+  const [revenue, setRevenue] = useState(1200000);
+  const [growth, setGrowth] = useState(150);
+  const [nrr, setNrr] = useState(110);
+  const [margin, setMargin] = useState(78);
+  const [profit, setProfit] = useState(-60);
+  const [low, setLow] = useState(6);
+  const [mid, setMid] = useState(10);
+  const [high, setHigh] = useState(15);
+  const [test, setTest] = useState(15000000);
+  const r = useMemo(() => {
+    const arr = kind === 'mrr' ? revenue * 12 : revenue;
+    const forwardArr = arr * (1 + growth / 100);
+    return {
+      arr, forwardArr,
+      lowVal: arr * low, midVal: arr * mid, highVal: arr * high,
+      implied: arr > 0 ? test / arr : 0,
+      forwardMultiple: forwardArr > 0 ? test / forwardArr : 0,
+      nrrArr: arr * (nrr / 100),
+      grossProfit: arr * (margin / 100),
+      rule40: growth + profit,
+    };
+  }, [kind, revenue, growth, nrr, margin, profit, low, mid, high, test]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Your revenue number is">
+          <select className="input-field min-h-[44px]" value={kind} onChange={(e) => setKind((e.target as HTMLSelectElement).value)}>
+            <option value="arr">ARR (annual)</option>
+            <option value="mrr">MRR (monthly)</option>
+          </select>
+        </Field>
+        <Field label={kind === 'mrr' ? 'MRR ($)' : 'ARR ($)'}><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={revenue} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRevenue)} /></Field>
+        <Field label="ARR growth rate, per year (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={growth} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setGrowth)} /></Field>
+        <Field label="Net revenue retention (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={nrr} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setNrr)} /></Field>
+        <Field label="Gross margin (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={margin} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setMargin)} /></Field>
+        <Field label="Profit margin (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={profit} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setProfit)} /></Field>
+        <Field label="Low multiple (× ARR)"><input type="number" step="any" className="input-field min-h-[44px]" value={low} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setLow)} /></Field>
+        <Field label="Mid multiple (× ARR)"><input type="number" step="any" className="input-field min-h-[44px]" value={mid} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setMid)} /></Field>
+        <Field label="High multiple (× ARR)"><input type="number" step="any" className="input-field min-h-[44px]" value={high} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setHigh)} /></Field>
+        <Field label="A valuation to test ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={test} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setTest)} /></Field>
+      </div>
+      <p className="text-sm" role="status">At {mid}× your {money(r.arr)} ARR is worth <strong>{money(r.midVal)}</strong> (range {money(r.lowVal)}–{money(r.highVal)}). The {money(test)} valuation you are testing is <strong>{r.implied.toFixed(1)}× ARR</strong>, or {r.forwardMultiple.toFixed(1)}× forward ARR.</p>
+      <StatCards items={[
+        [`Low valuation (${low}×)`, money(r.lowVal)],
+        [`Mid valuation (${mid}×)`, money(r.midVal)],
+        [`High valuation (${high}×)`, money(r.highVal)],
+        ['Implied multiple of tested valuation', `${r.implied.toFixed(1)}×`],
+        ['Forward ARR (next year)', money(r.forwardArr)],
+        ['Forward multiple', `${r.forwardMultiple.toFixed(1)}×`],
+        ['ARR from today’s customers in 12 months (NRR)', money(r.nrrArr)],
+        ['Gross profit', money(r.grossProfit)],
+        ['Rule of 40 (growth + profit margin)', `${r.rule40.toFixed(0)}${r.rule40 >= 40 ? ' — passes' : ' — below 40'}`],
+      ]} />
+      <CopyBtn text={`ARR ${money(r.arr)}: valuation range ${money(r.lowVal)} (${low}x) to ${money(r.highVal)} (${high}x), mid ${money(r.midVal)} (${mid}x). Tested ${money(test)} = ${r.implied.toFixed(1)}x ARR, ${r.forwardMultiple.toFixed(1)}x forward ARR. Rule of 40: ${r.rule40.toFixed(0)}.`} label="Copy valuation" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">There is no single right multiple — it moves with growth, net retention, gross margin and the market. Use the range you hear in your own investor or buyer talks, and test the low end. The forward multiple shows how much of a price depends on growth actually happening.</p>
+    </div>
+  );
+}
+
+function BudgetPacingTool() {
+  const [budget, setBudget] = useState(10000);
+  const [spent, setSpent] = useState(6200);
+  const [day, setDay] = useState(15);
+  const [days, setDays] = useState(30);
+  const r = useMemo(() => {
+    const elapsed = days > 0 ? Math.min(day, days) / days : 0;
+    const shouldBe = budget * elapsed;
+    const pacing = shouldBe > 0 ? (spent / shouldBe) * 100 : 0;
+    const daysLeft = Math.max(0, days - day);
+    const remaining = budget - spent;
+    return {
+      shouldBe, pacing, daysLeft, remaining,
+      variance: spent - shouldBe,
+      forecast: elapsed > 0 ? spent / elapsed : spent,
+      dailySoFar: day > 0 ? spent / day : 0,
+      dailyNeeded: daysLeft > 0 ? remaining / daysLeft : 0,
+      status: pacing > 110 ? 'Overspending' : pacing < 90 ? 'Underspending' : 'On pace',
+    };
+  }, [budget, spent, day, days]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Monthly budget ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={budget} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setBudget)} /></Field>
+        <Field label="Spent so far ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={spent} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setSpent)} /></Field>
+        <Field label="Days gone"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={day} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setDay)} /></Field>
+        <Field label="Days in the month"><input type="number" min={1} step="any" className="input-field min-h-[44px]" value={days} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setDays)} /></Field>
+      </div>
+      <p className="text-sm" role="status"><strong>{r.status}</strong> — you have spent {money(spent)} of {money(budget)} with {r.daysLeft} days left. Spend <strong>{money2(Math.max(0, r.dailyNeeded))} a day</strong> from here to land on budget; at the current rate you will finish at {money(r.forecast)}.</p>
+      <StatCards items={[
+        ['Pacing', `${r.pacing.toFixed(0)}%`],
+        ['Where you should be by now', money(r.shouldBe)],
+        ['Over / under that mark', `${r.variance >= 0 ? '+' : '−'}${money(Math.abs(r.variance))}`],
+        ['Forecast month-end spend', money(r.forecast)],
+        ['Budget remaining', money(r.remaining)],
+        ['Daily spend needed from now', r.daysLeft > 0 ? money2(Math.max(0, r.dailyNeeded)) : 'No days left'],
+        ['Average daily spend so far', money2(r.dailySoFar)],
+        ['Days left', String(r.daysLeft)],
+        ['Status', r.status],
+      ]} />
+      <CopyBtn text={`Budget pacing: spent ${money(spent)} of ${money(budget)} (${r.pacing.toFixed(0)}% pacing, ${r.status.toLowerCase()}). Forecast ${money(r.forecast)}. Spend ${money2(Math.max(0, r.dailyNeeded))}/day for the remaining ${r.daysLeft} days to land on budget.`} label="Copy pacing" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Where you should be is the budget times the share of the month that has passed; within 10% either way counts as on pace. Overspending early leaves nothing for the end of the month — lower daily budgets to the figure above, or pause your weakest campaigns first.</p>
+    </div>
+  );
+}
+
+interface BvaRow { name: string; planned: string; actual: string }
+function BudgetVsActualTool() {
+  const [threshold, setThreshold] = useState(10);
+  const [month, setMonth] = useState('This month');
+  const [csv, setCsv] = useState('');
+  const [rows, setRows] = useState<BvaRow[]>([
+    { name: 'Payroll', planned: '48000', actual: '47500' },
+    { name: 'Contractors', planned: '6000', actual: '6400' },
+    { name: 'Cloud hosting', planned: '3500', actual: '4300' },
+    { name: 'Software and tools', planned: '1900', actual: '2050' },
+    { name: 'Paid ads', planned: '10000', actual: '12600' },
+    { name: 'Coworking', planned: '2400', actual: '2400' },
+    { name: 'Travel', planned: '1500', actual: '900' },
+    { name: 'Legal and accounting', planned: '2000', actual: '2150' },
+  ]);
+  const computed = useMemo(() => rows.map((row) => {
+    const planned = parseFloat(row.planned);
+    const hasActual = row.actual.trim() !== '' && Number.isFinite(parseFloat(row.actual));
+    const actual = hasActual ? parseFloat(row.actual) : 0;
+    const variance = hasActual && Number.isFinite(planned) ? actual - planned : 0;
+    const pct = hasActual && planned > 0 ? (variance / planned) * 100 : null;
+    const flag = !hasActual ? 'Not reported yet' : planned <= 0 && actual > 0 ? 'Over budget — no plan' : pct !== null && pct > threshold ? 'Over budget' : pct !== null && pct > 0 ? 'Slightly over' : pct !== null && pct < -threshold ? 'Well under plan' : 'On plan';
+    return { ...row, planned: Number.isFinite(planned) ? planned : 0, actual, hasActual, variance, pct, flag };
+  }), [rows, threshold]);
+  const totals = useMemo(() => {
+    const reported = computed.filter((c) => c.hasActual);
+    const planned = reported.reduce((a, c) => a + c.planned, 0);
+    const actual = reported.reduce((a, c) => a + c.actual, 0);
+    const variance = actual - planned;
+    return { planned, actual, variance, pct: planned > 0 ? (variance / planned) * 100 : 0, flagged: computed.filter((c) => c.flag.startsWith('Over budget')).length };
+  }, [computed]);
+  const update = (i: number, key: keyof BvaRow, value: string) => setRows(rows.map((row, j) => (j === i ? { ...row, [key]: value } : row)));
+  const importCsv = () => {
+    const parsed: BvaRow[] = [];
+    for (const line of csv.split('\n')) {
+      const parts = line.split(',').map((p) => p.trim());
+      if (parts.length < 3 || /category/i.test(parts[parts.length - 3])) continue;
+      const [name, planned, actual] = parts.slice(-3);
+      if (name) parsed.push({ name, planned, actual: actual || '' });
+    }
+    if (parsed.length) setRows(parsed);
+  };
+  const reportCsv = ['category,planned,actual,variance,variance_pct,flag',
+    ...computed.map((c) => `"${c.name.replace(/"/g, '""')}",${c.planned},${c.hasActual ? c.actual : ''},${c.hasActual ? c.variance : ''},${c.pct === null ? '' : c.pct.toFixed(1)},${c.flag}`),
+  ].join('\n');
+  const summary = `${month}: planned ${money(totals.planned)}, actual ${money(totals.actual)}, variance ${totals.variance >= 0 ? '+' : '−'}${money(Math.abs(totals.variance))} (${totals.pct >= 0 ? '+' : ''}${totals.pct.toFixed(1)}%). ${totals.flagged} categor${totals.flagged === 1 ? 'y' : 'ies'} over budget past the ${threshold}% threshold.`;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Period label"><input className="input-field min-h-[44px]" value={month} onChange={(e) => setMonth((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Flag overruns above (%)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={threshold} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setThreshold)} /></Field>
+      </div>
+      <div className="space-y-2">
+        {rows.map((row, i) => (
+          <div key={i} className="grid grid-cols-[1fr_110px_110px_44px] items-end gap-2">
+            <Field label={i === 0 ? 'Category' : ''}><input aria-label={`Category ${i + 1}`} className="input-field min-h-[44px]" value={row.name} onChange={(e) => update(i, 'name', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label={i === 0 ? 'Planned ($)' : ''}><input aria-label={`${row.name} planned`} type="number" step="any" className="input-field min-h-[44px]" value={row.planned} onChange={(e) => update(i, 'planned', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label={i === 0 ? 'Actual ($)' : ''}><input aria-label={`${row.name} actual`} type="number" step="any" placeholder="not yet" className="input-field min-h-[44px]" value={row.actual} onChange={(e) => update(i, 'actual', (e.target as HTMLInputElement).value)} /></Field>
+            <button type="button" aria-label={`Remove ${row.name}`} className="btn-secondary min-h-[44px]" onClick={() => setRows(rows.filter((_, j) => j !== i))}>×</button>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setRows([...rows, { name: 'New category', planned: '0', actual: '' }])}>Add category</button>
+      <p className="text-sm" role="status">{summary}</p>
+      <StatCards items={[
+        ['Total planned (reported lines)', money(totals.planned)],
+        ['Total actual', money(totals.actual)],
+        ['Variance', `${totals.variance >= 0 ? '+' : '−'}${money(Math.abs(totals.variance))} (${totals.pct >= 0 ? '+' : ''}${totals.pct.toFixed(1)}%)`],
+        ['Categories over budget', String(totals.flagged)],
+        ['Verdict', totals.pct > threshold ? 'Over budget' : totals.pct > 0 ? 'Slightly over' : totals.pct < -threshold ? 'Well under plan' : 'On plan'],
+        ['Lines not reported yet', String(computed.filter((c) => !c.hasActual).length)],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Category</th><th className="p-3">Planned</th><th className="p-3">Actual</th><th className="p-3">Variance</th><th className="p-3">Flag</th></tr></thead>
+          <tbody>{computed.map((c, i) => (
+            <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]"><td className="p-3">{c.name}</td><td className="p-3">{money(c.planned)}</td><td className="p-3">{c.hasActual ? money(c.actual) : '—'}</td><td className="p-3">{c.hasActual ? `${c.variance >= 0 ? '+' : '−'}${money(Math.abs(c.variance))}${c.pct === null ? '' : ` (${c.pct >= 0 ? '+' : ''}${c.pct.toFixed(1)}%)`}` : '—'}</td><td className="p-3">{c.flag}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <Field label="Or paste CSV — category, planned, actual (a leading month column is fine)">
+        <textarea className="input-field font-mono text-xs" rows={4} value={csv} onChange={(e) => setCsv((e.target as HTMLTextAreaElement).value)} placeholder={'category,planned,actual\nPayroll,48000,47500'} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={importCsv}>Import CSV rows</button>
+        <CopyBtn text={summary} label="Copy summary" />
+        <DlBtn text={reportCsv} filename="budget-vs-actual.csv" label="Download CSV report" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Variance is actual minus planned, as money and as a share of the plan. Leave Actual blank for spend not reported yet — those lines stay out of the totals. A category well under plan often means something slipped, not a saving.</p>
+    </div>
+  );
+}
+
 
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
@@ -3225,6 +3618,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'cash-conversion-cycle': return <CashConversionTool />;
     case 'depreciation-calculator': return <DepreciationTool />;
     case 'default-alive-calculator': return <DefaultAliveTool />;
+    case 'affiliate-commission-calculator': return <AffiliateCommissionTool />;
+    case 'annual-discount-calculator': return <AnnualDiscountTool />;
+    case 'anti-dilution-calculator': return <AntiDilutionTool />;
+    case 'arr-multiple-valuation': return <ArrMultipleTool />;
+    case 'budget-pacing-calculator': return <BudgetPacingTool />;
+    case 'budget-vs-actual': return <BudgetVsActualTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
