@@ -3566,6 +3566,651 @@ function BudgetVsActualTool() {
 }
 
 
+/* ---------------- Batch 111: brokefounder pack part 5 ---------------- */
+
+interface BundleRow { name: string; price: string; cost: string }
+function BundlePricingTool() {
+  const [bundlePrice, setBundlePrice] = useState(79);
+  const [bundles, setBundles] = useState(200);
+  const [cannibal, setCannibal] = useState(30);
+  const [rows, setRows] = useState<BundleRow[]>([
+    { name: 'Core plan', price: '49', cost: '6' },
+    { name: 'Analytics add-on', price: '19', cost: '2' },
+    { name: 'Priority support', price: '29', cost: '9' },
+  ]);
+  const r = useMemo(() => {
+    const items = rows.map((row) => {
+      const price = parseFloat(row.price) || 0;
+      const cost = parseFloat(row.cost) || 0;
+      return { ...row, price, cost };
+    });
+    const separate = items.reduce((a, i) => a + i.price, 0);
+    const costs = items.reduce((a, i) => a + i.cost, 0);
+    const saving = separate - bundlePrice;
+    const marginBundle = bundlePrice - costs;
+    const marginSeparate = separate - costs;
+    const fullPriceBuyers = bundles * (cannibal / 100);
+    const newBuyers = bundles - fullPriceBuyers;
+    const givenAway = fullPriceBuyers * saving;
+    const gained = newBuyers * marginBundle;
+    return {
+      items: items.map((i) => {
+        const allocated = separate > 0 ? bundlePrice * (i.price / separate) : 0;
+        return { ...i, allocated, marginInBundle: allocated - i.cost };
+      }),
+      separate, costs, saving,
+      savingPct: separate > 0 ? (saving / separate) * 100 : 0,
+      marginBundle, marginSeparate,
+      marginBundlePct: bundlePrice > 0 ? (marginBundle / bundlePrice) * 100 : 0,
+      marginSeparatePct: separate > 0 ? (marginSeparate / separate) * 100 : 0,
+      coverSales: marginBundle > 0 ? saving / marginBundle : 0,
+      givenAway, gained, net: gained - givenAway,
+      breakEvenShare: marginBundle + saving > 0 ? (marginBundle / (marginBundle + saving)) * 100 : 0,
+    };
+  }, [rows, bundlePrice, bundles, cannibal]);
+  const update = (i: number, key: keyof BundleRow, value: string) =>
+    setRows(rows.map((row, j) => (j === i ? { ...row, [key]: value } : row)));
+  const summary = `Bundle at ${money2(bundlePrice)} vs ${money2(r.separate)} separately: customers save ${money2(r.saving)} (${r.savingPct.toFixed(1)}%), you keep ${money2(r.marginBundle)} margin a bundle. Net gain ${money(r.net)} on ${bundles} bundles if ${cannibal}% would have bought everything anyway; it pays off below ${r.breakEvenShare.toFixed(0)}%.`;
+  return (
+    <div className="space-y-4">
+      <div className="space-y-2">
+        {rows.map((row, i) => (
+          <div key={i} className="grid grid-cols-[1fr_110px_110px_44px] items-end gap-2">
+            <Field label={i === 0 ? 'Product in the bundle' : ''}><input aria-label={`Product ${i + 1}`} className="input-field min-h-[44px]" value={row.name} onChange={(e) => update(i, 'name', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label={i === 0 ? 'Price alone ($)' : ''}><input aria-label={`${row.name} price alone`} type="number" step="any" className="input-field min-h-[44px]" value={row.price} onChange={(e) => update(i, 'price', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label={i === 0 ? 'Unit cost ($)' : ''}><input aria-label={`${row.name} unit cost`} type="number" step="any" className="input-field min-h-[44px]" value={row.cost} onChange={(e) => update(i, 'cost', (e.target as HTMLInputElement).value)} /></Field>
+            <button type="button" aria-label={`Remove ${row.name}`} className="btn-secondary min-h-[44px]" onClick={() => setRows(rows.filter((_, j) => j !== i))}>×</button>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setRows([...rows, { name: 'New product', price: '10', cost: '2' }])}>Add a product</button>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Bundle price ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={bundlePrice} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setBundlePrice)} /></Field>
+        <Field label="Bundles you expect to sell"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={bundles} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setBundles)} /></Field>
+        <Field label="Buyers who would have bought everything anyway (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={cannibal} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setCannibal)} /></Field>
+      </div>
+      <p className="text-sm" role="status">{r.net >= 0 ? 'Pays off' : 'Does not pay off'} — customers pay <strong>{money2(bundlePrice)}</strong> instead of {money2(r.separate)}, saving {money2(r.saving)} ({r.savingPct.toFixed(1)}%). You keep <strong>{money2(r.marginBundle)} a bundle</strong> ({r.marginBundlePct.toFixed(1)}% margin) against {money2(r.marginSeparate)} ({r.marginSeparatePct.toFixed(1)}%) sold separately. Net gain <strong>{money(r.net)}</strong>.</p>
+      <StatCards items={[
+        ['Customer saving', `${money2(r.saving)} (${r.savingPct.toFixed(1)}% off)`],
+        ['Margin per bundle', `${money2(r.marginBundle)} (${r.marginBundlePct.toFixed(1)}%)`],
+        ['Margin sold separately', `${money2(r.marginSeparate)} (${r.marginSeparatePct.toFixed(1)}%)`],
+        ['New sales to cover one full-price buyer', r.coverSales.toFixed(2)],
+        ['Margin given away to full-price buyers', `−${money(r.givenAway)}`],
+        ['Margin from new bundle buyers', `+${money(r.gained)}`],
+        ['Net gain', money(r.net)],
+        ['Pays off if full-price share is below', `${r.breakEvenShare.toFixed(0)}%`],
+        ['You entered', `${cannibal}%`],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Product</th><th className="p-3">Alone</th><th className="p-3">Unit cost</th><th className="p-3">Margin alone</th><th className="p-3">In the bundle</th><th className="p-3">Margin in bundle</th></tr></thead>
+          <tbody>{r.items.map((i, k) => (
+            <tr key={k} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]"><td className="p-3">{i.name}</td><td className="p-3">{money2(i.price)}</td><td className="p-3">{money2(i.cost)}</td><td className="p-3">{i.price > 0 ? `${(((i.price - i.cost) / i.price) * 100).toFixed(0)}%` : '—'}</td><td className="p-3">{money2(i.allocated)}</td><td className="p-3">{money2(i.marginInBundle)}{i.allocated > 0 ? ` (${((i.marginInBundle / i.allocated) * 100).toFixed(0)}%)` : ''}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <CopyBtn text={summary} label="Copy result" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The bundle price is split across products in proportion to their standalone prices. A buyer who would have bought everything anyway gives up the saving; a new buyer brings the full bundle margin. Someone who would have bought one product anyway sits in between, so treat the net as a range.</p>
+    </div>
+  );
+}
+
+function CapTableTool() {
+  const [founderA, setFounderA] = useState('Maya');
+  const [founderB, setFounderB] = useState('Leo');
+  const [sharesA, setSharesA] = useState(4500000);
+  const [sharesB, setSharesB] = useState(4500000);
+  const [poolShares, setPoolShares] = useState(1000000);
+  const [safe1Amount, setSafe1Amount] = useState(500000);
+  const [safe1Cap, setSafe1Cap] = useState(8000000);
+  const [safe1Discount, setSafe1Discount] = useState(0);
+  const [safe1Kind, setSafe1Kind] = useState('post');
+  const [safe2Amount, setSafe2Amount] = useState(1000000);
+  const [safe2Cap, setSafe2Cap] = useState(0);
+  const [safe2Discount, setSafe2Discount] = useState(20);
+  const [safe2Kind, setSafe2Kind] = useState('post');
+  const [seedPre, setSeedPre] = useState(14000000);
+  const [seedRaised, setSeedRaised] = useState(3500000);
+  const [seedPool, setSeedPool] = useState(10);
+  const [aPre, setAPre] = useState(48000000);
+  const [aRaised, setARaised] = useState(12000000);
+  const [aPool, setAPool] = useState(10);
+  const r = useMemo(() => {
+    const safes = [
+      { name: 'Angels SAFE', amount: safe1Amount, cap: safe1Cap, discount: safe1Discount, kind: safe1Kind },
+      { name: 'Pre-seed fund SAFE', amount: safe2Amount, cap: safe2Cap, discount: safe2Discount, kind: safe2Kind },
+    ].filter((s) => s.amount > 0);
+    interface Holder { name: string; shares: number }
+    const runRound = (holders: Holder[], pool: number, pre: number, raised: number, poolTargetPct: number, converting: typeof safes) => {
+      const existing = holders.reduce((a, h) => a + h.shares, 0) + pool;
+      const investorFrac = pre + raised > 0 ? raised / (pre + raised) : 0;
+      const poolFrac = Math.min(0.9, Math.max(0, poolTargetPct / 100));
+      let safeShares = converting.map(() => 0);
+      let total = existing;
+      let topup = 0;
+      let price = 0;
+      for (let iter = 0; iter < 200; iter++) {
+        const safeTotal = safeShares.reduce((a, x) => a + x, 0);
+        const denom = 1 - poolFrac - investorFrac;
+        total = denom > 0 ? (existing - pool + safeTotal) / denom : existing + safeTotal;
+        topup = Math.max(0, poolFrac * total - pool);
+        const beforeMoney = existing + topup + safeTotal;
+        price = beforeMoney > 0 ? pre / beforeMoney : 0;
+        const next = converting.map((s) => {
+          const candidates = [price];
+          if (s.cap > 0) candidates.push(s.kind === 'post' ? s.cap / Math.max(1, existing + safeTotal) : s.cap / Math.max(1, existing + topup));
+          if (s.discount > 0) candidates.push(price * (1 - s.discount / 100));
+          const convPrice = Math.min(...candidates.filter((c) => c > 0));
+          return convPrice > 0 ? s.amount / convPrice : 0;
+        });
+        const delta = next.reduce((a, x, i) => a + Math.abs(x - safeShares[i]), 0);
+        safeShares = next;
+        if (delta < 0.01) break;
+      }
+      const safeTotal = safeShares.reduce((a, x) => a + x, 0);
+      const denom = 1 - poolFrac - investorFrac;
+      total = denom > 0 ? (existing - pool + safeTotal) / denom : existing + safeTotal;
+      topup = Math.max(0, poolFrac * total - pool);
+      price = existing + topup + safeTotal > 0 ? pre / (existing + topup + safeTotal) : 0;
+      const newShares = price > 0 ? raised / price : 0;
+      const finalTotal = existing + topup + safeTotal + newShares;
+      const safeDetail = converting.map((s, i) => ({
+        name: s.name, amount: s.amount, shares: safeShares[i],
+        price: safeShares[i] > 0 ? s.amount / safeShares[i] : 0,
+        pct: finalTotal > 0 ? (safeShares[i] / finalTotal) * 100 : 0,
+      }));
+      return { price, topup, newShares, total: finalTotal, poolAfter: pool + topup, safeDetail };
+    };
+    const todayTotal = sharesA + sharesB + poolShares;
+    const seed = runRound(
+      [{ name: founderA, shares: sharesA }, { name: founderB, shares: sharesB }],
+      poolShares, seedPre, seedRaised, seedPool, safes,
+    );
+    const afterSeedHolders = [
+      { name: founderA, shares: sharesA }, { name: founderB, shares: sharesB },
+      ...seed.safeDetail.map((s) => ({ name: s.name.replace(' SAFE', ''), shares: s.shares })),
+      { name: 'Seed investors', shares: seed.newShares },
+    ];
+    const seriesA = runRound(afterSeedHolders, seed.poolAfter, aPre, aRaised, aPool, []);
+    const pct = (shares: number, total: number) => (total > 0 ? (shares / total) * 100 : 0);
+    const rows = [
+      { name: founderA, today: pct(sharesA, todayTotal), seed: pct(sharesA, seed.total), a: pct(sharesA, seriesA.total) },
+      { name: founderB, today: pct(sharesB, todayTotal), seed: pct(sharesB, seed.total), a: pct(sharesB, seriesA.total) },
+      { name: 'Option pool', today: pct(poolShares, todayTotal), seed: pct(seed.poolAfter, seed.total), a: pct(seriesA.poolAfter, seriesA.total) },
+      ...seed.safeDetail.map((s) => ({ name: s.name.replace(' SAFE', ''), today: 0, seed: s.pct, a: pct(s.shares, seriesA.total) })),
+      { name: 'Seed investors', today: 0, seed: pct(seed.newShares, seed.total), a: pct(seed.newShares, seriesA.total) },
+      { name: 'Series A investors', today: 0, seed: 0, a: pct(seriesA.newShares, seriesA.total) },
+    ];
+    return {
+      todayTotal, seed, seriesA, rows,
+      foundersToday: pct(sharesA + sharesB, todayTotal),
+      foundersSeed: pct(sharesA + sharesB, seed.total),
+      foundersA: pct(sharesA + sharesB, seriesA.total),
+    };
+  }, [founderA, founderB, sharesA, sharesB, poolShares, safe1Amount, safe1Cap, safe1Discount, safe1Kind, safe2Amount, safe2Cap, safe2Discount, safe2Kind, seedPre, seedRaised, seedPool, aPre, aRaised, aPool]);
+  const fmtShares = (n: number) => Math.round(n).toLocaleString('en-US');
+  const numField = (label: string, value: number, set: (n: number) => void) => (
+    <Field label={label}><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={value} onChange={(e) => parseNum((e.target as HTMLInputElement).value, set)} /></Field>
+  );
+  const summary = `Cap table: founders ${r.foundersToday.toFixed(1)}% today, ${r.foundersSeed.toFixed(1)}% after Seed, ${r.foundersA.toFixed(1)}% after Series A. Seed price $${r.seed.price.toFixed(4)}, Series A price $${r.seriesA.price.toFixed(4)}. Total shares ${fmtShares(r.todayTotal)} → ${fmtShares(r.seed.total)} → ${fmtShares(r.seriesA.total)}.`;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Founder 1 name"><input className="input-field min-h-[44px]" value={founderA} onChange={(e) => setFounderA((e.target as HTMLInputElement).value)} /></Field>
+        {numField(`${founderA} shares today`, sharesA, setSharesA)}
+        <Field label="Founder 2 name"><input className="input-field min-h-[44px]" value={founderB} onChange={(e) => setFounderB((e.target as HTMLInputElement).value)} /></Field>
+        {numField(`${founderB} shares today`, sharesB, setSharesB)}
+        {numField('Option pool today (shares)', poolShares, setPoolShares)}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-4">
+        {numField('Angels SAFE amount ($)', safe1Amount, setSafe1Amount)}
+        {numField('Angels SAFE cap ($, 0 = none)', safe1Cap, setSafe1Cap)}
+        {numField('Angels SAFE discount (%)', safe1Discount, setSafe1Discount)}
+        <Field label="Angels SAFE cap is"><select className="input-field min-h-[44px]" value={safe1Kind} onChange={(e) => setSafe1Kind((e.target as HTMLSelectElement).value)}><option value="post">Post-money</option><option value="pre">Pre-money</option></select></Field>
+        {numField('Pre-seed fund SAFE amount ($)', safe2Amount, setSafe2Amount)}
+        {numField('Pre-seed SAFE cap ($, 0 = none)', safe2Cap, setSafe2Cap)}
+        {numField('Pre-seed SAFE discount (%)', safe2Discount, setSafe2Discount)}
+        <Field label="Pre-seed SAFE cap is"><select className="input-field min-h-[44px]" value={safe2Kind} onChange={(e) => setSafe2Kind((e.target as HTMLSelectElement).value)}><option value="post">Post-money</option><option value="pre">Pre-money</option></select></Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {numField('Seed pre-money ($)', seedPre, setSeedPre)}
+        {numField('Seed amount raised ($)', seedRaised, setSeedRaised)}
+        {numField('Seed pool target after (%)', seedPool, setSeedPool)}
+        {numField('Series A pre-money ($)', aPre, setAPre)}
+        {numField('Series A amount raised ($)', aRaised, setARaised)}
+        {numField('Series A pool target after (%)', aPool, setAPool)}
+      </div>
+      <p className="text-sm" role="status">After Series A, founders together own <strong>{r.foundersA.toFixed(2)}%</strong> fully diluted, down from {r.foundersToday.toFixed(0)}% today. Seed price <strong>${r.seed.price.toFixed(4)}</strong> a share; Series A price <strong>${r.seriesA.price.toFixed(4)}</strong>.</p>
+      <StatCards items={[
+        ['Founders today', `${r.foundersToday.toFixed(1)}%`],
+        ['Founders after Seed', `${r.foundersSeed.toFixed(1)}%`],
+        ['Founders after Series A', `${r.foundersA.toFixed(2)}%`],
+        ['Seed price per share', `$${r.seed.price.toFixed(4)}`],
+        ['Series A price per share', `$${r.seriesA.price.toFixed(4)}`],
+        ['Total shares after Series A', fmtShares(r.seriesA.total)],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Holder</th><th className="p-3">Today</th><th className="p-3">After Seed</th><th className="p-3">After Series A</th></tr></thead>
+          <tbody>
+            {r.rows.map((row) => (
+              <tr key={row.name} className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className="p-3">{row.name}</td><td className="p-3">{row.today ? `${row.today.toFixed(2)}%` : '—'}</td><td className="p-3">{row.seed ? `${row.seed.toFixed(2)}%` : '—'}</td><td className="p-3">{row.a ? `${row.a.toFixed(2)}%` : '—'}</td></tr>
+            ))}
+            <tr><td className="p-3 font-semibold">Total shares</td><td className="p-3">{fmtShares(r.todayTotal)}</td><td className="p-3">{fmtShares(r.seed.total)}</td><td className="p-3">{fmtShares(r.seriesA.total)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Round</th><th className="p-3">Pre-money</th><th className="p-3">Raised</th><th className="p-3">Post-money</th><th className="p-3">Price per share</th><th className="p-3">New shares</th><th className="p-3">Pool top-up</th></tr></thead>
+          <tbody>
+            <tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className="p-3">Seed</td><td className="p-3">{money(seedPre)}</td><td className="p-3">{money(seedRaised)}</td><td className="p-3">{money(seedPre + seedRaised)}</td><td className="p-3">${r.seed.price.toFixed(4)}</td><td className="p-3">{fmtShares(r.seed.newShares)}</td><td className="p-3">{fmtShares(r.seed.topup)}</td></tr>
+            <tr><td className="p-3">Series A</td><td className="p-3">{money(aPre)}</td><td className="p-3">{money(aRaised)}</td><td className="p-3">{money(aPre + aRaised)}</td><td className="p-3">${r.seriesA.price.toFixed(4)}</td><td className="p-3">{fmtShares(r.seriesA.newShares)}</td><td className="p-3">{fmtShares(r.seriesA.topup)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      {r.seed.safeDetail.length > 0 && (
+        <p className="text-sm">{r.seed.safeDetail.map((s) => `${s.name}: ${money(s.amount)} converts at $${s.price.toFixed(4)} into ${fmtShares(s.shares)} shares (${s.pct.toFixed(2)}% after Seed)`).join('. ')}.</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={['holder,today_pct,after_seed_pct,after_series_a_pct', ...r.rows.map((row) => `${row.name},${row.today.toFixed(2)},${row.seed.toFixed(2)},${row.a.toFixed(2)}`)].join('\n')} filename="cap-table.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Fully diluted throughout; the pool counts every option, granted or not. Each round price is pre-money divided by shares before the money, including converting SAFEs and the pool top-up (the pool shuffle), so new investors own exactly raised ÷ post-money. SAFEs convert at the lowest of cap price, discounted price and round price. Estimates, not legal or financial advice.</p>
+    </div>
+  );
+}
+
+interface SplitFactor { name: string; weight: string; a: string; b: string }
+function CofounderSplitTool() {
+  const [nameA, setNameA] = useState('Maya');
+  const [nameB, setNameB] = useState('Leo');
+  const [factors, setFactors] = useState<SplitFactor[]>([
+    { name: 'The idea', weight: '5', a: '7', b: '5' },
+    { name: 'Full-time commitment', weight: '20', a: '10', b: '10' },
+    { name: 'Capital put in', weight: '10', a: '9', b: '3' },
+    { name: 'Domain expertise', weight: '10', a: '8', b: '5' },
+    { name: 'Building the product', weight: '20', a: '3', b: '10' },
+    { name: 'Sales and fundraising', weight: '20', a: '9', b: '3' },
+    { name: 'Risk taken or salary given up', weight: '15', a: '7', b: '8' },
+  ]);
+  const r = useMemo(() => {
+    const totalWeight = factors.reduce((acc, f) => acc + (parseFloat(f.weight) || 0), 0);
+    const rows = factors.map((f) => {
+      const weight = totalWeight > 0 ? ((parseFloat(f.weight) || 0) / totalWeight) * 100 : 0;
+      const a = parseFloat(f.a) || 0;
+      const b = parseFloat(f.b) || 0;
+      const shareA = a + b > 0 ? weight * (a / (a + b)) : weight / 2;
+      return { name: f.name, weight, shareA, shareB: weight - shareA };
+    });
+    const totalA = rows.reduce((acc, x) => acc + x.shareA, 0);
+    return { rows, totalA, totalB: 100 - totalA, totalWeight };
+  }, [factors]);
+  const update = (i: number, key: keyof SplitFactor, value: string) =>
+    setFactors(factors.map((f, j) => (j === i ? { ...f, [key]: value } : f)));
+  const verdict = Math.abs(r.totalA - 50) <= 5
+    ? 'That is close to equal: many teams round it to an even split and move on.'
+    : Math.abs(r.totalA - 50) <= 15
+      ? 'A clear but not extreme tilt — talk through the biggest factors before signing.'
+      : 'A big tilt. Make sure the lower share still motivates, and use vesting either way.';
+  const summary = `Suggested split: ${nameA} ${r.totalA.toFixed(1)}% (rounded ${Math.round(r.totalA)}%), ${nameB} ${r.totalB.toFixed(1)}% (rounded ${Math.round(r.totalB)}%).`;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Founder 1 name"><input className="input-field min-h-[44px]" value={nameA} onChange={(e) => setNameA((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Founder 2 name"><input className="input-field min-h-[44px]" value={nameB} onChange={(e) => setNameB((e.target as HTMLInputElement).value)} /></Field>
+      </div>
+      <div className="space-y-2">
+        {factors.map((f, i) => (
+          <div key={i} className="grid grid-cols-[1fr_90px_90px_90px] items-end gap-2">
+            <Field label={i === 0 ? 'Factor' : ''}><input aria-label={`Factor ${i + 1}`} className="input-field min-h-[44px]" value={f.name} onChange={(e) => update(i, 'name', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label={i === 0 ? 'Weight (%)' : ''}><input aria-label={`${f.name} weight`} type="number" min={0} step="any" className="input-field min-h-[44px]" value={f.weight} onChange={(e) => update(i, 'weight', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label={i === 0 ? `${nameA} (0–10)` : ''}><input aria-label={`${f.name} score for ${nameA}`} type="number" min={0} max={10} step="any" className="input-field min-h-[44px]" value={f.a} onChange={(e) => update(i, 'a', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label={i === 0 ? `${nameB} (0–10)` : ''}><input aria-label={`${f.name} score for ${nameB}`} type="number" min={0} max={10} step="any" className="input-field min-h-[44px]" value={f.b} onChange={(e) => update(i, 'b', (e.target as HTMLInputElement).value)} /></Field>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm" role="status">Suggested split: <strong>{nameA} / {nameB} {Math.round(r.totalA)} / {Math.round(r.totalB)}</strong> — {nameA} {r.totalA.toFixed(1)}%, {nameB} {r.totalB.toFixed(1)}%. {verdict}</p>
+      <StatCards items={[
+        [`${nameA} share`, `${r.totalA.toFixed(1)}% (rounded ${Math.round(r.totalA)}%)`],
+        [`${nameB} share`, `${r.totalB.toFixed(1)}% (rounded ${Math.round(r.totalB)}%)`],
+        ['Weights entered', `${r.totalWeight.toFixed(0)}%${Math.abs(r.totalWeight - 100) > 0.01 ? ' (normalised to 100%)' : ''}`],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Factor</th><th className="p-3">Weight</th><th className="p-3">{nameA}</th><th className="p-3">{nameB}</th></tr></thead>
+          <tbody>
+            {r.rows.map((row) => (
+              <tr key={row.name} className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className="p-3">{row.name}</td><td className="p-3">{row.weight.toFixed(1)}%</td><td className="p-3">{row.shareA.toFixed(1)}%</td><td className="p-3">{row.shareB.toFixed(1)}%</td></tr>
+            ))}
+            <tr><td className="p-3 font-semibold">Total</td><td className="p-3">100%</td><td className="p-3 font-semibold">{r.totalA.toFixed(1)}%</td><td className="p-3 font-semibold">{r.totalB.toFixed(1)}%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <CopyBtn text={summary} label="Copy split" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each factor's weight is split in proportion to the two scores, then the shares add up. Equal splits are common and fine. Always use vesting — usually 4 years with a 1-year cliff — so someone who leaves early does not keep it all. A conversation aid, not legal advice: score separately, compare, talk through the gaps, then put it in writing with a lawyer.</p>
+    </div>
+  );
+}
+
+const COHORT_SAMPLE = [
+  'user_id,event,occurred_at',
+  'u01,signed_up,2026-01-03', 'u01,login,2026-02-10', 'u01,login,2026-03-08', 'u01,login,2026-05-02',
+  'u02,signed_up,2026-01-05', 'u02,login,2026-02-01',
+  'u03,signed_up,2026-01-09', 'u03,login,2026-03-15', 'u03,login,2026-04-20',
+  'u04,signed_up,2026-01-20',
+  'u05,signed_up,2026-02-02', 'u05,login,2026-03-03', 'u05,login,2026-04-03', 'u05,login,2026-05-03',
+  'u06,signed_up,2026-02-11', 'u06,login,2026-03-20',
+  'u07,signed_up,2026-02-18', 'u07,login,2026-04-01',
+  'u08,signed_up,2026-03-04', 'u08,login,2026-04-09', 'u08,login,2026-05-09',
+  'u09,signed_up,2026-03-14', 'u09,login,2026-04-14',
+  'u10,signed_up,2026-03-25',
+  'u11,signed_up,2026-04-06', 'u11,login,2026-05-06',
+  'u12,signed_up,2026-04-19',
+].join('\n');
+
+function CohortRetentionTool() {
+  const [csv, setCsv] = useState(COHORT_SAMPLE);
+  const [mode, setMode] = useState('percent');
+  const r = useMemo(() => {
+    const byUser = new Map<string, Set<number>>();
+    let rowsKept = 0;
+    for (const line of csv.split('\n')) {
+      const parts = line.split(',').map((p) => p.trim());
+      if (parts.length < 2 || /user/i.test(parts[0])) continue;
+      const dateStr = parts[parts.length - 1];
+      const m = dateStr.match(/(\d{4})-(\d{2})/);
+      if (!m || !parts[0]) continue;
+      const monthIndex = parseInt(m[1], 10) * 12 + (parseInt(m[2], 10) - 1);
+      if (!byUser.has(parts[0])) byUser.set(parts[0], new Set());
+      byUser.get(parts[0])!.add(monthIndex);
+      rowsKept++;
+    }
+    const cohorts = new Map<number, { users: number; active: Map<number, number> }>();
+    let maxOffset = 0;
+    for (const months of byUser.values()) {
+      const signup = Math.min(...months);
+      if (!cohorts.has(signup)) cohorts.set(signup, { users: 0, active: new Map() });
+      const cohort = cohorts.get(signup)!;
+      cohort.users++;
+      for (const month of months) {
+        const offset = month - signup;
+        if (offset < 0) continue;
+        cohort.active.set(offset, (cohort.active.get(offset) || 0) + 1);
+        if (offset > maxOffset) maxOffset = offset;
+      }
+    }
+    const sorted = [...cohorts.entries()].sort((a, b) => a[0] - b[0]);
+    const lastMonth = sorted.length ? Math.max(...[...byUser.values()].flatMap((s) => [...s])) : 0;
+    const monthName = (idx: number) => new Date(Math.floor(idx / 12), idx % 12, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+    const rows = sorted.map(([signup, cohort]) => ({
+      label: monthName(signup),
+      users: cohort.users,
+      cells: Array.from({ length: maxOffset + 1 }, (_, k) => (
+        signup + k <= lastMonth ? (cohort.active.get(k) || 0) : null
+      )),
+    }));
+    const average = Array.from({ length: maxOffset + 1 }, (_, k) => {
+      let active = 0;
+      let users = 0;
+      let cohortCount = 0;
+      for (const [signup, cohort] of sorted) {
+        if (signup + k <= lastMonth) {
+          active += cohort.active.get(k) || 0;
+          users += cohort.users;
+          cohortCount++;
+        }
+      }
+      return { pct: users > 0 ? (active / users) * 100 : 0, active, users, cohortCount };
+    });
+    return { rows, average, maxOffset, users: byUser.size, rowsKept, cohortCount: sorted.length };
+  }, [csv]);
+  const cell = (active: number | null, users: number) => {
+    if (active === null) return '—';
+    return mode === 'percent' ? `${users > 0 ? Math.round((active / users) * 100) : 0}%` : String(active);
+  };
+  const m1 = r.average[1];
+  const reportCsv = [
+    ['cohort', 'users', ...Array.from({ length: r.maxOffset + 1 }, (_, k) => `month_${k}_pct`)].join(','),
+    ...r.rows.map((row) => [row.label, row.users, ...row.cells.map((c) => (c === null ? '' : ((c / row.users) * 100).toFixed(1)))].join(',')),
+    ['Average (weighted)', r.users, ...r.average.map((a) => a.pct.toFixed(1))].join(','),
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <Field label="Event log CSV — one row per activity: user ID and a date (an event column in between is fine)">
+        <textarea className="input-field font-mono text-xs" rows={10} value={csv} onChange={(e) => setCsv((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Show cells as">
+          <select className="input-field min-h-[44px]" value={mode} onChange={(e) => setMode((e.target as HTMLSelectElement).value)}>
+            <option value="percent">Percent of cohort</option>
+            <option value="count">Active users</option>
+          </select>
+        </Field>
+        <div className="flex items-end"><button type="button" className="btn-secondary min-h-[44px]" onClick={() => setCsv(COHORT_SAMPLE)}>Load sample data</button></div>
+      </div>
+      <p className="text-sm" role="status">{r.users} users in {r.cohortCount} monthly cohorts from {r.rowsKept} rows.{m1 ? <> On average <strong>{m1.pct.toFixed(1)}%</strong> were active again the month after signup (month 1, weighted by cohort size, {m1.users} users behind it).</> : null}</p>
+      <StatCards items={[
+        ['Users', String(r.users)],
+        ['Cohorts', String(r.cohortCount)],
+        ['Month 1 retention (weighted)', m1 ? `${m1.pct.toFixed(1)}%` : '—'],
+        ['Latest month tracked', `Month ${r.maxOffset}`],
+        ['Average at latest month', r.average[r.maxOffset] ? `${r.average[r.maxOffset].pct.toFixed(1)}% (${r.average[r.maxOffset].cohortCount} cohort${r.average[r.maxOffset].cohortCount === 1 ? '' : 's'})` : '—'],
+        ['Rows read', String(r.rowsKept)],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Cohort</th><th className="p-3">Users</th>{Array.from({ length: r.maxOffset + 1 }, (_, k) => <th key={k} className="p-3">M{k}</th>)}</tr></thead>
+          <tbody>
+            {r.rows.map((row) => (
+              <tr key={row.label} className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className="p-3">{row.label}</td><td className="p-3">{row.users}</td>{row.cells.map((c, k) => <td key={k} className="p-3">{cell(c, row.users)}</td>)}</tr>
+            ))}
+            <tr><td className="p-3 font-semibold">Average (weighted)</td><td className="p-3">{r.users}</td>{r.average.map((a, k) => <td key={k} className="p-3 font-semibold">{mode === 'percent' ? `${Math.round(a.pct)}%` : a.active}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+      <DlBtn text={reportCsv} filename="cohort-retention.csv" label="Download CSV" type="text/csv" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A user's signup is the first date they appear; they count once per month however many rows they have. Month 0 is the signup month. The weighted average for month k adds the active users of every cohort that has reached month k and divides by their combined size — later months rest on older cohorts only, so the end of the curve is noisier. Read on your device, never uploaded.</p>
+    </div>
+  );
+}
+
+function ContractorVsEmployeeTool() {
+  const [salary, setSalary] = useState(150000);
+  const [employerTax, setEmployerTax] = useState(8);
+  const [benefitsMonthly, setBenefitsMonthly] = useState(1500);
+  const [equipment, setEquipment] = useState(4000);
+  const [recruiting, setRecruiting] = useState(20000);
+  const [stayYears, setStayYears] = useState(3);
+  const [workingDays, setWorkingDays] = useState(260);
+  const [daysOff, setDaysOff] = useState(25);
+  const [rampMonths, setRampMonths] = useState(3);
+  const [rate, setRate] = useState(100);
+  const [rateKind, setRateKind] = useState('hour');
+  const [hoursPerDay, setHoursPerDay] = useState(8);
+  const [billableDays, setBillableDays] = useState(220);
+  const [agencyFee, setAgencyFee] = useState(0);
+  const [onboardingDays, setOnboardingDays] = useState(5);
+  const [engagementMonths, setEngagementMonths] = useState(12);
+  const r = useMemo(() => {
+    const taxes = salary * (employerTax / 100);
+    const benefits = benefitsMonthly * 12;
+    const recruitingYear = stayYears > 0 ? recruiting / stayYears : recruiting;
+    const employeeYear = salary + taxes + benefits + equipment + recruitingYear;
+    const daysWorked = Math.max(0, workingDays - daysOff);
+    const rampLost = stayYears > 0 ? ((daysWorked / 12) * rampMonths * 0.5) / stayYears : 0;
+    const employeeProductive = Math.max(0, daysWorked - rampLost);
+    const dayRate = rateKind === 'hour' ? rate * hoursPerDay : rate;
+    const engagementsPerYear = engagementMonths > 0 ? 12 / engagementMonths : 1;
+    const onboardingLost = onboardingDays * engagementsPerYear;
+    const contractorBase = dayRate * billableDays;
+    const fee = contractorBase * (agencyFee / 100);
+    const contractorYear = contractorBase + fee;
+    const contractorProductive = Math.max(0, billableDays - onboardingLost);
+    const employeePerDay = employeeProductive > 0 ? employeeYear / employeeProductive : 0;
+    const contractorPerDay = contractorProductive > 0 ? contractorYear / contractorProductive : 0;
+    const breakEvenDayRate = billableDays > 0
+      ? (employeePerDay * contractorProductive) / (billableDays * (1 + agencyFee / 100))
+      : 0;
+    return {
+      taxes, benefits, recruitingYear, employeeYear, daysWorked, rampLost, employeeProductive,
+      dayRate, contractorBase, fee, contractorYear, onboardingLost, contractorProductive,
+      employeePerDay, contractorPerDay, breakEvenDayRate,
+      diffPct: employeePerDay > 0 ? ((contractorPerDay - employeePerDay) / employeePerDay) * 100 : 0,
+    };
+  }, [salary, employerTax, benefitsMonthly, equipment, recruiting, stayYears, workingDays, daysOff, rampMonths, rate, rateKind, hoursPerDay, billableDays, agencyFee, onboardingDays, engagementMonths]);
+  const numField = (label: string, value: number, set: (n: number) => void) => (
+    <Field label={label}><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={value} onChange={(e) => parseNum((e.target as HTMLInputElement).value, set)} /></Field>
+  );
+  const cheaper = r.contractorPerDay <= r.employeePerDay ? 'Contractor cheaper' : 'Employee cheaper';
+  const summary = `${cheaper}: employee ${money(r.employeeYear)}/year (${money(r.employeePerDay)} per productive day), contractor ${money(r.contractorYear)}/year (${money(r.contractorPerDay)} per productive day). Break-even contractor day rate ${money(r.breakEvenDayRate)}.`;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {numField('Employee yearly salary ($)', salary, setSalary)}
+        {numField('Employer taxes on salary (%)', employerTax, setEmployerTax)}
+        {numField('Benefits per month ($)', benefitsMonthly, setBenefitsMonthly)}
+        {numField('Equipment and software per year ($)', equipment, setEquipment)}
+        {numField('Recruiting cost, paid once ($)', recruiting, setRecruiting)}
+        {numField('Expected stay (years)', stayYears, setStayYears)}
+        {numField('Working days a year', workingDays, setWorkingDays)}
+        {numField('Paid holidays and days off', daysOff, setDaysOff)}
+        {numField('Ramp-up time (months, half output)', rampMonths, setRampMonths)}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {numField('Contractor rate ($)', rate, setRate)}
+        <Field label="Rate is per"><select className="input-field min-h-[44px]" value={rateKind} onChange={(e) => setRateKind((e.target as HTMLSelectElement).value)}><option value="hour">Hour</option><option value="day">Day</option></select></Field>
+        {numField('Hours in a working day', hoursPerDay, setHoursPerDay)}
+        {numField('Billable days a year', billableDays, setBillableDays)}
+        {numField('Platform or agency fee (%)', agencyFee, setAgencyFee)}
+        {numField('Onboarding days per engagement', onboardingDays, setOnboardingDays)}
+        {numField('Engagement length (months)', engagementMonths, setEngagementMonths)}
+      </div>
+      <p className="text-sm" role="status"><strong>{cheaper}</strong> — a productive day costs about <strong>{money(r.employeePerDay)}</strong> with the employee and <strong>{money(r.contractorPerDay)}</strong> with the contractor, so the contractor is {Math.abs(r.diffPct).toFixed(0)}% {r.diffPct <= 0 ? 'cheaper' : 'dearer'}. Below <strong>{money(r.breakEvenDayRate)} a day</strong> ({money2(hoursPerDay > 0 ? r.breakEvenDayRate / hoursPerDay : 0)} an hour) the contractor costs less per day of real work.</p>
+      <StatCards items={[
+        ['Employee per year', money(r.employeeYear)],
+        ['Contractor per year', money(r.contractorYear)],
+        ['Break-even contractor day rate', money(r.breakEvenDayRate)],
+        ['Employee productive days', `${r.employeeProductive.toFixed(1)} (${r.daysWorked} worked, ${r.rampLost.toFixed(1)} lost to ramp-up)`],
+        ['Contractor productive days', `${r.contractorProductive.toFixed(0)} (${billableDays} billed, ${r.onboardingLost.toFixed(0)} onboarding)`],
+        ['Cost per productive day', `Employee ${money(r.employeePerDay)} · Contractor ${money(r.contractorPerDay)}`],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Side by side, per year</th><th className="p-3">Employee</th><th className="p-3">Contractor</th></tr></thead>
+          <tbody>
+            {[
+              ['Salary', money(salary), '—'],
+              ['Employer taxes', money(r.taxes), '—'],
+              ['Benefits', money(r.benefits), '—'],
+              ['Equipment and software', money(equipment), '—'],
+              ['Recruiting, spread over the stay', money(r.recruitingYear), '—'],
+              ['Rate times billable days', '—', money(r.contractorBase)],
+              ['Platform or agency fee', '—', money(r.fee)],
+              ['Total cost', money(r.employeeYear), money(r.contractorYear)],
+              ['Days worked or billed', String(r.daysWorked), String(billableDays)],
+              ['Lost to ramp-up or onboarding', r.rampLost.toFixed(1), r.onboardingLost.toFixed(0)],
+              ['Productive days', r.employeeProductive.toFixed(1), r.contractorProductive.toFixed(0)],
+              ['Per productive day', money(r.employeePerDay), money(r.contractorPerDay)],
+              ['Per productive hour', money2(hoursPerDay > 0 ? r.employeePerDay / hoursPerDay : 0), money2(hoursPerDay > 0 ? r.contractorPerDay / hoursPerDay : 0)],
+            ].map(([label, emp, con]) => (
+              <tr key={label} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]"><td className="p-3">{label}</td><td className="p-3">{emp}</td><td className="p-3">{con}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <CopyBtn text={summary} label="Copy result" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Recruiting and ramp-up are spread over the expected stay; contractor onboarding repeats with each engagement. Tax and benefit figures are rough — check real rates with your payroll provider. Misclassification rules differ by country: if a contractor works like an employee, a tax authority can treat them as one, and IP usually belongs to a contractor unless a signed contract assigns it. An estimate, not legal or tax advice.</p>
+    </div>
+  );
+}
+
+function ConvertibleNoteTool() {
+  const [principal, setPrincipal] = useState(250000);
+  const [interestRate, setInterestRate] = useState(6);
+  const [interestKind, setInterestKind] = useState('simple');
+  const [yearsToConversion, setYearsToConversion] = useState(1.5);
+  const [yearsToMaturity, setYearsToMaturity] = useState(2);
+  const [cap, setCap] = useState(6000000);
+  const [discount, setDiscount] = useState(20);
+  const [preMoney, setPreMoney] = useState(12000000);
+  const [sharesBefore, setSharesBefore] = useState(10000000);
+  const [newMoney, setNewMoney] = useState(3000000);
+  const r = useMemo(() => {
+    const accrue = (years: number) => interestKind === 'compound'
+      ? principal * Math.pow(1 + interestRate / 100, years)
+      : principal * (1 + (interestRate / 100) * years);
+    const converting = accrue(yearsToConversion);
+    const interest = converting - principal;
+    const roundPrice = sharesBefore > 0 ? preMoney / sharesBefore : 0;
+    const capPrice = cap > 0 && sharesBefore > 0 ? cap / sharesBefore : null;
+    const discountedPrice = discount > 0 ? roundPrice * (1 - discount / 100) : null;
+    const candidates: [string, number][] = [['Round price', roundPrice]];
+    if (capPrice !== null) candidates.push(['Cap price', capPrice]);
+    if (discountedPrice !== null) candidates.push(['Discounted price', discountedPrice]);
+    const [winner, conversionPrice] = candidates.reduce((best, c) => (c[1] > 0 && c[1] < best[1] ? c : best), candidates[0]);
+    const noteShares = conversionPrice > 0 ? converting / conversionPrice : 0;
+    const newShares = roundPrice > 0 ? newMoney / roundPrice : 0;
+    const totalShares = sharesBefore + noteShares + newShares;
+    const maturityDebt = accrue(yearsToMaturity);
+    return {
+      converting, interest, roundPrice, capPrice, discountedPrice, winner, conversionPrice,
+      noteShares, newShares, totalShares,
+      notePct: totalShares > 0 ? (noteShares / totalShares) * 100 : 0,
+      existingPct: totalShares > 0 ? (sharesBefore / totalShares) * 100 : 0,
+      newPct: totalShares > 0 ? (newShares / totalShares) * 100 : 0,
+      worth: noteShares * roundPrice,
+      multiple: principal > 0 ? (noteShares * roundPrice) / principal : 0,
+      postMoney: preMoney + converting + newMoney,
+      maturityDebt,
+      maturityCapShares: capPrice && capPrice > 0 ? maturityDebt / capPrice : null,
+      priceRows: candidates.map(([name, price]) => ({ name, price, shares: price > 0 ? converting / price : 0 })),
+    };
+  }, [principal, interestRate, interestKind, yearsToConversion, yearsToMaturity, cap, discount, preMoney, sharesBefore, newMoney]);
+  const fmtShares = (n: number) => Math.round(n).toLocaleString('en-US');
+  const numField = (label: string, value: number, set: (n: number) => void) => (
+    <Field label={label}><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={value} onChange={(e) => parseNum((e.target as HTMLInputElement).value, set)} /></Field>
+  );
+  const summary = `Convertible note: ${money(principal)} plus ${money(r.interest)} interest converts at $${r.conversionPrice.toFixed(4)} (${r.winner.toLowerCase()}) into ${fmtShares(r.noteShares)} shares, ${r.notePct.toFixed(2)}% after the round, worth ${money(r.worth)} at the round price.`;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {numField('Note principal ($)', principal, setPrincipal)}
+        {numField('Interest rate per year (%)', interestRate, setInterestRate)}
+        <Field label="Interest"><select className="input-field min-h-[44px]" value={interestKind} onChange={(e) => setInterestKind((e.target as HTMLSelectElement).value)}><option value="simple">Simple</option><option value="compound">Compounded yearly</option></select></Field>
+        {numField('Years from issue to conversion', yearsToConversion, setYearsToConversion)}
+        {numField('Years from issue to maturity', yearsToMaturity, setYearsToMaturity)}
+        {numField('Valuation cap ($, 0 = no cap)', cap, setCap)}
+        {numField('Discount (%, 0 = none)', discount, setDiscount)}
+        {numField('Round pre-money valuation ($)', preMoney, setPreMoney)}
+        {numField('Fully diluted shares before the round', sharesBefore, setSharesBefore)}
+        {numField('New money in the round ($)', newMoney, setNewMoney)}
+      </div>
+      <p className="text-sm" role="status">{r.winner} applies — the note converts into <strong>{fmtShares(r.noteShares)} shares</strong>. {money(principal)} plus {money(r.interest)} of interest over {yearsToConversion} years converts at <strong>${r.conversionPrice.toFixed(4)} a share</strong> against a round price of ${r.roundPrice.toFixed(4)}. The note holder owns <strong>{r.notePct.toFixed(2)}%</strong> after the round.</p>
+      <StatCards items={[
+        ['Conversion price', `$${r.conversionPrice.toFixed(4)} (${r.winner.toLowerCase()})`],
+        ['Accrued interest', `${money(r.interest)} — ${money(r.converting)} converts`],
+        ['Ownership after the round', `${r.notePct.toFixed(2)}% fully diluted`],
+        ['Worth at the round price', `${money(r.worth)} (${r.multiple.toFixed(2)}× the principal)`],
+        ['Existing holders after', `${r.existingPct.toFixed(2)}%`],
+        ['New investors after', `${r.newPct.toFixed(2)}%`],
+      ]} />
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] text-left dark:border-[#323238]"><th className="p-3">Price</th><th className="p-3">Per share</th><th className="p-3">Shares for the note</th></tr></thead>
+          <tbody>{r.priceRows.map((row) => (
+            <tr key={row.name} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]"><td className="p-3">{row.name}{row.name === r.winner ? ' — applies' : ''}</td><td className="p-3">${row.price.toFixed(4)}</td><td className="p-3">{fmtShares(row.shares)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="text-sm">Maturity case: if no priced round closes by maturity ({yearsToMaturity} years from issue), the note is a debt of <strong>{money(r.maturityDebt)}</strong> (principal plus interest). The holder can usually ask for repayment, agree to extend, or convert at a set valuation{r.maturityCapShares ? <> — at the cap that would be about {fmtShares(r.maturityCapShares)} shares</> : null}. Your note's wording decides.</p>
+      <CopyBtn text={summary} label="Copy result" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Interest converts with the principal. The cap price is the cap divided by shares before the round; the round price is pre-money divided by the same shares, and the note's shares come on top (post-money about {money(r.postMoney)}). Some term sheets count the note in the pre-money instead, which lowers the price for everyone. A SAFE is not debt — no interest, no maturity. Estimates, not legal or financial advice.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -3624,6 +4269,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'arr-multiple-valuation': return <ArrMultipleTool />;
     case 'budget-pacing-calculator': return <BudgetPacingTool />;
     case 'budget-vs-actual': return <BudgetVsActualTool />;
+    case 'bundle-pricing-calculator': return <BundlePricingTool />;
+    case 'cap-table-simulator': return <CapTableTool />;
+    case 'co-founder-equity-split-calculator': return <CofounderSplitTool />;
+    case 'cohort-retention-table': return <CohortRetentionTool />;
+    case 'contractor-vs-employee-cost': return <ContractorVsEmployeeTool />;
+    case 'convertible-note-calculator': return <ConvertibleNoteTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
