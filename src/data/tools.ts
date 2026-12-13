@@ -734,6 +734,13 @@ export const TOOLS: ToolDef[] = [
     "module": "from-pdf"
   },
 {
+    "slug": "invoice-generator",
+    "name": "Invoice Generator",
+    "desc": "Make a professional invoice with logo, templates, any currency, multiple taxes, discounts, shipping, part payments, payment QR and signature — saved in your browser.",
+    "category": "Business & Collab",
+    "module": "business"
+  },
+{
     "slug": "gst-invoice",
     "name": "GST Invoice Generator",
     "desc": "CGST/SGST/IGST auto-calc, GSTIN checksum validation & PDF export.",
