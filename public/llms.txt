@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 944 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 950 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 944 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 950 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -443,6 +443,12 @@
 - [ARR Multiple Valuation Calculator](https://zeropdf.cv/arr-multiple-valuation/): Value a SaaS business at low, mid and high ARR multiples, test what multiple an offer implies, and see forward ARR, NRR revenue and the rule of 40.
 - [Budget Pacing Calculator](https://zeropdf.cv/budget-pacing-calculator/): Are you over or under budget this month? Pacing percentage, forecast month-end spend, and the daily spend needed from here to land on budget.
 - [Budget vs Actual](https://zeropdf.cv/budget-vs-actual/): Compare planned and actual spend by category: variance in money and percent, overrun flags past your threshold, CSV import and a downloadable CSV report.
+- [Bundle Pricing Calculator](https://zeropdf.cv/bundle-pricing-calculator/): Price products sold together: customer saving, margin per bundle vs sold separately, margin given away to full-price buyers, and the share at which the bundle stops paying off.
+- [Cap Table Simulator](https://zeropdf.cv/cap-table-simulator/): Who owns what after the next rounds: founders, option pool with the pool shuffle, SAFEs converting at cap or discount, and Seed plus Series A fully diluted.
+- [Co-founder Equity Split Calculator](https://zeropdf.cv/co-founder-equity-split-calculator/): Weigh idea, commitment, capital, expertise, building, sales and risk; score each founder 0 to 10 and get a suggested split to start the conversation.
+- [Cohort Retention Table](https://zeropdf.cv/cohort-retention-table/): Paste an event log of user IDs and dates and get a monthly retention triangle, weighted average curve values and a CSV download, all on your device.
+- [Contractor vs Employee Cost Calculator](https://zeropdf.cv/contractor-vs-employee-cost/): Compare the real yearly cost and cost per productive day of a hire vs a contractor, with the break-even day rate where they cross.
+- [Convertible Note Calculator](https://zeropdf.cv/convertible-note-calculator/): Accrued interest, cap vs discount vs round price, shares on conversion, ownership after the round, and what happens at maturity.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
