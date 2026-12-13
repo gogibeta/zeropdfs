@@ -47,6 +47,24 @@ async function aesDecryptBytes(packed: Uint8Array, passphrase: string): Promise<
 const b64encode = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
 const b64decode = (str: string): Uint8Array => Uint8Array.from(atob(str.trim()), (c) => c.charCodeAt(0));
 
+// File Hash helpers (batch 99): raw hex is the stored form; Hex/Base64 and
+// uppercase are display transforms only, so verify/copy never drift.
+const hexToBytes99 = (hex: string): Uint8Array => {
+  const clean = hex.replace(/[^0-9a-fA-F]/g, '');
+  const out = new Uint8Array(Math.floor(clean.length / 2));
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  return out;
+};
+const hashDisplay99 = (hex: string, format: 'hex' | 'base64', upper: boolean): string => {
+  if (format === 'base64') return b64encode(hexToBytes99(hex));
+  return upper ? hex.toUpperCase() : hex.toLowerCase();
+};
+async function hmacHex99(algorithm: 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512', keyText: string, bytes: Uint8Array): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(keyText), { name: 'HMAC', hash: algorithm }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, bytes as unknown as BufferSource));
+  return Array.from(sig).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 const HTTP_STATUS: Array<[number, string]> = [
   [200,'OK'],[201,'Created'],[204,'No Content'],[301,'Moved Permanently'],[302,'Found'],[304,'Not Modified'],
   [400,'Bad Request'],[401,'Unauthorized'],[403,'Forbidden'],[404,'Not Found'],[405,'Method Not Allowed'],
@@ -150,6 +168,31 @@ export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const [etaDist, setEtaDist] = useState('120');
   const [etaSpeed, setEtaSpeed] = useState('60');
   const [etaStart, setEtaStart] = useState('');
+  // File Hash state (batch 99)
+  const [hashMode99, setHashMode99] = useState<'file' | 'text'>('file');
+  const [hashText99, setHashText99] = useState('hello');
+  const [hashRows99, setHashRows99] = useState<Array<{ label: string; hex: string }>>([]);
+  const [hashSource99, setHashSource99] = useState('');
+  const [hashFormat99, setHashFormat99] = useState<'hex' | 'base64'>('hex');
+  const [hashUpper99, setHashUpper99] = useState(false);
+  const [hmacKey99, setHmacKey99] = useState('');
+  const [hmacAlgo99, setHmacAlgo99] = useState<'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512'>('SHA-256');
+  const [expectedHash99, setExpectedHash99] = useState('');
+  const [copiedHash99, setCopiedHash99] = useState('');
+  const hashBytesRef99 = useRef<Uint8Array | null>(null);
+  const computeHashes99 = async (bytes: Uint8Array, source: string) => {
+    hashBytesRef99.current = bytes;
+    const rows = [
+      { label: 'MD5', hex: md5Hex(bytes) },
+      { label: 'SHA-1', hex: await shaHex('SHA-1', bytes) },
+      { label: 'SHA-256', hex: await shaHex('SHA-256', bytes) },
+      { label: 'SHA-384', hex: await shaHex('SHA-384', bytes) },
+      { label: 'SHA-512', hex: await shaHex('SHA-512', bytes) },
+    ];
+    if (hmacKey99) rows.push({ label: `HMAC-${hmacAlgo99}`, hex: await hmacHex99(hmacAlgo99, hmacKey99, bytes) });
+    setHashRows99(rows);
+    setHashSource99(source);
+  };
 
   // Reference / Interactive system tools
   if (s === 'http-status' || s === 'http-headers-reference' || s === 'mime-lookup' || s === 'ascii-table' || s === 'git-commands' || s === 'regex-library') {
@@ -364,6 +407,106 @@ Online: ${navigator.onLine}`}
         </div>
         {error && <div className="text-red-600">{error}</div>}
         {output && <pre className="rounded-xl border p-4 font-mono whitespace-pre-wrap break-all max-h-80 overflow-auto">{output}</pre>}
+      </div>
+    );
+  }
+
+  // File Hash (batch 99): MD5/SHA-1/256/384/512 + optional HMAC, Hex or
+  // Base64 output, uppercase toggle, expected-hash verify, per-hash copy,
+  // and a text-input mode. Dedicated branch — must precede the generic
+  // file-* handler below, which only printed a plain-text report.
+  if (s === 'file-hash') {
+    const expectedClean = expectedHash99.trim().replace(/[\s:]/g, '').toLowerCase();
+    const matched = expectedClean
+      ? hashRows99.find((r) => r.hex.toLowerCase() === expectedClean || hashDisplay99(r.hex, 'base64', false).toLowerCase() === expectedClean)
+      : undefined;
+    return (
+      <div className="space-y-4 text-xs">
+        <div className="flex gap-2" role="tablist" aria-label="Hash input mode">
+          <button type="button" onClick={() => setHashMode99('file')} className={`min-h-[44px] rounded-lg border px-4 py-2 text-sm ${hashMode99 === 'file' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Hash a file</button>
+          <button type="button" onClick={() => setHashMode99('text')} className={`min-h-[44px] rounded-lg border px-4 py-2 text-sm ${hashMode99 === 'text' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Hash text</button>
+        </div>
+        {hashMode99 === 'file' ? (
+          <DropZone accept="*/*" files={files} label="Drop a file to hash"
+            onFiles={async (fs) => {
+              setFiles(fs); setError('');
+              if (!fs[0]) return;
+              const bytes = new Uint8Array(await fs[0].arrayBuffer());
+              const sig = detectMagicBytes(bytes);
+              await computeHashes99(bytes, `${fs[0].name} · ${formatBytes(bytes.byteLength)} · ${sig.type} (${sig.mime}) · entropy ${shannonEntropy(bytes).toFixed(4)} bits/byte`);
+            }} />
+        ) : (
+          <div className="space-y-2">
+            <label className="block text-sm font-medium" htmlFor="hash-text-99">Text to hash (UTF-8)</label>
+            <textarea id="hash-text-99" rows={4} value={hashText99} onChange={(e) => setHashText99(e.currentTarget.value)} className="input-field font-mono" placeholder="Type or paste text…" />
+            <button type="button" className="btn-primary min-h-[44px]" onClick={async () => {
+              setError('');
+              const bytes = new TextEncoder().encode(hashText99);
+              await computeHashes99(bytes, `Text input · ${bytes.byteLength} byte(s) UTF-8`);
+            }}>Hash text</button>
+          </div>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-sm font-medium" htmlFor="hmac-key-99">HMAC key (optional)</label>
+            <input id="hmac-key-99" value={hmacKey99} onChange={(e) => setHmacKey99(e.currentTarget.value)} placeholder="Leave empty for plain hashes" className="input-field" />
+          </div>
+          <div>
+            <label className="mb-1 block text-sm font-medium" htmlFor="hmac-algo-99">HMAC algorithm</label>
+            <select id="hmac-algo-99" value={hmacAlgo99} onChange={(e) => setHmacAlgo99(e.currentTarget.value as typeof hmacAlgo99)} className="input-field min-h-[44px]">
+              <option value="SHA-256">HMAC-SHA-256</option>
+              <option value="SHA-384">HMAC-SHA-384</option>
+              <option value="SHA-512">HMAC-SHA-512</option>
+              <option value="SHA-1">HMAC-SHA-1</option>
+            </select>
+          </div>
+        </div>
+        {hmacKey99 && hashBytesRef99.current && (
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={async () => { if (hashBytesRef99.current) await computeHashes99(hashBytesRef99.current, hashSource99); }}>
+            Recompute with HMAC-{hmacAlgo99}
+          </button>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm font-medium">Output:</span>
+          <button type="button" onClick={() => setHashFormat99('hex')} className={`min-h-[44px] rounded-lg border px-4 py-2 text-sm ${hashFormat99 === 'hex' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Hex</button>
+          <button type="button" onClick={() => setHashFormat99('base64')} className={`min-h-[44px] rounded-lg border px-4 py-2 text-sm ${hashFormat99 === 'base64' ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>Base64</button>
+          <label className="ml-2 flex min-h-[44px] items-center gap-2 text-sm">
+            <input type="checkbox" checked={hashUpper99} disabled={hashFormat99 === 'base64'} onChange={(e) => setHashUpper99(e.currentTarget.checked)} />
+            Uppercase hex
+          </label>
+        </div>
+        {error && <div className="text-red-600">{error}</div>}
+        {hashRows99.length > 0 && (
+          <div className="space-y-2">
+            <div className="text-sm text-neutral-500">{hashSource99}</div>
+            {hashRows99.map((r) => {
+              const shown = hashDisplay99(r.hex, hashFormat99, hashUpper99);
+              return (
+                <div key={r.label} className="flex items-start gap-2 rounded-xl border border-neutral-200 p-3 dark:border-neutral-800">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold">{r.label}</div>
+                    <div className="break-all font-mono text-xs">{shown}</div>
+                  </div>
+                  <button type="button" aria-label={`Copy ${r.label} hash`} className="btn-secondary min-h-[44px] shrink-0 px-3"
+                    onClick={() => { navigator.clipboard.writeText(shown); setCopiedHash99(r.label); setTimeout(() => setCopiedHash99(''), 1500); }}>
+                    {copiedHash99 === r.label ? 'Copied!' : 'Copy'}
+                  </button>
+                </div>
+              );
+            })}
+            <div>
+              <label className="mb-1 block text-sm font-medium" htmlFor="expected-hash-99">Verify against an expected hash</label>
+              <input id="expected-hash-99" value={expectedHash99} onChange={(e) => setExpectedHash99(e.currentTarget.value)}
+                placeholder="Paste the expected MD5 / SHA / HMAC hash (hex or Base64)" className="input-field font-mono" />
+              {expectedClean && (
+                matched
+                  ? <div className="mt-2 rounded-lg border border-green-600 p-3 text-sm font-semibold text-green-700 dark:text-green-400">✓ Match — this is the {matched.label} hash. The {hashMode99 === 'file' ? 'file' : 'text'} is exactly what the expected hash was made from.</div>
+                  : <div className="mt-2 rounded-lg border border-red-600 p-3 text-sm font-semibold text-red-700 dark:text-red-400">✗ No match — none of the hashes above equals the expected hash. The {hashMode99 === 'file' ? 'file' : 'text'} differs, or the expected hash uses another algorithm/key.</div>
+              )}
+            </div>
+          </div>
+        )}
+        <p className="text-neutral-500">MD5 and SHA-1 are shown for checksum compatibility only — use SHA-256 or stronger (or HMAC with a secret key) for anything security-related. Everything is computed on your device; nothing is uploaded.</p>
       </div>
     );
   }
