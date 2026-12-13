@@ -1120,3 +1120,7 @@ Heartbeat stale 20 min, nothing running; SignValid live test user-blocked, GTA d
 ## 2026-12-13 19:23 IST — Batch 99 DONE: File Hash additions (watchdog resume)
 
 SHA-384, HMAC, Hex/Base64, uppercase, expected-hash verify, per-hash copy, text mode. Production f73ed515, cloud-browser live PASS 6/6 with known vectors. Remaining PDF gaps: pdf-forms creator, URL-to-PDF, pdf-remove-metadata fields-first.
+
+## 2026-12-13 19:54 IST — Batch 100 DONE: PDF remove-metadata fields-first (watchdog resume)
+
+Heartbeat stale 23 min, nothing running; GitHub identical to local, SignValid user-blocked, GTA deleted. Dedupe: pdf-forms creator already covered by editor Field tools — not duplicated. Edit PDF Metadata upgraded: all fields shown first (incl. Producer, dates, XMP, custom keys), per-field Remove + Remove-all, true deletion incl. XMP stream object, updateMetadata:false stops pdf-lib re-stamping. Offline secret-marker fixture verified byte-clean, build exit 0 (1984 pages, sitemap 1034), production 264ba56f, cloud-browser live PASS. Remaining PDF gap: URL-to-PDF (CORS-blocked client-side). See `muse changes/100th-changes.md`.
