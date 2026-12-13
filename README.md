@@ -1,6 +1,6 @@
-# ZeroPDFs — 1007 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 886 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **1007 client-side tools across 2124 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **886 client-side tools across 2124 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -49,7 +49,7 @@ deployed and live-verified before it counts as done.
 
 ## Muse fixes — 2026-12-13 (batch 88: GTA create tools, first set)
 
-Headlines: **six create tools** opening the gtatools.net create section (93 left), reimplemented natively: 3D text generator (16 styles, transparent cut-out to 4000 px or full canvas, PNG/WebP/JPG), stream alert designer (follow/sub/cheer/raid × Mission Passed/Wasted/Neon/Banner, animated preview, 1920 × 1080 PNG, config .json, StreamElements widget), before/after thumbnail maker (1280 × 720 diagonal split + VS badge from your screenshots — native canvas, no AI credits, stated on the page), best time to post (7 × 24 heatmap, starred slots, weekly plan in your time zone, CSV), webcam frame maker (6 shapes, 5 borders, 7 themes, name plate + socials, OBS mask, HTML source) and caption generator (4 platforms with real limits, 6 categories, 5 captions from 14 formulas, swap/copy/.txt/history). Paid AI modes not reproduced; uploads never leave the browser. Proof: build exit 0 (2124 pages, sitemap 1054), harden 0 leaks, bare-name clean; production `52a00b18` after live-found fixes (cam-frame plate clipping, >100% audience scores), cloud browser 6/6 PASS with fix re-checks. Site now 1007 tools. Next: create, compare, maps, sell. Details: `muse changes/88th-changes.md`.
+Headlines: **six create tools** opening the gtatools.net create section (93 left), reimplemented natively: 3D text generator (16 styles, transparent cut-out to 4000 px or full canvas, PNG/WebP/JPG), stream alert designer (follow/sub/cheer/raid × Mission Passed/Wasted/Neon/Banner, animated preview, 1920 × 1080 PNG, config .json, StreamElements widget), before/after thumbnail maker (1280 × 720 diagonal split + VS badge from your screenshots — native canvas, no AI credits, stated on the page), best time to post (7 × 24 heatmap, starred slots, weekly plan in your time zone, CSV), webcam frame maker (6 shapes, 5 borders, 7 themes, name plate + socials, OBS mask, HTML source) and caption generator (4 platforms with real limits, 6 categories, 5 captions from 14 formulas, swap/copy/.txt/history). Paid AI modes not reproduced; uploads never leave the browser. Proof: build exit 0 (2124 pages, sitemap 1054), harden 0 leaks, bare-name clean; production `52a00b18` after live-found fixes (cam-frame plate clipping, >100% audience scores), cloud browser 6/6 PASS with fix re-checks. Site now 886 tools. Next: create, compare, maps, sell. Details: `muse changes/88th-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 87: GTA roleplay canvas makers)
 
