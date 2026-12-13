@@ -1150,3 +1150,7 @@ fibonacci-calculator (exact BigInt terms to F(199), sum, golden-ratio check), cr
 ## Batch 107 (2026-12-13) — brokefounder pack: 6 new tools
 
 a-b-test-sample-size-calculator (visitors/variant + duration), a-b-test-significance-calculator (z-test, p-value, confidence interval), burn-rate-calculator (gross/net burn, runway, cash-out date), npv-and-irr-calculator (NPV, IRR, payback), tam-sam-som-calculator (bottom-up market sizing with bars), meeting-cost-calculator (loaded-salary cost per meeting/year). Churn/MRR/LTV already covered by saas-mrr-arr-churn-calculator, not rebuilt. 926 tools, sitemap 1072. Production 1361348e, live-verified PASS 6/6. See `muse changes/107th-changes.md`.
+
+## Batch 108 (2026-12-14) — brokefounder pack part 2: 6 new tools
+
+activation-rate-calculator (rate, target gap, cohort revenue), acv-and-tcv-calculator (seats/term/discount, year table), cac-payback-calculator (CAC + payback months of gross profit), csat-calculator (top-two-box score, average, 95% range), funnel-calculator (visitors to paying, stage bars, biggest leak), burn-multiple-calculator (net burn / net new ARR, Bessemer rating). 932 tools, sitemap 1078. Production 8496e91c, live-verified PASS 6/6 + fix re-check. See `muse changes/108th-changes.md`.
