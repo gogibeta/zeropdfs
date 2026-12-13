@@ -1,6 +1,6 @@
-# ZeroPDFs — 962 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 968 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **962 client-side tools across 2034 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **968 client-side tools across 2046 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 81: GTA roleplay name generators)
+
+Headlines: **six roleplay name generators** starting the gtatools.net roleplay section, exact data banks/defaults/logic reimplemented natively with the source seeded RNG and default seeds: character name (8 backgrounds, street name with its story, six more, phone handles), nickname (4 vibes, eight with stories, name-derived forms), gang name (6 styles, 6 gangs with tag/territory/motto/look/ranks, pin + reroll unpinned, QBCore gangs.lua / ESX SQL export; the paid AI Pro mode is not reproduced), crew name (tags, keyword), business name (21 archetypes, slogans) and street name (directions, cross street, address, dispatch line). GitHub todo matched local exactly before building. Proof: build exit 0 (2046 pages, sitemap 1015), harden 0 leaks, bare-name 0, local mount 6/6 exact defaults 0 errors, production `0b86fc07`, cloud browser 6/6 PASS incl. toggles, pin/reroll, keyword and filters. Site now 968 tools. Next: rest of roleplay, create, compare, maps. Details: `muse changes/81st-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 80: FiveM build tools, second set)
 
