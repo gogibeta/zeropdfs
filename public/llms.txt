@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 888 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 894 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 888 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 894 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -38,8 +38,373 @@
 - [E-Invoice XML Viewer (ZUGFeRD/Factur-X/XRechnung)](https://zeropdf.cv/e-invoice-xml-viewer/): Inspect EU B2B electronic invoices privately.
 - [2026 LLM Token & Cost Calculator](https://zeropdf.cv/llm-token-cost-calculator/): Estimate token counts and 2026 API costs across major models.
 
+## Developer & Data (https://zeropdf.cv/category/developer-and-data/)
+
+- [Changelog Generator](https://zeropdf.cv/changelog-generator/): Paste your git log and get grouped, readable release notes from Conventional Commits, with breaking changes called out first.
+- [README Builder](https://zeropdf.cv/readme-builder/): Pick and reorder README sections like install, usage, badges and contributing, fill them in and get clean Markdown with a live preview.
+- [Badge Generator](https://zeropdf.cv/badge-generator/): Create shields.io-style SVG badges for your README without an external service — pick colours and style, then copy the SVG or download it.
+- [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
+- [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
+- [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
+- [Base32 Encoder](https://zeropdf.cv/base32-encoder/): Fast local Base32 Encoder developer & data tool.
+- [Base64](https://zeropdf.cv/base64/): Fast local Base64 developer & data tool.
+- [Base64 Decode](https://zeropdf.cv/base64-decode/): Fast local Base64 Decode developer & data tool.
+- [Batch Rename](https://zeropdf.cv/batch-rename/): Fast local Batch Rename developer & data tool.
+- [Binary Converter](https://zeropdf.cv/binary-converter/): Fast local Binary Converter developer & data tool.
+- [Browser Info](https://zeropdf.cv/browser-info/): Fast local Browser Info developer & data tool.
+- [Chmod Calculator](https://zeropdf.cv/chmod-calculator/): Fast local Chmod Calculator developer & data tool.
+- [CIDR Splitter](https://zeropdf.cv/cidr-splitter/): Fast local CIDR Splitter developer & data tool.
+- [Code Point Converter](https://zeropdf.cv/code-point-converter/): Fast local Code Point Converter developer & data tool.
+- [Conventional Commit](https://zeropdf.cv/conventional-commit/): Fast local Conventional Commit developer & data tool.
+- [Cron Helper](https://zeropdf.cv/cron-helper/): Fast local Cron Helper developer & data tool.
+- [CSV Analyzer](https://zeropdf.cv/csv-analyzer/): Fast local CSV Analyzer developer & data tool.
+- [CSV Chart](https://zeropdf.cv/csv-chart/): Fast local CSV Chart developer & data tool.
+- [CSV Cleaner](https://zeropdf.cv/csv-cleaner/): Fast local CSV Cleaner developer & data tool.
+- [CSV Delimiter Converter](https://zeropdf.cv/csv-delimiter-converter/): Fast local CSV Delimiter Converter developer & data tool.
+- [CSV Duplicates](https://zeropdf.cv/csv-duplicates/): Fast local CSV Duplicates developer & data tool.
+- [CSV Formatter](https://zeropdf.cv/csv-formatter/): Fast local CSV Formatter developer & data tool.
+- [CSV Merge Columns](https://zeropdf.cv/csv-merge-columns/): Fast local CSV Merge Columns developer & data tool.
+- [CSV Missing](https://zeropdf.cv/csv-missing/): Fast local CSV Missing developer & data tool.
+- [CSV Sort Filter](https://zeropdf.cv/csv-sort-filter/): Fast local CSV Sort Filter developer & data tool.
+- [CSV Split Column](https://zeropdf.cv/csv-split-column/): Fast local CSV Split Column developer & data tool.
+- [CSV Studio](https://zeropdf.cv/csv-studio/): Fast local CSV Studio developer & data tool.
+- [CSV To JSON](https://zeropdf.cv/csv-to-json/): Fast local CSV To JSON developer & data tool.
+- [CSV To SQL](https://zeropdf.cv/csv-to-sql/): Fast local CSV To SQL developer & data tool.
+- [CSV To TSV](https://zeropdf.cv/csv-to-tsv/): Fast local CSV To TSV developer & data tool.
+- [CSV Validator](https://zeropdf.cv/csv-validator/): Fast local CSV Validator developer & data tool.
+- [Curl Converter](https://zeropdf.cv/curl-converter/): Fast local Curl Converter developer & data tool.
+- [Curl Generator](https://zeropdf.cv/curl-generator/): Fast local Curl Generator developer & data tool.
+- [Diff Checker](https://zeropdf.cv/diff-checker/): Fast local Diff Checker developer & data tool.
+- [Duplicate Files](https://zeropdf.cv/duplicate-files/): Fast local Duplicate Files developer & data tool.
+- [Fetch Generator](https://zeropdf.cv/fetch-generator/): Fast local Fetch Generator developer & data tool.
+- [File Compare](https://zeropdf.cv/file-compare/): Fast local File Compare developer & data tool.
+- [File Inspector](https://zeropdf.cv/file-inspector/): Fast local File Inspector developer & data tool.
+- [File Size Analyzer](https://zeropdf.cv/file-size-analyzer/): Fast local File Size Analyzer developer & data tool.
+- [File Type Detector](https://zeropdf.cv/file-type-detector/): Fast local File Type Detector developer & data tool.
+- [Folder Inspector](https://zeropdf.cv/folder-inspector/): Fast local Folder Inspector developer & data tool.
+- [Git Branch Name](https://zeropdf.cv/git-branch-name/): Fast local Git Branch Name developer & data tool.
+- [Git Commands](https://zeropdf.cv/git-commands/): Fast local Git Commands developer & data tool.
+- [Github URL Parser](https://zeropdf.cv/github-url-parser/): Fast local Github URL Parser developer & data tool.
+- [Gitignore Generator](https://zeropdf.cv/gitignore-generator/): Fast local Gitignore Generator developer & data tool.
+- [Hex Decoder](https://zeropdf.cv/hex-decoder/): Fast local Hex Decoder developer & data tool.
+- [Hex Encoder](https://zeropdf.cv/hex-encoder/): Fast local Hex Encoder developer & data tool.
+- [Hex Viewer](https://zeropdf.cv/hex-viewer/): Fast local Hex Viewer developer & data tool.
+- [HTML Decode](https://zeropdf.cv/html-decode/): Fast local HTML Decode developer & data tool.
+- [HTML Entities](https://zeropdf.cv/html-entities/): Fast local HTML Entities developer & data tool.
+- [HTML Formatter](https://zeropdf.cv/html-formatter/): Fast local HTML Formatter developer & data tool.
+- [HTML Minifier](https://zeropdf.cv/html-minifier/): Fast local HTML Minifier developer & data tool.
+- [HTML Playground](https://zeropdf.cv/html-playground/): Fast local HTML Playground developer & data tool.
+- [HTTP Client](https://zeropdf.cv/http-client/): Fast local HTTP Client developer & data tool.
+- [HTTP Headers Reference](https://zeropdf.cv/http-headers-reference/): Fast local HTTP Headers Reference developer & data tool.
+- [HTTP Status](https://zeropdf.cv/http-status/): Fast local HTTP Status developer & data tool.
+- [Httpie Generator](https://zeropdf.cv/httpie-generator/): Fast local Httpie Generator developer & data tool.
+- [IP Converter](https://zeropdf.cv/ip-converter/): Fast local IP Converter developer & data tool.
+- [IP Range To CIDR](https://zeropdf.cv/ip-range-to-cidr/): Fast local IP Range To CIDR developer & data tool.
+- [IPV6 Calculator](https://zeropdf.cv/ipv6-calculator/): Fast local IPV6 Calculator developer & data tool.
+- [Javascript Playground](https://zeropdf.cv/javascript-playground/): Fast local Javascript Playground developer & data tool.
+- [JSON Diff](https://zeropdf.cv/json-diff/): Fast local JSON Diff developer & data tool.
+- [JSON Escape](https://zeropdf.cv/json-escape/): Fast local JSON Escape developer & data tool.
+- [JSON Flatten](https://zeropdf.cv/json-flatten/): Fast local JSON Flatten developer & data tool.
+- [JSON Formatter](https://zeropdf.cv/json-formatter/): Fast local JSON Formatter developer & data tool.
+- [JSON Minifier](https://zeropdf.cv/json-minifier/): Fast local JSON Minifier developer & data tool.
+- [JSON Path](https://zeropdf.cv/json-path/): Fast local JSON Path developer & data tool.
+- [JSON Schema](https://zeropdf.cv/json-schema/): Fast local JSON Schema developer & data tool.
+- [JSON Sort Keys](https://zeropdf.cv/json-sort-keys/): Fast local JSON Sort Keys developer & data tool.
+- [JSON Studio](https://zeropdf.cv/json-studio/): Fast local JSON Studio developer & data tool.
+- [JSON To CSV](https://zeropdf.cv/json-to-csv/): Fast local JSON To CSV developer & data tool.
+- [JSON To SQL](https://zeropdf.cv/json-to-sql/): Fast local JSON To SQL developer & data tool.
+- [JSON To Typescript](https://zeropdf.cv/json-to-typescript/): Fast local JSON To Typescript developer & data tool.
+- [JSON Unescape](https://zeropdf.cv/json-unescape/): Fast local JSON Unescape developer & data tool.
+- [JSON Unflatten](https://zeropdf.cv/json-unflatten/): Fast local JSON Unflatten developer & data tool.
+- [JSON Validator](https://zeropdf.cv/json-validator/): Fast local JSON Validator developer & data tool.
+- [JSON Viewer](https://zeropdf.cv/json-viewer/): Fast local JSON Viewer developer & data tool.
+- [Keyboard Tester](https://zeropdf.cv/keyboard-tester/): Fast local Keyboard Tester developer & data tool.
+- [Mime Lookup](https://zeropdf.cv/mime-lookup/): Fast local Mime Lookup developer & data tool.
+- [Mock CSV](https://zeropdf.cv/mock-csv/): Fast local Mock CSV developer & data tool.
+- [Mock Data Generator](https://zeropdf.cv/mock-data-generator/): Fast local Mock Data Generator developer & data tool.
+- [Mock JSON](https://zeropdf.cv/mock-json/): Fast local Mock JSON developer & data tool.
+- [Nanoid Generator](https://zeropdf.cv/nanoid-generator/): Fast local Nanoid Generator developer & data tool.
+- [Octal Converter](https://zeropdf.cv/octal-converter/): Fast local Octal Converter developer & data tool.
+- [Query String Builder](https://zeropdf.cv/query-string-builder/): Fast local Query String Builder developer & data tool.
+- [Query String Parser](https://zeropdf.cv/query-string-parser/): Fast local Query String Parser developer & data tool.
+- [Random Base64](https://zeropdf.cv/random-base64/): Fast local Random Base64 developer & data tool.
+- [Random Color](https://zeropdf.cv/random-color/): Fast local Random Color developer & data tool.
+- [Random Hex](https://zeropdf.cv/random-hex/): Fast local Random Hex developer & data tool.
+- [Random Name](https://zeropdf.cv/random-name/): Fast local Random Name developer & data tool.
+- [Random Number](https://zeropdf.cv/random-number/): Fast local Random Number developer & data tool.
+- [Random Picker](https://zeropdf.cv/random-picker/): Fast local Random Picker developer & data tool.
+- [Random String](https://zeropdf.cv/random-string/): Fast local Random String developer & data tool.
+- [Regex Escape](https://zeropdf.cv/regex-escape/): Fast local Regex Escape developer & data tool.
+- [Regex Library](https://zeropdf.cv/regex-library/): Fast local Regex Library developer & data tool.
+- [Regex Match Extractor](https://zeropdf.cv/regex-match-extractor/): Fast local Regex Match Extractor developer & data tool.
+- [Regex Splitter](https://zeropdf.cv/regex-splitter/): Fast local Regex Splitter developer & data tool.
+- [Regex Tester](https://zeropdf.cv/regex-tester/): Fast local Regex Tester developer & data tool.
+- [Semver Calculator](https://zeropdf.cv/semver-calculator/): Fast local Semver Calculator developer & data tool.
+- [Semver Parser](https://zeropdf.cv/semver-parser/): Fast local Semver Parser developer & data tool.
+- [SQL Formatter](https://zeropdf.cv/sql-formatter/): Fast local SQL Formatter developer & data tool.
+- [SQL In Clause](https://zeropdf.cv/sql-in-clause/): Fast local SQL In Clause developer & data tool.
+- [SQL Insert Generator](https://zeropdf.cv/sql-insert-generator/): Fast local SQL Insert Generator developer & data tool.
+- [SQL Minifier](https://zeropdf.cv/sql-minifier/): Fast local SQL Minifier developer & data tool.
+- [Subnet Calculator](https://zeropdf.cv/subnet-calculator/): Fast local Subnet Calculator developer & data tool.
+- [TSV To CSV](https://zeropdf.cv/tsv-to-csv/): Fast local TSV To CSV developer & data tool.
+- [Unicode Converter](https://zeropdf.cv/unicode-converter/): Fast local Unicode Converter developer & data tool.
+- [Unicode Inspector](https://zeropdf.cv/unicode-inspector/): Fast local Unicode Inspector developer & data tool.
+- [URL Cleaner](https://zeropdf.cv/url-cleaner/): Fast local URL Cleaner developer & data tool.
+- [URL Decoder](https://zeropdf.cv/url-decoder/): Fast local URL Decoder developer & data tool.
+- [URL Encoder](https://zeropdf.cv/url-encoder/): Fast local URL Encoder developer & data tool.
+- [URL Parser](https://zeropdf.cv/url-parser/): Fast local URL Parser developer & data tool.
+- [User Agent](https://zeropdf.cv/user-agent/): Fast local User Agent developer & data tool.
+- [UTM Builder](https://zeropdf.cv/utm-builder/): Fast local UTM Builder developer & data tool.
+- [UUID Generator](https://zeropdf.cv/uuid-generator/): Fast local UUID Generator developer & data tool.
+- [XML Formatter](https://zeropdf.cv/xml-formatter/): Fast local XML Formatter developer & data tool.
+- [XML Validator](https://zeropdf.cv/xml-validator/): Fast local XML Validator developer & data tool.
+- [YAML Formatter](https://zeropdf.cv/yaml-formatter/): Fast local YAML Formatter developer & data tool.
+- [ZIP Browser](https://zeropdf.cv/zip-browser/): Fast local ZIP Browser developer & data tool.
+- [ZIP Create](https://zeropdf.cv/zip-create/): Fast local ZIP Create developer & data tool.
+- [ZIP Tool](https://zeropdf.cv/zip-tool/): Fast local ZIP Tool developer & data tool.
+- [JSON to YAML Converter](https://zeropdf.cv/json-to-yaml/): Convert JSON objects into clean indented YAML locally.
+- [YAML to JSON Converter](https://zeropdf.cv/yaml-to-json/): Parse YAML configs into formatted JSON instantaneously.
+- [XML to JSON Converter](https://zeropdf.cv/xml-to-json/): Convert XML trees into structured JSON in your browser.
+- [JSON to XML Converter](https://zeropdf.cv/json-to-xml/): Convert JSON payloads into clean XML documents locally.
+- [TOML to JSON Converter](https://zeropdf.cv/toml-to-json/): Parse Cargo.toml / wrangler.toml configs into JSON locally.
+- [Subnet & CIDR Visualizer](https://zeropdf.cv/subnet-cidr-visualizer/): Compute network address, broadcast, netmask, and usable IPv4 host range.
+- [Cron Schedule Inspector](https://zeropdf.cv/cron-next-runs/): Explain cron expressions in plain English and preview upcoming run times.
+- [GraphQL Query Formatter](https://zeropdf.cv/graphql-formatter/): Beautify or minify GraphQL queries and schemas locally.
+- [OpenAPI / Swagger Inspector](https://zeropdf.cv/openapi-inspector/): Paste OpenAPI JSON to inspect endpoints, methods, and parameters.
+- [SEO robots.txt Generator](https://zeropdf.cv/robots-txt-generator/): Generate search + AI crawler (GPTBot, ClaudeBot, PerplexityBot) robots.txt.
+- [SEO Sitemap.xml Generator](https://zeropdf.cv/sitemap-xml-generator/): Generate valid XML sitemaps from a list of URLs instantaneously.
+- [Google SERP & OG Card Preview](https://zeropdf.cv/meta-og-serp-preview/): Preview how your title, description & Open Graph card appear on Google & X.
+- [JSON-LD Schema Generator](https://zeropdf.cv/schema-jsonld-generator/): Create valid Schema.org WebApplication, Article & Organization JSON-LD.
+- [HAR Network File Inspector](https://zeropdf.cv/har-network-inspector/): Analyze browser .har recordings locally: status codes, sizes & slow URLs.
+- [Git Unified Diff Viewer](https://zeropdf.cv/git-diff-viewer/): Paste any .diff or .patch file to inspect additions and deletions cleanly.
+- [Base58 Encoder & Decoder](https://zeropdf.cv/base58-codec/): Encode and decode Bitcoin/Solana Base58 strings locally.
+- [Punycode / IDN Converter](https://zeropdf.cv/punycode-converter/): Convert international Unicode domains to ASCII xn-- Punycode.
+- [CSV Filter & Aggregator](https://zeropdf.cv/csv-sql-filter/): Filter CSV rows by column query and compute sum/avg/min/max locally.
+- [Screen Dead Pixel Test](https://zeropdf.cv/screen-dead-pixel-test/): Check your monitor or phone display for dead/stuck pixels with solid test colors.
+- [Discord Embed & Webhook Builder](https://zeropdf.cv/discord-embed-builder/): Design rich Discord embed cards with live preview and 1-click JSON export.
+- [JSON to Go struct](https://zeropdf.cv/json-to-go/): Free browser-based JSON to Go struct. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Python (dataclass/Pydantic)](https://zeropdf.cv/json-to-python/): Free browser-based JSON to Python (dataclass/Pydantic). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Rust (serde)](https://zeropdf.cv/json-to-rust/): Free browser-based JSON to Rust (serde). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Java](https://zeropdf.cv/json-to-java/): Free browser-based JSON to Java. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to C#](https://zeropdf.cv/json-to-csharp/): Free browser-based JSON to C#. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Kotlin](https://zeropdf.cv/json-to-kotlin/): Free browser-based JSON to Kotlin. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Swift (Codable)](https://zeropdf.cv/json-to-swift/): Free browser-based JSON to Swift (Codable). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Dart](https://zeropdf.cv/json-to-dart/): Free browser-based JSON to Dart. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to PHP](https://zeropdf.cv/json-to-php/): Free browser-based JSON to PHP. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Zod schema](https://zeropdf.cv/json-to-zod/): Free browser-based JSON to Zod schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to GraphQL schema](https://zeropdf.cv/json-to-graphql/): Free browser-based JSON to GraphQL schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to HTML Table](https://zeropdf.cv/json-to-html-table/): Free browser-based JSON to HTML Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Markdown Table](https://zeropdf.cv/json-to-markdown-table/): Free browser-based JSON to Markdown Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSONL Viewer](https://zeropdf.cv/jsonl-viewer/): Free browser-based JSONL Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to JSONL](https://zeropdf.cv/json-to-jsonl/): Free browser-based JSON to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSONL to JSON](https://zeropdf.cv/jsonl-to-json/): Free browser-based JSONL to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSONL to CSV](https://zeropdf.cv/jsonl-to-csv/): Free browser-based JSONL to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [CSV to JSONL](https://zeropdf.cv/csv-to-jsonl/): Free browser-based CSV to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [OpenAI Fine-tune JSONL Validator](https://zeropdf.cv/openai-fine-tune-validator/): Free browser-based OpenAI Fine-tune JSONL Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Anthropic Fine-tune Validator](https://zeropdf.cv/anthropic-fine-tune-validator/): Free browser-based Anthropic Fine-tune Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [GeoJSON Viewer/Editor](https://zeropdf.cv/geojson-viewer/): Free browser-based GeoJSON Viewer/Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [GeoJSON to CSV](https://zeropdf.cv/geojson-to-csv/): Free browser-based GeoJSON to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [CSV to GeoJSON](https://zeropdf.cv/csv-to-geojson/): Free browser-based CSV to GeoJSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [TOML to YAML](https://zeropdf.cv/toml-to-yaml/): Free browser-based TOML to YAML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [YAML to TOML](https://zeropdf.cv/yaml-to-toml/): Free browser-based YAML to TOML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [.env to JSON / JSON to .env](https://zeropdf.cv/env-to-json/): Free browser-based .env to JSON / JSON to .env. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [CSV to vCard](https://zeropdf.cv/csv-to-vcf/): Free browser-based CSV to vCard. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Android strings.xml to CSV](https://zeropdf.cv/android-strings-to-csv/): Free browser-based Android strings.xml to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [cURL to Code (Python/JS/Go/PHP)](https://zeropdf.cv/curl-to-code/): Free browser-based cURL to Code (Python/JS/Go/PHP). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [SQLite Viewer (.db browser + SQL)](https://zeropdf.cv/sqlite-viewer/): Free browser-based SQLite Viewer (.db browser + SQL). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Parquet Viewer](https://zeropdf.cv/parquet-viewer/): Free browser-based Parquet Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Parquet to CSV](https://zeropdf.cv/parquet-to-csv/): Free browser-based Parquet to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [CSV to Parquet](https://zeropdf.cv/csv-to-parquet/): Free browser-based CSV to Parquet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [DuckDB SQL Playground (CSV/JSON/Parquet)](https://zeropdf.cv/duckdb-sql-playground/): Free browser-based DuckDB SQL Playground (CSV/JSON/Parquet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Docker Run → Docker Compose](https://zeropdf.cv/docker-run-to-docker-compose-converter/): Free browser-based Docker Run → Docker Compose. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [BIP39 Mnemonic Generator/Checker](https://zeropdf.cv/bip39-generator/): Free browser-based BIP39 Mnemonic Generator/Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Bcrypt Hash & Compare](https://zeropdf.cv/bcrypt/): Free browser-based Bcrypt Hash & Compare. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [HMAC Generator](https://zeropdf.cv/hmac-generator/): Free browser-based HMAC Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Basic Auth Header Generator](https://zeropdf.cv/basic-auth-generator/): Free browser-based Basic Auth Header Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [ULID Generator + Decoder](https://zeropdf.cv/ulid-generator/): Free browser-based ULID Generator + Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Outlook Safelink Decoder](https://zeropdf.cv/safelink-decoder/): Free browser-based Outlook Safelink Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Phone Parser & Formatter](https://zeropdf.cv/phone-parser-and-formatter/): Free browser-based Phone Parser & Formatter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Email Normalizer](https://zeropdf.cv/email-normalizer/): Free browser-based Email Normalizer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [MAC Address Generator](https://zeropdf.cv/mac-address-generator/): Free browser-based MAC Address Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Random Port Generator](https://zeropdf.cv/random-port-generator/): Free browser-based Random Port Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [IPv6 ULA Generator](https://zeropdf.cv/ipv6-ula-generator/): Free browser-based IPv6 ULA Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Text to NATO Alphabet](https://zeropdf.cv/text-to-nato-alphabet/): Free browser-based Text to NATO Alphabet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [ASCII Text Banner (figlet)](https://zeropdf.cv/ascii-text-drawer/): Free browser-based ASCII Text Banner (figlet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [String Obfuscator (ROT/middle-star)](https://zeropdf.cv/string-obfuscator/): Free browser-based String Obfuscator (ROT/middle-star). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Numeronym Generator (i18n style)](https://zeropdf.cv/numeronym-generator/): Free browser-based Numeronym Generator (i18n style). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Emoji Picker (search + copy)](https://zeropdf.cv/emoji-picker/): Free browser-based Emoji Picker (search + copy). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Keycode Info (JS keyboard event)](https://zeropdf.cv/keycode-info/): Free browser-based Keycode Info (JS keyboard event). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Math Evaluator](https://zeropdf.cv/math-evaluator/): Free browser-based Math Evaluator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [ETA / Pace Calculator](https://zeropdf.cv/eta-calculator/): Free browser-based ETA / Pace Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [SVG Placeholder Generator](https://zeropdf.cv/svg-placeholder-generator/): Free browser-based SVG Placeholder Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [YAML Viewer (tree)](https://zeropdf.cv/yaml-viewer/): Free browser-based YAML Viewer (tree). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [List Converter (column ops)](https://zeropdf.cv/list-converter/): Free browser-based List Converter (column ops). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Meta Tag Generator (full set)](https://zeropdf.cv/meta-tag-generator/): Free browser-based Meta Tag Generator (full set). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Open Graph Tag Generator](https://zeropdf.cv/open-graph-generator/): Free browser-based Open Graph Tag Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Cron Expression Parser/Explainer](https://zeropdf.cv/cron-expression-parser/): Free browser-based Cron Expression Parser/Explainer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [STEP/IGES CAD Viewer](https://zeropdf.cv/step-viewer/): Free browser-based STEP/IGES CAD Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [DWG Viewer](https://zeropdf.cv/dwg-viewer/): Free browser-based DWG Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [DXF Viewer / DXF to PDF](https://zeropdf.cv/dxf-viewer/): Free browser-based DXF Viewer / DXF to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [STL/OBJ/3MF Viewer (3D model viewer)](https://zeropdf.cv/stl-viewer/): Free browser-based STL/OBJ/3MF Viewer (3D model viewer). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [DICOM Viewer](https://zeropdf.cv/dicom-viewer/): Free browser-based DICOM Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [NIfTI (.nii) Viewer](https://zeropdf.cv/nifti-viewer/): Free browser-based NIfTI (.nii) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [GPX/TCX/FIT Viewer](https://zeropdf.cv/gpx-viewer/): Free browser-based GPX/TCX/FIT Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [GeoJSON Editor](https://zeropdf.cv/geojson-editor/): Free browser-based GeoJSON Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Gerber (PCB) Viewer](https://zeropdf.cv/gerber-viewer/): Free browser-based Gerber (PCB) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [EPUB Reader](https://zeropdf.cv/epub-reader/): Free browser-based EPUB Reader. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [RAR Extractor](https://zeropdf.cv/rar-extractor/): Free browser-based RAR Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [7Z Extractor](https://zeropdf.cv/7z-extractor/): Free browser-based 7Z Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [XLSX to CSV](https://zeropdf.cv/xlsx-to-csv/): Free browser-based XLSX to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Excel Viewer + Excel to JSON](https://zeropdf.cv/xlsx-viewer/): Free browser-based Excel Viewer + Excel to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JSON to Excel](https://zeropdf.cv/json-to-excel/): Free browser-based JSON to Excel. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [DOCX to Markdown](https://zeropdf.cv/docx-to-markdown/): Free browser-based DOCX to Markdown. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Markdown to Word](https://zeropdf.cv/markdown-to-docx/): Free browser-based Markdown to Word. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Barcode Scanner (camera, all formats)](https://zeropdf.cv/barcode-scanner/): Free browser-based Barcode Scanner (camera, all formats). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [JavaScript Minifier](https://zeropdf.cv/javascript-minifier/): Free browser-based JavaScript Minifier. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [API Key Generator](https://zeropdf.cv/api-key-generator/): Free browser-based API Key Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [CNPJ Alfanumérico 2026 Generator & Validator](https://zeropdf.cv/gerador-validador-cnpj-alfanumerico/): Validate and generate 2026 Receita Federal alphanumeric CNPJ numbers (IN RFB 2.229) using Modulo-11 ASCII-48 check digits locally.
+- [Gerador e Validador de CPF (Mod-11 + Região Fiscal)](https://zeropdf.cv/gerador-validador-cpf/): Validate or generate mathematically valid Brazilian CPF numbers for QA testing and inspect the issuing fiscal region.
+- [Italian Codice Fiscale Decoder & Validator](https://zeropdf.cv/calcolo-codice-fiscale/): Verify and decode 16-character Italian Codice Fiscale tax codes locally to extract birth date, gender, and Belfiore code.
+- [Dutch BSN (11-Proef) Validator](https://zeropdf.cv/bsn-elfproef-validator/): Validate 9-digit Netherlands Burgerservicenummer (BSN) using the official 11-proef checksum completely offline.
+- [Spanish DNI / NIE Check-Letter Calculator](https://zeropdf.cv/validador-dni-nie/): Verify or compute the official Modulo-23 control letter for Spanish DNI and NIE identification numbers.
+- [2026 LLM Token Counter & API Cost Calculator](https://zeropdf.cv/llm-token-cost-calculator/): Estimate prompt tokens and 2026 API costs across Claude 5.5, Gemini 3.1/3.8, and Batch 50% tiers privately on-device.
+- [MCP Server JSON Config Builder](https://zeropdf.cv/mcp-config-builder/): Generate valid Model Context Protocol JSON configs for Claude Desktop, Cursor (.mcp.json), and VS Code (.vscode/mcp.json).
+- [llms.txt Generator & Spec Validator](https://zeropdf.cv/llms-txt-generator-validator/): Author and validate llmstxt.org compliant Markdown directories for AI search and assistant crawlers.
+- [Local LLM VRAM & GGUF Offload Calculator](https://zeropdf.cv/local-llm-vram-calculator/): Calculate GPU VRAM needed for quantized Q4, Q8, or FP16 local language models including KV cache overhead.
+- [Browser GPU & On-Device AI Readiness Checker](https://zeropdf.cv/webgpu-device-benchmark/): Inspect your device's browser GPU adapter limits, max buffer size, CPU threads, and local memory readiness.
+
+## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
+
+- [Secret Scrubber](https://zeropdf.cv/secret-scrubber/): Paste logs, code or config and mask API keys, tokens, passwords, emails, IPs and internal URLs before sharing — all on your device.
+- [Restrict PDF](https://zeropdf.cv/pdf-restrict/): Apply printing, copying and editing restrictions to a PDF — opens without a password.
+- [Encrypt / Protect PDF](https://zeropdf.cv/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
+- [Remove Password](https://zeropdf.cv/remove-password/): Decrypt password-protected PDFs you own right in your browser.
+- [Unlock PDF](https://zeropdf.cv/unlock-pdf/): Remove printing/copying/editing restrictions from PDFs you own.
+- [Auto-Redact PII](https://zeropdf.cv/auto-redact-pii/): Auto-detect Aadhaar, PAN, cards, emails & phones and permanently redact.
+- [Privacy Scanner](https://zeropdf.cv/privacy-scanner/): Audit hidden metadata, scripts, attachments & revisions and strip them.
+- [Redaction Checker](https://zeropdf.cv/redaction-checker/): Verify whether hidden text or incremental saves survive in a PDF.
+- [PDF Signature Checker](https://zeropdf.cv/pdf-signature-checker/): Verify PDF digital signatures against CCA India roots, recognise e-Aadhaar / e-PAN / DigiLocker documents, unlock password-protected files, and download a verified display copy — all locally.
+- [Fingerprint PDF](https://zeropdf.cv/fingerprint-pdf/): Compute SHA-256, SHA-1, and MD5 integrity hashes locally.
+- [Edit PDF Metadata](https://zeropdf.cv/edit-pdf-metadata/): See every metadata field first — Title, Author, Subject, Keywords, Creator, Producer, dates, XMP stream and custom keys — then edit or remove each one, or remove all. Removed fields are deleted, not blanked.
+- [Decrypt File](https://zeropdf.cv/decrypt-file/): Cryptographic browser-only Decrypt File privately on your device.
+- [Decrypt Text](https://zeropdf.cv/decrypt-text/): Cryptographic browser-only Decrypt Text privately on your device.
+- [Encrypt File](https://zeropdf.cv/encrypt-file/): Cryptographic browser-only Encrypt File privately on your device.
+- [Encrypt Text](https://zeropdf.cv/encrypt-text/): Cryptographic browser-only Encrypt Text privately on your device.
+- [File Hash](https://zeropdf.cv/file-hash/): MD5, SHA-1/256/384/512 and HMAC hashes for a file or text — Hex/Base64, uppercase, expected-hash verify, per-hash copy. On-device, zero upload.
+- [Hash Generator](https://zeropdf.cv/hash-generator/): Cryptographic browser-only Hash Generator privately on your device.
+- [JWT Decoder](https://zeropdf.cv/jwt-decoder/): Cryptographic browser-only JWT Decoder privately on your device.
+- [JWT Generator](https://zeropdf.cv/jwt-generator/): Cryptographic browser-only JWT Generator privately on your device.
+- [JWT Inspect](https://zeropdf.cv/jwt-inspect/): Cryptographic browser-only JWT Inspect privately on your device.
+- [Key Pair Generator](https://zeropdf.cv/key-pair-generator/): Cryptographic browser-only Key Pair Generator privately on your device.
+- [Passphrase Generator](https://zeropdf.cv/passphrase-generator/): Cryptographic browser-only Passphrase Generator privately on your device.
+- [Password Generator](https://zeropdf.cv/password-generator/): Cryptographic browser-only Password Generator privately on your device.
+- [PIN Generator](https://zeropdf.cv/pin-generator/): Cryptographic browser-only PIN Generator privately on your device.
+- [RSA Key Generator](https://zeropdf.cv/rsa-key-generator/): Cryptographic browser-only RSA Key Generator privately on your device.
+- [Secret Generator](https://zeropdf.cv/secret-generator/): Cryptographic browser-only Secret Generator privately on your device.
+- [SSH Key Generator](https://zeropdf.cv/ssh-key-generator/): Cryptographic browser-only SSH Key Generator privately on your device.
+- [TOTP Generator](https://zeropdf.cv/totp-generator/): Cryptographic browser-only TOTP Generator privately on your device.
+- [JWT HS256 Signer & Verifier](https://zeropdf.cv/jwt-hs256-signer/): Sign and verify real HMAC-SHA256 JWT tokens privately on your device.
+- [AES-256-GCM Text Vault](https://zeropdf.cv/aes-256-gcm-vault/): Encrypt and decrypt sensitive text locally with PBKDF2 + AES-256-GCM.
+- [Password Entropy Analyzer](https://zeropdf.cv/password-entropy-analyzer/): Calculate exact Shannon entropy bits and brute-force crack time locally.
+- [Luhn Checksum Validator](https://zeropdf.cv/luhn-card-validator/): Validate credit/debit card numbers offline using the Luhn mod-10 algorithm.
+- [PEM Certificate Inspector](https://zeropdf.cv/pem-cert-inspector/): Inspect X.509 PEM certificate headers, length, and SHA-256 fingerprint.
+
+## Text & Markdown (https://zeropdf.cv/category/text-and-markdown/)
+
+- [CFP Abstract Helper](https://zeropdf.cv/cfp-helper/): Write conference talk proposals with proven templates, live word and character counts against common CFP limits, and a readability check.
+- [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
+- [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
+- [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
+- [Caption Formatter](https://zeropdf.cv/caption-formatter/): Instant client-side Caption Formatter utility with copy & download.
+- [Case Converter](https://zeropdf.cv/case-converter/): Instant client-side Case Converter utility with copy & download.
+- [Character Counter](https://zeropdf.cv/character-counter/): Instant client-side Character Counter utility with copy & download.
+- [Constant Case](https://zeropdf.cv/constant-case/): Instant client-side Constant Case utility with copy & download.
+- [Cursive Text Generator](https://zeropdf.cv/cursive-text-generator/): Instant client-side Cursive Text Generator utility with copy & download.
+- [Dot Case](https://zeropdf.cv/dot-case/): Instant client-side Dot Case utility with copy & download.
+- [Duplicate Word Finder](https://zeropdf.cv/duplicate-word-finder/): Instant client-side Duplicate Word Finder utility with copy & download.
+- [Extract Emails](https://zeropdf.cv/extract-emails/): Instant client-side Extract Emails utility with copy & download.
+- [Extract Hashtags](https://zeropdf.cv/extract-hashtags/): Instant client-side Extract Hashtags utility with copy & download.
+- [Extract Mentions](https://zeropdf.cv/extract-mentions/): Instant client-side Extract Mentions utility with copy & download.
+- [Extract Numbers](https://zeropdf.cv/extract-numbers/): Instant client-side Extract Numbers utility with copy & download.
+- [Extract Phone Numbers](https://zeropdf.cv/extract-phone-numbers/): Instant client-side Extract Phone Numbers utility with copy & download.
+- [Extract Urls](https://zeropdf.cv/extract-urls/): Instant client-side Extract Urls utility with copy & download.
+- [Fancy Text Generator](https://zeropdf.cv/fancy-text-generator/): Instant client-side Fancy Text Generator utility with copy & download.
+- [Fancy To Plain Text](https://zeropdf.cv/fancy-to-plain-text/): Instant client-side Fancy To Plain Text utility with copy & download.
+- [Find Replace](https://zeropdf.cv/find-replace/): Instant client-side Find Replace utility with copy & download.
+- [Hashtag Formatter](https://zeropdf.cv/hashtag-formatter/): Instant client-side Hashtag Formatter utility with copy & download.
+- [HTML To Markdown](https://zeropdf.cv/html-to-markdown/): Instant client-side HTML To Markdown utility with copy & download.
+- [Italic Text Generator](https://zeropdf.cv/italic-text-generator/): Instant client-side Italic Text Generator utility with copy & download.
+- [Kebab Case](https://zeropdf.cv/kebab-case/): Instant client-side Kebab Case utility with copy & download.
+- [Line Break Formatter](https://zeropdf.cv/line-break-formatter/): Instant client-side Line Break Formatter utility with copy & download.
+- [Line Counter](https://zeropdf.cv/line-counter/): Instant client-side Line Counter utility with copy & download.
+- [Line Numbers](https://zeropdf.cv/line-numbers/): Instant client-side Line Numbers utility with copy & download.
+- [Lorem Ipsum](https://zeropdf.cv/lorem-ipsum/): Instant client-side Lorem Ipsum utility with copy & download.
+- [Lowercase](https://zeropdf.cv/lowercase/): Instant client-side Lowercase utility with copy & download.
+- [Markdown Diff](https://zeropdf.cv/markdown-diff/): Instant client-side Markdown Diff utility with copy & download.
+- [Markdown Editor](https://zeropdf.cv/markdown-editor/): Instant client-side Markdown Editor utility with copy & download.
+- [Markdown Formatter](https://zeropdf.cv/markdown-formatter/): Instant client-side Markdown Formatter utility with copy & download.
+- [Markdown Link Extractor](https://zeropdf.cv/markdown-link-extractor/): Instant client-side Markdown Link Extractor utility with copy & download.
+- [Markdown Preview](https://zeropdf.cv/markdown-preview/): Instant client-side Markdown Preview utility with copy & download.
+- [Markdown To HTML](https://zeropdf.cv/markdown-to-html/): Instant client-side Markdown To HTML utility with copy & download.
+- [Markdown Toc](https://zeropdf.cv/markdown-toc/): Instant client-side Markdown Toc utility with copy & download.
+- [Morse Code](https://zeropdf.cv/morse-code/): Instant client-side Morse Code utility with copy & download.
+- [Paragraph Counter](https://zeropdf.cv/paragraph-counter/): Instant client-side Paragraph Counter utility with copy & download.
+- [Pascal Case](https://zeropdf.cv/pascal-case/): Instant client-side Pascal Case utility with copy & download.
+- [Path Case](https://zeropdf.cv/path-case/): Instant client-side Path Case utility with copy & download.
+- [Quote Generator](https://zeropdf.cv/quote-generator/): Make a price quote or estimate — line items, tax, discount and PDF, via GST Invoice or Proforma Invoice.
+- [Random Quote Generator](https://zeropdf.cv/random-quote-generator/): Motivational and inspirational quotes — get a random quote or browse the full list, copy any quote.
+- [Reading Time](https://zeropdf.cv/reading-time/): Instant client-side Reading Time utility with copy & download.
+- [Remove Duplicate Lines](https://zeropdf.cv/remove-duplicate-lines/): Instant client-side Remove Duplicate Lines utility with copy & download.
+- [Remove Empty Lines](https://zeropdf.cv/remove-empty-lines/): Instant client-side Remove Empty Lines utility with copy & download.
+- [Remove Extra Spaces](https://zeropdf.cv/remove-extra-spaces/): Instant client-side Remove Extra Spaces utility with copy & download.
+- [Repeated Phrase Finder](https://zeropdf.cv/repeated-phrase-finder/): Instant client-side Repeated Phrase Finder utility with copy & download.
+- [Reverse Lines](https://zeropdf.cv/reverse-lines/): Instant client-side Reverse Lines utility with copy & download.
+- [Rot13](https://zeropdf.cv/rot13/): Instant client-side Rot13 utility with copy & download.
+- [Sentence Case](https://zeropdf.cv/sentence-case/): Instant client-side Sentence Case utility with copy & download.
+- [Sentence Counter](https://zeropdf.cv/sentence-counter/): Instant client-side Sentence Counter utility with copy & download.
+- [Shuffle Lines](https://zeropdf.cv/shuffle-lines/): Instant client-side Shuffle Lines utility with copy & download.
+- [Slug Generator](https://zeropdf.cv/slug-generator/): Instant client-side Slug Generator utility with copy & download.
+- [Small Caps Text](https://zeropdf.cv/small-caps-text/): Instant client-side Small Caps Text utility with copy & download.
+- [Smart Quotes](https://zeropdf.cv/smart-quotes/): Instant client-side Smart Quotes utility with copy & download.
+- [Snake Case](https://zeropdf.cv/snake-case/): Instant client-side Snake Case utility with copy & download.
+- [Social Character Counter](https://zeropdf.cv/social-character-counter/): Instant client-side Social Character Counter utility with copy & download.
+- [Sort Lines](https://zeropdf.cv/sort-lines/): Instant client-side Sort Lines utility with copy & download.
+- [Strikethrough Text](https://zeropdf.cv/strikethrough-text/): Instant client-side Strikethrough Text utility with copy & download.
+- [Strip HTML Tags](https://zeropdf.cv/strip-html-tags/): Instant client-side Strip HTML Tags utility with copy & download.
+- [Text Analyzer](https://zeropdf.cv/text-analyzer/): Instant client-side Text Analyzer utility with copy & download.
+- [Text Cleaner](https://zeropdf.cv/text-cleaner/): Instant client-side Text Cleaner utility with copy & download.
+- [Text Diff](https://zeropdf.cv/text-diff/): Instant client-side Text Diff utility with copy & download.
+- [Text Redactor](https://zeropdf.cv/text-redactor/): Instant client-side Text Redactor utility with copy & download.
+- [Thread Splitter](https://zeropdf.cv/thread-splitter/): Instant client-side Thread Splitter utility with copy & download.
+- [Title Case](https://zeropdf.cv/title-case/): Instant client-side Title Case utility with copy & download.
+- [Trim Whitespace](https://zeropdf.cv/trim-whitespace/): Instant client-side Trim Whitespace utility with copy & download.
+- [Uppercase](https://zeropdf.cv/uppercase/): Instant client-side Uppercase utility with copy & download.
+- [Upside Down Text](https://zeropdf.cv/upside-down-text/): Instant client-side Upside Down Text utility with copy & download.
+- [Whitespace Visualizer](https://zeropdf.cv/whitespace-visualizer/): Instant client-side Whitespace Visualizer utility with copy & download.
+- [Word Counter](https://zeropdf.cv/word-counter/): Instant client-side Word Counter utility with copy & download.
+- [LaTeX Math Equation Studio](https://zeropdf.cv/latex-math-renderer/): Build mathematical expressions and export clean SVG/PNG formulas locally.
+- [Markdown Slide Deck Studio](https://zeropdf.cv/markdown-slide-deck/): Turn --- separated Markdown into an instant keyboard-navigable slide deck.
+- [Typing Speed Test (WPM)](https://zeropdf.cv/typing-speed-test/): Test your live Words-Per-Minute typing speed right in your browser.
+- [YouTube Timestamp Chapter Builder](https://zeropdf.cv/youtube-timestamp-chapters/): Format and validate 00:00 YouTube video chapter descriptions cleanly.
+- [YouTube Title Length Optimizer](https://zeropdf.cv/youtube-title-tag-optimizer/): Check 70-character YouTube title truncation limits and optimize hooks.
+- [Instagram & Threads Bio Formatter](https://zeropdf.cv/instagram-bio-formatter/): Format clean line-broken bios with character limit tracker.
+- [X & Threads Post Splitter](https://zeropdf.cv/threads-x-thread-maker/): Split long articles into numbered 280-char X or Threads posts automatically.
+- [X / LinkedIn Post Formatter](https://zeropdf.cv/x-tweet-card-maker/): Format punchy social posts with instant character limit counter.
+- [Citation Generator (APA/MLA/Chicago)](https://zeropdf.cv/citation-generator/): Free browser-based Citation Generator (APA/MLA/Chicago). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Plagiarism Checker](https://zeropdf.cv/plagiarism-checker/): Free browser-based Plagiarism Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Flashcard Maker (Anki export)](https://zeropdf.cv/flashcard-maker/): Free browser-based Flashcard Maker (Anki export). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Resume Builder (ATS templates, local)](https://zeropdf.cv/resume-builder/): Free browser-based Resume Builder (ATS templates, local). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Random Word Generator](https://zeropdf.cv/random-word-generator/): Free browser-based Random Word Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Anagram Solver](https://zeropdf.cv/anagram-solver/): Free browser-based Anagram Solver. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Remove Line Breaks](https://zeropdf.cv/remove-line-breaks/): Free browser-based Remove Line Breaks. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Text Repeater](https://zeropdf.cv/text-repeater/): Free browser-based Text Repeater. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Bluesky / Threads / X Grapheme Counter](https://zeropdf.cv/social-thread-grapheme-counter/): Count exact visual graphemes (including compound emojis) against Bluesky (300), X (280), Threads (500), and LinkedIn limits.
+- [LinkedIn Post Formatter & See More Fold Preview](https://zeropdf.cv/linkedin-post-formatter/): Format bold Unicode LinkedIn posts and preview the exact 140-character mobile 'See More' truncation point.
+- [Readability & Essay Grade Checker](https://zeropdf.cv/readability-score-checker/): Check Flesch Reading Ease, Flesch-Kincaid, Gunning Fog, SMOG, Coleman-Liau, ARI, long sentences, and passive voice privately.
+
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
+- [Meetup Agenda Builder](https://zeropdf.cv/meetup-agenda-builder/): Plan a meetup or workshop run-of-show with auto-calculated times, then export the agenda as Markdown or a calendar (.ics) file.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -69,41 +434,6 @@
 - [Japan Corporate Number (法人番号) & T-Number Validator](https://zeropdf.cv/houjin-bangou-validator/): Verify 13-digit Japanese Corporate Numbers and Qualified Invoice T-Numbers locally using official check-digit math.
 - [French SIREN / TVA Intracommunautaire / NIR Validator](https://zeropdf.cv/verificateur-siren-tva-nir/): Compute French intra-EU VAT (TVA) from a 9-digit SIREN or validate 15-digit NIR Sécurité Sociale check keys.
 - [India GSTIN Validator & State/PAN Decoder](https://zeropdf.cv/india-gstin-validator-decoder/): Validate 15-character Indian GSTIN numbers locally and decode the state code, PAN, and entity number.
-
-## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
-
-- [Restrict PDF](https://zeropdf.cv/pdf-restrict/): Apply printing, copying and editing restrictions to a PDF — opens without a password.
-- [Encrypt / Protect PDF](https://zeropdf.cv/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
-- [Remove Password](https://zeropdf.cv/remove-password/): Decrypt password-protected PDFs you own right in your browser.
-- [Unlock PDF](https://zeropdf.cv/unlock-pdf/): Remove printing/copying/editing restrictions from PDFs you own.
-- [Auto-Redact PII](https://zeropdf.cv/auto-redact-pii/): Auto-detect Aadhaar, PAN, cards, emails & phones and permanently redact.
-- [Privacy Scanner](https://zeropdf.cv/privacy-scanner/): Audit hidden metadata, scripts, attachments & revisions and strip them.
-- [Redaction Checker](https://zeropdf.cv/redaction-checker/): Verify whether hidden text or incremental saves survive in a PDF.
-- [PDF Signature Checker](https://zeropdf.cv/pdf-signature-checker/): Verify PDF digital signatures against CCA India roots, recognise e-Aadhaar / e-PAN / DigiLocker documents, unlock password-protected files, and download a verified display copy — all locally.
-- [Fingerprint PDF](https://zeropdf.cv/fingerprint-pdf/): Compute SHA-256, SHA-1, and MD5 integrity hashes locally.
-- [Edit PDF Metadata](https://zeropdf.cv/edit-pdf-metadata/): View, edit, or wipe Title, Author, Subject, Creator, and Keywords.
-- [Decrypt File](https://zeropdf.cv/decrypt-file/): Cryptographic browser-only Decrypt File privately on your device.
-- [Decrypt Text](https://zeropdf.cv/decrypt-text/): Cryptographic browser-only Decrypt Text privately on your device.
-- [Encrypt File](https://zeropdf.cv/encrypt-file/): Cryptographic browser-only Encrypt File privately on your device.
-- [Encrypt Text](https://zeropdf.cv/encrypt-text/): Cryptographic browser-only Encrypt Text privately on your device.
-- [File Hash](https://zeropdf.cv/file-hash/): Cryptographic browser-only File Hash privately on your device.
-- [Hash Generator](https://zeropdf.cv/hash-generator/): Cryptographic browser-only Hash Generator privately on your device.
-- [JWT Decoder](https://zeropdf.cv/jwt-decoder/): Cryptographic browser-only JWT Decoder privately on your device.
-- [JWT Generator](https://zeropdf.cv/jwt-generator/): Cryptographic browser-only JWT Generator privately on your device.
-- [JWT Inspect](https://zeropdf.cv/jwt-inspect/): Cryptographic browser-only JWT Inspect privately on your device.
-- [Key Pair Generator](https://zeropdf.cv/key-pair-generator/): Cryptographic browser-only Key Pair Generator privately on your device.
-- [Passphrase Generator](https://zeropdf.cv/passphrase-generator/): Cryptographic browser-only Passphrase Generator privately on your device.
-- [Password Generator](https://zeropdf.cv/password-generator/): Cryptographic browser-only Password Generator privately on your device.
-- [PIN Generator](https://zeropdf.cv/pin-generator/): Cryptographic browser-only PIN Generator privately on your device.
-- [RSA Key Generator](https://zeropdf.cv/rsa-key-generator/): Cryptographic browser-only RSA Key Generator privately on your device.
-- [Secret Generator](https://zeropdf.cv/secret-generator/): Cryptographic browser-only Secret Generator privately on your device.
-- [SSH Key Generator](https://zeropdf.cv/ssh-key-generator/): Cryptographic browser-only SSH Key Generator privately on your device.
-- [TOTP Generator](https://zeropdf.cv/totp-generator/): Cryptographic browser-only TOTP Generator privately on your device.
-- [JWT HS256 Signer & Verifier](https://zeropdf.cv/jwt-hs256-signer/): Sign and verify real HMAC-SHA256 JWT tokens privately on your device.
-- [AES-256-GCM Text Vault](https://zeropdf.cv/aes-256-gcm-vault/): Encrypt and decrypt sensitive text locally with PBKDF2 + AES-256-GCM.
-- [Password Entropy Analyzer](https://zeropdf.cv/password-entropy-analyzer/): Calculate exact Shannon entropy bits and brute-force crack time locally.
-- [Luhn Checksum Validator](https://zeropdf.cv/luhn-card-validator/): Validate credit/debit card numbers offline using the Luhn mod-10 algorithm.
-- [PEM Certificate Inspector](https://zeropdf.cv/pem-cert-inspector/): Inspect X.509 PEM certificate headers, length, and SHA-256 fingerprint.
 
 ## Convert from PDF (https://zeropdf.cv/category/convert-from-pdf/)
 
@@ -535,238 +865,6 @@
 - [Weekly Study & Class Timetable Builder](https://zeropdf.cv/study-timetable-builder/): Build a color-coded Monday–Sunday class and study schedule with automatic saving, high-res PNG download, and printable PDF view.
 - [Exam Spaced Revision & Study Planner](https://zeropdf.cv/spaced-revision-planner/): Generate a 1-3-7-14 spaced-repetition exam study calendar with countdown, one-click missed-day rebalancing, and CSV export.
 
-## Developer & Data (https://zeropdf.cv/category/developer-and-data/)
-
-- [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
-- [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
-- [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
-- [Base32 Encoder](https://zeropdf.cv/base32-encoder/): Fast local Base32 Encoder developer & data tool.
-- [Base64](https://zeropdf.cv/base64/): Fast local Base64 developer & data tool.
-- [Base64 Decode](https://zeropdf.cv/base64-decode/): Fast local Base64 Decode developer & data tool.
-- [Batch Rename](https://zeropdf.cv/batch-rename/): Fast local Batch Rename developer & data tool.
-- [Binary Converter](https://zeropdf.cv/binary-converter/): Fast local Binary Converter developer & data tool.
-- [Browser Info](https://zeropdf.cv/browser-info/): Fast local Browser Info developer & data tool.
-- [Chmod Calculator](https://zeropdf.cv/chmod-calculator/): Fast local Chmod Calculator developer & data tool.
-- [CIDR Splitter](https://zeropdf.cv/cidr-splitter/): Fast local CIDR Splitter developer & data tool.
-- [Code Point Converter](https://zeropdf.cv/code-point-converter/): Fast local Code Point Converter developer & data tool.
-- [Conventional Commit](https://zeropdf.cv/conventional-commit/): Fast local Conventional Commit developer & data tool.
-- [Cron Helper](https://zeropdf.cv/cron-helper/): Fast local Cron Helper developer & data tool.
-- [CSV Analyzer](https://zeropdf.cv/csv-analyzer/): Fast local CSV Analyzer developer & data tool.
-- [CSV Chart](https://zeropdf.cv/csv-chart/): Fast local CSV Chart developer & data tool.
-- [CSV Cleaner](https://zeropdf.cv/csv-cleaner/): Fast local CSV Cleaner developer & data tool.
-- [CSV Delimiter Converter](https://zeropdf.cv/csv-delimiter-converter/): Fast local CSV Delimiter Converter developer & data tool.
-- [CSV Duplicates](https://zeropdf.cv/csv-duplicates/): Fast local CSV Duplicates developer & data tool.
-- [CSV Formatter](https://zeropdf.cv/csv-formatter/): Fast local CSV Formatter developer & data tool.
-- [CSV Merge Columns](https://zeropdf.cv/csv-merge-columns/): Fast local CSV Merge Columns developer & data tool.
-- [CSV Missing](https://zeropdf.cv/csv-missing/): Fast local CSV Missing developer & data tool.
-- [CSV Sort Filter](https://zeropdf.cv/csv-sort-filter/): Fast local CSV Sort Filter developer & data tool.
-- [CSV Split Column](https://zeropdf.cv/csv-split-column/): Fast local CSV Split Column developer & data tool.
-- [CSV Studio](https://zeropdf.cv/csv-studio/): Fast local CSV Studio developer & data tool.
-- [CSV To JSON](https://zeropdf.cv/csv-to-json/): Fast local CSV To JSON developer & data tool.
-- [CSV To SQL](https://zeropdf.cv/csv-to-sql/): Fast local CSV To SQL developer & data tool.
-- [CSV To TSV](https://zeropdf.cv/csv-to-tsv/): Fast local CSV To TSV developer & data tool.
-- [CSV Validator](https://zeropdf.cv/csv-validator/): Fast local CSV Validator developer & data tool.
-- [Curl Converter](https://zeropdf.cv/curl-converter/): Fast local Curl Converter developer & data tool.
-- [Curl Generator](https://zeropdf.cv/curl-generator/): Fast local Curl Generator developer & data tool.
-- [Diff Checker](https://zeropdf.cv/diff-checker/): Fast local Diff Checker developer & data tool.
-- [Duplicate Files](https://zeropdf.cv/duplicate-files/): Fast local Duplicate Files developer & data tool.
-- [Fetch Generator](https://zeropdf.cv/fetch-generator/): Fast local Fetch Generator developer & data tool.
-- [File Compare](https://zeropdf.cv/file-compare/): Fast local File Compare developer & data tool.
-- [File Inspector](https://zeropdf.cv/file-inspector/): Fast local File Inspector developer & data tool.
-- [File Size Analyzer](https://zeropdf.cv/file-size-analyzer/): Fast local File Size Analyzer developer & data tool.
-- [File Type Detector](https://zeropdf.cv/file-type-detector/): Fast local File Type Detector developer & data tool.
-- [Folder Inspector](https://zeropdf.cv/folder-inspector/): Fast local Folder Inspector developer & data tool.
-- [Git Branch Name](https://zeropdf.cv/git-branch-name/): Fast local Git Branch Name developer & data tool.
-- [Git Commands](https://zeropdf.cv/git-commands/): Fast local Git Commands developer & data tool.
-- [Github URL Parser](https://zeropdf.cv/github-url-parser/): Fast local Github URL Parser developer & data tool.
-- [Gitignore Generator](https://zeropdf.cv/gitignore-generator/): Fast local Gitignore Generator developer & data tool.
-- [Hex Decoder](https://zeropdf.cv/hex-decoder/): Fast local Hex Decoder developer & data tool.
-- [Hex Encoder](https://zeropdf.cv/hex-encoder/): Fast local Hex Encoder developer & data tool.
-- [Hex Viewer](https://zeropdf.cv/hex-viewer/): Fast local Hex Viewer developer & data tool.
-- [HTML Decode](https://zeropdf.cv/html-decode/): Fast local HTML Decode developer & data tool.
-- [HTML Entities](https://zeropdf.cv/html-entities/): Fast local HTML Entities developer & data tool.
-- [HTML Formatter](https://zeropdf.cv/html-formatter/): Fast local HTML Formatter developer & data tool.
-- [HTML Minifier](https://zeropdf.cv/html-minifier/): Fast local HTML Minifier developer & data tool.
-- [HTML Playground](https://zeropdf.cv/html-playground/): Fast local HTML Playground developer & data tool.
-- [HTTP Client](https://zeropdf.cv/http-client/): Fast local HTTP Client developer & data tool.
-- [HTTP Headers Reference](https://zeropdf.cv/http-headers-reference/): Fast local HTTP Headers Reference developer & data tool.
-- [HTTP Status](https://zeropdf.cv/http-status/): Fast local HTTP Status developer & data tool.
-- [Httpie Generator](https://zeropdf.cv/httpie-generator/): Fast local Httpie Generator developer & data tool.
-- [IP Converter](https://zeropdf.cv/ip-converter/): Fast local IP Converter developer & data tool.
-- [IP Range To CIDR](https://zeropdf.cv/ip-range-to-cidr/): Fast local IP Range To CIDR developer & data tool.
-- [IPV6 Calculator](https://zeropdf.cv/ipv6-calculator/): Fast local IPV6 Calculator developer & data tool.
-- [Javascript Playground](https://zeropdf.cv/javascript-playground/): Fast local Javascript Playground developer & data tool.
-- [JSON Diff](https://zeropdf.cv/json-diff/): Fast local JSON Diff developer & data tool.
-- [JSON Escape](https://zeropdf.cv/json-escape/): Fast local JSON Escape developer & data tool.
-- [JSON Flatten](https://zeropdf.cv/json-flatten/): Fast local JSON Flatten developer & data tool.
-- [JSON Formatter](https://zeropdf.cv/json-formatter/): Fast local JSON Formatter developer & data tool.
-- [JSON Minifier](https://zeropdf.cv/json-minifier/): Fast local JSON Minifier developer & data tool.
-- [JSON Path](https://zeropdf.cv/json-path/): Fast local JSON Path developer & data tool.
-- [JSON Schema](https://zeropdf.cv/json-schema/): Fast local JSON Schema developer & data tool.
-- [JSON Sort Keys](https://zeropdf.cv/json-sort-keys/): Fast local JSON Sort Keys developer & data tool.
-- [JSON Studio](https://zeropdf.cv/json-studio/): Fast local JSON Studio developer & data tool.
-- [JSON To CSV](https://zeropdf.cv/json-to-csv/): Fast local JSON To CSV developer & data tool.
-- [JSON To SQL](https://zeropdf.cv/json-to-sql/): Fast local JSON To SQL developer & data tool.
-- [JSON To Typescript](https://zeropdf.cv/json-to-typescript/): Fast local JSON To Typescript developer & data tool.
-- [JSON Unescape](https://zeropdf.cv/json-unescape/): Fast local JSON Unescape developer & data tool.
-- [JSON Unflatten](https://zeropdf.cv/json-unflatten/): Fast local JSON Unflatten developer & data tool.
-- [JSON Validator](https://zeropdf.cv/json-validator/): Fast local JSON Validator developer & data tool.
-- [JSON Viewer](https://zeropdf.cv/json-viewer/): Fast local JSON Viewer developer & data tool.
-- [Keyboard Tester](https://zeropdf.cv/keyboard-tester/): Fast local Keyboard Tester developer & data tool.
-- [Mime Lookup](https://zeropdf.cv/mime-lookup/): Fast local Mime Lookup developer & data tool.
-- [Mock CSV](https://zeropdf.cv/mock-csv/): Fast local Mock CSV developer & data tool.
-- [Mock Data Generator](https://zeropdf.cv/mock-data-generator/): Fast local Mock Data Generator developer & data tool.
-- [Mock JSON](https://zeropdf.cv/mock-json/): Fast local Mock JSON developer & data tool.
-- [Nanoid Generator](https://zeropdf.cv/nanoid-generator/): Fast local Nanoid Generator developer & data tool.
-- [Octal Converter](https://zeropdf.cv/octal-converter/): Fast local Octal Converter developer & data tool.
-- [Query String Builder](https://zeropdf.cv/query-string-builder/): Fast local Query String Builder developer & data tool.
-- [Query String Parser](https://zeropdf.cv/query-string-parser/): Fast local Query String Parser developer & data tool.
-- [Random Base64](https://zeropdf.cv/random-base64/): Fast local Random Base64 developer & data tool.
-- [Random Color](https://zeropdf.cv/random-color/): Fast local Random Color developer & data tool.
-- [Random Hex](https://zeropdf.cv/random-hex/): Fast local Random Hex developer & data tool.
-- [Random Name](https://zeropdf.cv/random-name/): Fast local Random Name developer & data tool.
-- [Random Number](https://zeropdf.cv/random-number/): Fast local Random Number developer & data tool.
-- [Random Picker](https://zeropdf.cv/random-picker/): Fast local Random Picker developer & data tool.
-- [Random String](https://zeropdf.cv/random-string/): Fast local Random String developer & data tool.
-- [Regex Escape](https://zeropdf.cv/regex-escape/): Fast local Regex Escape developer & data tool.
-- [Regex Library](https://zeropdf.cv/regex-library/): Fast local Regex Library developer & data tool.
-- [Regex Match Extractor](https://zeropdf.cv/regex-match-extractor/): Fast local Regex Match Extractor developer & data tool.
-- [Regex Splitter](https://zeropdf.cv/regex-splitter/): Fast local Regex Splitter developer & data tool.
-- [Regex Tester](https://zeropdf.cv/regex-tester/): Fast local Regex Tester developer & data tool.
-- [Semver Calculator](https://zeropdf.cv/semver-calculator/): Fast local Semver Calculator developer & data tool.
-- [Semver Parser](https://zeropdf.cv/semver-parser/): Fast local Semver Parser developer & data tool.
-- [SQL Formatter](https://zeropdf.cv/sql-formatter/): Fast local SQL Formatter developer & data tool.
-- [SQL In Clause](https://zeropdf.cv/sql-in-clause/): Fast local SQL In Clause developer & data tool.
-- [SQL Insert Generator](https://zeropdf.cv/sql-insert-generator/): Fast local SQL Insert Generator developer & data tool.
-- [SQL Minifier](https://zeropdf.cv/sql-minifier/): Fast local SQL Minifier developer & data tool.
-- [Subnet Calculator](https://zeropdf.cv/subnet-calculator/): Fast local Subnet Calculator developer & data tool.
-- [TSV To CSV](https://zeropdf.cv/tsv-to-csv/): Fast local TSV To CSV developer & data tool.
-- [Unicode Converter](https://zeropdf.cv/unicode-converter/): Fast local Unicode Converter developer & data tool.
-- [Unicode Inspector](https://zeropdf.cv/unicode-inspector/): Fast local Unicode Inspector developer & data tool.
-- [URL Cleaner](https://zeropdf.cv/url-cleaner/): Fast local URL Cleaner developer & data tool.
-- [URL Decoder](https://zeropdf.cv/url-decoder/): Fast local URL Decoder developer & data tool.
-- [URL Encoder](https://zeropdf.cv/url-encoder/): Fast local URL Encoder developer & data tool.
-- [URL Parser](https://zeropdf.cv/url-parser/): Fast local URL Parser developer & data tool.
-- [User Agent](https://zeropdf.cv/user-agent/): Fast local User Agent developer & data tool.
-- [UTM Builder](https://zeropdf.cv/utm-builder/): Fast local UTM Builder developer & data tool.
-- [UUID Generator](https://zeropdf.cv/uuid-generator/): Fast local UUID Generator developer & data tool.
-- [XML Formatter](https://zeropdf.cv/xml-formatter/): Fast local XML Formatter developer & data tool.
-- [XML Validator](https://zeropdf.cv/xml-validator/): Fast local XML Validator developer & data tool.
-- [YAML Formatter](https://zeropdf.cv/yaml-formatter/): Fast local YAML Formatter developer & data tool.
-- [ZIP Browser](https://zeropdf.cv/zip-browser/): Fast local ZIP Browser developer & data tool.
-- [ZIP Create](https://zeropdf.cv/zip-create/): Fast local ZIP Create developer & data tool.
-- [ZIP Tool](https://zeropdf.cv/zip-tool/): Fast local ZIP Tool developer & data tool.
-- [JSON to YAML Converter](https://zeropdf.cv/json-to-yaml/): Convert JSON objects into clean indented YAML locally.
-- [YAML to JSON Converter](https://zeropdf.cv/yaml-to-json/): Parse YAML configs into formatted JSON instantaneously.
-- [XML to JSON Converter](https://zeropdf.cv/xml-to-json/): Convert XML trees into structured JSON in your browser.
-- [JSON to XML Converter](https://zeropdf.cv/json-to-xml/): Convert JSON payloads into clean XML documents locally.
-- [TOML to JSON Converter](https://zeropdf.cv/toml-to-json/): Parse Cargo.toml / wrangler.toml configs into JSON locally.
-- [Subnet & CIDR Visualizer](https://zeropdf.cv/subnet-cidr-visualizer/): Compute network address, broadcast, netmask, and usable IPv4 host range.
-- [Cron Schedule Inspector](https://zeropdf.cv/cron-next-runs/): Explain cron expressions in plain English and preview upcoming run times.
-- [GraphQL Query Formatter](https://zeropdf.cv/graphql-formatter/): Beautify or minify GraphQL queries and schemas locally.
-- [OpenAPI / Swagger Inspector](https://zeropdf.cv/openapi-inspector/): Paste OpenAPI JSON to inspect endpoints, methods, and parameters.
-- [SEO robots.txt Generator](https://zeropdf.cv/robots-txt-generator/): Generate search + AI crawler (GPTBot, ClaudeBot, PerplexityBot) robots.txt.
-- [SEO Sitemap.xml Generator](https://zeropdf.cv/sitemap-xml-generator/): Generate valid XML sitemaps from a list of URLs instantaneously.
-- [Google SERP & OG Card Preview](https://zeropdf.cv/meta-og-serp-preview/): Preview how your title, description & Open Graph card appear on Google & X.
-- [JSON-LD Schema Generator](https://zeropdf.cv/schema-jsonld-generator/): Create valid Schema.org WebApplication, Article & Organization JSON-LD.
-- [HAR Network File Inspector](https://zeropdf.cv/har-network-inspector/): Analyze browser .har recordings locally: status codes, sizes & slow URLs.
-- [Git Unified Diff Viewer](https://zeropdf.cv/git-diff-viewer/): Paste any .diff or .patch file to inspect additions and deletions cleanly.
-- [Base58 Encoder & Decoder](https://zeropdf.cv/base58-codec/): Encode and decode Bitcoin/Solana Base58 strings locally.
-- [Punycode / IDN Converter](https://zeropdf.cv/punycode-converter/): Convert international Unicode domains to ASCII xn-- Punycode.
-- [CSV Filter & Aggregator](https://zeropdf.cv/csv-sql-filter/): Filter CSV rows by column query and compute sum/avg/min/max locally.
-- [Screen Dead Pixel Test](https://zeropdf.cv/screen-dead-pixel-test/): Check your monitor or phone display for dead/stuck pixels with solid test colors.
-- [Discord Embed & Webhook Builder](https://zeropdf.cv/discord-embed-builder/): Design rich Discord embed cards with live preview and 1-click JSON export.
-- [JSON to Go struct](https://zeropdf.cv/json-to-go/): Free browser-based JSON to Go struct. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Python (dataclass/Pydantic)](https://zeropdf.cv/json-to-python/): Free browser-based JSON to Python (dataclass/Pydantic). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Rust (serde)](https://zeropdf.cv/json-to-rust/): Free browser-based JSON to Rust (serde). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Java](https://zeropdf.cv/json-to-java/): Free browser-based JSON to Java. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to C#](https://zeropdf.cv/json-to-csharp/): Free browser-based JSON to C#. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Kotlin](https://zeropdf.cv/json-to-kotlin/): Free browser-based JSON to Kotlin. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Swift (Codable)](https://zeropdf.cv/json-to-swift/): Free browser-based JSON to Swift (Codable). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Dart](https://zeropdf.cv/json-to-dart/): Free browser-based JSON to Dart. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to PHP](https://zeropdf.cv/json-to-php/): Free browser-based JSON to PHP. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Zod schema](https://zeropdf.cv/json-to-zod/): Free browser-based JSON to Zod schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to GraphQL schema](https://zeropdf.cv/json-to-graphql/): Free browser-based JSON to GraphQL schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to HTML Table](https://zeropdf.cv/json-to-html-table/): Free browser-based JSON to HTML Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Markdown Table](https://zeropdf.cv/json-to-markdown-table/): Free browser-based JSON to Markdown Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSONL Viewer](https://zeropdf.cv/jsonl-viewer/): Free browser-based JSONL Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to JSONL](https://zeropdf.cv/json-to-jsonl/): Free browser-based JSON to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSONL to JSON](https://zeropdf.cv/jsonl-to-json/): Free browser-based JSONL to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSONL to CSV](https://zeropdf.cv/jsonl-to-csv/): Free browser-based JSONL to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [CSV to JSONL](https://zeropdf.cv/csv-to-jsonl/): Free browser-based CSV to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [OpenAI Fine-tune JSONL Validator](https://zeropdf.cv/openai-fine-tune-validator/): Free browser-based OpenAI Fine-tune JSONL Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Anthropic Fine-tune Validator](https://zeropdf.cv/anthropic-fine-tune-validator/): Free browser-based Anthropic Fine-tune Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [GeoJSON Viewer/Editor](https://zeropdf.cv/geojson-viewer/): Free browser-based GeoJSON Viewer/Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [GeoJSON to CSV](https://zeropdf.cv/geojson-to-csv/): Free browser-based GeoJSON to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [CSV to GeoJSON](https://zeropdf.cv/csv-to-geojson/): Free browser-based CSV to GeoJSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [TOML to YAML](https://zeropdf.cv/toml-to-yaml/): Free browser-based TOML to YAML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [YAML to TOML](https://zeropdf.cv/yaml-to-toml/): Free browser-based YAML to TOML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [.env to JSON / JSON to .env](https://zeropdf.cv/env-to-json/): Free browser-based .env to JSON / JSON to .env. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [CSV to vCard](https://zeropdf.cv/csv-to-vcf/): Free browser-based CSV to vCard. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Android strings.xml to CSV](https://zeropdf.cv/android-strings-to-csv/): Free browser-based Android strings.xml to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [cURL to Code (Python/JS/Go/PHP)](https://zeropdf.cv/curl-to-code/): Free browser-based cURL to Code (Python/JS/Go/PHP). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [SQLite Viewer (.db browser + SQL)](https://zeropdf.cv/sqlite-viewer/): Free browser-based SQLite Viewer (.db browser + SQL). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Parquet Viewer](https://zeropdf.cv/parquet-viewer/): Free browser-based Parquet Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Parquet to CSV](https://zeropdf.cv/parquet-to-csv/): Free browser-based Parquet to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [CSV to Parquet](https://zeropdf.cv/csv-to-parquet/): Free browser-based CSV to Parquet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [DuckDB SQL Playground (CSV/JSON/Parquet)](https://zeropdf.cv/duckdb-sql-playground/): Free browser-based DuckDB SQL Playground (CSV/JSON/Parquet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Docker Run → Docker Compose](https://zeropdf.cv/docker-run-to-docker-compose-converter/): Free browser-based Docker Run → Docker Compose. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [BIP39 Mnemonic Generator/Checker](https://zeropdf.cv/bip39-generator/): Free browser-based BIP39 Mnemonic Generator/Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Bcrypt Hash & Compare](https://zeropdf.cv/bcrypt/): Free browser-based Bcrypt Hash & Compare. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [HMAC Generator](https://zeropdf.cv/hmac-generator/): Free browser-based HMAC Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Basic Auth Header Generator](https://zeropdf.cv/basic-auth-generator/): Free browser-based Basic Auth Header Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [ULID Generator + Decoder](https://zeropdf.cv/ulid-generator/): Free browser-based ULID Generator + Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Outlook Safelink Decoder](https://zeropdf.cv/safelink-decoder/): Free browser-based Outlook Safelink Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Phone Parser & Formatter](https://zeropdf.cv/phone-parser-and-formatter/): Free browser-based Phone Parser & Formatter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Email Normalizer](https://zeropdf.cv/email-normalizer/): Free browser-based Email Normalizer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [MAC Address Generator](https://zeropdf.cv/mac-address-generator/): Free browser-based MAC Address Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Random Port Generator](https://zeropdf.cv/random-port-generator/): Free browser-based Random Port Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [IPv6 ULA Generator](https://zeropdf.cv/ipv6-ula-generator/): Free browser-based IPv6 ULA Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Text to NATO Alphabet](https://zeropdf.cv/text-to-nato-alphabet/): Free browser-based Text to NATO Alphabet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [ASCII Text Banner (figlet)](https://zeropdf.cv/ascii-text-drawer/): Free browser-based ASCII Text Banner (figlet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [String Obfuscator (ROT/middle-star)](https://zeropdf.cv/string-obfuscator/): Free browser-based String Obfuscator (ROT/middle-star). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Numeronym Generator (i18n style)](https://zeropdf.cv/numeronym-generator/): Free browser-based Numeronym Generator (i18n style). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Emoji Picker (search + copy)](https://zeropdf.cv/emoji-picker/): Free browser-based Emoji Picker (search + copy). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Keycode Info (JS keyboard event)](https://zeropdf.cv/keycode-info/): Free browser-based Keycode Info (JS keyboard event). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Math Evaluator](https://zeropdf.cv/math-evaluator/): Free browser-based Math Evaluator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [ETA / Pace Calculator](https://zeropdf.cv/eta-calculator/): Free browser-based ETA / Pace Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [SVG Placeholder Generator](https://zeropdf.cv/svg-placeholder-generator/): Free browser-based SVG Placeholder Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [YAML Viewer (tree)](https://zeropdf.cv/yaml-viewer/): Free browser-based YAML Viewer (tree). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [List Converter (column ops)](https://zeropdf.cv/list-converter/): Free browser-based List Converter (column ops). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Meta Tag Generator (full set)](https://zeropdf.cv/meta-tag-generator/): Free browser-based Meta Tag Generator (full set). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Open Graph Tag Generator](https://zeropdf.cv/open-graph-generator/): Free browser-based Open Graph Tag Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Cron Expression Parser/Explainer](https://zeropdf.cv/cron-expression-parser/): Free browser-based Cron Expression Parser/Explainer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [STEP/IGES CAD Viewer](https://zeropdf.cv/step-viewer/): Free browser-based STEP/IGES CAD Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [DWG Viewer](https://zeropdf.cv/dwg-viewer/): Free browser-based DWG Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [DXF Viewer / DXF to PDF](https://zeropdf.cv/dxf-viewer/): Free browser-based DXF Viewer / DXF to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [STL/OBJ/3MF Viewer (3D model viewer)](https://zeropdf.cv/stl-viewer/): Free browser-based STL/OBJ/3MF Viewer (3D model viewer). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [DICOM Viewer](https://zeropdf.cv/dicom-viewer/): Free browser-based DICOM Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [NIfTI (.nii) Viewer](https://zeropdf.cv/nifti-viewer/): Free browser-based NIfTI (.nii) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [GPX/TCX/FIT Viewer](https://zeropdf.cv/gpx-viewer/): Free browser-based GPX/TCX/FIT Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [GeoJSON Editor](https://zeropdf.cv/geojson-editor/): Free browser-based GeoJSON Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Gerber (PCB) Viewer](https://zeropdf.cv/gerber-viewer/): Free browser-based Gerber (PCB) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [EPUB Reader](https://zeropdf.cv/epub-reader/): Free browser-based EPUB Reader. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [RAR Extractor](https://zeropdf.cv/rar-extractor/): Free browser-based RAR Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [7Z Extractor](https://zeropdf.cv/7z-extractor/): Free browser-based 7Z Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [XLSX to CSV](https://zeropdf.cv/xlsx-to-csv/): Free browser-based XLSX to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Excel Viewer + Excel to JSON](https://zeropdf.cv/xlsx-viewer/): Free browser-based Excel Viewer + Excel to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JSON to Excel](https://zeropdf.cv/json-to-excel/): Free browser-based JSON to Excel. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [DOCX to Markdown](https://zeropdf.cv/docx-to-markdown/): Free browser-based DOCX to Markdown. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Markdown to Word](https://zeropdf.cv/markdown-to-docx/): Free browser-based Markdown to Word. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Barcode Scanner (camera, all formats)](https://zeropdf.cv/barcode-scanner/): Free browser-based Barcode Scanner (camera, all formats). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [JavaScript Minifier](https://zeropdf.cv/javascript-minifier/): Free browser-based JavaScript Minifier. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [API Key Generator](https://zeropdf.cv/api-key-generator/): Free browser-based API Key Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [CNPJ Alfanumérico 2026 Generator & Validator](https://zeropdf.cv/gerador-validador-cnpj-alfanumerico/): Validate and generate 2026 Receita Federal alphanumeric CNPJ numbers (IN RFB 2.229) using Modulo-11 ASCII-48 check digits locally.
-- [Gerador e Validador de CPF (Mod-11 + Região Fiscal)](https://zeropdf.cv/gerador-validador-cpf/): Validate or generate mathematically valid Brazilian CPF numbers for QA testing and inspect the issuing fiscal region.
-- [Italian Codice Fiscale Decoder & Validator](https://zeropdf.cv/calcolo-codice-fiscale/): Verify and decode 16-character Italian Codice Fiscale tax codes locally to extract birth date, gender, and Belfiore code.
-- [Dutch BSN (11-Proef) Validator](https://zeropdf.cv/bsn-elfproef-validator/): Validate 9-digit Netherlands Burgerservicenummer (BSN) using the official 11-proef checksum completely offline.
-- [Spanish DNI / NIE Check-Letter Calculator](https://zeropdf.cv/validador-dni-nie/): Verify or compute the official Modulo-23 control letter for Spanish DNI and NIE identification numbers.
-- [2026 LLM Token Counter & API Cost Calculator](https://zeropdf.cv/llm-token-cost-calculator/): Estimate prompt tokens and 2026 API costs across Claude 5.5, Gemini 3.1/3.8, and Batch 50% tiers privately on-device.
-- [MCP Server JSON Config Builder](https://zeropdf.cv/mcp-config-builder/): Generate valid Model Context Protocol JSON configs for Claude Desktop, Cursor (.mcp.json), and VS Code (.vscode/mcp.json).
-- [llms.txt Generator & Spec Validator](https://zeropdf.cv/llms-txt-generator-validator/): Author and validate llmstxt.org compliant Markdown directories for AI search and assistant crawlers.
-- [Local LLM VRAM & GGUF Offload Calculator](https://zeropdf.cv/local-llm-vram-calculator/): Calculate GPU VRAM needed for quantized Q4, Q8, or FP16 local language models including KV cache overhead.
-- [Browser GPU & On-Device AI Readiness Checker](https://zeropdf.cv/webgpu-device-benchmark/): Inspect your device's browser GPU adapter limits, max buffer size, CPU threads, and local memory readiness.
-
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
 - [Aspect Ratio](https://zeropdf.cv/aspect-ratio/): Interactive Aspect Ratio generator with live preview and instant copy.
@@ -872,95 +970,3 @@
 - [Vocal Remover (karaoke)](https://zeropdf.cv/vocal-remover/): Free browser-based Vocal Remover (karaoke). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [BPM + Song Key Detector](https://zeropdf.cv/bpm-detector/): Free browser-based BPM + Song Key Detector. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [MP3 to MIDI (melody)](https://zeropdf.cv/mp3-to-midi/): Free browser-based MP3 to MIDI (melody). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-
-## Text & Markdown (https://zeropdf.cv/category/text-and-markdown/)
-
-- [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
-- [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
-- [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
-- [Caption Formatter](https://zeropdf.cv/caption-formatter/): Instant client-side Caption Formatter utility with copy & download.
-- [Case Converter](https://zeropdf.cv/case-converter/): Instant client-side Case Converter utility with copy & download.
-- [Character Counter](https://zeropdf.cv/character-counter/): Instant client-side Character Counter utility with copy & download.
-- [Constant Case](https://zeropdf.cv/constant-case/): Instant client-side Constant Case utility with copy & download.
-- [Cursive Text Generator](https://zeropdf.cv/cursive-text-generator/): Instant client-side Cursive Text Generator utility with copy & download.
-- [Dot Case](https://zeropdf.cv/dot-case/): Instant client-side Dot Case utility with copy & download.
-- [Duplicate Word Finder](https://zeropdf.cv/duplicate-word-finder/): Instant client-side Duplicate Word Finder utility with copy & download.
-- [Extract Emails](https://zeropdf.cv/extract-emails/): Instant client-side Extract Emails utility with copy & download.
-- [Extract Hashtags](https://zeropdf.cv/extract-hashtags/): Instant client-side Extract Hashtags utility with copy & download.
-- [Extract Mentions](https://zeropdf.cv/extract-mentions/): Instant client-side Extract Mentions utility with copy & download.
-- [Extract Numbers](https://zeropdf.cv/extract-numbers/): Instant client-side Extract Numbers utility with copy & download.
-- [Extract Phone Numbers](https://zeropdf.cv/extract-phone-numbers/): Instant client-side Extract Phone Numbers utility with copy & download.
-- [Extract Urls](https://zeropdf.cv/extract-urls/): Instant client-side Extract Urls utility with copy & download.
-- [Fancy Text Generator](https://zeropdf.cv/fancy-text-generator/): Instant client-side Fancy Text Generator utility with copy & download.
-- [Fancy To Plain Text](https://zeropdf.cv/fancy-to-plain-text/): Instant client-side Fancy To Plain Text utility with copy & download.
-- [Find Replace](https://zeropdf.cv/find-replace/): Instant client-side Find Replace utility with copy & download.
-- [Hashtag Formatter](https://zeropdf.cv/hashtag-formatter/): Instant client-side Hashtag Formatter utility with copy & download.
-- [HTML To Markdown](https://zeropdf.cv/html-to-markdown/): Instant client-side HTML To Markdown utility with copy & download.
-- [Italic Text Generator](https://zeropdf.cv/italic-text-generator/): Instant client-side Italic Text Generator utility with copy & download.
-- [Kebab Case](https://zeropdf.cv/kebab-case/): Instant client-side Kebab Case utility with copy & download.
-- [Line Break Formatter](https://zeropdf.cv/line-break-formatter/): Instant client-side Line Break Formatter utility with copy & download.
-- [Line Counter](https://zeropdf.cv/line-counter/): Instant client-side Line Counter utility with copy & download.
-- [Line Numbers](https://zeropdf.cv/line-numbers/): Instant client-side Line Numbers utility with copy & download.
-- [Lorem Ipsum](https://zeropdf.cv/lorem-ipsum/): Instant client-side Lorem Ipsum utility with copy & download.
-- [Lowercase](https://zeropdf.cv/lowercase/): Instant client-side Lowercase utility with copy & download.
-- [Markdown Diff](https://zeropdf.cv/markdown-diff/): Instant client-side Markdown Diff utility with copy & download.
-- [Markdown Editor](https://zeropdf.cv/markdown-editor/): Instant client-side Markdown Editor utility with copy & download.
-- [Markdown Formatter](https://zeropdf.cv/markdown-formatter/): Instant client-side Markdown Formatter utility with copy & download.
-- [Markdown Link Extractor](https://zeropdf.cv/markdown-link-extractor/): Instant client-side Markdown Link Extractor utility with copy & download.
-- [Markdown Preview](https://zeropdf.cv/markdown-preview/): Instant client-side Markdown Preview utility with copy & download.
-- [Markdown To HTML](https://zeropdf.cv/markdown-to-html/): Instant client-side Markdown To HTML utility with copy & download.
-- [Markdown Toc](https://zeropdf.cv/markdown-toc/): Instant client-side Markdown Toc utility with copy & download.
-- [Morse Code](https://zeropdf.cv/morse-code/): Instant client-side Morse Code utility with copy & download.
-- [Paragraph Counter](https://zeropdf.cv/paragraph-counter/): Instant client-side Paragraph Counter utility with copy & download.
-- [Pascal Case](https://zeropdf.cv/pascal-case/): Instant client-side Pascal Case utility with copy & download.
-- [Path Case](https://zeropdf.cv/path-case/): Instant client-side Path Case utility with copy & download.
-- [Quote Generator](https://zeropdf.cv/quote-generator/): Make a price quote or estimate — line items, tax, discount and PDF, via GST Invoice or Proforma Invoice.
-- [Random Quote Generator](https://zeropdf.cv/random-quote-generator/): Motivational and inspirational quotes — get a random quote or browse the full list, copy any quote.
-- [Reading Time](https://zeropdf.cv/reading-time/): Instant client-side Reading Time utility with copy & download.
-- [Remove Duplicate Lines](https://zeropdf.cv/remove-duplicate-lines/): Instant client-side Remove Duplicate Lines utility with copy & download.
-- [Remove Empty Lines](https://zeropdf.cv/remove-empty-lines/): Instant client-side Remove Empty Lines utility with copy & download.
-- [Remove Extra Spaces](https://zeropdf.cv/remove-extra-spaces/): Instant client-side Remove Extra Spaces utility with copy & download.
-- [Repeated Phrase Finder](https://zeropdf.cv/repeated-phrase-finder/): Instant client-side Repeated Phrase Finder utility with copy & download.
-- [Reverse Lines](https://zeropdf.cv/reverse-lines/): Instant client-side Reverse Lines utility with copy & download.
-- [Rot13](https://zeropdf.cv/rot13/): Instant client-side Rot13 utility with copy & download.
-- [Sentence Case](https://zeropdf.cv/sentence-case/): Instant client-side Sentence Case utility with copy & download.
-- [Sentence Counter](https://zeropdf.cv/sentence-counter/): Instant client-side Sentence Counter utility with copy & download.
-- [Shuffle Lines](https://zeropdf.cv/shuffle-lines/): Instant client-side Shuffle Lines utility with copy & download.
-- [Slug Generator](https://zeropdf.cv/slug-generator/): Instant client-side Slug Generator utility with copy & download.
-- [Small Caps Text](https://zeropdf.cv/small-caps-text/): Instant client-side Small Caps Text utility with copy & download.
-- [Smart Quotes](https://zeropdf.cv/smart-quotes/): Instant client-side Smart Quotes utility with copy & download.
-- [Snake Case](https://zeropdf.cv/snake-case/): Instant client-side Snake Case utility with copy & download.
-- [Social Character Counter](https://zeropdf.cv/social-character-counter/): Instant client-side Social Character Counter utility with copy & download.
-- [Sort Lines](https://zeropdf.cv/sort-lines/): Instant client-side Sort Lines utility with copy & download.
-- [Strikethrough Text](https://zeropdf.cv/strikethrough-text/): Instant client-side Strikethrough Text utility with copy & download.
-- [Strip HTML Tags](https://zeropdf.cv/strip-html-tags/): Instant client-side Strip HTML Tags utility with copy & download.
-- [Text Analyzer](https://zeropdf.cv/text-analyzer/): Instant client-side Text Analyzer utility with copy & download.
-- [Text Cleaner](https://zeropdf.cv/text-cleaner/): Instant client-side Text Cleaner utility with copy & download.
-- [Text Diff](https://zeropdf.cv/text-diff/): Instant client-side Text Diff utility with copy & download.
-- [Text Redactor](https://zeropdf.cv/text-redactor/): Instant client-side Text Redactor utility with copy & download.
-- [Thread Splitter](https://zeropdf.cv/thread-splitter/): Instant client-side Thread Splitter utility with copy & download.
-- [Title Case](https://zeropdf.cv/title-case/): Instant client-side Title Case utility with copy & download.
-- [Trim Whitespace](https://zeropdf.cv/trim-whitespace/): Instant client-side Trim Whitespace utility with copy & download.
-- [Uppercase](https://zeropdf.cv/uppercase/): Instant client-side Uppercase utility with copy & download.
-- [Upside Down Text](https://zeropdf.cv/upside-down-text/): Instant client-side Upside Down Text utility with copy & download.
-- [Whitespace Visualizer](https://zeropdf.cv/whitespace-visualizer/): Instant client-side Whitespace Visualizer utility with copy & download.
-- [Word Counter](https://zeropdf.cv/word-counter/): Instant client-side Word Counter utility with copy & download.
-- [LaTeX Math Equation Studio](https://zeropdf.cv/latex-math-renderer/): Build mathematical expressions and export clean SVG/PNG formulas locally.
-- [Markdown Slide Deck Studio](https://zeropdf.cv/markdown-slide-deck/): Turn --- separated Markdown into an instant keyboard-navigable slide deck.
-- [Typing Speed Test (WPM)](https://zeropdf.cv/typing-speed-test/): Test your live Words-Per-Minute typing speed right in your browser.
-- [YouTube Timestamp Chapter Builder](https://zeropdf.cv/youtube-timestamp-chapters/): Format and validate 00:00 YouTube video chapter descriptions cleanly.
-- [YouTube Title Length Optimizer](https://zeropdf.cv/youtube-title-tag-optimizer/): Check 70-character YouTube title truncation limits and optimize hooks.
-- [Instagram & Threads Bio Formatter](https://zeropdf.cv/instagram-bio-formatter/): Format clean line-broken bios with character limit tracker.
-- [X & Threads Post Splitter](https://zeropdf.cv/threads-x-thread-maker/): Split long articles into numbered 280-char X or Threads posts automatically.
-- [X / LinkedIn Post Formatter](https://zeropdf.cv/x-tweet-card-maker/): Format punchy social posts with instant character limit counter.
-- [Citation Generator (APA/MLA/Chicago)](https://zeropdf.cv/citation-generator/): Free browser-based Citation Generator (APA/MLA/Chicago). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Plagiarism Checker](https://zeropdf.cv/plagiarism-checker/): Free browser-based Plagiarism Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Flashcard Maker (Anki export)](https://zeropdf.cv/flashcard-maker/): Free browser-based Flashcard Maker (Anki export). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Resume Builder (ATS templates, local)](https://zeropdf.cv/resume-builder/): Free browser-based Resume Builder (ATS templates, local). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Random Word Generator](https://zeropdf.cv/random-word-generator/): Free browser-based Random Word Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Anagram Solver](https://zeropdf.cv/anagram-solver/): Free browser-based Anagram Solver. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Remove Line Breaks](https://zeropdf.cv/remove-line-breaks/): Free browser-based Remove Line Breaks. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Text Repeater](https://zeropdf.cv/text-repeater/): Free browser-based Text Repeater. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Bluesky / Threads / X Grapheme Counter](https://zeropdf.cv/social-thread-grapheme-counter/): Count exact visual graphemes (including compound emojis) against Bluesky (300), X (280), Threads (500), and LinkedIn limits.
-- [LinkedIn Post Formatter & See More Fold Preview](https://zeropdf.cv/linkedin-post-formatter/): Format bold Unicode LinkedIn posts and preview the exact 140-character mobile 'See More' truncation point.
-- [Readability & Essay Grade Checker](https://zeropdf.cv/readability-score-checker/): Check Flesch Reading Ease, Flesch-Kincaid, Gunning Fog, SMOG, Coleman-Liau, ARI, long sentences, and passive voice privately.
