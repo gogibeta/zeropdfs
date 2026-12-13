@@ -2702,6 +2702,477 @@ function BurnMultipleTool() {
   );
 }
 
+/* ---------------- Batch 109: brokefounder pack part 3 ---------------- */
+
+const money2 = (n: number) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function CashFlow13Tool() {
+  const [opening, setOpening] = useState(58000);
+  const [buffer, setBuffer] = useState(30000);
+  const [weeklyIn, setWeeklyIn] = useState(11000);
+  const [weeklyOut, setWeeklyOut] = useState(13500);
+  const [oneIn, setOneIn] = useState(15000);
+  const [oneInWeek, setOneInWeek] = useState(4);
+  const [oneOut, setOneOut] = useState(20000);
+  const [oneOutWeek, setOneOutWeek] = useState(9);
+  const weeks = useMemo(() => {
+    let bal = opening;
+    return Array.from({ length: 13 }, (_, i) => {
+      const week = i + 1;
+      const inflow = weeklyIn + (week === oneInWeek ? oneIn : 0);
+      const outflow = weeklyOut + (week === oneOutWeek ? oneOut : 0);
+      const start = bal;
+      bal = bal + inflow - outflow;
+      return { week, start, inflow, outflow, closing: bal };
+    });
+  }, [opening, weeklyIn, weeklyOut, oneIn, oneInWeek, oneOut, oneOutWeek]);
+  const lowest = weeks.reduce((a, b) => (b.closing < a.closing ? b : a), weeks[0]);
+  const belowBuffer = weeks.filter((w) => w.closing < buffer).length;
+  const firstBelowZero = weeks.find((w) => w.closing < 0);
+  const ending = weeks[12].closing;
+  const weekOptions = Array.from({ length: 13 }, (_, i) => i + 1);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Opening cash ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={opening} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setOpening)} /></Field>
+        <Field label="Safety buffer ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={buffer} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setBuffer)} /></Field>
+        <Field label="Cash in every week ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={weeklyIn} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setWeeklyIn)} /></Field>
+        <Field label="Cash out every week ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={weeklyOut} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setWeeklyOut)} /></Field>
+        <Field label="One-off cash in ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={oneIn} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setOneIn)} /></Field>
+        <Field label="One-off cash in lands in">
+          <select className="input-field min-h-[44px]" value={oneInWeek} onChange={(e) => setOneInWeek(parseInt((e.target as HTMLSelectElement).value, 10))}>
+            {weekOptions.map((w) => <option key={w} value={w}>Week {w}</option>)}
+          </select>
+        </Field>
+        <Field label="One-off cash out ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={oneOut} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setOneOut)} /></Field>
+        <Field label="One-off cash out leaves in">
+          <select className="input-field min-h-[44px]" value={oneOutWeek} onChange={(e) => setOneOutWeek(parseInt((e.target as HTMLSelectElement).value, 10))}>
+            {weekOptions.map((w) => <option key={w} value={w}>Week {w}</option>)}
+          </select>
+        </Field>
+      </div>
+      <p className="text-sm" role="status">Cash ends week 13 at <strong>{money(ending)}</strong>. The lowest week is week {lowest.week} at {money(lowest.closing)} — {belowBuffer} of 13 weeks close below your {money(buffer)} buffer{firstBelowZero ? `, and cash first goes below zero in week ${firstBelowZero.week}` : ', and cash never goes below zero'}.</p>
+      <StatCards items={[
+        ['Ending cash (week 13)', money(ending)],
+        ['Lowest closing cash', `${money(lowest.closing)} in week ${lowest.week}`],
+        ['Weeks below buffer', `${belowBuffer} of 13`],
+        ['First week below zero', firstBelowZero ? `Week ${firstBelowZero.week}` : 'Never in 13 weeks'],
+        ['Total cash in', money(weeks.reduce((s, w) => s + w.inflow, 0))],
+        ['Total cash out', money(weeks.reduce((s, w) => s + w.outflow, 0))],
+      ]} />
+      <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-left text-xs">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Week</th><th className="p-3">Opening</th><th className="p-3">Cash in</th><th className="p-3">Cash out</th><th className="p-3">Closing</th></tr></thead>
+          <tbody>
+            {weeks.map((w) => (
+              <tr key={w.week} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className="p-3 tabular-nums">{w.week}</td>
+                <td className="p-3 tabular-nums">{money(w.start)}</td>
+                <td className="p-3 tabular-nums">{money(w.inflow)}</td>
+                <td className="p-3 tabular-nums">{money(w.outflow)}</td>
+                <td className="p-3 font-semibold tabular-nums">{money(w.closing)}{w.closing < 0 ? ' — below zero' : w.closing < buffer ? ' — below buffer' : ''}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <CopyBtn text={`13-week cash flow: opening ${money(opening)}, in ${money(weeklyIn)}/week, out ${money(weeklyOut)}/week, one-off in ${money(oneIn)} week ${oneInWeek}, one-off out ${money(oneOut)} week ${oneOutWeek}. Ending ${money(ending)}, lowest ${money(lowest.closing)} in week ${lowest.week}, ${belowBuffer} weeks below the ${money(buffer)} buffer.`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Thirteen weeks is one quarter — short enough to forecast receipts and payments week by week, long enough to see a cash gap in time to chase an invoice or delay a payment. Enter payment dates, not invoice dates: this tracks when money actually lands in or leaves the bank. A common buffer is two to four weeks of cash out, or at least one payroll.</p>
+    </div>
+  );
+}
+
+function isoDay(offsetDays: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return d.toISOString().slice(0, 10);
+}
+
+function ArAgingTool() {
+  const [asOf, setAsOf] = useState(() => isoDay(0));
+  const [defaultTerms, setDefaultTerms] = useState(30);
+  const [limit, setLimit] = useState(10);
+  const [csv, setCsv] = useState(() => [
+    'Invoice,Customer,Due date,Amount,Paid',
+    `INV-1001,Acme Studio,${isoDay(-100)},4000,0`,
+    `INV-1002,Blue Co,${isoDay(-75)},3000,1000`,
+    `INV-1003,Acme Studio,${isoDay(-45)},6000,0`,
+    `INV-1004,Coral Clinic,${isoDay(-10)},2500,0`,
+    `INV-1005,Delta Gym,${isoDay(15)},5000,0`,
+    `INV-1006,Blue Co,${isoDay(-5)},1500,1500`,
+  ].join('\n'));
+  const result = useMemo(() => {
+    const lines = csv.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (lines.length < 2) return null;
+    const split = (line: string) => line.split(/[,\t;]/).map((c) => c.trim().replace(/^"|"$/g, ''));
+    const header = split(lines[0]).map((h) => h.toLowerCase());
+    const col = (names: string[]) => header.findIndex((h) => names.some((n) => h.includes(n)));
+    const cInv = col(['invoice', 'number', 'ref']);
+    const cCust = col(['customer', 'client', 'name']);
+    const cDue = col(['due']);
+    const cInvDate = col(['invoice date', 'issued', 'date']);
+    const cTerms = col(['terms']);
+    const cAmt = col(['open balance', 'balance', 'amount', 'total']);
+    const cPaid = col(['paid']);
+    if (cAmt < 0 || (cDue < 0 && cInvDate < 0)) return null;
+    const asOfMs = Date.parse(asOf);
+    if (!Number.isFinite(asOfMs)) return null;
+    const rows: { inv: string; cust: string; due: string; owed: number; daysLate: number }[] = [];
+    for (const line of lines.slice(1)) {
+      const cells = split(line);
+      const amount = parseFloat((cells[cAmt] || '').replace(/[^0-9.\-]/g, ''));
+      const paid = cPaid >= 0 ? parseFloat((cells[cPaid] || '').replace(/[^0-9.\-]/g, '')) || 0 : 0;
+      if (!Number.isFinite(amount)) continue;
+      const owed = amount - paid;
+      if (owed <= 0) continue;
+      let dueMs = cDue >= 0 ? Date.parse(cells[cDue] || '') : NaN;
+      if (!Number.isFinite(dueMs) && cInvDate >= 0) {
+        const invMs = Date.parse(cells[cInvDate] || '');
+        if (!Number.isFinite(invMs)) continue;
+        const termsText = cTerms >= 0 ? (cells[cTerms] || '') : '';
+        const termsNum = /receipt/i.test(termsText) ? 0 : parseInt(termsText.replace(/[^0-9]/g, ''), 10);
+        const terms = Number.isFinite(termsNum) && termsText.trim() ? termsNum : defaultTerms;
+        dueMs = invMs + terms * 86400000;
+      }
+      if (!Number.isFinite(dueMs)) continue;
+      rows.push({
+        inv: cInv >= 0 ? cells[cInv] || '—' : '—',
+        cust: cCust >= 0 ? cells[cCust] || '—' : '—',
+        due: new Date(dueMs).toISOString().slice(0, 10),
+        owed,
+        daysLate: Math.floor((asOfMs - dueMs) / 86400000),
+      });
+    }
+    if (!rows.length) return null;
+    const buckets: [string, (d: number) => boolean][] = [
+      ['Current (not due yet)', (d) => d <= 0],
+      ['1–30 days late', (d) => d >= 1 && d <= 30],
+      ['31–60 days late', (d) => d >= 31 && d <= 60],
+      ['61–90 days late', (d) => d >= 61 && d <= 90],
+      ['Over 90 days late', (d) => d > 90],
+    ];
+    const totals = buckets.map(([label, test]) => {
+      const inBucket = rows.filter((r) => test(r.daysLate));
+      return { label, count: inBucket.length, total: inBucket.reduce((s, r) => s + r.owed, 0) };
+    });
+    const totalOwed = rows.reduce((s, r) => s + r.owed, 0);
+    const over90 = totals[4].total;
+    const oldest = [...rows].sort((a, b) => b.daysLate - a.daysLate).slice(0, 5);
+    return { rows, totals, totalOwed, over90, over90Share: totalOwed > 0 ? (over90 / totalOwed) * 100 : 0, oldest };
+  }, [csv, asOf, defaultTerms]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="As-of date"><input type="date" className="input-field min-h-[44px]" value={asOf} onChange={(e) => setAsOf((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Default payment terms (days)"><input type="number" min={0} className="input-field min-h-[44px]" value={defaultTerms} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setDefaultTerms)} /></Field>
+        <Field label="Flag when over-90 share exceeds (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={limit} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setLimit)} /></Field>
+      </div>
+      <Field label="Open invoices CSV — Invoice, Customer, Due date (or Invoice date + Terms), Amount, Paid">
+        <textarea className="input-field font-mono text-xs" rows={8} value={csv} onChange={(e) => setCsv((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      {result ? (
+        <>
+          <p className="text-sm" role="status">{money(result.totalOwed)} is still owed across {result.rows.length} open invoices. <strong>{money(result.over90)} ({result.over90Share.toFixed(1)}%) is over 90 days late</strong>{result.over90Share > limit ? ` — above your ${limit}% flag, chase the oldest first` : ` — within your ${limit}% flag`}.</p>
+          <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+            <table className="w-full text-left text-xs">
+              <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Aging bucket</th><th className="p-3">Invoices</th><th className="p-3">Owed</th><th className="p-3">Share</th></tr></thead>
+              <tbody>
+                {result.totals.map((t) => (
+                  <tr key={t.label} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                    <td className="p-3">{t.label}</td>
+                    <td className="p-3 tabular-nums">{t.count}</td>
+                    <td className="p-3 font-semibold tabular-nums">{money(t.total)}</td>
+                    <td className="p-3 tabular-nums">{result.totalOwed > 0 ? ((t.total / result.totalOwed) * 100).toFixed(1) : '0.0'}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+            <table className="w-full text-left text-xs">
+              <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Chase first</th><th className="p-3">Customer</th><th className="p-3">Due</th><th className="p-3">Days late</th><th className="p-3">Owed</th></tr></thead>
+              <tbody>
+                {result.oldest.map((r) => (
+                  <tr key={r.inv + r.due} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                    <td className="p-3">{r.inv}</td><td className="p-3">{r.cust}</td><td className="p-3 tabular-nums">{r.due}</td>
+                    <td className="p-3 tabular-nums">{r.daysLate}</td><td className="p-3 font-semibold tabular-nums">{money(r.owed)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <CopyBtn text={`AR aging as of ${asOf}: ${money(result.totalOwed)} owed, ${result.totals.map((t) => `${t.label} ${money(t.total)}`).join(', ')}. Over 90 days: ${result.over90Share.toFixed(1)}%.`} label="Copy report" />
+            <DlBtn text={['Bucket,Invoices,Owed', ...result.totals.map((t) => `${t.label},${t.count},${t.total.toFixed(2)}`)].join('\n')} filename="ar-aging.csv" label="Download CSV" type="text/csv" />
+          </div>
+        </>
+      ) : <p className="text-sm" role="status">Paste a CSV with a header row, an amount column, and a due date — or an invoice date plus terms. Fully paid invoices are excluded.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Buckets count days past the due date on the as-of date; a partly paid invoice counts only what is still owed. Without a due date, the invoice date plus its terms (Net 30, Due on receipt, or your default) sets it. Everything is read on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
+function AppStoreFeeTool() {
+  const [price, setPrice] = useState(9.99);
+  const [store, setStore] = useState('Apple App Store');
+  const [rateKey, setRateKey] = useState('30');
+  const rate = rateKey === '30' ? 30 : 15;
+  const [taxMode, setTaxMode] = useState('added');
+  const [taxRate, setTaxRate] = useState(7);
+  const [sales, setSales] = useState(1200);
+  const [target, setTarget] = useState(10);
+  const preTax = taxMode === 'included' ? price / (1 + taxRate / 100) : price;
+  const fee = preTax * (rate / 100);
+  const net = preTax - fee;
+  const priceNeeded = rate < 100 ? (target / (1 - rate / 100)) * (taxMode === 'included' ? 1 + taxRate / 100 : 1) : 0;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Price the customer sees ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={price} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPrice)} /></Field>
+        <Field label="Store">
+          <select className="input-field min-h-[44px]" value={store} onChange={(e) => setStore((e.target as HTMLSelectElement).value)}>
+            <option>Apple App Store</option><option>Google Play</option>
+          </select>
+        </Field>
+        <Field label="Commission">
+          <select className="input-field min-h-[44px]" value={rateKey} onChange={(e) => setRateKey((e.target as HTMLSelectElement).value)}>
+            <option value="30">Standard, 30%</option>
+            <option value="15-small">Small Business Program / first $1M, 15%</option>
+            <option value="15-sub">Subscription after year one, 15%</option>
+          </select>
+        </Field>
+        <Field label="Tax">
+          <select className="input-field min-h-[44px]" value={taxMode} onChange={(e) => setTaxMode((e.target as HTMLSelectElement).value)}>
+            <option value="added">Sales tax added on top (as in the US)</option>
+            <option value="included">Price includes VAT or GST (EU, UK, AU)</option>
+          </select>
+        </Field>
+        <Field label="Tax rate (%)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={taxRate} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setTaxRate)} /></Field>
+        <Field label="Sales or paying subscribers / month"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={sales} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setSales)} /></Field>
+        <Field label="Net you want per sale ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={target} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setTarget)} /></Field>
+      </div>
+      <p className="text-sm" role="status">On {store} at {rate}% you keep <strong>{money2(net)} of every {money2(price)} sale</strong> — {money(net * sales)} a month at {sales.toLocaleString('en-US')} sales. To net {money2(target)} a sale, price it at {money2(priceNeeded)}.</p>
+      <StatCards items={[
+        ['Price before tax', money2(preTax)],
+        ['Store fee per sale', money2(fee)],
+        ['You keep per sale', money2(net)],
+        ['You keep per month', money(net * sales)],
+        ['You keep per year', money(net * sales * 12)],
+        [`Price needed to net ${money2(target)}`, money2(priceNeeded)],
+      ]} />
+      <CopyBtn text={`${store} fee: ${money2(price)} price, ${rate}% commission, tax ${taxMode} at ${taxRate}% — net ${money2(net)} per sale, ${money(net * sales)}/month at ${sales} sales. Price for ${money2(target)} net: ${money2(priceNeeded)}.`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Where the price includes VAT or GST, the tax comes out first and the fee is charged on what is left — that is why a VAT-inclusive price nets less than the headline percentage. Apple charges 15% in its Small Business Program and on subscriptions after a subscriber's first year; Google Play charges 15% on the first $1M a year and on auto-renewing subscriptions. Store terms change by country, so treat this as an estimate.</p>
+    </div>
+  );
+}
+
+function CashConversionTool() {
+  const [revenue, setRevenue] = useState(2400000);
+  const [cogs, setCogs] = useState(1440000);
+  const [ar, setAr] = useState(300000);
+  const [inventory, setInventory] = useState(240000);
+  const [ap, setAp] = useState(160000);
+  const [gainDays, setGainDays] = useState(10);
+  const dso = revenue > 0 ? (ar / revenue) * 365 : 0;
+  const dio = cogs > 0 ? (inventory / cogs) * 365 : 0;
+  const dpo = cogs > 0 ? (ap / cogs) * 365 : 0;
+  const ccc = dso + dio - dpo;
+  const tied = ar + inventory - ap;
+  const freedCollect = (revenue / 365) * gainDays;
+  const freedCogs = (cogs / 365) * gainDays;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Annual revenue ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={revenue} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRevenue)} /></Field>
+        <Field label="Annual cost of goods sold ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={cogs} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setCogs)} /></Field>
+        <Field label="Accounts receivable ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={ar} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setAr)} /></Field>
+        <Field label="Inventory ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={inventory} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setInventory)} /></Field>
+        <Field label="Accounts payable ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={ap} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setAp)} /></Field>
+        <Field label="What-if improvement (days)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={gainDays} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setGainDays)} /></Field>
+      </div>
+      <p className="text-sm" role="status">Your cash conversion cycle is <strong>{ccc.toFixed(1)} days</strong> — customers take {dso.toFixed(1)} days to pay, stock sits {dio.toFixed(1)} days, and you pay suppliers after {dpo.toFixed(1)} days. {money(tied)} of cash is tied up in the gap.</p>
+      <StatCards items={[
+        ['Days sales outstanding (DSO)', `${dso.toFixed(1)} days`],
+        ['Days inventory outstanding (DIO)', `${dio.toFixed(1)} days`],
+        ['Days payable outstanding (DPO)', `${dpo.toFixed(1)} days`],
+        ['Cash conversion cycle', `${ccc.toFixed(1)} days`],
+        ['Cash tied up (AR + stock − AP)', money(tied)],
+        [`Collect ${gainDays} days faster frees`, money(freedCollect)],
+        [`Hold ${gainDays} days less stock frees`, money(freedCogs)],
+        [`Pay suppliers ${gainDays} days later frees`, money(freedCogs)],
+        ['All three together free', money(freedCollect + freedCogs * 2)],
+      ]} />
+      <CopyBtn text={`Cash conversion cycle ${ccc.toFixed(1)} days (DSO ${dso.toFixed(1)} + DIO ${dio.toFixed(1)} - DPO ${dpo.toFixed(1)}), ${money(tied)} tied up. Collecting ${gainDays} days faster frees ${money(freedCollect)}.`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">DSO = receivables ÷ revenue × 365, DIO = inventory ÷ COGS × 365, DPO = payables ÷ COGS × 365, and the cycle is DSO + DIO − DPO. Shorter is better, but normal depends on the industry — a grocer can run below zero while a manufacturer often sits above 60 days. A negative cycle means customers fund your stock. The what-if cash is freed once, as a lower balance, not every year. SaaS with no inventory has DIO of 0.</p>
+    </div>
+  );
+}
+
+function DepreciationTool() {
+  const [cost, setCost] = useState(40000);
+  const [salvage, setSalvage] = useState(4000);
+  const [life, setLife] = useState(5);
+  const [method, setMethod] = useState('straight');
+  const [months, setMonths] = useState(12);
+  const schedule = useMemo(() => {
+    const years = Math.max(1, Math.floor(life) || 1);
+    const depreciable = Math.max(0, cost - salvage);
+    const full: number[] = [];
+    if (method === 'straight') {
+      for (let i = 0; i < years; i++) full.push(depreciable / years);
+    } else if (method === 'syd') {
+      const denom = (years * (years + 1)) / 2;
+      for (let i = 0; i < years; i++) full.push((depreciable * (years - i)) / denom);
+    } else {
+      const multiple = method === 'declining200' ? 2 : 1.5;
+      let book = cost;
+      for (let i = 0; i < years; i++) {
+        const remaining = years - i;
+        const declining = book * (multiple / years);
+        const straightRest = (book - salvage) / remaining;
+        const charge = i === years - 1 ? book - salvage : Math.min(book - salvage, Math.max(declining, straightRest));
+        full.push(Math.max(0, charge));
+        book -= Math.max(0, charge);
+      }
+    }
+    let charges = full;
+    if (months < 12) {
+      const f = months / 12;
+      charges = [];
+      for (let i = 0; i <= years; i++) {
+        const cur = i < years ? full[i] * f : 0;
+        const prev = i > 0 ? full[i - 1] * (1 - f) : 0;
+        charges.push(cur + prev);
+      }
+    }
+    let accumulated = 0;
+    return charges.map((charge, i) => {
+      accumulated += charge;
+      return { year: i + 1, charge, accumulated, book: Math.max(salvage, cost - accumulated) };
+    });
+  }, [cost, salvage, life, method, months]);
+  const methodLabel = method === 'straight' ? 'straight-line' : method === 'syd' ? "sum of the years' digits" : method === 'declining200' ? '200% declining balance' : '150% declining balance';
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Asset cost ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={cost} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setCost)} /></Field>
+        <Field label="Salvage value ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={salvage} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setSalvage)} /></Field>
+        <Field label="Useful life (years)"><input type="number" min={1} max={50} className="input-field min-h-[44px]" value={life} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setLife)} /></Field>
+        <Field label="Method">
+          <select className="input-field min-h-[44px]" value={method} onChange={(e) => setMethod((e.target as HTMLSelectElement).value)}>
+            <option value="straight">Straight-line</option>
+            <option value="declining150">Declining balance, 150%</option>
+            <option value="declining200">Declining balance, 200%</option>
+            <option value="syd">Sum of the years' digits</option>
+          </select>
+        </Field>
+        <Field label="Months in service in year 1">
+          <select className="input-field min-h-[44px]" value={months} onChange={(e) => setMonths(parseInt((e.target as HTMLSelectElement).value, 10))}>
+            {Array.from({ length: 12 }, (_, i) => 12 - i).map((m) => <option key={m} value={m}>{m === 12 ? 'Full year (12 months)' : `${m} months`}</option>)}
+          </select>
+        </Field>
+      </div>
+      <p className="text-sm" role="status">{money(Math.max(0, cost - salvage))} is depreciable over {Math.max(1, Math.floor(life) || 1)} years by {methodLabel} — year 1 charges <strong>{money(schedule[0]?.charge || 0)}</strong> and the book value ends at the {money(salvage)} salvage value.</p>
+      <StatCards items={[
+        ['Depreciable amount', money(Math.max(0, cost - salvage))],
+        ['Year 1 charge', money(schedule[0]?.charge || 0)],
+        ['Final book value', money(schedule[schedule.length - 1]?.book || salvage)],
+        ['Schedule length', `${schedule.length} years`],
+        ['Total depreciation', money(schedule.reduce((s, r) => s + r.charge, 0))],
+        ['Method', methodLabel],
+      ]} />
+      <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-left text-xs">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Year</th><th className="p-3">Charge</th><th className="p-3">Accumulated</th><th className="p-3">Book value</th></tr></thead>
+          <tbody>
+            {schedule.map((r) => (
+              <tr key={r.year} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className="p-3 tabular-nums">{r.year}</td>
+                <td className="p-3 tabular-nums">{money(r.charge)}</td>
+                <td className="p-3 tabular-nums">{money(r.accumulated)}</td>
+                <td className="p-3 font-semibold tabular-nums">{money(r.book)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-3">
+        <CopyBtn text={`Depreciation (${methodLabel}): cost ${money(cost)}, salvage ${money(salvage)}, life ${life} years. Charges: ${schedule.map((r) => `Y${r.year} ${money(r.charge)}`).join(', ')}.`} label="Copy summary" />
+        <DlBtn text={['Year,Charge,Accumulated,Book value', ...schedule.map((r) => `${r.year},${r.charge.toFixed(2)},${r.accumulated.toFixed(2)},${r.book.toFixed(2)}`)].join('\n')} filename="depreciation-schedule.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Straight-line takes the same share every year. Declining balance takes a fixed rate of the shrinking book value and switches to straight-line over the remaining life once that gives a bigger charge, so the asset still reaches salvage. Sum of the years' digits weights the early years. A partial first year prorates each charge and adds one extra year at the end. This is book depreciation for planning — tax rules (MACRS, capital allowances) differ, so ask an accountant for tax figures.</p>
+    </div>
+  );
+}
+
+function DefaultAliveTool() {
+  const [cash, setCash] = useState(180000);
+  const [revenue, setRevenue] = useState(9000);
+  const [revGrowth, setRevGrowth] = useState(8);
+  const [expenses, setExpenses] = useState(24000);
+  const [expGrowth, setExpGrowth] = useState(1);
+  const result = useMemo(() => {
+    const simulate = (growthPct: number, expenseCut: number) => {
+      let bal = cash;
+      let rev = revenue;
+      let exp = Math.max(0, expenses - expenseCut);
+      let lowest = bal;
+      let lowestMonth = 0;
+      if (rev >= exp) return { alive: true, profitMonth: 0, cashOutMonth: null as number | null, lowest, lowestMonth, endCash: bal };
+      for (let m = 1; m <= 240; m++) {
+        rev *= 1 + growthPct / 100;
+        exp *= 1 + expGrowth / 100;
+        bal += rev - exp;
+        if (bal < lowest) { lowest = bal; lowestMonth = m; }
+        if (bal < 0) return { alive: false, profitMonth: null as number | null, cashOutMonth: m, lowest, lowestMonth, endCash: bal };
+        if (rev >= exp) return { alive: true, profitMonth: m, cashOutMonth: null as number | null, lowest, lowestMonth, endCash: bal };
+      }
+      return { alive: false, profitMonth: null as number | null, cashOutMonth: null as number | null, lowest, lowestMonth, endCash: bal };
+    };
+    const main = simulate(revGrowth, 0);
+    let growthNeeded: number | null = null;
+    if (simulate(0, 0).alive) growthNeeded = 0;
+    else if (simulate(100, 0).alive) {
+      let lo = 0; let hi = 100;
+      for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (simulate(mid, 0).alive) hi = mid; else lo = mid; }
+      growthNeeded = hi;
+    }
+    let cutNeeded: number | null = null;
+    if (main.alive) cutNeeded = 0;
+    else if (simulate(revGrowth, expenses).alive) {
+      let lo = 0; let hi = expenses;
+      for (let i = 0; i < 60; i++) { const mid = (lo + hi) / 2; if (simulate(revGrowth, mid).alive) hi = mid; else lo = mid; }
+      cutNeeded = hi;
+    }
+    return { ...main, growthNeeded, cutNeeded };
+  }, [cash, revenue, revGrowth, expenses, expGrowth]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Cash in the bank ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={cash} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setCash)} /></Field>
+        <Field label="Monthly revenue now ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={revenue} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRevenue)} /></Field>
+        <Field label="Revenue growth (% / month)"><input type="number" step="any" className="input-field min-h-[44px]" value={revGrowth} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRevGrowth)} /></Field>
+        <Field label="Monthly expenses now ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={expenses} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setExpenses)} /></Field>
+        <Field label="Expense growth (% / month)"><input type="number" step="any" className="input-field min-h-[44px]" value={expGrowth} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setExpGrowth)} /></Field>
+      </div>
+      <p className="text-sm" role="status">{result.alive
+        ? <>You are <strong>default alive</strong> — revenue covers expenses in month {result.profitMonth} with {money(result.endCash)} still in the bank, and cash never drops below {money(result.lowest)} (month {result.lowestMonth}).</>
+        : <>You are <strong>default dead</strong> on these numbers{result.cashOutMonth ? ` — cash runs out in month ${result.cashOutMonth}, before revenue covers expenses` : ' — revenue does not catch expenses within 20 years'}. {result.growthNeeded !== null ? `Growing revenue ${result.growthNeeded.toFixed(2)}% a month instead would keep you alive` : 'Even 100% monthly growth does not save it'}{result.cutNeeded !== null && result.cutNeeded > 0 ? `, or cutting ${money(result.cutNeeded)} a month of expenses at your current growth` : ''}.</>}</p>
+      <StatCards items={[
+        ['Verdict', result.alive ? 'Default alive' : 'Default dead'],
+        ['Month revenue covers expenses', result.profitMonth !== null ? `Month ${result.profitMonth}` : 'Not before cash runs out'],
+        ['Cash-out month', result.cashOutMonth ? `Month ${result.cashOutMonth}` : '—'],
+        ['Lowest cash point', `${money(result.lowest)} in month ${result.lowestMonth}`],
+        ['Monthly growth needed to survive', result.growthNeeded !== null ? `${result.growthNeeded.toFixed(2)}%` : 'Over 100%'],
+        ['Monthly expense cut needed', result.cutNeeded !== null ? money(result.cutNeeded) : 'Not enough on its own'],
+      ]} />
+      <CopyBtn text={`Default ${result.alive ? 'alive' : 'dead'}: cash ${money(cash)}, revenue ${money(revenue)}/month growing ${revGrowth}%, expenses ${money(expenses)}/month growing ${expGrowth}%. ${result.alive ? `Profitable in month ${result.profitMonth}, lowest cash ${money(result.lowest)}.` : `Cash out in month ${result.cashOutMonth ?? '—'}; growth needed ${result.growthNeeded !== null ? result.growthNeeded.toFixed(2) + '%/month' : 'over 100%'}, cut needed ${result.cutNeeded !== null ? money(result.cutNeeded) + '/month' : 'n/a'}.`}`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Paul Graham's test: if revenue keeps growing at its recent rate and expenses stay on their path, do you reach profitability on the money you have, with no new funding? Use your average month-over-month growth over the last three to six months, and try a lower rate too — early numbers are noisy. Set expense growth to 0% for the strict version from the essay.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -2748,6 +3219,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'csat-calculator': return <CsatTool />;
     case 'funnel-calculator': return <FunnelTool />;
     case 'burn-multiple-calculator': return <BurnMultipleTool />;
+    case '13-week-cash-flow': return <CashFlow13Tool />;
+    case 'accounts-receivable-aging': return <ArAgingTool />;
+    case 'app-store-fee-calculator': return <AppStoreFeeTool />;
+    case 'cash-conversion-cycle': return <CashConversionTool />;
+    case 'depreciation-calculator': return <DepreciationTool />;
+    case 'default-alive-calculator': return <DefaultAliveTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
