@@ -71,7 +71,6 @@ export const PDF_FROM_ALIAS: Record<string, string> = {
 };
 
 export const BUSINESS_ALIAS: Record<string, string> = {
-  'invoice-generator': 'gst-invoice',
   'invoice-hours': 'gst-invoice',
   'bill-generator': 'pos-billing',
   'receipt-generator': 'receipt-packing-slip',
@@ -92,7 +91,6 @@ export const DEAD_SLUG_REDIRECTS: Record<string, string> = {
   'bill-generator': 'pos-billing',
   'docx-to-pdf': 'word-to-pdf',
   'edit-pdf-text': 'pdf-editor',
-  'invoice-generator': 'gst-invoice',
   'invoice-hours': 'gst-invoice',
   'pdf-add-date': 'headers-footers',
   'pdf-annotate': 'pdf-editor',
