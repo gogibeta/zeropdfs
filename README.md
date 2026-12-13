@@ -1,6 +1,6 @@
-# ZeroPDFs — 968 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 974 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **968 client-side tools across 2046 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **974 client-side tools across 2058 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 82: GTA roleplay character & crew generators)
+
+Headlines: **six roleplay generators** continuing the gtatools.net roleplay section, inputs/outputs/sheet structure reimplemented natively on batch 81's seeded RNG and sheet UI: character creator (12 archetypes, full sheet + server bio, reroll single fields), appearance (6 styles, BMI-derived weight, bio paragraph), quirks (2–8 across 5 kinds, play tips), backstory (10 narrative engines, four-part story + quick facts), heist crew (roles, cuts adding to 100%, target, four-step plan, weak link) and full gang sheet (founding year, turf, roster, rival, colours, rank ladder). Paid AI Pro modes not reproduced. GitHub todo matched local exactly before building. Proof: build exit 0 (2058 pages, sitemap 1021), harden 0 leaks, bare-name 0; first live check caught "[object Object]" place names and short quirk banks, fixed and redeployed, production `09a11edc`, cloud browser 6/6 PASS. Site now 974 tools. Next: rest of roleplay, create, compare, maps. Details: `muse changes/82nd-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 81: GTA roleplay name generators)
 
