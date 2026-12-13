@@ -6412,6 +6412,1483 @@ function DarkPaletteTool() {
   );
 }
 
+
+/* ---------------- Batch 114: brokefounder pack part 8 ---------------- */
+
+/* ---------------- Data Room Checklist ---------------- */
+
+interface RoomItem { id: string; title: string; why: string; stage: 'seed' | 'a' }
+interface RoomSection { name: string; items: RoomItem[] }
+const room = (id: string, title: string, why: string, stage: 'seed' | 'a' = 'seed'): RoomItem => ({ id, title, why, stage });
+const ROOM_SECTIONS: RoomSection[] = [
+  { name: 'Company and legal', items: [
+    room('deck', 'Latest pitch deck and a one-page company summary', 'Usually the first file opened. Its numbers must match the rest of the room, or the gaps become the questions.'),
+    room('incorporation', 'Certificate of incorporation, amendments and name changes', 'Confirms the company exists, its exact legal name and where it is registered — the entity investors buy shares in.'),
+    room('bylaws', 'Current bylaws or articles of association', 'They set the rules on share issues, board seats and votes that the new round has to fit into.'),
+    room('approvals', 'Board and shareholder approvals: minutes and written consents', 'Share issues, option grants and other big decisions usually need formal approval; lawyers check each one was given.'),
+    room('subsidiaries', 'Subsidiaries, branches and where the company is registered to operate', 'Investors need the full entity picture, including dormant companies and foreign registrations.', 'a'),
+    room('litigation', 'Litigation, disputes and regulatory correspondence', 'Anything that could cost money or block the round has to be disclosed, not discovered.', 'a'),
+  ] },
+  { name: 'Cap table and equity', items: [
+    room('captable', 'Fully diluted cap table: shares, options, SAFEs, notes and warrants', 'The first thing a lead investor’s lawyer checks. It must match the signed documents line by line.'),
+    room('safes', 'Signed SAFEs and convertible notes, with caps, discounts and MFN clauses', 'They convert in this round and change what everyone ends up with. Model the conversion before negotiating.'),
+    room('past-issues', 'Signed documents for every past share issue', 'Subscription or purchase agreements and the approvals behind them, so every cap-table line has paper behind it.'),
+    room('founder-vesting', 'Founder share agreements with vesting', 'Investors want founder shares to vest, so a cofounder who leaves early does not keep a large stake.'),
+    room('83b', '83(b) election copies for founders with vesting shares (US taxpayers)', 'The election must be filed within 30 days of the grant and cannot be filed late; without it tax can fall due as shares vest.'),
+    room('option-plan', 'Option plan, its board approval and every grant made under it', 'Options promised in an offer letter but never board-approved lead to disputes; investors check each grant.'),
+    room('option-ledger', 'Option ledger: grants, exercises, cancellations and the pool left', 'Series A investors reconcile the pool they are being asked to top up against every past grant.', 'a'),
+  ] },
+  { name: 'Financials', items: [
+    room('pnl', 'Monthly profit and loss since you started', 'Investors read trends month by month, not yearly totals. If the books are behind, catch up before opening the room.'),
+    room('burn', 'Current bank balance, monthly burn and runway', 'Shows how long you can last without new money and how urgent the round is. Use the same numbers as the deck.'),
+    room('model', 'Financial model: 18 to 36 months of projections and the assumptions behind them', 'Hiring, pricing, conversion and churn assumptions get more questions than the totals. Make them easy to find and change.'),
+    room('use-of-funds', 'Use of funds: what this round pays for and the milestones it reaches', 'Links the amount asked for to hires, months of runway and what must be shown before the next round.'),
+    room('debt', 'Loans, credit lines, grants and any security over company assets', 'Debt is repaid before shareholders, and grants can carry conditions on how the money is used.'),
+    room('audited', 'Annual accounts, tax filings and any audit or review reports', 'At Series A the monthly numbers get checked against filed accounts and tax returns.', 'a'),
+    room('unit-econ', 'Unit economics: CAC, LTV, payback and gross margin by cohort', 'Later investors price the round on whether each customer makes money, not just on growth.', 'a'),
+  ] },
+  { name: 'Metrics and customers', items: [
+    room('metrics', 'Key metrics by month: revenue or MRR, growth and active users', 'One table investors can trust beats numbers scattered across slides. Define each metric once and keep the definition.'),
+    room('retention', 'Retention: users or customers still active after 1, 3 and 6 months', 'Growth without retention is a leaky bucket; investors look at both together.'),
+    room('top-customers', 'Top customers, pilots or letters of intent', 'Shows who pays or is about to, and what each one is worth.'),
+    room('references', 'Two or three customers happy to take a reference call', 'Investors often call customers before committing. Ask first and brief them so the call is easy.'),
+    room('pipeline', 'Sales pipeline with stages and expected close dates', 'Shows whether the growth forecast has real deals behind it.'),
+    room('cohorts', 'Cohort tables: revenue and logo retention by signup month', 'Series A diligence goes cohort by cohort to see whether newer customers stick better than older ones.', 'a'),
+    room('concentration', 'Customer concentration: share of revenue from the top 1, 5 and 10', 'One customer at 40% of revenue is a risk investors will price, so show it before they find it.', 'a'),
+  ] },
+  { name: 'Product and tech', items: [
+    room('demo', 'Product demo or a test account investors can try', 'Many investors want to click through the product themselves, not only watch a video.'),
+    room('roadmap', 'Product roadmap for the next 12 to 18 months', 'Shows what the round builds and how it connects to the milestones in your use of funds.'),
+    room('moat', 'One page on what is hard to copy', 'Explains the technology, data or know-how a competitor would struggle to rebuild. Keep the jargon out.'),
+    room('security', 'Security posture: access controls, backups, pen tests, SOC 2 or ISO 27001 status', 'Enterprise customers and Series A investors both ask; a short honest summary beats silence.', 'a'),
+    room('open-source', 'Open-source licences used in the product, and any copyleft exposure', 'Copyleft code in a shipped product can create obligations investors’ lawyers will hunt for.', 'a'),
+  ] },
+  { name: 'Team and HR', items: [
+    room('bios', 'Founder and key team bios', 'Early investors back people. Show why this team can win this market.'),
+    room('team-list', 'Team list: roles, start dates, location, salary and equity', 'Shows what payroll adds to the burn and who already holds shares or options.'),
+    room('contracts', 'Signed employment and contractor agreements', 'Checks everyone has signed terms, including confidentiality and the clauses that give the company their work.'),
+    room('hiring-plan', 'Hiring plan: the roles this round pays for and when', 'People are usually the biggest cost a round pays for; investors check the plan matches the budget.'),
+    room('handbook', 'Employee handbook, benefits and any contractor misclassification risk', 'Misclassified contractors can turn into back-tax and benefits liabilities at diligence.', 'a'),
+  ] },
+  { name: 'IP and contracts', items: [
+    room('ip-assignment', 'IP assignment agreements from founders, employees and contractors', 'The company, not the people who built it, must own the code, designs and brand. Without a signed assignment a contractor may still own what they made.'),
+    room('domains', 'Domains, trademarks and any patents or applications, in the company’s name', 'A domain or trademark registered to a founder personally should move to the company before the round.'),
+    room('terms', 'Terms of service and privacy policy', 'Shows clear terms with customers and that the privacy policy matches what the product really does.'),
+    room('customer-agreement', 'Standard customer agreement or order form', 'Shows the terms you usually sell on: length, payment, renewals and limits on liability.'),
+    room('material-contracts', 'Material contracts: top customers, key suppliers, leases, insurance', 'Anything with a change-of-control clause, exclusivity or a large commitment gets read at Series A.', 'a'),
+    room('dpa', 'Data processing agreements and sub-processor list', 'Shows personal data is handled under contract, which enterprise buyers and investors both check.', 'a'),
+  ] },
+];
+type RoomStatus = 'have' | 'progress' | 'skip';
+interface RoomCustom { id: string; section: string; title: string }
+
+function DataRoomTool() {
+  const [company, setCompany] = useState('');
+  const [stage, setStage] = useState<'seed' | 'a'>('seed');
+  const [status, setStatus] = useState<Record<string, RoomStatus>>({});
+  const [custom, setCustom] = useState<RoomCustom[]>([]);
+  const [deleted, setDeleted] = useState<string[]>([]);
+  const [titles, setTitles] = useState<Record<string, string>>({});
+  const [showWhy, setShowWhy] = useState(true);
+  const [hideDone, setHideDone] = useState(false);
+  const [editing, setEditing] = useState('');
+  const [newDoc, setNewDoc] = useState<Record<string, string>>({});
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('zp-data-room');
+      if (raw) {
+        const s = JSON.parse(raw);
+        if (s.company) setCompany(s.company);
+        if (s.stage) setStage(s.stage);
+        if (s.status) setStatus(s.status);
+        if (s.custom) setCustom(s.custom);
+        if (s.deleted) setDeleted(s.deleted);
+        if (s.titles) setTitles(s.titles);
+      }
+    } catch { /* storage unavailable */ }
+    setLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!loaded) return;
+    try { localStorage.setItem('zp-data-room', JSON.stringify({ company, stage, status, custom, deleted, titles })); } catch { /* ignore */ }
+  }, [loaded, company, stage, status, custom, deleted, titles]);
+
+  const visible = (it: RoomItem) => (stage === 'a' || it.stage === 'seed') && !deleted.includes(it.id);
+  const allItems: { section: string; item: RoomItem }[] = [];
+  for (const sec of ROOM_SECTIONS) for (const it of sec.items) if (visible(it)) allItems.push({ section: sec.name, item: it });
+  for (const c of custom) if (!deleted.includes(c.id)) allItems.push({ section: c.section, item: { id: c.id, title: c.title, why: 'Added by you.', stage: 'seed' } });
+  const counted = allItems.filter(({ item }) => status[item.id] !== 'skip');
+  const have = counted.filter(({ item }) => status[item.id] === 'have').length;
+  const pct = counted.length ? Math.round((have / counted.length) * 100) : 100;
+  const next = counted.find(({ item }) => status[item.id] !== 'have');
+  const titleOf = (it: RoomItem) => titles[it.id] || it.title;
+
+  const md = useMemo(() => {
+    const lines = [`# ${company.trim() || 'Company'} — data room checklist (${stage === 'a' ? 'Series A' : 'Seed'})`, '',
+      `${have} of ${counted.length} documents in place (${pct}%).`, ''];
+    for (const sec of ROOM_SECTIONS) {
+      const mine = allItems.filter((x) => x.section === sec.name);
+      if (!mine.length) continue;
+      lines.push(`## ${sec.name}`, '');
+      for (const { item } of mine) {
+        const st = status[item.id];
+        const box = st === 'have' ? '[x]' : st === 'skip' ? '[~]' : '[ ]';
+        lines.push(`- ${box} ${titleOf(item)}${st === 'progress' ? ' (in progress)' : st === 'skip' ? ' (not needed)' : ''}`);
+      }
+      lines.push('');
+    }
+    return lines.join('\n');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [company, stage, status, custom, deleted, titles]);
+
+  const statusBtn = (it: RoomItem, value: RoomStatus, label: string) => (
+    <button type="button" aria-pressed={status[it.id] === value}
+      className={(status[it.id] === value ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px] px-3'}
+      onClick={() => setStatus({ ...status, [it.id]: value })}>{label}</button>
+  );
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">The documents investors tend to ask for in due diligence, from the cap table and SAFEs to IP assignments and customer contracts, sorted by section and stage. Mark each one as you gather it. This is the list, not the data room — no files are uploaded, and your marks are saved in this browser only.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Company name (optional, used as the export title)">
+          <input className={inputCls} value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Acme Inc." />
+        </Field>
+        <Field label="Raising">
+          <select className={inputCls} value={stage} onChange={(e) => setStage(e.target.value as 'seed' | 'a')}>
+            <option value="seed">Seed</option>
+            <option value="a">Series A</option>
+          </select>
+        </Field>
+      </div>
+      <p className="text-sm">{counted.length + allItems.filter(({ item }) => status[item.id] === 'skip').length} documents {stage === 'a' ? 'Series A' : 'seed'} investors tend to ask for{stage === 'a' ? ', including the Series A extras marked below' : ''}. A checklist, not legal or financial advice — your lawyer and lead investor decide what the final room needs.</p>
+      <div className="flex flex-wrap gap-4 text-sm">
+        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={showWhy} onChange={(e) => setShowWhy(e.target.checked)} /> Show why each document matters</label>
+        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> Hide what you have or do not need</label>
+      </div>
+      <p className="text-sm" role="status"><strong>Data room ready {pct}%</strong> — {have} of {counted.length} documents in place{next ? `. Next up: ${titleOf(next.item)}` : '. Everything on the list is in place.'}</p>
+      <div className="h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div className="h-full bg-[#2b8bf2]" style={{ width: pct + '%' }} />
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {ROOM_SECTIONS.map((sec) => {
+          const mine = allItems.filter((x) => x.section === sec.name && status[x.item.id] !== 'skip');
+          const done = mine.filter((x) => status[x.item.id] === 'have').length;
+          return (
+            <div key={sec.name} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+              <p className="text-sm font-semibold">{sec.name} <span className="font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">{done} of {mine.length}</span></p>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]">
+                <div className="h-full bg-[#2b8bf2]" style={{ width: (mine.length ? (done / mine.length) * 100 : 100) + '%' }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {ROOM_SECTIONS.map((sec) => {
+        const mine = allItems.filter((x) => x.section === sec.name)
+          .filter(({ item }) => !hideDone || (status[item.id] !== 'have' && status[item.id] !== 'skip'));
+        const secCounted = allItems.filter((x) => x.section === sec.name && status[x.item.id] !== 'skip');
+        const secHave = secCounted.filter((x) => status[x.item.id] === 'have').length;
+        return (
+          <section key={sec.name} className="space-y-2">
+            <h3 className="text-base font-bold">{sec.name} <span className="text-sm font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">{secHave} / {secCounted.length}</span></h3>
+            {mine.map(({ item }) => (
+              <div key={item.id} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+                {editing === item.id ? (
+                  <input className={inputCls} aria-label="Document title" value={titleOf(item)}
+                    onChange={(e) => setTitles({ ...titles, [item.id]: e.target.value })} />
+                ) : (
+                  <p className="text-sm font-semibold">{titleOf(item)}{item.stage === 'a' ? <span className="ml-2 rounded bg-[#e6e7ea] px-1.5 py-0.5 text-xs dark:bg-[#323238]">Series A</span> : null}</p>
+                )}
+                {showWhy ? <p className="mt-1 text-sm text-[#4b505c] dark:text-[#b4b6be]">{item.why}</p> : null}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {statusBtn(item, 'have', 'Have it')}
+                  {statusBtn(item, 'progress', 'In progress')}
+                  {statusBtn(item, 'skip', 'Not needed')}
+                  <button type="button" className="btn-secondary min-h-[44px] px-3" onClick={() => setEditing(editing === item.id ? '' : item.id)}>{editing === item.id ? 'Done editing' : 'Edit'}</button>
+                  <button type="button" className="btn-secondary min-h-[44px] px-3" onClick={() => setDeleted([...deleted, item.id])}>Delete</button>
+                </div>
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-2">
+              <input className={inputCls + ' max-w-md'} aria-label={'Add a document to ' + sec.name} placeholder="Add a document…"
+                value={newDoc[sec.name] || ''} onChange={(e) => setNewDoc({ ...newDoc, [sec.name]: e.target.value })} />
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+                const t = (newDoc[sec.name] || '').trim();
+                if (!t) return;
+                setCustom([...custom, { id: 'custom-' + Date.now(), section: sec.name, title: t }]);
+                setNewDoc({ ...newDoc, [sec.name]: '' });
+              }}>Add a document</button>
+            </div>
+          </section>
+        );
+      })}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={md} filename="data-room-checklist.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setStatus({})}>Clear every status</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setStatus({}); setCustom([]); setDeleted([]); setTitles({}); setCompany(''); setStage('seed'); }}>Reset to the starter list</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Have it counts as in place. In progress stays open. Not needed leaves the total, so the percentage only counts what you really have to gather. Set the room up before the first investor meetings — tracking down missing signatures can take weeks.</p>
+    </div>
+  );
+}
+
+/* ---------------- Decision Matrix ---------------- */
+
+interface MatrixExample { label: string; criteria: [string, number][]; options: [string, number[]][] }
+const MATRIX_EXAMPLES: MatrixExample[] = [
+  { label: 'Pick a first market', criteria: [['Pain', 30], ['Ability to pay', 25], ['Easy to reach', 25], ['Product fit', 20]],
+    options: [['Agencies', [7, 7, 7, 7]], ['Freelancers', [6, 8, 6, 7]], ['In-house teams', [7, 5, 6, 7]]] },
+  { label: 'Hire or outsource', criteria: [['Speed to start', 25], ['Cost', 30], ['Quality control', 25], ['Scales later', 20]],
+    options: [['Hire full-time', [4, 4, 9, 9]], ['Contractor', [8, 7, 6, 5]], ['Agency', [7, 5, 7, 8]]] },
+  { label: 'Choose a pricing model', criteria: [['Revenue per customer', 35], ['Easy to understand', 25], ['Grows with usage', 25], ['Low churn risk', 15]],
+    options: [['Flat monthly', [5, 10, 3, 7]], ['Per seat', [7, 8, 8, 6]], ['Usage-based', [9, 5, 10, 4]]] },
+];
+
+function DecisionMatrixTool() {
+  const [criteria, setCriteria] = useState<{ name: string; weight: number }[]>(
+    MATRIX_EXAMPLES[0].criteria.map(([name, weight]) => ({ name, weight })));
+  const [options, setOptions] = useState<{ name: string; scores: number[] }[]>(
+    MATRIX_EXAMPLES[0].options.map(([name, scores]) => ({ name, scores: [...scores] })));
+
+  const totalWeight = criteria.reduce((a, c) => a + Math.max(0, c.weight), 0);
+  const scored = options.map((o, i) => ({
+    name: o.name, idx: i,
+    score: totalWeight ? criteria.reduce((a, c, j) => a + Math.max(0, c.weight) * (o.scores[j] || 0), 0) / totalWeight : 0,
+  })).sort((a, b) => b.score - a.score);
+  const winner = scored[0];
+  const runner = scored[1];
+  const gap = winner && runner ? winner.score - runner.score : 0;
+  const closeCall = !!runner && gap < 0.5;
+
+  // Tipping point per criterion: weight w (others fixed) where a challenger ties the winner.
+  const tips = criteria.map((c, j) => {
+    if (!winner) return null;
+    const wOpt = options[winner.idx];
+    const restWinner = criteria.reduce((a, cc, k) => (k === j ? a : a + Math.max(0, cc.weight) * (wOpt.scores[k] || 0)), 0);
+    let best: { w: number; name: string } | null = null;
+    options.forEach((o, i) => {
+      if (i === winner.idx) return;
+      const rest = criteria.reduce((a, cc, k) => (k === j ? a : a + Math.max(0, cc.weight) * (o.scores[k] || 0)), 0);
+      const denom = (o.scores[j] || 0) - (wOpt.scores[j] || 0);
+      if (!denom) return;
+      const w = (restWinner - rest) / denom;
+      if (w <= 0 || !Number.isFinite(w)) return;
+      // Only count if moving from the current weight to w actually crosses into a flip.
+      if (Math.abs(w - c.weight) < 1e-9) return;
+      if (!best || Math.abs(w - c.weight) < Math.abs(best.w - c.weight)) best = { w, name: o.name };
+    });
+    return best ? { criterion: c.name, weight: c.weight, ...(best as { w: number; name: string }) } : null;
+  });
+  const flips = tips.filter(Boolean) as { criterion: string; weight: number; w: number; name: string }[];
+  const smallest = flips.length ? flips.reduce((a, b) => (Math.abs(b.w - b.weight) < Math.abs(a.w - a.weight) ? b : a)) : null;
+  const shareAt = (critName: string, w: number) => {
+    const others = criteria.filter((c) => c.name !== critName).reduce((a, c) => a + Math.max(0, c.weight), 0);
+    return others + w ? Math.round((w / (others + w)) * 100) : 0;
+  };
+
+  const loadExample = (ex: MatrixExample) => {
+    setCriteria(ex.criteria.map(([name, weight]) => ({ name, weight })));
+    setOptions(ex.options.map(([name, scores]) => ({ name, scores: [...scores] })));
+  };
+  const csv = toCsvText([['option', ...criteria.map((c) => `${c.name} (weight ${c.weight})`), 'score'],
+    ...scored.map((s) => [s.name, ...options[s.idx].scores.map(String), s.score.toFixed(2)])]);
+  const summary = winner ? `${winner.name} wins with ${winner.score.toFixed(2)} / 10${runner ? `, ${gap.toFixed(2)} points ahead of ${runner.name}` : ''}.${smallest ? ` Smallest flip: ${smallest.w > smallest.weight ? 'raise' : 'lower'} the weight of ${smallest.criterion} from ${smallest.weight} to ${smallest.w > smallest.weight ? 'above' : 'below'} ${smallest.w.toFixed(1)} and ${smallest.name} wins.` : ' No single weight change flips the result.'}` : '';
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Stuck between options? Weight what matters, score each option from 1 to 10, and see the winner, how close the runner-up is and how much a weight would have to move to change the answer. 10 is always best — for cost, 10 means cheapest; for risk, 10 means safest.</p>
+      {winner ? (
+        <p className="text-sm" role="status">
+          {closeCall ? <strong>Close call. </strong> : null}
+          <strong>{winner.name}</strong> scores {winner.score.toFixed(2)} out of 10
+          {runner ? `, ${gap.toFixed(2)} points ahead of ${runner.name} (${runner.score.toFixed(2)})` : ''}.
+          {smallest ? ` ${smallest.w > smallest.weight ? 'Raise' : 'Lower'} the weight of ${smallest.criterion} from ${smallest.weight} to ${smallest.w > smallest.weight ? 'above' : 'below'} ${smallest.w.toFixed(1)} (${shareAt(smallest.criterion, smallest.weight)}% to ${shareAt(smallest.criterion, smallest.w)}% of the total) and ${smallest.name} wins — no smaller change to a single weight flips it.` : ' No single change to one weight flips the result, so the winner is robust.'}
+        </p>
+      ) : null}
+      <ol className="space-y-1 text-sm">
+        {scored.map((s, i) => <li key={s.idx}><strong>{i + 1}. {s.name}</strong> — {s.score.toFixed(2)} / 10</li>)}
+      </ol>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Criteria and weights (only their share of the total counts)</span>
+        <div className="space-y-2">
+          {criteria.map((c, j) => (
+            <div key={j} className="flex flex-wrap items-center gap-2">
+              <input className={inputCls + ' max-w-xs'} aria-label="Criterion" value={c.name}
+                onChange={(e) => setCriteria(criteria.map((x, k) => (k === j ? { ...x, name: e.target.value } : x)))} />
+              <input type="number" min={0} className={inputCls + ' w-24'} aria-label={'Weight for ' + c.name} value={c.weight}
+                onChange={(e) => setCriteria(criteria.map((x, k) => (k === j ? { ...x, weight: Math.max(0, parseFloat(e.target.value) || 0) } : x)))} />
+              <span className="text-sm tabular-nums">{totalWeight ? Math.round((Math.max(0, c.weight) / totalWeight) * 100) : 0}%</span>
+              <button type="button" className="btn-secondary min-h-[44px] px-3" disabled={criteria.length <= 1}
+                onClick={() => { setCriteria(criteria.filter((_, k) => k !== j)); setOptions(options.map((o) => ({ ...o, scores: o.scores.filter((_, k) => k !== j) }))); }}>Remove</button>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn-secondary mt-2 min-h-[44px]"
+          onClick={() => { setCriteria([...criteria, { name: 'New criterion', weight: 10 }]); setOptions(options.map((o) => ({ ...o, scores: [...o.scores, 5] }))); }}>Add a criterion</button>
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Option</th>
+            {criteria.map((c, j) => <th key={j} className={thCls}>{c.name} (weight {totalWeight ? Math.round((Math.max(0, c.weight) / totalWeight) * 100) : 0}%)</th>)}
+            <th className={thCls}>Score</th><th className={thCls}><span className="sr-only">Remove</span></th>
+          </tr></thead>
+          <tbody>
+            {options.map((o, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls}><input className={inputCls + ' min-w-[140px]'} aria-label="Option" value={o.name}
+                  onChange={(e) => setOptions(options.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)))} /></td>
+                {criteria.map((c, j) => (
+                  <td key={j} className={tdCls}>
+                    <input type="number" min={1} max={10} step={0.5} className={inputCls + ' w-20'}
+                      aria-label={`${o.name} score for ${c.name}`} value={o.scores[j] ?? 5}
+                      onChange={(e) => setOptions(options.map((x, k) => k === i
+                        ? { ...x, scores: x.scores.map((s, m) => (m === j ? Math.min(10, Math.max(1, parseFloat(e.target.value) || 1)) : s)) } : x))} />
+                  </td>
+                ))}
+                <td className={tdCls + ' font-bold'}>{(scored.find((s) => s.idx === i)?.score || 0).toFixed(2)}</td>
+                <td className={tdCls}><button type="button" className="btn-secondary min-h-[44px] px-3" disabled={options.length <= 1}
+                  onClick={() => setOptions(options.filter((_, k) => k !== i))}>Remove</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <button type="button" className="btn-secondary min-h-[44px]"
+        onClick={() => setOptions([...options, { name: 'New option', scores: criteria.map(() => 5) }])}>Add an option</button>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Tipping point for each weight</span>
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+              <th className={thCls}>Criterion</th><th className={thCls}>Weight</th><th className={thCls}>Share</th>
+              <th className={thCls}>Winner changes if</th><th className={thCls}>New winner</th>
+            </tr></thead>
+            <tbody>
+              {criteria.map((c, j) => {
+                const tip = tips[j];
+                return (
+                  <tr key={j} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                    <td className={tdCls + ' font-semibold'}>{c.name}</td>
+                    <td className={tdCls}>{c.weight}</td>
+                    <td className={tdCls}>{totalWeight ? Math.round((Math.max(0, c.weight) / totalWeight) * 100) : 0}%</td>
+                    <td className={tdCls}>{tip ? `${tip.w > tip.weight ? 'Raised above' : 'Lowered below'} ${tip.w.toFixed(1)}` : 'No single change'}</td>
+                    <td className={tdCls}>{tip ? tip.name : '—'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-2 text-sm">Each line moves one weight and keeps the others fixed. At the number shown the two options tie; go past it and the new winner takes first place. A gap under 0.5 points is a close call — small changes in your scores could swap the order. If the result feels wrong, a score is off, a criterion is missing, or a weight does not match what you really care about.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csv} filename="decision-matrix.csv" label="Download CSV" type="text/csv" />
+        {MATRIX_EXAMPLES.map((ex) => (
+          <button key={ex.label} type="button" className="btn-secondary min-h-[44px]" onClick={() => loadExample(ex)}>Try: {ex.label}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => loadExample(MATRIX_EXAMPLES[0])}>Reset</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Dilution Calculator ---------------- */
+
+const DILUTION_CURRENCIES: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
+function DilutionTool() {
+  const [currency, setCurrency] = useState('USD');
+  const [own, setOwn] = useState(50);
+  const [raise, setRaise] = useState(500000);
+  const [pre, setPre] = useState(4500000);
+  const [pool, setPool] = useState(0);
+  const sym = DILUTION_CURRENCIES[currency] || '$';
+  const fmtMoney = (n: number) => (n < 0 ? '-' : '') + sym + Math.abs(Math.round(n)).toLocaleString('en-US');
+  const post = pre + raise;
+  const investorShare = post > 0 ? raise / post : 0;
+  const poolShare = Math.min(100, Math.max(0, pool)) / 100;
+  const keep = 1 - investorShare - poolShare;
+  const newOwn = own * keep;
+  const otherExisting = (100 - own) * keep;
+  const dilutedBy = own > 0 ? (1 - newOwn / own) * 100 : 0;
+  const valueNow = (newOwn / 100) * post;
+  const valueBefore = (own / 100) * pre;
+  const invalid = keep <= 0 || own <= 0 || own > 100 || pre <= 0 || raise < 0;
+  const summary = `After raising ${fmtMoney(raise)} at a ${fmtMoney(pre)} pre-money valuation (${fmtMoney(post)} post-money), investors own ${(investorShare * 100).toFixed(1)}%${pool ? ` and the new option pool takes ${pool}%` : ''}. My stake goes from ${own}% to ${newOwn.toFixed(1)}%, worth ${fmtMoney(valueNow)} on paper.`;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How much of your company will you own after this round? Enter your stake today, the raise, the valuation and any new option pool. The pool is assumed to be carved out before the money comes in (the usual term-sheet ask), so only existing holders are diluted by it. SAFEs or notes converting in the round dilute you further.</p>
+      {invalid ? (
+        <p className="text-sm" role="status">Those numbers cannot all be true at once — the investors’ share plus the new pool must leave something for existing holders, and your stake must be between 0 and 100%. Check the raise against the pre-money valuation.</p>
+      ) : (
+        <p className="text-sm" role="status">Your ownership after the round is <strong>{newOwn.toFixed(1)}%</strong>. Investors get {(investorShare * 100).toFixed(1)}% for {fmtMoney(raise)}. You go from {own}% to {newOwn.toFixed(1)}%, worth {fmtMoney(valueNow)} on paper (was {fmtMoney(valueBefore)} of the pre-money valuation).</p>
+      )}
+      <StatCards items={[
+        ['Post-money valuation', fmtMoney(post)],
+        ['Investors own', (investorShare * 100).toFixed(1) + '%'],
+        ['You were diluted by', dilutedBy.toFixed(1) + '% of your stake'],
+      ]} />
+      {!invalid ? (
+        <div>
+          <div className="flex h-8 overflow-hidden rounded-xl text-xs font-semibold text-white" role="img"
+            aria-label={`Ownership after the round: you ${newOwn.toFixed(1)}%, other existing holders ${otherExisting.toFixed(1)}%, new investors ${(investorShare * 100).toFixed(1)}%, option pool ${pool}%`}>
+            <div className="flex items-center justify-center bg-[#2b8bf2]" style={{ width: newOwn + '%' }}>{newOwn >= 8 ? 'You ' + newOwn.toFixed(1) + '%' : ''}</div>
+            <div className="flex items-center justify-center bg-[#7b7f8a]" style={{ width: otherExisting + '%' }}>{otherExisting >= 8 ? 'Others ' + otherExisting.toFixed(1) + '%' : ''}</div>
+            <div className="flex items-center justify-center bg-[#e8590c]" style={{ width: investorShare * 100 + '%' }}>{investorShare * 100 >= 8 ? 'Investors ' + (investorShare * 100).toFixed(1) + '%' : ''}</div>
+            {poolShare > 0 ? <div className="flex items-center justify-center bg-[#2f9e44]" style={{ width: poolShare * 100 + '%' }}>{pool >= 8 ? 'Pool ' + pool + '%' : ''}</div> : null}
+          </div>
+          <p className="mt-1.5 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">You {newOwn.toFixed(1)}% · other existing holders {otherExisting.toFixed(1)}% · new investors {(investorShare * 100).toFixed(1)}%{pool ? ` · new option pool ${pool}%` : ''}. Most priced rounds sell 15–25% of the company; add a pool and founders often lose 20–30% of their stake in one round.</p>
+        </div>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Currency">
+          <select className={inputCls} value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            {Object.keys(DILUTION_CURRENCIES).map((c) => <option key={c} value={c}>{c} {DILUTION_CURRENCIES[c]}</option>)}
+          </select>
+        </Field>
+        <Field label="Your ownership today (%)">
+          <input type="number" min={0} max={100} className={inputCls} value={own} onChange={(e) => parseNum(e.target.value, setOwn)} />
+        </Field>
+        <Field label={`Amount raised (${sym})`}>
+          <input type="number" min={0} className={inputCls} value={raise} onChange={(e) => parseNum(e.target.value, setRaise)} />
+        </Field>
+        <Field label={`Pre-money valuation (${sym})`}>
+          <input type="number" min={0} className={inputCls} value={pre} onChange={(e) => parseNum(e.target.value, setPre)} />
+        </Field>
+        <Field label="New option pool (% after the round, 0 if none)">
+          <input type="number" min={0} max={90} className={inputCls} value={pool} onChange={(e) => parseNum(e.target.value, setPool)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setOwn(80); setRaise(250000); setPre(2000000); setPool(0); }}>Try: Pre-seed</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setOwn(60); setRaise(1500000); setPre(8000000); setPool(10); }}>Try: Seed with pool</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setOwn(45); setRaise(10000000); setPre(40000000); setPool(5); }}>Try: Series A</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setOwn(50); setRaise(500000); setPre(4500000); setPool(0); setCurrency('USD'); }}>Reset</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Post-money is pre-money plus the raise. Investors own the raise divided by post-money. Your new stake is your old stake times what is left after the investors’ share and the new pool. A higher valuation means less dilution for the same raise — but one you cannot grow into makes the next round harder.</p>
+    </div>
+  );
+}
+
+/* ---------------- Database Schema Visualizer ---------------- */
+
+interface SchemaColumn { name: string; type: string; pk: boolean; fk: boolean; uq: boolean; notNull: boolean }
+interface SchemaTable { name: string; columns: SchemaColumn[] }
+interface SchemaRelation { fromTable: string; fromCols: string[]; toTable: string; toCols: string[]; oneToOne: boolean }
+
+const SCHEMA_SAMPLE_PG = `-- A small SaaS: workspaces, people, projects and billing
+CREATE TABLE workspaces (
+  id bigserial PRIMARY KEY,
+  name text NOT NULL,
+  slug varchar(60) NOT NULL UNIQUE,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE users (
+  id bigserial PRIMARY KEY,
+  workspace_id bigint NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
+  email text NOT NULL UNIQUE,
+  full_name text,
+  role text NOT NULL DEFAULT 'member',
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE projects (
+  id bigserial PRIMARY KEY,
+  workspace_id bigint NOT NULL REFERENCES workspaces,
+  owner_id bigint REFERENCES users (id),
+  name text NOT NULL,
+  archived boolean NOT NULL DEFAULT false
+);
+CREATE TABLE tasks (
+  id bigserial PRIMARY KEY,
+  project_id bigint NOT NULL,
+  assignee_id bigint,
+  title text NOT NULL,
+  status varchar(20) NOT NULL DEFAULT 'todo',
+  due_on date,
+  CONSTRAINT tasks_project_fk FOREIGN KEY (project_id) REFERENCES projects (id)
+);
+CREATE TABLE "task_comments" (
+  task_id bigint NOT NULL REFERENCES tasks (id),
+  position int NOT NULL,
+  author_id bigint NOT NULL REFERENCES users (id),
+  body text NOT NULL,
+  PRIMARY KEY (task_id, position)
+);
+CREATE TABLE plans (
+  id text PRIMARY KEY,
+  name text NOT NULL,
+  price_cents integer NOT NULL,
+  billing_interval text NOT NULL
+);
+CREATE TABLE subscriptions (
+  id bigserial PRIMARY KEY,
+  workspace_id bigint NOT NULL UNIQUE,
+  plan_id text NOT NULL REFERENCES plans (id),
+  status text NOT NULL,
+  renews_on date
+);
+ALTER TABLE subscriptions ADD CONSTRAINT subscriptions_workspace_fk FOREIGN KEY (workspace_id) REFERENCES workspaces (id);
+ALTER TABLE tasks ADD FOREIGN KEY (assignee_id) REFERENCES users (id);
+CREATE INDEX tasks_project_idx ON tasks (project_id);`;
+
+const SCHEMA_SAMPLE_MYSQL = `CREATE TABLE \`customers\` (
+  \`id\` int NOT NULL AUTO_INCREMENT,
+  \`email\` varchar(190) NOT NULL,
+  \`name\` varchar(120) DEFAULT NULL,
+  PRIMARY KEY (\`id\`),
+  UNIQUE KEY \`customers_email_uq\` (\`email\`)
+) ENGINE=InnoDB;
+CREATE TABLE \`orders\` (
+  \`id\` int NOT NULL AUTO_INCREMENT,
+  \`customer_id\` int NOT NULL,
+  \`total_cents\` int NOT NULL DEFAULT 0,
+  \`placed_at\` datetime NOT NULL,
+  PRIMARY KEY (\`id\`),
+  CONSTRAINT \`orders_customer_fk\` FOREIGN KEY (\`customer_id\`) REFERENCES \`customers\` (\`id\`)
+) ENGINE=InnoDB;`;
+
+const SCHEMA_SAMPLE_SQLITE = `CREATE TABLE authors (
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  bio TEXT
+);
+CREATE TABLE books (
+  id INTEGER PRIMARY KEY,
+  author_id INTEGER NOT NULL REFERENCES authors(id),
+  title TEXT NOT NULL,
+  isbn TEXT UNIQUE,
+  published_year INTEGER
+);`;
+
+const SCHEMA_SAMPLE_DBML = `Table workspaces {
+  id bigint [pk]
+  name varchar [not null]
+  slug varchar [unique, not null]
+}
+Table users {
+  id bigint [pk]
+  workspace_id bigint [not null, ref: > workspaces.id]
+  email varchar [unique, not null]
+  full_name varchar
+}
+Table projects {
+  id bigint [pk]
+  workspace_id bigint [not null]
+  owner_id bigint
+  name varchar [not null]
+}
+Ref: projects.workspace_id > workspaces.id
+Ref: projects.owner_id > users.id`;
+
+function cleanIdent(s: string): string {
+  return s.trim().replace(/^["`\[]|["`\]]$/g, '').split('.').pop()!.replace(/^["`\[]|["`\]]$/g, '');
+}
+function splitTopLevel(body: string): string[] {
+  const parts: string[] = [];
+  let depth = 0, cur = '', quote = '';
+  for (const ch of body) {
+    if (quote) { cur += ch; if (ch === quote) quote = ''; continue; }
+    if (ch === "'" || ch === '"' || ch === '`') { quote = ch; cur += ch; continue; }
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) { parts.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  if (cur.trim()) parts.push(cur);
+  return parts;
+}
+function parenList(s: string): string[] {
+  const m = s.match(/\(([^)]*)\)/);
+  return m ? m[1].split(',').map((x) => cleanIdent(x.trim().split(/\s+/)[0])).filter(Boolean) : [];
+}
+
+function parseSchema(text: string, mode: string): { tables: SchemaTable[]; relations: SchemaRelation[]; problems: string[] } {
+  const tables: SchemaTable[] = [];
+  const relations: SchemaRelation[] = [];
+  const problems: string[] = [];
+  const byName = new Map<string, SchemaTable>();
+  const addTable = (name: string): SchemaTable => {
+    const key = name.toLowerCase();
+    if (!byName.has(key)) { const t = { name, columns: [] }; byName.set(key, t); tables.push(t); }
+    return byName.get(key)!;
+  };
+  const isDbml = mode === 'dbml' || (mode === 'auto' && /^\s*Table\s+\w+\s*\{/m.test(text) && !/CREATE\s+TABLE/i.test(text));
+
+  if (isDbml) {
+    const aliases = new Map<string, string>();
+    const tableRe = /Table\s+("?[\w.]+"?)(?:\s+as\s+(\w+))?\s*\{([\s\S]*?)\n\}/gi;
+    let m: RegExpExecArray | null;
+    while ((m = tableRe.exec(text))) {
+      const t = addTable(cleanIdent(m[1]));
+      if (m[2]) aliases.set(m[2].toLowerCase(), t.name);
+      for (const rawLine of m[3].split('\n')) {
+        const line = rawLine.trim();
+        if (!line || line.startsWith('//') || /^(indexes|note)\b/i.test(line)) continue;
+        const cm = line.match(/^("?[\w]+"?)\s+([\w()[\], ]+?)(?:\s*\[([^\]]*)\])?\s*$/);
+        if (!cm) continue;
+        const settings = (cm[3] || '').toLowerCase();
+        const col: SchemaColumn = {
+          name: cleanIdent(cm[1]), type: cm[2].trim(),
+          pk: /\bpk\b|primary key/.test(settings), fk: false,
+          uq: /\bunique\b/.test(settings), notNull: /not null/.test(settings),
+        };
+        t.columns.push(col);
+        const ref = (cm[3] || '').match(/ref:\s*([<>-])\s*([\w.]+)\.([\w]+)/i);
+        if (ref) {
+          col.fk = ref[1] !== '<';
+          relations.push(ref[1] === '<'
+            ? { fromTable: cleanIdent(ref[2]), fromCols: [ref[3]], toTable: t.name, toCols: [col.name], oneToOne: false }
+            : { fromTable: t.name, fromCols: [col.name], toTable: cleanIdent(ref[2]), toCols: [ref[3]], oneToOne: ref[1] === '-' });
+        }
+      }
+    }
+    const refRe = /Ref(?:\s+\w+)?:\s*([\w.]+)\.([\w]+)\s*(<>|>|<|-)\s*([\w.]+)\.([\w]+)/gi;
+    while ((m = refRe.exec(text))) {
+      const left = aliases.get(m[1].toLowerCase()) || cleanIdent(m[1]);
+      const right = aliases.get(m[4].toLowerCase()) || cleanIdent(m[4]);
+      if (m[3] === '<') relations.push({ fromTable: right, fromCols: [m[5]], toTable: left, toCols: [m[2]], oneToOne: false });
+      else relations.push({ fromTable: left, fromCols: [m[2]], toTable: right, toCols: [m[5]], oneToOne: m[3] === '-' || m[3] === '<>' });
+    }
+  } else {
+    const noComments = text.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/--[^\n]*/g, ' ');
+    const statements = noComments.split(';');
+    for (const stmt of statements) {
+      const create = stmt.match(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?("[^"]+"|`[^`]+`|\[[\w ]+\]|[\w.]+)\s*\(/i);
+      if (create) {
+        const t = addTable(cleanIdent(create[1]));
+        const start = stmt.indexOf('(', create.index);
+        let depth = 0, end = stmt.length;
+        for (let i = start; i < stmt.length; i++) {
+          if (stmt[i] === '(') depth++;
+          if (stmt[i] === ')') { depth--; if (!depth) { end = i; break; } }
+        }
+        for (const part of splitTopLevel(stmt.slice(start + 1, end))) {
+          const line = part.trim();
+          if (!line) continue;
+          const fkMatch = line.match(/FOREIGN\s+KEY\s*\(([^)]*)\)\s*REFERENCES\s+("[^"]+"|`[^`]+`|[\w.]+)\s*(?:\(([^)]*)\))?/i);
+          if (fkMatch) {
+            relations.push({
+              fromTable: t.name,
+              fromCols: fkMatch[1].split(',').map((x) => cleanIdent(x)),
+              toTable: cleanIdent(fkMatch[2]),
+              toCols: fkMatch[3] ? fkMatch[3].split(',').map((x) => cleanIdent(x)) : [],
+              oneToOne: false,
+            });
+            continue;
+          }
+          if (/^PRIMARY\s+KEY/i.test(line)) {
+            for (const cn of parenList(line)) {
+              const col = t.columns.find((c) => c.name.toLowerCase() === cn.toLowerCase());
+              if (col) col.pk = true;
+            }
+            continue;
+          }
+          if (/^UNIQUE\b/i.test(line)) {
+            const cols = parenList(line);
+            if (cols.length === 1) {
+              const col = t.columns.find((c) => c.name.toLowerCase() === cols[0].toLowerCase());
+              if (col) col.uq = true;
+            }
+            continue;
+          }
+          if (/^(CONSTRAINT|KEY|INDEX|CHECK|EXCLUDE)\b/i.test(line)) continue;
+          const cm = line.match(/^("[^"]+"|`[^`]+`|\[[\w ]+\]|[\w]+)\s+([\s\S]+)$/);
+          if (!cm) continue;
+          const rest = cm[2].trim();
+          const typeMatch = rest.match(/^([\w]+(?:\s*\(\s*[\d, ]+\))?(?:\s+(?:precision|varying|with time zone|without time zone))?)/i);
+          const col: SchemaColumn = {
+            name: cleanIdent(cm[1]),
+            type: typeMatch ? typeMatch[1].replace(/\s+/g, ' ') : rest.split(/\s+/)[0],
+            pk: /PRIMARY\s+KEY/i.test(rest), fk: false,
+            uq: /\bUNIQUE\b/i.test(rest), notNull: /NOT\s+NULL/i.test(rest),
+          };
+          t.columns.push(col);
+          const ref = rest.match(/REFERENCES\s+("[^"]+"|`[^`]+`|[\w.]+)\s*(?:\(([^)]*)\))?/i);
+          if (ref) {
+            col.fk = true;
+            relations.push({
+              fromTable: t.name, fromCols: [col.name], toTable: cleanIdent(ref[1]),
+              toCols: ref[2] ? ref[2].split(',').map((x) => cleanIdent(x)) : [], oneToOne: false,
+            });
+          }
+        }
+        continue;
+      }
+      const alter = stmt.match(/ALTER\s+TABLE\s+(?:ONLY\s+)?("[^"]+"|`[^`]+`|[\w.]+)[\s\S]*?FOREIGN\s+KEY\s*\(([^)]*)\)\s*REFERENCES\s+("[^"]+"|`[^`]+`|[\w.]+)\s*(?:\(([^)]*)\))?/i);
+      if (alter) {
+        relations.push({
+          fromTable: cleanIdent(alter[1]),
+          fromCols: alter[2].split(',').map((x) => cleanIdent(x)),
+          toTable: cleanIdent(alter[3]),
+          toCols: alter[4] ? alter[4].split(',').map((x) => cleanIdent(x)) : [],
+          oneToOne: false,
+        });
+      }
+    }
+  }
+
+  // Resolve FK flags, one-to-one, defaults and problems.
+  for (const rel of relations) {
+    const from = byName.get(rel.fromTable.toLowerCase());
+    const to = byName.get(rel.toTable.toLowerCase());
+    if (!from) { problems.push(`Relation from “${rel.fromTable}”, which is not in the pasted schema.`); continue; }
+    if (!to) { problems.push(`“${rel.fromTable}” references “${rel.toTable}”, which is not in the pasted schema — that relation cannot be drawn.`); continue; }
+    rel.fromTable = from.name; rel.toTable = to.name;
+    if (!rel.toCols.length) {
+      const pk = to.columns.find((c) => c.pk);
+      if (pk) rel.toCols = [pk.name];
+    }
+    for (const cn of rel.fromCols) {
+      const col = from.columns.find((c) => c.name.toLowerCase() === cn.toLowerCase());
+      if (col) col.fk = true;
+      else problems.push(`“${from.name}” has no column “${cn}” for its relation to “${to.name}”.`);
+    }
+    for (const cn of rel.toCols) {
+      if (!to.columns.some((c) => c.name.toLowerCase() === cn.toLowerCase())) {
+        problems.push(`“${to.name}” has no column “${cn}” that “${from.name}” points at.`);
+      }
+    }
+    const fromCols = rel.fromCols.map((cn) => from.columns.find((c) => c.name.toLowerCase() === cn.toLowerCase())).filter(Boolean) as SchemaColumn[];
+    const pkCols = from.columns.filter((c) => c.pk);
+    if (fromCols.length === 1 && (fromCols[0].uq || (pkCols.length === 1 && pkCols[0] === fromCols[0]))) rel.oneToOne = true;
+  }
+  if (!tables.length) problems.push('No tables found. Paste CREATE TABLE statements or DBML Table blocks.');
+  return { tables, relations: relations.filter((r) => byName.has(r.fromTable.toLowerCase()) && byName.has(r.toTable.toLowerCase())), problems };
+}
+
+function SchemaVizTool() {
+  const [text, setText] = useState(SCHEMA_SAMPLE_PG);
+  const [mode, setMode] = useState('auto');
+  const [zoom, setZoom] = useState(100);
+  const [dark, setDark] = useState(false);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const { tables, relations, problems } = useMemo(() => parseSchema(text, mode), [text, mode]);
+  const colCount = tables.reduce((a, t) => a + t.columns.length, 0);
+
+  // Layout: referenced tables left, referencing tables right; unlinked in a row underneath.
+  const linked = new Set<string>();
+  relations.forEach((r) => { linked.add(r.fromTable); linked.add(r.toTable); });
+  const depthOf = new Map<string, number>();
+  const depth = (name: string, seen: Set<string>): number => {
+    if (depthOf.has(name)) return depthOf.get(name)!;
+    if (seen.has(name)) return 0;
+    seen.add(name);
+    const refs = relations.filter((r) => r.fromTable === name && r.toTable !== name);
+    const d = refs.length ? 1 + Math.max(...refs.map((r) => depth(r.toTable, seen))) : 0;
+    depthOf.set(name, d);
+    return d;
+  };
+  const BOX_W = 230, HEAD_H = 30, ROW_H = 21, GAP_X = 90, GAP_Y = 26;
+  const boxH = (t: SchemaTable) => HEAD_H + Math.max(1, t.columns.length) * ROW_H + 8;
+  const columns = new Map<number, SchemaTable[]>();
+  const unlinked: SchemaTable[] = [];
+  for (const t of tables) {
+    if (!linked.has(t.name)) { unlinked.push(t); continue; }
+    const d = depth(t.name, new Set());
+    if (!columns.has(d)) columns.set(d, []);
+    columns.get(d)!.push(t);
+  }
+  const pos = new Map<string, { x: number; y: number; h: number }>();
+  let mainH = 0;
+  [...columns.keys()].sort((a, b) => a - b).forEach((d) => {
+    let y = 10;
+    for (const t of columns.get(d)!) {
+      pos.set(t.name, { x: 10 + d * (BOX_W + GAP_X), y, h: boxH(t) });
+      y += boxH(t) + GAP_Y;
+    }
+    mainH = Math.max(mainH, y);
+  });
+  const maxDepth = columns.size ? Math.max(...columns.keys()) : 0;
+  let unlinkedY = mainH + 10, unlinkedX = 10, rowH = 0;
+  const totalW = Math.max(10 + (maxDepth + 1) * (BOX_W + GAP_X) - GAP_X + 10, 320);
+  for (const t of unlinked) {
+    if (unlinkedX + BOX_W > totalW && unlinkedX > 10) { unlinkedX = 10; unlinkedY += rowH + GAP_Y; rowH = 0; }
+    pos.set(t.name, { x: unlinkedX, y: unlinkedY, h: boxH(t) });
+    unlinkedX += BOX_W + GAP_X;
+    rowH = Math.max(rowH, boxH(t));
+  }
+  const totalH = (unlinked.length ? unlinkedY + rowH : mainH) + 10;
+  const colY = (t: SchemaTable, colName: string) => {
+    const p = pos.get(t.name)!;
+    const i = Math.max(0, t.columns.findIndex((c) => c.name.toLowerCase() === colName.toLowerCase()));
+    return p.y + HEAD_H + i * ROW_H + ROW_H / 2;
+  };
+  const ink = dark ? '#f2f2f4' : '#14161c';
+  const paper = dark ? '#161618' : '#ffffff';
+  const line = dark ? '#9a9aa0' : '#7b7f8a';
+  const headBg = dark ? '#323238' : '#eef3fb';
+
+  const svgString = () => {
+    if (!svgRef.current) return '';
+    const clone = svgRef.current.cloneNode(true) as SVGSVGElement;
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(totalW));
+    clone.setAttribute('height', String(totalH));
+    return new XMLSerializer().serializeToString(clone);
+  };
+  const downloadPng = () => {
+    const svg = svgString();
+    if (!svg) return;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = totalW * 2; canvas.height = totalH * 2;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.fillStyle = paper; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'schema.png'); }, 'image/png');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  };
+
+  const samples: [string, string][] = [
+    ['PostgreSQL sample', SCHEMA_SAMPLE_PG], ['MySQL sample', SCHEMA_SAMPLE_MYSQL],
+    ['SQLite sample', SCHEMA_SAMPLE_SQLITE], ['DBML sample', SCHEMA_SAMPLE_DBML],
+  ];
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste your schema and get a diagram of every table, its keys and how the tables point at each other. PostgreSQL, MySQL and SQLite CREATE TABLE statements work as they are — indexes, views and inserts are skipped — and so does DBML. Tables that others point at sit on the left; a fork marks the many side and a bar the one side.</p>
+      <div className="flex flex-wrap gap-2">
+        {samples.map(([label, sample]) => (
+          <button key={label} type="button" className="btn-secondary min-h-[44px]" onClick={() => setText(sample)}>{label}</button>
+        ))}
+      </div>
+      <Field label="Your schema (CREATE TABLE statements or DBML)">
+        <textarea rows={12} className={inputCls + ' font-mono'} value={text} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Read as">
+          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}>
+            <option value="auto">Auto</option>
+            <option value="sql">SQL</option>
+            <option value="dbml">DBML</option>
+          </select>
+        </Field>
+        <Field label={`Zoom ${zoom}%`}>
+          <input type="range" min={40} max={200} step={10} className="min-h-[44px]" value={zoom}
+            onChange={(e) => setZoom(parseInt(e.target.value, 10))} />
+        </Field>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setZoom(100)}>Fit 100%</button>
+        <button type="button" className="btn-secondary min-h-[44px]" aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? 'Light diagram' : 'Dark diagram'}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => downloadBlob(new Blob([svgString()], { type: 'image/svg+xml' }), 'schema.svg')}>Download SVG</button>
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download PNG</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText(SCHEMA_SAMPLE_PG)}>Reset to the sample</button>
+      </div>
+      <p className="text-sm" role="status">Tables {tables.length} · Columns {colCount} · Relations {relations.length} · Problems {problems.length}. PK is a primary key, FK a foreign key, UQ a unique column. A foreign key on a unique column (or the whole primary key) is drawn one-to-one.</p>
+      {problems.length ? (
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {problems.map((p, i) => <li key={i}>{p}</li>)}
+        </ul>
+      ) : null}
+      <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]" style={{ background: paper }}>
+        <svg ref={svgRef} viewBox={`0 0 ${totalW} ${totalH}`} width={Math.round(totalW * zoom / 100)} height={Math.round(totalH * zoom / 100)}
+          role="img" aria-label={`Entity diagram: ${tables.length} tables, ${relations.length} relations`}>
+          <rect x={0} y={0} width={totalW} height={totalH} fill={paper} />
+          {relations.map((r, i) => {
+            const from = tables.find((t) => t.name === r.fromTable)!;
+            const to = tables.find((t) => t.name === r.toTable)!;
+            const fp = pos.get(r.fromTable)!, tp = pos.get(r.toTable)!;
+            const y1 = colY(from, r.fromCols[0] || '');
+            const y2 = colY(to, r.toCols[0] || '');
+            const selfRef = r.fromTable === r.toTable;
+            const x1 = selfRef ? fp.x + BOX_W : fp.x;
+            const x2 = tp.x + BOX_W;
+            const midX = selfRef ? x1 + 36 : (x1 + x2) / 2;
+            const path = selfRef
+              ? `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x1} ${y2}`
+              : `M ${x1} ${y1} L ${midX} ${y1} L ${midX} ${y2} L ${x2} ${y2}`;
+            return (
+              <g key={i} stroke={line} fill="none" strokeWidth={1.4}>
+                <path d={path} />
+                {r.oneToOne
+                  ? <path d={`M ${x1 - 8} ${y1 - 6} L ${x1 - 8} ${y1 + 6}`} />
+                  : <path d={`M ${x1} ${y1} L ${x1 - 11} ${y1 - 6} M ${x1} ${y1} L ${x1 - 11} ${y1} M ${x1} ${y1} L ${x1 - 11} ${y1 + 6}`} />}
+                <path d={`M ${x2 + 8} ${y2 - 6} L ${x2 + 8} ${y2 + 6}`} />
+              </g>
+            );
+          })}
+          {tables.map((t) => {
+            const p = pos.get(t.name)!;
+            return (
+              <g key={t.name}>
+                <rect x={p.x} y={p.y} width={BOX_W} height={p.h} rx={8} fill={paper} stroke={line} />
+                <path d={`M ${p.x} ${p.y + HEAD_H} L ${p.x + BOX_W} ${p.y + HEAD_H}`} stroke={line} />
+                <rect x={p.x + 1} y={p.y + 1} width={BOX_W - 2} height={HEAD_H - 2} rx={7} fill={headBg} />
+                <text x={p.x + 10} y={p.y + 20} fontSize={13} fontWeight={700} fill={ink} fontFamily="ui-monospace, monospace">{t.name}</text>
+                {t.columns.map((c, i) => {
+                  const y = p.y + HEAD_H + i * ROW_H + 15;
+                  const badges = [c.pk ? 'PK' : '', c.fk ? 'FK' : '', c.uq ? 'UQ' : ''].filter(Boolean).join(' ');
+                  return (
+                    <g key={c.name + i}>
+                      <text x={p.x + 10} y={y} fontSize={12} fill={ink} fontFamily="ui-monospace, monospace">
+                        {c.name}{c.notNull ? ' *' : ''}
+                      </text>
+                      <text x={p.x + BOX_W - 10} y={y} fontSize={11} fill={line} textAnchor="end" fontFamily="ui-monospace, monospace">
+                        {c.type}{badges ? '  ' + badges : ''}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            );
+          })}
+        </svg>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Inline REFERENCES, FOREIGN KEY clauses and ALTER TABLE … ADD FOREIGN KEY are all read, with quoted names, schema-qualified names and composite keys. DBML Table blocks, inline refs and Ref lines (&gt;, &lt;, -, &lt;&gt;) work too; enums, notes and indexes are skipped. A missing relation usually means the referenced table was not pasted, or its name is spelled differently. * means NOT NULL.</p>
+    </div>
+  );
+}
+
+/* ---------------- Database Size Estimator ---------------- */
+
+interface DbTableInput { name: string; rows: number; perMonth: number; columns: string; indexes: string }
+const DB_SAAS: DbTableInput[] = [
+  { name: 'users', rows: 50000, perMonth: 4000,
+    columns: ['id uuid', 'email text 26', 'name text 14', 'password_hash text 60', 'plan smallint', 'is_active boolean', 'settings jsonb 180', 'created_at timestamptz', 'updated_at timestamptz'].join('\n'),
+    indexes: ['id', 'email'].join('\n') },
+  { name: 'events', rows: 12000000, perMonth: 3000000,
+    columns: ['id bigint', 'user_id uuid', 'name text 18', 'properties jsonb 220', 'created_at timestamptz'].join('\n'),
+    indexes: ['id', 'user_id, created_at'].join('\n') },
+];
+const DB_SHOP: DbTableInput[] = [
+  { name: 'orders', rows: 800000, perMonth: 60000,
+    columns: ['id bigint', 'customer_id bigint', 'status text 9', 'total_cents integer', 'notes text 80', 'placed_at timestamptz'].join('\n'),
+    indexes: ['id', 'customer_id, placed_at'].join('\n') },
+  { name: 'order_items', rows: 2400000, perMonth: 180000,
+    columns: ['id bigint', 'order_id bigint', 'sku text 12', 'quantity smallint', 'price_cents integer'].join('\n'),
+    indexes: ['id', 'order_id'].join('\n') },
+];
+
+interface DbColumn { name: string; type: string; size: number; align: number; header: number }
+function parseDbColumn(line: string): DbColumn | null {
+  const clean = line.trim().replace(/,$/, '');
+  if (!clean || clean.startsWith('--')) return null;
+  const m = clean.match(/^"?([\w]+)"?\s+(.+)$/);
+  if (!m) return null;
+  const name = m[1];
+  let rest = m[2].trim().toLowerCase();
+  const avgMatch = rest.match(/\s(\d+(?:\.\d+)?)\s*$/);
+  let avg = avgMatch ? parseFloat(avgMatch[1]) : NaN;
+  if (avgMatch) rest = rest.slice(0, avgMatch.index).trim();
+  rest = rest.replace(/\b(not null|null|primary key|unique|default.*|references.*)$/, '').trim();
+  const varchar = rest.match(/^(?:var)?char\((\d+)\)/);
+  let type = rest.replace(/\(.*\)/, '').trim();
+  const aliases: Record<string, string> = {
+    int: 'integer', int4: 'integer', int8: 'bigint', int2: 'smallint', bool: 'boolean',
+    timestamptz: 'timestamp', 'timestamp with time zone': 'timestamp', 'timestamp without time zone': 'timestamp',
+    float4: 'real', float8: 'double precision', serial: 'integer', bigserial: 'bigint', varchar: 'text', char: 'text',
+  };
+  if (aliases[type]) type = aliases[type];
+  if (varchar && !Number.isFinite(avg)) avg = Math.min(parseInt(varchar[1], 10), 40);
+  const fixed: Record<string, [number, number]> = {
+    smallint: [2, 2], integer: [4, 4], bigint: [8, 8], real: [4, 4],
+    'double precision': [8, 8], uuid: [16, 1], boolean: [1, 1], timestamp: [8, 8], date: [4, 4],
+  };
+  if (fixed[type]) return { name, type, size: fixed[type][0], align: fixed[type][1], header: 0 };
+  if (type === 'numeric' || type === 'decimal') {
+    const digits = Number.isFinite(avg) ? avg : 10;
+    const size = 2 * Math.ceil(digits / 4) + 3;
+    return { name, type: `numeric (${digits} digits)`, size, align: 1, header: size <= 126 ? 1 : 4 };
+  }
+  // text, jsonb, json, bytea and anything else variable-length
+  const size = Number.isFinite(avg) ? avg : 20;
+  const big = size > 126;
+  return { name, type, size, align: big ? 4 : 1, header: big ? 4 : 1 };
+}
+function dbRowLayout(cols: DbColumn[]): { bytes: number; padding: number } {
+  let offset = 24; // tuple header
+  let data = 0;
+  for (const c of cols) {
+    const aligned = Math.ceil(offset / c.align) * c.align;
+    offset = aligned + c.header + c.size;
+    data += c.header + c.size;
+  }
+  const rounded = Math.ceil(offset / 8) * 8;
+  return { bytes: rounded + 4, padding: rounded - 24 - data }; // +4 page line pointer
+}
+function dbTableBytes(rows: number, bytesPerRow: number, fillPct: number): { bytes: number; rowsPerPage: number } {
+  const usable = Math.floor((8192 - 24) * Math.min(100, Math.max(10, fillPct)) / 100);
+  const rowsPerPage = Math.max(1, Math.min(291, Math.floor(usable / Math.max(1, bytesPerRow))));
+  const pages = rows > 0 ? Math.ceil(rows / rowsPerPage) : 0;
+  return { bytes: pages * 8192, rowsPerPage };
+}
+function dbIndexBytes(rows: number, entryBytes: number, fillPct: number): number {
+  if (rows <= 0) return 8192;
+  const leafCap = Math.max(1, Math.floor((8192 - 24) * Math.min(100, Math.max(10, fillPct)) / 100 / entryBytes));
+  let level = Math.ceil(rows / leafCap);
+  let pages = level;
+  const fanout = Math.max(2, Math.floor((8192 - 24) * 0.7 / entryBytes));
+  while (level > 1) { level = Math.ceil(level / fanout); pages += level; }
+  return (pages + 1) * 8192; // + metapage
+}
+const fmtBytes = (n: number): string => {
+  if (n >= 1024 ** 3) return (n / 1024 ** 3).toFixed(1) + ' GB';
+  if (n >= 1024 ** 2) return (n / 1024 ** 2).toFixed(n >= 100 * 1024 ** 2 ? 0 : 1) + ' MB';
+  if (n >= 1024) return (n / 1024).toFixed(0) + ' kB';
+  return Math.round(n) + ' B';
+};
+
+function DbSizeTool() {
+  const [tables, setTables] = useState<DbTableInput[]>(DB_SAAS);
+  const [tableFill, setTableFill] = useState(100);
+  const [indexFill, setIndexFill] = useState(90);
+
+  const computed = tables.map((t) => {
+    const cols = t.columns.split('\n').map(parseDbColumn).filter(Boolean) as DbColumn[];
+    const layout = dbRowLayout(cols);
+    const sorted = dbRowLayout([...cols].sort((a, b) => b.align - a.align || b.size - a.size));
+    const indexLines = t.indexes.split('\n').map((s) => s.trim()).filter(Boolean);
+    const indexes = indexLines.map((line) => {
+      const names = line.split(',').map((s) => s.trim()).filter(Boolean);
+      const keyBytes = names.reduce((a, n) => {
+        const col = cols.find((c) => c.name.toLowerCase() === n.toLowerCase());
+        return a + (col ? col.header + col.size : 8);
+      }, 0);
+      const entry = Math.ceil((8 + keyBytes) / 8) * 8 + 4;
+      return { line, entry, unknown: names.filter((n) => !cols.some((c) => c.name.toLowerCase() === n.toLowerCase())) };
+    });
+    const at = (months: number) => {
+      const rows = t.rows + t.perMonth * months;
+      const table = dbTableBytes(rows, layout.bytes, tableFill);
+      const index = indexes.reduce((a, ix) => a + dbIndexBytes(rows, ix.entry, indexFill), 0);
+      return { rows, tableBytes: table.bytes, rowsPerPage: table.rowsPerPage, indexBytes: index, total: table.bytes + index };
+    };
+    return { input: t, cols, layout, sortedBytes: sorted.bytes, indexes, at };
+  });
+  const totalsAt = (months: number) => computed.reduce(
+    (a, c) => { const v = c.at(months); return { rows: a.rows + v.rows, table: a.table + v.tableBytes, index: a.index + v.indexBytes, total: a.total + v.total }; },
+    { rows: 0, table: 0, index: 0, total: 0 });
+  const now = totalsAt(0), y1 = totalsAt(12), y2 = totalsAt(24), y3 = totalsAt(36);
+  const perMonth = tables.reduce((a, t) => a + t.perMonth, 0);
+  const biggest = computed.length ? computed.reduce((a, c) => (c.at(36).total > a.at(36).total ? c : a)) : null;
+  const biggestShare = biggest && y3.total ? Math.round((biggest.at(36).total / y3.total) * 1000) / 10 : 0;
+  const summary = `Estimated size in 36 months: ${fmtBytes(y3.total)}. Today the ${tables.length} tables and their indexes take about ${fmtBytes(now.total)}: ${fmtBytes(now.table)} of rows and ${fmtBytes(now.index)} of indexes. Adding ${perMonth.toLocaleString('en-US')} rows a month, that grows to about ${fmtBytes(y1.total)} in a year, ${fmtBytes(y2.total)} in two and ${fmtBytes(y3.total)} in three.`;
+  const csv = toCsvText([['month', 'rows', 'tables', 'indexes', 'total'],
+    ...[0, 6, 12, 18, 24, 30, 36].map((mo) => { const v = totalsAt(mo); return [String(mo), String(v.rows), fmtBytes(v.table), fmtBytes(v.index), fmtBytes(v.total)]; })]);
+  const patch = (i: number, p: Partial<DbTableInput>) => setTables(tables.map((t, k) => (k === i ? { ...t, ...p } : t)));
+  const maxBar = Math.max(1, y3.total);
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Describe your tables, their columns and how many rows they gain each month, and get a PostgreSQL-style estimate of table and index size today and in 12, 24 and 36 months — row header, alignment and pages included. A rough guide for planning disk and instance size, not a measurement.</p>
+      <p className="text-sm" role="status">{summary}{biggest ? ` ${biggest.input.name} is ${biggestShare}% of it by then.` : ''}</p>
+      <StatCards items={[
+        ['Today', `${fmtBytes(now.total)} · indexes ${fmtBytes(now.index)}`],
+        ['In 12 months', `${fmtBytes(y1.total)} · ${y1.rows.toLocaleString('en-US')} rows`],
+        ['In 36 months', `${fmtBytes(y3.total)} · indexes ${fmtBytes(y3.index)}`],
+      ]} />
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Growth over 36 months (tables + indexes)</span>
+        <div className="space-y-1.5">
+          {[0, 12, 24, 36].map((mo) => {
+            const v = totalsAt(mo);
+            return (
+              <div key={mo} className="flex items-center gap-2 text-sm">
+                <span className="w-16 shrink-0 tabular-nums">{mo === 0 ? 'Today' : mo + ' mo'}</span>
+                <div className="flex h-5 flex-1 overflow-hidden rounded bg-[#e6e7ea] dark:bg-[#323238]">
+                  <div className="bg-[#2b8bf2]" style={{ width: (v.table / maxBar) * 100 + '%' }} />
+                  <div className="bg-[#e8590c]" style={{ width: (v.index / maxBar) * 100 + '%' }} />
+                </div>
+                <span className="w-20 shrink-0 tabular-nums">{fmtBytes(v.total)}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Blue is table rows (and TOAST), orange is indexes.</p>
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Table</th><th className={thCls}>Bytes per row</th><th className={thCls}>Rows per page</th>
+            <th className={thCls}>Today</th><th className={thCls}>In 12 months</th><th className={thCls}>In 36 months</th>
+          </tr></thead>
+          <tbody>
+            {computed.map((c, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls + ' font-semibold'}>{c.input.name}</td>
+                <td className={tdCls}>{c.layout.bytes}</td>
+                <td className={tdCls}>{c.at(0).rowsPerPage}</td>
+                <td className={tdCls}>{fmtBytes(c.at(0).total)}</td>
+                <td className={tdCls}>{fmtBytes(c.at(12).total)}</td>
+                <td className={tdCls}>{fmtBytes(c.at(36).total)}, {c.at(36).rows.toLocaleString('en-US')} rows</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Table</th><th className={thCls}>Index on</th><th className={thCls}>Bytes per entry</th>
+            <th className={thCls}>Today</th><th className={thCls}>In 36 months</th>
+          </tr></thead>
+          <tbody>
+            {computed.flatMap((c, i) => c.indexes.map((ix, j) => (
+              <tr key={i + '-' + j} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls}>{c.input.name}</td>
+                <td className={tdCls}>{ix.line}{ix.unknown.length ? ` (unknown column: ${ix.unknown.join(', ')} — counted as 8 bytes)` : ''}</td>
+                <td className={tdCls}>{ix.entry}</td>
+                <td className={tdCls}>{fmtBytes(dbIndexBytes(c.at(0).rows, ix.entry, indexFill))}</td>
+                <td className={tdCls}>{fmtBytes(dbIndexBytes(c.at(36).rows, ix.entry, indexFill))}</td>
+              </tr>
+            )))}
+          </tbody>
+        </table>
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Every 6 months</th><th className={thCls}>Rows</th><th className={thCls}>Tables</th>
+            <th className={thCls}>Indexes</th><th className={thCls}>Total</th>
+          </tr></thead>
+          <tbody>
+            {[0, 6, 12, 18, 24, 30, 36].map((mo) => {
+              const v = totalsAt(mo);
+              return (
+                <tr key={mo} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                  <td className={tdCls + ' font-semibold'}>{mo === 0 ? 'Today' : 'Month ' + mo}</td>
+                  <td className={tdCls}>{v.rows.toLocaleString('en-US')}</td>
+                  <td className={tdCls}>{fmtBytes(v.table)}</td>
+                  <td className={tdCls}>{fmtBytes(v.index)}</td>
+                  <td className={tdCls}>{fmtBytes(v.total)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Table fill factor (%)">
+          <input type="number" min={10} max={100} className={inputCls} value={tableFill} onChange={(e) => parseNum(e.target.value, setTableFill)} />
+        </Field>
+        <Field label="Index fill factor (%)">
+          <input type="number" min={10} max={100} className={inputCls} value={indexFill} onChange={(e) => parseNum(e.target.value, setIndexFill)} />
+        </Field>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">PostgreSQL defaults are 100% for tables and 90% for B-tree indexes. Change them only if you changed them in the database.</p>
+      {tables.map((t, i) => {
+        const c = computed[i];
+        return (
+          <section key={i} className="space-y-3 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="Table name"><input className={inputCls} value={t.name} onChange={(e) => patch(i, { name: e.target.value })} /></Field>
+              <Field label="Rows now"><input type="number" min={0} className={inputCls} value={t.rows} onChange={(e) => patch(i, { rows: Math.max(0, parseFloat(e.target.value) || 0) })} /></Field>
+              <Field label="Added per month"><input type="number" min={0} className={inputCls} value={t.perMonth} onChange={(e) => patch(i, { perMonth: Math.max(0, parseFloat(e.target.value) || 0) })} /></Field>
+            </div>
+            <Field label="Columns, one per line: name, type, average bytes for text and jsonb (digits for numeric). Pasted SQL column lines work too.">
+              <textarea rows={Math.max(4, t.columns.split('\n').length)} className={inputCls + ' font-mono'} value={t.columns}
+                onChange={(e) => patch(i, { columns: e.target.value })} />
+            </Field>
+            <Field label="Indexes, one per line: the columns each covers">
+              <textarea rows={Math.max(2, t.indexes.split('\n').length)} className={inputCls + ' font-mono'} value={t.indexes}
+                onChange={(e) => patch(i, { indexes: e.target.value })} />
+            </Field>
+            <p className="text-sm">{c.layout.bytes} bytes a row with its pointer ({c.layout.padding} of padding), {c.at(0).rowsPerPage} rows per page.
+              {c.sortedBytes < c.layout.bytes ? ` Listing wider types first would make it ${c.sortedBytes} bytes — column order changes the size because each fixed-size type is aligned.` : ''}
+              {c.layout.bytes > 2032 ? ' A row this size moves its largest text or jsonb values to TOAST, counted here at full size; PostgreSQL compresses them first, so the real size is often smaller.' : ''}</p>
+            <button type="button" className="btn-secondary min-h-[44px]" disabled={tables.length <= 1}
+              onClick={() => setTables(tables.filter((_, k) => k !== i))}>Remove table</button>
+          </section>
+        );
+      })}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setTables([...tables, { name: 'new_table', rows: 10000, perMonth: 1000, columns: 'id bigint\nname text 20\ncreated_at timestamptz', indexes: 'id' }])}>Add table</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setTables(DB_SAAS)}>Example: SaaS users and events</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setTables(DB_SHOP)}>Example: Shop orders</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setTables(DB_SAAS); setTableFill(100); setIndexFill(90); }}>Reset</button>
+        <CopyBtn text={summary} label="Copy summary" />
+        <DlBtn text={csv} filename="database-size.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">What it assumes: each row has a 24-byte header and a 4-byte page pointer. Columns are stored in the order listed and aligned — smallint to 2 bytes, integer, real and date to 4, bigint, double precision and timestamp to 8, uuid and boolean not at all — and the row is rounded up to 8 bytes. Text, jsonb and numeric up to 126 bytes take a 1-byte header; longer values take a 4-byte header aligned to 4. Numeric takes about 2 bytes per 4 digits plus 3. Pages are 8 kB with a 24-byte header, filled to the table fill factor, at most 291 rows each. B-tree entries are an 8-byte header plus the key, rounded up to 8, plus a 4-byte pointer; leaf pages fill to the index fill factor, branch pages to 70%, plus one metapage. Left out: NULLs, dead rows and bloat, free-space and visibility maps, TOAST indexes, WAL, replicas and backups. Types: smallint, integer, bigint, real, double precision, uuid, boolean, timestamp, date, numeric, text, jsonb — aliases like int, int8, varchar(n), timestamptz and bool work too. Compare with pg_total_relation_size once you have real data.</p>
+    </div>
+  );
+}
+
+/* ---------------- Design Tokens Generator ---------------- */
+
+function hexToOklch(hex: string): [number, number, number] {
+  const n = parseInt(hex.replace('#', ''), 16);
+  const lin = (v: number) => { const s = v / 255; return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+  const r = lin((n >> 16) & 255), g = lin((n >> 8) & 255), b = lin(n & 255);
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
+  const a = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
+  const bb = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
+  const C = Math.sqrt(a * a + bb * bb);
+  let H = Math.atan2(bb, a) * 180 / Math.PI;
+  if (H < 0) H += 360;
+  return [L, C, H];
+}
+function oklchToHex(L: number, C: number, H: number): string {
+  const a = C * Math.cos(H * Math.PI / 180), b = C * Math.sin(H * Math.PI / 180);
+  const l = Math.pow(L + 0.3963377774 * a + 0.2158037573 * b, 3);
+  const m = Math.pow(L - 0.1055613458 * a - 0.0638541728 * b, 3);
+  const s = Math.pow(L - 0.0894841775 * a - 1.2914855480 * b, 3);
+  const enc = (v: number) => {
+    const c = Math.min(1, Math.max(0, v));
+    const srgb = c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+    return Math.round(srgb * 255).toString(16).padStart(2, '0');
+  };
+  return '#' + enc(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s)
+    + enc(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s)
+    + enc(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s);
+}
+const TOKEN_STEPS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const TOKEN_LIGHTNESS = [0.973, 0.933, 0.882, 0.805, 0.701, 0.619, 0.542, 0.474, 0.417, 0.37, 0.274];
+const TOKEN_CHROMA_SCALE = [0.05, 0.13, 0.23, 0.39, 0.62, 0.81, 1, 0.95, 0.77, 0.6, 0.38];
+function tokenScale(hex: string): { step: number; hex: string; oklch: string; exact: boolean }[] {
+  const [L, C, H] = hexToOklch(hex);
+  let closest = 0;
+  TOKEN_LIGHTNESS.forEach((l, i) => { if (Math.abs(l - L) < Math.abs(TOKEN_LIGHTNESS[closest] - L)) closest = i; });
+  return TOKEN_STEPS.map((step, i) => {
+    if (i === closest) {
+      return { step, hex: hex.toLowerCase(), oklch: `oklch(${(L * 100).toFixed(1)}% ${C.toFixed(3)} ${H.toFixed(1)})`, exact: true };
+    }
+    const c = Math.min(0.37, C * TOKEN_CHROMA_SCALE[i] / Math.max(0.05, TOKEN_CHROMA_SCALE[closest]));
+    const l = TOKEN_LIGHTNESS[i];
+    return { step, hex: oklchToHex(l, c, H), oklch: `oklch(${(l * 100).toFixed(1)}% ${c.toFixed(3)} ${H.toFixed(1)})`, exact: false };
+  });
+}
+const TOKEN_PRESETS: Record<string, [string, string, string]> = {
+  Cobalt: ['#2b4bf2', '#f2602b', '#5b6472'],
+  Forest: ['#1e7a46', '#d97706', '#5f6b5f'],
+  Grape: ['#7c3aed', '#db2777', '#625b73'],
+  Ocean: ['#0369a1', '#0d9488', '#54626e'],
+};
+const TYPE_RATIOS: [string, number][] = [
+  ['Minor second, 1.067', 1.067], ['Major second, 1.125', 1.125], ['Minor third, 1.2', 1.2],
+  ['Major third, 1.25', 1.25], ['Perfect fourth, 1.333', 1.333], ['Augmented fourth, 1.414', 1.414],
+  ['Perfect fifth, 1.5', 1.5], ['Golden ratio, 1.618', 1.618],
+];
+
+function DesignTokensTool() {
+  const [primary, setPrimary] = useState(TOKEN_PRESETS.Cobalt[0]);
+  const [secondary, setSecondary] = useState(TOKEN_PRESETS.Cobalt[1]);
+  const [neutral, setNeutral] = useState(TOKEN_PRESETS.Cobalt[2]);
+  const [spaceUnit, setSpaceUnit] = useState(4);
+  const [radiusMd, setRadiusMd] = useState(8);
+  const [baseFont, setBaseFont] = useState(16);
+  const [ratio, setRatio] = useState(1.25);
+  const [shadowKind, setShadowKind] = useState('soft');
+  const [fontStack, setFontStack] = useState('"Inter", system-ui, sans-serif');
+  const [exportKind, setExportKind] = useState('css');
+  const [colourFormat, setColourFormat] = useState('oklch');
+
+  const scales: Record<string, ReturnType<typeof tokenScale>> = {
+    primary: tokenScale(primary), secondary: tokenScale(secondary), neutral: tokenScale(neutral),
+  };
+  const spaceSteps = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32];
+  const radii: [string, number][] = [['sm', radiusMd / 2], ['md', radiusMd], ['lg', radiusMd * 1.5], ['xl', radiusMd * 2], ['2xl', radiusMd * 3]];
+  const typeNames: [string, number][] = [['xs', -2], ['sm', -1], ['base', 0], ['lg', 1], ['xl', 2], ['2xl', 3], ['3xl', 4], ['4xl', 5], ['5xl', 6]];
+  const typeSizes = typeNames.map(([name, exp]) => {
+    const px = Math.round(baseFont * Math.pow(ratio, exp));
+    const leading = exp <= 0 ? 1.5 : Math.max(1.1, 1.5 - exp * 0.0667);
+    return { name, px, leading: Math.round(leading * 100) / 100 };
+  });
+  const shadowInk = scales.neutral[9].hex;
+  const shadows: [string, string][] = shadowKind === 'soft' ? [
+    ['sm', `0 1px 2px 0 ${shadowInk}14, 0 1px 3px 0 ${shadowInk}1a`],
+    ['md', `0 2px 4px -1px ${shadowInk}14, 0 4px 8px -2px ${shadowInk}1a`],
+    ['lg', `0 4px 6px -2px ${shadowInk}0d, 0 12px 20px -4px ${shadowInk}1f`],
+    ['xl', `0 8px 10px -6px ${shadowInk}14, 0 24px 40px -8px ${shadowInk}2e`],
+  ] : [
+    ['sm', `2px 2px 0 0 ${shadowInk}`], ['md', `4px 4px 0 0 ${shadowInk}`],
+    ['lg', `6px 6px 0 0 ${shadowInk}`], ['xl', `8px 8px 0 0 ${shadowInk}`],
+  ];
+  const rem = (px: number) => (px / 16).toFixed(4).replace(/0+$/, '').replace(/\.$/, '') + 'rem';
+  const colourValue = (s: { hex: string; oklch: string }) => (colourFormat === 'oklch' ? s.oklch : s.hex);
+  const tokenCount = 33 + spaceSteps.length + radii.length + 1 + typeSizes.length * 2 + shadows.length + 1;
+
+  const cssVars = (indent: string) => {
+    const lines: string[] = [];
+    for (const [name, scale] of Object.entries(scales)) {
+      for (const s of scale) lines.push(`${indent}--color-${name}-${s.step}: ${colourValue(s)};`);
+    }
+    for (const n of spaceSteps) lines.push(`${indent}--space-${n}: ${n === 0 ? '0' : rem(n * spaceUnit)};`);
+    for (const [name, px] of radii) lines.push(`${indent}--radius-${name}: ${rem(px)};`);
+    lines.push(`${indent}--radius-full: 9999px;`);
+    lines.push(`${indent}--font-sans: ${fontStack};`);
+    for (const t of typeSizes) {
+      lines.push(`${indent}--text-${t.name}: ${rem(t.px)};`);
+      lines.push(`${indent}--leading-${t.name}: ${t.leading};`);
+    }
+    for (const [name, v] of shadows) lines.push(`${indent}--shadow-${name}: ${v};`);
+    return lines.join('\n');
+  };
+  const exportsMap: Record<string, { label: string; filename: string; text: string }> = {
+    css: { label: 'CSS variables', filename: 'tokens.css', text: `:root {\n${cssVars('  ')}\n}\n` },
+    tailwind4: { label: 'Tailwind v4', filename: 'theme.css', text: `@theme {\n${cssVars('  ')}\n  --spacing: ${rem(spaceUnit)};\n}\n` },
+    tailwind3: {
+      label: 'Tailwind v3', filename: 'tailwind.tokens.js',
+      text: `/** @type {import('tailwindcss').Config} */\nmodule.exports = {\n  theme: {\n    extend: {\n      colors: {\n${Object.entries(scales).map(([name, scale]) => `        ${name}: { ${scale.map((s) => `${s.step}: '${colourValue(s)}'`).join(', ')} },`).join('\n')}\n      },\n      spacing: { ${spaceSteps.map((n) => `${n}: '${n === 0 ? '0' : rem(n * spaceUnit)}'`).join(', ')} },\n      borderRadius: { ${radii.map(([n, px]) => `${n}: '${rem(px)}'`).join(', ')}, full: '9999px' },\n      fontFamily: { sans: [${fontStack.split(',').map((f) => `'${f.trim().replace(/^"|"$/g, '')}'`).join(', ')}] },\n      fontSize: {\n${typeSizes.map((t) => `        ${t.name}: ['${rem(t.px)}', { lineHeight: '${t.leading}' }],`).join('\n')}\n      },\n      boxShadow: {\n${shadows.map(([n, v]) => `        ${n}: '${v}',`).join('\n')}\n      },\n    },\n  },\n};\n`,
+    },
+    w3c: {
+      label: 'W3C tokens JSON', filename: 'tokens.json',
+      text: JSON.stringify({
+        color: Object.fromEntries(Object.entries(scales).map(([name, scale]) => [name,
+          Object.fromEntries(scale.map((s) => [String(s.step), { $value: colourValue(s), $type: 'color' }]))])),
+        space: Object.fromEntries(spaceSteps.map((n) => [String(n), { $value: n === 0 ? '0' : rem(n * spaceUnit), $type: 'dimension' }])),
+        radius: { ...Object.fromEntries(radii.map(([n, px]) => [n, { $value: rem(px), $type: 'dimension' }])), full: { $value: '9999px', $type: 'dimension' } },
+        font: { sans: { $value: fontStack, $type: 'fontFamily' } },
+        text: Object.fromEntries(typeSizes.map((t) => [t.name, { $value: rem(t.px), $type: 'dimension' }])),
+        leading: Object.fromEntries(typeSizes.map((t) => [t.name, { $value: t.leading, $type: 'number' }])),
+        shadow: Object.fromEntries(shadows.map(([n, v]) => [n, { $value: v, $type: 'shadow' }])),
+      }, null, 2) + '\n',
+    },
+  };
+  const colourField = (label: string, value: string, set: (v: string) => void, hint: string) => (
+    <Field label={`${label} — ${hint}`}>
+      <span className="flex items-center gap-2">
+        <input type="color" aria-label={label + ' colour'} className="h-11 w-14 shrink-0 cursor-pointer rounded border border-[#e6e7ea] dark:border-[#323238]"
+          value={value} onChange={(e) => set(e.target.value)} />
+        <input className={inputCls} aria-label={label + ' hex'} value={value}
+          onChange={(e) => { if (/^#[0-9a-fA-F]{6}$/.test(e.target.value)) set(e.target.value); }} />
+      </span>
+    </Field>
+  );
+  const ratioName = TYPE_RATIOS.find(([, v]) => v === ratio)?.[0] || String(ratio);
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Pick three brand colours and a few sizes, and get a full set of design tokens — {tokenCount} tokens: 50–950 colour scales built in OKLCH (your exact colour lands on its closest step, marked with a dot), spacing, radii, a type scale and shadows — ready to paste into CSS, Tailwind or a design tool.</p>
+      <div className="flex flex-wrap gap-2">
+        {Object.entries(TOKEN_PRESETS).map(([name, [p, s, n]]) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => { setPrimary(p); setSecondary(s); setNeutral(n); }}>Preset: {name}</button>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {colourField('Primary', primary, setPrimary, 'buttons, links, focus rings')}
+        {colourField('Secondary', secondary, setSecondary, 'highlights, badges, charts')}
+        {colourField('Neutral', neutral, setNeutral, 'text, borders, backgrounds')}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={`Spacing unit (${spaceUnit}px — space-1 is ${spaceUnit}px, space-4 is ${spaceUnit * 4}px)`}>
+          <input type="number" min={1} max={16} className={inputCls} value={spaceUnit} onChange={(e) => parseNum(e.target.value, setSpaceUnit)} />
+        </Field>
+        <Field label={`Corner radius, medium (${radiusMd}px — sm is half, lg 1.5×, xl 2×, 2xl 3×)`}>
+          <input type="number" min={0} max={32} className={inputCls} value={radiusMd} onChange={(e) => parseNum(e.target.value, setRadiusMd)} />
+        </Field>
+        <Field label="Base font size (px)">
+          <input type="number" min={10} max={24} className={inputCls} value={baseFont} onChange={(e) => parseNum(e.target.value, setBaseFont)} />
+        </Field>
+        <Field label="Type scale ratio (each size is the one below times this)">
+          <select className={inputCls} value={ratio} onChange={(e) => setRatio(parseFloat(e.target.value))}>
+            {TYPE_RATIOS.map(([label, v]) => <option key={label} value={v}>{label}</option>)}
+          </select>
+        </Field>
+        <Field label="Shadows">
+          <select className={inputCls} value={shadowKind} onChange={(e) => setShadowKind(e.target.value)}>
+            <option value="soft">Soft, blurred</option>
+            <option value="hard">Hard, offset</option>
+          </select>
+        </Field>
+        <Field label="Font stack (becomes --font-sans; the font itself is not loaded here)">
+          <input className={inputCls} value={fontStack} onChange={(e) => setFontStack(e.target.value)} />
+        </Field>
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-5 dark:border-[#323238]"
+        style={{ background: scales.neutral[0].hex, color: scales.neutral[9].hex, fontFamily: fontStack }}>
+        <p className="text-xs font-semibold" style={{ color: scales.primary[6].hex }}>Specimen · {tokenCount} tokens</p>
+        <p style={{ fontSize: typeSizes[6].px, lineHeight: typeSizes[6].leading, fontWeight: 800 }}>Ship your launch page tonight</p>
+        <p style={{ fontSize: typeSizes[3].px, lineHeight: typeSizes[3].leading, color: scales.neutral[7].hex }}>Every colour, space and shadow from one set of tokens.</p>
+        <p style={{ fontSize: typeSizes[2].px, lineHeight: typeSizes[2].leading }}>Body text sits at the base size, {typeSizes[2].px}px with a line height of {typeSizes[2].leading}. Small print uses sm, {typeSizes[1].px}px.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className="inline-flex min-h-[44px] items-center px-4 font-semibold text-white"
+            style={{ background: scales.primary[6].hex, borderRadius: radiusMd, boxShadow: shadows[1][1] }}>Start free</span>
+          <span className="inline-flex min-h-[44px] items-center px-4 font-semibold"
+            style={{ background: scales.secondary[1].hex, color: scales.secondary[8].hex, borderRadius: radiusMd * 1.5 }}>See pricing</span>
+          <span className="inline-flex min-h-[44px] items-center px-4 font-semibold underline" style={{ color: scales.primary[7].hex }}>Read the docs</span>
+        </div>
+      </div>
+      {Object.entries(scales).map(([name, scale]) => (
+        <div key={name}>
+          <span className="mb-1.5 block text-xs font-semibold capitalize text-[#4b505c] dark:text-[#b4b6be]">{name} scale</span>
+          <div className="grid grid-cols-11 gap-1">
+            {scale.map((s) => (
+              <div key={s.step} className="min-w-0">
+                <div className="h-10 rounded" style={{ background: s.hex }} title={`${name}-${s.step} ${s.hex}`} />
+                <p className="mt-1 text-center text-xs tabular-nums">{s.step}{s.exact ? ' ●' : ''}</p>
+                <p className="break-all text-center text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{s.hex}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Type scale — {baseFont}px × {ratio} ({ratioName}), rounded to whole pixels; line height eases from 1.5 at the base to 1.1 at the largest</span>
+        <div className="space-y-1">
+          {[...typeSizes].reverse().map((t) => (
+            <p key={t.name} className="flex items-baseline gap-3">
+              <span className="w-24 shrink-0 text-sm tabular-nums">{t.name} · {t.px}px</span>
+              <span style={{ fontSize: Math.min(t.px, 40), lineHeight: t.leading, fontFamily: fontStack }}>Launch day</span>
+            </p>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Spacing</span>
+          <p className="text-sm tabular-nums">{spaceSteps.filter((n) => n > 0).map((n) => `${n} = ${n * spaceUnit}px`).join(' · ')}</p>
+        </div>
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Radius</span>
+          <div className="flex flex-wrap gap-2">
+            {radii.map(([name, px]) => (
+              <span key={name} className="inline-flex h-11 items-center border border-[#7b7f8a] px-3 text-sm" style={{ borderRadius: px }}>{name} {px}px</span>
+            ))}
+            <span className="inline-flex h-11 items-center border border-[#7b7f8a] px-3 text-sm" style={{ borderRadius: 9999 }}>full</span>
+          </div>
+        </div>
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Shadows</span>
+          <div className="flex flex-wrap gap-3">
+            {shadows.map(([name, v]) => (
+              <span key={name} className="inline-flex h-11 items-center bg-white px-3 text-sm text-[#14161c]" style={{ borderRadius: radiusMd, boxShadow: v }}>{name}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Export">
+          <select className={inputCls} value={exportKind} onChange={(e) => setExportKind(e.target.value)}>
+            {Object.entries(exportsMap).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+        </Field>
+        <Field label="Colour values">
+          <select className={inputCls} value={colourFormat} onChange={(e) => setColourFormat(e.target.value)}>
+            <option value="oklch">OKLCH (like Tailwind v4)</option>
+            <option value="hex">HEX</option>
+          </select>
+        </Field>
+      </div>
+      <Output label={exportsMap[exportKind].label} text={exportsMap[exportKind].text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={exportsMap[exportKind].text} label="Copy export" />
+        <DlBtn text={exportsMap[exportKind].text} filename={exportsMap[exportKind].filename} label={'Download ' + exportsMap[exportKind].filename} />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+          setPrimary(TOKEN_PRESETS.Cobalt[0]); setSecondary(TOKEN_PRESETS.Cobalt[1]); setNeutral(TOKEN_PRESETS.Cobalt[2]);
+          setSpaceUnit(4); setRadiusMd(8); setBaseFont(16); setRatio(1.25); setShadowKind('soft');
+          setFontStack('"Inter", system-ui, sans-serif');
+        }}>Reset the tokens</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Tailwind v4 reads theme variables from @theme: --color-primary-600 gives bg-primary-600, and --spacing sets the unit that p-4 and gap-2 multiply. The W3C format gives every token a $value and $type, which Style Dictionary and Tokens Studio read. A modular type scale divides as well as multiplies, so sizes below the base shrink fast at big ratios — pick a smaller ratio if you need larger small sizes.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -6488,6 +7965,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'customer-interview-script': return <InterviewScriptTool />;
     case 'customer-rfm-segmenter': return <RfmTool />;
     case 'dark-mode-palette-generator': return <DarkPaletteTool />;
+    case 'data-room-checklist': return <DataRoomTool />;
+    case 'database-schema-visualizer': return <SchemaVizTool />;
+    case 'database-size-estimator': return <DbSizeTool />;
+    case 'decision-matrix': return <DecisionMatrixTool />;
+    case 'design-tokens-generator': return <DesignTokensTool />;
+    case 'dilution-calculator': return <DilutionTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
