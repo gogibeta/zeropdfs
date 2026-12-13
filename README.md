@@ -1146,3 +1146,7 @@ prefix-suffix-lines (SQL/Markdown/HTML list presets), wrap-text (hard-wrap 20–
 ## Batch 106 (2026-12-13) — school4geeks/utils.sbs pack: 6 new tools
 
 fibonacci-calculator (exact BigInt terms to F(199), sum, golden-ratio check), crc32-generator (IEEE CRC-32 hex/decimal + verify field), day-of-year-calculator (ordinal day, ISO week, leap year), team-generator (balanced random teams, reproducible seed), lumpsum-calculator (maturity/gain/doubling time, year table), marks-percentage-calculator (weighted total, grade, division). Most competitor slug-misses were duplicates under other names, not rebuilt. 920 tools, sitemap 1066. Production 9be32b87, live-verified PASS 6/6. See `muse changes/106th-changes.md`.
+
+## Batch 107 (2026-12-13) — brokefounder pack: 6 new tools
+
+a-b-test-sample-size-calculator (visitors/variant + duration), a-b-test-significance-calculator (z-test, p-value, confidence interval), burn-rate-calculator (gross/net burn, runway, cash-out date), npv-and-irr-calculator (NPV, IRR, payback), tam-sam-som-calculator (bottom-up market sizing with bars), meeting-cost-calculator (loaded-salary cost per meeting/year). Churn/MRR/LTV already covered by saas-mrr-arr-churn-calculator, not rebuilt. 926 tools, sitemap 1072. Production 1361348e, live-verified PASS 6/6. See `muse changes/107th-changes.md`.
