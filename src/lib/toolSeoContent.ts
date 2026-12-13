@@ -699,6 +699,44 @@ const PROFILES: Record<string, DomainProfile> = {
     features: ['Permanent static QR codes that never expire', 'Zero redirect tracking or scan caps', 'Print-ready PNG, SVG, and PDF exports', '100% browser-local business privacy'],
     companionSlugs: ['qr-generator', 'upi-qr-generator', 'gst-invoice', 'epc-qr-girocode-generator']
   },
+  'business-collab': {
+    key: 'business-collab',
+    schemaCategory: 'BusinessApplication',
+    inputNoun: 'event, team, or business details',
+    outputNoun: 'ready-to-share document, agenda, or file',
+    privacySubject: 'attendee lists, client names, internal plans, and unpublished event details',
+    standardsNote: 'Exports use open, portable formats — Markdown for docs and wikis, iCalendar (.ics, RFC 5545) for calendar invites, and print-ready layouts sized in millimetres — so the result drops into the tools your team already uses.',
+    step1: 'Enter your event, team, or business details into the form above — names, times, and lists stay in this browser tab.',
+    step2: 'Adjust the options and watch the preview update live; totals, times, and layouts recalculate as you type.',
+    step3: 'Check the preview once against your source details, especially names, dates, and anything you pasted in bulk.',
+    step4: 'Copy the result or download the file and share it with your team, attendees, or clients — no account or watermark is added.',
+    useCases: [
+      'Planning meetups, workshops, and conference sessions with a run-of-show everyone can follow, then sending the agenda as Markdown or a calendar invite.',
+      'Preparing attendee badges, packing slips, receipts, and other small business documents without a subscription design or accounting suite.',
+      'Sharing plans and files with collaborators while keeping client names, attendee emails, and internal notes off third-party servers.',
+    ],
+    techDetails: [
+      'Everything is computed locally with plain arithmetic and text formatting, so results are instant and identical every time you reopen the page.',
+      'Calendar exports follow the iCalendar standard, which Google Calendar, Outlook, and Apple Calendar all import without conversion.',
+      'Print layouts are sized in real millimetres with margins for home and office printers, so badges and slips come out at true size.',
+    ],
+    privacyComparison: [
+      'Event platforms and document SaaS tools keep attendee lists, client details, and internal plans on their servers, often behind an account. Generating the same document locally keeps that information on your own device.',
+      'There is no sign-up wall, per-seat pricing, or export limit between you and a finished agenda, badge sheet, or business document.',
+    ],
+    pitfalls: [
+      { heading: 'Pasted lists with stray blank lines', body: 'When you paste names or agenda items in bulk, remove empty lines and trailing commas first so counts and times stay correct.' },
+      { heading: 'Times in the wrong timezone', body: 'Double-check the start time and timezone before sending a calendar invite — attendees in other cities will see it converted to their local time.' },
+      { heading: 'Printing at fit-to-page scale', body: 'For badges and slips, print at 100% scale rather than fit-to-page, or the physical size will shrink below the card or label stock.' },
+    ],
+    extraFaqs: [
+      { q: 'Do I need an account to export my document?', a: 'No. Fill in the form, preview, and copy or download immediately — nothing is uploaded and no sign-up is required.' },
+      { q: 'Can I share the result with my team?', a: 'Yes. Exports are standard files (Markdown, .ics calendar invites, printable sheets) that open in the tools your team already uses.' },
+      { q: 'Is my attendee or client data stored anywhere?', a: 'No. Names, emails, and business details are processed only in your browser tab and are never sent to a server.' },
+    ],
+    features: ['No account or sign-up required', 'Portable Markdown, .ics, and print exports', 'Live preview as you type', 'Attendee and client data stays on-device'],
+    companionSlugs: ['meetup-agenda-builder', 'conference-badge-maker', 'ics-calendar-generator', 'talk-timer'],
+  },
   'graph-student': {
     key: 'graph-student',
     schemaCategory: 'EducationalApplication',
@@ -771,9 +809,10 @@ function classifyTool(tool: ToolDef): DomainProfile {
   if (s.includes('tax') || s.includes('irrf') || s.includes('salario') || s.includes('rescisao') || s.includes('ferias') || s.includes('decimo') || s.includes('stamp-duty') || s.includes('tariff') || s.includes('marginal-relief') || s.includes('insurance-salary') || s.includes('invoice') || s.includes('credit-note') || s.includes('expense-report') || s.includes('salary') || s.includes('gst')) {
     return PROFILES['tax-finance'];
   }
-  if (s.includes('qr') || s.includes('pix') || s.includes('girocode') || s.includes('whatsapp') || s.includes('boleto') || c === 'Business & Collab') {
+  if (s.includes('qr') || s.includes('pix') || s.includes('girocode') || s.includes('whatsapp') || s.includes('boleto')) {
     return PROFILES['qr-business'];
   }
+  if (c === 'Business & Collab') return PROFILES['business-collab'];
   if (c === 'Developer & Data') return PROFILES['dev-data'];
   return PROFILES['calc-general'];
 }
