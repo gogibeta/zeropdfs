@@ -1116,3 +1116,7 @@ Heartbeat stale 25 min, nothing running; GitHub todo and touched files identical
 ## 2026-12-13 18:56 IST — Batch 98 DONE: PDF Bookmarks creator/editor (watchdog resume)
 
 Heartbeat stale 20 min, nothing running; SignValid live test user-blocked, GTA deleted, so resumed PDF competitor gaps. Dedupe: grayscale + split-down-middle already exist as modes — not rebuilt. New /pdf-bookmarks/ (888 tools): existing outline loaded into an editable nested list, paste-TOC import, auto-detect chapters, .txt export, remove-all, real ISO 32000 outline written (UTF-16BE titles) with pages untouched. Pulled other agent's newer pdfEngine/package.json from GitHub first. Offline outline write/read verified in pdf.js, build exit 0 (1984 pages, sitemap 1034), production c1700a0f, cloud browser PASS (3 chapters auto-detected, download outline re-read p.1/3/5). See `muse changes/98th-changes.md`. Next: remaining PDF gaps (deskew, forms creator, rename, URL-to-PDF) / 8-site program.
+
+## 2026-12-13 19:23 IST — Batch 99 DONE: File Hash additions (watchdog resume)
+
+SHA-384, HMAC, Hex/Base64, uppercase, expected-hash verify, per-hash copy, text mode. Production f73ed515, cloud-browser live PASS 6/6 with known vectors. Remaining PDF gaps: pdf-forms creator, URL-to-PDF, pdf-remove-metadata fields-first.
