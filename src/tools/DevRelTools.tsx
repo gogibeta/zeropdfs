@@ -1757,6 +1757,339 @@ function DownloadTimeTool() {
   );
 }
 
+/* ---------------- Batch 106: school4geeks / utils.sbs pack ---------------- */
+
+function FibonacciTool() {
+  const [count, setCount] = useState(15);
+  const terms = useMemo(() => {
+    const n = Math.max(1, Math.min(200, Math.floor(count) || 1));
+    const out: bigint[] = [];
+    let a = 0n; let b = 1n;
+    for (let i = 0; i < n; i++) { out.push(a); const t = a + b; a = b; b = t; }
+    return out;
+  }, [count]);
+  const sum = terms.reduce((x, y) => x + y, 0n);
+  const last = terms[terms.length - 1];
+  const prev = terms.length > 1 ? terms[terms.length - 2] : 0n;
+  const ratio = prev > 0n ? Number(last) / Number(prev) : 0;
+  const text = terms.map((t, i) => `F(${i}) = ${t.toString()}`).join('\n');
+  return (
+    <div className="space-y-4">
+      <Field label={`How many terms: ${terms.length} (exact BigInt arithmetic, up to 200)`}>
+        <input type="range" min={1} max={200} step={1} value={count} aria-label="Number of Fibonacci terms" className="w-full min-h-[44px]" onChange={(e) => setCount(parseInt((e.target as HTMLInputElement).value, 10))} />
+      </Field>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Term presets">
+        {[10, 15, 20, 50, 100].map((n) => (
+          <button key={n} type="button" className="btn-secondary min-h-[44px]" onClick={() => setCount(n)}>{n} terms</button>
+        ))}
+      </div>
+      <p className="text-sm" role="status">{terms.length} terms — last term F({terms.length - 1}) = <strong>{last.toString()}</strong>, sum of all terms = {sum.toString()}{ratio ? `, last ratio ${ratio.toFixed(6)} (golden ratio φ ≈ 1.618034)` : ''}.</p>
+      <Output label="Sequence (F(0) = 0, F(1) = 1, each term is the sum of the two before it)" text={terms.map((t) => t.toString()).join(', ')} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={terms.map((t) => t.toString()).join(', ')} label="Copy sequence" />
+        <DlBtn text={text} filename="fibonacci.txt" label="Download .txt (one term per line)" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Terms are computed with exact big-integer arithmetic, so F(100) = 354224848179261915075 is shown digit-perfect — no floating-point rounding. The ratio of consecutive terms converges to the golden ratio.</p>
+    </div>
+  );
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32Bytes(bytes: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function Crc32Tool() {
+  const [text, setText] = useState('123456789');
+  const [expected, setExpected] = useState('');
+  const bytes = useMemo(() => new TextEncoder().encode(text), [text]);
+  const crc = useMemo(() => crc32Bytes(bytes), [bytes]);
+  const hex = crc.toString(16).toUpperCase().padStart(8, '0');
+  const expClean = expected.trim().replace(/^0x/i, '').toUpperCase();
+  return (
+    <div className="space-y-4">
+      <Field label="Text to checksum (UTF-8 bytes)">
+        <textarea className="input-field font-mono text-xs" rows={5} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-3" role="status">
+        {[['CRC32 (hex)', hex], ['CRC32 (decimal)', String(crc)], ['Bytes', String(bytes.length)]].map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+            <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k}</p>
+            <p className="mt-1 break-all font-mono text-base font-bold">{v}</p>
+          </div>
+        ))}
+      </div>
+      <Field label="Verify against an expected CRC32 (optional, hex)">
+        <input className="input-field min-h-[44px] font-mono" value={expected} placeholder="e.g. CBF43926" onChange={(e) => setExpected((e.target as HTMLInputElement).value)} />
+      </Field>
+      {expClean && (
+        <p className="text-sm" role="status">{expClean === hex ? `Match — the text checksums to ${hex}, exactly as expected.` : `No match — expected ${expClean}, computed ${hex}. The text differs from the original.`}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={hex} label="Copy hex CRC32" />
+        <CopyBtn text={String(crc)} label="Copy decimal" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Standard IEEE CRC-32 (the ZIP/PNG polynomial 0xEDB88320). The classic check value: the text 123456789 always gives CBF43926. CRC32 catches accidental corruption — it is not a security hash; use SHA-256 for that.</p>
+    </div>
+  );
+}
+
+function DayOfYearTool() {
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const info = useMemo(() => {
+    const m = date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return null;
+    const y = parseInt(m[1], 10); const mo = parseInt(m[2], 10); const d = parseInt(m[3], 10);
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const yearDays = leap ? 366 : 365;
+    const ordinal = Math.round((dt.getTime() - Date.UTC(y, 0, 1)) / 86400000) + 1;
+    // ISO week: Thursday of this week decides the week-year.
+    const thursday = new Date(dt.getTime());
+    thursday.setUTCDate(dt.getUTCDate() + (4 - (dt.getUTCDay() || 7)));
+    const isoYear = thursday.getUTCFullYear();
+    const isoWeek = Math.ceil((((thursday.getTime() - Date.UTC(isoYear, 0, 1)) / 86400000) + 1) / 7);
+    const weekday = dt.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+    const pretty = dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return { y, leap, yearDays, ordinal, remaining: yearDays - ordinal, isoWeek, isoYear, weekday, pretty, pct: (ordinal / yearDays) * 100 };
+  }, [date]);
+  return (
+    <div className="space-y-4">
+      <Field label="Pick a date">
+        <input type="date" className="input-field min-h-[44px]" value={date} onChange={(e) => setDate((e.target as HTMLInputElement).value)} />
+      </Field>
+      {info ? (
+        <>
+          <p className="text-sm" role="status">{info.pretty} is a {info.weekday} — <strong>day {info.ordinal} of {info.yearDays}</strong> in {info.y}{info.leap ? ' (a leap year)' : ''}, with {info.remaining} days left after it.</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              ['Day of year', `${info.ordinal} / ${info.yearDays}`],
+              ['Days remaining', String(info.remaining)],
+              ['ISO week', `Week ${info.isoWeek} of ${info.isoYear}`],
+              ['Weekday', info.weekday],
+              ['Year elapsed', `${info.pct.toFixed(1)}%`],
+              ['Leap year', info.leap ? 'Yes — 366 days' : 'No — 365 days'],
+            ].map(([k, v]) => (
+              <div key={k} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+                <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k}</p>
+                <p className="mt-1 text-base font-bold">{v}</p>
+              </div>
+            ))}
+          </div>
+          <div className="h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="img" aria-label={`${info.pct.toFixed(1)} percent of the year elapsed`}>
+            <div className="h-full bg-[#3a95f5]" style={{ width: `${info.pct}%` }} />
+          </div>
+        </>
+      ) : <p className="text-sm" role="status">Pick a valid date to see its day number.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Ordinal dates like 2026-347 are used in manufacturing, logistics and some file-naming schemes. ISO weeks start on Monday; week 1 is the week with the year's first Thursday.</p>
+    </div>
+  );
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function TeamGeneratorTool() {
+  const [names, setNames] = useState(['Aarav', 'Priya', 'Rohan', 'Sneha', 'Karan', 'Ananya', 'Vikram', 'Meera', 'Arjun', 'Isha', 'Dev', 'Kavya'].join('\n'));
+  const [teamCount, setTeamCount] = useState(3);
+  const [seed, setSeed] = useState(42);
+  const teams = useMemo(() => {
+    const people = names.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+    const n = Math.max(1, Math.min(20, Math.floor(teamCount) || 1));
+    const rand = mulberry32(seed);
+    const shuffled = [...people];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    const out: string[][] = Array.from({ length: n }, () => []);
+    shuffled.forEach((p, i) => out[i % n].push(p));
+    return out;
+  }, [names, teamCount, seed]);
+  const total = teams.reduce((a, t) => a + t.length, 0);
+  const text = teams.map((t, i) => `Team ${i + 1} (${t.length}): ${t.join(', ')}`).join('\n');
+  const num = (v: string, set: (n: number) => void) => { const x = parseInt(v, 10); set(Number.isFinite(x) ? x : 0); };
+  return (
+    <div className="space-y-4">
+      <Field label="People — one name per line (or comma-separated)">
+        <textarea className="input-field text-xs" rows={8} value={names} onChange={(e) => setNames((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Number of teams">
+          <input type="number" min={1} max={20} className="input-field min-h-[44px]" value={teamCount} onChange={(e) => num((e.target as HTMLInputElement).value, setTeamCount)} />
+        </Field>
+        <Field label="Shuffle seed (same seed = same teams, so a draw can be re-checked)">
+          <input type="number" className="input-field min-h-[44px]" value={seed} onChange={(e) => num((e.target as HTMLInputElement).value, setSeed)} />
+        </Field>
+      </div>
+      <button type="button" className="btn-primary min-h-[44px]" onClick={() => setSeed((s) => s + 1)}>Shuffle again</button>
+      <p className="text-sm" role="status">{total} people split into {teams.length} teams of {teams.map((t) => t.length).join(', ')} — sizes differ by at most one.</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {teams.map((t, i) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+            <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">Team {i + 1} · {t.length} {t.length === 1 ? 'person' : 'people'}</p>
+            <ul className="mt-2 space-y-1 text-sm">{t.map((p) => <li key={p}>{p}</li>)}</ul>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy teams" />
+        <DlBtn text={text} filename="teams.txt" label="Download .txt" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Names are shuffled, then dealt round-robin (1st to Team 1, 2nd to Team 2…) so team sizes stay balanced. The seed makes a draw reproducible — share the seed and anyone can verify the same split.</p>
+    </div>
+  );
+}
+
+function LumpsumTool() {
+  const [principal, setPrincipal] = useState(100000);
+  const [rate, setRate] = useState(12);
+  const [years, setYears] = useState(10);
+  const fv = principal * Math.pow(1 + rate / 100, years);
+  const gain = fv - principal;
+  const multiple = principal > 0 ? fv / principal : 0;
+  const doubling = rate > 0 ? Math.LN2 / Math.log(1 + rate / 100) : 0;
+  const inr = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
+  const num = (v: string, set: (n: number) => void) => { const x = parseFloat(v); set(Number.isFinite(x) ? x : 0); };
+  const rows = useMemo(() => {
+    const out: { year: number; value: number; gain: number }[] = [];
+    const whole = Math.max(0, Math.min(50, Math.floor(years)));
+    for (let y = 1; y <= whole; y++) {
+      const value = principal * Math.pow(1 + rate / 100, y);
+      out.push({ year: y, value, gain: value - principal });
+    }
+    return out;
+  }, [principal, rate, years]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="One-time investment (₹)">
+          <input type="number" min={0} step="any" className="input-field min-h-[44px]" value={principal} onChange={(e) => num((e.target as HTMLInputElement).value, setPrincipal)} />
+        </Field>
+        <Field label="Expected return (% per year)">
+          <input type="number" min={0} step="any" className="input-field min-h-[44px]" value={rate} onChange={(e) => num((e.target as HTMLInputElement).value, setRate)} />
+        </Field>
+        <Field label="Years invested">
+          <input type="number" min={0} max={50} step="any" className="input-field min-h-[44px]" value={years} onChange={(e) => num((e.target as HTMLInputElement).value, setYears)} />
+        </Field>
+      </div>
+      <p className="text-sm" role="status">{inr(principal)} at {rate}% a year for {years} years grows to <strong>{inr(fv)}</strong> — a gain of {inr(gain)} ({multiple.toFixed(2)}× your money).</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[['Maturity value', inr(fv)], ['Total gain', inr(gain)], ['Doubling time', doubling ? `${doubling.toFixed(1)} years` : '—']].map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+            <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k}</p>
+            <p className="mt-1 text-base font-bold tabular-nums">{v}</p>
+          </div>
+        ))}
+      </div>
+      {rows.length > 0 && (
+        <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+          <table className="w-full text-left text-xs">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Year</th><th className="p-3">Value</th><th className="p-3">Gain so far</th></tr></thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.year} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                  <td className="p-3 tabular-nums">{r.year}</td>
+                  <td className="p-3 tabular-nums">{inr(r.value)}</td>
+                  <td className="p-3 tabular-nums">{inr(r.gain)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Formula: maturity = principal × (1 + rate)<sup>years</sup>, compounded yearly. This is an illustration at a steady assumed return — market returns vary year to year, and inflation, taxes and fees are not deducted.</p>
+    </div>
+  );
+}
+
+function MarksPercentageTool() {
+  const [text, setText] = useState(['Maths 92/100', 'Physics 88/100', 'Chemistry 95/100', 'English 84/100', 'Computer Science 90/100'].join('\n'));
+  const subjects = useMemo(() => {
+    const out: { name: string; got: number; max: number; pct: number }[] = [];
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      if (!line) continue;
+      const m = line.match(/^(.*?)[\s:,-]*(-?\d+(?:\.\d+)?)\s*(?:\/|out of)\s*(\d+(?:\.\d+)?)$/i)
+        || line.match(/^(.*?)[\s:,-]*(-?\d+(?:\.\d+)?)$/);
+      if (!m) continue;
+      const got = parseFloat(m[2]);
+      const max = m[3] ? parseFloat(m[3]) : 100;
+      if (!Number.isFinite(got) || !Number.isFinite(max) || max <= 0) continue;
+      out.push({ name: (m[1] || '').trim() || `Subject ${out.length + 1}`, got, max, pct: (got / max) * 100 });
+    }
+    return out;
+  }, [text]);
+  const totalGot = subjects.reduce((a, s) => a + s.got, 0);
+  const totalMax = subjects.reduce((a, s) => a + s.max, 0);
+  const pct = totalMax > 0 ? (totalGot / totalMax) * 100 : 0;
+  const grade = pct >= 90 ? 'A+' : pct >= 80 ? 'A' : pct >= 70 ? 'B' : pct >= 60 ? 'C' : pct >= 50 ? 'D' : pct >= 33 ? 'E' : 'F';
+  const division = pct >= 60 ? 'First division' : pct >= 45 ? 'Second division' : pct >= 33 ? 'Third division' : 'Below pass mark';
+  const best = subjects.length ? subjects.reduce((a, s) => (s.pct > a.pct ? s : a)) : null;
+  const worst = subjects.length ? subjects.reduce((a, s) => (s.pct < a.pct ? s : a)) : null;
+  return (
+    <div className="space-y-4">
+      <Field label="Marks — one subject per line, like “Maths 92/100” (maximum defaults to 100)">
+        <textarea className="input-field text-xs" rows={7} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      {subjects.length === 0
+        ? <p className="text-sm" role="status">Add at least one subject line with marks to see the percentage.</p>
+        : (
+          <>
+            <p className="text-sm" role="status">Total <strong>{totalGot} / {totalMax}</strong> — <strong>{pct.toFixed(2)}%</strong>, grade {grade}, {division.toLowerCase()}.</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                ['Percentage', `${pct.toFixed(2)}%`],
+                ['Grade / division', `${grade} · ${division}`],
+                ['Best / weakest', best && worst ? `${best.name} ${best.pct.toFixed(0)}% / ${worst.name} ${worst.pct.toFixed(0)}%` : '—'],
+              ].map(([k, v]) => (
+                <div key={k} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+                  <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k}</p>
+                  <p className="mt-1 text-base font-bold">{v}</p>
+                </div>
+              ))}
+            </div>
+            <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+              <table className="w-full text-left text-xs">
+                <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Subject</th><th className="p-3">Marks</th><th className="p-3">Percentage</th></tr></thead>
+                <tbody>
+                  {subjects.map((s, i) => (
+                    <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                      <td className="p-3">{s.name}</td>
+                      <td className="p-3 tabular-nums">{s.got} / {s.max}</td>
+                      <td className="p-3 tabular-nums">{s.pct.toFixed(2)}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Percentage = total marks obtained ÷ total maximum × 100, so subjects with different maximums (a 50-mark practical, a 100-mark theory paper) are weighted correctly. Divisions: First ≥ 60%, Second ≥ 45%, Third ≥ 33%.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -1785,6 +2118,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'sum-numbers': return <SumNumbersTool />;
     case 'reverse-text': return <ReverseTextTool />;
     case 'download-time': return <DownloadTimeTool />;
+    case 'fibonacci-calculator': return <FibonacciTool />;
+    case 'crc32-generator': return <Crc32Tool />;
+    case 'day-of-year-calculator': return <DayOfYearTool />;
+    case 'team-generator': return <TeamGeneratorTool />;
+    case 'lumpsum-calculator': return <LumpsumTool />;
+    case 'marks-percentage-calculator': return <MarksPercentageTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
