@@ -409,6 +409,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "affiliate-commission-calculator",
+    "name": "Affiliate Commission Calculator",
+    "desc": "What an affiliate rate really leaves you after margin, payment fees and refunds \u2014 payout per sale, your profit, the highest rate you can afford, and 10% to 50% compared.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "annual-discount-calculator",
+    "name": "Annual Discount Calculator",
+    "desc": "Turn a monthly price into an annual plan with months free, a percentage off, or a set price \u2014 effective discount, effective monthly price and customer saving.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "anti-dilution-calculator",
+    "name": "Anti-Dilution Calculator",
+    "desc": "Compare broad and narrow weighted average with a full ratchet in a down round: new conversion price, extra shares, and what founders and investors end up owning.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "arr-multiple-valuation",
+    "name": "ARR Multiple Valuation Calculator",
+    "desc": "Value a SaaS business at low, mid and high ARR multiples, test what multiple an offer implies, and see forward ARR, NRR revenue and the rule of 40.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "budget-pacing-calculator",
+    "name": "Budget Pacing Calculator",
+    "desc": "Are you over or under budget this month? Pacing percentage, forecast month-end spend, and the daily spend needed from here to land on budget.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "budget-vs-actual",
+    "name": "Budget vs Actual",
+    "desc": "Compare planned and actual spend by category: variance in money and percent, overrun flags past your threshold, CSV import and a downloadable CSV report.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
