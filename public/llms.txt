@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 926 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 938 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 926 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 938 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -425,6 +425,18 @@
 - [NPV and IRR Calculator](https://zeropdf.cv/npv-and-irr-calculator/): Net present value, internal rate of return, profitability index and payback (plain and discounted) for an investment with yearly cash flows.
 - [TAM SAM SOM Calculator](https://zeropdf.cv/tam-sam-som-calculator/): Size your market bottom-up: potential customers, price and purchases a year into TAM, SAM and SOM with customer counts and a chart.
 - [Meeting Cost Calculator](https://zeropdf.cv/meeting-cost-calculator/): What a recurring meeting really costs in loaded salary time — per meeting, per week, per month and per year.
+- [Activation Rate Calculator](https://zeropdf.cv/activation-rate-calculator/): What share of signups reach the aha moment? Activation rate, the gap to your target, and the paying customers and revenue that gap is worth.
+- [ACV and TCV Calculator](https://zeropdf.cv/acv-and-tcv-calculator/): Annual and total contract value from seats, price, term, yearly increases, discount and one-time fees — with a year-by-year table.
+- [CAC Payback Calculator](https://zeropdf.cv/cac-payback-calculator/): Months of gross profit needed to earn back what a customer cost to acquire, from sales and marketing spend, new customers, revenue and margin.
+- [CSAT Calculator](https://zeropdf.cv/csat-calculator/): Customer satisfaction score from 1–5 survey responses — top-two-box CSAT, average rating and the 95% confidence range.
+- [Funnel Calculator](https://zeropdf.cv/funnel-calculator/): Visitors to signups to activated to paying customers — stage counts, overall conversion, revenue and where the funnel leaks most.
+- [Burn Multiple Calculator](https://zeropdf.cv/burn-multiple-calculator/): How efficiently you grow: net burn divided by net new ARR, rated on the Bessemer scale from amazing to bad.
+- [13-Week Cash Flow Forecast](https://zeropdf.cv/13-week-cash-flow/): Forecast cash week by week for a quarter: opening cash, weekly in and out, one-off payments, the lowest week and weeks below your safety buffer.
+- [Accounts Receivable Aging Report](https://zeropdf.cv/accounts-receivable-aging/): Paste open invoices as CSV and get the aging report: current, 1-30, 31-60, 61-90 and over-90 buckets, plus the oldest invoices to chase first.
+- [App Store Fee Calculator](https://zeropdf.cv/app-store-fee-calculator/): What Apple and Google Play really leave you: 30% or 15% commission, VAT-inclusive pricing, net per sale and month, and the price needed to hit your target.
+- [Cash Conversion Cycle Calculator](https://zeropdf.cv/cash-conversion-cycle/): DSO plus DIO minus DPO: how many days your cash is tied up between paying suppliers and getting paid, and what collecting faster would free.
+- [Depreciation Calculator](https://zeropdf.cv/depreciation-calculator/): Straight-line, 150% and 200% declining balance and sum-of-the-years-digits schedules with salvage value and a partial first year, downloadable as CSV.
+- [Default Alive Calculator](https://zeropdf.cv/default-alive-calculator/): Paul Graham's test: will revenue growth reach profitability on the cash you have, or do you run out first? Plus the growth or expense cut that flips it.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
