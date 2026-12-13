@@ -5469,6 +5469,46 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA RP"
   },
+  {
+    "slug": "gta-job-builder",
+    "name": "GTA RP Job Builder",
+    "desc": "A job listing for an RP business by industry: duties, uniform, requirements, pay that adds up, shifts, perks, how to apply and what's off the record.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-mission-creator",
+    "name": "GTA RP Mission Creator",
+    "desc": "A playable server mission by type and difficulty: objective, five steps, crew reward split that adds up, fail conditions, complications and staff notes.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-script-planner",
+    "name": "GTA RP Script Planner",
+    "desc": "A five-beat story arc from setup to resolution by genre, with a cast, key locations and a session plan for a 5 to 8 session storyline.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-phone-contact-generator",
+    "name": "GTA RP Phone Contact Generator",
+    "desc": "A contact for your in-game phone by role: name, fictional 555 number, notes, best hours and the last text, plus a .vcf file to import.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-text-message-generator",
+    "name": "GTA RP Text Message Generator",
+    "desc": "A phone text thread with increasing timestamps in the tone you pick — threat, deal, flirt, heist plan or panic — ready to recreate in-game.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
