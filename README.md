@@ -1,6 +1,6 @@
-# ZeroPDFs — 894 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 900 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **894 client-side tools across 1996 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **900 client-side tools across 2008 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -1126,3 +1126,7 @@ Edit PDF Metadata now lists every field first — Title, Author, Subject, Keywor
 ## Batch 101 (2026-12-13) — DevRel pack: 6 new tools
 
 8-site competitor program, devrel.tools set: changelog-generator (Conventional Commits grouped, breaking changes first), readme-builder (toggle/reorder sections, badges, live Markdown), secret-scrubber (keys/tokens/passwords/emails/IPs/internal URLs masked on-device), cfp-helper (templates, CFP limits, Flesch readability, reviewer checks), meetup-agenda-builder (auto run-of-show times, Markdown + .ics), badge-generator (local shields-style SVG, no external request). Dedupe: ascii-banner, hashtag, raffle, OG cards and code-snippet already covered — not duplicated. 894 tools, sitemap 1040. Production 7c922611, live-verified PASS 6/6. See `muse changes/101st-changes.md`.
+
+## Batch 102 (2026-12-13) — DevRel pack part 2: 6 new tools
+
+conference-badge-maker (printable 85x55mm badges), terminal-mockup (dark/light SVG), code-diff-image (LCS diff, +/− counts, SVG), linkedin-carousel (1080x1350 slides), post-mockup (X/LinkedIn/Instagram limits), screenshot-annotator (box/arrow/redact, PNG). 900 tools, sitemap 1046. Production 1683be69, live-verified PASS 6/6. See `muse changes/102nd-changes.md`.
