@@ -241,6 +241,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "fibonacci-calculator",
+    "name": "Fibonacci Calculator",
+    "desc": "Generate exact Fibonacci numbers up to 200 terms with big-integer arithmetic \u2014 F(100) digit-perfect \u2014 plus the sum and the golden-ratio check.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "crc32-generator",
+    "name": "CRC32 Generator",
+    "desc": "Compute the CRC32 checksum of any text (IEEE, the ZIP/PNG polynomial) in hex and decimal, and verify it against an expected value.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "day-of-year-calculator",
+    "name": "Day of Year Calculator",
+    "desc": "Find the ordinal day number for any date \u2014 day 347 of 365 \u2014 with days remaining, ISO week, weekday and leap-year status.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "team-generator",
+    "name": "Random Team Generator",
+    "desc": "Split a list of people into fair random teams with balanced sizes and a reproducible seed, so any draw can be re-checked.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "lumpsum-calculator",
+    "name": "Lumpsum Calculator",
+    "desc": "Growth of a one-time investment at a steady yearly return \u2014 maturity value, total gain, doubling time and a year-by-year table.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "marks-percentage-calculator",
+    "name": "Marks Percentage Calculator",
+    "desc": "Total, percentage, grade and division from your marks in each subject, weighted correctly when subjects have different maximums.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
