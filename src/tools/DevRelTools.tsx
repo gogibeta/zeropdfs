@@ -1085,6 +1085,360 @@ function TalkTimerTool() {
   );
 }
 
+/* ---------------- Batch 104: DevyKit pack ----------------
+   caesar-cipher, cubic-bezier, invisible-characters, remove-accents,
+   word-frequency, screen-ppi. Dedupe by function: rot13 covers only
+   shift 13 (caesar adds any shift + brute force); emoji-picker and
+   grapheme counting do not find/remove hidden characters; no existing
+   tool strips diacritics, counts word frequency, edits easing curves,
+   or computes display PPI. */
+
+function caesarShift(text: string, shift: number): string {
+  const s = ((shift % 26) + 26) % 26;
+  return text.replace(/[a-z]/gi, (ch) => {
+    const base = ch <= 'Z' ? 65 : 97;
+    return String.fromCharCode(((ch.charCodeAt(0) - base + s) % 26) + base);
+  });
+}
+
+function CaesarTool() {
+  const [text, setText] = useState('Wkh txlfn eurzq ira mxpsv ryhu wkh odcb grj.');
+  const [shift, setShift] = useState(3);
+  const [mode, setMode] = useState<'decode' | 'encode'>('decode');
+  const out = useMemo(() => caesarShift(text, mode === 'encode' ? shift : -shift), [text, shift, mode]);
+  const candidates = useMemo(
+    () => Array.from({ length: 25 }, (_, i) => ({ shift: i + 1, text: caesarShift(text, -(i + 1)) })),
+    [text],
+  );
+  return (
+    <div className="space-y-4">
+      <Field label="Text to encode or decode">
+        <textarea className="input-field font-mono text-xs" rows={4} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={`Shift amount: ${shift} (ROT13 is shift 13)`}>
+          <input type="range" min={1} max={25} value={shift} aria-label="Shift amount" className="w-full min-h-[44px]" onChange={(e) => setShift(parseInt((e.target as HTMLInputElement).value, 10))} />
+        </Field>
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Direction</span>
+          <div className="flex gap-2">
+            <button type="button" aria-pressed={mode === 'decode'} className={`${mode === 'decode' ? 'btn-primary' : 'btn-secondary'} min-h-[44px] flex-1`} onClick={() => setMode('decode')}>Decode (shift back)</button>
+            <button type="button" aria-pressed={mode === 'encode'} className={`${mode === 'encode' ? 'btn-primary' : 'btn-secondary'} min-h-[44px] flex-1`} onClick={() => setMode('encode')}>Encode (shift forward)</button>
+          </div>
+        </div>
+      </div>
+      <Output label={mode === 'decode' ? `Decoded with shift ${shift}` : `Encoded with shift ${shift}`} text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText(out)}>Use result as input</button>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Unknown shift? Every decode candidate — tap one to select it</span>
+        <div className="max-h-[360px] space-y-1 overflow-auto">
+          {candidates.map((c) => (
+            <button key={c.shift} type="button" onClick={() => { setShift(c.shift); setMode('decode'); }}
+              className={`flex w-full items-baseline gap-3 rounded-lg border px-3 py-2 text-left font-mono text-xs ${c.shift === shift && mode === 'decode' ? 'border-blue-500 bg-blue-500/10' : 'border-[#e6e7ea] dark:border-[#323238]'}`}>
+              <span className="w-14 shrink-0 font-bold">Shift {c.shift}</span>
+              <span className="truncate">{c.text}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only A–Z letters move; numbers, spaces and punctuation stay put, and letter case is preserved. A Caesar cipher is a puzzle, not security — anyone can try all 25 shifts, as shown above.</p>
+    </div>
+  );
+}
+
+const BEZIER_PRESETS: { name: string; v: [number, number, number, number] }[] = [
+  { name: 'ease', v: [0.25, 0.1, 0.25, 1] },
+  { name: 'linear', v: [0, 0, 1, 1] },
+  { name: 'ease-in', v: [0.42, 0, 1, 1] },
+  { name: 'ease-out', v: [0, 0, 0.58, 1] },
+  { name: 'ease-in-out', v: [0.42, 0, 0.58, 1] },
+  { name: 'Snappy', v: [0.2, 0.9, 0.25, 1.2] },
+  { name: 'Back-out', v: [0.34, 1.56, 0.64, 1] },
+  { name: 'Anticipate', v: [0.68, -0.55, 0.27, 1.55] },
+];
+
+function BezierTool() {
+  const [pts, setPts] = useState<[number, number, number, number]>([0.25, 0.1, 0.25, 1]);
+  const [duration, setDuration] = useState(700);
+  const [runId, setRunId] = useState(0);
+  const [atEnd, setAtEnd] = useState(false);
+  const css = `cubic-bezier(${pts.map((n) => Math.round(n * 100) / 100).join(', ')})`;
+  const setPt = (i: number, v: number) => setPts((p) => p.map((n, j) => (j === i ? v : n)) as [number, number, number, number]);
+  const replay = () => { setAtEnd(false); setRunId((r) => r + 1); requestAnimationFrame(() => requestAnimationFrame(() => setAtEnd(true))); };
+  const labels = ['x1 (time)', 'y1 (progress)', 'x2 (time)', 'y2 (progress)'];
+  const W = 260; const H = 200; const pad = 24;
+  const px = (x: number) => pad + x * (W - pad * 2);
+  const py = (y: number) => H - pad - y * (H - pad * 2);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Easing presets">
+        {BEZIER_PRESETS.map((p) => (
+          <button key={p.name} type="button" className="btn-secondary min-h-[44px]" onClick={() => { setPts(p.v); replay(); }}>{p.name}</button>
+        ))}
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="space-y-3">
+          {pts.map((v, i) => (
+            <Field key={i} label={`${labels[i]}: ${Math.round(v * 100) / 100}`}>
+              <input type="range" min={i % 2 === 0 ? 0 : -0.6} max={i % 2 === 0 ? 1 : 1.6} step={0.01} value={v} aria-label={labels[i]}
+                className="w-full min-h-[44px]" onChange={(e) => setPt(i, parseFloat((e.target as HTMLInputElement).value))} />
+            </Field>
+          ))}
+          <Field label={`Preview duration: ${duration} ms`}>
+            <input type="range" min={200} max={2000} step={50} value={duration} aria-label="Preview duration in milliseconds" className="w-full min-h-[44px]" onChange={(e) => setDuration(parseInt((e.target as HTMLInputElement).value, 10))} />
+          </Field>
+        </div>
+        <div>
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] dark:border-[#323238] dark:bg-[#161618]" role="img" aria-label={`Easing curve ${css}`}>
+            <line x1={px(0)} y1={py(0)} x2={px(1)} y2={py(1)} stroke="#9a9aa0" strokeDasharray="4 4" />
+            <line x1={px(0)} y1={py(0)} x2={px(pts[0])} y2={py(pts[1])} stroke="#f59e0b" />
+            <line x1={px(1)} y1={py(1)} x2={px(pts[2])} y2={py(pts[3])} stroke="#f59e0b" />
+            <path d={`M ${px(0)} ${py(0)} C ${px(pts[0])} ${py(pts[1])}, ${px(pts[2])} ${py(pts[3])}, ${px(1)} ${py(1)}`} fill="none" stroke="#2563eb" strokeWidth="3" />
+            <circle cx={px(pts[0])} cy={py(pts[1])} r="6" fill="#f59e0b" />
+            <circle cx={px(pts[2])} cy={py(pts[3])} r="6" fill="#f59e0b" />
+            <circle cx={px(0)} cy={py(0)} r="4" fill="#2563eb" />
+            <circle cx={px(1)} cy={py(1)} r="4" fill="#2563eb" />
+          </svg>
+          <p className="mt-1.5 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Time runs left to right, progress bottom to top. y values outside 0–1 overshoot, which is how bounce and anticipate effects work; x values must stay within 0–1 in CSS.</p>
+        </div>
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" aria-label="Motion preview">
+        <div key={runId} className="h-10 w-10 rounded-lg bg-blue-600"
+          style={{ transform: atEnd ? 'translateX(min(420px, 70vw))' : 'translateX(0)', transition: atEnd ? `transform ${duration}ms ${css}` : 'none' }} />
+      </div>
+      <Output label="CSS" text={`transition: all ${duration}ms ${css};\n/* or */\nanimation-timing-function: ${css};`} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={replay}>Replay preview</button>
+        <CopyBtn text={css} label="Copy cubic-bezier()" />
+        <CopyBtn text={`transition: all ${duration}ms ${css};`} label="Copy transition" />
+      </div>
+    </div>
+  );
+}
+
+const INVISIBLE_NAMES: Record<number, string> = {
+  0x00ad: 'Soft hyphen', 0x034f: 'Combining grapheme joiner', 0x061c: 'Arabic letter mark',
+  0x115f: 'Hangul filler', 0x1160: 'Hangul filler', 0x17b4: 'Khmer inherent aq', 0x17b5: 'Khmer inherent aa',
+  0x180e: 'Mongolian vowel separator', 0x200b: 'Zero-width space', 0x200c: 'Zero-width non-joiner',
+  0x200d: 'Zero-width joiner', 0x200e: 'Left-to-right mark', 0x200f: 'Right-to-left mark',
+  0x202a: 'Left-to-right embedding', 0x202b: 'Right-to-left embedding', 0x202c: 'Pop directional formatting',
+  0x202d: 'Left-to-right override', 0x202e: 'Right-to-left override', 0x2060: 'Word joiner',
+  0x2061: 'Function application', 0x2062: 'Invisible times', 0x2063: 'Invisible separator',
+  0x2064: 'Invisible plus', 0x2066: 'Left-to-right isolate', 0x2067: 'Right-to-left isolate',
+  0x2068: 'First strong isolate', 0x2069: 'Pop directional isolate', 0x206a: 'Inhibit symmetric swapping',
+  0x206b: 'Activate symmetric swapping', 0x206c: 'Inhibit Arabic form shaping', 0x206d: 'Activate Arabic form shaping',
+  0x206e: 'National digit shapes', 0x206f: 'Nominal digit shapes', 0x3000: 'Ideographic space',
+  0x3164: 'Hangul filler', 0xfeff: 'Byte-order mark / zero-width no-break space', 0xffa0: 'Halfwidth Hangul filler',
+  0x00a0: 'Non-breaking space', 0x1680: 'Ogham space mark', 0x2000: 'En quad', 0x2001: 'Em quad',
+  0x2002: 'En space', 0x2003: 'Em space', 0x2004: 'Three-per-em space', 0x2005: 'Four-per-em space',
+  0x2006: 'Six-per-em space', 0x2007: 'Figure space', 0x2008: 'Punctuation space', 0x2009: 'Thin space',
+  0x200a: 'Hair space', 0x202f: 'Narrow no-break space', 0x205f: 'Medium mathematical space',
+};
+
+function InvisibleTool() {
+  const [text, setText] = useState('Hello\u200b world\ufeff, this\u00ad text\u200d hides\u2060 characters.');
+  const [keepNbsp, setKeepNbsp] = useState(true);
+  const found = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const ch of text) {
+      const cp = ch.codePointAt(0) || 0;
+      if (INVISIBLE_NAMES[cp]) counts.set(cp, (counts.get(cp) || 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [text]);
+  const total = found.reduce((a, [, n]) => a + n, 0);
+  const cleaned = useMemo(() => [...text].filter((ch) => {
+    const cp = ch.codePointAt(0) || 0;
+    if (!INVISIBLE_NAMES[cp]) return true;
+    if (keepNbsp && cp === 0x00a0) return true;
+    return false;
+  }).join(''), [text, keepNbsp]);
+  return (
+    <div className="space-y-4">
+      <Field label="Paste text to inspect">
+        <textarea className="input-field font-mono text-xs" rows={5} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <p className="text-sm" role="status">
+        {total === 0
+          ? 'No hidden characters found — this text is clean.'
+          : `Found ${total} hidden character${total === 1 ? '' : 's'} of ${found.length} kind${found.length === 1 ? '' : 's'}:`}
+      </p>
+      {found.length > 0 && (
+        <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+          <table className="w-full text-left text-xs">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Code point</th><th className="p-3">Character</th><th className="p-3">Count</th></tr></thead>
+            <tbody>
+              {found.map(([cp, n]) => (
+                <tr key={cp} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                  <td className="p-3 font-mono">U+{cp.toString(16).toUpperCase().padStart(4, '0')}</td>
+                  <td className="p-3">{INVISIBLE_NAMES[cp]}</td>
+                  <td className="p-3 tabular-nums">{n}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+        <input type="checkbox" checked={keepNbsp} onChange={(e) => setKeepNbsp((e.target as HTMLInputElement).checked)} />
+        Keep non-breaking spaces (U+00A0) — they are often intentional in documents
+      </label>
+      <Output label="Cleaned text" text={cleaned} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={cleaned} label="Copy cleaned text" />
+        <DlBtn text={cleaned} filename="cleaned.txt" label="Download cleaned.txt" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Hidden characters sneak in from web pages, PDFs and chat apps and can break search, sorting, passwords and code. Note: zero-width joiners are also part of some emoji sequences and Indic scripts — check the list before removing them from such text.</p>
+    </div>
+  );
+}
+
+const ACCENT_SPECIALS: Record<string, string> = {
+  'æ': 'ae', 'Æ': 'AE', 'ø': 'o', 'Ø': 'O', 'ß': 'ss', 'ẞ': 'SS', 'đ': 'd', 'Đ': 'D',
+  'ł': 'l', 'Ł': 'L', 'þ': 'th', 'Þ': 'Th', 'ð': 'd', 'Ð': 'D', 'œ': 'oe', 'Œ': 'OE',
+  'ħ': 'h', 'Ħ': 'H', 'ı': 'i', 'ŋ': 'n', 'Ŋ': 'N', 'ŧ': 't', 'Ŧ': 'T', 'ƒ': 'f',
+};
+
+function stripAccents(text: string): string {
+  return [...text].map((ch) => ACCENT_SPECIALS[ch] ?? ch).join('')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+}
+
+function AccentsTool() {
+  const [text, setText] = useState('Café naïve résumé — piñata, façade, Łódź, Straße, smörgåsbord, São Paulo.');
+  const out = useMemo(() => stripAccents(text), [text]);
+  const changed = useMemo(() => [...text].filter((ch, i) => stripAccents(ch) !== ch).length, [text]);
+  return (
+    <div className="space-y-4">
+      <Field label="Text with accents">
+        <textarea className="input-field text-xs" rows={5} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">{changed} character{changed === 1 ? '' : 's'} simplified. Letters that do not decompose, like ß, æ, ø and ł, are mapped to their usual plain spellings (ss, ae, o, l).</p>
+      <Output label="Without accents" text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy plain text" />
+        <DlBtn text={out} filename="no-accents.txt" label="Download .txt" />
+      </div>
+    </div>
+  );
+}
+
+const STOP_WORDS = new Set(('the of and a an in is it you that he was for on are as with his they i at be this have from or one had by word but not what all were we when your can said there use each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who oil its now find long down day did get come made may part').split(' '));
+
+function WordFreqTool() {
+  const [text, setText] = useState('the quick brown fox jumps over the lazy dog. The dog was not amused, and the fox ran and ran.');
+  const [dropStop, setDropStop] = useState(false);
+  const [minLen, setMinLen] = useState(1);
+  const { rows, total, unique } = useMemo(() => {
+    const words = (text.toLowerCase().match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || [])
+      .filter((w) => w.length >= minLen && (!dropStop || !STOP_WORDS.has(w)));
+    const counts = new Map<string, number>();
+    for (const w of words) counts.set(w, (counts.get(w) || 0) + 1);
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    return { rows: sorted, total: words.length, unique: counts.size };
+  }, [text, dropStop, minLen]);
+  const csv = 'word,count,percent\n' + rows.map(([w, n]) => `${w},${n},${total ? ((n / total) * 100).toFixed(2) : '0.00'}`).join('\n');
+  return (
+    <div className="space-y-4">
+      <Field label="Text to analyse">
+        <textarea className="input-field text-xs" rows={6} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="flex flex-wrap items-center gap-4">
+        <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+          <input type="checkbox" checked={dropStop} onChange={(e) => setDropStop((e.target as HTMLInputElement).checked)} />
+          Hide common stop words (the, and, of…)
+        </label>
+        <Field label={`Minimum word length: ${minLen}`}>
+          <input type="range" min={1} max={8} value={minLen} aria-label="Minimum word length" className="min-h-[44px]" onChange={(e) => setMinLen(parseInt((e.target as HTMLInputElement).value, 10))} />
+        </Field>
+      </div>
+      <p className="text-sm" role="status">{total} words counted, {unique} unique{rows.length ? ` — most frequent: “${rows[0][0]}” (${rows[0][1]}×)` : ''}.</p>
+      <div className="max-h-[420px] overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-left text-xs">
+          <thead className="sticky top-0 bg-[#f8f9fb] dark:bg-[#161618]"><tr><th className="p-3">#</th><th className="p-3">Word</th><th className="p-3">Count</th><th className="p-3">Share</th><th className="p-3">Bar</th></tr></thead>
+          <tbody>
+            {rows.slice(0, 200).map(([w, n], i) => (
+              <tr key={w} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+                <td className="p-3 tabular-nums">{i + 1}</td>
+                <td className="p-3 font-semibold">{w}</td>
+                <td className="p-3 tabular-nums">{n}</td>
+                <td className="p-3 tabular-nums">{total ? ((n / total) * 100).toFixed(1) : '0.0'}%</td>
+                <td className="p-3"><span className="block h-2.5 rounded bg-blue-600" style={{ width: `${rows.length ? (n / rows[0][1]) * 100 : 0}%`, minWidth: 2 }} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 200 && <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Showing the top 200 of {rows.length} words; the CSV copy includes all of them.</p>}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={csv} label="Copy CSV" />
+        <DlBtn text={csv} filename="word-frequency.csv" label="Download CSV" type="text/csv" />
+      </div>
+    </div>
+  );
+}
+
+function gcdNum(a: number, b: number): number { return b === 0 ? a : gcdNum(b, a % b); }
+
+const PPI_PRESETS: { name: string; w: number; h: number; d: number }[] = [
+  { name: '27" 4K monitor', w: 3840, h: 2160, d: 27 },
+  { name: '24" 1080p monitor', w: 1920, h: 1080, d: 24 },
+  { name: '15.6" laptop 1080p', w: 1920, h: 1080, d: 15.6 },
+  { name: '14" laptop 2560×1600', w: 2560, h: 1600, d: 14 },
+  { name: '6.7" phone 2400×1080', w: 1080, h: 2400, d: 6.7 },
+  { name: '11" tablet 2388×1668', w: 2388, h: 1668, d: 11 },
+  { name: '65" 4K TV', w: 3840, h: 2160, d: 65 },
+];
+
+function PpiTool() {
+  const [w, setW] = useState(3840);
+  const [h, setH] = useState(2160);
+  const [d, setD] = useState(27);
+  const diagPx = Math.sqrt(w * w + h * h);
+  const ppi = d > 0 ? diagPx / d : 0;
+  const widthIn = ppi > 0 ? w / ppi : 0;
+  const heightIn = ppi > 0 ? h / ppi : 0;
+  const g = gcdNum(Math.round(w), Math.round(h)) || 1;
+  const verdict = ppi >= 300 ? 'Retina-class at normal viewing distance' : ppi >= 200 ? 'Very sharp for a desktop display' : ppi >= 140 ? 'Sharp — text looks clean' : ppi >= 100 ? 'Typical desktop density' : ppi >= 70 ? 'Coarse — pixels are visible up close' : 'Very coarse — best viewed from far away, like a TV';
+  const num = (v: string, set: (n: number) => void) => { const n = parseFloat(v); set(Number.isFinite(n) ? n : 0); };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Display presets">
+        {PPI_PRESETS.map((p) => (
+          <button key={p.name} type="button" className="btn-secondary min-h-[44px]" onClick={() => { setW(p.w); setH(p.h); setD(p.d); }}>{p.name}</button>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Width (pixels)"><input type="number" min={1} className="input-field min-h-[44px]" value={w} onChange={(e) => num((e.target as HTMLInputElement).value, setW)} /></Field>
+        <Field label="Height (pixels)"><input type="number" min={1} className="input-field min-h-[44px]" value={h} onChange={(e) => num((e.target as HTMLInputElement).value, setH)} /></Field>
+        <Field label="Diagonal size (inches)"><input type="number" min={0.1} step={0.1} className="input-field min-h-[44px]" value={d} onChange={(e) => num((e.target as HTMLInputElement).value, setD)} /></Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="status">
+        {[
+          ['Pixel density', `${ppi.toFixed(1)} PPI`],
+          ['Dot pitch', ppi > 0 ? `${(25.4 / ppi).toFixed(3)} mm` : '—'],
+          ['Physical size', `${widthIn.toFixed(2)} × ${heightIn.toFixed(2)} in`],
+          ['Physical size (cm)', `${(widthIn * 2.54).toFixed(1)} × ${(heightIn * 2.54).toFixed(1)} cm`],
+          ['Aspect ratio', `${Math.round(w) / g}:${Math.round(h) / g}`],
+          ['Total pixels', `${((w * h) / 1e6).toFixed(2)} megapixels`],
+          ['Diagonal pixels', `${Math.round(diagPx).toLocaleString('en-IN')} px`],
+          ['Sharpness', verdict],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+            <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k}</p>
+            <p className="mt-1 text-base font-bold">{v}</p>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">PPI = diagonal pixels ÷ diagonal inches. The advertised diagonal is the viewable panel size, so results match the spec sheet; bezels are not included. Higher PPI means sharper text at the same viewing distance — phones run 400+ PPI, TVs under 100.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -1101,6 +1455,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'screenshot-annotator': return <AnnotatorTool />;
     case 'stream-overlays': return <StreamOverlayTool />;
     case 'talk-timer': return <TalkTimerTool />;
+    case 'caesar-cipher': return <CaesarTool />;
+    case 'cubic-bezier': return <BezierTool />;
+    case 'invisible-characters': return <InvisibleTool />;
+    case 'remove-accents': return <AccentsTool />;
+    case 'word-frequency': return <WordFreqTool />;
+    case 'screen-ppi': return <PpiTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
