@@ -1,6 +1,6 @@
 import { PDF_SECURITY_ALIAS } from '../lib/slugAliases';
 import React, { useEffect, useState } from 'react';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFRef } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
@@ -42,7 +42,13 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const [piiResults, setPiiResults] = useState<Array<{ page: number; type: string; value: string }>>([]);
   const [privacyReport, setPrivacyReport] = useState<Awaited<ReturnType<typeof privacyScanPdf>> | null>(null);
   const [sigReport, setSigReport] = useState<PdfSignatureReport | null>(null);
-  const [meta, setMeta] = useState({ title: '', author: '', subject: '', keywords: '', creator: '' });
+  const [meta, setMeta] = useState({ title: '', author: '', subject: '', keywords: '', creator: '', producer: '' });
+  // Batch 100 (pdf-remove-metadata, fields-first): what the file actually
+  // carries is shown BEFORE anything is removed — Producer, both dates,
+  // the XMP stream and custom Info keys included — and each field can be
+  // removed on its own. removeFlags keys: the six text fields + dates/xmp/custom.
+  const [metaInfo, setMetaInfo] = useState<{ creation: string; modification: string; xmp: boolean; custom: string[] } | null>(null);
+  const [metaRemove, setMetaRemove] = useState<Record<string, boolean>>({});
   // Batch 51 (SignValid parts 2-4): password unlock, document recognition,
   // verified display copy. The password is only ever used to open THIS file
   // in this tab (pdf.js) — it is never stored or uploaded.
@@ -249,15 +255,30 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       }
     } else if (slug === 'edit-pdf-metadata' && selected[0]) {
       try {
-        const doc = await PDFDocument.load(new Uint8Array(await selected[0].arrayBuffer()), { ignoreEncryption: true });
+        // updateMetadata:false — otherwise pdf-lib stamps its own Producer/
+        // Creator/dates over the file's real values before we can show them.
+        const doc = await PDFDocument.load(new Uint8Array(await selected[0].arrayBuffer()), { ignoreEncryption: true, updateMetadata: false });
         setMeta({
           title: doc.getTitle() || '',
           author: doc.getAuthor() || '',
           subject: doc.getSubject() || '',
           keywords: doc.getKeywords() || '',
           creator: doc.getCreator() || '',
+          producer: doc.getProducer() || '',
         });
-      } catch {}
+        const standard = ['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate', 'Trapped'];
+        const infoRef = doc.context.trailerInfo.Info;
+        const infoDict: any = infoRef ? doc.context.lookup(infoRef) : null;
+        const custom = infoDict?.keys ? infoDict.keys().map((k: any) => k.decodeText()).filter((k: string) => !standard.includes(k)) : [];
+        const fmt = (d?: Date) => (d ? d.toLocaleString() : '');
+        setMetaInfo({
+          creation: fmt(doc.getCreationDate()),
+          modification: fmt(doc.getModificationDate()),
+          xmp: !!doc.catalog.get(PDFName.of('Metadata')),
+          custom,
+        });
+        setMetaRemove({});
+      } catch { setMetaInfo(null); }
     }
   };
 
@@ -304,15 +325,51 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
           setStatus(`Checked PDF: ${rep.eofCount} revision marker(s) found.`);
         }
       } else if (slug === 'edit-pdf-metadata') {
-        const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
-        doc.setTitle(meta.title);
-        doc.setAuthor(meta.author);
-        doc.setSubject(meta.subject);
-        doc.setKeywords(meta.keywords.split(',').map((s) => s.trim()).filter(Boolean));
-        doc.setCreator(meta.creator);
+        // updateMetadata:false so removed Producer/Creator/dates are not
+        // silently re-stamped by pdf-lib on load.
+        const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true, updateMetadata: false });
+        const infoRef = doc.context.trailerInfo.Info;
+        const infoDict: any = infoRef ? doc.context.lookup(infoRef) : null;
+        const removed: string[] = [];
+        const applyField = (flag: string, key: string, value: string, setter: (v: string) => void) => {
+          if (metaRemove[flag] || !value.trim()) {
+            if (infoDict?.delete) infoDict.delete(PDFName.of(key));
+            if (metaRemove[flag]) removed.push(key);
+          } else setter(value.trim());
+        };
+        applyField('title', 'Title', meta.title, (v) => doc.setTitle(v));
+        applyField('author', 'Author', meta.author, (v) => doc.setAuthor(v));
+        applyField('subject', 'Subject', meta.subject, (v) => doc.setSubject(v));
+        if (metaRemove.keywords || !meta.keywords.trim()) {
+          if (infoDict?.delete) infoDict.delete(PDFName.of('Keywords'));
+          if (metaRemove.keywords) removed.push('Keywords');
+        } else doc.setKeywords(meta.keywords.split(',').map((x) => x.trim()).filter(Boolean));
+        applyField('creator', 'Creator', meta.creator, (v) => doc.setCreator(v));
+        applyField('producer', 'Producer', meta.producer, (v) => doc.setProducer(v));
+        if (metaRemove.dates && infoDict?.delete) {
+          infoDict.delete(PDFName.of('CreationDate'));
+          infoDict.delete(PDFName.of('ModDate'));
+          removed.push('Creation/Modification dates');
+        }
+        if (metaRemove.custom && infoDict?.keys) {
+          const standard = ['Title', 'Author', 'Subject', 'Keywords', 'Creator', 'Producer', 'CreationDate', 'ModDate', 'Trapped'];
+          for (const k of infoDict.keys()) {
+            if (!standard.includes(k.decodeText())) { infoDict.delete(k); removed.push(`custom /${k.decodeText()}`); }
+          }
+        }
+        if (metaRemove.xmp) {
+          const xmpRef = doc.catalog.get(PDFName.of('Metadata'));
+          doc.catalog.delete(PDFName.of('Metadata'));
+          // Delete the stream object too — an unreferenced XMP stream would
+          // otherwise still be written into the file bytes.
+          if (xmpRef instanceof PDFRef) doc.context.delete(xmpRef);
+          removed.push('XMP metadata stream');
+        }
         const out = await doc.save({ useObjectStreams: true });
         saveBytes(out, `${base}_metadata.pdf`);
-        setStatus(`Updated metadata (${formatBytes(out.byteLength)}).`);
+        setStatus(removed.length
+          ? `Removed ${removed.join(', ')} — saved ${base}_metadata.pdf (${formatBytes(out.byteLength)}). Page content untouched.`
+          : `Updated metadata (${formatBytes(out.byteLength)}). Page content untouched.`);
       } else if (slug === 'remove-password' || slug === 'unlock-pdf') {
         // Lossless unlock: QPDF decrypts the file structure itself, so the
         // output keeps the original quality, text layer, vectors and
@@ -569,11 +626,51 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       )}
 
       {slug === 'edit-pdf-metadata' && (
-        <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
-          <input value={meta.title} onChange={(e) => setMeta({ ...meta, title: e.target.value })} placeholder="Title" className="input-field" />
-          <input value={meta.author} onChange={(e) => setMeta({ ...meta, author: e.target.value })} placeholder="Author" className="input-field" />
-          <input value={meta.subject} onChange={(e) => setMeta({ ...meta, subject: e.target.value })} placeholder="Subject" className="input-field" />
-          <input value={meta.keywords} onChange={(e) => setMeta({ ...meta, keywords: e.target.value })} placeholder="Keywords (comma separated)" className="input-field" />
+        <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-bold text-sm">Metadata in this PDF — edit a field, or tick Remove to delete just that field</div>
+            <button type="button" className="btn-secondary min-h-[44px]" disabled={!files.length}
+              onClick={() => setMetaRemove({ title: true, author: true, subject: true, keywords: true, creator: true, producer: true, dates: true, xmp: true, custom: true })}>
+              Remove all metadata
+            </button>
+          </div>
+          {!files.length && <p className="text-neutral-500">Choose a PDF above — every metadata field it carries (including Producer, dates, XMP and custom keys) is listed here before anything is changed.</p>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              ['title', 'Title'], ['author', 'Author'], ['subject', 'Subject'],
+              ['keywords', 'Keywords (comma separated)'], ['creator', 'Creator (app that made it)'],
+              ['producer', 'Producer (app that wrote the file)'],
+            ] as const).map(([key, label]) => (
+              <div key={key} className="space-y-1">
+                <label className="flex items-center justify-between gap-2 font-medium" htmlFor={`meta-${key}`}>
+                  <span>{label}{files.length && !meta[key] ? ' — not set' : ''}</span>
+                  <span className="flex items-center gap-1 font-normal">
+                    <input type="checkbox" aria-label={`Remove ${label}`} checked={!!metaRemove[key]}
+                      onChange={(e) => setMetaRemove({ ...metaRemove, [key]: e.target.checked })} /> Remove
+                  </span>
+                </label>
+                <input id={`meta-${key}`} value={meta[key]} disabled={!!metaRemove[key]}
+                  onChange={(e) => setMeta({ ...meta, [key]: e.target.value })} placeholder={label} className="input-field min-h-[44px] disabled:opacity-50" />
+              </div>
+            ))}
+          </div>
+          {metaInfo && (
+            <div className="grid gap-2 sm:grid-cols-3">
+              <label className="flex min-h-[44px] items-center gap-2 rounded-lg border border-neutral-200 dark:border-neutral-800 px-3 py-2">
+                <input type="checkbox" checked={!!metaRemove.dates} onChange={(e) => setMetaRemove({ ...metaRemove, dates: e.target.checked })} />
+                <span>Remove dates<br /><span className="text-neutral-500">Created {metaInfo.creation || '—'} · Modified {metaInfo.modification || '—'}</span></span>
+              </label>
+              <label className="flex min-h-[44px] items-center gap-2 rounded-lg border border-neutral-200 dark:border-neutral-800 px-3 py-2">
+                <input type="checkbox" checked={!!metaRemove.xmp} disabled={!metaInfo.xmp} onChange={(e) => setMetaRemove({ ...metaRemove, xmp: e.target.checked })} />
+                <span>Remove XMP stream<br /><span className="text-neutral-500">{metaInfo.xmp ? 'Present — can repeat title/author and editing history' : 'Not present in this PDF'}</span></span>
+              </label>
+              <label className="flex min-h-[44px] items-center gap-2 rounded-lg border border-neutral-200 dark:border-neutral-800 px-3 py-2">
+                <input type="checkbox" checked={!!metaRemove.custom} disabled={!metaInfo.custom.length} onChange={(e) => setMetaRemove({ ...metaRemove, custom: e.target.checked })} />
+                <span>Remove custom keys<br /><span className="text-neutral-500">{metaInfo.custom.length ? metaInfo.custom.map((c) => `/${c}`).join(', ') : 'None in this PDF'}</span></span>
+              </label>
+            </div>
+          )}
+          <p className="text-neutral-500">Removed fields are deleted from the file, not just blanked — including the XMP stream object itself. Nothing is re-stamped in their place.</p>
         </div>
       )}
 
