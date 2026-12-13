@@ -1,0 +1,82 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../../data/tools';
+import { STATE_GUIDES } from '../../../data/stateGuides';
+
+export function getStaticPaths() {
+  return STATE_GUIDES.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+
+const { guide } = Astro.props;
+const idx = STATE_GUIDES.findIndex((g) => g.slug === guide.slug);
+const neighbours = [STATE_GUIDES[idx - 1], STATE_GUIDES[idx + 1]].filter(Boolean);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={`${guide.state} e-District Certificate Signature Verify — Free Checker | ZeroPDF`}
+  description={`Verify the digital signature on a ${guide.state} e-District certificate (${guide.portal}) in your browser, free, with no upload. Why Adobe shows “Validity Unknown”, who signs ${guide.certificates}, and how to get a verified copy with the green tick.`}
+  canonicalPath={`/guides/state/${guide.slug}/`}
+  jsonLd={jsonLd}
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/guides/" class="inline-flex min-h-[44px] items-center text-xs text-indigo-500 hover:underline">← All signature guides</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">{guide.state} e-District Certificate Signature Verify</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      {guide.portalNote} The certificates that come out of it — {guide.certificates} — are digitally signed PDFs,
+      and Adobe will usually show “Validity Unknown” on a genuine one, because the signature chains to a CCA India
+      root that Adobe does not ship. That yellow question mark is Adobe abstaining, not evidence of forgery.
+    </p>
+
+    <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-2">
+      <div class="font-bold">Who signed it</div>
+      <p class="text-neutral-600 dark:text-neutral-400">
+        Portal: <span class="font-medium text-neutral-800 dark:text-neutral-200">{guide.portal}</span>.
+        The signer is the issuing officer or the state e-governance system behind the portal, so the name varies by
+        district and certificate type. What decides genuineness is the chain ending at a CCA India root and the file
+        being unchanged since signing — exactly what the checker tests.
+      </p>
+      <p class="text-neutral-600 dark:text-neutral-400">{guide.localNote}</p>
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">How to verify your {guide.state} certificate</h2>
+    <ol class="list-decimal pl-5 space-y-2 text-neutral-600 dark:text-neutral-400">
+      <li>Open the <a href="/pdf-signature-checker/" class="text-indigo-500 hover:underline">PDF Signature Checker</a> and drop in the original certificate PDF from {guide.portal} — the file exactly as issued, not a scan, screenshot or printout.</li>
+      <li>Read the four checks: file integrity, certificate chain to a CCA India root, no changes after signing, and certificate validity on the signing date. Revocation is reported honestly as not checked.</li>
+      <li>On a full pass, download the verified display copy — the green tick, signer and signing date drawn on the page, readable in any viewer. Keep the original signed file as your record.</li>
+    </ol>
+
+    <h2 class="text-xl font-bold pt-2">What goes wrong with {guide.state} certificate files</h2>
+    <ul class="list-disc pl-5 space-y-2 text-neutral-600 dark:text-neutral-400">
+      {guide.points.map((point) => <li>{point}</li>)}
+    </ul>
+
+    <h2 class="text-xl font-bold pt-2">Questions</h2>
+    <div class="space-y-3">
+      {guide.faqs.map((faq) => (
+        <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div class="font-bold">{faq.q}</div>
+          <p class="text-neutral-600 dark:text-neutral-400 mt-1">{faq.a}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a href="/pdf-signature-checker/" class="btn-primary min-h-[44px]">Verify your {guide.state} certificate now</a>
+      <a href="/guides/e-district-certificate-signature-verify/" class="btn-secondary min-h-[44px]">e-District certificates in general</a>
+      {neighbours.map((n) => (
+        <a href={`/guides/state/${n.slug}/`} class="btn-secondary min-h-[44px]">{n.state} guide</a>
+      ))}
+    </div>
+    <p class="text-xs text-neutral-500">Everything runs in your browser — the file is never uploaded. {TOOLS.length} tools, free forever.</p>
+  </main>
+</BaseLayout>
