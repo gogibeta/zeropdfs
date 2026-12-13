@@ -157,6 +157,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "caesar-cipher",
+    "name": "Caesar Cipher",
+    "desc": "Shift letters by any amount to encode or decode a Caesar cipher, with all 25 decode candidates listed so you can crack an unknown shift at a glance.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "cubic-bezier",
+    "name": "Cubic Bezier Editor",
+    "desc": "Design a CSS cubic-bezier easing curve with sliders and presets, preview the motion live, then copy the transition or animation CSS.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "invisible-characters",
+    "name": "Invisible Character Remover",
+    "desc": "Find zero-width spaces, soft hyphens, byte-order marks and other hidden characters in pasted text, see exactly which ones are there, and copy a cleaned version.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "remove-accents",
+    "name": "Remove Accents",
+    "desc": "Strip accents and diacritics from text — café becomes cafe, naïve becomes naive — for filenames, URLs, search indexes and plain-ASCII systems.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "word-frequency",
+    "name": "Word Frequency Counter",
+    "desc": "Count how often each word appears in your text, ranked with percentages, with optional stop-word removal and a copyable CSV table.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "screen-ppi",
+    "name": "Screen PPI Calculator",
+    "desc": "Work out a display's pixel density (PPI), dot pitch and physical width and height from its resolution and diagonal size.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
