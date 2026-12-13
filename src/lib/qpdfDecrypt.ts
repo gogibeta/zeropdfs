@@ -120,6 +120,8 @@ export interface PdfEncryptionProbe {
   /** qpdf inspection (scheme, permissions, page count) when readable
    *  without a password; null otherwise. */
   info: any | null;
+  /** /Encrypt dictionary facts, readable before any password entry. */
+  dictInfo: PdfEncryptionDictInfo | null;
 }
 
 /**
@@ -130,7 +132,7 @@ export interface PdfEncryptionProbe {
 export async function probePdfEncryption(bytes: Uint8Array): Promise<PdfEncryptionProbe> {
   const pdf = await loadToolkit();
   const encrypted = await pdf.isEncrypted(bytes);
-  if (!encrypted) return { encrypted: false, requiresPassword: false, info: null };
+  if (!encrypted) return { encrypted: false, requiresPassword: false, info: null, dictInfo: null };
   const requiresPassword = await pdf.requiresPassword(bytes);
   let info: any | null = null;
   if (!requiresPassword) {
@@ -142,7 +144,100 @@ export async function probePdfEncryption(bytes: Uint8Array): Promise<PdfEncrypti
       info = null;
     }
   }
-  return { encrypted: true, requiresPassword, info };
+  return { encrypted: true, requiresPassword, info, dictInfo: parsePdfEncryptionDict(bytes) };
+}
+
+export interface PdfEncryptionDictInfo {
+  method: string;
+  bits: number;
+  revision: number;
+  /** Permission names the file blocks (print, modify, copy, annotate,
+   *  fill forms, assemble, high-quality print). */
+  blocked: string[];
+  encryptMetadata: boolean;
+}
+
+/** Read the /Encrypt dictionary directly (no password needed): scheme,
+ *  key length, security revision and blocked permissions — the same
+ *  facts a reader shows before asking for a password. Returns null when
+ *  the dictionary cannot be located/parsed (object streams can hide it;
+ *  qpdf inspection after unlock still reports the details then). */
+export function parsePdfEncryptionDict(bytes: Uint8Array): PdfEncryptionDictInfo | null {
+  const text = new TextDecoder('latin1').decode(bytes);
+  let dict = '';
+  const ref = /\/Encrypt\s+(\d+)\s+(\d+)\s+R/.exec(text);
+  if (ref) {
+    const marker = ref[1] + ' ' + ref[2] + ' obj';
+    let at = text.indexOf(marker);
+    while (at > 0 && /[0-9]/.test(text[at - 1])) at = text.indexOf(marker, at + 1);
+    if (at >= 0) {
+      const end = text.indexOf('endobj', at);
+      if (end > at) dict = text.slice(at + marker.length, Math.min(end, at + marker.length + 4000));
+    }
+  }
+  if (!dict) {
+    const inline = /\/Encrypt\s*<<([\s\S]{0,4000}?)>>/.exec(text);
+    dict = inline?.[1] || '';
+  }
+  if (!dict || !/\/Filter\s*\/Standard/.test(dict)) return null;
+  const num = (key: string): number | null => {
+    const m = new RegExp('/' + key + '\\s+(-?\\d+)').exec(dict);
+    return m ? parseInt(m[1], 10) : null;
+  };
+  const v = num('V') ?? 0;
+  const r = num('R') ?? 0;
+  // /Length also appears inside the crypt filter (bytes, e.g. 32) before
+  // the top-level key length (bits, e.g. 256) — take the largest.
+  const lengths = [...dict.matchAll(/\/Length\s+(\d+)/g)].map((m) => parseInt(m[1], 10));
+  const bits = lengths.length ? Math.max(...lengths) : (v >= 5 ? 256 : v === 1 ? 40 : 128);
+  const cfm = /\/CFM\s*\/(\w+)/.exec(dict)?.[1] || '';
+  const method = v >= 5 || cfm === 'AESV3' ? 'AES-256'
+    : cfm === 'AESV2' ? 'AES-128'
+    : `RC4-${bits}`;
+  const perm = num('P');
+  const blocked: string[] = [];
+  if (perm !== null) {
+    const p32 = perm >>> 0;
+    const flags: Array<[number, string]> = [
+      [0x4, 'print'], [0x8, 'modify'], [0x10, 'copy'], [0x20, 'annotate'],
+      [0x100, 'fill forms'], [0x400, 'assemble'], [0x800, 'high-quality print'],
+    ];
+    for (const [bit, name] of flags) if (!(p32 & bit)) blocked.push(name);
+  }
+  return {
+    method, bits, revision: r, blocked,
+    encryptMetadata: !/\/EncryptMetadata\s+false/.test(dict),
+  };
+}
+
+/** Start loading the qpdf engine in the background (call on page mount
+ *  for password tools) so the first upload does not wait on the 2.24 MB
+ *  wasm download. Failures are swallowed — the real operation retries
+ *  and reports properly. */
+export function preloadQpdfEngine(): void {
+  loadToolkit().catch(() => {});
+}
+
+/** Full encryption inspection (scheme, bits, permissions, page count,
+ *  whether the user or owner password matched). Needs the password for
+ *  open-password files; returns null when inspection is not possible. */
+export async function inspectPdfEncryption(bytes: Uint8Array, password?: string): Promise<any | null> {
+  try {
+    const pdf = await loadToolkit();
+    return await pdf.getInfo(bytes, password !== undefined ? { password } : undefined);
+  } catch {
+    return null;
+  }
+}
+
+/** The PDF standard (R5/R6) uses at most the first 127 bytes of a
+ *  password. Encrypting with a longer one through qpdf produces a file
+ *  qpdf itself cannot reopen (verified 2026-12-13, batch 95), so lock
+ *  truncates to 127 UTF-8 bytes — the same bytes every reader checks. */
+export function truncatePdfPassword(password: string): string {
+  const bytes = new TextEncoder().encode(password);
+  if (bytes.byteLength <= 127) return password;
+  return new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 127));
 }
 
 /**
@@ -180,8 +275,8 @@ export interface LockPdfOptions {
 export async function lockPdf(bytes: Uint8Array, opts: LockPdfOptions): Promise<Uint8Array> {
   const pdf = await loadToolkit();
   return pdf.lock(bytes, {
-    userPassword: opts.userPassword,
-    ownerPassword: opts.ownerPassword || opts.userPassword || 'zeropdf-owner',
+    userPassword: truncatePdfPassword(opts.userPassword),
+    ownerPassword: truncatePdfPassword(opts.ownerPassword || opts.userPassword || 'zeropdf-owner'),
     keyLength: 256,
     permissions: {
       print: opts.allowPrinting === false ? 'none' : 'full',
