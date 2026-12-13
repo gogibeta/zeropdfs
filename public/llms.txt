@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 938 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 944 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 938 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 944 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -437,6 +437,12 @@
 - [Cash Conversion Cycle Calculator](https://zeropdf.cv/cash-conversion-cycle/): DSO plus DIO minus DPO: how many days your cash is tied up between paying suppliers and getting paid, and what collecting faster would free.
 - [Depreciation Calculator](https://zeropdf.cv/depreciation-calculator/): Straight-line, 150% and 200% declining balance and sum-of-the-years-digits schedules with salvage value and a partial first year, downloadable as CSV.
 - [Default Alive Calculator](https://zeropdf.cv/default-alive-calculator/): Paul Graham's test: will revenue growth reach profitability on the cash you have, or do you run out first? Plus the growth or expense cut that flips it.
+- [Affiliate Commission Calculator](https://zeropdf.cv/affiliate-commission-calculator/): What an affiliate rate really leaves you after margin, payment fees and refunds — payout per sale, your profit, the highest rate you can afford, and 10% to 50% compared.
+- [Annual Discount Calculator](https://zeropdf.cv/annual-discount-calculator/): Turn a monthly price into an annual plan with months free, a percentage off, or a set price — effective discount, effective monthly price and customer saving.
+- [Anti-Dilution Calculator](https://zeropdf.cv/anti-dilution-calculator/): Compare broad and narrow weighted average with a full ratchet in a down round: new conversion price, extra shares, and what founders and investors end up owning.
+- [ARR Multiple Valuation Calculator](https://zeropdf.cv/arr-multiple-valuation/): Value a SaaS business at low, mid and high ARR multiples, test what multiple an offer implies, and see forward ARR, NRR revenue and the rule of 40.
+- [Budget Pacing Calculator](https://zeropdf.cv/budget-pacing-calculator/): Are you over or under budget this month? Pacing percentage, forecast month-end spend, and the daily spend needed from here to land on budget.
+- [Budget vs Actual](https://zeropdf.cv/budget-vs-actual/): Compare planned and actual spend by category: variance in money and percent, overrun flags past your threshold, CSV import and a downloadable CSV report.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
