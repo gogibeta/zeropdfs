@@ -5229,6 +5229,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "FiveM"
   },
+  {
+    "slug": "gta-character-name-generator",
+    "name": "GTA RP Character Name Generator",
+    "desc": "A first and last name that fits one of eight backgrounds, with a street name and the story behind it, six more options and phone handles. Seeded, so a name can be shared.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-nickname-generator",
+    "name": "GTA RP Nickname Generator",
+    "desc": "Eight nicknames in a criminal, official, street or luxury vibe, each with the story of how the character got it, plus nicknames made from your character's name.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-gang-name-generator",
+    "name": "GTA RP Gang Name Generator",
+    "desc": "Six gangs per roll with tag, territory, motto, rackets, look and ranks for street sets, mafia families, motorcycle clubs, cartels and Asian organizations, plus QBCore and ESX config.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-crew-name-generator",
+    "name": "GTA Crew Name Generator",
+    "desc": "Eight crew names with four-letter crew tags for heist crews, street sets, racers, bikers and smugglers in Leonida or Los Santos, around your keyword.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-business-name-generator",
+    "name": "GTA RP Business Name Generator",
+    "desc": "Eight business names with slogans for bars, restaurants, garages, shops, services and marinas in Leonida or Los Santos, built around your keyword.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-street-name-generator",
+    "name": "GTA RP Street Name Generator",
+    "desc": "A street for signs, addresses and directions in coastal, downtown, residential, rural or numbered style, with a cross street, an address, a dispatch line and eight more options.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
