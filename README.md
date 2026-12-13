@@ -1138,3 +1138,7 @@ stream-overlays (OBS lower-third / starting-soon / be-right-back / ending screen
 ## Batch 104 (2026-12-13) — DevyKit pack: 6 new tools + Business SEO fix
 
 caesar-cipher (any shift + 25 decode candidates), cubic-bezier (easing editor, presets, motion preview), invisible-characters (50+ hidden chars, code-point table, cleaned export), remove-accents (NFD + specials map), word-frequency (ranked counts, stop words, CSV), screen-ppi (PPI/dot pitch/physical size, presets). Business & Collab tools no longer get the generic QR SEO article (new business-collab profile; meetup-agenda fixed). 908 tools, sitemap 1054. Production 1479b353, live-verified PASS. See `muse changes/104th-changes.md`.
+
+## Batch 105 (2026-12-13) — DevyKit/OddSockIt pack: 6 new tools
+
+prefix-suffix-lines (SQL/Markdown/HTML list presets), wrap-text (hard-wrap 20–120 chars, 72/80 presets, indent), remove-emojis (flags/skin tones/keycaps, space tidy), sum-numbers (total/average/min/max from pasted text), reverse-text (character/word/per-line, grapheme-aware, palindrome check), download-time (size + speed, Mbps/MBps, comparison table). utm-cleaner caught as duplicate of url-cleaner before deploy, not duplicated. 914 tools, sitemap 1060. Production 9db0f99e, live-verified PASS 6/6. See `muse changes/105th-changes.md`.
