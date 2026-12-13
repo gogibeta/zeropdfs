@@ -451,6 +451,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "bundle-pricing-calculator",
+    "name": "Bundle Pricing Calculator",
+    "desc": "Price products sold together: customer saving, margin per bundle vs sold separately, margin given away to full-price buyers, and the share at which the bundle stops paying off.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "cap-table-simulator",
+    "name": "Cap Table Simulator",
+    "desc": "Who owns what after the next rounds: founders, option pool with the pool shuffle, SAFEs converting at cap or discount, and Seed plus Series A fully diluted.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "co-founder-equity-split-calculator",
+    "name": "Co-founder Equity Split Calculator",
+    "desc": "Weigh idea, commitment, capital, expertise, building, sales and risk; score each founder 0 to 10 and get a suggested split to start the conversation.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "cohort-retention-table",
+    "name": "Cohort Retention Table",
+    "desc": "Paste an event log of user IDs and dates and get a monthly retention triangle, weighted average curve values and a CSV download, all on your device.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "contractor-vs-employee-cost",
+    "name": "Contractor vs Employee Cost Calculator",
+    "desc": "Compare the real yearly cost and cost per productive day of a hire vs a contractor, with the break-even day rate where they cross.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "convertible-note-calculator",
+    "name": "Convertible Note Calculator",
+    "desc": "Accrued interest, cap vs discount vs round price, shares on conversion, ownership after the round, and what happens at maturity.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
