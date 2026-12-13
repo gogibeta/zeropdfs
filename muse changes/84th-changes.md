@@ -52,5 +52,5 @@ till…"), so 6/6 live.
 Next GTA batches: rest of roleplay (document makers: police report/
 court/warrant/rental/medical chart, dialogue/job/mission/script/phone/
 text tools, canvas card makers: id/business-card/mugshot/newspaper —
-15 left), then create canvas makers, compare data, maps (~168 tools
+15 left), then create canvas makers, compare data, maps (~158 tools
 left).
