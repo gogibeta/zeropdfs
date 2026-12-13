@@ -1,6 +1,6 @@
-# ZeroPDFs — 887 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 888 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **887 client-side tools across 1982 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **888 client-side tools across 1984 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -1110,3 +1110,7 @@ New dedicated `/invoice-generator/` tool (was an alias to the GST invoice): logo
 ## Batch 97 (2026-12-13) — Excel/CSV to PDF keeps formatting (Jellykit xlsx-to-pdf compare)
 
 `excel-to-pdf` / `csv-to-pdf` rebuilt on an own .xlsx parser: number formats, dates, merged cells, colours, borders, column widths and pictures kept; sheet checkboxes, paper (A4/Letter/A3/Legal), orientation, fit-to-width or actual-size, margins, repeat header, gridlines and a live preview. CSV delimiter sniffing; old .xls as formatted text; charts not drawn (stated). Production 5c93c6b4, live-verified PASS. Details: `muse changes/97th-changes.md`.
+
+## Batch 98 (2026-12-13) — PDF Bookmarks creator/editor
+
+New `/pdf-bookmarks/` tool: reads the existing outline into an editable nested list (title/page/bold, reorder, indent/outdent, delete), paste-a-table-of-contents import, auto-detect chapters from page text, bookmark-list .txt export, remove-all. Writes a real ISO 32000 outline (UTF-16BE titles, open-on-load sidebar toggle) with page content untouched. Grayscale and split-down-the-middle were already covered as modes of existing tools, so they were not duplicated. 888 tools, sitemap 1034. Production c1700a0f, live-verified PASS (auto-detected 3 chapters, downloaded PDF outline re-read at pages 1/3/5). Details: `muse changes/98th-changes.md`.
