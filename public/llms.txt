@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 920 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 926 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 920 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 926 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -419,6 +419,12 @@
 - [Conference Badge Maker](https://zeropdf.cv/conference-badge-maker/): Turn an attendee list into printable 85×55mm conference name badges with event, role and organisation — download a print-ready sheet.
 - [LinkedIn Carousel Maker](https://zeropdf.cv/linkedin-carousel/): Write carousel slides separated by --- and preview them at LinkedIn portrait size with your name and slide numbers, then download each slide.
 - [Social Post Mockup](https://zeropdf.cv/post-mockup/): Preview how a post will look on X, LinkedIn or Instagram with character limits checked, and download a mockup image for slides.
+- [A/B Test Sample Size Calculator](https://zeropdf.cv/a-b-test-sample-size-calculator/): How many visitors does your A/B test need? Baseline rate, smallest lift worth detecting, confidence and power in — visitors per variant and days to run out.
+- [A/B Test Significance Calculator](https://zeropdf.cv/a-b-test-significance-calculator/): Is that A/B result real? Visitors and conversions for A and B in — conversion rates, relative lift, p-value and confidence interval out.
+- [Burn Rate Calculator](https://zeropdf.cv/burn-rate-calculator/): Gross and net monthly burn from expenses and revenue, plus runway in months and the cash-out date at the current rate.
+- [NPV and IRR Calculator](https://zeropdf.cv/npv-and-irr-calculator/): Net present value, internal rate of return, profitability index and payback (plain and discounted) for an investment with yearly cash flows.
+- [TAM SAM SOM Calculator](https://zeropdf.cv/tam-sam-som-calculator/): Size your market bottom-up: potential customers, price and purchases a year into TAM, SAM and SOM with customer counts and a chart.
+- [Meeting Cost Calculator](https://zeropdf.cv/meeting-cost-calculator/): What a recurring meeting really costs in loaded salary time — per meeting, per week, per month and per year.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
