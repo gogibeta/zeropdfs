@@ -7889,6 +7889,818 @@ function DesignTokensTool() {
   );
 }
 
+/* ---------------- Batch 115: brokefounder pack part 9 ---------------- */
+
+const csvCell115 = (v: string | number) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+const parseCsv115 = (text: string): string[][] => {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (c !== '\r') cell += c;
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim() !== '')) rows.push(row);
+  return rows;
+};
+
+/* Directory Submission Tracker */
+
+interface DirPlace { id: string; name: string; link: string; type: string; status: string; date: string; live: string; cost: string; notes: string }
+
+const DIR_STARTER: [string, string, string][] = [
+  ['Product Hunt', 'producthunt.com', 'Launch site'], ['Show HN (Hacker News)', 'news.ycombinator.com', 'Community'],
+  ['LaunchIt', 'launchit.example', 'Launch site'], ['BetaList', 'betalist.com', 'Launch site'],
+  ['Uneed', 'uneed.best', 'Launch site'], ['Microlaunch', 'microlaunch.net', 'Launch site'],
+  ['Fazier', 'fazier.com', 'Launch site'], ['DevHunt', 'devhunt.org', 'Launch site'],
+  ['Peerlist', 'peerlist.io', 'Launch site'], ['Launching Next', 'launchingnext.com', 'Launch site'],
+  ['Indie Hackers', 'indiehackers.com', 'Community'], ['r/SideProject', 'reddit.com', 'Community'],
+  ['r/alphaandbetausers', 'reddit.com', 'Community'], ['r/SaaS', 'reddit.com', 'Community'],
+  ['r/roastmystartup', 'reddit.com', 'Community'], ['DEV Community', 'dev.to', 'Community'],
+  ['SideProjectors', 'sideprojectors.com', 'Community'], ['SaaSHub', 'saashub.com', 'Directory'],
+  ['Startup Stash', 'startupstash.com', 'Directory'], ['SaaSworthy', 'saasworthy.com', 'Directory'],
+  ['Crunchbase', 'crunchbase.com', 'Directory'], ['Wellfound', 'wellfound.com', 'Directory'],
+  ["There's An AI For That", 'theresanaiforthat.com', 'Directory'], ['Futurepedia', 'futurepedia.io', 'Directory'],
+  ['AlternativeTo', 'alternativeto.net', 'Alternatives'], ['OpenAlternative', 'openalternative.co', 'Alternatives'],
+  ['Slant', 'slant.co', 'Alternatives'], ['G2', 'g2.com', 'Reviews'],
+  ['Capterra', 'capterra.com', 'Reviews'], ['StackShare', 'stackshare.io', 'Reviews'],
+];
+const dirStarter = (): DirPlace[] => DIR_STARTER.map(([name, link, type], i) => ({
+  id: 's' + i, name, link, type,
+  status: name === 'Show HN (Hacker News)' || name === 'Indie Hackers' || name === 'r/SideProject' ? 'live'
+    : name === 'LaunchIt' || name === 'BetaList' || name === 'Uneed' || name === 'SaaSHub' || name === 'AlternativeTo' ? 'submitted' : 'todo',
+  date: name === 'Indie Hackers' ? '2026-11-18' : name === 'r/SideProject' ? '2026-11-25' : name === 'SaaSHub' ? '2026-11-27' : name === 'AlternativeTo' ? '2026-11-21' : '',
+  live: '', cost: '',
+  notes: name === 'Indie Hackers' ? 'Shared the build story' : name === 'AlternativeTo' ? 'Asked for more public info. Try again after launch.' : '',
+}));
+
+function DirectoryTrackerTool() {
+  const [places, setPlaces] = useState<DirPlace[]>(dirStarter);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [openId, setOpenId] = useState('');
+  const [newName, setNewName] = useState('');
+  const [currency, setCurrency] = useState('$');
+  const [importMode, setImportMode] = useState('add');
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('zp-directory-tracker');
+      if (raw) { const d = JSON.parse(raw); if (Array.isArray(d.places) && d.places.length) setPlaces(d.places); if (d.currency) setCurrency(d.currency); }
+    } catch { /* fresh start */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem('zp-directory-tracker', JSON.stringify({ places, currency })); } catch { /* storage full */ }
+  }, [places, currency]);
+  const counts = { todo: 0, submitted: 0, live: 0, rejected: 0 } as Record<string, number>;
+  places.forEach((p) => { counts[p.status] = (counts[p.status] || 0) + 1; });
+  const done = counts.submitted + counts.live + counts.rejected;
+  const pct = places.length ? Math.round((done / places.length) * 100) : 0;
+  const spent = places.reduce((a, p) => a + (parseFloat(p.cost) || 0), 0);
+  const shown = places.filter((p) =>
+    (filter === 'all' || p.status === filter) &&
+    (p.name + ' ' + p.type + ' ' + p.notes).toLowerCase().includes(search.trim().toLowerCase()));
+  const patch = (id: string, part: Partial<DirPlace>) => setPlaces((ps) => ps.map((p) => {
+    if (p.id !== id) return p;
+    const next = { ...p, ...part };
+    if (part.status && part.status !== 'todo' && !next.date) next.date = new Date().toISOString().slice(0, 10);
+    return next;
+  }));
+  const csv = ['Name,Link,Type,Status,Date submitted,Live link,Cost,Notes',
+    ...places.map((p) => [p.name, p.link, p.type, p.status, p.date, p.live, p.cost, p.notes].map(csvCell115).join(','))].join('\n');
+  const importCsv = async (file: File) => {
+    const rows = parseCsv115(await file.text());
+    if (!rows.length) { setMsg('That file had no rows.'); return; }
+    const head = rows[0].map((h) => h.trim().toLowerCase());
+    const col = (names: string[]) => head.findIndex((h) => names.includes(h));
+    const ci = { name: col(['name', 'place', 'directory']), link: col(['link', 'url', 'homepage']), type: col(['type', 'category']), status: col(['status']), date: col(['date submitted', 'date']), live: col(['live link', 'live url']), cost: col(['cost', 'price']), notes: col(['notes', 'note']) };
+    if (ci.name < 0) { setMsg('No Name column found — the CSV needs a header row with Name.'); return; }
+    const get = (r: string[], i: number) => (i >= 0 ? (r[i] || '').trim() : '');
+    const incoming: DirPlace[] = rows.slice(1).filter((r) => get(r, ci.name)).map((r, i) => ({
+      id: 'i' + Date.now() + '-' + i, name: get(r, ci.name), link: get(r, ci.link), type: get(r, ci.type) || 'Directory',
+      status: ['todo', 'submitted', 'live', 'rejected'].includes(get(r, ci.status).toLowerCase().replace(' ', '')) ? get(r, ci.status).toLowerCase().replace(' ', '') : 'todo',
+      date: get(r, ci.date), live: get(r, ci.live), cost: get(r, ci.cost), notes: get(r, ci.notes),
+    }));
+    if (importMode === 'replace') { setPlaces(incoming); setMsg(`Imported ${incoming.length} places, replacing your list.`); }
+    else {
+      const have = new Set(places.map((p) => p.name.toLowerCase()));
+      const fresh = incoming.filter((p) => !have.has(p.name.toLowerCase()));
+      setPlaces((ps) => [...ps, ...fresh]);
+      setMsg(`Imported ${fresh.length} new places (${incoming.length - fresh.length} already on your list).`);
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Track every launch site, directory and community you submit to. Change a status as you go — the date fills itself in when you first mark a place submitted — and keep the live link, cost and notes with each row.</p>
+      <p className="text-sm" role="status">Progress: <strong>{done} of {places.length} places</strong> ({pct}%) — {counts.live} live, {counts.submitted} submitted, {counts.todo} still to do, {counts.rejected} rejected{spent ? `, ${currency}${spent.toLocaleString('en-US')} spent` : ''}.</p>
+      <div className="h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="img" aria-label={`Submission progress ${pct}%`}>
+        <div className="h-full bg-[#2b8bf2]" style={{ width: pct + '%' }} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Search places"><input className={inputCls} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Name, type or note" /></Field>
+        <Field label="Filter by status">
+          <select className={inputCls} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">All statuses</option><option value="todo">To do</option><option value="submitted">Submitted</option><option value="live">Live</option><option value="rejected">Rejected</option>
+          </select>
+        </Field>
+      </div>
+      <div className="space-y-2">
+        {shown.map((p) => (
+          <div key={p.id} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold">{p.name}</p>
+                <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{p.type}{p.link ? `, ${p.link}` : ''}{p.date ? ` · submitted ${p.date}` : ''}{p.notes ? ` · ${p.notes}` : ''}</p>
+              </div>
+              <select aria-label={`Status of ${p.name}`} className="input-field min-h-[44px] w-auto" value={p.status} onChange={(e) => patch(p.id, { status: e.target.value })}>
+                <option value="todo">To do</option><option value="submitted">Submitted</option><option value="live">Live</option><option value="rejected">Rejected</option>
+              </select>
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setOpenId(openId === p.id ? '' : p.id)}>{openId === p.id ? 'Close' : 'Details'}</button>
+              <button type="button" className="btn-secondary min-h-[44px]" aria-label={`Remove ${p.name}`} onClick={() => setPlaces((ps) => ps.filter((x) => x.id !== p.id))}>Remove</button>
+            </div>
+            {openId === p.id ? (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <Field label="Name"><input className={inputCls} value={p.name} onChange={(e) => patch(p.id, { name: e.target.value })} /></Field>
+                <Field label="Homepage link"><input className={inputCls} value={p.link} onChange={(e) => patch(p.id, { link: e.target.value })} /></Field>
+                <Field label="Type"><input className={inputCls} value={p.type} onChange={(e) => patch(p.id, { type: e.target.value })} /></Field>
+                <Field label="Date submitted"><input type="date" className={inputCls} value={p.date} onChange={(e) => patch(p.id, { date: e.target.value })} /></Field>
+                <Field label="Live link"><input className={inputCls} value={p.live} onChange={(e) => patch(p.id, { live: e.target.value })} placeholder="https://…" /></Field>
+                <Field label={`Cost (${currency})`}><input type="number" min={0} step="any" className={inputCls} value={p.cost} onChange={(e) => patch(p.id, { cost: e.target.value })} /></Field>
+                <Field label="Notes"><input className={inputCls} value={p.notes} onChange={(e) => patch(p.id, { notes: e.target.value })} placeholder="Rules, who to follow up with…" /></Field>
+              </div>
+            ) : null}
+          </div>
+        ))}
+        {shown.length === 0 ? <p className="text-sm">No places match that search and filter.</p> : null}
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-[220px] flex-1"><Field label="Add a place"><input className={inputCls} value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Directory or community name" /></Field></div>
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => { if (!newName.trim()) return; setPlaces((ps) => [...ps, { id: 'n' + Date.now(), name: newName.trim(), link: '', type: 'Directory', status: 'todo', date: '', live: '', cost: '', notes: '' }]); setNewName(''); }}>Add place</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="When importing a CSV">
+          <select className={inputCls} value={importMode} onChange={(e) => setImportMode(e.target.value)}>
+            <option value="add">Add new places to my list</option><option value="replace">Replace my list</option>
+          </select>
+        </Field>
+        <Field label="Import a CSV (needs a Name column)">
+          <input type="file" accept=".csv,text/csv" className={inputCls} onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) void importCsv(f); }} />
+        </Field>
+        <Field label="Currency symbol"><input className={inputCls} value={currency} maxLength={3} onChange={(e) => setCurrency(e.target.value)} /></Field>
+      </div>
+      {msg ? <p className="text-sm" role="status">{msg}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={csv} filename="directory-submissions.csv" label="Download CSV" type="text/csv" />
+        <CopyBtn text={csv} label="Copy CSV" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPlaces((ps) => ps.map((p) => ({ ...p, status: 'todo', date: '', live: '', cost: '', notes: '' })))}>Clear all progress</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setPlaces(dirStarter()); setMsg('Back to the starter list of 30 places.'); }}>Reset to the starter list</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your list is saved in this browser only and never sent anywhere. The starter list has names and homepages only — traffic and prices change too often to print; note the cost and what each place gave you as you go. Start where your future users already look, and read each community's rules first.</p>
+    </div>
+  );
+}
+
+/* Eisenhower Matrix */
+
+interface EisTask { id: string; text: string; urgent: boolean; important: boolean; done: boolean; when: string; who: string }
+const eisExample = (): EisTask[] => [
+  ['Fix the checkout bug two customers reported', true, true, false, '', ''],
+  ['Send payroll before Friday', true, true, false, '', ''],
+  ['Reply to the investor who asked for the deck', true, true, true, '', ''],
+  ['Call five churned customers', false, true, false, 'Tuesday', ''],
+  ['Write the hiring plan for Q1', false, true, false, 'Thursday morning', ''],
+  ['Plan the pricing test', false, true, false, '', ''],
+  ['Book travel for the conference', true, false, false, '', 'Office manager'],
+  ['Answer the partnership form emails', true, false, false, '', ''],
+  ['Collect receipts for the accountant', true, false, false, '', ''],
+  ['Redesign the logo', false, false, false, '', ''],
+  ['Try the new project management app', false, false, false, '', ''],
+].map(([text, urgent, important, done, when, who], i) => ({ id: 'e' + i, text: text as string, urgent: urgent as boolean, important: important as boolean, done: done as boolean, when: when as string, who: who as string }));
+
+function EisenhowerTool() {
+  const [tasks, setTasks] = useState<EisTask[]>(eisExample);
+  const [quick, setQuick] = useState('');
+  const [quickUrgent, setQuickUrgent] = useState(false);
+  const [quickImportant, setQuickImportant] = useState(false);
+  const [listName, setListName] = useState("Founder's week");
+  const [hideDone, setHideDone] = useState(false);
+  const [quadAdd, setQuadAdd] = useState<Record<string, string>>({});
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('zp-eisenhower');
+      if (raw) { const d = JSON.parse(raw); if (Array.isArray(d.tasks)) setTasks(d.tasks); if (d.listName) setListName(d.listName); }
+    } catch { /* fresh start */ }
+  }, []);
+  useEffect(() => {
+    try { localStorage.setItem('zp-eisenhower', JSON.stringify({ tasks, listName })); } catch { /* storage full */ }
+  }, [tasks, listName]);
+  const quads = [
+    { key: 'do', title: 'Do first', sub: 'Urgent and important', hint: 'Deadlines, fires, the customer who is waiting. Do these today.', urgent: true, important: true },
+    { key: 'schedule', title: 'Schedule', sub: 'Important, not urgent', hint: 'The work that grows the company. Give each one a slot in your calendar.', urgent: false, important: true },
+    { key: 'delegate', title: 'Delegate', sub: 'Urgent, not important', hint: 'Someone else can do it, or a tool can. Hand it off and say who.', urgent: true, important: false },
+    { key: 'drop', title: 'Drop', sub: 'Neither urgent nor important', hint: 'Say no, cancel it, or let it go. Keep it here so you know you decided.', urgent: false, important: false },
+  ];
+  const inQuad = (q: typeof quads[number]) => tasks.filter((t) => t.urgent === q.urgent && t.important === q.important);
+  const patch = (id: string, part: Partial<EisTask>) => setTasks((ts) => ts.map((t) => (t.id === id ? { ...t, ...part } : t)));
+  const addTask = (text: string, urgent: boolean, important: boolean) => {
+    const clean = text.trim();
+    if (!clean) return;
+    setTasks((ts) => [...ts, { id: 't' + Date.now() + Math.random(), text: clean.slice(0, 200), urgent, important, done: false, when: '', who: '' }]);
+  };
+  const addQuick = () => {
+    let text = quick.trim();
+    let urgent = quickUrgent, important = quickImportant;
+    const marks = text.match(/([!*]+)\s*$/);
+    if (marks) { if (marks[1].includes('!')) urgent = true; if (marks[1].includes('*')) important = true; text = text.slice(0, marks.index).trim(); }
+    addTask(text, urgent, important);
+    setQuick('');
+  };
+  const nextUp = inQuad(quads[0]).find((t) => !t.done) || inQuad(quads[1]).find((t) => !t.done);
+  const noWho = inQuad(quads[2]).filter((t) => !t.done && !t.who.trim()).length;
+  const noWhen = inQuad(quads[1]).filter((t) => !t.done && !t.when.trim()).length;
+  const dropOpen = inQuad(quads[3]).filter((t) => !t.done).length;
+  const doneCount = tasks.filter((t) => t.done).length;
+  const md = ['# ' + (listName || 'Eisenhower matrix'), '', ...quads.flatMap((q) => [
+    `## ${q.title} (${q.sub.toLowerCase()})`,
+    ...inQuad(q).map((t) => `- [${t.done ? 'x' : ' '}] ${t.text}${t.when ? ` — ${t.when}` : ''}${t.who ? ` — ${t.who}` : ''}`),
+    '',
+  ])].join('\n');
+  const downloadPng = () => {
+    const W = 1600, pad = 48, colW = (W - pad * 3) / 2;
+    const lines = quads.map((q) => inQuad(q).length);
+    const rowH = 120 + Math.max(lines[0], lines[1], 1) * 44;
+    const row2H = 120 + Math.max(lines[2], lines[3], 1) * 44;
+    const H = pad * 2 + 70 + rowH + pad + row2H;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#14161c'; ctx.font = 'bold 40px sans-serif';
+    ctx.fillText(listName || 'Eisenhower matrix', pad, pad + 40);
+    const fills = ['#fde8e0', '#e3f0fd', '#fff4d6', '#ececf0'];
+    quads.forEach((q, qi) => {
+      const x = pad + (qi % 2) * (colW + pad);
+      const y = pad + 70 + (qi < 2 ? 0 : rowH + pad);
+      const h = qi < 2 ? rowH : row2H;
+      ctx.fillStyle = fills[qi]; ctx.fillRect(x, y, colW, h);
+      ctx.fillStyle = '#14161c'; ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(q.title, x + 24, y + 46);
+      ctx.font = '22px sans-serif'; ctx.fillStyle = '#4b505c';
+      ctx.fillText(q.sub, x + 24, y + 80);
+      ctx.font = '24px sans-serif';
+      inQuad(q).forEach((t, i) => {
+        ctx.fillStyle = t.done ? '#7b7f8a' : '#14161c';
+        const label = (t.done ? '✓ ' : '• ') + t.text + (t.when ? ` (${t.when})` : '') + (t.who ? ` (${t.who})` : '');
+        ctx.fillText(label.slice(0, 52), x + 24, y + 128 + i * 44, colW - 48);
+      });
+    });
+    canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'eisenhower-matrix.png'); }, 'image/png');
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Sort your to-do list by what is urgent and what is important, so you know what to do now, what to plan, what to hand off and what to drop.</p>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="min-w-[240px] flex-1">
+          <Field label="New task (end with ! for urgent, * for important)">
+            <input className={inputCls} value={quick} maxLength={203} placeholder="What needs doing?" onChange={(e) => setQuick(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') addQuick(); }} />
+          </Field>
+        </div>
+        <button type="button" className="btn-primary min-h-[44px]" onClick={addQuick}>Add</button>
+      </div>
+      <div className="flex flex-wrap gap-4 text-sm">
+        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={quickUrgent} onChange={(e) => setQuickUrgent(e.target.checked)} /> Urgent</label>
+        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={quickImportant} onChange={(e) => setQuickImportant(e.target.checked)} /> Important</label>
+        <span className="flex min-h-[44px] items-center text-[#7b7f8a] dark:text-[#9a9aa0]">Goes to {quads.find((q) => q.urgent === quickUrgent && q.important === quickImportant)?.title}</span>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="List name (shown on the image)"><input className={inputCls} value={listName} onChange={(e) => setListName(e.target.value)} placeholder="This week" /></Field>
+        <div className="flex flex-wrap items-end gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setTasks(eisExample()); setListName("Founder's week"); }}>Founder's week</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setListName('Launch week'); setTasks([
+            { id: 'l1', text: 'Fix the signup crash on mobile', urgent: true, important: true, done: false, when: '', who: '' },
+            { id: 'l2', text: 'Write the launch post', urgent: false, important: true, done: false, when: 'Wednesday', who: '' },
+            { id: 'l3', text: 'Answer directory listing questions', urgent: true, important: false, done: false, when: '', who: '' },
+            { id: 'l4', text: 'Pick a new logo font', urgent: false, important: false, done: false, when: '', who: '' },
+          ]); }}>Launch week</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setTasks([])}>Empty</button>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-4 text-sm">
+        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> Hide done tasks</label>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={doneCount === 0} onClick={() => setTasks((ts) => ts.filter((t) => !t.done))}>Clear {doneCount} done</button>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {quads.map((q) => {
+          const list = inQuad(q);
+          const open = list.filter((t) => !t.done).length;
+          return (
+            <section key={q.key} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" aria-label={q.title}>
+              <h3 className="text-base font-bold">{q.title} <span className="text-sm font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{open} open{list.length - open ? `, ${list.length - open} done` : ''}</span></h3>
+              <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{q.sub}. {q.hint}</p>
+              <div className="mt-3 space-y-2">
+                {list.filter((t) => !hideDone || !t.done).map((t) => (
+                  <div key={t.id} className="rounded-lg bg-[#f8f9fb] p-2.5 dark:bg-[#161618]">
+                    <div className="flex items-start gap-2">
+                      <input type="checkbox" className="mt-1 h-5 w-5 flex-none" checked={t.done} aria-label={`Done: ${t.text}`} onChange={(e) => patch(t.id, { done: e.target.checked })} />
+                      <input className={`min-w-0 flex-1 bg-transparent text-sm ${t.done ? 'text-[#7b7f8a] line-through' : ''}`} value={t.text} maxLength={200} aria-label="Task" onChange={(e) => patch(t.id, { text: e.target.value })} />
+                      <button type="button" className="min-h-[44px] px-2 text-sm" aria-label={`Remove ${t.text}`} onClick={() => setTasks((ts) => ts.filter((x) => x.id !== t.id))}>Remove</button>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-2 pl-7">
+                      <button type="button" className="btn-secondary min-h-[44px] px-3 text-xs" aria-pressed={t.urgent} onClick={() => patch(t.id, { urgent: !t.urgent })}>Urgent</button>
+                      <button type="button" className="btn-secondary min-h-[44px] px-3 text-xs" aria-pressed={t.important} onClick={() => patch(t.id, { important: !t.important })}>Important</button>
+                      {q.key === 'schedule' ? <input className="input-field min-h-[44px] w-40 text-sm" value={t.when} maxLength={40} placeholder="When?" aria-label={`When to do ${t.text}`} onChange={(e) => patch(t.id, { when: e.target.value })} /> : null}
+                      {q.key === 'delegate' ? <input className="input-field min-h-[44px] w-40 text-sm" value={t.who} maxLength={60} placeholder="Who?" aria-label={`Who does ${t.text}`} onChange={(e) => patch(t.id, { who: e.target.value })} /> : null}
+                    </div>
+                  </div>
+                ))}
+                {list.length === 0 ? <p className="text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">Nothing here yet.</p> : null}
+              </div>
+              <div className="mt-3 flex gap-2">
+                <input className="input-field min-h-[44px] min-w-0 flex-1" value={quadAdd[q.key] || ''} maxLength={200} placeholder={`Add to ${q.title}`} aria-label={`Add a task to ${q.title}`}
+                  onChange={(e) => setQuadAdd((s) => ({ ...s, [q.key]: e.target.value }))}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { addTask(quadAdd[q.key] || '', q.urgent, q.important); setQuadAdd((s) => ({ ...s, [q.key]: '' })); } }} />
+                <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { addTask(quadAdd[q.key] || '', q.urgent, q.important); setQuadAdd((s) => ({ ...s, [q.key]: '' })); }}>Add</button>
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      <p className="text-sm" role="status">Next up: <strong>{nextUp ? nextUp.text : 'nothing open in Do first or Schedule'}</strong>{nextUp ? ` (from ${nextUp.urgent ? 'Do first' : 'Schedule'})` : ''}. {quads.map((q) => `${q.title} ${inQuad(q).filter((t) => !t.done).length} open`).join(' · ')}.</p>
+      <div className="space-y-1 text-sm">
+        {noWho ? <p>Check: {noWho} task{noWho === 1 ? '' : 's'} to delegate {noWho === 1 ? 'has' : 'have'} nobody named yet.</p> : null}
+        {noWhen ? <p>Note: {noWhen} scheduled task{noWhen === 1 ? '' : 's'} {noWhen === 1 ? 'has' : 'have'} no day yet. Put {noWhen === 1 ? 'it' : 'them'} in the calendar.</p> : null}
+        {dropOpen ? <p>Note: {dropOpen} task{dropOpen === 1 ? '' : 's'} to drop. Tell whoever was waiting, then tick {dropOpen === 1 ? 'it' : 'them'} off.</p> : null}
+        {!noWho && !noWhen && !dropOpen ? <p>Checks: every delegated task has a name, every scheduled task has a day, and nothing is waiting to be dropped.</p> : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download PNG</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="eisenhower-matrix.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setTasks(eisExample()); setListName("Founder's week"); }}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The image is 1600 pixels wide with all four quadrants, done tasks ticked. Markdown uses task lists that paste into GitHub, Notion and Obsidian. Tasks are saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* Email List Cleaner */
+
+const EMAIL_TYPOS: Record<string, string> = {
+  'gmial.com': 'gmail.com', 'gmai.com': 'gmail.com', 'gamil.com': 'gmail.com', 'gnail.com': 'gmail.com', 'gmail.co': 'gmail.com', 'gmail.con': 'gmail.com', 'googlemail.con': 'googlemail.com',
+  'hotmial.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'hotmail.con': 'hotmail.com', 'outlok.com': 'outlook.com', 'outlook.co': 'outlook.com', 'outlook.con': 'outlook.com',
+  'yahoo.con': 'yahoo.com', 'yaho.com': 'yahoo.com', 'yahoo.co': 'yahoo.com', 'icloud.co': 'icloud.com', 'icloud.con': 'icloud.com',
+  'protonmail.co': 'protonmail.com', 'aol.con': 'aol.com', 'live.con': 'live.com', 'msn.con': 'msn.com',
+};
+const EMAIL_ROLE = new Set(['info', 'hello', 'sales', 'support', 'admin', 'contact', 'team', 'office', 'help', 'billing', 'marketing', 'noreply', 'no-reply', 'donotreply', 'postmaster', 'webmaster', 'abuse', 'privacy', 'legal', 'hr', 'jobs', 'careers', 'press', 'enquiries', 'inquiries', 'orders', 'service', 'customerservice', 'feedback', 'newsletter']);
+const EMAIL_DISPOSABLE = new Set(['mailinator.com', '10minutemail.com', 'guerrillamail.com', 'yopmail.com', 'trashmail.com', 'tempmail.com', 'temp-mail.org', 'throwawaymail.com', 'getnada.com', 'maildrop.cc', 'dispostable.com', 'fakeinbox.com', 'sharklasers.com', 'grr.la', 'guerrillamailblock.com', 'pokemail.net', 'spam4.me', 'bccto.me', 'chacuo.net', 'mailnesia.com', 'mailcatch.com', 'mohmal.com', 'emailondeck.com', 'tempr.email', 'discard.email', 'spambog.com', 'mytrashmail.com', 'thankyou2010.com', 'trash-mail.com', 'wegwerfmail.de', 'einrot.com', 'cuvox.de', 'dayrep.com', 'fleckens.hu', 'gustr.com', 'jourrapide.com', 'rhyta.com', 'superrito.com', 'teleworm.us', 'armyspy.com', 'objectmail.com', 'proxymail.eu', 'rcpt.at', 'trashmail.at', 'trashmail.io', 'trashmail.me', 'trashmail.net', 'wegwerfmail.net', 'wegwerfmail.org', 'wh4f.org', 'wuzup.net', 'wuzupmail.net', 'xagloo.com', 'xemaps.com', 'xents.com', 'xmaily.com', 'xoxy.net', 'yapped.net', 'yep.it', 'yogamaven.com', 'yopmail.fr', 'yopmail.net', 'yuurok.com', 'zehnminutenmail.de', 'zippymail.info', 'zoaxe.com', 'zoemail.com', 'zomg.info']);
+const EMAIL_SAMPLE = `email,first_name,signed_up,source
+maya.chen@lumenly.io,Maya,2026-10-02,producthunt
+" Sam.Taylor@Gmail.com ",Sam,2026-10-02,twitter
+samtaylor@gmail.com,Sam,2026-10-05,newsletter
+sam.taylor+waitlist@gmail.com,Sam,2026-10-09,landing
+priya.n@gmial.com,Priya,2026-10-02,producthunt
+leo.varga@hotmial.com,Leo,2026-10-03,twitter
+info@brightpath.co,,2026-10-03,landing
+hello@northwind-studio.com,,2026-10-04,landing
+jordan.lee.gmail.com,Jordan,2026-10-04,landing
+dana@@outlook.com,Dana,2026-10-04,newsletter
+test@example.com,Test,2026-10-05,landing
+kai.moreno@mailinator.com,Kai,2026-10-05,landing
+free.trial@10minutemail.com,,2026-10-06,landing
+ravi.shah@foundrylabs.com,Ravi,2026-10-06,producthunt
+RAVI.SHAH@FOUNDRYLABS.COM,Ravi,2026-10-07,twitter
+alex.romero@yahoo.con,Alex,2026-10-07,producthunt
+hana.ito@outlok.com,Hana,2026-10-07,newsletter
+tom@kitebase.app,Tom,2026-10-08,landing
+support@kitebase.app,,2026-10-08,landing
+anna smith@gmail.com,Anna,2026-10-08,landing
+chris@.com,Chris,2026-10-09,landing
+mike@company,Mike,2026-10-09,landing
+lucia.ferraro@gmail.co,Lucia,2026-10-09,producthunt
+noah.kim@icloud.com,Noah,2026-10-10,twitter
+Olivia Brown <olivia@mosaicgoods.com>,Olivia,2026-10-10,landing
+ethan.wright@outlook.com,Ethan,2026-10-10,newsletter
+sales@greenleaf-coffee.com,,2026-10-11,landing
+zoe.martin@protonmail.com,Zoe,2026-10-11,producthunt
+,Grace,2026-10-11,landing
+liam.oconnor@fastmail.com,Liam,2026-10-12,twitter
+mia.rossi@yopmail.com,Mia,2026-10-12,landing
+ben.adler@gnail.com,Ben,2026-10-12,newsletter
+sofia.garcia@hotmail.com,Sofia,2026-10-13,producthunt
+sofia.garcia@hotmail.com,Sofia,2026-10-14,newsletter
+omar.haddad@sparkline.dev,Omar,2026-10-14,landing
+admin@sparkline.dev,,2026-10-14,landing
+emma.johansson@gmail.com.,Emma,2026-10-15,twitter
+mailto:yuki.tanaka@lumenly.io,Yuki,2026-10-15,landing
+daniel.okoro@guerrillamail.com,Daniel,2026-10-16,landing
+isabel.silva@outlook.com,Isabel,2026-10-16,producthunt
+jack..wilson@gmail.com,Jack,2026-10-16,landing
+chloe.dubois@orange.fr,Chloé,2026-10-17,newsletter
+lucas.meyer@gmx.de,Lucas,2026-10-17,newsletter
+ava.patel@brightpath.co,Ava,2026-10-18,landing
+henry.clark@yahoo.com,Henry,2026-10-18,twitter
+henry.clark@yaho.com,Henry,2026-10-19,twitter
+noreply@notify.lumenly.io,,2026-10-19,landing
+ella.nguyen@gmail.com,Ella,2026-10-20,producthunt
+e.l.l.a.nguyen@gmail.com,Ella,2026-10-21,landing
+finn.becker@web.de,Finn,2026-10-21,newsletter
+grace.hall@mosaicgoods.com,Grace,2026-10-22,landing
+victor.lima@hotmail.co,Victor,2026-10-22,producthunt
+nina.park@outlook.com,Nina,2026-10-23,twitter
+ruby.evans@company.con,Ruby,2026-10-23,landing
+oscar.lind@trashmail.com,Oscar,2026-10-24,landing`;
+
+function cleanEmailList(text: string, opts: { gmail: boolean; typos: boolean; role: boolean; disposable: boolean }) {
+  const rows = parseCsv115(text);
+  const head = rows.length ? rows[0].map((h) => h.trim().toLowerCase()) : [];
+  const emailCol = head.findIndex((h) => ['email', 'e-mail', 'email address', 'address'].includes(h));
+  const rawList: string[] = [];
+  if (emailCol >= 0) {
+    rows.slice(1).forEach((r) => rawList.push((r[emailCol] || '').trim()));
+  } else {
+    text.split(/[\n,;]+/).forEach((part) => { const s = part.trim(); if (s) rawList.push(s); });
+  }
+  const clean: { email: string; note: string }[] = [];
+  const removed: { input: string; reason: string }[] = [];
+  const fixes: string[] = [];
+  const seen = new Map<string, string>();
+  for (const raw of rawList) {
+    let s = raw.trim().replace(/^["']|["']$/g, '').trim();
+    const angle = s.match(/<([^>]+)>/);
+    if (angle) s = angle[1].trim();
+    s = s.replace(/^mailto:/i, '').trim().toLowerCase().replace(/\.+$/, '');
+    if (!s) { removed.push({ input: raw || '(blank)', reason: 'blank' }); continue; }
+    const validShape = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s) && !s.includes('..') && !s.startsWith('.') && !s.split('@')[0].endsWith('.') && !s.split('@')[1].startsWith('.') && !s.split('@')[1].startsWith('-');
+    if (!validShape) { removed.push({ input: raw, reason: 'invalid syntax' }); continue; }
+    let [local, domain] = s.split('@');
+    if (['example.com', 'example.org', 'example.net', 'test.com', 'domain.com', 'yourdomain.com'].includes(domain) || local === 'test' && domain.startsWith('example')) {
+      removed.push({ input: raw, reason: 'test address' }); continue;
+    }
+    if (opts.typos && EMAIL_TYPOS[domain]) {
+      fixes.push(`${s} → ${local}@${EMAIL_TYPOS[domain]}`);
+      domain = EMAIL_TYPOS[domain];
+      s = local + '@' + domain;
+    } else if (opts.typos && /\.(con|comm|cmo|ocm)$/.test(domain)) {
+      const fixed = domain.replace(/\.(con|comm|cmo|ocm)$/, '.com');
+      fixes.push(`${s} → ${local}@${fixed}`);
+      domain = fixed; s = local + '@' + domain;
+    }
+    const baseLocal = local.split('+')[0];
+    if (opts.role && EMAIL_ROLE.has(baseLocal)) { removed.push({ input: raw, reason: 'role address' }); continue; }
+    if (opts.disposable && (EMAIL_DISPOSABLE.has(domain) || [...EMAIL_DISPOSABLE].some((d) => domain.endsWith('.' + d)))) {
+      removed.push({ input: raw, reason: 'disposable inbox' }); continue;
+    }
+    let key = s;
+    if (opts.gmail && (domain === 'gmail.com' || domain === 'googlemail.com')) {
+      key = baseLocal.replace(/\./g, '') + '@gmail.com';
+    }
+    if (seen.has(key)) { removed.push({ input: raw, reason: `duplicate of ${seen.get(key)}` }); continue; }
+    seen.set(key, s);
+    clean.push({ email: s, note: opts.role === false && EMAIL_ROLE.has(baseLocal) ? 'role address (kept)' : '' });
+  }
+  return { total: rawList.length, clean, removed, fixes };
+}
+
+function EmailListCleanerTool() {
+  const [text, setText] = useState(EMAIL_SAMPLE);
+  const [gmail, setGmail] = useState(true);
+  const [typos, setTypos] = useState(true);
+  const [role, setRole] = useState(true);
+  const [disposable, setDisposable] = useState(true);
+  const result = useMemo(() => cleanEmailList(text, { gmail, typos, role, disposable }), [text, gmail, typos, role, disposable]);
+  const cleanText = result.clean.map((c) => c.email).join('\n');
+  const cleanCsv = ['email,note', ...result.clean.map((c) => [c.email, c.note].map(csvCell115).join(','))].join('\n');
+  const removedCsv = ['input,reason', ...result.removed.map((r) => [r.input, r.reason].map(csvCell115).join(','))].join('\n');
+  const byReason = new Map<string, number>();
+  result.removed.forEach((r) => { const k = r.reason.startsWith('duplicate') ? 'duplicate' : r.reason; byReason.set(k, (byReason.get(k) || 0) + 1); });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste or drop an email list to dedupe it, fix domain typos like gmial.com, and drop invalid, role and disposable addresses. Nothing is looked up online, so a well-formed address on a real domain can still bounce.</p>
+      <p className="text-sm" role="status"><strong>{result.clean.length} clean</strong> of {result.total} rows · {result.removed.length} removed{result.fixes.length ? ` · ${result.fixes.length} typo fixes` : ''}{byReason.size ? ` (${[...byReason.entries()].map(([k, v]) => `${v} ${k}`).join(', ')})` : ''}.</p>
+      <Field label="Drop a CSV or text file, or paste addresses below">
+        <input type="file" accept=".csv,.txt,.tsv,text/csv,text/plain" className={inputCls} onChange={async (e) => { const f = e.target.files && e.target.files[0]; if (f) setText(await f.text()); }} />
+      </Field>
+      <Field label="Your list (one per line, Name <address>, or a CSV with an Email column)">
+        <textarea className={inputCls + ' font-mono text-sm'} rows={10} spellCheck={false} value={text} onChange={(e) => setText(e.target.value)} placeholder="ada@example.org" />
+      </Field>
+      <div className="grid gap-2 sm:grid-cols-2 text-sm">
+        <label className="flex min-h-[44px] items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={gmail} onChange={(e) => setGmail(e.target.checked)} /> Merge Gmail dots and +tags (same inbox)</label>
+        <label className="flex min-h-[44px] items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={typos} onChange={(e) => setTypos(e.target.checked)} /> Fix common domain typos (gmial.com → gmail.com)</label>
+        <label className="flex min-h-[44px] items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={role} onChange={(e) => setRole(e.target.checked)} /> Remove role addresses (info@, sales@, support@)</label>
+        <label className="flex min-h-[44px] items-start gap-2"><input type="checkbox" className="mt-1 h-5 w-5" checked={disposable} onChange={(e) => setDisposable(e.target.checked)} /> Remove disposable addresses (throwaway inboxes)</label>
+      </div>
+      {result.fixes.length ? <Output label="Typo fixes applied" text={result.fixes.join('\n')} /> : null}
+      <Output label={`Clean list (${result.clean.length})`} text={cleanText || 'No clean addresses yet.'} />
+      <Output label={`Removed (${result.removed.length})`} text={result.removed.map((r) => `${r.input} — ${r.reason}`).join('\n') || 'Nothing removed.'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={cleanText} label="Copy clean list" />
+        <DlBtn text={cleanText} filename="clean-emails.txt" label="Download .txt" />
+        <DlBtn text={cleanCsv} filename="clean-emails.csv" label="Download clean CSV" type="text/csv" />
+        <DlBtn text={removedCsv} filename="removed-emails.csv" label="Download removed CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText(EMAIL_SAMPLE)}>Load sample</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setGmail(true); setTypos(true); setRole(true); setDisposable(true); }}>Reset the options</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The list is cleaned in your browser and never leaves your device, and it is not saved. The disposable list is built in and covers well-known throwaway services, sub-domains included — new ones appear all the time. Send to the clean list and remove hard bounces afterwards.</p>
+    </div>
+  );
+}
+
+/* Email Metrics Calculator */
+
+function EmailMetricsTool() {
+  const [currency, setCurrency] = useState('$');
+  const [sent, setSent] = useState(12000);
+  const [bounced, setBounced] = useState(96);
+  const [opens, setOpens] = useState(5200);
+  const [clicks, setClicks] = useState(410);
+  const [unsubs, setUnsubs] = useState(24);
+  const [complaints, setComplaints] = useState(3);
+  const [conversions, setConversions] = useState(18);
+  const [revenue, setRevenue] = useState(1620);
+  const delivered = Math.max(0, sent - bounced);
+  const pct = (n: number, d: number, digits = 2) => (d > 0 ? (n / d * 100).toFixed(digits) + '%' : '—');
+  const bounceRate = sent > 0 ? bounced / sent * 100 : 0;
+  const complaintRate = delivered > 0 ? complaints / delivered * 100 : 0;
+  const rpe = sent > 0 ? revenue / sent : 0;
+  const flags: string[] = [];
+  if (bounceRate > 2) flags.push(`Bounce rate ${bounceRate.toFixed(2)}% is above 2% — a list hygiene problem. Remove hard bounces and check where the addresses came from.`);
+  if (complaintRate > 0.3) flags.push(`Spam complaint rate ${complaintRate.toFixed(3)}% is at or above the 0.3% limit Gmail and Yahoo set for bulk senders — mail can land in spam or be rejected.`);
+  else if (complaintRate > 0.1) flags.push(`Spam complaint rate ${complaintRate.toFixed(3)}% is above the 0.1% Gmail and Yahoo ask bulk senders to stay under.`);
+  if (opens > delivered && delivered > 0) flags.push('Unique opens are higher than delivered emails — check whether your tool counts total opens instead of unique opens.');
+  if (clicks > opens && opens > 0) flags.push('Unique clicks are higher than unique opens — clicks are usually counted per person who opened, so check the numbers.');
+  const summary = `Sent ${sent.toLocaleString('en-US')}, delivered ${delivered.toLocaleString('en-US')} (${pct(delivered, sent, 1)} delivery, ${pct(bounced, sent)} bounce). Open rate ${pct(opens, delivered, 1)}, click rate ${pct(clicks, delivered)}, click-to-open ${pct(clicks, opens, 1)}, unsubscribe ${pct(unsubs, delivered)}, complaints ${pct(complaints, delivered, 3)}, conversion ${pct(conversions, delivered)}, revenue per email ${currency}${rpe.toFixed(3)} (${currency}${(rpe * 1000).toFixed(2)} per 1,000 sent).`;
+  const numField = (label: string, value: number, set: (n: number) => void, hint?: string) => (
+    <Field label={label}><input type="number" min={0} step="any" className={inputCls} value={value} onChange={(e) => parseNum(e.target.value, set)} />{hint ? <span className="mt-1 block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</span> : null}</Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Open, click, click-to-open, bounce, unsubscribe and spam complaint rates from one send, plus revenue per email — with the deliverability lines Gmail and Yahoo enforce.</p>
+      <p className="text-sm" role="status">Delivered <strong>{delivered.toLocaleString('en-US')}</strong> of {sent.toLocaleString('en-US')} sent. Open rate <strong>{pct(opens, delivered, 1)}</strong>, click rate <strong>{pct(clicks, delivered)}</strong>, click-to-open <strong>{pct(clicks, opens, 1)}</strong>, revenue per email <strong>{currency}{rpe.toFixed(3)}</strong>.</p>
+      <StatCards items={[
+        ['Delivery rate', pct(delivered, sent, 1)],
+        ['Bounce rate', pct(bounced, sent)],
+        ['Open rate', pct(opens, delivered, 1)],
+        ['Click rate', pct(clicks, delivered)],
+        ['Click-to-open rate', pct(clicks, opens, 1)],
+        ['Unsubscribe rate', pct(unsubs, delivered)],
+        ['Spam complaint rate', pct(complaints, delivered, 3)],
+        ['Conversion rate', pct(conversions, delivered)],
+        ['Revenue per 1,000 sent', currency + (rpe * 1000).toFixed(2)],
+      ]} />
+      {flags.length ? <div className="space-y-1 text-sm">{flags.map((f) => <p key={f}>Check: {f}</p>)}</div>
+        : <p className="text-sm">Checks: bounce rate is under 2% and complaints are under 0.1% — inside the lines Gmail and Yahoo set for bulk senders.</p>}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Currency">
+          <select className={inputCls} value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+        {numField('Emails sent', sent, setSent)}
+        {numField('Bounced', bounced, setBounced, 'Hard and soft bounces together.')}
+        {numField('Unique opens', opens, setOpens, 'People who opened, not total opens.')}
+        {numField('Unique clicks', clicks, setClicks, 'People who clicked at least one link.')}
+        {numField('Unsubscribes', unsubs, setUnsubs)}
+        {numField('Spam complaints', complaints, setComplaints, 'Keep under 0.1% of delivered; 0.3% is the bulk-sender limit.')}
+        {numField('Conversions', conversions, setConversions)}
+        {numField(`Revenue (${currency})`, revenue, setRevenue, 'Revenue attributed to this send.')}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSent(12000); setBounced(96); setOpens(5200); setClicks(410); setUnsubs(24); setComplaints(3); setConversions(18); setRevenue(1620); setCurrency('$'); }}>Reset</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Delivered is sent minus bounces. Bounce and delivery rates divide by sent; open, click, unsubscribe, complaint and conversion rates divide by delivered. Apple Mail Privacy Protection inflates opens, so clicks are the more reliable signal. A click-to-open rate around 5–15% is commonly quoted — compare each send with your own past sends.</p>
+    </div>
+  );
+}
+
+/* Email Subject Line Preview */
+
+function EmailSubjectTool() {
+  const [from, setFrom] = useState('Asha at Northwind');
+  const [subject, setSubject] = useState('Your weekly report is ready to view');
+  const [preview, setPreview] = useState('Sales, signups and churn in one page. Open it before the Monday standup.');
+  const [bodyStart, setBodyStart] = useState('View this email in your browser. Hi Sam, here is your week in numbers.');
+  const [padded, setPadded] = useState(false);
+  const [dark, setDark] = useState(false);
+  const cut = (s: string, n: number) => (s.length > n ? s.slice(0, Math.max(0, n - 1)).trimEnd() + '…' : s);
+  const previewLine = (limit: number) => {
+    const joined = padded ? preview : (preview + (preview && bodyStart ? ' ' : '') + bodyStart).trim();
+    return cut(joined, limit);
+  };
+  const words = subject.trim() ? subject.trim().split(/\s+/).length : 0;
+  const emoji = (subject.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu) || []).length;
+  const spamWords = ['free', 'act now', 'guaranteed', 'winner', 'cash', 'urgent', 'limited time', 'buy now', 'click here', 'risk-free', 'no cost', 'earn money', 'miracle', '100% free'];
+  const foundSpam = spamWords.filter((w) => subject.toLowerCase().includes(w));
+  const checks: { level: string; text: string }[] = [];
+  if (!subject.trim()) checks.push({ level: 'Check', text: 'The subject is empty — inboxes show "(no subject)" and most people skip it.' });
+  else if (subject.length > 60) checks.push({ level: 'Check', text: `The subject is ${subject.length} characters. Phones show about 35 to 40, so the end will be cut everywhere.` });
+  else if (subject.length > 40) checks.push({ level: 'Worth a tweak', text: `The subject is ${subject.length} characters — fine on desktop, cut on most phones. Keep the important words in the first 30 or so.` });
+  else checks.push({ level: 'OK', text: `The subject is ${subject.length} characters, short enough for most phones.` });
+  if (/^(re|fwd|fw)\s*:/i.test(subject.trim())) checks.push({ level: 'Check', text: 'It starts with Re: or Fwd: — if this is not really a reply or forward, that reads as a trick and filters notice.' });
+  if (/\{\{.*\}\}|%[A-Z_]+%|\[first.?name\]/i.test(subject + preview)) checks.push({ level: 'Check', text: 'A merge tag like {{first_name}} is still in the text — make sure your sender replaces it, with a fallback when the name is missing.' });
+  if (subject.length > 8 && subject === subject.toUpperCase()) checks.push({ level: 'Check', text: 'The subject is ALL CAPITALS, which reads as shouting and adds to a spam score.' });
+  if (/[!?]{2,}/.test(subject)) checks.push({ level: 'Worth a tweak', text: 'Repeated punctuation (!! or ??) puts readers off — one mark is enough.' });
+  if (foundSpam.length) checks.push({ level: 'Worth a tweak', text: `Spammy wording: ${foundSpam.join(', ')}. Modern filters weigh reputation more, but readers still flinch.` });
+  if (!preview.trim()) checks.push({ level: 'Check', text: 'No preview text — inboxes show the start of your email instead, often a "view in browser" link. That wastes the second-best spot to win the open.' });
+  else if (preview.length < 40) checks.push({ level: 'Worth a tweak', text: `Preview text is only ${preview.length} characters, so the start of your email runs on after it in most inboxes.` });
+  else if (!padded && preview.length < 90) checks.push({ level: 'Worth a tweak', text: `Apple Mail on iPhone shows about 90 characters, so the start of your email follows your ${preview.length}-character preview text. Pad it with hidden spacers to stop that.` });
+  else checks.push({ level: 'OK', text: `Preview text is ${preview.length} characters${padded ? ' and padded, so email text will not run on after it' : ''}.` });
+  if (emoji > 1) checks.push({ level: 'Worth a tweak', text: `${emoji} emoji in the subject — one can help, a row of them looks like spam.` });
+  const paddedHtml = `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:transparent;opacity:0;">${preview.replace(/&/g, '&amp;').replace(/</g, '&lt;')}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>`;
+  const rowCls = dark ? 'bg-[#1c1c1e] text-[#f2f2f4]' : 'bg-white text-[#14161c]';
+  const subCls = dark ? 'text-[#b4b6be]' : 'text-[#5f6368]';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">See your sender, subject and preview text the way Gmail, Apple Mail and Outlook cut them, in light or dark mode, before you hit send.</p>
+      <p className="text-sm" role="status">Subject <strong>{subject.length} characters</strong>, {words} words — {subject.length <= 40 ? 'fits most phones' : 'cut on phones'}. Preview text {preview.length} characters{padded ? ', padded' : ', not padded'}.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setFrom('Asha at Northwind'); setSubject('Your weekly report is ready to view'); setPreview('Sales, signups and churn in one page. Open it before the Monday standup.'); }}>Try: Product update</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setFrom('The Sunday Letter'); setSubject('Three ideas for a calmer Monday'); setPreview('A short one this week: planning, pricing, and saying no kindly.'); }}>Try: Newsletter</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setFrom('Deals Team'); setSubject('FREE!!! Act now — guaranteed cash winner, buy now'); setPreview(''); }}>Try: Too pushy</button>
+        <button type="button" className="btn-secondary min-h-[44px]" aria-pressed={dark} onClick={() => setDark(!dark)}>{dark ? 'Light inboxes' : 'Dark inboxes'}</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="From name"><input className={inputCls} value={from} onChange={(e) => setFrom(e.target.value)} /></Field>
+        <Field label={`Subject (${subject.length} characters, ${words} words)`}><input className={inputCls} value={subject} onChange={(e) => setSubject(e.target.value)} /></Field>
+        <Field label={`Preview text (${preview.length} characters; inboxes show about 40 to 90)`}><textarea className={inputCls} rows={3} value={preview} onChange={(e) => setPreview(e.target.value)} /></Field>
+        <Field label="Your email starts with (shown when preview is missing or short)"><textarea className={inputCls} rows={3} value={bodyStart} onChange={(e) => setBodyStart(e.target.value)} /></Field>
+      </div>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={padded} onChange={(e) => setPadded(e.target.checked)} /> Preview text is padded (hidden spacers stop the email text running on)</label>
+      <div className="space-y-3">
+        <div className={`rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238] ${rowCls}`}>
+          <p className={`text-xs font-semibold ${subCls}`}>Gmail, desktop</p>
+          <p className="mt-1 truncate text-sm"><strong>{from}</strong> <span>{cut(subject, 70)}</span> <span className={subCls}>- {previewLine(Math.max(10, 110 - subject.length))}</span> <span className={`float-right ${subCls}`}>10:24 AM</span></p>
+        </div>
+        <div className={`rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238] ${rowCls}`}>
+          <p className={`text-xs font-semibold ${subCls}`}>Gmail app, phone</p>
+          <p className="mt-1 text-sm"><strong>{cut(from, 28)}</strong> <span className={`float-right ${subCls}`}>10:24 AM</span></p>
+          <p className="truncate text-sm">{cut(subject, 38)}</p>
+          <p className={`truncate text-sm ${subCls}`}>{previewLine(42)}</p>
+        </div>
+        <div className={`rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238] ${rowCls}`}>
+          <p className={`text-xs font-semibold ${subCls}`}>Apple Mail, iPhone</p>
+          <p className="mt-1 text-sm"><strong>{cut(from, 28)}</strong> <span className={`float-right ${subCls}`}>10:24</span></p>
+          <p className="truncate text-sm">{cut(subject, 38)}</p>
+          <p className={`text-sm ${subCls}`}>{previewLine(90)}</p>
+        </div>
+        <div className={`rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238] ${rowCls}`}>
+          <p className={`text-xs font-semibold ${subCls}`}>Outlook, desktop</p>
+          <p className="mt-1 text-sm"><strong>{cut(from, 32)}</strong> <span className={`float-right ${subCls}`}>10:24 AM</span></p>
+          <p className="truncate text-sm">{cut(subject, 45)}</p>
+          <p className={`truncate text-sm ${subCls}`}>{previewLine(52)}</p>
+        </div>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Lookalike inbox rows with approximate cuts for a typical screen. Every app cuts by pixel width and changes its layout from time to time, so wide letters, bigger text settings and narrow windows show less.</p>
+      <StatCards items={[
+        ['Subject', subject.length + ' chars'],
+        ['Words', String(words)],
+        ['Emoji', String(emoji)],
+        ['Preview text', preview.length + ' chars'],
+        ['Padded', padded ? 'Yes' : 'Not padded'],
+        ['Phone fit', subject.length <= 40 ? 'Fits most phones' : 'Cut on phones'],
+      ]} />
+      <div className="space-y-1 text-sm">
+        {checks.map((c) => <p key={c.text}><strong>{c.level}:</strong> {c.text}</p>)}
+      </div>
+      <Output label="Padded preview text for your HTML (paste right after the opening body tag)" text={paddedHtml} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={subject} label="Copy subject" />
+        <CopyBtn text={preview} label="Copy preview text" />
+        <CopyBtn text={paddedHtml} label="Copy padded HTML" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setFrom('Asha at Northwind'); setSubject('Your weekly report is ready to view'); setPreview('Sales, signups and churn in one page. Open it before the Monday standup.'); setBodyStart('View this email in your browser. Hi Sam, here is your week in numbers.'); setPadded(false); setDark(false); }}>Reset</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Most email tools also have a preview text field; use that if yours does. Everything stays in this browser and nothing is sent anywhere.</p>
+    </div>
+  );
+}
+
+/* Email Warm-up Planner */
+
+function EmailWarmupTool() {
+  const [inboxes, setInboxes] = useState(3);
+  const [startDate, setStartDate] = useState('');
+  const [startVol, setStartVol] = useState(10);
+  const [target, setTarget] = useState(40);
+  const [mode, setMode] = useState('fixed');
+  const [step, setStep] = useState(3);
+  const [weekdaysOnly, setWeekdaysOnly] = useState(true);
+  const [stagger, setStagger] = useState(0);
+  const plan = useMemo(() => {
+    const n = Math.max(1, Math.min(50, Math.round(inboxes) || 1));
+    const from = Math.max(1, Math.round(startVol) || 1);
+    const to = Math.max(from, Math.round(target) || from);
+    const volumeOn = (sendingDay: number) => {
+      if (sendingDay < 0) return 0;
+      let v: number;
+      if (mode === 'percent') v = Math.round(from * Math.pow(1 + Math.max(0, step) / 100, sendingDay));
+      else v = from + Math.round(step) * sendingDay;
+      return Math.min(to, Math.max(from, v));
+    };
+    let daysToTarget = 0;
+    while (volumeOn(daysToTarget) < to && daysToTarget < 365) daysToTarget++;
+    const staggerDays = Math.max(0, Math.round(stagger) || 0);
+    const totalSendingDays = daysToTarget + 1 + staggerDays * (n - 1);
+    const start = startDate ? new Date(startDate + 'T12:00:00') : new Date();
+    start.setHours(12, 0, 0, 0);
+    const rows: { date: Date; per: number[]; total: number; cumulative: number }[] = [];
+    let cumulative = 0;
+    const cursor = new Date(start);
+    let sendingIndex = 0;
+    let guard = 0;
+    while (sendingIndex < totalSendingDays && guard < 800) {
+      guard++;
+      const dow = cursor.getDay();
+      if (!weekdaysOnly || (dow >= 1 && dow <= 5)) {
+        const per = Array.from({ length: n }, (_, i) => volumeOn(sendingIndex - i * staggerDays));
+        const total = per.reduce((a, b) => a + b, 0);
+        cumulative += total;
+        rows.push({ date: new Date(cursor), per, total, cumulative });
+        sendingIndex++;
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return { n, from, to, daysToTarget, rows, cumulative };
+  }, [inboxes, startDate, startVol, target, mode, step, weekdaysOnly, stagger]);
+  const fmtDate = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const iso = (d: Date) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const last = plan.rows[plan.rows.length - 1];
+  const maxTotal = Math.max(1, ...plan.rows.map((r) => r.total));
+  const csv = [['Date', ...Array.from({ length: plan.n }, (_, i) => 'Inbox ' + (i + 1)), 'Total', 'Cumulative'].join(','),
+    ...plan.rows.map((r) => [iso(r.date), ...r.per, r.total, r.cumulative].join(','))].join('\n');
+  const summary = `Warm-up plan: ${plan.n} inbox${plan.n === 1 ? '' : 'es'} from ${plan.from} to ${plan.to} emails per inbox per day (${mode === 'percent' ? `+${step}%` : `+${step}`} each sending day${weekdaysOnly ? ', weekdays only' : ''}${stagger ? `, new inbox every ${stagger} sending days` : ''}). Target reached ${last ? fmtDate(last.date) : '—'} after ${plan.rows.length} sending days, ${plan.cumulative.toLocaleString('en-US')} emails in total.`;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Plan how many emails each new inbox sends a day, from a start volume to a target, rising by a fixed step or a percentage. These numbers are an example to adjust, not safe sending limits — check your provider's own limits.</p>
+      <p className="text-sm" role="status">Target of <strong>{plan.to} per inbox per day</strong> reached on <strong>{last ? fmtDate(last.date) : '—'}</strong> after {plan.rows.length} sending days. {plan.cumulative.toLocaleString('en-US')} emails sent across the plan; the last day sends {last ? last.total : 0} in total.</p>
+      <StatCards items={[
+        ['Sending days', String(plan.rows.length)],
+        ['Target date', last ? fmtDate(last.date) : '—'],
+        ['Total emails', plan.cumulative.toLocaleString('en-US')],
+      ]} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Inboxes warming up"><input type="number" min={1} max={50} className={inputCls} value={inboxes} onChange={(e) => parseNum(e.target.value, setInboxes)} /></Field>
+        <Field label="Start date (blank = today)"><input type="date" className={inputCls} value={startDate} onChange={(e) => setStartDate(e.target.value)} /></Field>
+        <Field label="Start volume (per inbox per day)"><input type="number" min={1} className={inputCls} value={startVol} onChange={(e) => parseNum(e.target.value, setStartVol)} /></Field>
+        <Field label="Target volume (per inbox per day)"><input type="number" min={1} className={inputCls} value={target} onChange={(e) => parseNum(e.target.value, setTarget)} /></Field>
+        <Field label="Ramp">
+          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}>
+            <option value="fixed">Add a fixed number each sending day</option>
+            <option value="percent">Grow by a percentage each sending day</option>
+          </select>
+        </Field>
+        <Field label={mode === 'percent' ? 'Growth (% per sending day)' : 'Step (emails added per sending day)'}><input type="number" min={0} step="any" className={inputCls} value={step} onChange={(e) => parseNum(e.target.value, setStep)} /></Field>
+        <Field label="Days between new inboxes (0 = all start together)"><input type="number" min={0} className={inputCls} value={stagger} onChange={(e) => parseNum(e.target.value, setStagger)} /></Field>
+        <label className="flex min-h-[44px] items-end gap-2 pb-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={weekdaysOnly} onChange={(e) => setWeekdaysOnly(e.target.checked)} /> Weekdays only (skip Saturday and Sunday)</label>
+      </div>
+      <div>
+        <p className="mb-1.5 text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Total emails per sending day</p>
+        <div className="flex h-28 items-end gap-1" role="img" aria-label={`Daily total rises from ${plan.rows[0]?.total ?? 0} to ${last?.total ?? 0} emails`}>
+          {plan.rows.map((r, i) => (
+            <div key={i} className="min-w-[4px] flex-1 rounded-t bg-[#2b8bf2]" style={{ height: Math.max(4, (r.total / maxTotal) * 100) + '%' }} title={`${fmtDate(r.date)}: ${r.total}`} />
+          ))}
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className="py-2 pr-3">Date</th>
+            {Array.from({ length: plan.n }, (_, i) => <th key={i} className="py-2 pr-3">Inbox {i + 1}</th>)}
+            <th className="py-2 pr-3">Total</th><th className="py-2">Cumulative</th>
+          </tr></thead>
+          <tbody>
+            {plan.rows.map((r, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{fmtDate(r.date)}</td>
+                {r.per.map((v, j) => <td key={j} className="py-1.5 pr-3">{v || '—'}</td>)}
+                <td className="py-1.5 pr-3 font-semibold">{r.total}</td>
+                <td className="py-1.5">{r.cumulative.toLocaleString('en-US')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy plan summary" />
+        <DlBtn text={csv} filename="email-warm-up-plan.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setInboxes(3); setStartDate(''); setStartVol(10); setTarget(40); setMode('fixed'); setStep(3); setWeekdaysOnly(true); setStagger(0); }}>Reset</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Before warming up, authenticate the domain with SPF, DKIM and DMARC, use a real sender name and a reply address someone reads, and start with people likely to open and reply. Adjust the numbers as you watch bounces, replies and spam complaints. The plan is worked out in this browser; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -7971,6 +8783,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'decision-matrix': return <DecisionMatrixTool />;
     case 'design-tokens-generator': return <DesignTokensTool />;
     case 'dilution-calculator': return <DilutionTool />;
+    case 'directory-submission-tracker': return <DirectoryTrackerTool />;
+    case 'eisenhower-matrix': return <EisenhowerTool />;
+    case 'email-list-cleaner': return <EmailListCleanerTool />;
+    case 'email-metrics-calculator': return <EmailMetricsTool />;
+    case 'email-subject-preview': return <EmailSubjectTool />;
+    case 'email-warm-up-planner': return <EmailWarmupTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
