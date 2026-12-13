@@ -1078,3 +1078,7 @@ Five ProseForge pages added with the vendored Rust/WASM engine: AI Humanizer, AI
 ## Batch 90 (2026-12-13) — Verified display copy for password-protected PDFs
 
 Password-protected signed PDFs (e-Aadhaar/e-PAN/ITR-V) now get the verified display copy: decrypted losslessly in-browser via qpdf with the entered password, green stamp drawn on the original structure (never rasterised); missing/wrong password = clear error, no copy; unsigned files still get no tick. Production f980c2be, live-verified 5/5. Details: `muse changes/90th-changes.md`.
+
+## Batch 91 (2026-12-13) — SignValid document signature guides
+
+17 data-driven document guides (e-Aadhaar, e-PAN, ITR-V, Form 16, GST, Udyam, CoWIN, EPIC, eCourts, CRS birth/death, e-District, income, caste, domicile, ration card, marksheet) + `/guides/` index, each with issuer, recognition, password format, failure points and FAQs; sitemap auto-generated from the same data (951 URLs); signature checker links to the guides. Production c0f2c5d4, live-verified 4/4 + fix re-check. State/upload-size guides remain for the 100+ target. Details: `muse changes/91st-changes.md`.
