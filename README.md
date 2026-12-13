@@ -1,6 +1,6 @@
-# ZeroPDFs — 886 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 887 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **886 client-side tools across 1882 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **887 client-side tools across 1982 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 96: Jellykit invoice-generator, all features)
+
+Headlines: **new dedicated Invoice Generator** at `/invoice-generator/` (was only an alias to the GST invoice), covering every Jellykit invoice-generator feature natively: logo, 3 templates, accent colour, seller/client tax IDs, ship-to, multiple + tax-inclusive taxes with GST/VAT presets, per-line discount and tax, overall discount, shipping, amount paid + balance due, 150+ currencies, total in words (Indian lakh/crore or international), UPI/payment-link QR for the balance, signature upload or draw, Paid/Partial/Unpaid stamp, custom fields, autosave, saved invoices (duplicate + automatic next number), reusable clients/items, JSON backup/restore, CSV export, PDF download and print. Proof: offline maths checks, build exit 0 (1982 pages, sitemap 1033), harden 0 leaks, bare-name 0; production `4f43db8c`, cloud browser 5/5 PASS (totals, words, PAID stamp, real PDF download, saved list). Site now 887 tools. Next: Jellykit xlsx-to-pdf feature compare. Details: `muse changes/96th-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 88: GTA create tools, first set)
 
