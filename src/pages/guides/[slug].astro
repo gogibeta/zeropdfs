@@ -1,0 +1,91 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../data/tools';
+import { SIGN_GUIDES } from '../../data/signGuides';
+
+export function getStaticPaths() {
+  return SIGN_GUIDES.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+
+const { guide } = Astro.props;
+const related = guide.related
+  .map((slug) => {
+    const doc = SIGN_GUIDES.find((g) => g.slug === slug);
+    if (doc) return { href: `/guides/${doc.slug}/`, label: `${doc.name} signature` };
+    const statics: Record<string, string> = {
+      'fix-validity-unknown-pdf': 'Why Adobe says “Validity Unknown”',
+      'digilocker-pdf-signature-verify': 'DigiLocker signatures',
+      'certificate-authorities': 'See the CCA trust store',
+    };
+    return statics[slug] ? { href: `/guides/${slug}/`, label: statics[slug] } : null;
+  })
+  .filter(Boolean);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={`${guide.name} Signature Verify — Free Checker | ZeroPDF`}
+  description={`Verify the digital signature on a ${guide.name} PDF in your browser, free, with no upload. Why Adobe shows “Validity Unknown”, who signed it (${guide.issuer}), and how to get a verified copy with the green tick.`}
+  canonicalPath={`/guides/${guide.slug}/`}
+  jsonLd={jsonLd}
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/guides/" class="inline-flex min-h-[44px] items-center text-xs text-indigo-500 hover:underline">← All signature guides</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">{guide.name} Signature Verify</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">{guide.intro}</p>
+
+    <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-2">
+      <div class="font-bold">Who signed it</div>
+      <p class="text-neutral-600 dark:text-neutral-400">
+        Issuer: <span class="font-medium text-neutral-800 dark:text-neutral-200">{guide.issuer}</span>. {guide.recognised}
+      </p>
+      {guide.password && (
+        <p class="text-neutral-600 dark:text-neutral-400">
+          <span class="font-medium text-neutral-800 dark:text-neutral-200">PDF password:</span> {guide.password}
+          You do not need it for the signature check itself — only for the preview and the verified display copy.
+        </p>
+      )}
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">How to verify your {guide.name} PDF</h2>
+    <ol class="list-decimal pl-5 space-y-2 text-neutral-600 dark:text-neutral-400">
+      <li>Open the <a href="/pdf-signature-checker/" class="text-indigo-500 hover:underline">PDF Signature Checker</a> and drop in the original {guide.name} PDF — the file exactly as issued, not a scan, screenshot or printout.</li>
+      <li>Read the four checks: file integrity, certificate chain to a CCA India root, no changes after signing, and certificate validity on the signing date. Revocation is reported honestly as not checked.</li>
+      <li>On a full pass, download the verified display copy — the green tick, signer and signing date drawn on the page, readable in any viewer. Keep the original signed file as your record.</li>
+    </ol>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Adobe showing “Validity Unknown” or “At least one signature has problems” does not settle the question either way:
+      Adobe does not trust the CCA India roots these signatures chain to, so it abstains. The checks above are the actual answer.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">What goes wrong with {guide.name} files</h2>
+    <ul class="list-disc pl-5 space-y-2 text-neutral-600 dark:text-neutral-400">
+      {guide.points.map((point) => <li>{point}</li>)}
+    </ul>
+
+    <h2 class="text-xl font-bold pt-2">Questions</h2>
+    <div class="space-y-3">
+      {guide.faqs.map((faq) => (
+        <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div class="font-bold">{faq.q}</div>
+          <p class="text-neutral-600 dark:text-neutral-400 mt-1">{faq.a}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a href="/pdf-signature-checker/" class="btn-primary min-h-[44px]">Verify your {guide.name} PDF now</a>
+      {related.map((r) => r && <a href={r.href} class="btn-secondary min-h-[44px]">{r.label}</a>)}
+    </div>
+    <p class="text-xs text-neutral-500">Everything runs in your browser — the file is never uploaded. {TOOLS.length} tools, free forever.</p>
+  </main>
+</BaseLayout>
