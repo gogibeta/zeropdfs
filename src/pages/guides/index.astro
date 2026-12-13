@@ -1,0 +1,64 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../data/tools';
+import { SIGN_GUIDES } from '../../data/signGuides';
+
+const core = [
+  {
+    href: '/guides/fix-validity-unknown-pdf/',
+    title: 'Fix “Validity Unknown” on Indian Government PDFs',
+    text: 'Why Adobe shows a yellow question mark on genuine e-Aadhaar, e-District, GST and DigiLocker files — and what actually proves a signature.',
+  },
+  {
+    href: '/guides/digilocker-pdf-signature-verify/',
+    title: 'DigiLocker PDF Signature Verify',
+    text: 'How DigiLocker-issued documents are signed, and how to check one without uploading it anywhere.',
+  },
+  {
+    href: '/guides/certificate-authorities/',
+    title: 'Certificate Authorities We Trust — CCA India Roots',
+    text: 'The seven CCA India roots (2002–2022) and licensed authorities behind every check, and how the chain walk works.',
+  },
+];
+---
+
+<BaseLayout
+  title="PDF Signature Guides — Indian Government Documents | ZeroPDF"
+  description="Free guides to verifying digital signatures on Indian government PDFs — e-Aadhaar, e-PAN, ITR-V, Form 16, GST, e-District certificates and more. Why Adobe says Validity Unknown, and how to check a file in your browser with no upload."
+  canonicalPath="/guides/"
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/pdf-signature-checker/" class="inline-flex min-h-[44px] items-center text-xs text-indigo-500 hover:underline">← Check a signature — PDF Signature Checker</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">PDF Signature Guides</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Indian government PDFs are digitally signed under the CCA India trust chain — which Adobe does not ship, so genuine
+      documents show “Validity Unknown”. These guides explain, document by document, who signed your file, what the
+      checker recognises, and how to prove a copy is genuine. Every check runs in your browser; nothing is uploaded.
+    </p>
+
+    <h2 class="text-xl font-bold pt-2">Start here</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {core.map((g) => (
+        <a href={g.href} class="block min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <div class="font-bold">{g.title}</div>
+          <p class="text-neutral-600 dark:text-neutral-400 mt-1">{g.text}</p>
+        </a>
+      ))}
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">Verify by document</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {SIGN_GUIDES.map((g) => (
+        <a href={`/guides/${g.slug}/`} class="block min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <div class="font-bold">{g.name} signature verify</div>
+          <p class="text-neutral-600 dark:text-neutral-400 mt-1">Signed by {g.issuer}. What Adobe gets wrong, and how to check the original file.</p>
+        </a>
+      ))}
+    </div>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a href="/pdf-signature-checker/" class="btn-primary min-h-[44px]">Verify a PDF signature now</a>
+    </div>
+    <p class="text-xs text-neutral-500">Everything runs in your browser — the file is never uploaded. {TOOLS.length} tools, free forever.</p>
+  </main>
+</BaseLayout>
