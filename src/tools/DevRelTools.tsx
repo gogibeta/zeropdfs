@@ -2090,6 +2090,352 @@ function MarksPercentageTool() {
   );
 }
 
+/* ---------------- Batch 107: brokefounder pack ---------------- */
+
+function StatCards({ items }: { items: [string, string][] }) {
+  return (
+    <div className="grid gap-3 sm:grid-cols-3">
+      {items.map(([k, v]) => (
+        <div key={k} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+          <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k}</p>
+          <p className="mt-1 break-words text-base font-bold tabular-nums">{v}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const money = (n: number) => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n)).toLocaleString('en-US');
+const parseNum = (v: string, set: (n: number) => void) => { const x = parseFloat(v); set(Number.isFinite(x) ? x : 0); };
+
+function AbSampleSizeTool() {
+  const [baseline, setBaseline] = useState(10);
+  const [lift, setLift] = useState(20);
+  const [confidence, setConfidence] = useState(95);
+  const [power, setPower] = useState(80);
+  const [variants, setVariants] = useState(2);
+  const [perDay, setPerDay] = useState(1000);
+  const result = useMemo(() => {
+    const p1 = baseline / 100;
+    const p2 = p1 * (1 + lift / 100);
+    if (p1 <= 0 || p1 >= 1 || p2 <= 0 || p2 >= 1 || p1 === p2) return null;
+    const zAlpha: Record<number, number> = { 90: 1.645, 95: 1.96, 99: 2.576 };
+    const zBeta: Record<number, number> = { 80: 0.842, 90: 1.282, 95: 1.645 };
+    const pbar = (p1 + p2) / 2;
+    const n = Math.pow(
+      zAlpha[confidence] * Math.sqrt(2 * pbar * (1 - pbar))
+      + zBeta[power] * Math.sqrt(p1 * (1 - p1) + p2 * (1 - p2)),
+      2,
+    ) / Math.pow(p2 - p1, 2);
+    const perVariant = Math.ceil(n);
+    const total = perVariant * Math.max(2, Math.floor(variants) || 2);
+    return { p1, p2, perVariant, total, days: perDay > 0 ? total / perDay : 0 };
+  }, [baseline, lift, confidence, power, variants, perDay]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Current conversion rate (%)"><input type="number" min={0} max={99} step="any" className="input-field min-h-[44px]" value={baseline} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setBaseline)} /></Field>
+        <Field label="Smallest lift worth detecting (% relative)"><input type="number" step="any" className="input-field min-h-[44px]" value={lift} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setLift)} /></Field>
+        <Field label="Visitors per day (all variants)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={perDay} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPerDay)} /></Field>
+        <Field label="Confidence level">
+          <select className="input-field min-h-[44px]" value={confidence} onChange={(e) => setConfidence(parseInt((e.target as HTMLSelectElement).value, 10))}>
+            <option value={90}>90%</option><option value={95}>95%</option><option value={99}>99%</option>
+          </select>
+        </Field>
+        <Field label="Statistical power">
+          <select className="input-field min-h-[44px]" value={power} onChange={(e) => setPower(parseInt((e.target as HTMLSelectElement).value, 10))}>
+            <option value={80}>80%</option><option value={90}>90%</option><option value={95}>95%</option>
+          </select>
+        </Field>
+        <Field label="Number of variants (including control)"><input type="number" min={2} max={10} className="input-field min-h-[44px]" value={variants} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setVariants)} /></Field>
+      </div>
+      {result ? (
+        <>
+          <p className="text-sm" role="status">To detect a move from {(result.p1 * 100).toFixed(2)}% to {(result.p2 * 100).toFixed(2)}% you need <strong>{result.perVariant.toLocaleString('en-US')} visitors per variant</strong> — {result.total.toLocaleString('en-US')} in total{result.days ? `, about ${result.days.toFixed(1)} days at ${perDay.toLocaleString('en-US')} visitors a day` : ''}.</p>
+          <StatCards items={[
+            ['Visitors per variant', result.perVariant.toLocaleString('en-US')],
+            ['Total visitors', result.total.toLocaleString('en-US')],
+            ['Estimated duration', result.days ? `${result.days.toFixed(1)} days` : '—'],
+            ['Expected control conversions', Math.round(result.perVariant * result.p1).toLocaleString('en-US')],
+            ['Expected variant conversions', Math.round(result.perVariant * result.p2).toLocaleString('en-US')],
+            ['Target conversion rate', `${(result.p2 * 100).toFixed(2)}%`],
+          ]} />
+          <CopyBtn text={`A/B test: ${result.perVariant} visitors per variant, ${result.total} total, about ${result.days.toFixed(1)} days at ${perDay} visitors/day (${baseline}% baseline, ${lift}% relative lift, ${confidence}% confidence, ${power}% power).`} label="Copy plan" />
+        </>
+      ) : <p className="text-sm" role="status">Enter a baseline between 0% and 100% and a non-zero lift that keeps the target rate under 100%.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Two-proportion sample-size formula (normal approximation). Smaller lifts need far more traffic: halving the lift you want to detect roughly quadruples the sample. Run whole weeks where you can, so weekday and weekend traffic are both represented, and do not stop early just because a result looks significant.</p>
+    </div>
+  );
+}
+
+function normalCdf(x: number): number {
+  const t = 1 / (1 + 0.2316419 * Math.abs(x));
+  const d = 0.3989422804014327 * Math.exp(-x * x / 2);
+  const p = d * t * (0.31938153 + t * (-0.356563782 + t * (1.781477937 + t * (-1.821255978 + t * 1.330274429))));
+  return x > 0 ? 1 - p : p;
+}
+
+function AbSignificanceTool() {
+  const [aVisitors, setAVisitors] = useState(1000);
+  const [aConv, setAConv] = useState(100);
+  const [bVisitors, setBVisitors] = useState(1000);
+  const [bConv, setBConv] = useState(130);
+  const [confidence, setConfidence] = useState(95);
+  const result = useMemo(() => {
+    if (aVisitors <= 0 || bVisitors <= 0 || aConv < 0 || bConv < 0 || aConv > aVisitors || bConv > bVisitors) return null;
+    const pa = aConv / aVisitors;
+    const pb = bConv / bVisitors;
+    const pooled = (aConv + bConv) / (aVisitors + bVisitors);
+    const sePooled = Math.sqrt(pooled * (1 - pooled) * (1 / aVisitors + 1 / bVisitors));
+    const z = sePooled > 0 ? (pb - pa) / sePooled : 0;
+    const pValue = 2 * (1 - normalCdf(Math.abs(z)));
+    const seDiff = Math.sqrt(pa * (1 - pa) / aVisitors + pb * (1 - pb) / bVisitors);
+    const zCrit: Record<number, number> = { 90: 1.645, 95: 1.96, 99: 2.576 };
+    const margin = zCrit[confidence] * seDiff;
+    return {
+      pa, pb, z, pValue,
+      lift: pa > 0 ? ((pb - pa) / pa) * 100 : 0,
+      diffPp: (pb - pa) * 100,
+      ciLow: (pb - pa - margin) * 100,
+      ciHigh: (pb - pa + margin) * 100,
+      significant: pValue < 1 - confidence / 100,
+    };
+  }, [aVisitors, aConv, bVisitors, bConv, confidence]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Visitors to A (control)"><input type="number" min={0} className="input-field min-h-[44px]" value={aVisitors} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setAVisitors)} /></Field>
+        <Field label="Conversions in A"><input type="number" min={0} className="input-field min-h-[44px]" value={aConv} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setAConv)} /></Field>
+        <Field label="Visitors to B (variant)"><input type="number" min={0} className="input-field min-h-[44px]" value={bVisitors} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setBVisitors)} /></Field>
+        <Field label="Conversions in B"><input type="number" min={0} className="input-field min-h-[44px]" value={bConv} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setBConv)} /></Field>
+        <Field label="Confidence level">
+          <select className="input-field min-h-[44px]" value={confidence} onChange={(e) => setConfidence(parseInt((e.target as HTMLSelectElement).value, 10))}>
+            <option value={90}>90%</option><option value={95}>95%</option><option value={99}>99%</option>
+          </select>
+        </Field>
+      </div>
+      {result ? (
+        <>
+          <p className="text-sm" role="status">{result.pb === result.pa ? 'A and B are tied' : result.pb > result.pa ? 'B wins' : 'A wins'} — {(result.pa * 100).toFixed(2)}% vs {(result.pb * 100).toFixed(2)}%, a {result.lift >= 0 ? '+' : ''}{result.lift.toFixed(1)}% relative lift. <strong>{result.significant ? `Significant at ${confidence}% confidence` : `Not significant at ${confidence}% confidence`}</strong> (p = {result.pValue.toFixed(4)}).</p>
+          <StatCards items={[
+            ['A conversion rate', `${(result.pa * 100).toFixed(2)}%`],
+            ['B conversion rate', `${(result.pb * 100).toFixed(2)}%`],
+            ['Relative lift', `${result.lift >= 0 ? '+' : ''}${result.lift.toFixed(1)}%`],
+            ['Difference', `${result.diffPp >= 0 ? '+' : ''}${result.diffPp.toFixed(2)} points`],
+            [`${confidence}% confidence interval`, `${result.ciLow.toFixed(2)} to ${result.ciHigh.toFixed(2)} points`],
+            ['p-value (two-tailed)', result.pValue.toFixed(4)],
+          ]} />
+          <CopyBtn text={`A/B result: A ${(result.pa * 100).toFixed(2)}% (${aConv}/${aVisitors}) vs B ${(result.pb * 100).toFixed(2)}% (${bConv}/${bVisitors}), lift ${result.lift.toFixed(1)}%, p=${result.pValue.toFixed(4)}, ${result.significant ? 'significant' : 'not significant'} at ${confidence}%.`} label="Copy result" />
+        </>
+      ) : <p className="text-sm" role="status">Conversions cannot exceed visitors, and both variants need at least one visitor.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Two-proportion z-test with a pooled standard error; the confidence interval uses the unpooled error. A p-value under {(1 - confidence / 100).toFixed(2)} means a gap this large would be unlikely if A and B were truly equal — it does not prove the lift will hold at exactly this size, so read the interval too.</p>
+    </div>
+  );
+}
+
+function BurnRateTool() {
+  const [expenses, setExpenses] = useState(80000);
+  const [revenue, setRevenue] = useState(30000);
+  const [cash, setCash] = useState(600000);
+  const gross = expenses;
+  const net = expenses - revenue;
+  const runway = net > 0 ? cash / net : 0;
+  const coverage = expenses > 0 ? (revenue / expenses) * 100 : 0;
+  const zeroDate = useMemo(() => {
+    if (net <= 0 || cash <= 0) return '';
+    const d = new Date();
+    d.setDate(d.getDate() + Math.round(runway * 30.44));
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  }, [net, cash, runway]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Monthly expenses ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={expenses} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setExpenses)} /></Field>
+        <Field label="Monthly revenue ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={revenue} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRevenue)} /></Field>
+        <Field label="Cash in the bank today ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={cash} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setCash)} /></Field>
+      </div>
+      <p className="text-sm" role="status">{net > 0
+        ? <>Net burn is <strong>{money(net)} a month</strong> — {money(cash)} of cash lasts <strong>{runway.toFixed(1)} months</strong>{zeroDate ? `, running out around ${zeroDate}` : ''} if nothing changes.</>
+        : <>Revenue covers expenses with {money(-net)} a month to spare — at this rate the cash balance grows instead of burning.</>}</p>
+      <StatCards items={[
+        ['Gross burn (expenses)', `${money(gross)} / month`],
+        ['Net burn (expenses − revenue)', net > 0 ? `${money(net)} / month` : `${money(-net)} surplus / month`],
+        ['Runway', net > 0 ? `${runway.toFixed(1)} months` : 'Cash-positive'],
+        ['Revenue covers', `${coverage.toFixed(1)}% of expenses`],
+        ['Annual net burn', net > 0 ? money(net * 12) : `${money(-net * 12)} surplus`],
+        ['Cash-out date at this rate', net > 0 ? zeroDate || '—' : '—'],
+      ]} />
+      <CopyBtn text={`Burn rate: gross ${money(gross)}/month, net ${money(net)}/month, cash ${money(cash)}, runway ${net > 0 ? runway.toFixed(1) + ' months' : 'cash-positive'}.`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Gross burn is everything going out; net burn is what the bank balance actually falls by after revenue. Runway = cash ÷ net burn. It assumes both lines stay flat — hiring plans, revenue growth or a tax bill move the date, so re-run it whenever either line changes.</p>
+    </div>
+  );
+}
+
+function NpvIrrTool() {
+  const [initial, setInitial] = useState(100000);
+  const [discount, setDiscount] = useState(10);
+  const [flowsText, setFlowsText] = useState(['30000', '35000', '40000', '45000', '50000'].join('\n'));
+  const result = useMemo(() => {
+    const flows = flowsText.split(/[\n,]+/).map((s) => parseFloat(s.trim())).filter((n) => Number.isFinite(n));
+    const r = discount / 100;
+    const npvAt = (rate: number) => -initial + flows.reduce((sum, cf, i) => sum + cf / Math.pow(1 + rate, i + 1), 0);
+    const npv = npvAt(r);
+    let irr: number | null = null;
+    if (flows.length && npvAt(-0.9) > 0 && npvAt(10) < 0) {
+      let lo = -0.9; let hi = 10;
+      for (let i = 0; i < 200; i++) {
+        const mid = (lo + hi) / 2;
+        if (npvAt(mid) > 0) lo = mid; else hi = mid;
+      }
+      irr = (lo + hi) / 2;
+    }
+    const payback = (discounted: boolean) => {
+      let cum = -initial;
+      for (let i = 0; i < flows.length; i++) {
+        const cf = discounted ? flows[i] / Math.pow(1 + r, i + 1) : flows[i];
+        if (cum + cf >= 0 && cf > 0) return i + (-cum / cf);
+        cum += cf;
+      }
+      return null;
+    };
+    return {
+      flows, npv, irr,
+      totalIn: flows.reduce((a, b) => a + b, 0),
+      pi: initial > 0 ? (npv + initial) / initial : 0,
+      paybackYears: payback(false),
+      discountedPayback: payback(true),
+    };
+  }, [initial, discount, flowsText]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Initial investment ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={initial} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setInitial)} /></Field>
+        <Field label="Discount rate (% per year)"><input type="number" step="any" className="input-field min-h-[44px]" value={discount} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setDiscount)} /></Field>
+      </div>
+      <Field label="Cash flow each year ($) — one per line, year 1 first">
+        <textarea className="input-field font-mono text-xs" rows={6} value={flowsText} onChange={(e) => setFlowsText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      {result.flows.length === 0
+        ? <p className="text-sm" role="status">Add at least one yearly cash flow.</p>
+        : (
+          <>
+            <p className="text-sm" role="status">NPV at {discount}% is <strong>{money(result.npv)}</strong> — {result.npv >= 0 ? 'positive, so the project beats earning the discount rate elsewhere' : 'negative, so it returns less than the discount rate'}{result.irr !== null ? `, with an IRR of ${(result.irr * 100).toFixed(2)}%` : ''}.</p>
+            <StatCards items={[
+              ['Net present value', money(result.npv)],
+              ['Internal rate of return', result.irr !== null ? `${(result.irr * 100).toFixed(2)}%` : 'No IRR in range'],
+              ['Profitability index', result.pi.toFixed(2)],
+              ['Total cash in', money(result.totalIn)],
+              ['Payback period', result.paybackYears !== null ? `${result.paybackYears.toFixed(2)} years` : 'Not within these years'],
+              ['Discounted payback', result.discountedPayback !== null ? `${result.discountedPayback.toFixed(2)} years` : 'Not within these years'],
+            ]} />
+            <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+              <table className="w-full text-left text-xs">
+                <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Year</th><th className="p-3">Cash flow</th><th className="p-3">Present value</th></tr></thead>
+                <tbody>
+                  {result.flows.map((cf, i) => (
+                    <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                      <td className="p-3 tabular-nums">{i + 1}</td>
+                      <td className="p-3 tabular-nums">{money(cf)}</td>
+                      <td className="p-3 tabular-nums">{money(cf / Math.pow(1 + discount / 100, i + 1))}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <CopyBtn text={`NPV ${money(result.npv)} at ${discount}% discount, IRR ${result.irr !== null ? (result.irr * 100).toFixed(2) + '%' : 'n/a'}, payback ${result.paybackYears !== null ? result.paybackYears.toFixed(2) + ' years' : 'not reached'} on ${money(initial)} invested.`} label="Copy summary" />
+          </>
+        )}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">NPV discounts each future cash flow back to today — money later is worth less than money now. IRR is the discount rate that makes NPV exactly zero; compare it with your cost of capital. Cash flows are assumed to arrive at each year-end.</p>
+    </div>
+  );
+}
+
+function TamSamSomTool() {
+  const [customers, setCustomers] = useState(1000000);
+  const [price, setPrice] = useState(50);
+  const [perYear, setPerYear] = useState(2);
+  const [serveShare, setServeShare] = useState(20);
+  const [winShare, setWinShare] = useState(5);
+  const tam = customers * price * perYear;
+  const sam = tam * (serveShare / 100);
+  const som = sam * (winShare / 100);
+  const samCustomers = customers * (serveShare / 100);
+  const somCustomers = samCustomers * (winShare / 100);
+  const rows: [string, string, number, string][] = [
+    ['TAM — total addressable market', 'Everyone who could buy', tam, '100%'],
+    ['SAM — serviceable available market', 'The slice you can actually serve', sam, tam > 0 ? `${((sam / tam) * 100).toFixed(1)}% of TAM` : '—'],
+    ['SOM — serviceable obtainable market', 'The slice you can realistically win', som, tam > 0 ? `${((som / tam) * 100).toFixed(2)}% of TAM` : '—'],
+  ];
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Potential customers"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={customers} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setCustomers)} /></Field>
+        <Field label="Price per purchase ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={price} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPrice)} /></Field>
+        <Field label="Purchases per year"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={perYear} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPerYear)} /></Field>
+        <Field label="Share you can serve — SAM (% of TAM)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={serveShare} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setServeShare)} /></Field>
+        <Field label="Share of SAM you can win — SOM (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={winShare} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setWinShare)} /></Field>
+      </div>
+      <p className="text-sm" role="status">TAM <strong>{money(tam)}</strong> a year, SAM <strong>{money(sam)}</strong>, SOM <strong>{money(som)}</strong> — about {Math.round(somCustomers).toLocaleString('en-US')} customers to win first.</p>
+      <div className="space-y-3">
+        {rows.map(([label, note, value, share]) => (
+          <div key={label}>
+            <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label} <span className="font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">— {note}</span></span>
+              <span className="text-sm font-bold tabular-nums">{money(value)} <span className="text-xs font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">({share})</span></span>
+            </div>
+            <div className="h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="img" aria-label={`${label}: ${money(value)}, ${share}`}>
+              <div className="h-full bg-[#3a95f5]" style={{ width: `${tam > 0 ? Math.max(1, (value / tam) * 100) : 0}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <StatCards items={[
+        ['TAM customers', Math.round(customers).toLocaleString('en-US')],
+        ['SAM customers', Math.round(samCustomers).toLocaleString('en-US')],
+        ['SOM customers', Math.round(somCustomers).toLocaleString('en-US')],
+        ['Revenue per customer / year', money(price * perYear)],
+        ['SOM as share of TAM', tam > 0 ? `${((som / tam) * 100).toFixed(2)}%` : '—'],
+        ['SOM monthly revenue', money(som / 12)],
+      ]} />
+      <CopyBtn text={`Market size: TAM ${money(tam)}/year (${customers.toLocaleString('en-US')} customers x ${money(price)} x ${perYear}/year), SAM ${money(sam)} (${serveShare}%), SOM ${money(som)} (${winShare}% of SAM).`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Bottom-up sizing: customers × price × purchases a year. TAM is the whole pie, SAM is the part your product, geography and channels can reach, and SOM is what you can credibly win in the first years — investors test the SOM assumptions hardest, so keep them defensible.</p>
+    </div>
+  );
+}
+
+function MeetingCostTool() {
+  const [people, setPeople] = useState(8);
+  const [salary, setSalary] = useState(80000);
+  const [overhead, setOverhead] = useState(25);
+  const [minutes, setMinutes] = useState(60);
+  const [perWeek, setPerWeek] = useState(2);
+  const hourlyLoaded = salary * (1 + overhead / 100) / 2080;
+  const perMeeting = hourlyLoaded * people * (minutes / 60);
+  const perYearCost = perMeeting * perWeek * 52;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="People in the meeting"><input type="number" min={0} className="input-field min-h-[44px]" value={people} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPeople)} /></Field>
+        <Field label="Average yearly salary ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={salary} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setSalary)} /></Field>
+        <Field label="Taxes and benefits on top (%)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={overhead} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setOverhead)} /></Field>
+        <Field label="Length (minutes)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={minutes} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setMinutes)} /></Field>
+        <Field label="Times per week"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={perWeek} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPerWeek)} /></Field>
+      </div>
+      <p className="text-sm" role="status">One meeting costs <strong>{money(perMeeting)}</strong> in loaded salary time — {money(perMeeting * perWeek)} a week and <strong>{money(perYearCost)} a year</strong> at {perWeek}× a week.</p>
+      <StatCards items={[
+        ['Cost per meeting', money(perMeeting)],
+        ['Cost per week', money(perMeeting * perWeek)],
+        ['Cost per month', money(perYearCost / 12)],
+        ['Cost per year', money(perYearCost)],
+        ['Loaded cost per person / hour', money(hourlyLoaded)],
+        ['Person-hours per year', (people * (minutes / 60) * perWeek * 52).toLocaleString('en-US')],
+      ]} />
+      <CopyBtn text={`Meeting cost: ${people} people x ${minutes} min at ${money(salary)} average salary (+${overhead}% loaded) = ${money(perMeeting)} per meeting, ${money(perYearCost)} per year at ${perWeek}x/week.`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Loaded hourly cost = salary × (1 + overhead) ÷ 2,080 working hours a year. The real cost is higher still — context-switching before and after rarely shows up in the invite. If the yearly number surprises you, try half the people, half the length, or an async update instead.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -2124,6 +2470,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'team-generator': return <TeamGeneratorTool />;
     case 'lumpsum-calculator': return <LumpsumTool />;
     case 'marks-percentage-calculator': return <MarksPercentageTool />;
+    case 'a-b-test-sample-size-calculator': return <AbSampleSizeTool />;
+    case 'a-b-test-significance-calculator': return <AbSignificanceTool />;
+    case 'burn-rate-calculator': return <BurnRateTool />;
+    case 'npv-and-irr-calculator': return <NpvIrrTool />;
+    case 'tam-sam-som-calculator': return <TamSamSomTool />;
+    case 'meeting-cost-calculator': return <MeetingCostTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
