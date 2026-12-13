@@ -5373,6 +5373,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA RP"
   },
+  {
+    "slug": "gta-arrest-scenario-generator",
+    "name": "GTA RP Arrest Scenario Generator",
+    "desc": "A fair arrest scene brief — felony stop, warrant service or fugitive call — with suspect, vehicle and plate, roles, phases, evidence and fair-play notes for both sides.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-crime-scenario-generator",
+    "name": "GTA RP Crime Scenario Generator",
+    "desc": "A dispatch-ready police call: radio text with unit and code, suspects, getaway vehicle and plate, witnesses, evidence, escalation and response plan.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-heist-scenario-generator",
+    "name": "GTA RP Heist Scenario Generator",
+    "desc": "A ready-to-run heist brief: target and estimated take, named crew roles, quiet or loud plan, escape and switch point, complication, two endings and evidence.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-hostage-scenario-generator",
+    "name": "GTA RP Hostage Scenario Generator",
+    "desc": "Barricade, crisis or ransom scenes with named hostages, demands, negotiator, SWAT roles, complications and two endings.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-medical-emergency-generator",
+    "name": "GTA RP Medical Emergency Generator",
+    "desc": "An EMS call with dispatch text, patient, severity-matched vitals, findings, what good care looks like, how to play the patient and the hospital handover.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-character-generator",
+    "name": "GTA RP Character Generator",
+    "desc": "A full character sheet in one roll: name and street name, looks, voice, personality and flaw, backstory, goal, secret, contacts, scene hooks and a copy-ready server bio.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
