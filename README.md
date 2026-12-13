@@ -1086,3 +1086,7 @@ Password-protected signed PDFs (e-Aadhaar/e-PAN/ITR-V) now get the verified disp
 ## Batch 92 (2026-12-13) — SignValid upload-size guides
 
 16 data-driven upload-size guides (20 KB–20 MB) under `/guides/upload/`, each covering where that cap appears, what fits, and why compressing/merging/unlocking a signed PDF voids its signature — with the verified-display-copy route instead; guides index gained the upload section; sitemap auto-generated from the same data (967 URLs). Production cfc7b6e9, live curl 4/4, cloud-browser live check 4/4 PASS. State e-District guides remain for the 100+ target (37 guide pages live). Details: `muse changes/92nd-changes.md`.
+
+## Batch 93 (2026-12-13) — SignValid state e-District guides
+
+36 data-driven state/UT guides (all 28 states + 8 union territories) under `/guides/state/`, each naming the portal brand certificates come from (MeeSeva, Aaple Sarkar, Digital Gujarat, Saral Haryana, Seva Sindhu, e-Sevai, RTPS, JharSeva, e-Mitra, e-District), the certificates commonly issued, a state-specific note, watch-outs and FAQs — no portal URLs, no per-state CA claimed; genuineness is the CCA chain plus unchanged bytes. Guides index gained the by-state section; sitemap auto-generated from the same data (1003 URLs). Production 613dca1c, live curl 4/4, cloud-browser live check 4/4 PASS. 73 guide pages live of the 100+ target. Details: `muse changes/93rd-changes.md`.
