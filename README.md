@@ -1130,3 +1130,7 @@ Edit PDF Metadata now lists every field first — Title, Author, Subject, Keywor
 ## Batch 102 (2026-12-13) — DevRel pack part 2: 6 new tools
 
 conference-badge-maker (printable 85x55mm badges), terminal-mockup (dark/light SVG), code-diff-image (LCS diff, +/− counts, SVG), linkedin-carousel (1080x1350 slides), post-mockup (X/LinkedIn/Instagram limits), screenshot-annotator (box/arrow/redact, PNG). 900 tools, sitemap 1046. Production 1683be69, live-verified PASS 6/6. See `muse changes/102nd-changes.md`.
+
+## Batch 103 (2026-12-13) — DevRel pack complete: stream-overlays + talk-timer
+
+stream-overlays (OBS lower-third / starting-soon / be-right-back / ending screens, live countdown, 1920×1080 PNG + browser-source HTML export), talk-timer (sectioned speaker timer, amber/red colour warnings, pace drift, fullscreen). Captions already covered by subtitle-generator — not duplicated. 902 tools, sitemap 1048. Production 5cf32daf, live-verified PASS 4/4. See `muse changes/103rd-changes.md`.
