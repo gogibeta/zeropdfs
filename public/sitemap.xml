@@ -26,8 +26,10 @@
   <url><loc>https://zeropdf.cv/ml/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>
   <url><loc>https://zeropdf.cv/mr/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>
   <url><loc>https://zeropdf.cv/el/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>
-  <url><loc>https://zeropdf.cv/category/business-and-collab/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/category/developer-and-data/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/category/security-and-privacy/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/category/text-and-markdown/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/category/business-and-collab/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/category/convert-from-pdf/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/category/essential-pdf/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/category/edit-and-annotate/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
@@ -35,10 +37,8 @@
   <url><loc>https://zeropdf.cv/category/convert-to-pdf/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/category/image-and-design/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/category/calculators-and-time/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://zeropdf.cv/category/developer-and-data/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/category/css-and-color-design/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/category/audio-and-video/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://zeropdf.cv/category/text-and-markdown/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/tools/</loc><lastmod>2026-12-13</lastmod><changefreq>weekly</changefreq><priority>0.95</priority></url>
   <url><loc>https://zeropdf.cv/about/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://zeropdf.cv/ilovepdf-alternative/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
@@ -146,6 +146,12 @@
   <url><loc>https://zeropdf.cv/guides/error/form-16-or-itr-signature-invalid/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://zeropdf.cv/guides/error/gst-certificate-signature-verify-failed/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
   <url><loc>https://zeropdf.cv/guides/error/signature-valid-but-document-changed/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://zeropdf.cv/changelog-generator/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/readme-builder/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/secret-scrubber/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/cfp-helper/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/meetup-agenda-builder/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/badge-generator/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/credit-note/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/expense-report/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/pdf-restrict/</loc><lastmod>2026-12-13</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
