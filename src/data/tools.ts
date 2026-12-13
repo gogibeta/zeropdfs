@@ -29,7 +29,7 @@ export type ToolModule =
   | 'zp-calc'
   | 'zp-extra'
   | 'zp-viral'
-  | 'zp-social' | 'zp-hmisc' | 'zp-trends' | 'zp-studio' | 'zp-hmedia' | 'zp-hcalc' | 'zp-hdev' | 'graph-studio';
+  | 'zp-social' | 'zp-hmisc' | 'zp-trends' | 'zp-studio' | 'zp-hmedia' | 'zp-hcalc' | 'zp-hdev' | 'graph-studio' | 'zp-devrel';
 
 export interface ToolDef {
   slug: string;
@@ -58,6 +58,48 @@ export const CATEGORIES: ToolCategory[] = [
 ];
 
 export const TOOLS: ToolDef[] = [
+{
+    "slug": "changelog-generator",
+    "name": "Changelog Generator",
+    "desc": "Paste your git log and get grouped, readable release notes from Conventional Commits, with breaking changes called out first.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "readme-builder",
+    "name": "README Builder",
+    "desc": "Pick and reorder README sections like install, usage, badges and contributing, fill them in and get clean Markdown with a live preview.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "secret-scrubber",
+    "name": "Secret Scrubber",
+    "desc": "Paste logs, code or config and mask API keys, tokens, passwords, emails, IPs and internal URLs before sharing \u2014 all on your device.",
+    "category": "Security & Privacy",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "cfp-helper",
+    "name": "CFP Abstract Helper",
+    "desc": "Write conference talk proposals with proven templates, live word and character counts against common CFP limits, and a readability check.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "meetup-agenda-builder",
+    "name": "Meetup Agenda Builder",
+    "desc": "Plan a meetup or workshop run-of-show with auto-calculated times, then export the agenda as Markdown or a calendar (.ics) file.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "badge-generator",
+    "name": "Badge Generator",
+    "desc": "Create shields.io-style SVG badges for your README without an external service \u2014 pick colours and style, then copy the SVG or download it.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
