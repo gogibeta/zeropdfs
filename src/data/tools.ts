@@ -577,6 +577,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "data-room-checklist",
+    "name": "Data Room Checklist",
+    "desc": "The documents seed and Series A investors ask for, by section, with why each matters. Mark have it, in progress or not needed and export Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "database-schema-visualizer",
+    "name": "Database Schema Visualizer",
+    "desc": "Paste CREATE TABLE statements (PostgreSQL, MySQL, SQLite) or DBML and see tables, keys and relations as an ER diagram. Export SVG or PNG.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "database-size-estimator",
+    "name": "Database Size Estimator",
+    "desc": "Estimate PostgreSQL table and index size from rows, column types and monthly growth, today and in 12 to 36 months, with alignment and pages shown.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "decision-matrix",
+    "name": "Decision Matrix",
+    "desc": "Weighted decision matrix: score options 1 to 10 against weighted criteria, see the ranking, how close it is, and which weight would flip it.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "design-tokens-generator",
+    "name": "Design Tokens Generator",
+    "desc": "Turn three brand colours into 50 to 950 OKLCH scales, plus spacing, radii, a type scale and shadows. Export CSS, Tailwind v4, Tailwind v3 or W3C JSON.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "dilution-calculator",
+    "name": "Dilution Calculator",
+    "desc": "Enter your ownership, the raise, pre-money valuation and option pool to see your stake after the round and what it is worth on paper.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
