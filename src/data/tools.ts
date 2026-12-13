@@ -283,6 +283,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "a-b-test-sample-size-calculator",
+    "name": "A/B Test Sample Size Calculator",
+    "desc": "How many visitors does your A/B test need? Baseline rate, smallest lift worth detecting, confidence and power in \u2014 visitors per variant and days to run out.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "a-b-test-significance-calculator",
+    "name": "A/B Test Significance Calculator",
+    "desc": "Is that A/B result real? Visitors and conversions for A and B in \u2014 conversion rates, relative lift, p-value and confidence interval out.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "burn-rate-calculator",
+    "name": "Burn Rate Calculator",
+    "desc": "Gross and net monthly burn from expenses and revenue, plus runway in months and the cash-out date at the current rate.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "npv-and-irr-calculator",
+    "name": "NPV and IRR Calculator",
+    "desc": "Net present value, internal rate of return, profitability index and payback (plain and discounted) for an investment with yearly cash flows.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "tam-sam-som-calculator",
+    "name": "TAM SAM SOM Calculator",
+    "desc": "Size your market bottom-up: potential customers, price and purchases a year into TAM, SAM and SOM with customer counts and a chart.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "meeting-cost-calculator",
+    "name": "Meeting Cost Calculator",
+    "desc": "What a recurring meeting really costs in loaded salary time \u2014 per meeting, per week, per month and per year.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
