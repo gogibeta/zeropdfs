@@ -1,14 +1,14 @@
 import { PDF_SECURITY_ALIAS } from '../lib/slugAliases';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PDFDocument } from 'pdf-lib';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
-import { decryptPdfLossless, probePdfEncryption, lockPdf, QpdfEngineLoadError, WrongPdfPasswordError, PdfPasswordRequiredError, type PdfEncryptionProbe } from '../lib/qpdfDecrypt';
+import { decryptPdfLossless, probePdfEncryption, inspectPdfEncryption, preloadQpdfEngine, truncatePdfPassword, lockPdf, QpdfEngineLoadError, WrongPdfPasswordError, PdfPasswordRequiredError, type PdfEncryptionProbe } from '../lib/qpdfDecrypt';
 import { inspectPdfSignatures, encryptPdfWithPassword, recognizePdfDocument, verifiedCopyEligibility, createVerifiedDisplayCopy, isPdfEncrypted, type PdfSignatureReport, type PdfEncryptOptions, type DocumentRecognition } from '../lib/pdfCryptoSign';
 import { shaHex, md5Hex } from '../lib/cryptoEngine';
-import { downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 
 export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
@@ -59,6 +59,45 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   // immediately; only when that fails do we ask for the password.
   const [autoState, setAutoState] = useState<'idle' | 'working' | 'done' | 'needs-password' | 'failed'>('idle');
   const [copyMsg, setCopyMsg] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  // Batch 95 (PDF unlock vs Jellykit): per-file results for batch unlock —
+  // every selected PDF is auto-unlocked; only open-password files wait for
+  // the password field, and the same password is tried on each of them.
+  const [batchResults, setBatchResults] = useState<Array<{ name: string; state: 'done' | 'needs-password' | 'failed'; detail: string; blob?: Blob; outName?: string }>>([]);
+
+  const isUnlockSlug = slug === 'remove-password' || slug === 'unlock-pdf';
+  // Preload the qpdf wasm while the user picks a file, so unlocking starts
+  // instantly instead of waiting on the engine download.
+  useEffect(() => {
+    if (isUnlockSlug || slug === 'encrypt-pdf' || slug === 'pdf-restrict') {
+      const t = window.setTimeout(() => preloadQpdfEngine(), 300);
+      return () => window.clearTimeout(t);
+    }
+  }, [slug]);
+
+  const describeEncryption = (info: any): string => {
+    const enc = info?.encryption;
+    if (!enc) return '';
+    const method = enc.method === 'AESv3' ? 'AES-256' : enc.method === 'AESv2' ? 'AES-128' : enc.method === 'RC4' ? `RC4-${enc.bits}` : `${enc.method || 'Encrypted'} ${enc.bits || ''}-bit`;
+    const perms = enc.permissions || {};
+    const blocked = ['print', 'modify', 'extract', 'annotate'].filter((k) => perms[k] === false);
+    const pages = info.pageCount ? ` · ${info.pageCount} page${info.pageCount === 1 ? '' : 's'}` : '';
+    const matched = enc.ownerPasswordMatched && !enc.userPasswordMatched ? ' · owner password matched' : '';
+    return `${method}${pages}${blocked.length ? ` · blocked: ${blocked.join(', ')}` : ''}${matched}`;
+  };
+
+  const deliverUnlocked = async (done: Array<{ blob: Blob; outName: string }>) => {
+    if (done.length === 1) {
+      const bytes = new Uint8Array(await done[0].blob.arrayBuffer());
+      saveBytes(bytes, done[0].outName);
+    } else if (done.length > 1) {
+      const { default: JSZip } = await import('jszip');
+      const zip = new JSZip();
+      for (const d of done) zip.file(d.outName, d.blob);
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      saveBlob(zipBlob, 'unlocked-pdfs.zip');
+    }
+  };
 
   const runRecognition = async (bytes: Uint8Array, rep: PdfSignatureReport, pw?: string) => {
     let text = '';
@@ -124,31 +163,66 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
     setCopyMsg('');
     setProbe(null);
     setAutoState('idle');
+    setBatchResults([]);
     if (selected[0] && (slug === 'remove-password' || slug === 'unlock-pdf')) {
-      // Automatic removal first: restrictions-only and unencrypted PDFs
-      // are unlocked and saved right away, no clicks, no password field.
-      // Only a real open password stops it — then we ask.
+      // Automatic removal first, for EVERY selected PDF: restrictions-only
+      // and unencrypted files are unlocked and saved right away, no clicks,
+      // no password field. Only a real open password stops a file — those
+      // wait in the list below and one entered password is tried on each.
       setProbing(true);
       setAutoState('working');
+      const results: typeof batchResults = [];
       try {
-        const file = selected[0];
-        const bytes = new Uint8Array(await file.arrayBuffer());
-        const p = await probePdfEncryption(bytes);
-        setProbe(p);
-        if (p.requiresPassword) {
+        for (const file of selected) {
+          try {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            const p = await probePdfEncryption(bytes);
+            if (selected.length === 1) setProbe(p);
+            if (p.requiresPassword) {
+              const d = p.dictInfo;
+              results.push({ name: file.name, state: 'needs-password', detail: d
+                ? `${d.method}${d.revision ? ` (security revision ${d.revision})` : ''} open password${d.blocked.length ? ` · blocked: ${d.blocked.join(', ')}` : ''} — enter the password below.`
+                : 'Protected by an open password — enter it below.' });
+            } else {
+              const saved = p.encrypted
+                ? await decryptPdfLossless(bytes)
+                : await (async () => {
+                    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+                    return doc.save({ useObjectStreams: true });
+                  })();
+              const verified = !isPdfEncrypted(saved);
+              const info = describeEncryption(p.info);
+              results.push({
+                name: file.name, state: 'done',
+                detail: p.encrypted
+                  ? `Password removed automatically${info ? ` (${info})` : ''} — ${formatBytes(bytes.byteLength)} → ${formatBytes(saved.byteLength)}${verified ? ', verified unencrypted' : ''}. Original quality, text and vectors kept.`
+                  : `No password on this PDF — saved a clean copy (${formatBytes(saved.byteLength)}).`,
+                blob: new Blob([saved as BlobPart], { type: 'application/pdf' }),
+                outName: `${stripExt(file.name)}_unlocked.pdf`,
+              });
+            }
+          } catch (e) {
+            results.push({ name: file.name, state: 'failed', detail: (e as Error).message || 'Automatic removal failed for this file.' });
+          }
+          setBatchResults([...results]);
+        }
+        const done = results.filter((r) => r.state === 'done' && r.blob && r.outName)
+          .map((r) => ({ blob: r.blob as Blob, outName: r.outName as string }));
+        if (done.length) await deliverUnlocked(done);
+        const waiting = results.filter((r) => r.state === 'needs-password').length;
+        const failed = results.filter((r) => r.state === 'failed').length;
+        if (waiting) {
           setAutoState('needs-password');
+          setStatus(done.length
+            ? `${done.length} unlocked automatically. ${waiting} still need${waiting === 1 ? 's' : ''} a password below.`
+            : 'Automatic removal failed — this PDF is protected by an open password. Enter it below.');
+        } else if (failed && !done.length) {
+          setAutoState('failed');
         } else {
-          const saved = p.encrypted
-            ? await decryptPdfLossless(bytes)
-            : await (async () => {
-                const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-                return doc.save({ useObjectStreams: true });
-              })();
-          saveBytes(saved, `${stripExt(file.name)}_unlocked.pdf`);
           setAutoState('done');
-          setStatus(p.encrypted
-            ? `Password removed automatically (${formatBytes(bytes.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text layer and vectors kept exactly.`
-            : `This PDF had no password — saved a clean copy automatically (${formatBytes(saved.byteLength)}).`);
+          setStatus(selected.length === 1
+            ? results[0].detail
+            : `${done.length} of ${selected.length} PDFs unlocked automatically${done.length > 1 ? ' — saved as unlocked-pdfs.zip' : ''}. Original quality, text layer and vectors kept exactly.`);
         }
       } catch {
         setProbe(null);
@@ -242,46 +316,91 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       } else if (slug === 'remove-password' || slug === 'unlock-pdf') {
         // Lossless unlock: QPDF decrypts the file structure itself, so the
         // output keeps the original quality, text layer, vectors and
-        // images exactly. (The old path re-rendered pages to JPEG at
-        // scale 1.5 / quality 0.85 — visible quality drop, text lost.)
-        // Owner-password-only files (restrictions, empty user password)
-        // unlock with an empty password, no prompt needed.
-        const rawStr = new TextDecoder('latin1').decode(bytes0);
-        const isEncrypted = /\/Encrypt\b/.test(rawStr);
-        if (!isEncrypted) {
-          const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
-          const saved = await doc.save({ useObjectStreams: true });
-          saveBytes(saved, `${base}_unlocked.pdf`);
-          setStatus(`Re-saved without encryption (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text and vectors kept.`);
-        } else {
+        // images exactly. The entered password is tried on every file
+        // still waiting (batch unlock); the owner password works too.
+        const waiting = files.filter((f) => {
+          const r = batchResults.find((x) => x.name === f.name);
+          return !r || r.state !== 'done';
+        });
+        const targets = waiting.length ? waiting : files;
+        if (!password && targets.some((f) => batchResults.find((x) => x.name === f.name)?.state === 'needs-password')) {
+          throw new PdfPasswordRequiredError();
+        }
+        const results = [...batchResults];
+        const newlyDone: Array<{ blob: Blob; outName: string }> = [];
+        let lastError: Error | null = null;
+        for (const file of targets) {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const idx = results.findIndex((x) => x.name === file.name);
           try {
-            const saved = await decryptPdfLossless(bytes0, password || undefined);
-            saveBytes(saved, `${base}_unlocked.pdf`);
-            setAutoState('done');
-            setStatus(probe && probe.encrypted && !probe.requiresPassword && !password
-              ? `Auto-unblocked — restrictions removed with no password needed (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}). Original quality, text layer and vectors kept exactly.`
-              : `Unlocked losslessly (${formatBytes(bytes0.byteLength)} → ${formatBytes(saved.byteLength)}) — original quality, text layer and vectors kept exactly.`);
-          } catch (e) {
-            if (e instanceof WrongPdfPasswordError || e instanceof PdfPasswordRequiredError) throw e;
-            // Decrypt engine could not load/run (e.g. CDN unreachable):
-            // fall back to a high-quality render rather than failing, and
-            // say plainly that quality is reduced on this path.
-            if (!password) throw new PdfPasswordRequiredError();
-            const pdf = await loadPdfJs(bytes0, password);
-            const out = await PDFDocument.create();
-            for (let i = 1; i <= pdf.numPages; i++) {
-              const page = await pdf.getPage(i);
-              const vp = page.getViewport({ scale: 1 });
-              const canvas = await renderPageToCanvas(pdf, i, 3);
-              const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
-              const img = await out.embedJpg(jpg);
-              const p = out.addPage([vp.width, vp.height]);
-              p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+            let saved: Uint8Array;
+            let infoText = '';
+            if (!isPdfEncrypted(bytes)) {
+              const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+              saved = await doc.save({ useObjectStreams: true });
+            } else {
+              const info = password ? await inspectPdfEncryption(bytes, password) : null;
+              infoText = describeEncryption(info);
+              saved = await decryptPdfLossless(bytes, password || undefined);
             }
-            const saved = await out.save({ useObjectStreams: true });
-            saveBytes(saved, `${base}_unlocked.pdf`);
-            setStatus(`Unlocked by re-rendering ${pdf.numPages} page(s) at high quality (${formatBytes(saved.byteLength)}) — the lossless decrypt engine could not load, so the text layer is not kept on this path. Retry on a better connection for a lossless unlock.`);
+            const verified = !isPdfEncrypted(saved);
+            const entry = {
+              name: file.name, state: 'done' as const,
+              detail: `Unlocked losslessly${infoText ? ` (${infoText})` : ''} — ${formatBytes(bytes.byteLength)} → ${formatBytes(saved.byteLength)}${verified ? ', verified unencrypted' : ''}. Original quality, text and vectors kept.`,
+              blob: new Blob([saved as BlobPart], { type: 'application/pdf' }),
+              outName: `${stripExt(file.name)}_unlocked.pdf`,
+            };
+            if (idx >= 0) results[idx] = entry; else results.push(entry);
+            newlyDone.push({ blob: entry.blob, outName: entry.outName });
+          } catch (e) {
+            // Engine could not load (offline first visit): fall back to a
+            // high-quality render with the password rather than failing,
+            // and say plainly the text layer is not kept on this path.
+            if (e instanceof QpdfEngineLoadError && password) {
+              try {
+                const pdf = await loadPdfJs(bytes, password);
+                const out = await PDFDocument.create();
+                for (let i = 1; i <= pdf.numPages; i++) {
+                  const page = await pdf.getPage(i);
+                  const vp = page.getViewport({ scale: 1 });
+                  const canvas = await renderPageToCanvas(pdf, i, 3);
+                  const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
+                  const img = await out.embedJpg(jpg);
+                  const pg = out.addPage([vp.width, vp.height]);
+                  pg.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+                }
+                const saved = await out.save({ useObjectStreams: true });
+                const entry = {
+                  name: file.name, state: 'done' as const,
+                  detail: `Unlocked by re-rendering ${pdf.numPages} page(s) at high quality (${formatBytes(saved.byteLength)}) — the lossless engine could not load, so the text layer is not kept. Retry on a better connection for a lossless unlock.`,
+                  blob: new Blob([saved as BlobPart], { type: 'application/pdf' }),
+                  outName: `${stripExt(file.name)}_unlocked.pdf`,
+                };
+                if (idx >= 0) results[idx] = entry; else results.push(entry);
+                newlyDone.push({ blob: entry.blob, outName: entry.outName });
+                setBatchResults([...results]);
+                continue;
+              } catch { /* fall through to the original error */ }
+            }
+            lastError = e as Error;
+            const entry = {
+              name: file.name,
+              state: (e instanceof WrongPdfPasswordError || e instanceof PdfPasswordRequiredError ? 'needs-password' : 'failed') as 'needs-password' | 'failed',
+              detail: (e as Error).message || 'Could not unlock this file.',
+            };
+            if (idx >= 0) results[idx] = entry; else results.push(entry);
           }
+          setBatchResults([...results]);
+        }
+        if (newlyDone.length) await deliverUnlocked(newlyDone);
+        const stillWaiting = results.filter((r) => r.state === 'needs-password').length;
+        if (newlyDone.length) {
+          setAutoState(stillWaiting ? 'needs-password' : 'done');
+          setStatus(targets.length === 1 && newlyDone.length === 1
+            ? results.find((r) => r.name === targets[0].name)?.detail || 'Unlocked.'
+            : `${newlyDone.length} unlocked${newlyDone.length > 1 ? ' — saved as unlocked-pdfs.zip' : ''}${stillWaiting ? `; ${stillWaiting} still need a different password` : ''}.`);
+        } else if (lastError) {
+          throw lastError;
         }
       } else if (slug === 'encrypt-pdf' || slug === 'pdf-restrict') {
         if (!isRestrict && (!password || password.length < 4)) throw new Error('Enter a password (at least 4 characters).');
@@ -315,7 +434,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
 
   return (
     <div className="space-y-5">
-      <DropZone files={files} onFiles={onFiles} accept=".pdf,application/pdf" label="Drop a PDF file here or click to browse" />
+      <DropZone files={files} onFiles={onFiles} multiple={isUnlockSlug} accept=".pdf,application/pdf" label={isUnlockSlug ? 'Drop PDF files here or click to browse — batch unlock supported' : 'Drop a PDF file here or click to browse'} />
       {slug === 'pdf-signature-checker' && (
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           Adobe says “Validity Unknown” on your e-Aadhaar, ITR-V or e-District certificate?{' '}
@@ -368,26 +487,65 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
       )}
 
       {(slug === 'remove-password' || slug === 'unlock-pdf') && files[0] && (
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
-          {autoState === 'working' || probing
-            ? 'Trying automatic password removal…'
-            : autoState === 'done'
-              ? 'Done — the unlocked PDF is ready below. Upload another file to remove its password automatically too.'
-              : autoState === 'needs-password'
-                ? 'Automatic removal failed — this PDF is protected by an open password. Enter the password below and run to unlock it.'
-                : autoState === 'failed'
-                  ? 'Automatic removal failed — enter the PDF password below (if it has one) and run to try again.'
-                  : 'Upload a PDF and its password is removed automatically. If automatic removal fails, you will be asked for the password.'}
+        <div className="space-y-3">
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+            {autoState === 'working' || probing
+              ? 'Trying automatic password removal…'
+              : autoState === 'done'
+                ? 'Done — the unlocked PDF is ready below. Upload more files to remove their passwords automatically too.'
+                : autoState === 'needs-password'
+                  ? 'Automatic removal failed — protected by an open password. Enter the password below; it is tried on every waiting file. The owner password works too.'
+                  : autoState === 'failed'
+                    ? 'Automatic removal failed — enter the PDF password below (if it has one) and run to try again.'
+                    : 'Upload PDFs and their passwords are removed automatically. If automatic removal fails, you will be asked for the password.'}
+          </div>
+          {batchResults.length > 0 && (
+            <ul className="space-y-2">
+              {batchResults.map((r) => (
+                <li key={r.name} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
+                  <span className="min-w-0">
+                    <span className="font-semibold">{r.name}</span>{' '}
+                    <span className={r.state === 'done' ? 'text-emerald-600 dark:text-emerald-400' : r.state === 'needs-password' ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400'}>
+                      {r.state === 'done' ? 'Unlocked' : r.state === 'needs-password' ? 'Needs password' : 'Failed'}
+                    </span>
+                    <span className="block text-neutral-500 dark:text-neutral-400">{r.detail}</span>
+                  </span>
+                  {r.state === 'done' && r.blob && r.outName && (
+                    <button type="button" onClick={() => downloadBlob(r.blob as Blob, r.outName as string)} className="btn-secondary shrink-0" aria-label={`Download unlocked ${r.name}`}>
+                      Download
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
       {['encrypt-pdf', 'pdf-restrict', 'remove-password', 'unlock-pdf'].includes(slug) && (
         <div className="space-y-3">
           {((slug === 'encrypt-pdf' || slug === 'pdf-restrict') || autoState === 'needs-password' || autoState === 'failed') && (
-          <label className="block max-w-md text-xs space-y-1">
-            <span className="font-medium">{(slug === 'encrypt-pdf' || slug === 'pdf-restrict') ? (isRestrict ? 'Open password (optional — leave empty for restrictions only)' : 'Set PDF Open Password') : 'Existing PDF Password'}</span>
-            <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="input-field" placeholder="Enter password..." />
-          </label>
+          <div className="max-w-md space-y-1 text-xs">
+            <label className="block space-y-1">
+              <span className="font-medium">{(slug === 'encrypt-pdf' || slug === 'pdf-restrict') ? (isRestrict ? 'Open password (optional — leave empty for restrictions only)' : 'Set PDF Open Password') : 'Existing PDF Password'}</span>
+              <span className="flex items-center gap-2">
+                <input type={showPassword ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && isUnlockSlug) run(); }} className="input-field" placeholder="Enter password..." autoComplete="off" />
+                <button type="button" onClick={() => setShowPassword(!showPassword)} className="btn-secondary shrink-0" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                  {showPassword ? 'Hide' : 'Show'}
+                </button>
+              </span>
+            </label>
+            {isUnlockSlug && (
+              <p className="text-neutral-500 dark:text-neutral-400">
+                Common ones: e-Aadhaar — first 4 letters of your name in CAPITALS + birth year. e-PAN — date of
+                birth as DDMMYYYY. ITR-V — PAN in small letters + date of birth. Bank/card statements — often
+                your date of birth or customer ID. The password stays in this tab and is never stored or uploaded.
+              </p>
+            )}
+            {(slug === 'encrypt-pdf' || slug === 'pdf-restrict') && truncatePdfPassword(password) !== password && (
+              <p className="text-amber-600 dark:text-amber-400">PDF passwords use at most the first 127 bytes — the rest is ignored by every reader, so it is trimmed here too.</p>
+            )}
+          </div>
           )}
           {(slug === 'encrypt-pdf' || slug === 'pdf-restrict') && (
             <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
