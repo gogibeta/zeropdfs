@@ -619,6 +619,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "directory-submission-tracker",
+    "name": "Directory Submission Tracker",
+    "desc": "Track every launch site, directory and community you submit to: status, date, live link, cost and notes. Starter list of 30 places, CSV import and export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "eisenhower-matrix",
+    "name": "Eisenhower Matrix",
+    "desc": "Sort tasks into do first, schedule, delegate and drop. Add from the keyboard with ! and *, tick tasks off, and export a PNG or Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "email-list-cleaner",
+    "name": "Email List Cleaner",
+    "desc": "Paste or drop an email list to dedupe it, fix domain typos like gmial.com, and drop invalid, role and disposable addresses — all in your browser.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "email-metrics-calculator",
+    "name": "Email Metrics Calculator",
+    "desc": "Open, click, click-to-open, bounce, unsubscribe and spam complaint rates from one send, plus revenue per email, with deliverability checks.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "email-subject-preview",
+    "name": "Email Subject Line Preview",
+    "desc": "See your sender, subject and preview text in Gmail, Apple Mail and Outlook inboxes, light or dark, with length and spam checks.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "email-warm-up-planner",
+    "name": "Email Warm-up Planner",
+    "desc": "Plan how many emails each new inbox sends a day, from a start volume to a target, rising by a fixed step or a percentage. Day-by-day table and CSV.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
