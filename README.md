@@ -1,6 +1,6 @@
 # ZeroPDFs — 886 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **886 client-side tools across 2124 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **886 client-side tools across 1882 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -1074,3 +1074,7 @@ Watchdog resume (heartbeat stale 28 min; SignValid top item user-blocked). 6 new
 ## Batch 71 (2026-12-12) — ProseForge tools
 
 Five ProseForge pages added with the vendored Rust/WASM engine: AI Humanizer, AI Pattern Checker, Document Similarity, Code Comment Humanizer, Citation Inserter. Production 4e53b1e9, live-verified. Details: `muse changes/71st-changes.md`.
+
+## Batch 90 (2026-12-13) — Verified display copy for password-protected PDFs
+
+Password-protected signed PDFs (e-Aadhaar/e-PAN/ITR-V) now get the verified display copy: decrypted losslessly in-browser via qpdf with the entered password, green stamp drawn on the original structure (never rasterised); missing/wrong password = clear error, no copy; unsigned files still get no tick. Production f980c2be, live-verified 5/5. Details: `muse changes/90th-changes.md`.
