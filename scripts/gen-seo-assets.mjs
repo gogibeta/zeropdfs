@@ -90,6 +90,9 @@ const urls = [
   // State e-District guides (batch 93) — same data-driven pattern.
   ...[...fs.readFileSync(path.resolve('src/data/stateGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
     .map((m) => ({ loc: `${SITE}/guides/state/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
+  // Error-message guides (batch 94) — same data-driven pattern.
+  ...[...fs.readFileSync(path.resolve('src/data/errorGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
+    .map((m) => ({ loc: `${SITE}/guides/error/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
   ...tools.filter((t) => !sitemapExcluded.has(t.slug)).map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
 ];
 const seenLocs = new Set();
