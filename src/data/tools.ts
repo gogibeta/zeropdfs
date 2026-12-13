@@ -101,6 +101,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "conference-badge-maker",
+    "name": "Conference Badge Maker",
+    "desc": "Turn an attendee list into printable 85×55mm conference name badges with event, role and organisation — download a print-ready sheet.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "terminal-mockup",
+    "name": "Terminal Mockup",
+    "desc": "Make a clean terminal window image from your commands and output for docs, slides and posts — dark or light, download as SVG.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "code-diff-image",
+    "name": "Code Diff Image",
+    "desc": "Paste before and after code to get a coloured diff with addition/deletion counts, then download it as an image for posts and docs.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "linkedin-carousel",
+    "name": "LinkedIn Carousel Maker",
+    "desc": "Write carousel slides separated by --- and preview them at LinkedIn portrait size with your name and slide numbers, then download each slide.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "post-mockup",
+    "name": "Social Post Mockup",
+    "desc": "Preview how a post will look on X, LinkedIn or Instagram with character limits checked, and download a mockup image for slides.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "screenshot-annotator",
+    "name": "Screenshot Annotator",
+    "desc": "Upload a screenshot and drag to draw boxes and arrows or black out private areas, then download the annotated PNG — all on your device.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
