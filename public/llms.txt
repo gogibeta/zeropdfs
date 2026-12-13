@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 986 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1007 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 986 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1007 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -355,6 +355,14 @@
 - [Compress Image to 200KB](https://zeropdf.cv/compress-image-to-200kb/): Compress JPG/PNG images under 200 KB for online applications.
 - [Passport & Visa Photo Maker](https://zeropdf.cv/passport-photo-maker/): Resize photos for US (2x2 in), India/EU/UK (35x45mm) & Canada passports locally.
 - [Instagram 3x3 Grid Splitter](https://zeropdf.cv/instagram-grid-splitter/): Split any photo into a 9-tile 3x3 Instagram profile grid ZIP.
+- [GTA RP ID Card Maker](https://zeropdf.cv/gta-id-card-maker/): Roleplay driver licenses, state IDs and firearms licenses for Leonida, San Andreas and Vice City with your character photo — a fictional prop, marked on every 2024 × 1276 PNG export.
+- [GTA RP Business Card Maker](https://zeropdf.cv/gta-business-card-maker/): Front and back of an RP business card in seven looks with your logo or a monogram, both-sides PNG at 2100 × 1200 per side and a vCard for phones.
+- [GTA RP Mugshot Generator](https://zeropdf.cv/gta-mugshot-generator/): Your character's booking photo on a height board, a booking sheet with charges and fingerprints, or the Busted screen — LSPD, BCSO, SASP, VCPD and LCPD, 1800 × 2400 PNG.
+- [GTA RP Newspaper Maker](https://zeropdf.cv/gta-newspaper-maker/): Build a front page for The Weazel News, LS Meteor, Vice City Gazette or LS Confidential — edit every line, roll a random article, download a 1240 px PNG or copy the text.
+- [GTA 3D Text Generator](https://zeropdf.cv/gta-3d-text-generator/): Chunky block lettering with a solid extruded 3D shadow in 16 styles — transparent cut-out up to 4000 px wide or a full canvas on a backdrop or your screenshot, PNG, WebP or JPG.
+- [GTA Stream Alert Designer](https://zeropdf.cv/gta-alert-designer/): Follow, sub, cheer and raid alerts in Mission Passed, Wasted, Neon card and Banner styles — animated preview, 1920 × 1080 PNG frames, config .json and a StreamElements widget.
+- [GTA Before/After Thumbnail Maker](https://zeropdf.cv/gta-before-after-thumbnail/): A 1280 × 720 thumbnail with a dramatic diagonal split and VS badge for day 1 vs day 100, rags to riches, car builds and glow-ups — from your screenshots, no AI credits.
+- [GTA Webcam Frame Maker](https://zeropdf.cv/gta-cam-frame-maker/): A stream camera frame with an exact transparent opening in 6 shapes and 5 border styles, name plate with socials, palms, OBS mask and HTML browser source.
 - [Discord Server Banner Resizer](https://zeropdf.cv/discord-server-banner-resizer/): Resize images to exact 960x540 Discord server banners locally.
 - [Twitch Emote & Badge Resizer](https://zeropdf.cv/twitch-emote-resizer/): Generate all 6 exact Twitch emote (28/56/112px) & badge (18/36/72px) PNGs in one ZIP.
 - [Twitch 1080p Overlay Resizer](https://zeropdf.cv/twitch-overlay-resizer/): Resize stream overlays and scenes to exact 1920x1080 PNG locally.
@@ -1046,6 +1054,19 @@
 - [GTA RP Hostage Scenario Generator](https://zeropdf.cv/gta-hostage-scenario-generator/): Barricade, crisis or ransom scenes with named hostages, demands, negotiator, SWAT roles, complications and two endings.
 - [GTA RP Medical Emergency Generator](https://zeropdf.cv/gta-medical-emergency-generator/): An EMS call with dispatch text, patient, severity-matched vitals, findings, what good care looks like, how to play the patient and the hospital handover.
 - [GTA RP Character Generator](https://zeropdf.cv/gta-character-generator/): A full character sheet in one roll: name and street name, looks, voice, personality and flaw, backstory, goal, secret, contacts, scene hooks and a copy-ready server bio.
+- [GTA RP Police Report Generator](https://zeropdf.cv/gta-police-report-generator/): MDT-ready police, fire and EMS reports by department (LSPD, BCSO, SASP, SAFD, DOC): case number, narrative, evidence, charges, disposition, plus Discord and forum BBCode versions.
+- [GTA RP Court Document Generator](https://zeropdf.cv/gta-court-document-generator/): San Andreas Superior Court filings — motions, arraignment notices, felony complaints and judgments — with caption, counts, orders and signature block.
+- [GTA RP Search Warrant Generator](https://zeropdf.cv/gta-search-warrant-generator/): A signed search warrant by investigation type: premises, crimes, scope, items to seize, probable-cause affidavit and return inventory.
+- [GTA RP Rental Agreement Generator](https://zeropdf.cv/gta-rental-agreement-generator/): A residential lease with parties, term, rent and deposit, move-in costs that add up, house rules, clauses and signature lines.
+- [GTA RP Medical Chart Generator](https://zeropdf.cv/gta-medical-chart-generator/): A printable patient care record by chief complaint: field and ED vitals, assessment, treatment, ICD-10 codes and disposition.
+- [GTA RP Dialogue Builder](https://zeropdf.cv/gta-dialogue-builder/): An NPC-to-player scene script with stage directions, a branch for when the player pushes back and staging notes for staff.
+- [GTA RP Job Builder](https://zeropdf.cv/gta-job-builder/): A job listing for an RP business by industry: duties, uniform, requirements, pay that adds up, shifts, perks, how to apply and what's off the record.
+- [GTA RP Mission Creator](https://zeropdf.cv/gta-mission-creator/): A playable server mission by type and difficulty: objective, five steps, crew reward split that adds up, fail conditions, complications and staff notes.
+- [GTA RP Script Planner](https://zeropdf.cv/gta-script-planner/): A five-beat story arc from setup to resolution by genre, with a cast, key locations and a session plan for a 5 to 8 session storyline.
+- [GTA RP Phone Contact Generator](https://zeropdf.cv/gta-phone-contact-generator/): A contact for your in-game phone by role: name, fictional 555 number, notes, best hours and the last text, plus a .vcf file to import.
+- [GTA RP Text Message Generator](https://zeropdf.cv/gta-text-message-generator/): A phone text thread with increasing timestamps in the tone you pick — threat, deal, flirt, heist plan or panic — ready to recreate in-game.
+- [GTA Best Time To Post](https://zeropdf.cv/gta-best-time-to-post/): A 7 × 24 audience heatmap for YouTube, TikTok or Twitch by niche, with the best slots starred, a weekly posting plan in your time zone and a CSV export.
+- [GTA Caption Generator](https://zeropdf.cv/gta-caption-generator/): Five captions per click for TikTok, Instagram, YouTube Shorts and X from 14 hook formulas, with category hashtag sets and lengths that fit each platform.
 - [YouTube Timestamp Chapter Builder](https://zeropdf.cv/youtube-timestamp-chapters/): Format and validate 00:00 YouTube video chapter descriptions cleanly.
 - [YouTube Title Length Optimizer](https://zeropdf.cv/youtube-title-tag-optimizer/): Check 70-character YouTube title truncation limits and optimize hooks.
 - [Instagram & Threads Bio Formatter](https://zeropdf.cv/instagram-bio-formatter/): Format clean line-broken bios with character limit tracker.
