@@ -1376,3 +1376,4 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] **gta-create-first-set** (batch 88, 2026-12-13) — 3D text generator, alert designer, before/after thumbnail, best time to post, cam frame maker and caption generator missing vs gtatools.net create section (first 6 of 99); built natively (16 text styles + 4000px cut-out, 4 alerts x 4 styles + StreamElements widget, native-canvas before/after with no AI stated plainly, 7x24 heatmap + CSV, 6 cam shapes + OBS mask/HTML, 5 captions from 14 formulas), production 52a00b18 after live-found fixes, live 6/6. See `muse changes/88th-changes.md`.
 
 - [x] Batch 89: GTA tools + code deleted (user order), live-verified 404.
+- [x] Batch 90: verified display copy for password-protected PDFs (qpdf lossless decrypt + stamp), production f980c2be, live 5/5.
