@@ -367,6 +367,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "13-week-cash-flow",
+    "name": "13-Week Cash Flow Forecast",
+    "desc": "Forecast cash week by week for a quarter: opening cash, weekly in and out, one-off payments, the lowest week and weeks below your safety buffer.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "accounts-receivable-aging",
+    "name": "Accounts Receivable Aging Report",
+    "desc": "Paste open invoices as CSV and get the aging report: current, 1-30, 31-60, 61-90 and over-90 buckets, plus the oldest invoices to chase first.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "app-store-fee-calculator",
+    "name": "App Store Fee Calculator",
+    "desc": "What Apple and Google Play really leave you: 30% or 15% commission, VAT-inclusive pricing, net per sale and month, and the price needed to hit your target.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "cash-conversion-cycle",
+    "name": "Cash Conversion Cycle Calculator",
+    "desc": "DSO plus DIO minus DPO: how many days your cash is tied up between paying suppliers and getting paid, and what collecting faster would free.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "depreciation-calculator",
+    "name": "Depreciation Calculator",
+    "desc": "Straight-line, 150% and 200% declining balance and sum-of-the-years-digits schedules with salvage value and a partial first year, downloadable as CSV.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "default-alive-calculator",
+    "name": "Default Alive Calculator",
+    "desc": "Paul Graham's test: will revenue growth reach profitability on the cash you have, or do you run out first? Plus the growth or expense cut that flips it.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
