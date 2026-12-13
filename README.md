@@ -1154,3 +1154,7 @@ a-b-test-sample-size-calculator (visitors/variant + duration), a-b-test-signific
 ## Batch 108 (2026-12-14) — brokefounder pack part 2: 6 new tools
 
 activation-rate-calculator (rate, target gap, cohort revenue), acv-and-tcv-calculator (seats/term/discount, year table), cac-payback-calculator (CAC + payback months of gross profit), csat-calculator (top-two-box score, average, 95% range), funnel-calculator (visitors to paying, stage bars, biggest leak), burn-multiple-calculator (net burn / net new ARR, Bessemer rating). 932 tools, sitemap 1078. Production 8496e91c, live-verified PASS 6/6 + fix re-check. See `muse changes/108th-changes.md`.
+
+## Batch 109 (2026-12-14) — brokefounder pack part 3: 6 new tools
+
+13-week-cash-flow (weekly forecast, buffer flags, one-offs), accounts-receivable-aging (CSV buckets, over-90 flag, chase list), app-store-fee-calculator (Apple/Google 30%/15%, VAT-inclusive, target-net price), cash-conversion-cycle (DSO+DIO−DPO, cash tied up, what-ifs), depreciation-calculator (straight-line/declining/SYD, partial first year, CSV), default-alive-calculator (growth vs cash, growth/cut needed). 938 tools, sitemap 1084. Production b8e8679c, live-verified PASS 6/6. See `muse changes/109th-changes.md`.
