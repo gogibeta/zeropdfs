@@ -1,6 +1,6 @@
-# ZeroPDFs — 980 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 986 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **980 client-side tools across 2070 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **986 client-side tools across 2082 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 84: GTA roleplay scenario variants & full character sheet)
+
+Headlines: **six roleplay generators** continuing the gtatools.net roleplay section, inputs/outputs/sheet structure reimplemented natively on batch 81's seeded RNG and sheet UI: arrest scenarios (felony stop/warrant/fugitive, suspect behaviour, plate, phases, fair-play notes), crime dispatch (penal codes, radio call text, suspects, witnesses, response plan), heist briefs (target, take, named crew, quiet/loud plan, escape), hostage scenes (barricade/crisis/ransom, demands, negotiator, complications), medical emergencies (severity-matched vitals, EMS dispatch, good-care steps, handover) and the all-in-one character generator (full sheet + copy-ready server bio). Also fixed the screenshot editor's doubled period in the OCR-failure status. Paid AI modes not reproduced. Proof: build exit 0 (2082 pages, sitemap 1033), harden 0 leaks, bare-name 0; production `eec75c6c` after a live-found wording fix, cloud browser 6/6 PASS. Site now 986 tools. Next: rest of roleplay (15), create, compare, maps. Details: `muse changes/84th-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 83: GTA roleplay lore, full business & scenario generators)
 
