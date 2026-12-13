@@ -440,7 +440,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "edit-pdf-metadata",
     "name": "Edit PDF Metadata",
-    "desc": "View, edit, or wipe Title, Author, Subject, Creator, and Keywords.",
+    "desc": "See every metadata field first — Title, Author, Subject, Keywords, Creator, Producer, dates, XMP stream and custom keys — then edit or remove each one, or remove all. Removed fields are deleted, not blanked.",
     "category": "Security & Privacy",
     "module": "security"
   },
