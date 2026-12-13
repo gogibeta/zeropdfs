@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 968 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 986 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 968 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 986 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -1028,6 +1028,24 @@
 - [GTA Crew Name Generator](https://zeropdf.cv/gta-crew-name-generator/): Eight crew names with four-letter crew tags for heist crews, street sets, racers, bikers and smugglers in Leonida or Los Santos, around your keyword.
 - [GTA RP Business Name Generator](https://zeropdf.cv/gta-business-name-generator/): Eight business names with slogans for bars, restaurants, garages, shops, services and marinas in Leonida or Los Santos, built around your keyword.
 - [GTA RP Street Name Generator](https://zeropdf.cv/gta-street-name-generator/): A street for signs, addresses and directions in coastal, downtown, residential, rural or numbered style, with a cross street, an address, a dispatch line and eight more options.
+- [GTA RP Character Creator](https://zeropdf.cv/gta-character-creator/): Pick one of 12 archetypes — officer, medic, gang leader, hacker and more — and get a full character sheet with traits, flaw, hook, voice, outfit, secret and a server bio. Reroll single fields.
+- [GTA RP Character Appearance Generator](https://zeropdf.cv/gta-character-appearance-generator/): Build, height, weight, hair, eyes, skin, marks and outfit in street, beach, business, biker, club or outdoors style, plus a bio paragraph and the details people notice.
+- [GTA RP Character Quirks Generator](https://zeropdf.cv/gta-character-quirks-generator/): Two to eight habits, speech tics, superstitions, street-smarts and social quirks for your character, each with a tip for playing it in a scene.
+- [GTA RP Backstory Generator](https://zeropdf.cv/gta-backstory-generator/): Ten narrative engines — the Lost One, the Debt, the Ghost and more — each writing a four-part character backstory set in real GTA places, with quick facts.
+- [GTA RP Heist Crew Generator](https://zeropdf.cv/gta-crew-generator/): A heist crew with roles and specialties, cuts that add up to 100%, a target, estimated take, base, four-step plan and a weak link to exploit.
+- [GTA RP Gang Generator](https://zeropdf.cv/gta-gang-generator/): A complete gang sheet: founding year, turf, size, specialty, six-person roster, main rival, colours, sign, hangout, vehicles and a rank ladder for job grades.
+- [GTA RP Business Lore Generator](https://zeropdf.cv/gta-business-lore-generator/): A front business with its story, the real agenda in the back room, regulars, staff, a price list, a scandal and story hooks — Leonida or Los Santos, six business types.
+- [GTA RP City Lore Generator](https://zeropdf.cv/gta-city-lore-generator/): A fact file for any Leonida or Los Santos neighbourhood: history, notable spots, a recent incident, reputation, who runs it and three story hooks.
+- [GTA RP Family Lore Generator](https://zeropdf.cv/gta-family-lore-generator/): A three-generation family tree with a legacy, a black sheep, a long-running feud, a secret and story hooks, in eight backgrounds.
+- [GTA RP Gang Lore Generator](https://zeropdf.cv/gta-gang-lore-generator/): A gang's history with its turf, leadership, current beef, income streams, colours and sign, rules and story hooks.
+- [GTA RP Full Business Generator](https://zeropdf.cv/gta-business-generator/): A complete business sheet: owner, staff and wages, a week of finances that add up, price list, hours, phone, address and a scandal.
+- [GTA RP Scenario Generator](https://zeropdf.cv/gta-scenario-generator/): Roll a ready-to-run scene brief — street crime, arrest, heist, hostage, traffic stop or civilian — with roles by group size, phases, two endings, evidence, twists and notes for both sides.
+- [GTA RP Arrest Scenario Generator](https://zeropdf.cv/gta-arrest-scenario-generator/): A fair arrest scene brief — felony stop, warrant service or fugitive call — with suspect, vehicle and plate, roles, phases, evidence and fair-play notes for both sides.
+- [GTA RP Crime Scenario Generator](https://zeropdf.cv/gta-crime-scenario-generator/): A dispatch-ready police call: radio text with unit and code, suspects, getaway vehicle and plate, witnesses, evidence, escalation and response plan.
+- [GTA RP Heist Scenario Generator](https://zeropdf.cv/gta-heist-scenario-generator/): A ready-to-run heist brief: target and estimated take, named crew roles, quiet or loud plan, escape and switch point, complication, two endings and evidence.
+- [GTA RP Hostage Scenario Generator](https://zeropdf.cv/gta-hostage-scenario-generator/): Barricade, crisis or ransom scenes with named hostages, demands, negotiator, SWAT roles, complications and two endings.
+- [GTA RP Medical Emergency Generator](https://zeropdf.cv/gta-medical-emergency-generator/): An EMS call with dispatch text, patient, severity-matched vitals, findings, what good care looks like, how to play the patient and the hospital handover.
+- [GTA RP Character Generator](https://zeropdf.cv/gta-character-generator/): A full character sheet in one roll: name and street name, looks, voice, personality and flaw, backstory, goal, secret, contacts, scene hooks and a copy-ready server bio.
 - [YouTube Timestamp Chapter Builder](https://zeropdf.cv/youtube-timestamp-chapters/): Format and validate 00:00 YouTube video chapter descriptions cleanly.
 - [YouTube Title Length Optimizer](https://zeropdf.cv/youtube-title-tag-optimizer/): Check 70-character YouTube title truncation limits and optimize hooks.
 - [Instagram & Threads Bio Formatter](https://zeropdf.cv/instagram-bio-formatter/): Format clean line-broken bios with character limit tracker.
