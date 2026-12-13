@@ -5277,6 +5277,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA RP"
   },
+  {
+    "slug": "gta-character-creator",
+    "name": "GTA RP Character Creator",
+    "desc": "Pick one of 12 archetypes — officer, medic, gang leader, hacker and more — and get a full character sheet with traits, flaw, hook, voice, outfit, secret and a server bio. Reroll single fields.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-character-appearance-generator",
+    "name": "GTA RP Character Appearance Generator",
+    "desc": "Build, height, weight, hair, eyes, skin, marks and outfit in street, beach, business, biker, club or outdoors style, plus a bio paragraph and the details people notice.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-character-quirks-generator",
+    "name": "GTA RP Character Quirks Generator",
+    "desc": "Two to eight habits, speech tics, superstitions, street-smarts and social quirks for your character, each with a tip for playing it in a scene.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-backstory-generator",
+    "name": "GTA RP Backstory Generator",
+    "desc": "Ten narrative engines — the Lost One, the Debt, the Ghost and more — each writing a four-part character backstory set in real GTA places, with quick facts.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-crew-generator",
+    "name": "GTA RP Heist Crew Generator",
+    "desc": "A heist crew with roles and specialties, cuts that add up to 100%, a target, estimated take, base, four-step plan and a weak link to exploit.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-gang-generator",
+    "name": "GTA RP Gang Generator",
+    "desc": "A complete gang sheet: founding year, turf, size, specialty, six-person roster, main rival, colours, sign, hangout, vehicles and a rank ladder for job grades.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
