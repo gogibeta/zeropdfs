@@ -29,6 +29,7 @@ import GtaRoleplay2Tools, { RP2_SLUGS } from './GtaRoleplay2Tools';
 import GtaRoleplay3Tools, { RP3_SLUGS } from './GtaRoleplay3Tools';
 import GtaRoleplay4Tools, { RP4_SLUGS } from './GtaRoleplay4Tools';
 import GtaRoleplay5Tools, { RP5_SLUGS } from './GtaRoleplay5Tools';
+import GtaRoleplay6Tools, { RP6_SLUGS } from './GtaRoleplay6Tools';
 import DiscordTimestamp from './DiscordTimestamp';
 import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
 
@@ -232,6 +233,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // GTA roleplay document makers + dialogue builder (batch 85, gtatools.net logic).
   if (RP5_SLUGS.includes(s)) {
     return <GtaRoleplay5Tools tool={tool} />;
+  }
+  // GTA roleplay job/mission/script/phone tools (batch 86, gtatools.net logic).
+  if (RP6_SLUGS.includes(s)) {
+    return <GtaRoleplay6Tools tool={tool} />;
   }
   // FiveM build tools (batch 70, gtatools.net logic).
   if (s.startsWith('fivem-')) {
