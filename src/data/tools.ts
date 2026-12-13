@@ -199,6 +199,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "prefix-suffix-lines",
+    "name": "Prefix & Suffix Lines",
+    "desc": "Add the same text before and after every line \u2014 build SQL lists, Markdown lists or HTML items from a plain column, with one-click presets.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "wrap-text",
+    "name": "Wrap Text",
+    "desc": "Hard-wrap text to a fixed line width for plain-text email, terminals and commit messages, keeping paragraphs separate.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "remove-emojis",
+    "name": "Remove Emojis",
+    "desc": "Strip emojis, flags, skin tones and symbol characters from text and tidy the leftover spaces, leaving plain readable copy.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "sum-numbers",
+    "name": "Sum Numbers in Text",
+    "desc": "Paste a bill, expense list or log and total every number in it \u2014 sum, average, smallest and largest, commas and negatives understood.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "reverse-text",
+    "name": "Reverse Text",
+    "desc": "Reverse text by character, by word order or line by line — grapheme-aware, so emojis and accented letters stay intact, with a palindrome check.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "download-time",
+    "name": "Download Time Calculator",
+    "desc": "How long will that file take? Enter the size and your connection speed for an estimate, with a table for common speeds from 1 Mbps to gigabit.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
