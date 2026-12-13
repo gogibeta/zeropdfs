@@ -4,6 +4,7 @@ import { TOOLS } from '../../data/tools';
 import { SIGN_GUIDES } from '../../data/signGuides';
 import { UPLOAD_GUIDES } from '../../data/uploadGuides';
 import { STATE_GUIDES } from '../../data/stateGuides';
+import { ERROR_GUIDES } from '../../data/errorGuides';
 
 const core = [
   {
@@ -84,6 +85,21 @@ const core = [
         <a href={`/guides/state/${g.slug}/`} class="block min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
           <div class="font-bold">{g.state} e-District certificate verify</div>
           <p class="text-neutral-600 dark:text-neutral-400 mt-1">Issued through {g.portal}. Who signs it, what Adobe gets wrong, and how to check the original file.</p>
+        </a>
+      ))}
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">Signature errors, explained</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      “At least one signature has problems”, expired certificates, signatures broken by compressing, merging or
+      unlocking — what each message actually means, the usual causes, and what to do. A viewer abstaining on the
+      CCA India chain is not the same as a broken signature:
+    </p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {ERROR_GUIDES.map((g) => (
+        <a href={`/guides/error/${g.slug}/`} class="block min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <div class="font-bold">{g.title}</div>
+          <p class="text-neutral-600 dark:text-neutral-400 mt-1">What it means, the usual causes, and how to check the original file.</p>
         </a>
       ))}
     </div>
