@@ -1142,3 +1142,7 @@ caesar-cipher (any shift + 25 decode candidates), cubic-bezier (easing editor, p
 ## Batch 105 (2026-12-13) — DevyKit/OddSockIt pack: 6 new tools
 
 prefix-suffix-lines (SQL/Markdown/HTML list presets), wrap-text (hard-wrap 20–120 chars, 72/80 presets, indent), remove-emojis (flags/skin tones/keycaps, space tidy), sum-numbers (total/average/min/max from pasted text), reverse-text (character/word/per-line, grapheme-aware, palindrome check), download-time (size + speed, Mbps/MBps, comparison table). utm-cleaner caught as duplicate of url-cleaner before deploy, not duplicated. 914 tools, sitemap 1060. Production 9db0f99e, live-verified PASS 6/6. See `muse changes/105th-changes.md`.
+
+## Batch 106 (2026-12-13) — school4geeks/utils.sbs pack: 6 new tools
+
+fibonacci-calculator (exact BigInt terms to F(199), sum, golden-ratio check), crc32-generator (IEEE CRC-32 hex/decimal + verify field), day-of-year-calculator (ordinal day, ISO week, leap year), team-generator (balanced random teams, reproducible seed), lumpsum-calculator (maturity/gain/doubling time, year table), marks-percentage-calculator (weighted total, grade, division). Most competitor slug-misses were duplicates under other names, not rebuilt. 920 tools, sitemap 1066. Production 9be32b87, live-verified PASS 6/6. See `muse changes/106th-changes.md`.
