@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 950 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 968 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 950 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 968 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -46,6 +46,14 @@
 - [Terminal Mockup](https://zeropdf.cv/terminal-mockup/): Make a clean terminal window image from your commands and output for docs, slides and posts — dark or light, download as SVG.
 - [Code Diff Image](https://zeropdf.cv/code-diff-image/): Paste before and after code to get a coloured diff with addition/deletion counts, then download it as an image for posts and docs.
 - [CRC32 Generator](https://zeropdf.cv/crc32-generator/): Compute the CRC32 checksum of any text (IEEE, the ZIP/PNG polynomial) in hex and decimal, and verify it against an expected value.
+- [Cookie Banner Generator](https://zeropdf.cv/cookie-banner-generator/): Design a cookie consent banner with equal accept and reject, category preferences and Google consent mode v2, then copy one small self-contained snippet.
+- [CSP Header Builder](https://zeropdf.cv/csp-header-builder/): Tick what your site loads and get a Content-Security-Policy for your server, Nginx, Apache, Netlify, Vercel or Cloudflare, plus a risk check for existing policies.
+- [CSV Anonymizer](https://zeropdf.cv/csv-anonymizer/): See which CSV columns hold personal data and mask, hash, fake, generalise or remove each one before sharing the file.
+- [CSV Merger](https://zeropdf.cv/csv-merger/): Stack several CSV files into one with columns aligned by name, or join two files on a shared column with match counts.
+- [CSV Pivot Table](https://zeropdf.cv/csv-pivot-table/): Group CSV data like a spreadsheet pivot: sum, count, average, min or max by any column, with totals, a chart and CSV or Markdown export.
+- [CSV Splitter](https://zeropdf.cv/csv-splitter/): Cut a large CSV into smaller files by rows per file, number of files or column value, with the header repeated and the delimiter kept or changed.
+- [Database Schema Visualizer](https://zeropdf.cv/database-schema-visualizer/): Paste CREATE TABLE statements (PostgreSQL, MySQL, SQLite) or DBML and see tables, keys and relations as an ER diagram. Export SVG or PNG.
+- [Database Size Estimator](https://zeropdf.cv/database-size-estimator/): Estimate PostgreSQL table and index size from rows, column types and monthly growth, today and in 12 to 36 months, with alignment and pages shown.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -449,6 +457,14 @@
 - [Cohort Retention Table](https://zeropdf.cv/cohort-retention-table/): Paste an event log of user IDs and dates and get a monthly retention triangle, weighted average curve values and a CSV download, all on your device.
 - [Contractor vs Employee Cost Calculator](https://zeropdf.cv/contractor-vs-employee-cost/): Compare the real yearly cost and cost per productive day of a hire vs a contractor, with the break-even day rate where they cross.
 - [Convertible Note Calculator](https://zeropdf.cv/convertible-note-calculator/): Accrued interest, cap vs discount vs round price, shares on conversion, ownership after the round, and what happens at maturity.
+- [Cost per Hire Calculator](https://zeropdf.cv/cost-per-hire-calculator/): What each hire really costs: channel spend, software, checks, travel and team time, cost per hire by channel and as a share of first-year salary.
+- [Customer Feedback Tagger](https://zeropdf.cv/customer-feedback-tagger/): Tag survey, review and ticket feedback by theme with editable keywords, sentiment counts, examples, untagged lines and a CSV export.
+- [Customer Health Score](https://zeropdf.cv/customer-health-score/): Weighted 0-100 health score per customer from usage, logins, tickets, NPS, payment and seats, with churn-risk bands and CSV import.
+- [Customer Interview Script](https://zeropdf.cv/customer-interview-script/): Mom Test interview scripts for discovery, validation, churn, pricing and onboarding, with timings, dig-deeper prompts and questions to avoid.
+- [Customer RFM Segmenter](https://zeropdf.cv/customer-rfm-segmenter/): Score customers 1-5 on recency, frequency and monetary value from an orders CSV, with segments from Champions to Lost and what to do next.
+- [Data Room Checklist](https://zeropdf.cv/data-room-checklist/): The documents seed and Series A investors ask for, by section, with why each matters. Mark have it, in progress or not needed and export Markdown.
+- [Decision Matrix](https://zeropdf.cv/decision-matrix/): Weighted decision matrix: score options 1 to 10 against weighted criteria, see the ranking, how close it is, and which weight would flip it.
+- [Dilution Calculator](https://zeropdf.cv/dilution-calculator/): Enter your ownership, the raise, pre-money valuation and option pool to see your stake after the round and what it is worth on paper.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -872,6 +888,8 @@
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
 - [Cubic Bezier Editor](https://zeropdf.cv/cubic-bezier/): Design a CSS cubic-bezier easing curve with sliders and presets, preview the motion live, then copy the transition or animation CSS.
+- [Dark Mode Palette Generator](https://zeropdf.cv/dark-mode-palette-generator/): Turn a light theme's ten colours into a contrast-checked dark theme with side-by-side preview and CSS, light-dark(), Tailwind or JSON export.
+- [Design Tokens Generator](https://zeropdf.cv/design-tokens-generator/): Turn three brand colours into 50 to 950 OKLCH scales, plus spacing, radii, a type scale and shadows. Export CSS, Tailwind v4, Tailwind v3 or W3C JSON.
 - [Aspect Ratio](https://zeropdf.cv/aspect-ratio/): Interactive Aspect Ratio generator with live preview and instant copy.
 - [Border Radius](https://zeropdf.cv/border-radius/): Interactive Border Radius generator with live preview and instant copy.
 - [Clamp Generator](https://zeropdf.cv/clamp-generator/): Interactive Clamp Generator generator with live preview and instant copy.
