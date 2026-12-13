@@ -27,6 +27,7 @@ import FivemBuild2Tools, { FIVEM_BUILD2_SLUGS } from './FivemBuild2Tools';
 import GtaRoleplayNameTools, { RP_NAME_SLUGS } from './GtaRoleplayNameTools';
 import GtaRoleplay2Tools, { RP2_SLUGS } from './GtaRoleplay2Tools';
 import GtaRoleplay3Tools, { RP3_SLUGS } from './GtaRoleplay3Tools';
+import GtaRoleplay4Tools, { RP4_SLUGS } from './GtaRoleplay4Tools';
 import DiscordTimestamp from './DiscordTimestamp';
 import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
 
@@ -222,6 +223,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // GTA roleplay lore/business/scenario generators (batch 83, gtatools.net logic).
   if (RP3_SLUGS.includes(s)) {
     return <GtaRoleplay3Tools tool={tool} />;
+  }
+  // GTA roleplay scenario variants + character sheet (batch 84, gtatools.net logic).
+  if (RP4_SLUGS.includes(s)) {
+    return <GtaRoleplay4Tools tool={tool} />;
   }
   // FiveM build tools (batch 70, gtatools.net logic).
   if (s.startsWith('fivem-')) {
