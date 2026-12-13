@@ -5421,6 +5421,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA RP"
   },
+  {
+    "slug": "gta-police-report-generator",
+    "name": "GTA RP Police Report Generator",
+    "desc": "MDT-ready police, fire and EMS reports by department (LSPD, BCSO, SASP, SAFD, DOC): case number, narrative, evidence, charges, disposition, plus Discord and forum BBCode versions.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-court-document-generator",
+    "name": "GTA RP Court Document Generator",
+    "desc": "San Andreas Superior Court filings — motions, arraignment notices, felony complaints and judgments — with caption, counts, orders and signature block.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-search-warrant-generator",
+    "name": "GTA RP Search Warrant Generator",
+    "desc": "A signed search warrant by investigation type: premises, crimes, scope, items to seize, probable-cause affidavit and return inventory.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-rental-agreement-generator",
+    "name": "GTA RP Rental Agreement Generator",
+    "desc": "A residential lease with parties, term, rent and deposit, move-in costs that add up, house rules, clauses and signature lines.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-medical-chart-generator",
+    "name": "GTA RP Medical Chart Generator",
+    "desc": "A printable patient care record by chief complaint: field and ED vitals, assessment, treatment, ICD-10 codes and disposition.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-dialogue-builder",
+    "name": "GTA RP Dialogue Builder",
+    "desc": "An NPC-to-player scene script with stage directions, a branch for when the player pushes back and staging notes for staff.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
