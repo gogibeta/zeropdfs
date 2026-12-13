@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
 
@@ -502,6 +502,348 @@ function BadgeTool() {
   );
 }
 
+
+/* ---------------- Batch 102: remaining DevRel gaps ---------------- */
+
+function wrapText(text: string, max: number): string[] {
+  const out: string[] = [];
+  for (const para of text.split('\n')) {
+    if (!para.trim()) { out.push(''); continue; }
+    let line = '';
+    for (const word of para.split(/\s+/)) {
+      if ((line + ' ' + word).trim().length > max && line) { out.push(line); line = word; }
+      else line = (line + ' ' + word).trim();
+    }
+    if (line) out.push(line);
+  }
+  return out;
+}
+
+/* Conference Badge Maker */
+function ConfBadgeTool() {
+  const [event, setEvent] = useState('DevConf 2026');
+  const [color, setColor] = useState('#2563eb');
+  const [people, setPeople] = useState([
+    'Priya Sharma | Speaker | Acme Cloud',
+    'Alex Chen | Attendee | Northwind',
+    'Maria Garcia | Organiser | DevConf Team',
+    'Sam Patel | Sponsor | Globex',
+  ].join('\n'));
+  const rows = useMemo(() => people.split('\n').filter((l) => l.trim()).map((l) => {
+    const [name, role, org] = l.split('|').map((p) => (p || '').trim());
+    return { name: name || l.trim(), role: role || 'Attendee', org: org || '' };
+  }), [people]);
+  const html = useMemo(() => {
+    const cards = rows.map((r) => `<div class="badge"><div class="bar" style="background:${color}">${escXml(event)}</div><div class="name">${escXml(r.name)}</div><div class="role">${escXml(r.role)}</div><div class="org">${escXml(r.org)}</div></div>`).join('\n');
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${escXml(event)} badges</title><style>body{font-family:Arial,sans-serif;margin:16px}.badge{display:inline-block;width:85mm;height:55mm;border:1px solid #ccc;border-radius:4mm;margin:3mm;vertical-align:top;overflow:hidden;page-break-inside:avoid}.bar{color:#fff;padding:4mm;font-weight:bold}.name{font-size:22pt;font-weight:bold;padding:5mm 4mm 1mm}.role{font-size:12pt;padding:0 4mm;color:#333}.org{font-size:11pt;padding:1mm 4mm;color:#666}@media print{body{margin:0}}</style></head><body>\n${cards}\n</body></html>\n`;
+  }, [rows, event, color]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Event name"><input className="input-field min-h-[44px]" value={event} onChange={(e) => setEvent((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Badge colour"><input type="color" className="input-field min-h-[44px] p-1" value={color} onChange={(e) => setColor((e.target as HTMLInputElement).value)} /></Field>
+      </div>
+      <Field label="Attendees — one per line: Name | Role | Organisation">
+        <textarea className="input-field font-mono text-xs" rows={7} value={people} onChange={(e) => setPeople((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">{rows.length} badges ready at 85 × 55 mm. Download the printable sheet and print it, or save it as PDF from your browser print dialog.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {rows.slice(0, 6).map((r, i) => (
+          <div key={i} className="overflow-hidden rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+            <div className="px-4 py-2 text-sm font-bold text-white" style={{ background: color }}>{event}</div>
+            <div className="p-4"><p className="text-xl font-bold">{r.name}</p><p className="text-sm">{r.role}</p><p className="text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">{r.org}</p></div>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={html} filename="conference-badges.html" label="Download printable badges (.html)" type="text/html" />
+        <CopyBtn text={rows.map((r) => `${r.name} — ${r.role}${r.org ? `, ${r.org}` : ''}`).join('\n')} label="Copy attendee list" />
+      </div>
+    </div>
+  );
+}
+
+/* Terminal Mockup */
+function TerminalTool() {
+  const [title, setTitle] = useState('zsh — my-project');
+  const [theme, setTheme] = useState('dark');
+  const [text, setText] = useState(['$ npm run build', '✓ built in 1.24s', '$ npm test', '42 passing, 0 failing', '$ git push origin main', 'Everything up-to-date'].join('\n'));
+  const lines = text.split('\n');
+  const dark = theme === 'dark';
+  const svg = useMemo(() => {
+    const w = 900; const h = 64 + lines.length * 30 + 24;
+    const bg = dark ? '#16161a' : '#ffffff'; const fg = dark ? '#e6e6e6' : '#1a1a1a'; const bar = dark ? '#26262c' : '#e8e8ec';
+    const body = lines.map((l, i) => `<text x="28" y="${96 + i * 30}" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="19" fill="${l.startsWith('$') ? '#4ade80' : fg}">${escXml(l) || ' '}</text>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" rx="14" fill="${bg}"/><rect width="${w}" height="52" rx="14" fill="${bar}"/><circle cx="28" cy="26" r="8" fill="#ff5f57"/><circle cx="54" cy="26" r="8" fill="#febc2e"/><circle cx="80" cy="26" r="8" fill="#28c840"/><text x="${w / 2}" y="33" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" fill="${fg}">${escXml(title)}</text>${body}</svg>`;
+  }, [lines, title, dark]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Window title"><input className="input-field min-h-[44px]" value={title} onChange={(e) => setTitle((e.target as HTMLInputElement).value)} /></Field>
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Theme</span>
+          <div className="flex gap-2">{['dark', 'light'].map((t) => <button key={t} type="button" aria-pressed={theme === t} className={theme === t ? 'btn-primary min-h-[44px] capitalize' : 'btn-secondary min-h-[44px] capitalize'} onClick={() => setTheme(t)}>{t}</button>)}</div>
+        </div>
+      </div>
+      <Field label="Terminal lines — lines starting with $ are shown as commands">
+        <textarea className="input-field font-mono text-xs" rows={8} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className={`overflow-hidden rounded-xl border border-[#e6e7ea] dark:border-[#323238] ${dark ? 'bg-[#16161a] text-[#e6e6e6]' : 'bg-white text-[#1a1a1a]'}`}>
+        <div className={`flex items-center gap-2 px-4 py-3 ${dark ? 'bg-[#26262c]' : 'bg-[#e8e8ec]'}`}>
+          <span className="h-3 w-3 rounded-full bg-[#ff5f57]" /><span className="h-3 w-3 rounded-full bg-[#febc2e]" /><span className="h-3 w-3 rounded-full bg-[#28c840]" />
+          <span className="mx-auto text-sm font-semibold">{title}</span>
+        </div>
+        <pre className="overflow-x-auto p-4 font-mono text-sm leading-relaxed">{lines.map((l, i) => <div key={i} className={l.startsWith('$') ? 'text-[#4ade80]' : ''}>{l || ' '}</div>)}</pre>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={svg} filename="terminal-mockup.svg" label="Download terminal image (.svg)" type="image/svg+xml" />
+        <CopyBtn text={text} label="Copy terminal text" />
+      </div>
+    </div>
+  );
+}
+
+/* Code Diff Image */
+function diffLines(a: string[], b: string[]): { kind: string; text: string }[] {
+  const m = a.length; const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i--) for (let j = n - 1; j >= 0; j--) dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const out: { kind: string; text: string }[] = []; let i = 0; let j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) { out.push({ kind: ' ', text: a[i] }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ kind: '-', text: a[i] }); i++; }
+    else { out.push({ kind: '+', text: b[j] }); j++; }
+  }
+  while (i < m) out.push({ kind: '-', text: a[i++] });
+  while (j < n) out.push({ kind: '+', text: b[j++] });
+  return out;
+}
+function CodeDiffTool() {
+  const [before, setBefore] = useState(['function greet(name) {', '  return "Hello " + name;', '}', '', 'greet("world");'].join('\n'));
+  const [after, setAfter] = useState(['function greet(name, punct = "!") {', '  return `Hello ${name}${punct}`;', '}', '', 'greet("world");', 'greet("ZeroPDF", ".");'].join('\n'));
+  const rows = useMemo(() => diffLines(before.split('\n'), after.split('\n')), [before, after]);
+  const added = rows.filter((r) => r.kind === '+').length;
+  const removed = rows.filter((r) => r.kind === '-').length;
+  const svg = useMemo(() => {
+    const w = 1000; const h = 56 + rows.length * 28 + 20;
+    const body = rows.map((r, i) => {
+      const bg = r.kind === '+' ? '#12351f' : r.kind === '-' ? '#3d1620' : 'transparent';
+      const fg = r.kind === '+' ? '#7ee2a0' : r.kind === '-' ? '#ff9db0' : '#d6d6d6';
+      return `<rect x="0" y="${44 + i * 28}" width="${w}" height="28" fill="${bg}"/><text x="20" y="${64 + i * 28}" font-family="ui-monospace,Menlo,Consolas,monospace" font-size="17" fill="${fg}">${escXml(r.kind + ' ' + r.text)}</text>`;
+    }).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" rx="12" fill="#141419"/><text x="20" y="32" font-family="Arial,sans-serif" font-size="16" fill="#ffffff">+${added} additions, -${removed} deletions</text>${body}</svg>`;
+  }, [rows, added, removed]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <Field label="Before"><textarea className="input-field font-mono text-xs" rows={8} value={before} onChange={(e) => setBefore((e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="After"><textarea className="input-field font-mono text-xs" rows={8} value={after} onChange={(e) => setAfter((e.target as HTMLTextAreaElement).value)} /></Field>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">+{added} additions, −{removed} deletions across {rows.length} diff lines.</p>
+      <pre className="overflow-x-auto rounded-xl bg-[#141419] p-4 font-mono text-xs leading-relaxed text-[#d6d6d6]">
+        {rows.map((r, i) => <div key={i} className={r.kind === '+' ? 'bg-[#12351f] text-[#7ee2a0]' : r.kind === '-' ? 'bg-[#3d1620] text-[#ff9db0]' : ''}>{r.kind} {r.text || ' '}</div>)}
+      </pre>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={svg} filename="code-diff.svg" label="Download diff image (.svg)" type="image/svg+xml" />
+        <CopyBtn text={rows.map((r) => `${r.kind} ${r.text}`).join('\n')} label="Copy unified diff" />
+      </div>
+    </div>
+  );
+}
+
+/* LinkedIn Carousel Maker */
+function CarouselTool() {
+  const [color, setColor] = useState('#0a66c2');
+  const [author, setAuthor] = useState('Your Name');
+  const [idx, setIdx] = useState(0);
+  const [text, setText] = useState([
+    '5 lessons from shipping in public\n\nSwipe to see what actually worked →',
+    '1. Ship small\n\nA tiny release every week beats a big launch every quarter.',
+    '2. Write it down\n\nEvery decision you document saves a future argument.',
+    '3. Talk to users\n\nTen real conversations beat a thousand dashboard views.',
+    'Follow for more\n\nI share one build lesson every week.',
+  ].join('\n---\n'));
+  const slides = useMemo(() => text.split(/\n---\n/).map((s) => s.trim()).filter(Boolean), [text]);
+  const cur = Math.min(idx, Math.max(0, slides.length - 1));
+  const slideSvg = (slide: string, i: number) => {
+    const parts = slide.split('\n').filter((l) => l.trim());
+    const head = wrapText(parts[0] || '', 22);
+    const body = wrapText(parts.slice(1).join('\n'), 34);
+    const headSvg = head.map((l, k) => `<text x="80" y="${300 + k * 72}" font-family="Arial,sans-serif" font-weight="bold" font-size="58" fill="#ffffff">${escXml(l)}</text>`).join('');
+    const bodySvg = body.map((l, k) => `<text x="80" y="${300 + head.length * 72 + 50 + k * 44}" font-family="Arial,sans-serif" font-size="32" fill="#e8f1fb">${escXml(l)}</text>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350"><rect width="1080" height="1350" fill="${color}"/>${headSvg}${bodySvg}<text x="80" y="1260" font-family="Arial,sans-serif" font-size="30" fill="#ffffff">${escXml(author)}</text><text x="1000" y="1260" text-anchor="end" font-family="Arial,sans-serif" font-size="30" fill="#ffffff">${i + 1}/${slides.length}</text></svg>`;
+  };
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your name (shown on every slide)"><input className="input-field min-h-[44px]" value={author} onChange={(e) => setAuthor((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Slide colour"><input type="color" className="input-field min-h-[44px] p-1" value={color} onChange={(e) => setColor((e.target as HTMLInputElement).value)} /></Field>
+      </div>
+      <Field label="Slides — separate slides with a line containing only --- ; first line of each slide is its headline">
+        <textarea className="input-field" rows={12} value={text} onChange={(e) => { setText((e.target as HTMLTextAreaElement).value); setIdx(0); }} />
+      </Field>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">{slides.length} slides at 1080 × 1350 (LinkedIn portrait). Slide {cur + 1} of {slides.length}: {(slides[cur] || '').length} characters.</p>
+      <div className="mx-auto max-w-[420px] overflow-hidden rounded-xl text-white" style={{ background: color, aspectRatio: '4/5' }}>
+        <div className="flex h-full flex-col p-8">
+          <p className="text-2xl font-bold leading-tight">{(slides[cur] || '').split('\n').filter((l) => l.trim())[0]}</p>
+          <p className="mt-4 whitespace-pre-wrap text-base text-[#e8f1fb]">{(slides[cur] || '').split('\n').filter((l) => l.trim()).slice(1).join('\n')}</p>
+          <div className="mt-auto flex justify-between text-sm"><span>{author}</span><span>{cur + 1}/{slides.length}</span></div>
+        </div>
+      </div>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={cur === 0} onClick={() => setIdx(cur - 1)}>Previous slide</button>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={cur >= slides.length - 1} onClick={() => setIdx(cur + 1)}>Next slide</button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={slideSvg(slides[cur] || '', cur)} filename={`linkedin-slide-${cur + 1}.svg`} label={`Download slide ${cur + 1} (.svg)`} type="image/svg+xml" />
+        <CopyBtn text={slides.join('\n\n---\n\n')} label="Copy all slide text" />
+      </div>
+    </div>
+  );
+}
+
+/* Social Post Mockup */
+function PostMockupTool() {
+  const [platform, setPlatform] = useState('X');
+  const [name, setName] = useState('Priya Sharma');
+  const [handle, setHandle] = useState('@priyabuilds');
+  const [text, setText] = useState('We just shipped our biggest release yet — built in public, tested by 200 beta users, and live for everyone today. Thank you to everyone who gave feedback along the way.');
+  const [likes, setLikes] = useState('1,248');
+  const limit = platform === 'X' ? 280 : platform === 'LinkedIn' ? 3000 : 2200;
+  const initials = name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+  const svg = useMemo(() => {
+    const body = wrapText(text, 52);
+    const h = 220 + body.length * 34;
+    const bodySvg = body.map((l, i) => `<text x="40" y="${170 + i * 34}" font-family="Arial,sans-serif" font-size="24" fill="#14161c">${escXml(l)}</text>`).join('');
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="900" height="${h}" viewBox="0 0 900 ${h}"><rect width="900" height="${h}" rx="16" fill="#ffffff" stroke="#e6e7ea"/><circle cx="76" cy="76" r="36" fill="#2563eb"/><text x="76" y="88" text-anchor="middle" font-family="Arial,sans-serif" font-weight="bold" font-size="28" fill="#ffffff">${escXml(initials)}</text><text x="132" y="70" font-family="Arial,sans-serif" font-weight="bold" font-size="26" fill="#14161c">${escXml(name)}</text><text x="132" y="102" font-family="Arial,sans-serif" font-size="22" fill="#7b7f8a">${escXml(handle)} · ${escXml(platform)}</text>${bodySvg}<text x="40" y="${h - 28}" font-family="Arial,sans-serif" font-size="22" fill="#7b7f8a">♥ ${escXml(likes)} likes</text></svg>`;
+  }, [text, name, handle, platform, likes, initials]);
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Platform">
+        {['X', 'LinkedIn', 'Instagram'].map((p) => <button key={p} type="button" aria-pressed={platform === p} className={platform === p ? 'btn-primary min-h-[44px]' : 'btn-secondary min-h-[44px]'} onClick={() => setPlatform(p)}>{p}</button>)}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Display name"><input className="input-field min-h-[44px]" value={name} onChange={(e) => setName((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Handle"><input className="input-field min-h-[44px]" value={handle} onChange={(e) => setHandle((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Likes shown"><input className="input-field min-h-[44px]" value={likes} onChange={(e) => setLikes((e.target as HTMLInputElement).value)} /></Field>
+      </div>
+      <Field label="Post text">
+        <textarea className="input-field" rows={5} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">{text.length} / {limit} characters for {platform}{text.length > limit ? ' — over the limit' : ''}. This is a mockup for slides and docs; nothing is posted anywhere.</p>
+      <div className="rounded-xl border border-[#e6e7ea] bg-white p-5 text-[#14161c] dark:border-[#323238]">
+        <div className="flex items-center gap-3">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#2563eb] font-bold text-white">{initials}</span>
+          <span><span className="block font-bold">{name}</span><span className="block text-sm text-[#7b7f8a]">{handle} · {platform}</span></span>
+        </div>
+        <p className="mt-4 whitespace-pre-wrap">{text}</p>
+        <p className="mt-4 text-sm text-[#7b7f8a]">♥ {likes} likes</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={svg} filename="post-mockup.svg" label="Download post mockup (.svg)" type="image/svg+xml" />
+        <CopyBtn text={text} label="Copy post text" />
+      </div>
+    </div>
+  );
+}
+
+/* Screenshot Annotator */
+interface Annot { kind: string; x1: number; y1: number; x2: number; y2: number; color: string }
+function AnnotatorTool() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imgRef = useRef<HTMLImageElement | null>(null);
+  const [toolKind, setToolKind] = useState('box');
+  const [color, setColor] = useState('#ef4444');
+  const [annots, setAnnots] = useState<Annot[]>([]);
+  const [drag, setDrag] = useState<Annot | null>(null);
+  const [fileName, setFileName] = useState('demo screenshot');
+  const draw = (list: Annot[], extra: Annot | null) => {
+    const canvas = canvasRef.current; if (!canvas) return;
+    const ctx = canvas.getContext('2d'); if (!ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (imgRef.current) ctx.drawImage(imgRef.current, 0, 0, canvas.width, canvas.height);
+    else {
+      const g = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+      g.addColorStop(0, '#dbeafe'); g.addColorStop(1, '#bfdbfe');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(60, 60, canvas.width - 120, canvas.height - 120);
+      ctx.fillStyle = '#14161c'; ctx.font = 'bold 34px Arial'; ctx.fillText('Demo screenshot', 100, 140);
+      ctx.font = '24px Arial'; ctx.fillStyle = '#4b505c';
+      ctx.fillText('Upload your own screenshot, then drag', 100, 200);
+      ctx.fillText('to draw boxes, arrows or redact areas.', 100, 240);
+      ctx.fillStyle = '#2563eb'; ctx.fillRect(100, 300, 220, 56);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 24px Arial'; ctx.fillText('Get started', 132, 337);
+    }
+    const all = extra ? [...list, extra] : list;
+    for (const a of all) {
+      const x = Math.min(a.x1, a.x2); const y = Math.min(a.y1, a.y2);
+      const w = Math.abs(a.x2 - a.x1); const h = Math.abs(a.y2 - a.y1);
+      if (a.kind === 'redact') { ctx.fillStyle = '#111111'; ctx.fillRect(x, y, w, h); }
+      else if (a.kind === 'arrow') {
+        ctx.strokeStyle = a.color; ctx.fillStyle = a.color; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(a.x1, a.y1); ctx.lineTo(a.x2, a.y2); ctx.stroke();
+        const ang = Math.atan2(a.y2 - a.y1, a.x2 - a.x1);
+        ctx.beginPath(); ctx.moveTo(a.x2, a.y2);
+        ctx.lineTo(a.x2 - 24 * Math.cos(ang - 0.45), a.y2 - 24 * Math.sin(ang - 0.45));
+        ctx.lineTo(a.x2 - 24 * Math.cos(ang + 0.45), a.y2 - 24 * Math.sin(ang + 0.45));
+        ctx.closePath(); ctx.fill();
+      } else { ctx.strokeStyle = a.color; ctx.lineWidth = 6; ctx.strokeRect(x, y, w, h); }
+    }
+  };
+  useEffect(() => { draw(annots, drag); }, [annots, drag]);
+  const pos = (e: React.PointerEvent) => {
+    const canvas = canvasRef.current!;
+    const r = canvas.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * canvas.width, y: ((e.clientY - r.top) / r.height) * canvas.height };
+  };
+  const onFile = (f: File | undefined) => {
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      imgRef.current = img; setFileName(f.name); setAnnots([]);
+      const canvas = canvasRef.current;
+      if (canvas) { const scale = Math.min(1, 1200 / img.naturalWidth); canvas.width = Math.round(img.naturalWidth * scale); canvas.height = Math.round(img.naturalHeight * scale); }
+      draw([], null);
+    };
+    img.src = url;
+  };
+  const download = () => {
+    const canvas = canvasRef.current; if (!canvas) return;
+    canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'annotated-screenshot.png'); }, 'image/png');
+  };
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="btn-secondary flex min-h-[44px] cursor-pointer items-center px-4">
+          Upload screenshot
+          <input type="file" accept="image/*" className="sr-only" aria-label="Upload screenshot" onChange={(e) => onFile((e.target as HTMLInputElement).files?.[0])} />
+        </label>
+        {['box', 'arrow', 'redact'].map((k) => (
+          <button key={k} type="button" aria-pressed={toolKind === k} className={toolKind === k ? 'btn-primary min-h-[44px] capitalize' : 'btn-secondary min-h-[44px] capitalize'} onClick={() => setToolKind(k)}>{k === 'redact' ? 'Redact (black out)' : k}</button>
+        ))}
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">Colour
+          <input type="color" className="h-11 w-14 p-1" value={color} onChange={(e) => setColor((e.target as HTMLInputElement).value)} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={!annots.length} onClick={() => setAnnots(annots.slice(0, -1))}>Undo</button>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={!annots.length} onClick={() => setAnnots([])}>Clear all</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">Editing: {fileName}. {annots.length} annotation{annots.length === 1 ? '' : 's'}. Drag on the image to draw. Everything stays on your device.</p>
+      <canvas
+        ref={canvasRef} width={960} height={540}
+        className="w-full touch-none rounded-xl border border-[#e6e7ea] dark:border-[#323238]"
+        aria-label="Screenshot canvas — drag to annotate"
+        onPointerDown={(e) => { const p = pos(e); setDrag({ kind: toolKind, x1: p.x, y1: p.y, x2: p.x, y2: p.y, color }); }}
+        onPointerMove={(e) => { if (drag) { const p = pos(e); setDrag({ ...drag, x2: p.x, y2: p.y }); } }}
+        onPointerUp={() => { if (drag && (Math.abs(drag.x2 - drag.x1) > 4 || Math.abs(drag.y2 - drag.y1) > 4)) setAnnots([...annots, drag]); setDrag(null); }}
+      />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={download}>Download annotated PNG</button>
+      </div>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -510,6 +852,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'cfp-helper': return <CfpTool />;
     case 'meetup-agenda-builder': return <AgendaTool />;
     case 'badge-generator': return <BadgeTool />;
+    case 'conference-badge-maker': return <ConfBadgeTool />;
+    case 'terminal-mockup': return <TerminalTool />;
+    case 'code-diff-image': return <CodeDiffTool />;
+    case 'linkedin-carousel': return <CarouselTool />;
+    case 'post-mockup': return <PostMockupTool />;
+    case 'screenshot-annotator': return <AnnotatorTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
