@@ -1,6 +1,6 @@
-# ZeroPDFs — 997 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 1001 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **997 client-side tools across 2104 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **1001 client-side tools across 2112 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 87: GTA roleplay canvas makers)
+
+Headlines: **four roleplay canvas makers** finishing the gtatools.net roleplay section (39/39), drawn natively on canvas: ID card maker (Leonida/San Andreas/Vice City × driver/state/commercial/motorcycle/firearms, photo zoom/offsets, 2024 × 1276 PNG, roleplay notice on every export), business card maker (7 looks, front/back/both PNG at 2100 × 1200 a side, logo or monogram, vCard/.vcf), mugshot generator (height board, booking sheet with felony/misdemeanour charges and fingerprint strip, Busted screen; 5 departments, reroll + undo, 1800 × 2400 PNG) and newspaper maker (Weazel News/LS Meteor/Vice City Gazette/LS Confidential, random articles, every line editable, 1240 px PNG + text exports). Paid AI modes not reproduced; photos never leave the browser. Proof: build exit 0 (2112 pages, sitemap 1048), harden 0 leaks, bare-name clean; production `01e77cce` after live-found layout fixes, cloud browser 4/4 PASS with fix re-checks. Site now 1001 tools. Next: create canvas makers, compare, maps, sell. Details: `muse changes/87th-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 86: GTA roleplay job / mission / script / phone tools)
 
