@@ -84,6 +84,9 @@ const urls = [
   // can never drift apart.
   ...[...fs.readFileSync(path.resolve('src/data/signGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
     .map((m) => ({ loc: `${SITE}/guides/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
+  // Upload-size guides (batch 92) — same data-driven pattern.
+  ...[...fs.readFileSync(path.resolve('src/data/uploadGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
+    .map((m) => ({ loc: `${SITE}/guides/upload/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
   ...tools.filter((t) => !sitemapExcluded.has(t.slug)).map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
 ];
 const seenLocs = new Set();
