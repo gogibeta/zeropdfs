@@ -1118,3 +1118,7 @@ New `/pdf-bookmarks/` tool: reads the existing outline into an editable nested l
 ## Batch 99 (2026-12-13) — File Hash additions
 
 File Hash gained SHA-384, HMAC (SHA-256/384/512/1 with user key), Hex/Base64 output, uppercase toggle, expected-hash verify (hex or Base64), per-hash copy, and a text-input mode. Production f73ed515, live PASS. Deskew already existed (zp-viral) and rename is covered by batch-rename — neither duplicated. See `muse changes/99th-changes.md`.
+
+## Batch 100 (2026-12-13) — PDF remove-metadata, fields-first
+
+Edit PDF Metadata now lists every field first — Title, Author, Subject, Keywords, Creator, Producer, creation/modification dates, XMP stream and custom Info keys — with per-field Remove and Remove-all. Removed fields are deleted (including the XMP stream object), and pdf-lib no longer re-stamps Producer/Creator over them. Production 264ba56f, live PASS. PDF forms creator was already covered by the editor's Field tools, so it was not duplicated. See `muse changes/100th-changes.md`.
