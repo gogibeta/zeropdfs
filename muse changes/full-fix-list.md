@@ -1379,3 +1379,4 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 90: verified display copy for password-protected PDFs (qpdf lossless decrypt + stamp), production f980c2be, live 5/5.
 - [x] Batch 91: SignValid document signature guides (17 document pages + /guides/ index, data-driven, sitemap 951), production c0f2c5d4, live 4/4 + fix re-check. State/upload-size guides remain (100+ target).
 - [x] Batch 92: SignValid upload-size guides (16 pages, 20 KB–20 MB, data-driven, sitemap 967), production cfc7b6e9, live curl 4/4 + cloud-browser live check 4/4 PASS. State guides remain (100+ target, 37 live).
+- [x] Batch 93: SignValid state e-District guides (36 pages, all 28 states + 8 UTs, data-driven, sitemap 1003), production 613dca1c, live curl 4/4 + cloud-browser live check 4/4 PASS. 73 guide pages live; 27+ remain for 100+ target.
