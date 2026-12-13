@@ -1754,7 +1754,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "file-hash",
     "name": "File Hash",
-    "desc": "Cryptographic browser-only File Hash privately on your device.",
+    "desc": "MD5, SHA-1/256/384/512 and HMAC hashes for a file or text — Hex/Base64, uppercase, expected-hash verify, per-hash copy. On-device, zero upload.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
