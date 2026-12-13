@@ -5541,6 +5541,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA RP"
   },
+  {
+    "slug": "gta-3d-text-generator",
+    "name": "GTA 3D Text Generator",
+    "desc": "Chunky block lettering with a solid extruded 3D shadow in 16 styles — transparent cut-out up to 4000 px wide or a full canvas on a backdrop or your screenshot, PNG, WebP or JPG.",
+    "category": "Image & Design",
+    "module": "zp-viral",
+    "badge": "GTA Create"
+  },
+  {
+    "slug": "gta-alert-designer",
+    "name": "GTA Stream Alert Designer",
+    "desc": "Follow, sub, cheer and raid alerts in Mission Passed, Wasted, Neon card and Banner styles — animated preview, 1920 × 1080 PNG frames, config .json and a StreamElements widget.",
+    "category": "Image & Design",
+    "module": "zp-viral",
+    "badge": "GTA Create"
+  },
+  {
+    "slug": "gta-before-after-thumbnail",
+    "name": "GTA Before/After Thumbnail Maker",
+    "desc": "A 1280 × 720 thumbnail with a dramatic diagonal split and VS badge for day 1 vs day 100, rags to riches, car builds and glow-ups — from your screenshots, no AI credits.",
+    "category": "Image & Design",
+    "module": "zp-viral",
+    "badge": "GTA Create"
+  },
+  {
+    "slug": "gta-best-time-to-post",
+    "name": "GTA Best Time To Post",
+    "desc": "A 7 × 24 audience heatmap for YouTube, TikTok or Twitch by niche, with the best slots starred, a weekly posting plan in your time zone and a CSV export.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA Create"
+  },
+  {
+    "slug": "gta-cam-frame-maker",
+    "name": "GTA Webcam Frame Maker",
+    "desc": "A stream camera frame with an exact transparent opening in 6 shapes and 5 border styles, name plate with socials, palms, OBS mask and HTML browser source.",
+    "category": "Image & Design",
+    "module": "zp-viral",
+    "badge": "GTA Create"
+  },
+  {
+    "slug": "gta-caption-generator",
+    "name": "GTA Caption Generator",
+    "desc": "Five captions per click for TikTok, Instagram, YouTube Shorts and X from 14 hook formulas, with category hashtag sets and lengths that fit each platform.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA Create"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
