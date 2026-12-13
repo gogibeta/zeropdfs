@@ -493,6 +493,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "cookie-banner-generator",
+    "name": "Cookie Banner Generator",
+    "desc": "Design a cookie consent banner with equal accept and reject, category preferences and Google consent mode v2, then copy one small self-contained snippet.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "cost-per-hire-calculator",
+    "name": "Cost per Hire Calculator",
+    "desc": "What each hire really costs: channel spend, software, checks, travel and team time, cost per hire by channel and as a share of first-year salary.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "csp-header-builder",
+    "name": "CSP Header Builder",
+    "desc": "Tick what your site loads and get a Content-Security-Policy for your server, Nginx, Apache, Netlify, Vercel or Cloudflare, plus a risk check for existing policies.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "csv-anonymizer",
+    "name": "CSV Anonymizer",
+    "desc": "See which CSV columns hold personal data and mask, hash, fake, generalise or remove each one before sharing the file.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "csv-merger",
+    "name": "CSV Merger",
+    "desc": "Stack several CSV files into one with columns aligned by name, or join two files on a shared column with match counts.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "csv-pivot-table",
+    "name": "CSV Pivot Table",
+    "desc": "Group CSV data like a spreadsheet pivot: sum, count, average, min or max by any column, with totals, a chart and CSV or Markdown export.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
