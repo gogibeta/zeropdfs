@@ -1,5 +1,5 @@
 import { PDF_TO_ALIAS } from '../lib/slugAliases';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
@@ -7,7 +7,6 @@ import LoadingState, { useBusyJob } from '../components/LoadingState';
 import {
   imagesToPdf,
   wordToPdf,
-  excelOrCsvToPdf,
   pptxToPdf,
   htmlOrMarkdownToPdf,
   htmlToPdfExact,
@@ -16,6 +15,7 @@ import {
   audioToPdf,
   epubToPdf,
 } from '../lib/convertEngine';
+import { parseSpreadsheet, spreadsheetToPdf, type ParsedWorkbook, type SpreadsheetPdfOptions } from '../lib/spreadsheetPdf';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 
 const IMAGE_SLUGS = new Set(['images-to-pdf', 'png-to-pdf', 'tiff-to-pdf', 'webp-to-pdf', 'jfif-to-pdf', 'svg-to-pdf', 'bmp-to-pdf', 'gif-to-pdf']);
@@ -49,6 +49,28 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
   // Auto-download from inside an async job is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
   const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  // Spreadsheet (excel-to-pdf / csv-to-pdf): parsed workbook + options.
+  const isSheet = slug === 'excel-to-pdf' || slug === 'csv-to-pdf';
+  const [workbook, setWorkbook] = useState<ParsedWorkbook | null>(null);
+  const [sheetSel, setSheetSel] = useState<string[]>([]);
+  const [sheetPaper, setSheetPaper] = useState<SpreadsheetPdfOptions['paper']>('a4');
+  const [sheetOrient, setSheetOrient] = useState<SpreadsheetPdfOptions['orientation']>('auto');
+  const [sheetFit, setSheetFit] = useState<SpreadsheetPdfOptions['fit']>('width');
+  const [sheetMargin, setSheetMargin] = useState<SpreadsheetPdfOptions['margin']>('normal');
+  const [sheetTitle, setSheetTitle] = useState(true);
+  const [sheetRepeat, setSheetRepeat] = useState(true);
+  const [sheetGrid, setSheetGrid] = useState(false);
+  useEffect(() => {
+    if (!isSheet || !files[0]) { setWorkbook(null); setSheetSel([]); return; }
+    let live = true;
+    parseSpreadsheet(files[0]).then((wb) => {
+      if (!live) return;
+      setWorkbook(wb);
+      setSheetSel(wb.sheets.map((sh) => sh.name));
+      setError('');
+    }).catch((e) => { if (live) { setWorkbook(null); setError((e as Error).message || 'Could not read this spreadsheet.'); } });
+    return () => { live = false; };
+  }, [isSheet, files]);
   const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
   const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
     setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
@@ -129,9 +151,14 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Converted Word to PDF (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'excel-to-pdf' || slug === 'csv-to-pdf') {
         if (!files[0]) throw new Error('Upload an Excel or CSV file.');
-        const out = await excelOrCsvToPdf(files[0], true);
+        const wb = workbook || await parseSpreadsheet(files[0]);
+        const { bytes: out, pages } = await spreadsheetToPdf(wb, {
+          sheets: sheetSel.length ? sheetSel : wb.sheets.map((sh) => sh.name),
+          paper: sheetPaper, orientation: sheetOrient, fit: sheetFit,
+          margin: sheetMargin, sheetTitle, repeatHeader: sheetRepeat, gridlines: sheetGrid,
+        });
         saveBytes(out, `${stripExt(files[0].name)}.pdf`);
-        setStatus(`Converted spreadsheet to PDF (${formatBytes(out.byteLength)}).`);
+        setStatus(`Converted spreadsheet to PDF — ${pages} page(s), formatting kept (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'pptx-to-pdf') {
         if (!files[0]) throw new Error('Upload a .pptx file.');
         const out = await pptxToPdf(files[0]);
@@ -239,6 +266,94 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
             ))}
           </div>
           <button type="button" onClick={() => setFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+        </div>
+      )}
+
+      {isSheet && workbook && (
+        <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <span className="font-semibold">Sheets:</span>
+            {workbook.sheets.map((sh) => (
+              <label key={sh.name} className="flex items-center gap-1.5">
+                <input type="checkbox" checked={sheetSel.includes(sh.name)}
+                  onChange={(e) => setSheetSel(e.target.checked ? [...sheetSel, sh.name] : sheetSel.filter((n) => n !== sh.name))} />
+                {sh.name} <span className="text-neutral-500">({Math.max(sh.maxRow + 1, 0)} rows)</span>
+              </label>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-3 items-end">
+            <label>Paper
+              <select value={sheetPaper} onChange={(e) => setSheetPaper(e.target.value as typeof sheetPaper)} className="input-field mt-1">
+                <option value="a4">A4</option>
+                <option value="letter">US Letter</option>
+                <option value="a3">A3</option>
+                <option value="legal">Legal</option>
+              </select>
+            </label>
+            <label>Orientation
+              <select value={sheetOrient} onChange={(e) => setSheetOrient(e.target.value as typeof sheetOrient)} className="input-field mt-1">
+                <option value="auto">Auto (sheet setting)</option>
+                <option value="portrait">Portrait</option>
+                <option value="landscape">Landscape</option>
+              </select>
+            </label>
+            <label>Width
+              <select value={sheetFit} onChange={(e) => setSheetFit(e.target.value as typeof sheetFit)} className="input-field mt-1">
+                <option value="width">Fit to page width</option>
+                <option value="actual">Actual size (split columns)</option>
+              </select>
+            </label>
+            <label>Margins
+              <select value={sheetMargin} onChange={(e) => setSheetMargin(e.target.value as typeof sheetMargin)} className="input-field mt-1">
+                <option value="normal">Normal</option>
+                <option value="narrow">Narrow</option>
+                <option value="none">Minimal</option>
+              </select>
+            </label>
+            <label className="flex items-center gap-1.5 pb-2"><input type="checkbox" checked={sheetTitle} onChange={(e) => setSheetTitle(e.target.checked)} /> Sheet name heading</label>
+            <label className="flex items-center gap-1.5 pb-2"><input type="checkbox" checked={sheetRepeat} onChange={(e) => setSheetRepeat(e.target.checked)} /> Repeat header row</label>
+            <label className="flex items-center gap-1.5 pb-2"><input type="checkbox" checked={sheetGrid} onChange={(e) => setSheetGrid(e.target.checked)} /> Gridlines</label>
+          </div>
+          <p className="text-neutral-500">Number formats, dates, merged cells, colours, borders, column widths and pictures are kept. Charts are not drawn. Old .xls files convert as formatted text (save as .xlsx in Excel to keep colours).</p>
+          {(() => {
+            const sh = workbook.sheets.find((x) => sheetSel.includes(x.name)) || workbook.sheets[0];
+            if (!sh) return null;
+            const rows = Math.min(sh.maxRow + 1, 30);
+            const cols = Math.min(sh.maxCol + 1, 14);
+            return (
+              <div>
+                <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1">Preview — {sh.name}{sh.maxRow + 1 > rows || sh.maxCol + 1 > cols ? ` (first ${rows} rows × ${cols} columns)` : ''}</div>
+                <div className="overflow-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white text-neutral-900">
+                  <table className="border-collapse text-[11px]">
+                    <tbody>
+                      {Array.from({ length: rows }, (_, r) => (
+                        <tr key={r}>
+                          {Array.from({ length: cols }, (_, c) => {
+                            const cell = sh.cells.get(`${r},${c}`);
+                            if (cell?.covered) return null;
+                            return (
+                              <td key={c} colSpan={cell?.colSpan || 1} rowSpan={cell?.rowSpan || 1}
+                                className="border border-neutral-200 px-1.5 py-0.5 whitespace-nowrap"
+                                style={{
+                                  background: cell?.style.fill || undefined,
+                                  color: cell?.style.color,
+                                  fontWeight: cell?.style.bold ? 700 : undefined,
+                                  fontStyle: cell?.style.italic ? 'italic' : undefined,
+                                  textAlign: cell?.style.align || (cell?.numeric ? 'right' : 'left'),
+                                  minWidth: Math.min(160, Math.max(36, (sh.colWidthsPt[c] ?? 64) * 0.9)),
+                                }}>
+                                {cell?.text || ''}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
 
