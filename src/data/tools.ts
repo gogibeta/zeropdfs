@@ -325,6 +325,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "activation-rate-calculator",
+    "name": "Activation Rate Calculator",
+    "desc": "What share of signups reach the aha moment? Activation rate, the gap to your target, and the paying customers and revenue that gap is worth.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "acv-and-tcv-calculator",
+    "name": "ACV and TCV Calculator",
+    "desc": "Annual and total contract value from seats, price, term, yearly increases, discount and one-time fees \u2014 with a year-by-year table.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "cac-payback-calculator",
+    "name": "CAC Payback Calculator",
+    "desc": "Months of gross profit needed to earn back what a customer cost to acquire, from sales and marketing spend, new customers, revenue and margin.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "csat-calculator",
+    "name": "CSAT Calculator",
+    "desc": "Customer satisfaction score from 1\u20135 survey responses \u2014 top-two-box CSAT, average rating and the 95% confidence range.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "funnel-calculator",
+    "name": "Funnel Calculator",
+    "desc": "Visitors to signups to activated to paying customers \u2014 stage counts, overall conversion, revenue and where the funnel leaks most.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "burn-multiple-calculator",
+    "name": "Burn Multiple Calculator",
+    "desc": "How efficiently you grow: net burn divided by net new ARR, rated on the Bessemer scale from amazing to bad.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
