@@ -1,0 +1,76 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../../data/tools';
+import { ERROR_GUIDES } from '../../../data/errorGuides';
+
+export function getStaticPaths() {
+  return ERROR_GUIDES.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+
+const { guide } = Astro.props;
+const idx = ERROR_GUIDES.findIndex((g) => g.slug === guide.slug);
+const neighbours = [ERROR_GUIDES[idx - 1], ERROR_GUIDES[idx + 1]].filter(Boolean);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={`${guide.title} — PDF Signature Error Explained | ZeroPDF`}
+  description={`What ${guide.title.toLowerCase()} means on a signed PDF, the usual causes, and what to do — including why genuine Indian government PDFs signed under the CCA India chain trigger viewer warnings. Check your file free in your browser, no upload.`}
+  canonicalPath={`/guides/error/${guide.slug}/`}
+  jsonLd={jsonLd}
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/guides/" class="inline-flex min-h-[44px] items-center text-xs text-indigo-500 hover:underline">← All signature guides</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">{guide.title}</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">{guide.meaning}</p>
+
+    <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-2">
+      <div class="font-bold">The honest distinction</div>
+      <p class="text-neutral-600 dark:text-neutral-400">
+        A viewer that does not ship the CCA India roots abstains on genuine Indian government PDFs — that is a
+        trust-store gap, not forgery. A signature that is actually broken fails the integrity check. The checker
+        separates the two: file integrity, certificate chain to a CCA India root, no changes after signing, and
+        certificate validity on the signing date. Revocation is reported honestly as not checked.
+      </p>
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">Usual causes</h2>
+    <ul class="list-disc pl-5 space-y-2 text-neutral-600 dark:text-neutral-400">
+      {guide.causes.map((cause) => <li>{cause}</li>)}
+    </ul>
+
+    <h2 class="text-xl font-bold pt-2">What to do</h2>
+    <ol class="list-decimal pl-5 space-y-2 text-neutral-600 dark:text-neutral-400">
+      {guide.fixes.map((fix) => <li>{fix}</li>)}
+      <li>Open the <a href="/pdf-signature-checker/" class="text-indigo-500 hover:underline">PDF Signature Checker</a> and drop in the original file exactly as issued — the check runs in your browser and nothing is uploaded.</li>
+    </ol>
+
+    <h2 class="text-xl font-bold pt-2">Questions</h2>
+    <div class="space-y-3">
+      {guide.faqs.map((faq) => (
+        <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div class="font-bold">{faq.q}</div>
+          <p class="text-neutral-600 dark:text-neutral-400 mt-1">{faq.a}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a href="/pdf-signature-checker/" class="btn-primary min-h-[44px]">Check your signed PDF now</a>
+      <a href="/guides/fix-validity-unknown-pdf/" class="btn-secondary min-h-[44px]">Fix “Validity Unknown”</a>
+      {neighbours.map((n) => (
+        <a href={`/guides/error/${n.slug}/`} class="btn-secondary min-h-[44px]">{n.title}</a>
+      ))}
+    </div>
+    <p class="text-xs text-neutral-500">Everything runs in your browser — the file is never uploaded. {TOOLS.length} tools, free forever.</p>
+  </main>
+</BaseLayout>
