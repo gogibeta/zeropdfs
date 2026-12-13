@@ -75,9 +75,15 @@ const urls = [
   { loc: `${SITE}/ilovepdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/smallpdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/adobe-acrobat-alternative/`, prio: '0.8', freq: 'monthly' },
+  { loc: `${SITE}/guides/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/guides/fix-validity-unknown-pdf/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/guides/digilocker-pdf-signature-verify/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/guides/certificate-authorities/`, prio: '0.8', freq: 'monthly' },
+  // Document signature guides (batch 91) — slugs parsed from the data file
+  // that also drives src/pages/guides/[slug].astro, so sitemap and pages
+  // can never drift apart.
+  ...[...fs.readFileSync(path.resolve('src/data/signGuides.ts'), 'utf8').matchAll(/slug: '([a-z0-9-]+)'/g)]
+    .map((m) => ({ loc: `${SITE}/guides/${m[1]}/`, prio: '0.7', freq: 'monthly' })),
   ...tools.filter((t) => !sitemapExcluded.has(t.slug)).map((t) => ({ loc: `${SITE}/${t.slug}/`, prio: '0.9', freq: 'monthly' })),
 ];
 const seenLocs = new Set();
