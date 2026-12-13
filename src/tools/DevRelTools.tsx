@@ -4211,6 +4211,866 @@ function ConvertibleNoteTool() {
 }
 
 
+/* ---------------- Batch 112: brokefounder pack part 6 ---------------- */
+
+function parseCsvText(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', quoted = false;
+  const src = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); cell = ''; if (row.some((c) => c.trim() !== '')) rows.push(row); row = []; }
+    else cell += ch;
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim() !== '')) rows.push(row);
+  return rows;
+}
+function toCsvText(rows: string[][]): string {
+  return rows.map((r) => r.map((c) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
+}
+function csvNum(v: string): number {
+  let s = (v || '').trim();
+  if (!s) return NaN;
+  let neg = false;
+  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+  s = s.replace(/[$€£¥\s]/g, '').replace(/%$/, '');
+  if (/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s)) s = s.replace(/\./g, '').replace(',', '.');
+  else s = s.replace(/,/g, '');
+  const n = parseFloat(s);
+  return Number.isFinite(n) ? (neg ? -n : n) : NaN;
+}
+const inputCls = 'input-field min-h-[44px] w-full';
+const tableWrapCls = 'overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]';
+const thCls = 'p-3 text-left text-xs font-semibold';
+const tdCls = 'p-3 tabular-nums';
+
+/* ---------------- Cookie Banner Generator ---------------- */
+
+function CookieBannerTool() {
+  const [position, setPosition] = useState('bar');
+  const [bg, setBg] = useState('#ffffff');
+  const [fg, setFg] = useState('#1f2328');
+  const [btn, setBtn] = useState('#2340e0');
+  const [btnText, setBtnText] = useState('#ffffff');
+  const [title, setTitle] = useState('We use cookies');
+  const [message, setMessage] = useState('We use necessary cookies to make this site work. With your consent, we also use analytics cookies to improve the site and marketing cookies to measure our ads. You can change your choice at any time.');
+  const [policyText, setPolicyText] = useState('Cookie policy');
+  const [policyUrl, setPolicyUrl] = useState('/privacy');
+  const [acceptText, setAcceptText] = useState('Accept all');
+  const [rejectText, setRejectText] = useState('Reject all');
+  const [prefsText, setPrefsText] = useState('Preferences');
+  const [saveText, setSaveText] = useState('Save choices');
+  const [cats, setCats] = useState<Record<string, boolean>>({ analytics: true, marketing: true, preferences: false });
+  const [months, setMonths] = useState(6);
+  const [cookieName, setCookieName] = useState('cookie_consent');
+  const [reopen, setReopen] = useState(true);
+  const [consentMode, setConsentMode] = useState(true);
+  const [previewState, setPreviewState] = useState<'banner' | 'prefs' | 'done'>('banner');
+  const [choice, setChoice] = useState<Record<string, boolean>>({ analytics: false, marketing: false, preferences: false });
+
+  const activeCats = Object.keys(cats).filter((c) => cats[c]);
+  const maxAge = Math.round(months * 30.44 * 24 * 3600);
+  const safeName = /^[A-Za-z0-9_-]+$/.test(cookieName) ? cookieName : 'cookie_consent';
+
+  const snippet = useMemo(() => {
+    const catRows = activeCats.map((c) =>
+      '      <label style="display:flex;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" data-ccb-cat="' + c + '" style="width:18px;height:18px;margin-top:2px"><span><strong style="text-transform:capitalize">' + c + ' cookies</strong><br><small style="opacity:.8">Scripts marked data-category="' + c + '" run only if this is on.</small></span></label>'
+    ).join('\n');
+    const lines = [
+      '<!-- Cookie consent banner: no third parties, nothing loaded from elsewhere. -->',
+      '<!-- Paste before your analytics/tag scripts. Give optional scripts type="text/plain" data-category="analytics" (or marketing, preferences). -->',
+      '<div id="ccb" role="dialog" aria-label="' + title.replace(/"/g, '&quot;') + '" hidden style="position:fixed;z-index:2147483000;font:14px/1.5 system-ui,sans-serif;' +
+        (position === 'bar' ? 'left:0;right:0;bottom:0' : position === 'left' ? 'left:16px;bottom:16px;width:min(400px,calc(100vw - 32px))' : position === 'right' ? 'right:16px;bottom:16px;width:min(400px,calc(100vw - 32px))' : 'inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.5)') + '">',
+      '  <div style="background:' + bg + ';color:' + fg + ';padding:18px 20px;border:1px solid rgba(127,127,127,.35);border-radius:' + (position === 'bar' ? '0' : '12px') + ';box-shadow:0 8px 28px rgba(0,0,0,.18);max-height:calc(100vh - 32px);overflow:auto;' + (position === 'center' ? 'width:min(480px,100%)' : '') + '">',
+      title ? '    <p style="margin:0 0 4px;font-size:16px;font-weight:700">' + title + '</p>' : '',
+      '    <p style="margin:0">' + message + ' <a href="' + policyUrl + '" style="color:inherit;text-decoration:underline">' + policyText + '</a></p>',
+      '    <div id="ccb-prefs" hidden style="display:grid;gap:10px;margin-top:14px">',
+      '      <label style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" checked disabled style="width:18px;height:18px;margin-top:2px"><span><strong>Necessary</strong><br><small style="opacity:.8">Always on. Needed for the site to work.</small></span></label>',
+      catRows,
+      '    </div>',
+      '    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px">',
+      '      <button id="ccb-accept" style="flex:1 1 0;min-width:110px;min-height:44px;padding:8px 14px;border:2px solid ' + btn + ';border-radius:8px;background:' + btn + ';color:' + btnText + ';font:inherit;font-weight:600;cursor:pointer">' + acceptText + '</button>',
+      '      <button id="ccb-reject" style="flex:1 1 0;min-width:110px;min-height:44px;padding:8px 14px;border:2px solid ' + btn + ';border-radius:8px;background:' + btn + ';color:' + btnText + ';font:inherit;font-weight:600;cursor:pointer">' + rejectText + '</button>',
+      '      <button id="ccb-show-prefs" style="flex:1 1 0;min-width:110px;min-height:44px;padding:8px 14px;border:2px solid currentColor;border-radius:8px;background:transparent;color:' + fg + ';font:inherit;font-weight:600;cursor:pointer">' + prefsText + '</button>',
+      '      <button id="ccb-save" hidden style="flex:1 1 0;min-width:110px;min-height:44px;padding:8px 14px;border:2px solid ' + btn + ';border-radius:8px;background:' + btn + ';color:' + btnText + ';font:inherit;font-weight:600;cursor:pointer">' + saveText + '</button>',
+      '    </div>',
+      '  </div>',
+      '</div>',
+      reopen ? '<button id="ccb-reopen" hidden style="position:fixed;z-index:2147482999;bottom:16px;' + (position === 'left' ? 'left:16px' : 'right:16px') + ';padding:8px 14px;border:1px solid rgba(127,127,127,.5);border-radius:999px;background:' + bg + ';color:' + fg + ';font:13px system-ui,sans-serif;cursor:pointer">Cookie settings</button>' : '',
+      '<script>',
+      '(function () {',
+      '  var NAME = "' + safeName + '", MAX_AGE = ' + maxAge + '; // ' + months + ' months',
+      '  var CATS = ' + JSON.stringify(activeCats) + ';',
+      consentMode ? '  window.dataLayer = window.dataLayer || [];\n  function gtag(){ dataLayer.push(arguments); }\n  gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "denied", functionality_storage: "denied" });' : '',
+      '  function read() { var m = document.cookie.match(new RegExp("(?:^|; )" + NAME + "=([^;]*)")); try { return m ? JSON.parse(decodeURIComponent(m[1])) : null; } catch (e) { return null; } }',
+      '  function apply(choice) {',
+      '    document.querySelectorAll(\'script[type="text/plain"][data-category]\').forEach(function (s) {',
+      '      if (!choice[s.dataset.category]) return;',
+      '      var n = document.createElement("script");',
+      '      if (s.src) n.src = s.src; else n.textContent = s.textContent;',
+      '      document.head.appendChild(n); s.remove();',
+      '    });',
+      consentMode ? '    gtag("consent", "update", { analytics_storage: choice.analytics ? "granted" : "denied", ad_storage: choice.marketing ? "granted" : "denied", ad_user_data: choice.marketing ? "granted" : "denied", ad_personalization: choice.marketing ? "granted" : "denied", functionality_storage: choice.preferences ? "granted" : "denied" });' : '',
+      '  }',
+      '  function save(choice) { document.cookie = NAME + "=" + encodeURIComponent(JSON.stringify(choice)) + "; max-age=" + MAX_AGE + "; path=/; SameSite=Lax"; apply(choice); hide(); }',
+      '  var box = document.getElementById("ccb");',
+      reopen ? '  var reopenBtn = document.getElementById("ccb-reopen");' : '',
+      '  function hide() { box.hidden = true;' + (reopen ? ' reopenBtn.hidden = false;' : '') + ' }',
+      '  function show() { box.hidden = false;' + (reopen ? ' reopenBtn.hidden = true;' : '') + ' }',
+      '  document.getElementById("ccb-accept").onclick = function () { var c = {}; CATS.forEach(function (k) { c[k] = true; }); save(c); };',
+      '  document.getElementById("ccb-reject").onclick = function () { var c = {}; CATS.forEach(function (k) { c[k] = false; }); save(c); };',
+      '  document.getElementById("ccb-show-prefs").onclick = function () { document.getElementById("ccb-prefs").hidden = false; document.getElementById("ccb-save").hidden = false; this.hidden = true; };',
+      '  document.getElementById("ccb-save").onclick = function () { var c = {}; document.querySelectorAll("[data-ccb-cat]").forEach(function (i) { c[i.dataset.ccbCat] = i.checked; }); save(c); };',
+      reopen ? '  reopenBtn.onclick = show;' : '',
+      '  var existing = read();',
+      '  if (existing) { apply(existing);' + (reopen ? ' reopenBtn.hidden = false;' : '') + ' } else show();',
+      '})();',
+      '<' + '/script>',
+    ];
+    return lines.filter((l) => l !== '').join('\n');
+  }, [position, bg, fg, btn, btnText, title, message, policyText, policyUrl, acceptText, rejectText, prefsText, saveText, activeCats.join(','), months, safeName, reopen, consentMode]);
+
+  const decide = (c: Record<string, boolean>) => { setChoice(c); setPreviewState('done'); };
+  const allOn = Object.fromEntries(activeCats.map((c) => [c, true]));
+  const allOff = Object.fromEntries(activeCats.map((c) => [c, false]));
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Design a cookie consent banner, preview it live, and copy one small snippet of HTML, CSS and JavaScript. No account, no external script, no tracking. Accept and reject always look the same and sit side by side — European regulators expect refusing to be as easy as accepting.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Position">
+          <select className={inputCls} value={position} onChange={(e) => setPosition(e.target.value)}>
+            <option value="bar">Bottom bar</option><option value="left">Bottom left</option><option value="right">Bottom right</option><option value="center">Center</option>
+          </select>
+        </Field>
+        <Field label="Remember the choice for (months)"><input type="number" className={inputCls} value={months} onChange={(e) => parseNum(e.target.value, setMonths)} /></Field>
+        <Field label="Background"><input type="color" className={inputCls} value={bg} onChange={(e) => setBg(e.target.value)} /></Field>
+        <Field label="Text"><input type="color" className={inputCls} value={fg} onChange={(e) => setFg(e.target.value)} /></Field>
+        <Field label="Buttons"><input type="color" className={inputCls} value={btn} onChange={(e) => setBtn(e.target.value)} /></Field>
+        <Field label="Button text"><input type="color" className={inputCls} value={btnText} onChange={(e) => setBtnText(e.target.value)} /></Field>
+        <Field label="Title (optional)"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label="Cookie name"><input className={inputCls} value={cookieName} onChange={(e) => setCookieName(e.target.value)} /></Field>
+      </div>
+      <Field label="Message — say what each kind of cookie is for, in plain words">
+        <textarea rows={3} className={inputCls} value={message} onChange={(e) => setMessage(e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Policy link text"><input className={inputCls} value={policyText} onChange={(e) => setPolicyText(e.target.value)} /></Field>
+        <Field label="Policy link"><input className={inputCls} value={policyUrl} onChange={(e) => setPolicyUrl(e.target.value)} /></Field>
+        <Field label="Accept button"><input className={inputCls} value={acceptText} onChange={(e) => setAcceptText(e.target.value)} /></Field>
+        <Field label="Reject button"><input className={inputCls} value={rejectText} onChange={(e) => setRejectText(e.target.value)} /></Field>
+        <Field label="Preferences button"><input className={inputCls} value={prefsText} onChange={(e) => setPrefsText(e.target.value)} /></Field>
+        <Field label="Save button"><input className={inputCls} value={saveText} onChange={(e) => setSaveText(e.target.value)} /></Field>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {['analytics', 'marketing', 'preferences'].map((c) => (
+          <label key={c} className="flex min-h-[44px] items-center gap-2 text-sm capitalize">
+            <input type="checkbox" className="h-5 w-5" checked={!!cats[c]} onChange={(e) => setCats({ ...cats, [c]: e.target.checked })} />
+            {c} cookies
+          </label>
+        ))}
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={reopen} onChange={(e) => setReopen(e.target.checked)} />
+          Show a Cookie settings button after a choice
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={consentMode} onChange={(e) => setConsentMode(e.target.checked)} />
+          Send Google consent mode v2 signals
+        </label>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Live preview — try the buttons; nothing is saved here</span>
+        <div className="relative min-h-[220px] overflow-hidden rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+          <p className="text-sm text-[#7b7f8a]">Your page content sits behind the banner.</p>
+          {previewState !== 'done' ? (
+            <div style={{ background: bg, color: fg, borderRadius: position === 'bar' ? 0 : 12, width: position === 'bar' || position === 'center' ? '100%' : 'min(400px,100%)', marginLeft: position === 'right' ? 'auto' : undefined, marginTop: 24 }} className="border border-black/10 p-5 shadow-lg">
+              {title && <p className="mb-1 text-base font-bold">{title}</p>}
+              <p className="text-sm">{message} <a href={policyUrl} onClick={(e) => e.preventDefault()} className="underline">{policyText}</a></p>
+              {previewState === 'prefs' && (
+                <div className="mt-3 grid gap-2 text-sm">
+                  <label className="flex items-start gap-2"><input type="checkbox" checked disabled className="mt-0.5 h-5 w-5" /><span><strong>Necessary</strong> — always on</span></label>
+                  {activeCats.map((c) => (
+                    <label key={c} className="flex items-start gap-2 capitalize"><input type="checkbox" className="mt-0.5 h-5 w-5" checked={!!choice[c]} onChange={(e) => setChoice({ ...choice, [c]: e.target.checked })} /><span><strong>{c} cookies</strong></span></label>
+                  ))}
+                </div>
+              )}
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button type="button" onClick={() => decide(allOn)} style={{ background: btn, color: btnText, borderColor: btn }} className="min-h-[44px] flex-1 rounded-lg border-2 px-3 font-semibold">{acceptText}</button>
+                <button type="button" onClick={() => decide(allOff)} style={{ background: btn, color: btnText, borderColor: btn }} className="min-h-[44px] flex-1 rounded-lg border-2 px-3 font-semibold">{rejectText}</button>
+                {previewState === 'banner'
+                  ? <button type="button" onClick={() => setPreviewState('prefs')} style={{ color: fg }} className="min-h-[44px] flex-1 rounded-lg border-2 border-current px-3 font-semibold">{prefsText}</button>
+                  : <button type="button" onClick={() => decide(choice)} style={{ background: btn, color: btnText, borderColor: btn }} className="min-h-[44px] flex-1 rounded-lg border-2 px-3 font-semibold">{saveText}</button>}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 space-y-2 text-sm">
+              <p>Choice saved in cookie <strong>{safeName}</strong> for {months} months. Scripts allowed to run: <strong>{activeCats.filter((c) => choice[c]).join(', ') || 'none — necessary only'}</strong>.</p>
+              {consentMode && <p>Google consent signal: analytics_storage {choice.analytics ? 'granted' : 'denied'}, ad_storage {choice.marketing ? 'granted' : 'denied'}.</p>}
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setPreviewState('banner'); setChoice(allOff); }}>Start over</button>
+            </div>
+          )}
+        </div>
+      </div>
+      <Output label="Your banner snippet — paste before your analytics or tag scripts" text={snippet} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={snippet} label="Copy snippet" />
+        <DlBtn text={snippet} filename="cookie-banner.html" label="Download cookie-banner.html" type="text/html" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Six months is common, and what France's CNIL recommends. Give optional scripts type="text/plain" and data-category="analytics" (or marketing, preferences) and the snippet activates only the ones the visitor allowed. This is a starting point, not legal advice.</p>
+    </div>
+  );
+}
+
+/* ---------------- Cost per Hire Calculator ---------------- */
+
+type HireChannel = { name: string; mode: string; amount: number; hires: number };
+function CostPerHireTool() {
+  const [salary, setSalary] = useState(95000);
+  const [channels, setChannels] = useState<HireChannel[]>([
+    { name: 'LinkedIn job ads', mode: 'total', amount: 3600, hires: 2 },
+    { name: 'Recruiting agency', mode: 'pct', amount: 20, hires: 1 },
+    { name: 'Employee referrals', mode: 'per', amount: 2000, hires: 2 },
+    { name: 'Careers page', mode: 'total', amount: 0, hires: 1 },
+  ]);
+  const [software, setSoftware] = useState(2400);
+  const [checks, setChecks] = useState(300);
+  const [travel, setTravel] = useState(1800);
+  const [otherExt, setOtherExt] = useState(0);
+  const [recHours, setRecHours] = useState(120);
+  const [recRate, setRecRate] = useState(75);
+  const [intHours, setIntHours] = useState(180);
+  const [intRate, setIntRate] = useState(70);
+  const [onboardPer, setOnboardPer] = useState(1500);
+
+  const spendOf = (c: HireChannel) => c.mode === 'pct' ? (salary * c.amount / 100) * c.hires : c.mode === 'per' ? c.amount * c.hires : c.amount;
+  const hires = channels.reduce((a, c) => a + c.hires, 0);
+  const channelSpend = channels.reduce((a, c) => a + spendOf(c), 0);
+  const external = channelSpend + software + checks + travel + otherExt;
+  const recruiter = recHours * recRate, interviewer = intHours * intRate, onboarding = onboardPer * hires;
+  const internal = recruiter + interviewer + onboarding;
+  const total = external + internal;
+  const perHire = hires > 0 ? total / hires : 0;
+  const share = salary > 0 ? (perHire / salary) * 100 : 0;
+  const sharedPer = hires > 0 ? (total - channelSpend) / hires : 0;
+  const verdict = share < 10 ? 'Lean' : share <= 20 ? 'Moderate' : 'Expensive';
+  const breakdown: [string, number][] = [
+    ['Sourcing channels', channelSpend], ['Interviewer time (internal)', interviewer],
+    ['Recruiter time (internal)', recruiter], ['Onboarding (internal)', onboarding],
+    ['Recruiting software', software], ['Travel and relocation', travel],
+    ['Background checks', checks], ['Other external', otherExt],
+  ].filter(([, v]) => v > 0) as [string, number][];
+  const summary = 'Cost per hire: ' + money(perHire) + ' — ' + hires + ' hires cost ' + money(total) + ' in total (' + money(external) + ' external, ' + money(internal) + ' internal), ' + share.toFixed(1) + '% of a ' + money(salary) + ' first-year salary (' + verdict.toLowerCase() + ').';
+  const csv = toCsvText([['Channel', 'Hires', 'Spend', 'Per hire', 'With shared costs'],
+    ...channels.map((c) => [c.name, String(c.hires), String(Math.round(spendOf(c))), c.hires ? String(Math.round(spendOf(c) / c.hires)) : '', c.hires ? String(Math.round(spendOf(c) / c.hires + sharedPer)) : ''])]);
+
+  const upd = (i: number, patch: Partial<HireChannel>) => setChannels(channels.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">What does each new hire really cost you? Add what you spent on channels, tools and team time over a period to see the cost per hire and which channels earn their keep. Every amount covers the same period, like a quarter or a year.</p>
+      <StatCards items={[
+        ['Cost per hire (' + verdict + ')', money(perHire)],
+        ['Total hiring cost', money(total)],
+        ['Share of first-year salary', share.toFixed(1) + '% of ' + money(salary)],
+        ['External per hire', money(hires ? external / hires : 0)],
+        ['Internal per hire', money(hires ? internal / hires : 0)],
+        ['Hires in period', String(hires)],
+      ]} />
+      <p className="text-sm">{summary}</p>
+      <Field label="Average first-year salary ($)"><input type="number" className={inputCls} value={salary} onChange={(e) => parseNum(e.target.value, setSalary)} /></Field>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Sourcing channels — agencies usually charge a % of salary; referral bonuses are per hire; add free channels too</span>
+        <div className="space-y-2">
+          {channels.map((c, i) => (
+            <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              <input aria-label="Channel name" className={inputCls} value={c.name} onChange={(e) => upd(i, { name: e.target.value })} />
+              <select aria-label="Paid as" className={inputCls} value={c.mode} onChange={(e) => upd(i, { mode: e.target.value })}>
+                <option value="total">Total spend $</option><option value="per">Per hire $</option><option value="pct">% of salary</option>
+              </select>
+              <input aria-label="Amount" type="number" className={inputCls} value={c.amount} onChange={(e) => parseNum(e.target.value, (n) => upd(i, { amount: n }))} />
+              <input aria-label="Hires" type="number" className={inputCls} value={c.hires} onChange={(e) => parseNum(e.target.value, (n) => upd(i, { hires: n }))} />
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setChannels(channels.filter((_, j) => j !== i))}>Remove</button>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn-secondary mt-2 min-h-[44px]" onClick={() => setChannels([...channels, { name: 'New channel', mode: 'total', amount: 0, hires: 0 }])}>Add a channel</button>
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Channel</th><th className={thCls}>Hires</th><th className={thCls}>Spend</th><th className={thCls}>Per hire</th><th className={thCls}>With shared costs</th></tr></thead>
+          <tbody>{channels.map((c, i) => (
+            <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{c.name}</td><td className={tdCls}>{c.hires}</td><td className={tdCls}>{money(spendOf(c))}</td>
+              <td className={tdCls}>{c.hires ? money(spendOf(c) / c.hires) : '—'}</td>
+              <td className={tdCls}>{c.hires ? money(spendOf(c) / c.hires + sharedPer) : '—'}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Shared costs ({money(sharedPer)} per hire) are everything that is not channel spend — software, checks, travel, other and team time — spread evenly over every hire.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Recruiting software ($)"><input type="number" className={inputCls} value={software} onChange={(e) => parseNum(e.target.value, setSoftware)} /></Field>
+        <Field label="Background checks ($)"><input type="number" className={inputCls} value={checks} onChange={(e) => parseNum(e.target.value, setChecks)} /></Field>
+        <Field label="Travel and relocation ($)"><input type="number" className={inputCls} value={travel} onChange={(e) => parseNum(e.target.value, setTravel)} /></Field>
+        <Field label="Other external ($)"><input type="number" className={inputCls} value={otherExt} onChange={(e) => parseNum(e.target.value, setOtherExt)} /></Field>
+        <Field label="Recruiter hours"><input type="number" className={inputCls} value={recHours} onChange={(e) => parseNum(e.target.value, setRecHours)} /></Field>
+        <Field label="Recruiter cost an hour ($)"><input type="number" className={inputCls} value={recRate} onChange={(e) => parseNum(e.target.value, setRecRate)} /></Field>
+        <Field label="Interviewer hours"><input type="number" className={inputCls} value={intHours} onChange={(e) => parseNum(e.target.value, setIntHours)} /></Field>
+        <Field label="Interviewer cost an hour ($)"><input type="number" className={inputCls} value={intRate} onChange={(e) => parseNum(e.target.value, setIntRate)} /></Field>
+        <Field label="Onboarding, per hire ($)"><input type="number" className={inputCls} value={onboardPer} onChange={(e) => parseNum(e.target.value, setOnboardPer)} /></Field>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Where the money goes</span>
+        <div className="space-y-1.5">
+          {breakdown.map(([k, v]) => (
+            <div key={k} className="flex items-center gap-3 text-sm">
+              <span className="w-52 shrink-0">{k}</span>
+              <span className="h-3 rounded bg-[#3a95f5]" style={{ width: Math.max(2, total ? (v / total) * 40 : 0) + '%' }} />
+              <span className="tabular-nums">{money(v)}, {total ? Math.round((v / total) * 100) : 0}%</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csv} filename="cost-per-hire.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Under 10% of first-year salary is lean, 10–20% moderate, over 20% expensive — about what an agency charges. Cost per hire is external plus internal costs divided by hires, the ANSI/SHRM formula. Internal cost an hour is pay plus overhead, divided by hours worked.</p>
+    </div>
+  );
+}
+
+/* ---------------- CSP Header Builder ---------------- */
+
+function CspTool() {
+  const [feat, setFeat] = useState<Record<string, boolean>>({ own: true, gtm: true, ga: true, stripe: true, youtube: true, fonts: true, dataImg: true, strictDynamic: false, unsafeEval: false, inlineStyles: true, upgrade: true, reportOnly: true });
+  const [inlineScripts, setInlineScripts] = useState('nonce');
+  const [imgHosts, setImgHosts] = useState('images.example.com');
+  const [apiHosts, setApiHosts] = useState('api.example.com');
+  const [frameHosts, setFrameHosts] = useState('');
+  const [frameAncestors, setFrameAncestors] = useState("'self'");
+  const [reportUri, setReportUri] = useState('https://example.com/csp-reports');
+  const [extra, setExtra] = useState('');
+  const [format, setFormat] = useState('header');
+  const [paste, setPaste] = useState('');
+
+  const hosts = (s: string, scheme = 'https://') => s.split(/[,\s]+/).map((h) => h.trim()).filter(Boolean).map((h) => (/^https?:\/\//.test(h) ? h : scheme + h));
+  const directives: [string, string[]][] = [];
+  const add = (name: string, srcs: string[]) => { const u = [...new Set(srcs.filter(Boolean))]; if (u.length) directives.push([name, u]); };
+  const script: string[] = [], style: string[] = [], img: string[] = [], font: string[] = [], connect: string[] = [], frame: string[] = [];
+  if (feat.own) { script.push("'self'"); style.push("'self'"); img.push("'self'"); font.push("'self'"); connect.push("'self'"); frame.push("'self'"); }
+  if (inlineScripts === 'nonce') script.push("'nonce-{RANDOM}'");
+  if (inlineScripts === 'hashes') script.push("'sha256-REPLACE_WITH_YOUR_HASH'");
+  if (inlineScripts === 'unsafe') script.push("'unsafe-inline'");
+  if (feat.strictDynamic) script.push("'strict-dynamic'");
+  if (feat.unsafeEval) script.push("'unsafe-eval'");
+  if (feat.gtm) { script.push('https://www.googletagmanager.com'); img.push('https://www.googletagmanager.com'); connect.push('https://*.googletagmanager.com'); }
+  if (feat.ga) { script.push('https://*.googletagmanager.com'); img.push('https://*.google-analytics.com', 'https://*.googletagmanager.com'); connect.push('https://*.google-analytics.com', 'https://*.analytics.google.com'); }
+  if (feat.stripe) { script.push('https://js.stripe.com', 'https://*.js.stripe.com', 'https://maps.googleapis.com'); connect.push('https://api.stripe.com', 'https://maps.googleapis.com'); frame.push('https://js.stripe.com', 'https://*.js.stripe.com', 'https://hooks.stripe.com'); }
+  if (feat.youtube) frame.push('https://www.youtube.com', 'https://www.youtube-nocookie.com');
+  if (feat.fonts) { style.push('https://fonts.googleapis.com'); font.push('https://fonts.gstatic.com'); }
+  if (feat.inlineStyles) style.push("'unsafe-inline'");
+  if (feat.dataImg) img.push('data:');
+  img.push(...hosts(imgHosts));
+  const api = hosts(apiHosts);
+  connect.push(...api, ...api.map((h) => h.replace('https://', 'wss://')));
+  frame.push(...hosts(frameHosts));
+  add('default-src', ["'self'"]);
+  add('script-src', script); add('style-src', style); add('img-src', img);
+  add('font-src', font); add('connect-src', connect); add('frame-src', frame);
+  add('object-src', ["'none'"]); add('base-uri', ["'self'"]); add('form-action', ["'self'"]);
+  if (frameAncestors) add('frame-ancestors', [frameAncestors]);
+  if (extra.trim()) {
+    for (const part of extra.split(';')) {
+      const bits = part.trim().split(/\s+/).filter(Boolean);
+      if (bits.length > 1) {
+        const existing = directives.find(([n]) => n === bits[0]);
+        if (existing) existing[1] = [...new Set([...existing[1], ...bits.slice(1)])];
+        else directives.push([bits[0], bits.slice(1)]);
+      }
+    }
+  }
+  let policy = directives.map(([n, s]) => n + ' ' + s.join(' ')).join('; ');
+  if (feat.upgrade) policy += '; upgrade-insecure-requests';
+  if (reportUri.trim()) policy += '; report-uri ' + reportUri.trim() + '; report-to csp-endpoint';
+  const headerName = feat.reportOnly ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
+  const formats: Record<string, string> = {
+    header: headerName + ': ' + policy + (reportUri.trim() ? '\nReporting-Endpoints: csp-endpoint="' + reportUri.trim() + '"' : ''),
+    nginx: 'add_header ' + headerName + ' "' + policy + '" always;',
+    apache: 'Header set ' + headerName + ' "' + policy + '"',
+    netlify: '/*\n  ' + headerName + ': ' + policy,
+    vercel: JSON.stringify({ headers: [{ source: '/(.*)', headers: [{ key: headerName, value: policy }] }] }, null, 2),
+    cloudflare: 'addEventListener("fetch", (event) => {\n  event.respondWith((async () => {\n    const res = await fetch(event.request);\n    const headers = new Headers(res.headers);\n    headers.set("' + headerName + '", ' + JSON.stringify(policy) + ');\n    return new Response(res.body, { ...res, headers });\n  })());\n});',
+    meta: '<meta http-equiv="Content-Security-Policy" content="' + policy.replace(/"/g, '&quot;') + '">',
+  };
+  const notes: string[] = [];
+  if (inlineScripts === 'nonce') notes.push('Replace {RANDOM} with a new random value (16 bytes or more, base64) on every response, and put the same value in nonce="..." on each inline script. A static site cannot do this: use hashes there.');
+  if (inlineScripts === 'unsafe') notes.push("'unsafe-inline' in script-src lets any injected script run — it removes most of CSP's XSS protection. Move to nonces or hashes.");
+  if (feat.unsafeEval) notes.push("'unsafe-eval' allows eval() and friends. Some older libraries and GTM custom JavaScript variables need it; drop it if you can.");
+  if (feat.reportOnly) notes.push('Report-only: nothing is blocked yet. Watch the reports for a week or two, fix what you missed, then switch to the enforced header.');
+  if (feat.reportOnly && feat.upgrade) notes.push('Browsers ignore upgrade-insecure-requests in a report-only policy. It starts working when you switch to the enforced header.');
+  notes.push('Third-party domain lists change. Check each provider\'s CSP guidance before you ship, and watch for violation reports.');
+
+  const risks: string[] = [];
+  if (paste.trim()) {
+    const p = paste.toLowerCase();
+    const dir = (name: string) => { const m = p.match(new RegExp(name + '\\s+([^;]+)')); return m ? m[1] : ''; };
+    const scriptSrc = dir('script-src') || dir('default-src');
+    if (!dir('default-src')) risks.push('No default-src: directives you forget fall back to allowing everything.');
+    if (scriptSrc.includes("'unsafe-inline'")) risks.push("script-src allows 'unsafe-inline': injected inline scripts will run.");
+    if (scriptSrc.includes("'unsafe-eval'")) risks.push("script-src allows 'unsafe-eval': eval() and string timers are permitted.");
+    if (/(^|\s)\*(\s|$)/.test(scriptSrc)) risks.push('script-src contains a bare *: scripts can load from any host.');
+    if (scriptSrc.includes('data:')) risks.push('script-src allows data: URLs, a classic injection route.');
+    if (scriptSrc.includes('http:')) risks.push('script-src allows plain http: — scripts can be tampered with in transit.');
+    if (!dir('object-src')) risks.push("No object-src 'none': plugins/embeds are not locked down.");
+    if (!dir('base-uri')) risks.push("No base-uri: an injected <base> tag can redirect your relative URLs.");
+    if (!dir('frame-ancestors')) risks.push('No frame-ancestors: other sites can iframe your pages (clickjacking).');
+    if (!risks.length) risks.push('No obvious risks found in the pasted policy. Still test in report-only mode first.');
+  }
+
+  const toggle = (key: string, label: string, hint: string) => (
+    <label key={key} className="flex min-h-[44px] items-start gap-2 text-sm">
+      <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={!!feat[key]} onChange={(e) => setFeat({ ...feat, [key]: e.target.checked })} />
+      <span>{label}<span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</span></span>
+    </label>
+  );
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Tick what your site loads and get a Content-Security-Policy with every source explained, ready for your server or host. Paste an existing policy at the bottom to see what is risky in it.</p>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">1. What your site loads</span>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {toggle('own', 'Scripts hosted on your own domain', 'Your app bundle, framework files')}
+          {toggle('gtm', 'Google Tag Manager', 'Loads tags from googletagmanager.com')}
+          {toggle('ga', 'Google Analytics 4', 'gtag.js and the analytics hits')}
+          {toggle('stripe', 'Stripe.js', 'Stripe.js, Elements and 3D Secure frames')}
+          {toggle('youtube', 'YouTube embeds', 'Video players in iframes')}
+          {toggle('fonts', 'Google Fonts', 'Stylesheet and font files from Google')}
+          {toggle('dataImg', 'Images written into the page (data: URLs)', 'Inline SVG icons, small placeholders')}
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="2. Inline script tags">
+          <select className={inputCls} value={inlineScripts} onChange={(e) => setInlineScripts(e.target.value)}>
+            <option value="none">None</option><option value="nonce">Nonce</option><option value="hashes">Hashes</option><option value="unsafe">Allow all (unsafe)</option>
+          </select>
+        </Field>
+        <Field label="Who may put your pages in an iframe">
+          <select className={inputCls} value={frameAncestors} onChange={(e) => setFrameAncestors(e.target.value)}>
+            <option value="'none'">Nobody</option><option value="'self'">Only my site</option><option value="">Anyone (no directive)</option>
+          </select>
+        </Field>
+        <Field label="Image hosts (comma separated)"><input className={inputCls} value={imgHosts} onChange={(e) => setImgHosts(e.target.value)} /></Field>
+        <Field label="API or WebSocket hosts"><input className={inputCls} value={apiHosts} onChange={(e) => setApiHosts(e.target.value)} /></Field>
+        <Field label="Other sites in iframes"><input className={inputCls} value={frameHosts} onChange={(e) => setFrameHosts(e.target.value)} placeholder="booking.example.com, maps.example.com" /></Field>
+        <Field label="Report endpoint (optional)"><input className={inputCls} value={reportUri} onChange={(e) => setReportUri(e.target.value)} /></Field>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2">
+        {toggle('strictDynamic', "'strict-dynamic'", 'Scripts your trusted scripts load are trusted too. Good for tag managers and bundlers.')}
+        {toggle('unsafeEval', 'Code that needs eval()', "Some older libraries, GTM custom JavaScript variables. Adds 'unsafe-eval'.")}
+        {toggle('inlineStyles', 'Inline styles', '<style> tags or style attributes, which many frameworks and widgets use')}
+        {toggle('upgrade', 'upgrade-insecure-requests', 'Load http:// assets over https://')}
+        {toggle('reportOnly', 'Report-only mode', 'Reports what would be blocked without blocking it. The safe way to start.')}
+      </div>
+      <Field label="Extra sources per directive (e.g. media-src https://cdn.example.com; worker-src blob:)">
+        <input className={inputCls} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder="script-src https://cdn.example.com" />
+      </Field>
+      <StatCards items={[['Mode', feat.reportOnly ? 'Report only' : 'Enforced'], ['Directives', String(policy.split(';').length)], ['Header', headerName]]} />
+      <Output label="Your policy" text={policy} />
+      <div className="space-y-1.5 text-sm">
+        {notes.map((n) => <p key={n}><strong>Note:</strong> {n}</p>)}
+      </div>
+      <Field label="Copy it for">
+        <select className={inputCls} value={format} onChange={(e) => setFormat(e.target.value)}>
+          <option value="header">HTTP header</option><option value="nginx">Nginx</option><option value="apache">Apache</option>
+          <option value="netlify">Netlify</option><option value="vercel">Vercel</option><option value="cloudflare">Cloudflare Worker</option><option value="meta">Meta tag</option>
+        </select>
+      </Field>
+      <Output label="Ready to paste" text={formats[format]} />
+      <CopyBtn text={formats[format]} label="Copy policy" />
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Each directive, explained</span>
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm"><tbody>
+            {directives.map(([n, s]) => (
+              <tr key={n} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls + ' font-mono font-semibold'}>{n}</td><td className={tdCls + ' font-mono text-xs'}>{s.join(' ')}</td>
+              </tr>
+            ))}
+          </tbody></table>
+        </div>
+        <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">default-src is the fallback for every fetch directive you do not set; 'self' means your own origin. object-src 'none' and base-uri 'self' close two classic injection routes.</p>
+      </div>
+      <Field label="Check an existing policy — paste it here">
+        <textarea rows={3} className={inputCls + ' font-mono'} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="default-src 'self'; script-src 'self' 'unsafe-inline'" />
+      </Field>
+      {risks.length > 0 && (
+        <ul className="list-disc space-y-1 pl-5 text-sm">{risks.map((r) => <li key={r}>{r}</li>)}</ul>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- CSV Anonymizer ---------------- */
+
+const ANON_SAMPLE = [
+  'customer_id,full_name,email,phone,street_address,postcode,city,date_of_birth,signup_date,last_login_ip,plan,mrr',
+  'C-1001,Zane Yilmaz,zane.yilmaz@example.com,+44 20 7946 0958,214 Market Court,SW1A 1AA,Silverton,1987-04-12,2025-03-02,203.0.113.47,Team,79',
+  'C-1002,Emma Nakamura,emma.n@example.org,(555) 010-0132,132 Garden Place,94110,Bayview,1979-11-03,2025-03-05,198.51.100.23,Solo,19',
+  'C-1003,Umar Fischer,umar.f@example.net,+49 30 901820 4567,980 Rose Street,10115,Berlin,1992-01-25,2025-04-11,192.0.2.140,Team,79',
+  'C-1004,Bilal Petrov,bilal.p@example.com,+33 1 42 68 5678,49 River Way,75001,Paris,1990-08-19,2025-04-19,203.0.113.9,Solo,19',
+  'C-1005,Jonas Martin,jonas.m@example.de,+49 89 1234 3210,428 Harbor Place,80331,Munich,1985-06-30,2025-05-01,198.51.100.77,Team,79',
+].join('\n');
+
+function anonHash(s: string): string {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const ch = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761); h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+function detectPersonal(header: string, values: string[]): string {
+  const h = header.toLowerCase();
+  const sample = values.filter(Boolean).slice(0, 20);
+  const frac = (re: RegExp) => sample.length ? sample.filter((v) => re.test(v)).length / sample.length : 0;
+  if (/e-?mail/.test(h) || frac(/^[^\s@]+@[^\s@]+\.[^\s@]+$/) > 0.5) return 'email';
+  if (/phone|mobile|tel/.test(h)) return 'phone';
+  if (/ip/.test(h) || frac(/^\d{1,3}(\.\d{1,3}){3}$/) > 0.5) return 'ip';
+  if (/birth|dob/.test(h)) return 'dob';
+  if (/name/.test(h)) return 'name';
+  if (/address|street/.test(h)) return 'address';
+  if (/post|zip/.test(h)) return 'postcode';
+  if (/city|town/.test(h)) return 'city';
+  if (/_id$|^id$|uuid|account|user/.test(h)) return 'id';
+  if (/date|time/.test(h) || frac(/^\d{4}-\d{2}-\d{2}/) > 0.5) return 'date';
+  return '';
+}
+function anonValue(kind: string, treatment: string, v: string, rowIdx: number): string {
+  if (!v || treatment === 'keep') return v;
+  if (treatment === 'hash') return anonHash(v).slice(0, 12);
+  if (treatment === 'fake') {
+    const names = ['Alex Rivera', 'Sam Chen', 'Priya Nair', 'Tom Becker', 'Mia Rossi', 'Leo Novak', 'Ana Silva', 'Ben Carter'];
+    if (kind === 'email') return 'user' + (rowIdx + 1) + '@example.com';
+    if (kind === 'name') return names[parseInt(anonHash(v).slice(0, 4), 16) % names.length];
+    if (kind === 'phone') return '+1 555 010 ' + String(1000 + (parseInt(anonHash(v).slice(0, 4), 16) % 9000));
+    if (kind === 'ip') return '192.0.2.' + (1 + (parseInt(anonHash(v).slice(0, 4), 16) % 250));
+    return 'REDACTED-' + (rowIdx + 1);
+  }
+  if (treatment === 'generalise') {
+    if (/^\d{4}-\d{2}-\d{2}/.test(v)) return v.slice(0, 4);
+    if (/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) return v.replace(/\.\d+$/, '.0/24');
+    if (kind === 'postcode') return v.slice(0, 3);
+    const n = csvNum(v);
+    if (Number.isFinite(n)) { const step = Math.pow(10, Math.max(1, Math.floor(Math.log10(Math.abs(n) || 1)))); return Math.floor(n / step) * step + '–' + (Math.floor(n / step) * step + step); }
+    return v.slice(0, 1) + '…';
+  }
+  // mask
+  if (kind === 'email') { const [a, b] = v.split('@'); return (a ? a[0] : '') + '***@' + (b || ''); }
+  if (v.length <= 4) return '****';
+  return '*'.repeat(Math.min(8, v.length - 4)) + v.slice(-4);
+}
+
+function CsvAnonymizerTool() {
+  const [text, setText] = useState(ANON_SAMPLE);
+  const [treatments, setTreatments] = useState<Record<string, string>>({});
+  const [showBefore, setShowBefore] = useState(false);
+  const rows = useMemo(() => parseCsvText(text), [text]);
+  const headers = rows[0] || [];
+  const body = rows.slice(1);
+  const kinds = headers.map((h, i) => detectPersonal(h, body.map((r) => r[i] || '')));
+  const defaultTreatment = (kind: string) => kind === 'email' || kind === 'id' ? 'hash' : kind === 'name' || kind === 'address' ? 'fake' : kind === 'phone' ? 'mask' : kind === 'ip' || kind === 'dob' || kind === 'postcode' ? 'generalise' : 'keep';
+  const treatmentOf = (i: number) => treatments[headers[i]] ?? defaultTreatment(kinds[i]);
+  const personalIdx = kinds.map((k, i) => (k && k !== 'date' && k !== 'city' ? i : -1)).filter((i) => i >= 0);
+  const untreated = personalIdx.filter((i) => treatmentOf(i) === 'keep');
+  const outRows = [headers.filter((_, i) => treatmentOf(i) !== 'remove'),
+    ...body.map((r, ri) => headers.map((_, i) => anonValue(kinds[i], treatmentOf(i), r[i] || '', ri)).filter((_, i) => treatmentOf(i) !== 'remove'))];
+  const outCsv = toCsvText(outRows);
+  const preview = showBefore ? rows : outRows;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop a CSV and see which columns hold personal data. Choose how to treat each one, check the preview and download a copy that is safer to share. Everything runs on your device.</p>
+      <Field label="Your CSV (sample loaded — replace with your own)">
+        <textarea rows={7} className={inputCls + ' font-mono'} value={text} onChange={(e) => { setText(e.target.value); setTreatments({}); }} />
+      </Field>
+      <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+        Load a CSV file
+        <input type="file" accept=".csv,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setTreatments({}); } }} />
+      </label>
+      <StatCards items={[
+        ['Rows', String(body.length)], ['Columns', String(headers.length)],
+        ['Personal columns', personalIdx.length + (untreated.length ? ' (' + untreated.length + ' untreated)' : ' — all treated')],
+      ]} />
+      <p className="text-sm">{untreated.length
+        ? 'Warning: ' + untreated.map((i) => headers[i]).join(', ') + ' still kept as-is.'
+        : 'All ' + personalIdx.length + ' personal columns are masked, hashed, faked, generalised or removed. Safer to share, but still pseudonymised data, not anonymous.'}</p>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Column</th><th className={thCls}>Detected</th><th className={thCls}>Treatment</th></tr></thead>
+          <tbody>{headers.map((h, i) => (
+            <tr key={h + i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls + ' font-mono'}>{h}</td>
+              <td className={tdCls}>{kinds[i] || '—'}</td>
+              <td className={tdCls}>
+                <select aria-label={'Treatment for ' + h} className="input-field min-h-[44px]" value={treatmentOf(i)} onChange={(e) => setTreatments({ ...treatments, [h]: e.target.value })}>
+                  <option value="keep">Keep</option><option value="mask">Mask</option><option value="hash">Hash</option>
+                  <option value="fake">Fake</option><option value="generalise">Generalise</option><option value="remove">Remove</option>
+                </select>
+              </td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={(showBefore ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setShowBefore(true)}>Before</button>
+        <button type="button" className={(!showBefore ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setShowBefore(false)}>After</button>
+        <CopyBtn text={outCsv} label="Copy CSV" />
+        <DlBtn text={outCsv} filename="anonymized.csv" label="Download anonymized CSV" type="text/csv" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">{(preview[0] || []).map((h, i) => <th key={i} className={thCls + ' font-mono'}>{h}</th>)}</tr></thead>
+          <tbody>{preview.slice(1, 11).map((r, ri) => (
+            <tr key={ri} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">{r.map((c, ci) => <td key={ci} className={tdCls}>{c}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Hashing is one-way but the same input always gives the same output, so rows can still be joined across files — that is pseudonymisation, not anonymisation. Check free-text columns by eye before sharing.</p>
+    </div>
+  );
+}
+
+/* ---------------- CSV Merger ---------------- */
+
+const MERGE_A = ['Date,Customer,Email,Plan,Amount', '2026-01-03,Lumenly,ops@lumenly.example,Pro,49.00', '2026-01-05,Northwind,hello@northwind.example,Team,199.00', '2026-01-12,Harborline,team@harborline.example,Pro,49.00', '2026-01-20,TallyHQ,hi@tallyhq.example,Starter,19.00'].join('\n');
+const MERGE_B = ['Date,Customer,Email,Plan,Amount,coupon', '2026-02-03,Lumenly,ops@lumenly.example,Pro,49.00,', '2026-02-05,Northwind,hello@northwind.example,Team,199.00,', '2026-02-09,Harborline,team@harborline.example,Pro,39.20,LAUNCH20', '2026-02-14,Fern Studio,fern@studio.example,Starter,19.00,', '2026-02-20,TallyHQ,hi@tallyhq.example,Starter,19.00,'].join('\n');
+
+function CsvMergerTool() {
+  const [files, setFiles] = useState<{ name: string; text: string }[]>([
+    { name: 'sales-january', text: MERGE_A }, { name: 'sales-february', text: MERGE_B },
+  ]);
+  const [mode, setMode] = useState('stack');
+  const [withSource, setWithSource] = useState(true);
+  const [joinKey, setJoinKey] = useState('Email');
+  const [joinType, setJoinType] = useState('left');
+
+  const parsed = files.map((f) => ({ name: f.name, rows: parseCsvText(f.text) })).filter((f) => f.rows.length);
+  let outRows: string[][] = [], note = '';
+  if (mode === 'stack' && parsed.length) {
+    const cols: string[] = [];
+    for (const f of parsed) for (const h of f.rows[0]) if (!cols.includes(h)) cols.push(h);
+    const missing = cols.filter((c) => parsed.some((f) => !f.rows[0].includes(c)));
+    outRows = [[...(withSource ? ['Source file'] : []), ...cols]];
+    for (const f of parsed) {
+      const idx = cols.map((c) => f.rows[0].indexOf(c));
+      for (const r of f.rows.slice(1)) outRows.push([...(withSource ? [f.name] : []), ...idx.map((i) => (i >= 0 ? r[i] || '' : ''))]);
+    }
+    note = parsed.length + ' files stacked into ' + (outRows.length - 1) + ' rows and ' + outRows[0].length + ' columns.' +
+      (missing.length ? ' ' + missing.length + ' column(s) missing from some files and left empty there: ' + missing.join(', ') + '.' : ' Every file had the same columns.');
+  } else if (mode === 'join' && parsed.length >= 2) {
+    const [left, right] = parsed;
+    const lk = left.rows[0].indexOf(joinKey), rk = right.rows[0].indexOf(joinKey);
+    if (lk < 0 || rk < 0) note = 'Join column "' + joinKey + '" must exist in both of the first two files.';
+    else {
+      const rightCols = right.rows[0].map((h, i) => ({ h, i })).filter(({ h }) => h !== joinKey);
+      const rightMap = new Map<string, string[]>();
+      for (const r of right.rows.slice(1)) if (!rightMap.has(r[rk])) rightMap.set(r[rk], r);
+      outRows = [[...left.rows[0], ...rightCols.map(({ h }) => left.rows[0].includes(h) ? h + ' (right)' : h)]];
+      let matched = 0;
+      const seenKeys = new Set<string>();
+      for (const r of left.rows.slice(1)) {
+        const m = rightMap.get(r[lk]);
+        if (m) { matched++; seenKeys.add(r[lk]); }
+        if (m || joinType === 'left') outRows.push([...r, ...rightCols.map(({ i }) => (m ? m[i] || '' : ''))]);
+      }
+      const rightOnly = [...rightMap.keys()].filter((k) => !seenKeys.has(k)).length;
+      note = matched + ' of ' + (left.rows.length - 1) + ' left rows matched on ' + joinKey + '; ' + rightOnly + ' right-only keys not included.';
+    }
+  }
+  const outCsv = toCsvText(outRows);
+  const commonCols = parsed.length >= 2 ? parsed[0].rows[0].filter((h) => parsed[1].rows[0].includes(h)) : [];
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Stack two or more CSV files into one, or join them on a shared column such as a customer ID, with counts of what matched and what did not. Files are read on your device, never uploaded.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Mode">
+          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}>
+            <option value="stack">Stack rows</option><option value="join">Join on a column</option>
+          </select>
+        </Field>
+        {mode === 'join' && (
+          <>
+            <Field label="Join column">
+              <select className={inputCls} value={joinKey} onChange={(e) => setJoinKey(e.target.value)}>
+                {commonCols.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Join type">
+              <select className={inputCls} value={joinType} onChange={(e) => setJoinType(e.target.value)}>
+                <option value="left">Left (keep all left rows)</option><option value="inner">Inner (matched only)</option>
+              </select>
+            </Field>
+          </>
+        )}
+        {mode === 'stack' && (
+          <label className="flex min-h-[44px] items-center gap-2 self-end text-sm">
+            <input type="checkbox" className="h-5 w-5" checked={withSource} onChange={(e) => setWithSource(e.target.checked)} />
+            Add a Source file column
+          </label>
+        )}
+      </div>
+      {files.map((f, i) => (
+        <div key={i} className="space-y-2">
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <input aria-label="File name" className={inputCls} value={f.name} onChange={(e) => setFiles(files.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+            {files.length > 2 && <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setFiles(files.filter((_, j) => j !== i))}>Remove</button>}
+          </div>
+          <textarea aria-label={'CSV ' + (i + 1)} rows={5} className={inputCls + ' font-mono'} value={f.text} onChange={(e) => setFiles(files.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setFiles([...files, { name: 'file-' + (files.length + 1), text: '' }])}>Add another CSV</button>
+        <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+          Load CSV files
+          <input type="file" accept=".csv,text/csv" multiple className="hidden" onChange={async (e) => {
+            const list = [...(e.target.files || [])];
+            if (list.length) setFiles(await Promise.all(list.map(async (f) => ({ name: f.name.replace(/\.csv$/i, ''), text: await f.text() }))));
+          }} />
+        </label>
+      </div>
+      <StatCards items={[
+        ['Files', String(parsed.length)],
+        ['Rows out', String(Math.max(0, outRows.length - 1))],
+        ['Columns out', String(outRows[0]?.length || 0)],
+      ]} />
+      <p className="text-sm">{note}</p>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">{(outRows[0] || []).map((h, i) => <th key={i} className={thCls}>{h}</th>)}</tr></thead>
+          <tbody>{outRows.slice(1, 16).map((r, ri) => (
+            <tr key={ri} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">{r.map((c, ci) => <td key={ci} className={tdCls}>{c}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={outCsv} label="Copy CSV" />
+        <DlBtn text={outCsv} filename="merged.csv" label="Download merged .csv" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Stacking aligns columns by header name, so column order can differ between files. Joining uses the first two files and the first match per key on the right.</p>
+    </div>
+  );
+}
+
+/* ---------------- CSV Pivot Table ---------------- */
+
+const PIVOT_SAMPLE = [
+  'order_id,region,channel,product,revenue,units',
+  '1,North America,Online,Widget,249.00,5', '2,Europe,Online,Widget,189.50,4',
+  '3,North America,Retail,Gadget,320.00,8', '4,Asia Pacific,Online,Widget,210.75,4',
+  '5,North America,Online,Gadget,410.25,9', '6,Europe,Retail,Widget,156.00,3',
+  '7,Asia Pacific,Online,Gadget,298.40,6', '8,Latin America,Online,Widget,95.00,2',
+  '9,North America,Retail,Widget,275.60,6', '10,Europe,Online,Gadget,340.00,7',
+  '11,Asia Pacific,Retail,Widget,180.20,4', '12,North America,Online,Widget,229.99,5',
+].join('\n');
+
+function CsvPivotTool() {
+  const [text, setText] = useState(PIVOT_SAMPLE);
+  const [groupCol, setGroupCol] = useState('region');
+  const [valueCol, setValueCol] = useState('revenue');
+  const [agg, setAgg] = useState('sum');
+  const rows = useMemo(() => parseCsvText(text), [text]);
+  const headers = rows[0] || [];
+  const body = rows.slice(1);
+  const gi = Math.max(0, headers.indexOf(groupCol));
+  const vi = Math.max(0, headers.indexOf(valueCol));
+  const groups = new Map<string, number[]>();
+  let notNumbers = 0;
+  for (const r of body) {
+    const key = r[gi] || '(empty)';
+    if (!groups.has(key)) groups.set(key, []);
+    if (agg === 'count') groups.get(key)!.push(1);
+    else { const n = csvNum(r[vi] || ''); if (Number.isFinite(n)) groups.get(key)!.push(n); else notNumbers++; }
+  }
+  const aggOf = (vals: number[]) => !vals.length ? 0 : agg === 'count' ? vals.length : agg === 'avg' ? vals.reduce((a, b) => a + b, 0) / vals.length : agg === 'min' ? Math.min(...vals) : agg === 'max' ? Math.max(...vals) : vals.reduce((a, b) => a + b, 0);
+  const result = [...groups.entries()].map(([k, vals]) => ({ key: k, value: aggOf(vals), count: vals.length })).sort((a, b) => b.value - a.value);
+  const grand = aggOf(result.flatMap((r) => groups.get(r.key) || []));
+  const fmt = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: agg === 'count' ? 0 : 2, maximumFractionDigits: 2 });
+  const aggLabel = agg === 'count' ? 'Count of rows' : (agg === 'sum' ? 'Sum' : agg === 'avg' ? 'Average' : agg === 'min' ? 'Min' : 'Max') + ' of ' + headers[vi];
+  const biggest = result[0];
+  const outCsv = toCsvText([[headers[gi] || 'group', aggLabel, 'Rows'], ...result.map((r) => [r.key, String(Math.round(r.value * 100) / 100), String(r.count)]), ['Grand total', String(Math.round(grand * 100) / 100), String(body.length)]]);
+  const markdown = '| ' + (headers[gi] || 'group') + ' | ' + aggLabel + ' |\n|---|---|\n' + result.map((r) => '| ' + r.key + ' | ' + fmt(r.value) + ' |').join('\n');
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Group a CSV like a spreadsheet pivot: revenue by region, orders by channel, customers per product — with totals, a chart and an export. Numbers are read with currency signs, thousands separators, 1.234,56 and (negatives) handled.</p>
+      <Field label="Your CSV (sample loaded — replace with your own)">
+        <textarea rows={7} className={inputCls + ' font-mono'} value={text} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+        Load a CSV file
+        <input type="file" accept=".csv,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Group by">
+          <select className={inputCls} value={headers[gi] || ''} onChange={(e) => setGroupCol(e.target.value)}>
+            {headers.map((h) => <option key={h} value={h}>{h}</option>)}
+          </select>
+        </Field>
+        <Field label="Value column">
+          <select className={inputCls} value={headers[vi] || ''} onChange={(e) => setValueCol(e.target.value)}>
+            {headers.map((h) => <option key={h} value={h}>{h}</option>)}
+          </select>
+        </Field>
+        <Field label="Aggregation">
+          <select className={inputCls} value={agg} onChange={(e) => setAgg(e.target.value)}>
+            <option value="sum">Sum</option><option value="count">Count</option><option value="avg">Average</option><option value="min">Min</option><option value="max">Max</option>
+          </select>
+        </Field>
+      </div>
+      <StatCards items={[
+        ['Rows read', String(body.length)], ['Groups', String(result.length)],
+        ['Grand total (' + aggLabel + ')', fmt(grand)],
+      ]} />
+      {biggest && <p className="text-sm">{aggLabel} by {headers[gi]}, from {body.length} rows. Biggest: <strong>{biggest.key}</strong> with {fmt(biggest.value)}{agg === 'sum' && grand ? ' (' + Math.round((biggest.value / grand) * 100) + '% of the total)' : ''}.{notNumbers ? ' ' + notNumbers + ' values were not numbers and were skipped.' : ' Every value read as a number.'}</p>}
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>{headers[gi]}</th><th className={thCls}>{aggLabel}</th><th className={thCls}>Rows</th></tr></thead>
+          <tbody>
+            {result.map((r) => (
+              <tr key={r.key} className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className={tdCls}>{r.key}</td><td className={tdCls}>{fmt(r.value)}</td><td className={tdCls}>{r.count}</td></tr>
+            ))}
+            <tr className="font-bold"><td className={tdCls}>Grand total</td><td className={tdCls}>{fmt(grand)}</td><td className={tdCls}>{body.length}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="space-y-1.5">
+        {result.slice(0, 8).map((r) => (
+          <div key={r.key} className="flex items-center gap-3 text-sm">
+            <span className="w-40 shrink-0 truncate">{r.key}</span>
+            <span className="h-3 rounded bg-[#3a95f5]" style={{ width: Math.max(2, biggest && biggest.value ? (r.value / biggest.value) * 45 : 0) + '%' }} />
+            <span className="tabular-nums">{fmt(r.value)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={outCsv} filename="pivot.csv" label="Download pivot CSV" type="text/csv" />
+        <CopyBtn text={markdown} label="Copy as Markdown" />
+        <CopyBtn text={outCsv} label="Copy for a spreadsheet" />
+      </div>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -4275,6 +5135,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'cohort-retention-table': return <CohortRetentionTool />;
     case 'contractor-vs-employee-cost': return <ContractorVsEmployeeTool />;
     case 'convertible-note-calculator': return <ConvertibleNoteTool />;
+    case 'cookie-banner-generator': return <CookieBannerTool />;
+    case 'cost-per-hire-calculator': return <CostPerHireTool />;
+    case 'csp-header-builder': return <CspTool />;
+    case 'csv-anonymizer': return <CsvAnonymizerTool />;
+    case 'csv-merger': return <CsvMergerTool />;
+    case 'csv-pivot-table': return <CsvPivotTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
