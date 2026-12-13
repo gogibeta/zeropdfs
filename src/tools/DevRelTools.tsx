@@ -1439,6 +1439,324 @@ function PpiTool() {
 }
 
 
+/* ---------------- Batch 105: DevyKit / OddSockIt pack ----------------
+   prefix-suffix-lines, wrap-text, remove-emojis, sum-numbers,
+   reverse-text, download-time. Dedupe by function: line-numbers only
+   numbers lines (no arbitrary prefix/suffix); reverse-lines and
+   upside-down-text do not wrap or strip emoji; extract-numbers lists
+   numbers but does not total them; reverse-lines flips line order,
+   not characters; no existing tool
+   estimates transfer time from size + speed. */
+
+function PrefixSuffixTool() {
+  const [text, setText] = useState('apple\nbanana\ncherry\ndate');
+  const [prefix, setPrefix] = useState('- ');
+  const [suffix, setSuffix] = useState(',');
+  const [skipBlank, setSkipBlank] = useState(true);
+  const [trim, setTrim] = useState(true);
+  const lines = text.split('\n');
+  const out = lines.map((l) => {
+    const v = trim ? l.trim() : l;
+    if (skipBlank && v === '') return l;
+    return prefix + v + suffix;
+  }).join('\n');
+  const changed = lines.filter((l) => !(skipBlank && (trim ? l.trim() : l) === '')).length;
+  return (
+    <div className="space-y-4">
+      <Field label="Lines to wrap — one item per line">
+        <textarea className="input-field font-mono text-xs" rows={7} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Prefix (added before every line)"><input className="input-field min-h-[44px] font-mono" value={prefix} onChange={(e) => setPrefix((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Suffix (added after every line)"><input className="input-field min-h-[44px] font-mono" value={suffix} onChange={(e) => setSuffix((e.target as HTMLInputElement).value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-4">
+        <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+          <input type="checkbox" checked={skipBlank} onChange={(e) => setSkipBlank((e.target as HTMLInputElement).checked)} />
+          Leave blank lines untouched
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+          <input type="checkbox" checked={trim} onChange={(e) => setTrim((e.target as HTMLInputElement).checked)} />
+          Trim spaces from each line first
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Presets">
+        {[
+          ['SQL list', "'", "',"], ['Markdown list', '- ', ''], ['Quotes', '"', '"'],
+          ['HTML list', '<li>', '</li>'], ['Array items', '  "', '",'],
+        ].map(([name, p, s]) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => { setPrefix(p); setSuffix(s); }}>{name}</button>
+        ))}
+      </div>
+      <p className="text-sm" role="status">{changed} of {lines.length} lines wrapped.</p>
+      <Output label="Result" text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy result" />
+        <DlBtn text={out} filename="wrapped-lines.txt" label="Download .txt" />
+      </div>
+    </div>
+  );
+}
+
+function wrapParagraph(text: string, width: number, indent: string): string {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (!words.length) return '';
+  const lines: string[] = [];
+  let cur = '';
+  for (const word of words) {
+    const room = width - indent.length;
+    if (cur === '') cur = word;
+    else if (cur.length + 1 + word.length <= room) cur += ' ' + word;
+    else { lines.push(indent + cur); cur = word; }
+    while (cur.length > room && room > 0) {
+      lines.push(indent + cur.slice(0, room));
+      cur = cur.slice(room);
+    }
+  }
+  if (cur) lines.push(indent + cur);
+  return lines.join('\n');
+}
+
+function WrapTextTool() {
+  const [text, setText] = useState('The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs.\n\nHow vexingly quick daft zebras jump! Bright vixens jump; dozy fowl quack.');
+  const [width, setWidth] = useState(40);
+  const [indent, setIndent] = useState('');
+  const out = useMemo(
+    () => text.split(/\n\s*\n/).map((p) => wrapParagraph(p.replace(/\n/g, ' '), Math.max(10, width), indent)).join('\n\n'),
+    [text, width, indent],
+  );
+  const longest = out.split('\n').reduce((a, l) => Math.max(a, l.length), 0);
+  return (
+    <div className="space-y-4">
+      <Field label="Text to wrap — blank lines separate paragraphs">
+        <textarea className="input-field text-xs" rows={6} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={`Line width: ${width} characters`}>
+          <input type="range" min={20} max={120} step={1} value={width} aria-label="Line width in characters" className="w-full min-h-[44px]" onChange={(e) => setWidth(parseInt((e.target as HTMLInputElement).value, 10))} />
+        </Field>
+        <Field label="Indent each line with (optional, e.g. two spaces or &gt; )">
+          <input className="input-field min-h-[44px] font-mono" value={indent} onChange={(e) => setIndent((e.target as HTMLInputElement).value)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Width presets">
+        {[40, 72, 80, 100].map((w) => (
+          <button key={w} type="button" className="btn-secondary min-h-[44px]" onClick={() => setWidth(w)}>{w} chars{w === 72 ? ' (email)' : w === 80 ? ' (terminal)' : ''}</button>
+        ))}
+      </div>
+      <p className="text-sm" role="status">Wrapped to {out.split('\n').filter(Boolean).length} lines; longest line is {longest} characters.</p>
+      <Output label="Wrapped text" text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy wrapped text" />
+        <DlBtn text={out} filename="wrapped.txt" label="Download .txt" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Words are never split unless a single word is longer than the line width. Handy for plain-text email (72), terminal output (80), commit messages and README files.</p>
+    </div>
+  );
+}
+
+const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/gu;
+
+function RemoveEmojisTool() {
+  const [text, setText] = useState('Launch day 🚀🎉 Our new release is live ✅ Thanks to everyone who helped 🙏 #buildinpublic');
+  const [tidy, setTidy] = useState(true);
+  const removed = (text.match(EMOJI_RE) || []).length;
+  const out = useMemo(() => {
+    let t = text.replace(EMOJI_RE, '');
+    if (tidy) t = t.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.!?;:])/g, '$1').split('\n').map((l) => l.trim()).join('\n');
+    return t;
+  }, [text, tidy]);
+  return (
+    <div className="space-y-4">
+      <Field label="Text with emojis">
+        <textarea className="input-field text-xs" rows={5} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+        <input type="checkbox" checked={tidy} onChange={(e) => setTidy((e.target as HTMLInputElement).checked)} />
+        Tidy leftover double spaces and spaces before punctuation
+      </label>
+      <p className="text-sm" role="status">{removed === 0 ? 'No emojis found — this text is already plain.' : `Removed ${removed} emoji character${removed === 1 ? '' : 's'} (joined sequences like family or flag emojis count as several).`}</p>
+      <Output label="Without emojis" text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy plain text" />
+        <DlBtn text={out} filename="no-emojis.txt" label="Download .txt" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Covers pictographs, symbols, dingbats, skin-tone modifiers, flags and keycap sequences. Letters, numbers, punctuation and accented characters are left alone.</p>
+    </div>
+  );
+}
+
+function SumNumbersTool() {
+  const [text, setText] = useState('Groceries 1,250.50\nBus fare 60\nCoffee 149\nRefund -200\nRent 15000\nUtilities 2,340.75');
+  const nums = useMemo(() => {
+    const found = text.match(/-?\d[\d,]*(?:\.\d+)?/g) || [];
+    return found.map((s) => parseFloat(s.replace(/,/g, ''))).filter((n) => Number.isFinite(n));
+  }, [text]);
+  const sum = nums.reduce((a, n) => a + n, 0);
+  const fmt = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const stats: [string, string][] = nums.length ? [
+    ['Count', String(nums.length)],
+    ['Sum', fmt(sum)],
+    ['Average', fmt(sum / nums.length)],
+    ['Smallest', fmt(Math.min(...nums))],
+    ['Largest', fmt(Math.max(...nums))],
+    ['Range', fmt(Math.max(...nums) - Math.min(...nums))],
+  ] : [];
+  return (
+    <div className="space-y-4">
+      <Field label="Paste anything with numbers — bills, logs, a column from a sheet">
+        <textarea className="input-field font-mono text-xs" rows={8} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      {nums.length === 0
+        ? <p className="text-sm" role="status">No numbers found in that text yet.</p>
+        : (
+          <>
+            <p className="text-sm" role="status">{nums.length} numbers found — sum is <strong>{fmt(sum)}</strong>, average {fmt(sum / nums.length)}.</p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {stats.map(([k, v]) => (
+                <div key={k} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+                  <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k}</p>
+                  <p className="mt-1 text-base font-bold tabular-nums">{v}</p>
+                </div>
+              ))}
+            </div>
+            <Output label="Numbers found, in order" text={nums.map(fmt).join(' + ')} />
+            <div className="flex flex-wrap gap-2">
+              <CopyBtn text={String(Math.round(sum * 100) / 100)} label="Copy sum" />
+              <CopyBtn text={nums.join('\n')} label="Copy numbers, one per line" />
+            </div>
+          </>
+        )}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Thousands commas (1,250.50), decimals and negative numbers (refunds, -200) are understood. Words around the numbers are ignored, so a pasted bill or expense list works as-is.</p>
+    </div>
+  );
+}
+
+function graphemes(text: string): string[] {
+  const Seg = (Intl as unknown as { Segmenter?: typeof Intl.Segmenter }).Segmenter;
+  if (Seg) return [...new Seg(undefined, { granularity: 'grapheme' }).segment(text)].map((s) => s.segment);
+  return [...text];
+}
+
+function ReverseTextTool() {
+  const [text, setText] = useState('ZeroPDF tools run in your browser');
+  const [mode, setMode] = useState<'chars' | 'words' | 'each-line'>('chars');
+  const out = useMemo(() => {
+    if (mode === 'words') return text.split('\n').map((l) => l.split(/\s+/).filter(Boolean).reverse().join(' ')).join('\n');
+    if (mode === 'each-line') return text.split('\n').map((l) => graphemes(l).reverse().join('')).join('\n');
+    return graphemes(text).reverse().join('');
+  }, [text, mode]);
+  const isPalindrome = useMemo(() => {
+    const clean = text.toLowerCase().replace(/[^a-z0-9]/g, '');
+    return clean.length > 2 && clean === [...clean].reverse().join('');
+  }, [text]);
+  return (
+    <div className="space-y-4">
+      <Field label="Text to reverse">
+        <textarea className="input-field text-xs" rows={5} value={text} onChange={(e) => setText((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Reverse mode">
+        {([['chars', 'Reverse characters'], ['words', 'Reverse word order'], ['each-line', 'Reverse each line']] as const).map(([m, label]) => (
+          <button key={m} type="button" aria-pressed={mode === m} className={`${mode === m ? 'btn-primary' : 'btn-secondary'} min-h-[44px]`} onClick={() => setMode(m)}>{label}</button>
+        ))}
+      </div>
+      <p className="text-sm" role="status">
+        {graphemes(text).length} characters{isPalindrome ? ' — and it is a palindrome: it reads the same backwards (ignoring case, spaces and punctuation).' : '.'}
+      </p>
+      <Output label="Reversed" text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy reversed text" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText(out)}>Use result as input</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Reversal is grapheme-aware, so emoji with skin tones, flags and accented letters stay intact instead of breaking into pieces. Reversing twice gives the original back.</p>
+    </div>
+  );
+}
+
+function fmtDuration(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return '—';
+  if (seconds < 1) return 'under a second';
+  if (seconds < 60) return `${Math.round(seconds)} seconds`;
+  if (seconds < 3600) {
+    const m = Math.floor(seconds / 60); const s = Math.round(seconds % 60);
+    return s ? `${m} min ${s} sec` : `${m} minutes`;
+  }
+  if (seconds < 86400) {
+    const h = Math.floor(seconds / 3600); const m = Math.round((seconds % 3600) / 60);
+    return m ? `${h} hr ${m} min` : `${h} hours`;
+  }
+  const d = Math.floor(seconds / 86400); const h = Math.round((seconds % 86400) / 3600);
+  return h ? `${d} days ${h} hr` : `${d} days`;
+}
+
+function DownloadTimeTool() {
+  const [size, setSize] = useState(700);
+  const [sizeUnit, setSizeUnit] = useState<'MB' | 'GB' | 'KB'>('MB');
+  const [speed, setSpeed] = useState(50);
+  const [speedUnit, setSpeedUnit] = useState<'Mbps' | 'MBps' | 'Kbps'>('Mbps');
+  const sizeMB = sizeUnit === 'GB' ? size * 1000 : sizeUnit === 'KB' ? size / 1000 : size;
+  const speedMbps = speedUnit === 'MBps' ? speed * 8 : speedUnit === 'Kbps' ? speed / 1000 : speed;
+  const seconds = speedMbps > 0 ? (sizeMB * 8) / speedMbps : 0;
+  const num = (v: string, set: (n: number) => void) => { const n = parseFloat(v); set(Number.isFinite(n) ? n : 0); };
+  const presets: [string, number][] = [
+    ['4G / LTE (~20 Mbps)', 20], ['5G (~150 Mbps)', 150], ['Home broadband 100 Mbps', 100],
+    ['Gigabit fibre (1000 Mbps)', 1000], ['Slow DSL (10 Mbps)', 10], ['2G / EDGE (0.2 Mbps)', 0.2],
+  ];
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="File size">
+          <span className="flex gap-2">
+            <input type="number" min={0} step="any" className="input-field min-h-[44px] flex-1" value={size} aria-label="File size" onChange={(e) => num((e.target as HTMLInputElement).value, setSize)} />
+            <select className="input-field min-h-[44px]" value={sizeUnit} aria-label="File size unit" onChange={(e) => setSizeUnit((e.target as HTMLSelectElement).value as 'MB' | 'GB' | 'KB')}>
+              <option>KB</option><option>MB</option><option>GB</option>
+            </select>
+          </span>
+        </Field>
+        <Field label="Connection speed">
+          <span className="flex gap-2">
+            <input type="number" min={0} step="any" className="input-field min-h-[44px] flex-1" value={speed} aria-label="Connection speed" onChange={(e) => num((e.target as HTMLInputElement).value, setSpeed)} />
+            <select className="input-field min-h-[44px]" value={speedUnit} aria-label="Speed unit" onChange={(e) => setSpeedUnit((e.target as HTMLSelectElement).value as 'Mbps' | 'MBps' | 'Kbps')}>
+              <option>Mbps</option><option>MBps</option><option>Kbps</option>
+            </select>
+          </span>
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Speed presets">
+        {presets.map(([name, mbps]) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSpeed(mbps); setSpeedUnit('Mbps'); }}>{name}</button>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3" role="status">
+        {[
+          ['Estimated time', fmtDuration(seconds)],
+          ['At 80% real-world speed', fmtDuration(seconds / 0.8)],
+          ['Data rate', speedMbps > 0 ? `${(speedMbps / 8).toFixed(2)} MB/s` : '—'],
+        ].map(([k, v]) => (
+          <div key={k} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+            <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k}</p>
+            <p className="mt-1 text-base font-bold">{v}</p>
+          </div>
+        ))}
+      </div>
+      <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-left text-xs">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Speed</th><th className="p-3">Time for this file</th></tr></thead>
+          <tbody>
+            {[1, 5, 10, 25, 50, 100, 300, 1000].map((mbps) => (
+              <tr key={mbps} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className="p-3 tabular-nums">{mbps} Mbps</td>
+                <td className="p-3 tabular-nums">{fmtDuration(mbps > 0 ? (sizeMB * 8) / mbps : 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Internet speeds are sold in megabits (Mbps), file sizes in megabytes (MB) — 1 byte is 8 bits, so a 700 MB file on a 50 Mbps line takes about 112 seconds, not 14. Real downloads usually run at 70–90% of the advertised speed.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -1461,6 +1779,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'remove-accents': return <AccentsTool />;
     case 'word-frequency': return <WordFreqTool />;
     case 'screen-ppi': return <PpiTool />;
+    case 'prefix-suffix-lines': return <PrefixSuffixTool />;
+    case 'wrap-text': return <WrapTextTool />;
+    case 'remove-emojis': return <RemoveEmojisTool />;
+    case 'sum-numbers': return <SumNumbersTool />;
+    case 'reverse-text': return <ReverseTextTool />;
+    case 'download-time': return <DownloadTimeTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
