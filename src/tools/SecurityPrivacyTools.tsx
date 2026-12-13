@@ -98,9 +98,11 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
     setError('');
     try {
       const bytes = new Uint8Array(await files[0].arrayBuffer());
-      const copy = await createVerifiedDisplayCopy(bytes, sigReport);
+      // Batch 90: password-protected signed PDFs (e-Aadhaar/e-PAN/ITR-V)
+      // decrypt losslessly with the password entered above, then stamp.
+      const copy = await createVerifiedDisplayCopy(bytes, sigReport, password || undefined);
       saveBytes(copy.bytes, `${stripExt(files[0].name)}_verified_copy.pdf`);
-      setCopyMsg(`Verified display copy downloaded (${copy.pages} page${copy.pages === 1 ? '' : 's'}). The green tick is now part of the page — visible in any viewer and on paper. Keep the original PDF: it is the signed record.`);
+      setCopyMsg(`Verified display copy downloaded (${copy.pages} page${copy.pages === 1 ? '' : 's'}${copy.wasEncrypted ? ', password removed losslessly for the copy' : ''}). The green tick is now part of the page — visible in any viewer and on paper. Keep the original PDF: it is the signed record.`);
     } catch (e) {
       setError((e as Error).message || 'Could not make a verified copy.');
     } finally {
@@ -338,7 +340,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
           <p className="text-neutral-700 dark:text-neutral-300">
             The signature check above already ran on the file as stored — a PDF that was encrypted first and signed
             afterwards (how most issuers produce these files) verifies without the password. Enter the password to
-            unlock the preview and the document recognition.
+            unlock the preview, the document recognition, and the verified display copy download.
           </p>
           <div className="flex flex-wrap items-end gap-2">
             <label className="block flex-1 min-w-52 space-y-1">
@@ -473,6 +475,9 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
                       </button>
                       {copyMsg && <span className="text-emerald-600 dark:text-emerald-400 font-medium">{copyMsg}</span>}
                     </div>
+                    {isEncryptedFile && !unlocked && (
+                      <p className="text-amber-700 dark:text-amber-300 font-medium">This file is password-protected: enter its password in the box above first — the copy is then decrypted losslessly in your browser and stamped. Without the password no copy can be drawn.</p>
+                    )}
                     <p className="text-neutral-500 dark:text-neutral-400">Keep the original PDF: it is the signed record. This copy carries no signature by design — validate the original instead.</p>
                   </>
                 ) : (
