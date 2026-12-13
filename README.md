@@ -1134,3 +1134,7 @@ conference-badge-maker (printable 85x55mm badges), terminal-mockup (dark/light S
 ## Batch 103 (2026-12-13) — DevRel pack complete: stream-overlays + talk-timer
 
 stream-overlays (OBS lower-third / starting-soon / be-right-back / ending screens, live countdown, 1920×1080 PNG + browser-source HTML export), talk-timer (sectioned speaker timer, amber/red colour warnings, pace drift, fullscreen). Captions already covered by subtitle-generator — not duplicated. 902 tools, sitemap 1048. Production 5cf32daf, live-verified PASS 4/4. See `muse changes/103rd-changes.md`.
+
+## Batch 104 (2026-12-13) — DevyKit pack: 6 new tools + Business SEO fix
+
+caesar-cipher (any shift + 25 decode candidates), cubic-bezier (easing editor, presets, motion preview), invisible-characters (50+ hidden chars, code-point table, cleaned export), remove-accents (NFD + specials map), word-frequency (ranked counts, stop words, CSV), screen-ppi (PPI/dot pitch/physical size, presets). Business & Collab tools no longer get the generic QR SEO article (new business-collab profile; meetup-agenda fixed). 908 tools, sitemap 1054. Production 1479b353, live-verified PASS. See `muse changes/104th-changes.md`.
