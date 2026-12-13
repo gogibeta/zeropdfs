@@ -1381,3 +1381,4 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 92: SignValid upload-size guides (16 pages, 20 KB–20 MB, data-driven, sitemap 967), production cfc7b6e9, live curl 4/4 + cloud-browser live check 4/4 PASS. State guides remain (100+ target, 37 live).
 - [x] Batch 93: SignValid state e-District guides (36 pages, all 28 states + 8 UTs, data-driven, sitemap 1003), production 613dca1c, live curl 4/4 + cloud-browser live check 4/4 PASS. 73 guide pages live; 27+ remain for 100+ target.
 - [x] Batch 94: SignValid error-message guides (29 pages, data-driven, sitemap 1032), production 3390662f, live curl 4/4 + cloud-browser live check 4/4 PASS. 102 guide pages live — 100+ target reached.
+- [x] Batch 95: PDF unlock vs Jellykit — batch unlock + ZIP, Encrypt-dict scheme/revision/blocked display, verified-unencrypted, hints/show/Enter/preload, 127-byte encrypt fix, production 0051adad, local CDP 3/3 + cloud-browser live PASS.
