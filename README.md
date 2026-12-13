@@ -1090,3 +1090,7 @@ Password-protected signed PDFs (e-Aadhaar/e-PAN/ITR-V) now get the verified disp
 ## Batch 93 (2026-12-13) — SignValid state e-District guides
 
 36 data-driven state/UT guides (all 28 states + 8 union territories) under `/guides/state/`, each naming the portal brand certificates come from (MeeSeva, Aaple Sarkar, Digital Gujarat, Saral Haryana, Seva Sindhu, e-Sevai, RTPS, JharSeva, e-Mitra, e-District), the certificates commonly issued, a state-specific note, watch-outs and FAQs — no portal URLs, no per-state CA claimed; genuineness is the CCA chain plus unchanged bytes. Guides index gained the by-state section; sitemap auto-generated from the same data (1003 URLs). Production 613dca1c, live curl 4/4, cloud-browser live check 4/4 PASS. 73 guide pages live of the 100+ target. Details: `muse changes/93rd-changes.md`.
+
+## Batch 94 (2026-12-13) — SignValid error-message guides
+
+29 data-driven error-message guides under `/guides/error/` (viewer banners, expired/revoked/chain failures, signatures broken by compressing/merging/splitting/unlocking/editing/printing/WhatsApp, DigiLocker/e-Aadhaar/Form 16/GST cases), each with plain meaning, causes, fixes and FAQs — a viewer abstaining on the CCA India chain is not a broken signature, and revocation is reported as not checked. Guides index gained the error section; sitemap auto-generated from the same data (1032 URLs). Production 3390662f, live curl 4/4, cloud-browser live check 4/4 PASS. 102 guide pages live — the 100+ target is reached. Details: `muse changes/94th-changes.md`.
