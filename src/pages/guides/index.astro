@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { TOOLS } from '../../data/tools';
 import { SIGN_GUIDES } from '../../data/signGuides';
+import { UPLOAD_GUIDES } from '../../data/uploadGuides';
 
 const core = [
   {
@@ -52,6 +53,20 @@ const core = [
         <a href={`/guides/${g.slug}/`} class="block min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
           <div class="font-bold">{g.name} signature verify</div>
           <p class="text-neutral-600 dark:text-neutral-400 mt-1">Signed by {g.issuer}. What Adobe gets wrong, and how to check the original file.</p>
+        </a>
+      ))}
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">Upload a signed PDF under a size limit</h2>
+    <p class="text-neutral-600 dark:text-neutral-400">
+      Compressing a signed PDF breaks its signature at any size. These guides cover every common upload cap —
+      what fits, what to upload instead, and how to shrink a verified copy or unsigned scan under the limit.
+    </p>
+    <div class="grid gap-3 sm:grid-cols-2">
+      {UPLOAD_GUIDES.map((g) => (
+        <a href={`/guides/upload/${g.slug}/`} class="block min-h-[44px] rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
+          <div class="font-bold">Signed PDF under {g.label}</div>
+          <p class="text-neutral-600 dark:text-neutral-400 mt-1">What fits under {g.label}, and why the signed original must not be compressed to get there.</p>
         </a>
       ))}
     </div>
