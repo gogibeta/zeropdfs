@@ -10,28 +10,7 @@ import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, 
 import { PASSPORT_OUTFITS, drawOutfit, type OutfitTab } from '../lib/passportOutfits';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import SchemaGenerator from './SchemaGenerator';
-import GtaTools from './GtaTools';
-import GtaBusinessTools from './GtaBusinessTools';
 import ProseForgeTools from './ProseForgeTools';
-import GtaPlayTools from './GtaPlayTools';
-import GtaTrackerTools from './GtaTrackerTools';
-import GtaPlannerTools from './GtaPlannerTools';
-import FivemBuildTools from './FivemBuildTools';
-import FivemConfigTools from './FivemConfigTools';
-import FivemItemsTools from './FivemItemsTools';
-import FivemIconTools from './FivemIconTools';
-import FivemEconomyTools, { FIVEM_ECONOMY_SLUGS } from './FivemEconomyTools';
-import FivemScriptTools, { FIVEM_SCRIPT_SLUGS } from './FivemScriptTools';
-import FivemDevTools, { FIVEM_DEV_SLUGS } from './FivemDevTools';
-import FivemBuild2Tools, { FIVEM_BUILD2_SLUGS } from './FivemBuild2Tools';
-import GtaRoleplayNameTools, { RP_NAME_SLUGS } from './GtaRoleplayNameTools';
-import GtaRoleplay2Tools, { RP2_SLUGS } from './GtaRoleplay2Tools';
-import GtaRoleplay3Tools, { RP3_SLUGS } from './GtaRoleplay3Tools';
-import GtaRoleplay4Tools, { RP4_SLUGS } from './GtaRoleplay4Tools';
-import GtaRoleplay5Tools, { RP5_SLUGS } from './GtaRoleplay5Tools';
-import GtaRoleplay6Tools, { RP6_SLUGS } from './GtaRoleplay6Tools';
-import GtaRoleplay7Tools, { RP7_SLUGS } from './GtaRoleplay7Tools';
-import GtaCreate1Tools, { CREATE1_SLUGS } from './GtaCreate1Tools';
 import DiscordTimestamp from './DiscordTimestamp';
 import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
 
@@ -170,95 +149,9 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  // ==================== 5. LEGAL GTA 6 FAN UTILITIES ====================
-  // Rebuilt in src/tools/GtaTools.tsx (batch 25): launch hub, real 35-requirement
-  // tracker, PC spec checker, heist calculator, character generator, map planner.
-  if (s.startsWith('gta6-')) {
-    return <GtaTools tool={tool} />;
-  }
-  // GTA Online play calculators (batch 67, gtatools.net logic).
-  if (['gta-heist-calculator', 'gta-race-calculator', 'gta-shark-card-calculator', 'gta-afk-grind-optimizer', 'gta-kd-analyzer'].includes(s)) {
-    return <GtaPlayTools tool={tool} />;
-  }
-  // GTA Online play trackers (batch 68, gtatools.net logic).
-  if (['gta-achievement-tracker', 'gta-daily-objectives-tracker', 'gta-weekly-content-tracker', 'gta-level-tracker', 'gta-money-tracker', 'gta-kd-tracker'].includes(s)) {
-    return <GtaTrackerTools tool={tool} />;
-  }
-  // GTA Online play planners (batch 69, gtatools.net logic).
-  if (['gta-crew-management-tool', 'gta-heist-planner', 'gta-mission-planner', 'gta-outfit-creator', 'gta-stat-tracker'].includes(s)) {
-    return <GtaPlannerTools tool={tool} />;
-  }
-  // FiveM config generators (batch 72, gtatools.net logic).
-  if (['fivem-gang-config-generator', 'fivem-job-config-generator', 'fivem-permission-config-generator', 'fivem-weapon-config-tool', 'fivem-vehicle-spawner-config', 'fivem-polyzone-generator'].includes(s)) {
-    return <FivemConfigTools tool={tool} />;
-  }
-  // FiveM item tools (batch 75, gtatools.net logic).
-  if (['fivem-qbcore-item-generator', 'fivem-ox-inventory-item-generator', 'fivem-esx-item-generator', 'fivem-crafting-recipe-generator', 'fivem-drug-recipe-generator', 'fivem-loot-table-generator'].includes(s)) {
-    return <FivemItemsTools tool={tool} />;
-  }
-  // FiveM item icon makers (batch 76, gtatools.net logic).
-  if (['fivem-item-icon-maker', 'fivem-weapon-icon-maker', 'fivem-food-icon-maker', 'fivem-drug-icon-maker', 'fivem-tool-icon-maker', 'fivem-vehicle-key-icon-maker'].includes(s)) {
-    return <FivemIconTools tool={tool} />;
-  }
-  // FiveM economy tools (batch 77, gtatools.net logic).
-  if (FIVEM_ECONOMY_SLUGS.includes(s)) {
-    return <FivemEconomyTools tool={tool} />;
-  }
-  // FiveM script tools (batch 78, gtatools.net logic).
-  if (FIVEM_SCRIPT_SLUGS.includes(s)) {
-    return <FivemScriptTools tool={tool} />;
-  }
-  // FiveM dev reference tools (batch 79, gtatools.net logic).
-  if (FIVEM_DEV_SLUGS.includes(s)) {
-    return <FivemDevTools tool={tool} />;
-  }
-  // FiveM build tools, second set (batch 80, gtatools.net logic).
-  if (FIVEM_BUILD2_SLUGS.includes(s)) {
-    return <FivemBuild2Tools tool={tool} />;
-  }
-  // GTA roleplay name generators (batch 81, gtatools.net logic).
-  if (RP_NAME_SLUGS.includes(s)) {
-    return <GtaRoleplayNameTools tool={tool} />;
-  }
-  // GTA roleplay character/crew generators (batch 82, gtatools.net logic).
-  if (RP2_SLUGS.includes(s)) {
-    return <GtaRoleplay2Tools tool={tool} />;
-  }
-  // GTA roleplay lore/business/scenario generators (batch 83, gtatools.net logic).
-  if (RP3_SLUGS.includes(s)) {
-    return <GtaRoleplay3Tools tool={tool} />;
-  }
-  // GTA roleplay scenario variants + character sheet (batch 84, gtatools.net logic).
-  if (RP4_SLUGS.includes(s)) {
-    return <GtaRoleplay4Tools tool={tool} />;
-  }
-  // GTA roleplay document makers + dialogue builder (batch 85, gtatools.net logic).
-  if (RP5_SLUGS.includes(s)) {
-    return <GtaRoleplay5Tools tool={tool} />;
-  }
-  // GTA roleplay job/mission/script/phone tools (batch 86, gtatools.net logic).
-  if (RP6_SLUGS.includes(s)) {
-    return <GtaRoleplay6Tools tool={tool} />;
-  }
-  // GTA roleplay canvas makers (batch 87, gtatools.net logic).
-  if (RP7_SLUGS.includes(s)) {
-    return <GtaRoleplay7Tools tool={tool} />;
-  }
-  // GTA create tools, first set (batch 88, gtatools.net logic).
-  if (CREATE1_SLUGS.includes(s)) {
-    return <GtaCreate1Tools tool={tool} />;
-  }
-  // FiveM build tools (batch 70, gtatools.net logic).
-  if (s.startsWith('fivem-')) {
-    return <FivemBuildTools tool={tool} />;
-  }
   // ProseForge tools (batch 71, user's proseforge.pages.dev engine).
   if (['ai-humanizer', 'ai-pattern-checker', 'document-similarity', 'code-comment-humanizer', 'citation-inserter'].includes(s)) {
     return <ProseForgeTools tool={tool} />;
-  }
-  // GTA Online business calculators (batch 62, gtatools.net logic).
-  if (s.startsWith('gta-')) {
-    return <GtaBusinessTools tool={tool} />;
   }
 
   // ==================== 6. VIRAL UTILITIES (Typing Test, CPS, Teleprompter, Dead Pixel, ATS Resume) ====================
