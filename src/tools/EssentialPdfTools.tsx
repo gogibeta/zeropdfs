@@ -33,6 +33,10 @@ import {
   autoTrimPdf,
 } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes, parsePageRange, stripExt } from '../lib/sanitize';
+import {
+  readBookmarks, applyBookmarks, parseBookmarkText, bookmarksToText,
+  detectChapterBookmarks, type BookmarkEntry,
+} from '../lib/pdfBookmarks';
 import { ensureDecrypted } from '../lib/qpdfDecrypt';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 
@@ -84,6 +88,11 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
   const [oddEvenMode, setOddEvenMode] = useState<'range' | 'odd' | 'even' | 'split'>('range');
   const [bookletMode, setBookletMode] = useState(false);
   const [bookmarkList, setBookmarkList] = useState<Array<{ title: string; page: number }>>([]);
+  // PDF Bookmarks editor (batch 98)
+  const [bmEntries, setBmEntries] = useState<BookmarkEntry[]>([]);
+  const [bmPageCount, setBmPageCount] = useState(0);
+  const [bmPaste, setBmPaste] = useState('');
+  const [bmOpenPanel, setBmOpenPanel] = useState(true);
   const [compressNote, setCompressNote] = useState('');
   const [orgPages, setOrgPages] = useState<Array<{ index: number; rotation: number }>>([]);
   // Live-preview page selection (delete / extract / rotate / split read the
@@ -159,6 +168,20 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         setBookmarkList(fa.outline);
         if (!fa.outline.length) setStatus('This PDF has no bookmarks — splitting will fall back to one part (the whole file). Use split-by-text for phrase-based splits.');
       } catch { setBookmarkList([]); }
+    }
+    if (slug === 'pdf-bookmarks' && selected[0]) {
+      try {
+        const bytes = new Uint8Array(await selected[0].arrayBuffer());
+        const { entries, pageCount } = await readBookmarks(bytes, pdfPassword || undefined);
+        setBmPageCount(pageCount);
+        setBmEntries(entries.length ? entries : [{ title: 'Chapter 1', page: 1, level: 1 }]);
+        setStatus(entries.length
+          ? `Loaded ${entries.length} existing bookmark(s) from this ${pageCount}-page PDF — edit below, then Run.`
+          : `This ${pageCount}-page PDF has no bookmarks yet — add chapters below, paste a table of contents, or auto-detect.`);
+      } catch (e) {
+        setBmEntries([]);
+        setError((e as Error).message);
+      }
     }
     if (slug === 'organize-pages' && selected[0]) {
       try {
@@ -375,6 +398,13 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         if (res instanceof Blob) saveBlob(res, `${base}_halves.zip`);
         else saveBytes(res, `${base}_sliced.pdf`);
         setStatus('Split in half complete.');
+      } else if (slug === 'pdf-bookmarks') {
+        const clean = bmEntries.filter((e) => e.title.trim());
+        const out = await applyBookmarks(bytes0, clean, bmOpenPanel);
+        saveBytes(out, `${base}_bookmarks.pdf`);
+        setStatus(clean.length
+          ? `Wrote ${clean.length} bookmark(s) into the PDF (${formatBytes(out.byteLength)}) — pages unchanged, outline opens in the reader sidebar.`
+          : `Removed all bookmarks (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'split-pdf-by-bookmarks' || slug === 'split-pdf-by-text') {
         const res = await splitByTextOrBookmarks(bytes0, base, slug === 'split-pdf-by-bookmarks' ? 'bookmarks' : 'text', phrase);
         saveBlob(res.zip, `${base}_split_parts.zip`);
@@ -681,6 +711,101 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
           ) : (
             <p className="text-neutral-500">No bookmarks in this PDF — Run will return the whole file as one part. Use split-by-text to split on a phrase instead.</p>
           )}
+        </div>
+      )}
+
+      {slug === 'pdf-bookmarks' && files[0] && (
+        <div className="space-y-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold">Bookmarks ({bmEntries.length}){bmPageCount ? ` · ${bmPageCount} pages` : ''}</span>
+            <label className="flex min-h-[44px] items-center gap-2">
+              <input type="checkbox" checked={bmOpenPanel} onChange={(e) => setBmOpenPanel(e.target.checked)} />
+              <span>Open bookmarks sidebar when the PDF opens</span>
+            </label>
+          </div>
+          <div className="space-y-2">
+            {bmEntries.map((bm, i) => (
+              <div key={i} className="flex flex-wrap items-center gap-2" style={{ paddingLeft: `${(bm.level - 1) * 24}px` }}>
+                <input
+                  value={bm.title}
+                  aria-label={`Bookmark ${i + 1} title`}
+                  onChange={(e) => setBmEntries((arr) => arr.map((x, j) => j === i ? { ...x, title: e.target.value } : x))}
+                  placeholder="Chapter title"
+                  className="input-field min-h-[44px] min-w-[180px] flex-1"
+                />
+                <label className="flex items-center gap-1">
+                  <span className="text-neutral-500">Page</span>
+                  <input
+                    type="number" min={1} max={bmPageCount || undefined} value={bm.page}
+                    aria-label={`Bookmark ${i + 1} page`}
+                    onChange={(e) => setBmEntries((arr) => arr.map((x, j) => j === i ? { ...x, page: Number(e.target.value) } : x))}
+                    className="input-field min-h-[44px] !w-20"
+                  />
+                </label>
+                <label className="flex min-h-[44px] items-center gap-1" title="Bold in the reader sidebar">
+                  <input type="checkbox" checked={!!bm.bold} onChange={(e) => setBmEntries((arr) => arr.map((x, j) => j === i ? { ...x, bold: e.target.checked } : x))} />
+                  <span className="font-bold">B</span>
+                </label>
+                <button type="button" className="btn-secondary min-h-[44px] !px-2" title="Move up" aria-label={`Move bookmark ${i + 1} up`} disabled={i === 0}
+                  onClick={() => setBmEntries((arr) => { const c = [...arr]; [c[i - 1], c[i]] = [c[i], c[i - 1]]; return c; })}>↑</button>
+                <button type="button" className="btn-secondary min-h-[44px] !px-2" title="Move down" aria-label={`Move bookmark ${i + 1} down`} disabled={i === bmEntries.length - 1}
+                  onClick={() => setBmEntries((arr) => { const c = [...arr]; [c[i + 1], c[i]] = [c[i], c[i + 1]]; return c; })}>↓</button>
+                <button type="button" className="btn-secondary min-h-[44px] !px-2" title="Make it a sub-bookmark (indent)" aria-label={`Indent bookmark ${i + 1}`} disabled={bm.level >= 4 || i === 0}
+                  onClick={() => setBmEntries((arr) => arr.map((x, j) => j === i ? { ...x, level: Math.min(4, x.level + 1) } : x))}>→</button>
+                <button type="button" className="btn-secondary min-h-[44px] !px-2" title="Promote one level (outdent)" aria-label={`Outdent bookmark ${i + 1}`} disabled={bm.level <= 1}
+                  onClick={() => setBmEntries((arr) => arr.map((x, j) => j === i ? { ...x, level: Math.max(1, x.level - 1) } : x))}>←</button>
+                <button type="button" className="btn-secondary min-h-[44px] !px-2 !text-red-600" title="Delete bookmark" aria-label={`Delete bookmark ${i + 1}`}
+                  onClick={() => setBmEntries((arr) => arr.filter((_, j) => j !== i))}>✕</button>
+              </div>
+            ))}
+            {!bmEntries.length && <p className="text-neutral-500">No bookmarks — Run will save the PDF with its outline removed.</p>}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary min-h-[44px]"
+              onClick={() => setBmEntries((arr) => [...arr, { title: '', page: Math.min(bmPageCount || 1, (arr[arr.length - 1]?.page || 1)), level: 1 }])}>
+              Add bookmark
+            </button>
+            <button type="button" className="btn-secondary min-h-[44px]" disabled={busy}
+              onClick={async () => {
+                if (!files[0]) return;
+                await beginJob(); setError('');
+                try {
+                  const found = await detectChapterBookmarks(new Uint8Array(await files[0].arrayBuffer()));
+                  if (found.length) { setBmEntries(found); setStatus(`Auto-detected ${found.length} chapter heading(s) — check the pages, then Run.`); }
+                  else setStatus('No chapter headings found in the page text — add bookmarks manually or paste a table of contents.');
+                } catch (e) { setError((e as Error).message); } finally { endJob(); }
+              }}>
+              Auto-detect chapters
+            </button>
+            <button type="button" className="btn-secondary min-h-[44px]" disabled={!bmEntries.length}
+              onClick={() => downloadBytes(new TextEncoder().encode(bookmarksToText(bmEntries)), `${stripExt(files[0].name)}_bookmarks.txt`, 'text/plain')}>
+              Download bookmark list (.txt)
+            </button>
+            <button type="button" className="btn-secondary min-h-[44px] !text-red-600" disabled={!bmEntries.length}
+              onClick={() => setBmEntries([])}>
+              Remove all
+            </button>
+          </div>
+          <div className="space-y-2">
+            <label className="block space-y-1">
+              <span className="font-medium">Paste a table of contents (one per line — indent for sub-chapters, end with the page number)</span>
+              <textarea
+                value={bmPaste}
+                onChange={(e) => setBmPaste(e.target.value)}
+                rows={5}
+                placeholder={'Chapter 1 Introduction | 1\n  Getting started | 3\nChapter 2 Methods | 9'}
+                className="input-field w-full font-mono"
+              />
+            </label>
+            <button type="button" className="btn-secondary min-h-[44px]" disabled={!bmPaste.trim()}
+              onClick={() => {
+                const parsed = parseBookmarkText(bmPaste, bmPageCount || 1);
+                if (parsed.length) { setBmEntries(parsed); setStatus(`Imported ${parsed.length} bookmark(s) from the pasted contents — check, then Run.`); }
+                else setError('Could not read any bookmarks from that text.');
+              }}>
+              Import pasted contents
+            </button>
+          </div>
         </div>
       )}
 
