@@ -1,6 +1,6 @@
-# ZeroPDFs — 957 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 962 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **957 client-side tools across 2024 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **962 client-side tools across 2034 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 80: FiveM build tools, second set)
+
+Headlines: **five FiveM build tools** completing the gtatools.net build section, exact datasets/defaults/logic reimplemented natively: ped builder (6 presets, 88 models, components/props, scenarios, ox_target/qb-target, spawn-near-players, preview commands, resource .zip), ped model viewer (88 peds by gender/group, joaat hashes, spawn/player/outfit code in Lua/JS/C#), weapon builder (67 weapons, attachments/tint/ammo for Natives/QBCore/Qbox-ox/ESX, weapons.meta stat lines), YMAP editor (draggable plan view, CodeWalker .ymap.xml with extents/quaternions, spawn-script alternative) and YTYP editor (archetype bounds/flags, .ytyp.xml, DLC_ITYP_REQUEST manifest, stream file list). GitHub todo matched local exactly before building. Proof: build exit 0 (2034 pages, sitemap 1009), harden 0 leaks, local mount 5/5 exact defaults, production `894639e5`, cloud browser 5/5 PASS incl. preset/filter clicks; two live-found bugs (Shops & work count 0, YMAP plan clustered) fixed and re-verified on production `bf6368e4`. Site now 962 tools. Next: roleplay, create, compare, maps. Details: `muse changes/80th-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 79: FiveM dev reference tools)
 
