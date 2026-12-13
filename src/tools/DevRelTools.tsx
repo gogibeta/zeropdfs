@@ -5071,6 +5071,1347 @@ function CsvPivotTool() {
 }
 
 
+/* ---------------- Batch 113: brokefounder pack part 7 ---------------- */
+
+function parseDelimited(text: string): { rows: string[][]; delim: string } {
+  const firstLine = (text.split(/\r?\n/).find((l) => l.trim()) || '');
+  const counts: [string, number][] = [',', ';', '\t'].map((d) => [d, firstLine.split(d).length - 1]);
+  counts.sort((a, b) => b[1] - a[1]);
+  const delim = counts[0][1] > 0 ? counts[0][0] : ',';
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', quoted = false;
+  const src = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === delim) { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); cell = ''; if (row.some((c) => c.trim() !== '')) rows.push(row); row = []; }
+    else cell += ch;
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim() !== '')) rows.push(row);
+  return { rows, delim };
+}
+function toDelimited(rows: string[][], delim: string): string {
+  return rows.map((r) => r.map((c) => (c.includes(delim) || /["\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(delim)).join('\n');
+}
+const slugifyName = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'blank';
+
+/* ---------------- CSV Splitter ---------------- */
+
+const SPLIT_SAMPLE = (() => {
+  const lines = ['order_id,date,customer,country,plan,amount'];
+  const names = ['Lumenly', 'Northwind', 'Brightpath', 'TallyHQ', 'Cobalt Works', 'Harborline', 'Fern Studio', 'Quiet Metrics', 'Paper Kite', 'Orbit Labs', 'Sunday Bakery', 'Kumo'];
+  const countries = ['France', 'United States', 'United Kingdom', 'India', 'France', 'Japan', 'Germany', 'United States'];
+  const plans: [string, string][] = [['Pro', '49.00'], ['Team', '199.00'], ['Starter', '19.00']];
+  for (let i = 0; i < 24; i++) {
+    const p = plans[i % 3];
+    lines.push(['A-' + (1001 + i), '2026-02-' + String(2 + Math.floor(i * 0.8)).padStart(2, '0'), names[i % names.length], countries[i % countries.length], p[0], p[1]].join(','));
+  }
+  return lines.join('\n');
+})();
+
+function CsvSplitterTool() {
+  const [text, setText] = useState(SPLIT_SAMPLE);
+  const [baseName, setBaseName] = useState('orders');
+  const [mode, setMode] = useState('rows');
+  const [perFile, setPerFile] = useState(10);
+  const [fileCount, setFileCount] = useState(3);
+  const [byCol, setByCol] = useState('country');
+  const [repeatHeader, setRepeatHeader] = useState(true);
+  const [outDelim, setOutDelim] = useState('keep');
+  const [previewIdx, setPreviewIdx] = useState(0);
+  const [nextIdx, setNextIdx] = useState(0);
+
+  const { rows, delim } = useMemo(() => parseDelimited(text), [text]);
+  const headers = rows[0] || [];
+  const body = rows.slice(1);
+  const colIdx = Math.max(0, headers.indexOf(byCol));
+  const effDelim = outDelim === 'keep' ? delim : outDelim === 'semicolon' ? ';' : outDelim === 'tab' ? '\t' : ',';
+  const ext = effDelim === '\t' ? 'tsv' : 'csv';
+
+  const parts: { name: string; rows: string[][]; range: string }[] = [];
+  if (body.length) {
+    if (mode === 'value') {
+      const groups = new Map<string, string[][]>();
+      for (const r of body) {
+        const key = (r[colIdx] || '').trim();
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key)!.push(r);
+      }
+      for (const [key, rs] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+        parts.push({ name: baseName + '-' + slugifyName(key) + '.' + ext, rows: rs, range: key || '(blank)' });
+      }
+    } else {
+      const size = mode === 'files'
+        ? Math.max(1, Math.ceil(body.length / Math.max(1, fileCount)))
+        : Math.max(1, perFile || 1);
+      const chunks: string[][][] = [];
+      for (let i = 0; i < body.length; i += size) chunks.push(body.slice(i, i + size));
+      const pad = String(chunks.length).length > 1 ? 2 : 2;
+      chunks.forEach((rs, i) => {
+        const start = i * size;
+        parts.push({
+          name: baseName + '-part-' + String(i + 1).padStart(pad, '0') + '.' + ext,
+          rows: rs,
+          range: 'rows ' + (start + 2) + ' to ' + (start + rs.length + 1) + ' of the file',
+        });
+      });
+    }
+  }
+  const partText = (p: { rows: string[][] }) => toDelimited(repeatHeader ? [headers, ...p.rows] : p.rows, effDelim);
+  const preview = parts[Math.min(previewIdx, Math.max(0, parts.length - 1))];
+  const biggest = parts.reduce((m, p) => Math.max(m, p.rows.length), 0);
+  const smallest = parts.length ? parts.reduce((m, p) => Math.min(m, p.rows.length), Infinity) : 0;
+  const downloadPart = (i: number) => {
+    const p = parts[i];
+    if (p) downloadBlob(new Blob([partText(p)], { type: 'text/csv' }), p.name);
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Cut a CSV that is too big for an import limit into smaller files, each ready to open on its own. Commas, semicolons and tabs are detected; rows keep their order and content.</p>
+      <Field label="Your CSV (sample: 24 orders — replace with your own)">
+        <textarea rows={7} className={inputCls + ' font-mono'} value={text} onChange={(e) => { setText(e.target.value); setPreviewIdx(0); setNextIdx(0); }} />
+      </Field>
+      <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+        Load a CSV file
+        <input type="file" accept=".csv,.tsv,text/csv" className="hidden" onChange={async (e) => {
+          const f = e.target.files?.[0];
+          if (f) { setText(await f.text()); setBaseName(f.name.replace(/\.[^.]+$/, '') || 'data'); setPreviewIdx(0); setNextIdx(0); }
+        }} />
+      </label>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="How to split">
+          <select className={inputCls} value={mode} onChange={(e) => { setMode(e.target.value); setPreviewIdx(0); setNextIdx(0); }}>
+            <option value="rows">Rows per file</option>
+            <option value="files">Number of files</option>
+            <option value="value">By column value</option>
+          </select>
+        </Field>
+        {mode === 'rows' && (
+          <Field label="Rows per file (not counting the header)">
+            <input type="number" min={1} className={inputCls} value={perFile} onChange={(e) => setPerFile(Math.max(1, parseInt(e.target.value) || 1))} />
+          </Field>
+        )}
+        {mode === 'files' && (
+          <Field label="Number of files (rows shared out evenly)">
+            <input type="number" min={1} className={inputCls} value={fileCount} onChange={(e) => setFileCount(Math.max(1, parseInt(e.target.value) || 1))} />
+          </Field>
+        )}
+        {mode === 'value' && (
+          <Field label="One file per value of">
+            <select className={inputCls} value={headers[colIdx] || ''} onChange={(e) => setByCol(e.target.value)}>
+              {headers.map((h) => <option key={h} value={h}>{h}</option>)}
+            </select>
+          </Field>
+        )}
+        <Field label="Delimiter in the files">
+          <select className={inputCls} value={outDelim} onChange={(e) => setOutDelim(e.target.value)}>
+            <option value="keep">Keep ({delim === '\t' ? 'tabs' : delim === ';' ? 'semicolons' : 'commas'})</option>
+            <option value="comma">Comma</option>
+            <option value="semicolon">Semicolon</option>
+            <option value="tab">Tab</option>
+          </select>
+        </Field>
+      </div>
+      {mode === 'rows' && (
+        <div className="flex flex-wrap gap-2">
+          {[1000, 10000, 50000, 100000].map((n) => (
+            <button key={n} type="button" className="btn-secondary min-h-[44px]" onClick={() => setPerFile(n)}>{n.toLocaleString('en-US')} rows</button>
+          ))}
+        </div>
+      )}
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={repeatHeader} onChange={(e) => setRepeatHeader(e.target.checked)} />
+        Repeat the header in every file, so each opens on its own with named columns
+      </label>
+      <StatCards items={[
+        ['Rows', String(body.length)], ['Files', String(parts.length)],
+        ['Biggest / smallest file', parts.length ? biggest + ' / ' + smallest + ' rows' : '—'],
+      ]} />
+      <p className="text-sm" role="status">{body.length} rows go into {parts.length} file{parts.length === 1 ? '' : 's'}{parts.length ? ' of ' + smallest + ' to ' + biggest + ' rows' : ''}{repeatHeader ? ', with the header row at the top of each' : ''}. There is no zip: each file downloads on its own click, and the main button moves to the next file each time.</p>
+      {parts.length > 0 && (
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => { downloadPart(nextIdx % parts.length); setNextIdx((nextIdx + 1) % parts.length); }}>
+          Download file {(nextIdx % parts.length) + 1} of {parts.length}: {parts[nextIdx % parts.length].name}
+        </button>
+      )}
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>File</th><th className={thCls}>Rows</th><th className={thCls}>Covers</th><th className={thCls}> </th></tr></thead>
+          <tbody>
+            {parts.map((p, i) => (
+              <tr key={p.name} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls + ' font-mono text-xs'}>{p.name}</td>
+                <td className={tdCls}>{p.rows.length} rows</td>
+                <td className={tdCls}>{p.range}</td>
+                <td className={tdCls}>
+                  <span className="flex flex-wrap gap-2">
+                    <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPreviewIdx(i)}>Preview</button>
+                    <button type="button" className="btn-secondary min-h-[44px]" onClick={() => downloadPart(i)}>Download</button>
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {preview && (
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Preview — {preview.name}: first {Math.min(10, preview.rows.length)} of {preview.rows.length} rows</span>
+          <div className={tableWrapCls}>
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">{headers.map((h) => <th key={h} className={thCls}>{h}</th>)}</tr></thead>
+              <tbody>
+                {preview.rows.slice(0, 10).map((r, i) => (
+                  <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                    {headers.map((_, ci) => <td key={ci} className={tdCls}>{r[ci] || ''}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">File names follow your file: {baseName}-part-01.{ext}, or {baseName}-france.{ext} when splitting by value (blanks go to {baseName}-blank.{ext}). Fields are quoted again only where the delimiter you pick needs it.</p>
+    </div>
+  );
+}
+
+/* ---------------- Customer Feedback Tagger ---------------- */
+
+interface FeedbackTheme { name: string; keywords: string }
+const STARTER_THEMES: FeedbackTheme[] = [
+  { name: 'Pricing', keywords: 'pricing, expensive, overpriced, cheap, cheaper, cost, costly, afford*, discount, tier, free plan, paid plan, value for money, too much money' },
+  { name: 'Bugs', keywords: "bug, buggy, broken, crash, glitch, error, freeze, froze, fail*, doesn't work, does not work, not working, stopped working, didn't work, logged me out" },
+  { name: 'Performance', keywords: 'slow, slowly, slower, lag, laggy, sluggish, speed, faster, load time, page load, takes forever, timeout, time out, performance' },
+  { name: 'Onboarding', keywords: 'onboarding, setup, set up, getting started, tutorial, walkthrough, sign up, signup, first time, learning curve, how to start' },
+  { name: 'Integrations', keywords: 'integration, integrat*, api, zapier, slack, hubspot, salesforce, quickbooks, xero, google calendar, outlook, webhook, sync*, import, export' },
+  { name: 'UI and design', keywords: 'ui, ux, design, interface, layout, button, font, dark mode, cluttered, ugly, navigation, menu, colour, color, look and feel, hard to find' },
+  { name: 'Support', keywords: 'support, customer service, help desk, response time, reply, respond*, ticket, support team, live chat, got back to me' },
+  { name: 'Feature request', keywords: 'wish, would love, would be nice, would be great, please add, feature request, can you add, could you add, add support for, need a way, roadmap, is missing, missing feature, would help, would be a big help' },
+  { name: 'Billing', keywords: 'billing, invoice, charge, refund, receipt, credit card, payment, subscription, cancel*, renew*, vat, double charged' },
+  { name: 'Mobile', keywords: 'mobile, iphone, android, ios, ipad, tablet, phone, mobile app, app store, play store, push notification*' },
+];
+const FEEDBACK_SAMPLE = [
+  'Love how easy it is to swap shifts, my team picked it up in a day.',
+  'The price jumped from $4 to $6 per user and nobody told us. Too expensive for a 40 person cafe.',
+  'App crashes every time I open the schedule on my iPhone.',
+  'Please add a way to export timesheets to QuickBooks, we copy them by hand every Friday.',
+  'Support replied in 10 minutes and fixed my problem. Great team.',
+  'The week view is so slow to load when we have more than 30 staff.',
+  "Setup was confusing, I didn't know where to add my locations first.",
+  'Would love a dark mode for the night shift managers.',
+  'Got charged twice this month, still waiting on a refund.',
+  'Push notifications on Android arrive hours late, people miss their shift changes.',
+  'The new layout is much cleaner, finally I can find the time off requests.',
+  'Not great value for money compared to what we paid last year.',
+  'Sync with Google Calendar stopped working after the last update.',
+  'The tutorial videos made onboarding painless for our managers.',
+  "Can't figure out how to cancel my subscription.",
+  'Everything works, no complaints so far.',
+  'The mobile app is fine but the tablet layout cuts off names.',
+  'Error message when I try to publish the rota, no idea what it means.',
+  'Would be nice to have a free plan for teams under 5 people.',
+  'Your support team never got back to me about the invoice with the wrong VAT number.',
+  'Loading the reports page takes forever on Mondays.',
+  'We switched from spreadsheets and it saved us hours every week.',
+  'The buttons are tiny and the menu is hard to find on small screens.',
+  'Zapier integration would make this perfect for us.',
+  'Our staff in Spain see the interface in English only.',
+  'I never had a problem with payroll exports, they just work.',
+  'Signup asked for a credit card even for the trial, that put me off.',
+  'Shift reminders by SMS would be a big help.',
+  'Prices are fair for what you get.',
+  'The app logged me out three times today.',
+].join('\n');
+
+function keywordRegex(kw: string): RegExp | null {
+  const k = kw.trim().toLowerCase();
+  if (!k) return null;
+  const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (k.endsWith('*')) return new RegExp('\\b' + esc(k.slice(0, -1)) + '[a-z]*', 'i');
+  const words = k.split(/\s+/).map(esc);
+  const last = words[words.length - 1];
+  words[words.length - 1] = last + '(?:s|es|d|ed|ing)?';
+  return new RegExp('\\b' + words.join('\\s+') + '\\b', 'i');
+}
+const POS_WORDS = ['love', 'great', 'easy', 'cleaner', 'painless', 'fair', 'perfect', 'help', 'finally', 'fine', 'works', 'saved', 'good', 'nice', 'fast', 'happy', 'excellent', 'smooth'];
+const NEG_WORDS = ['expensive', 'crash', 'slow', 'confusing', 'charged', 'late', 'error', 'tiny', 'hard', 'never', 'problem', 'forever', 'wrong', 'broken', 'missing', 'difficult', 'frustrating', 'useless', 'annoying', 'stopped', 'fails', 'fail'];
+function sentimentOf(line: string): string {
+  const words = line.toLowerCase().replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean);
+  let score = 0;
+  words.forEach((w, i) => {
+    const negated = i > 0 && ['not', 'never', 'no', "n't"].some((n) => words[i - 1] === n || words[i - 1].endsWith("n't"));
+    const stem = w.replace(/(s|es|d|ed|ing)$/, '');
+    let s = 0;
+    if (POS_WORDS.includes(w) || POS_WORDS.includes(stem)) s = 1;
+    if (NEG_WORDS.includes(w) || NEG_WORDS.includes(stem)) s = -1;
+    score += negated ? -s : s;
+  });
+  return score > 0 ? 'positive' : score < 0 ? 'negative' : 'neutral';
+}
+
+function FeedbackTaggerTool() {
+  const [text, setText] = useState(FEEDBACK_SAMPLE);
+  const [format, setFormat] = useState('lines');
+  const [csvCol, setCsvCol] = useState('');
+  const [themes, setThemes] = useState<FeedbackTheme[]>(STARTER_THEMES);
+  const [filter, setFilter] = useState('All lines');
+
+  const csvRows = useMemo(() => (format === 'csv' ? parseDelimited(text).rows : []), [format, text]);
+  const csvHeaders = csvRows[0] || [];
+  const effCol = csvHeaders.includes(csvCol) ? csvCol : (csvHeaders.find((h) => /feedback|comment|review|message|text/i.test(h)) || csvHeaders[0] || '');
+  const lines = format === 'csv'
+    ? csvRows.slice(1).map((r) => (r[csvHeaders.indexOf(effCol)] || '').trim()).filter(Boolean)
+    : text.split('\n').map((l) => l.trim()).filter(Boolean);
+
+  const matchers = themes.map((t) => ({
+    name: t.name,
+    res: t.keywords.split(',').map(keywordRegex).filter(Boolean) as RegExp[],
+  }));
+  const tagged = lines.map((line) => ({
+    line,
+    themes: matchers.filter((m) => m.res.some((re) => re.test(line))).map((m) => m.name),
+    sentiment: sentimentOf(line),
+  }));
+  const counts = themes.map((t) => {
+    const mine = tagged.filter((x) => x.themes.includes(t.name));
+    return {
+      name: t.name, count: mine.length,
+      pos: mine.filter((x) => x.sentiment === 'positive').length,
+      neg: mine.filter((x) => x.sentiment === 'negative').length,
+      neu: mine.filter((x) => x.sentiment === 'neutral').length,
+      examples: mine.slice(0, 3),
+    };
+  }).sort((a, b) => b.count - a.count);
+  const untagged = tagged.filter((x) => !x.themes.length);
+  const taggedCount = tagged.length - untagged.length;
+  const top = counts.find((c) => c.count > 0);
+  const shown = filter === 'All lines' ? tagged
+    : filter === 'Untagged' ? untagged
+    : tagged.filter((x) => x.themes.includes(filter));
+  const outCsv = toCsvText([['feedback', 'themes', 'sentiment'],
+    ...tagged.map((x) => [x.line, x.themes.join('; '), x.sentiment])]);
+  const summary = 'Feedback by theme (' + tagged.length + ' lines, ' + taggedCount + ' tagged)\n' +
+    counts.filter((c) => c.count).map((c) => c.name + ': ' + c.count + ' (' + Math.round((c.count / Math.max(1, tagged.length)) * 100) + '%), ' + c.pos + ' positive, ' + c.neg + ' negative, ' + c.neu + ' neutral').join('\n') +
+    '\nUntagged: ' + untagged.length;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste feedback from surveys, reviews or support tickets and see what people talk about most: every line tagged by theme, counted and ready to export. A line can count for several themes, so shares can add up to more than 100%.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Format">
+          <select className={inputCls} value={format} onChange={(e) => setFormat(e.target.value)}>
+            <option value="lines">One per line</option>
+            <option value="csv">CSV with a header row</option>
+          </select>
+        </Field>
+        {format === 'csv' && (
+          <Field label="Feedback column">
+            <select className={inputCls} value={effCol} onChange={(e) => setCsvCol(e.target.value)}>
+              {csvHeaders.map((h) => <option key={h} value={h}>{h}</option>)}
+            </select>
+          </Field>
+        )}
+      </div>
+      <Field label="Your feedback (sample loaded — replace with your own)">
+        <textarea rows={9} className={inputCls} value={text} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <StatCards items={[
+        ['Lines', String(tagged.length)],
+        ['Tagged', tagged.length ? Math.round((taggedCount / tagged.length) * 100) + '% (' + taggedCount + ' of ' + tagged.length + ')' : '—'],
+        ['Top theme', top ? top.name + ' (' + top.count + ')' : '—'],
+      ]} />
+      <p className="text-sm" role="status">{untagged.length} untagged line{untagged.length === 1 ? '' : 's'}. Sentiment is a rough cue from short word lists, with not/never flipping the next word — it misses sarcasm, so read the lines before quoting a number.</p>
+      <div className="space-y-1.5">
+        {counts.filter((c) => c.count > 0).map((c) => (
+          <div key={c.name} className="flex items-center gap-3 text-sm">
+            <span className="w-40 shrink-0 truncate">{c.name}</span>
+            <span className="h-3 rounded bg-[#3a95f5]" style={{ width: Math.max(2, top ? (c.count / top.count) * 45 : 0) + '%' }} />
+            <span className="tabular-nums">{c.count}, {Math.round((c.count / Math.max(1, tagged.length)) * 100)}% · {c.pos} positive, {c.neg} negative, {c.neu} neutral</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={outCsv} filename="feedback-tagged.csv" label="Download CSV" type="text/csv" />
+        <CopyBtn text={summary} label="Copy summary" />
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Examples by theme</span>
+        <div className="space-y-3">
+          {counts.filter((c) => c.count > 0).map((c) => (
+            <div key={c.name} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+              <p className="text-sm font-semibold">{c.name} <span className="font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">{c.pos} positive, {c.neg} negative, {c.neu} neutral or mixed</span></p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                {c.examples.map((x, i) => <li key={i}>{x.line}</li>)}
+              </ul>
+            </div>
+          ))}
+          {untagged.length > 0 && (
+            <div className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+              <p className="text-sm font-semibold">Untagged ({untagged.length})</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm">
+                {untagged.slice(0, 5).map((x, i) => <li key={i}>{x.line}</li>)}
+              </ul>
+              <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Add a keyword to a theme, or a new theme, to catch these.</p>
+            </div>
+          )}
+        </div>
+      </div>
+      <Field label="Show">
+        <select className={inputCls} value={filter} onChange={(e) => setFilter(e.target.value)}>
+          <option>All lines</option>
+          {counts.map((c) => <option key={c.name} value={c.name}>{c.name} ({c.count})</option>)}
+          <option value="Untagged">Untagged ({untagged.length})</option>
+        </select>
+      </Field>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>#</th><th className={thCls}>Feedback</th><th className={thCls}>Themes</th><th className={thCls}>Sentiment</th></tr></thead>
+          <tbody>
+            {shown.slice(0, 100).map((x, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls}>{i + 1}</td><td className={tdCls}>{x.line}</td>
+                <td className={tdCls}>{x.themes.join(', ') || 'None'}</td><td className={tdCls}>{x.sentiment}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Themes and keywords</span>
+        <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keywords are separated by commas and match whole words in any case. Plurals and -ing/-ed forms match too (crash finds crashes). Several words make a phrase; end a word with * to match its start (integrat* finds integration).</p>
+        <div className="space-y-3">
+          {themes.map((t, i) => (
+            <div key={i} className="grid gap-2 sm:grid-cols-[180px_1fr_auto]">
+              <input className={inputCls} value={t.name} aria-label="Theme name" onChange={(e) => setThemes(themes.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+              <input className={inputCls} value={t.keywords} aria-label={'Keywords for ' + t.name} onChange={(e) => setThemes(themes.map((x, j) => (j === i ? { ...x, keywords: e.target.value } : x)))} />
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setThemes(themes.filter((_, j) => j !== i))}>Remove</button>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setThemes([...themes, { name: 'New theme', keywords: '' }])}>Add a theme</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setThemes(STARTER_THEMES)}>Starter themes</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------- Customer Health Score ---------------- */
+
+interface HealthSignal { name: string; weight: number; worst: number; best: number }
+const DEFAULT_SIGNALS: HealthSignal[] = [
+  { name: 'Product usage %', weight: 25, worst: 0, best: 100 },
+  { name: 'Logins (30 days)', weight: 20, worst: 0, best: 30 },
+  { name: 'Open tickets', weight: 15, worst: 10, best: 0 },
+  { name: 'NPS (0 to 10)', weight: 15, worst: 0, best: 10 },
+  { name: 'Payment', weight: 15, worst: 0, best: 1 },
+  { name: 'Seats used %', weight: 10, worst: 0, best: 100 },
+];
+const DEFAULT_CUSTOMERS: { name: string; values: string[] }[] = [
+  { name: 'Acme Corp', values: ['92', '28', '1', '9', 'paid', '88'] },
+  { name: 'Brightside', values: ['58', '13', '4', '6', 'paid', '50'] },
+  { name: 'Cobalt Labs', values: ['8', '1', '7', '0', 'failed', '0'] },
+  { name: 'Dunmore', values: ['75', '21', '2', '8', 'paid', '67'] },
+  { name: 'Evergreen', values: ['33', '8', '9', '', 'late', '17'] },
+  { name: 'Fieldnote', values: ['88', '26', '0', '10', 'paid', '100'] },
+  { name: 'Gristmill', values: ['42', '9', '5', '4', 'paid', '42'] },
+  { name: 'Harbor & Co', values: ['64', '18', '3', '7', 'late', '72'] },
+];
+function healthRaw(v: string): number {
+  const s = (v || '').trim().toLowerCase();
+  if (!s) return NaN;
+  if (['paid', 'yes', 'true', 'ok', 'current'].includes(s)) return 1;
+  if (['late', 'overdue', 'partial'].includes(s)) return 0.5;
+  if (['failed', 'no', 'false', 'unpaid', 'churned'].includes(s)) return 0;
+  return csvNum(s);
+}
+function signalScore(sig: HealthSignal, v: string): number {
+  const raw = healthRaw(v);
+  if (!Number.isFinite(raw) || sig.best === sig.worst) return NaN;
+  const t = (raw - sig.worst) / (sig.best - sig.worst);
+  return Math.max(0, Math.min(1, t)) * 100;
+}
+
+function HealthScoreTool() {
+  const [signals, setSignals] = useState<HealthSignal[]>(DEFAULT_SIGNALS);
+  const [customers, setCustomers] = useState(DEFAULT_CUSTOMERS);
+  const [sortLow, setSortLow] = useState(true);
+  const [paste, setPaste] = useState('');
+
+  const scored = customers.map((c) => {
+    const per = signals.map((s, i) => signalScore(s, c.values[i] || ''));
+    let num = 0, den = 0;
+    per.forEach((sc, i) => { if (Number.isFinite(sc)) { num += sc * signals[i].weight; den += signals[i].weight; } });
+    const score = den ? num / den : NaN;
+    const band = !Number.isFinite(score) ? 'No data' : score >= 70 ? 'Healthy' : score >= 40 ? 'Watch' : 'At risk';
+    return { ...c, per, score, band };
+  }).sort((a, b) => (sortLow ? (a.score || 0) - (b.score || 0) : (b.score || 0) - (a.score || 0)));
+  const valid = scored.filter((c) => Number.isFinite(c.score));
+  const avg = valid.length ? valid.reduce((a, c) => a + c.score, 0) / valid.length : NaN;
+  const atRisk = scored.filter((c) => c.band === 'At risk');
+  const watch = scored.filter((c) => c.band === 'Watch');
+  const healthy = scored.filter((c) => c.band === 'Healthy');
+  const weightTotal = signals.reduce((a, s) => a + s.weight, 0);
+  const outCsv = toCsvText([['customer', 'score', 'band', ...signals.map((s) => s.name + ' score')],
+    ...scored.map((c) => [c.name, Number.isFinite(c.score) ? String(Math.round(c.score)) : '', c.band,
+      ...c.per.map((p) => (Number.isFinite(p) ? String(Math.round(p)) : ''))])]);
+  const summary = 'Customer health: average ' + (Number.isFinite(avg) ? Math.round(avg) : '—') + ' of 100. ' +
+    atRisk.length + ' at risk' + (atRisk.length ? ' (' + atRisk.map((c) => c.name).join(', ') + ')' : '') + ', ' +
+    watch.length + ' to watch, ' + healthy.length + ' healthy.';
+
+  const importCsv = () => {
+    const { rows } = parseDelimited(paste);
+    if (rows.length < 2) return;
+    const headers = rows[0].map((h) => h.trim());
+    const nameIdx = Math.max(0, headers.findIndex((h) => /customer|account|company|name/i.test(h)));
+    const colFor = signals.map((s) => headers.findIndex((h) => h.toLowerCase() === s.name.toLowerCase() ||
+      s.name.toLowerCase().startsWith(h.toLowerCase().split(' ')[0]) && h.length > 2));
+    setCustomers(rows.slice(1).map((r) => ({
+      name: r[nameIdx] || 'Customer',
+      values: signals.map((_, i) => (colFor[i] >= 0 ? (r[colFor[i]] || '') : '')),
+    })));
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Spot the accounts about to churn before they do. Pick your signals, weight them, and score every customer from 0 to 100 — typed in or pasted from a CSV export. A missing value is left out and the other weights count for more.</p>
+      <StatCards items={[
+        ['Average health score', Number.isFinite(avg) ? Math.round(avg) + ' / 100' : '—'],
+        ['At risk (under 40)', String(atRisk.length) + (atRisk.length ? ': ' + atRisk.map((c) => c.name).join(', ') : '')],
+        ['Healthy / Watch', healthy.length + ' healthy (70+), ' + watch.length + ' watch (40–69)'],
+      ]} />
+      <p className="text-sm" role="status">{summary} Signal columns show each signal's own score out of 100 before weighting.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSortLow(!sortLow)}>{sortLow ? 'Lowest first' : 'Highest first'}</button>
+        <DlBtn text={outCsv} filename="customer-health.csv" label="Download CSV" type="text/csv" />
+        <CopyBtn text={summary} label="Copy results" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Customer</th><th className={thCls}>Score</th><th className={thCls}>Band</th>
+            {signals.map((s) => <th key={s.name} className={thCls}>{s.name}</th>)}
+          </tr></thead>
+          <tbody>
+            {scored.map((c) => (
+              <tr key={c.name} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls + ' font-semibold'}>{c.name}</td>
+                <td className={tdCls + ' font-bold'}>{Number.isFinite(c.score) ? Math.round(c.score) : '—'}</td>
+                <td className={tdCls}>{c.band}</td>
+                {c.per.map((p, i) => <td key={i} className={tdCls}>{Number.isFinite(p) ? Math.round(p) : 'n/a'}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Signals and weights</span>
+        <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A signal scores 0 at Worst and 100 at Best, in a straight line between. When lower is better, like tickets, put Best below Worst. Words work too: paid or yes counts as 1, late as 0.5, failed or no as 0. Weights add up to {weightTotal}{weightTotal === 100 ? ' as they should' : ' — the score divides by the total, so they do not have to reach 100'}.</p>
+        <div className="space-y-2">
+          {signals.map((s, i) => (
+            <div key={i} className="grid gap-2 sm:grid-cols-[1fr_90px_90px_90px_auto]">
+              <input className={inputCls} value={s.name} aria-label="Signal name" onChange={(e) => setSignals(signals.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+              <label className="text-xs">Weight<input type="number" className={inputCls} value={s.weight} onChange={(e) => setSignals(signals.map((x, j) => (j === i ? { ...x, weight: parseFloat(e.target.value) || 0 } : x)))} /></label>
+              <label className="text-xs">Worst<input type="number" className={inputCls} value={s.worst} onChange={(e) => setSignals(signals.map((x, j) => (j === i ? { ...x, worst: parseFloat(e.target.value) || 0 } : x)))} /></label>
+              <label className="text-xs">Best<input type="number" className={inputCls} value={s.best} onChange={(e) => setSignals(signals.map((x, j) => (j === i ? { ...x, best: parseFloat(e.target.value) || 0 } : x)))} /></label>
+              <button type="button" className="btn-secondary min-h-[44px] self-end" onClick={() => {
+                setSignals(signals.filter((_, j) => j !== i));
+                setCustomers(customers.map((c) => ({ ...c, values: c.values.filter((_, j) => j !== i) })));
+              }}>Remove</button>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn-secondary mt-3 min-h-[44px]" onClick={() => {
+          setSignals([...signals, { name: 'New signal', weight: 10, worst: 0, best: 100 }]);
+          setCustomers(customers.map((c) => ({ ...c, values: [...c.values, ''] })));
+        }}>Add signal</button>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Customers ({customers.length})</span>
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+              <th className={thCls}>Customer</th>
+              {signals.map((s) => <th key={s.name} className={thCls}>{s.name}</th>)}
+              <th className={thCls}> </th>
+            </tr></thead>
+            <tbody>
+              {customers.map((c, ci) => (
+                <tr key={ci} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                  <td className={tdCls}><input className={inputCls} value={c.name} aria-label="Customer name" onChange={(e) => setCustomers(customers.map((x, j) => (j === ci ? { ...x, name: e.target.value } : x)))} /></td>
+                  {signals.map((s, si) => (
+                    <td key={si} className={tdCls}>
+                      <input className={inputCls} value={c.values[si] || ''} aria-label={s.name + ' for ' + c.name}
+                        onChange={(e) => setCustomers(customers.map((x, j) => j === ci
+                          ? { ...x, values: signals.map((_, k) => (k === si ? e.target.value : (x.values[k] || ''))) } : x))} />
+                    </td>
+                  ))}
+                  <td className={tdCls}><button type="button" className="btn-secondary min-h-[44px]" onClick={() => setCustomers(customers.filter((_, j) => j !== ci))}>Remove</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setCustomers([...customers, { name: 'New customer', values: signals.map(() => '') }])}>Add customer</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSignals(DEFAULT_SIGNALS); setCustomers(DEFAULT_CUSTOMERS); }}>Reset to the example</button>
+        </div>
+      </div>
+      <Field label="Paste a CSV export (one row per customer; columns matched to signals by name)">
+        <textarea rows={4} className={inputCls + ' font-mono'} value={paste} onChange={(e) => setPaste(e.target.value)}
+          placeholder={'customer,Product usage %,Logins (30 days),Open tickets,NPS (0 to 10),Payment,Seats used %\nAcme Corp,92,28,1,9,paid,88'} />
+      </Field>
+      <button type="button" className="btn-primary min-h-[44px]" onClick={importCsv}>Import (replaces the list)</button>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Scores of 70 or more are healthy, 40 to 69 need watching and under 40 are at risk. A falling score is often a better warning than a low one — rescore monthly, weekly near renewal.</p>
+    </div>
+  );
+}
+
+/* ---------------- Customer Interview Script ---------------- */
+
+const INTERVIEW_GOALS: Record<string, { label: string; blurb: string; core: [string, string][] }> = {
+  discovery: {
+    label: 'Problem discovery',
+    blurb: 'Learn how they handle the problem today, how often it happens, what it costs them and what they have already tried.',
+    core: [
+      ['When was the last time you dealt with {topic}? Walk me through what happened.', 'What happened right before that? And after?'],
+      ['How do you handle it today, step by step?', 'Can you show me the spreadsheet, tool or message thread you use?'],
+      ['Who else is involved when it comes up?', 'What does each of them do? Who makes the final call?'],
+      ['What is the hardest part about it?', 'Why is that part hard? What makes it worse?'],
+      ['How often does it come up? When was the time before that?', ''],
+      ['What did it cost you the last time it went wrong: time, money, customers, stress?', 'Can you put a number on it?'],
+      ['What have you already tried to fix it?', 'Why did you stop using that? What was missing?'],
+      ['Have you looked for or paid for anything to solve it? What happened?', 'Where did you look? What did you search for?'],
+    ],
+  },
+  validation: {
+    label: 'Solution validation',
+    blurb: 'Test whether the problem is real and urgent before showing anything. Past behaviour beats opinions about a demo.',
+    core: [
+      ['Tell me about the last time {topic} came up. What did you do?', 'What did you try first?'],
+      ['What have you already spent — money or hours — trying to fix it?', 'Who approved that spend?'],
+      ['If this stayed exactly as it is for a year, what would that cost you?', ''],
+      ['Who else feels this problem? How do they cope?', ''],
+      ['What would a fix have to do for you to switch from what you use now?', 'What would make you not switch?'],
+      ['When did you last look for a better way? What did you find?', 'Why did none of it stick?'],
+      ['If I could wave a wand, what would you ask for first?', 'Why that one?'],
+      ['What would you need to see to try something new next week?', 'Who else would need to agree?'],
+    ],
+  },
+  churn: {
+    label: 'Churn interview',
+    blurb: 'Understand why a customer left: the trigger, the moment they decided, and what they use now.',
+    core: [
+      ['Take me back to when you first signed up. What were you hoping it would do?', ''],
+      ['When did you first think about leaving? What happened around then?', 'Was there one moment, or did it build up?'],
+      ['What were you using it for in the last month before you cancelled?', 'What had you stopped using?'],
+      ['Did you look at alternatives? Which ones, and what did you pick?', 'What did the new thing do better?'],
+      ['Was there anything we could have done at that point to keep you?', 'Did you tell anyone here? What happened?'],
+      ['How does {topic} work for you now, day to day?', 'What do you miss, if anything?'],
+      ['What would have to change for you to come back?', ''],
+      ['Who else should I talk to who is in the same spot you were?', ''],
+    ],
+  },
+  pricing: {
+    label: 'Pricing',
+    blurb: 'Learn what they pay today, how the decision was made, and what value looks like in their numbers.',
+    core: [
+      ['What do you pay today for handling {topic}, including tools and people time?', 'How did you arrive at that number?'],
+      ['Walk me through the last purchase like this. Who was involved?', 'What nearly stopped it?'],
+      ['What budget does this come from? Who signs it off?', 'What else competes for that budget?'],
+      ['When a price feels too high, what do you compare it against?', ''],
+      ['What would make this clearly worth paying for, in your numbers?', 'How would you measure it?'],
+      ['Have you ever cancelled something over price? What happened?', ''],
+      ['How do you prefer to pay: per seat, flat, usage-based? Why?', 'What annoys you about how tools charge?'],
+      ['If the price doubled but it saved you a day a week, what would you do?', 'Why?'],
+    ],
+  },
+  onboarding: {
+    label: 'Onboarding feedback',
+    blurb: 'Find where new users get stuck: first impressions, the first win, and what nearly made them quit.',
+    core: [
+      ['Think back to your first day with it. What do you remember?', 'What did you expect to happen?'],
+      ['What was the first thing you tried to do? How did it go?', 'Where did you get stuck, if anywhere?'],
+      ['When did it first feel useful — the first real win?', 'How long did that take?'],
+      ['Was there a moment you nearly gave up?', 'What got you past it?'],
+      ['What did you have to figure out on your own?', 'Where did you look for help?'],
+      ['Who else did you bring in, and how did that go?', ''],
+      ['What do you wish someone had told you at the start?', ''],
+      ['How does {topic} fit into your week now compared with before?', ''],
+    ],
+  },
+};
+const FOLLOW_UPS = ['Can you tell me more about that?', 'Can you give me a specific example?', 'Why was that important to you?', 'What happened next?', 'What did you do about it?', 'How did that affect your week?', 'Is there anything else?'];
+const AVOID_QUESTIONS: [string, string][] = [
+  ['Would you use a product that does this?', 'A hypothetical. People are optimistic about their future selves. Ask what they did the last time instead.'],
+  ['How much would you pay for this?', 'People guess, often to be nice. Ask what they pay today and how they decided.'],
+  ['Do you think this is a good idea?', 'You get politeness, not data. Talk about their problem, not your idea.'],
+  ["Wouldn't it be great if…? / Don't you hate it when…?", 'Leading questions put the answer in their mouth.'],
+  ['Would you buy it if we built it?', 'A promise about the future costs nothing. Ask for something real now: time, an intro, a pre-order.'],
+  ['What features do you want?', 'Customers know their problems, not your solution. Ask what they tried and why it fell short.'],
+  ['Two questions in one breath', 'They answer the easier one. Ask one thing, then stop talking.'],
+];
+
+function InterviewScriptTool() {
+  const [goal, setGoal] = useState('discovery');
+  const [product, setProduct] = useState('Rota');
+  const [audience, setAudience] = useState('independent cafe owners');
+  const [topic, setTopic] = useState('planning staff shifts');
+  const [name, setName] = useState('Sam');
+  const [length, setLength] = useState(30);
+  const [off, setOff] = useState<Record<string, boolean>>({});
+  const [own, setOwn] = useState<Record<string, string[]>>({});
+  const [draft, setDraft] = useState<Record<string, string>>({});
+
+  const fill = (s: string) => s.replace(/\{topic\}/g, topic || 'this');
+  const g = INTERVIEW_GOALS[goal];
+  const introMin = 2, wrapMin = Math.max(2, Math.round(length * 0.1));
+  const warmMin = Math.max(3, Math.round(length * 0.17));
+  const coreMin = Math.max(5, length - introMin - warmMin - wrapMin);
+  const sections: { id: string; title: string; mins: number; items: [string, string][] }[] = [
+    {
+      id: 'intro', title: 'Intro and consent', mins: introMin,
+      items: [[
+        "Hi, thanks for making time. I'm " + (name || '…') + ", and I'm working on " + (product || 'a new product') +
+        ". I'm trying to learn how " + (audience || 'people like you') + ' deal with ' + (topic || 'this') +
+        ". I'm not selling anything, and there are no wrong answers. This will take about " + length +
+        ' minutes. Is it okay if I record this call so I can listen instead of taking notes? The recording stays with our team, and I\'ll delete it whenever you ask.',
+        '',
+      ]],
+    },
+    {
+      id: 'warmup', title: 'Warm-up', mins: warmMin,
+      items: [
+        ['To start, tell me a bit about your role. What does a typical week look like?', ''],
+        ['How long have you been doing this?', ''],
+        ['What are your biggest priorities at the moment?', 'Where does ' + (topic || 'this') + ' rank among them?'],
+        ['How is your team set up? Who does what?', ''],
+      ],
+    },
+    { id: 'core', title: 'Core questions', mins: coreMin, items: g.core.map(([q, d]) => [fill(q), fill(d)] as [string, string]) },
+    {
+      id: 'wrapup', title: 'Wrap-up', mins: wrapMin,
+      items: [
+        ["Is there anything I should have asked but didn't?", ''],
+        ['Who else deals with ' + (topic || 'this') + ' that I should talk to? Could you introduce me?', 'An intro is a small commitment. A yes means the problem is real to them.'],
+        ['Can I follow up with you as we work on this? Thanks again. Here is what happens next: [what you will send or do, and when].', ''],
+      ],
+    },
+  ];
+  const allItems = sections.flatMap((s) => [
+    ...s.items.map((it, i) => ({ sec: s.id, key: s.id + '-' + i, q: it[0], dig: it[1] })),
+    ...(own[s.id] || []).map((q, i) => ({ sec: s.id, key: s.id + '-own-' + i, q, dig: '' })),
+  ]);
+  const ticked = allItems.filter((it) => !off[it.key]);
+  const md = [
+    '# ' + g.label + ' interview script — ' + (product || 'product'),
+    '',
+    'Talking to: ' + audience + ' · Topic: ' + topic + ' · About ' + length + ' minutes',
+    '',
+    ...sections.flatMap((s, si) => [
+      '## ' + (si + 1) + '. ' + s.title + ' (' + s.mins + ' min)', '',
+      ...allItems.filter((it) => it.sec === s.id && !off[it.key])
+        .flatMap((it) => ['- ' + it.q, ...(it.dig ? ['  - Dig deeper: ' + it.dig] : [])]),
+      '',
+    ]),
+    '## Follow-up prompts', '',
+    ...FOLLOW_UPS.map((f) => '- ' + f),
+    '- Stay quiet for a few seconds after each answer. People often add the most useful detail next.',
+    '',
+    '## Questions to avoid', '',
+    ...AVOID_QUESTIONS.map(([q, why]) => '- **' + q + '** ' + why),
+    '',
+  ].join('\n');
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Pick what you want to learn and get a ready-to-use interview script built on The Mom Test: real stories about the past, not polite opinions about your idea.</p>
+      <Field label="What do you want to learn?">
+        <select className={inputCls} value={goal} onChange={(e) => { setGoal(e.target.value); setOff({}); }}>
+          {Object.entries(INTERVIEW_GOALS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+        </select>
+      </Field>
+      <p className="text-sm">{g.blurb}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Your product"><input className={inputCls} value={product} onChange={(e) => setProduct(e.target.value)} /></Field>
+        <Field label="Your name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field>
+        <Field label="Who you are talking to (plural)"><input className={inputCls} value={audience} onChange={(e) => setAudience(e.target.value)} /></Field>
+        <Field label="Problem or topic (fits: the last time you dealt with …)"><input className={inputCls} value={topic} onChange={(e) => setTopic(e.target.value)} /></Field>
+        <Field label="Length">
+          <select className={inputCls} value={length} onChange={(e) => setLength(parseInt(e.target.value))}>
+            {[20, 30, 45, 60].map((n) => <option key={n} value={n}>{n} min</option>)}
+          </select>
+        </Field>
+      </div>
+      <StatCards items={[
+        ['Script', g.label], ['Questions ticked', ticked.length + ' of ' + allItems.length],
+        ['About', length + ' minutes'],
+      ]} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="interview-script.md" label="Download .md" />
+      </div>
+      {sections.map((s, si) => (
+        <div key={s.id} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <p className="text-sm font-bold">{si + 1}. {s.title} <span className="font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">({s.mins} min)</span></p>
+          <div className="mt-2 space-y-2">
+            {allItems.filter((it) => it.sec === s.id).map((it) => (
+              <label key={it.key} className="flex min-h-[44px] items-start gap-2 text-sm">
+                <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={!off[it.key]}
+                  onChange={(e) => setOff({ ...off, [it.key]: !e.target.checked })} />
+                <span className={off[it.key] ? 'opacity-50 line-through' : ''}>
+                  {it.q}
+                  {it.dig && <span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Dig deeper: {it.dig}</span>}
+                </span>
+              </label>
+            ))}
+          </div>
+          <div className="mt-2 flex gap-2">
+            <input className={inputCls} placeholder={'Add your own ' + s.title.toLowerCase() + ' question'}
+              value={draft[s.id] || ''} onChange={(e) => setDraft({ ...draft, [s.id]: e.target.value })} />
+            <button type="button" className="btn-secondary min-h-[44px] shrink-0" onClick={() => {
+              const q = (draft[s.id] || '').trim();
+              if (q) { setOwn({ ...own, [s.id]: [...(own[s.id] || []), q] }); setDraft({ ...draft, [s.id]: '' }); }
+            }}>Add</button>
+          </div>
+        </div>
+      ))}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <p className="text-sm font-bold">Follow-up prompts</p>
+          <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Use these after any answer to get to specifics.</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
+            {FOLLOW_UPS.map((f) => <li key={f}>{f}</li>)}
+          </ul>
+          <p className="mt-2 text-sm">Stay quiet for a few seconds after each answer. People often add the most useful detail next.</p>
+        </div>
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <p className="text-sm font-bold">Questions to avoid</p>
+          <ul className="mt-2 space-y-2 text-sm">
+            {AVOID_QUESTIONS.map(([q, why]) => (
+              <li key={q}><strong>{q}</strong><span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{why}</span></li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keep interviewing until you stop hearing new things — for one clear segment that is often 5 to 15 conversations. Always ask before recording; the script includes the consent line.</p>
+    </div>
+  );
+}
+
+/* ---------------- Customer RFM Segmenter ---------------- */
+
+const RFM_GRID: string[][] = [
+  ['Lost', 'Lost', 'At risk', 'Cannot lose them', 'Cannot lose them'],
+  ['Hibernating', 'Hibernating', 'At risk', 'At risk', 'At risk'],
+  ['About to sleep', 'Need attention', 'Need attention', 'Loyal customers', 'Loyal customers'],
+  ['Promising', 'Potential loyalists', 'Loyal customers', 'Champions', 'Champions'],
+  ['New customers', 'Potential loyalists', 'Loyal customers', 'Champions', 'Champions'],
+];
+const RFM_ACTIONS: Record<string, [string, string]> = {
+  'Champions': ['Bought recently, buy often and spend the most.', 'Thank them, ask for reviews and referrals, and give them early access to new products.'],
+  'Loyal customers': ['Buy regularly and spend well.', 'Offer a loyalty perk or a higher tier, and ask what would make them buy more.'],
+  'Potential loyalists': ['Recent customers with a few orders.', 'Give them a reason for the next order: a bundle, a membership or a useful follow-up.'],
+  'New customers': ['Their first and only order was very recent.', 'Welcome them: onboarding emails, how-to tips and a reason to come back.'],
+  'Promising': ['Bought recently, but little so far.', 'Build the habit: a helpful follow-up and a small incentive for a second order.'],
+  'Need attention': ['Average customers who have not bought for a while.', 'Send a limited-time offer or recommendations based on what they bought before.'],
+  'About to sleep': ['Small spend and no recent order.', 'Remind them with your best sellers or a small discount before they drift off.'],
+  'At risk': ['Used to buy often and spend well, but not lately.', 'Send a personal win-back email, ask what changed and make a strong offer.'],
+  'Cannot lose them': ['Among your biggest customers, but gone the longest.', 'Reach out one to one: find out why they stopped and win them back.'],
+  'Hibernating': ['Few orders, small spend, last order long ago.', 'Cheap reminders only, like new products or a seasonal offer. Skip big discounts.'],
+  'Lost': ['The lowest scores on all three.', 'One last win-back try, then stop spending on them.'],
+};
+const RFM_SAMPLE = (() => {
+  let seed = 42;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const first = ['umar', 'yusuf', 'hugo', 'sam', 'wes', 'elena', 'kira', 'dina', 'dev', 'jonah', 'olive', 'maya', 'zoe', 'priya', 'ben', 'nico', 'tara', 'leo', 'ava', 'grace', 'vera', 'quinn', 'isla', 'amir', 'tomas', 'nina', 'oleg', 'ruth', 'ivan', 'mira'];
+  const lines = ['order_id,customer_email,order_date,total'];
+  let oid = 1001;
+  const start = Date.UTC(2025, 0, 5);
+  for (let c = 0; c < 60; c++) {
+    const email = first[c % first.length] + '.' + String.fromCharCode(97 + (c % 26)) + (c >= 30 ? c : '') + '@example.com';
+    const loyalty = rnd();
+    const orders = loyalty > 0.8 ? 6 + Math.floor(rnd() * 7) : loyalty > 0.55 ? 3 + Math.floor(rnd() * 3) : loyalty > 0.3 ? 2 : 1;
+    const lastOffset = loyalty > 0.55 ? 620 + rnd() * 70 : loyalty > 0.3 ? 380 + rnd() * 220 : rnd() * 420;
+    for (let o = 0; o < orders; o++) {
+      const day = Math.max(0, Math.round(lastOffset - (orders - 1 - o) * (25 + rnd() * 55)));
+      const d = new Date(start + day * 86400000);
+      const amount = (24 + rnd() * 85 + (loyalty > 0.8 ? 35 : 0)).toFixed(2);
+      lines.push('#' + (oid++) + ',' + email + ',' + d.toISOString().slice(0, 10) + ',' + amount);
+    }
+  }
+  return lines.join('\n');
+})();
+
+function parseOrderDate(v: string): number {
+  const s = (v || '').trim();
+  let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]);
+  m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (m) {
+    const a = +m[1], b = +m[2];
+    return a > 12 ? Date.UTC(+m[3], b - 1, a) : Date.UTC(+m[3], a - 1, b);
+  }
+  const t = Date.parse(s);
+  return Number.isFinite(t) ? t : NaN;
+}
+
+function RfmTool() {
+  const [text, setText] = useState(RFM_SAMPLE);
+  const [asOf, setAsOf] = useState('');
+  const [filter, setFilter] = useState('Every segment');
+
+  const { rows } = useMemo(() => parseDelimited(text), [text]);
+  const headers = rows[0] || [];
+  const findCol = (re: RegExp, fallback: number) => {
+    const i = headers.findIndex((h) => re.test(h));
+    return i >= 0 ? i : fallback;
+  };
+  const custIdx = findCol(/customer|email|buyer|account|user/i, 1);
+  const dateIdx = findCol(/date|time|created/i, 2);
+  const amtIdx = findCol(/total|amount|revenue|price|value|spent/i, 3);
+  const idIdx = headers.findIndex((h) => /order.*id|^id$|invoice/i.test(h));
+
+  interface RfmCustomer { name: string; last: number; orders: number; revenue: number; days: number; r: number; f: number; m: number; segment: string }
+  const byCustomer = new Map<string, { name: string; last: number; orderIds: Set<string>; orderCount: number; revenue: number }>();
+  let rowsRead = 0, rowsSkipped = 0, maxDate = 0;
+  for (const r of rows.slice(1)) {
+    const name = (r[custIdx] || '').trim();
+    const when = parseOrderDate(r[dateIdx] || '');
+    const amount = csvNum(r[amtIdx] || '');
+    if (!name || !Number.isFinite(when) || !Number.isFinite(amount)) { rowsSkipped++; continue; }
+    rowsRead++;
+    maxDate = Math.max(maxDate, when);
+    const key = name.toLowerCase();
+    if (!byCustomer.has(key)) byCustomer.set(key, { name, last: 0, orderIds: new Set(), orderCount: 0, revenue: 0 });
+    const c = byCustomer.get(key)!;
+    c.last = Math.max(c.last, when);
+    c.revenue += amount;
+    const oid = idIdx >= 0 ? (r[idIdx] || '').trim() : '';
+    if (oid) c.orderIds.add(oid); else c.orderCount++;
+  }
+  const asOfMs = asOf ? parseOrderDate(asOf) : maxDate + 86400000;
+  const base = [...byCustomer.values()].map((c) => ({
+    name: c.name, last: c.last,
+    orders: c.orderIds.size + c.orderCount,
+    revenue: c.revenue,
+    days: Math.max(0, Math.round((asOfMs - c.last) / 86400000)),
+  }));
+  const quintile = (values: number[], v: number, lowerBetter: boolean) => {
+    if (!values.length) return 1;
+    const worse = values.filter((x) => (lowerBetter ? x > v : x < v)).length;
+    return Math.min(5, 1 + Math.floor((worse / values.length) * 5));
+  };
+  const allDays = base.map((c) => c.days), allOrders = base.map((c) => c.orders), allRev = base.map((c) => c.revenue);
+  const customers: RfmCustomer[] = base.map((c) => {
+    const r = quintile(allDays, c.days, true);
+    const f = quintile(allOrders, c.orders, false);
+    const m = quintile(allRev, c.revenue, false);
+    const fm = Math.max(1, Math.min(5, Math.round((f + m) / 2)));
+    return { ...c, r, f, m, segment: RFM_GRID[r - 1][fm - 1] };
+  }).sort((a, b) => b.revenue - a.revenue);
+
+  const totalRevenue = customers.reduce((a, c) => a + c.revenue, 0);
+  const totalOrders = customers.reduce((a, c) => a + c.orders, 0);
+  const repeat = customers.filter((c) => c.orders >= 2).length;
+  const segments = Object.keys(RFM_ACTIONS).map((name) => {
+    const mine = customers.filter((c) => c.segment === name);
+    const revenue = mine.reduce((a, c) => a + c.revenue, 0);
+    return {
+      name, count: mine.length, revenue,
+      share: totalRevenue ? revenue / totalRevenue : 0,
+      avgDays: mine.length ? mine.reduce((a, c) => a + c.days, 0) / mine.length : 0,
+      avgOrders: mine.length ? mine.reduce((a, c) => a + c.orders, 0) / mine.length : 0,
+    };
+  }).filter((s) => s.count > 0);
+  const riskSegs = segments.filter((s) => s.name === 'At risk' || s.name === 'Cannot lose them');
+  const riskRevenue = riskSegs.reduce((a, s) => a + s.revenue, 0);
+  const riskShare = totalRevenue ? riskRevenue / totalRevenue : 0;
+  const riskCount = riskSegs.reduce((a, s) => a + s.count, 0);
+  const champLoyal = segments.filter((s) => s.name === 'Champions' || s.name === 'Loyal customers');
+  const champCount = champLoyal.reduce((a, s) => a + s.count, 0);
+  const champShare = champLoyal.reduce((a, s) => a + s.share, 0);
+  const shown = filter === 'Every segment' ? customers : customers.filter((c) => c.segment === filter);
+  const moneyFmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const outCsv = toCsvText([['customer', 'last_order', 'days_ago', 'orders', 'revenue', 'R', 'F', 'M', 'segment'],
+    ...customers.map((c) => [c.name, new Date(c.last).toISOString().slice(0, 10), String(c.days), String(c.orders),
+      c.revenue.toFixed(2), String(c.r), String(c.f), String(c.m), c.segment])]);
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop an orders export and every customer gets an R, F and M score from 1 to 5 and a segment, from Champions to Lost, with what each segment is worth and what to do next. Rows with the same order ID count as one order; refunds (negative amounts) come off the total.</p>
+      <Field label="Your orders CSV (sample loaded — one row per order: customer, date, amount)">
+        <textarea rows={7} className={inputCls + ' font-mono'} value={text} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+          Load an orders file
+          <input type="file" accept=".csv,.tsv,text/csv" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) setText(await f.text()); }} />
+        </label>
+        <Field label="Score as of (blank = day after the last order)">
+          <input type="date" className={inputCls} value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+        </Field>
+      </div>
+      <p className="text-sm" role="status">
+        {Math.round(riskShare * 100)}% of revenue ({moneyFmt(riskRevenue)}) sits with {riskCount} At risk / Cannot lose them customers who used to buy well and have gone quiet — reach them before they slip into Lost.
+        {' '}Champions and loyal customers are {champCount} customers ({customers.length ? Math.round((champCount / customers.length) * 100) : 0}%) and bring {Math.round(champShare * 100)}% of revenue.
+        {' '}Scored as of {new Date(asOfMs).toISOString().slice(0, 10)} from {rowsRead} rows{rowsSkipped ? ' (' + rowsSkipped + ' skipped: missing customer, date or amount)' : ''}.
+      </p>
+      <StatCards items={[
+        ['Customers', String(customers.length) + (customers.length ? ' · ' + Math.round((repeat / customers.length) * 100) + '% ordered twice or more' : '')],
+        ['Orders', String(totalOrders) + (customers.length ? ' · ' + (totalOrders / customers.length).toFixed(1) + ' per customer' : '')],
+        ['Revenue', moneyFmt(totalRevenue) + (customers.length ? ' · ' + (totalRevenue / customers.length).toFixed(2) + ' per customer' : '')],
+      ]} />
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Segment</th><th className={thCls}>Customers</th><th className={thCls}>Share</th>
+            <th className={thCls}>Revenue</th><th className={thCls}>Share of revenue</th>
+            <th className={thCls}>Days since last order</th><th className={thCls}>Orders each</th>
+          </tr></thead>
+          <tbody>
+            {segments.map((s) => (
+              <tr key={s.name} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls + ' font-semibold'}>{s.name}</td>
+                <td className={tdCls}>{s.count}</td>
+                <td className={tdCls}>{customers.length ? Math.round((s.count / customers.length) * 100) : 0}%</td>
+                <td className={tdCls}>{moneyFmt(s.revenue)}</td>
+                <td className={tdCls}>{Math.round(s.share * 100)}%</td>
+                <td className={tdCls}>{Math.round(s.avgDays)}</td>
+                <td className={tdCls}>{s.avgOrders.toFixed(1)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">What to do with each segment</span>
+        <div className="space-y-2">
+          {segments.map((s) => (
+            <p key={s.name} className="text-sm"><strong>{s.name}</strong> — {s.count} customers, {Math.round(s.share * 100)}% of revenue. {RFM_ACTIONS[s.name][0]} {RFM_ACTIONS[s.name][1]}</p>
+          ))}
+        </div>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">How customers are scored</span>
+        <p className="mb-2 text-sm">R, F and M go from 1 to 5 by quintile: 1 plus how many fifths of your customers have a worse value, so each score holds about a fifth of them. Ties share the lower score, so every one-order customer gets F 1. FM is the average of F and M, rounded half up. R is days since the last order (fewer is better), F is number of orders, M is total spent with refunds taken off.</p>
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+              <th className={thCls}>Score</th>{[1, 2, 3, 4, 5].map((fm) => <th key={fm} className={thCls}>FM {fm}</th>)}
+            </tr></thead>
+            <tbody>
+              {[5, 4, 3, 2, 1].map((r) => (
+                <tr key={r} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                  <td className={tdCls + ' font-semibold'}>R {r}</td>
+                  {[1, 2, 3, 4, 5].map((fm) => {
+                    const seg = RFM_GRID[r - 1][fm - 1];
+                    const n = customers.filter((c) => c.r === r && Math.round((c.f + c.m) / 2) === fm).length;
+                    return <td key={fm} className={tdCls}>{seg} <strong>{n}</strong></td>;
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Show">
+          <select className={inputCls} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option>Every segment</option>
+            {segments.map((s) => <option key={s.name} value={s.name}>{s.name} ({s.count})</option>)}
+          </select>
+        </Field>
+        <DlBtn text={outCsv} filename="rfm-customers.csv" label="Download all customers" type="text/csv" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Customer</th><th className={thCls}>Last order</th><th className={thCls}>Days ago</th>
+            <th className={thCls}>Orders</th><th className={thCls}>Revenue</th>
+            <th className={thCls}>R</th><th className={thCls}>F</th><th className={thCls}>M</th><th className={thCls}>Segment</th>
+          </tr></thead>
+          <tbody>
+            {shown.slice(0, 100).map((c) => (
+              <tr key={c.name} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls}>{c.name}</td>
+                <td className={tdCls}>{new Date(c.last).toISOString().slice(0, 10)}</td>
+                <td className={tdCls}>{c.days}</td><td className={tdCls}>{c.orders}</td>
+                <td className={tdCls}>{c.revenue.toFixed(2)}</td>
+                <td className={tdCls}>{c.r}</td><td className={tdCls}>{c.f}</td><td className={tdCls}>{c.m}</td>
+                <td className={tdCls}>{c.segment}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {shown.length > 100 && <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Showing the first 100 of {shown.length}, sorted by revenue. The download has them all.</p>}
+    </div>
+  );
+}
+
+/* ---------------- Dark Mode Palette Generator ---------------- */
+
+const PALETTE_KEYS = ['background', 'surface', 'text', 'muted', 'border', 'primary', 'accent', 'success', 'warning', 'danger'] as const;
+type PaletteKey = typeof PALETTE_KEYS[number];
+const PALETTE_LABELS: Record<PaletteKey, string> = {
+  background: 'Background', surface: 'Surface', text: 'Text', muted: 'Muted text', border: 'Border',
+  primary: 'Primary', accent: 'Accent', success: 'Success', warning: 'Warning', danger: 'Danger',
+};
+const PALETTE_PRESETS: Record<string, Record<PaletteKey, string>> = {
+  'Cobalt SaaS': { background: '#ffffff', surface: '#f4f5f9', text: '#14161f', muted: '#5a6073', border: '#e2e5ef', primary: '#2340e0', accent: '#e8590c', success: '#15803d', warning: '#b45309', danger: '#d92d20' },
+  'Warm paper': { background: '#fdf8f0', surface: '#f6ecdd', text: '#2b2118', muted: '#7a6a58', border: '#e8dcc8', primary: '#b45309', accent: '#0f766e', success: '#3f7d2c', warning: '#c2410c', danger: '#b91c1c' },
+  'Forest': { background: '#f7faf7', surface: '#eaf2ea', text: '#16241a', muted: '#55665a', border: '#d7e4d7', primary: '#166534', accent: '#ca8a04', success: '#15803d', warning: '#b45309', danger: '#dc2626' },
+  'Violet': { background: '#fbf9ff', surface: '#f1eafd', text: '#211433', muted: '#6b5b85', border: '#e3d8f5', primary: '#7c3aed', accent: '#db2777', success: '#059669', warning: '#d97706', danger: '#e11d48' },
+};
+function hexToHsl(hex: string): [number, number, number] {
+  const m = hex.replace('#', '');
+  const r = parseInt(m.slice(0, 2), 16) / 255, g = parseInt(m.slice(2, 4), 16) / 255, b = parseInt(m.slice(4, 6), 16) / 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l * 100];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = 0;
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+  else if (max === g) h = ((b - r) / d + 2) * 60;
+  else h = ((r - g) / d + 4) * 60;
+  return [h, s * 100, l * 100];
+}
+function hslToHex(h: number, s: number, l: number): string {
+  const hh = ((h % 360) + 360) % 360 / 360, ss = Math.max(0, Math.min(100, s)) / 100, ll = Math.max(0, Math.min(100, l)) / 100;
+  const f = (p: number, q: number, t: number) => {
+    let tt = t;
+    if (tt < 0) tt += 1;
+    if (tt > 1) tt -= 1;
+    if (tt < 1 / 6) return p + (q - p) * 6 * tt;
+    if (tt < 1 / 2) return q;
+    if (tt < 2 / 3) return p + (q - p) * (2 / 3 - tt) * 6;
+    return p;
+  };
+  const q = ll < 0.5 ? ll * (1 + ss) : ll + ss - ll * ss;
+  const p = 2 * ll - q;
+  const to = (x: number) => Math.round(x * 255).toString(16).padStart(2, '0');
+  return '#' + to(f(p, q, hh + 1 / 3)) + to(f(p, q, hh)) + to(f(p, q, hh - 1 / 3));
+}
+function luminance(hex: string): number {
+  const m = hex.replace('#', '');
+  const ch = [0, 2, 4].map((i) => {
+    const v = parseInt(m.slice(i, i + 2), 16) / 255;
+    return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+  });
+  return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+}
+function contrastRatio(a: string, b: string): number {
+  const la = luminance(a), lb = luminance(b);
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+const contrastLabel = (r: number) => (r >= 7 ? 'AAA' : r >= 4.5 ? 'AA' : r >= 3 ? 'AA large' : 'below AA');
+
+function DarkPaletteTool() {
+  const [light, setLight] = useState<Record<PaletteKey, string>>(PALETTE_PRESETS['Cobalt SaaS']);
+  const [bgLightness, setBgLightness] = useState(9);
+  const [strength, setStrength] = useState(90);
+  const [tint, setTint] = useState(true);
+  const [overrides, setOverrides] = useState<Partial<Record<PaletteKey, string>>>({});
+  const [exportKind, setExportKind] = useState('css');
+
+  const derived = useMemo(() => {
+    const [ph] = hexToHsl(light.primary);
+    const neutral = (l: number, sat: number) => hslToHex(tint ? ph : 220, tint ? sat : 4, l);
+    const bg = neutral(bgLightness, 14);
+    const out: Record<PaletteKey, string> = {
+      background: bg,
+      surface: neutral(Math.min(96, bgLightness + 4.5), 13),
+      text: neutral(92, 18),
+      muted: neutral(66, 12),
+      border: neutral(Math.min(96, bgLightness + 10), 12),
+      primary: light.primary, accent: light.accent, success: light.success, warning: light.warning, danger: light.danger,
+    };
+    (['primary', 'accent', 'success', 'warning', 'danger'] as PaletteKey[]).forEach((k) => {
+      const [h, s, l] = hexToHsl(light[k]);
+      let nl = Math.max(l, 55);
+      let hex = hslToHex(h, s * (strength / 100), nl);
+      while (contrastRatio(hex, bg) < 4.5 && nl < 92) {
+        nl += 2;
+        hex = hslToHex(h, s * (strength / 100), nl);
+      }
+      out[k] = hex;
+    });
+    return out;
+  }, [light, bgLightness, strength, tint]);
+  const dark: Record<PaletteKey, string> = { ...derived, ...overrides };
+  const onPrimary = (pal: Record<PaletteKey, string>) =>
+    contrastRatio(pal.background, pal.primary) >= contrastRatio(pal.text, pal.primary) ? pal.background : pal.text;
+  const pairs: [string, PaletteKey | 'onPrimary', PaletteKey][] = [
+    ['Text on background', 'text', 'background'],
+    ['Text on surface', 'text', 'surface'],
+    ['Muted text on background', 'muted', 'background'],
+    ['Muted text on surface', 'muted', 'surface'],
+    ['Primary links on background', 'primary', 'background'],
+    ['Button label on primary', 'onPrimary', 'primary'],
+    ['Accent on surface', 'accent', 'surface'],
+    ['Success on surface', 'success', 'surface'],
+    ['Warning on surface', 'warning', 'surface'],
+    ['Danger on surface', 'danger', 'surface'],
+  ];
+  const pairRatio = (pal: Record<PaletteKey, string>, fg: PaletteKey | 'onPrimary', bg: PaletteKey) =>
+    contrastRatio(fg === 'onPrimary' ? onPrimary(pal) : pal[fg], pal[bg]);
+  const belowAA = pairs.filter(([, fg, bg]) => pairRatio(dark, fg, bg) < 4.5).length;
+  const varName = (k: PaletteKey) => '--' + (k === 'muted' ? 'text-muted' : k);
+  const exports: Record<string, string> = {
+    css: '/* Light by default. Put data-theme="dark" on <html> for the dark theme. */\n:root {\n  color-scheme: light;\n' +
+      PALETTE_KEYS.map((k) => '  ' + varName(k) + ': ' + light[k] + ';').join('\n') +
+      '\n  --on-primary: ' + onPrimary(light) + ';\n}\n[data-theme="dark"] {\n  color-scheme: dark;\n' +
+      PALETTE_KEYS.map((k) => '  ' + varName(k) + ': ' + dark[k] + ';').join('\n') +
+      '\n  --on-primary: ' + onPrimary(dark) + ';\n}',
+    lightdark: ':root {\n  color-scheme: light dark;\n' +
+      PALETTE_KEYS.map((k) => '  ' + varName(k) + ': light-dark(' + light[k] + ', ' + dark[k] + ');').join('\n') +
+      '\n  --on-primary: light-dark(' + onPrimary(light) + ', ' + onPrimary(dark) + ');\n}',
+    tailwind: '@import "tailwindcss";\n@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));\n\n@theme inline {\n' +
+      PALETTE_KEYS.map((k) => '  --color-' + (k === 'muted' ? 'muted' : k) + ': var(' + varName(k) + ');').join('\n') +
+      '\n}\n\n:root {\n' + PALETTE_KEYS.map((k) => '  ' + varName(k) + ': ' + light[k] + ';').join('\n') +
+      '\n}\n[data-theme="dark"] {\n' + PALETTE_KEYS.map((k) => '  ' + varName(k) + ': ' + dark[k] + ';').join('\n') + '\n}',
+    json: JSON.stringify({ light: { ...light, onPrimary: onPrimary(light) }, dark: { ...dark, onPrimary: onPrimary(dark) } }, null, 2),
+  };
+  const mock = (pal: Record<PaletteKey, string>, label: string) => (
+    <div className="flex-1 rounded-xl border p-4" style={{ backgroundColor: pal.background, color: pal.text, borderColor: pal.border }}>
+      <p className="text-xs font-semibold" style={{ color: pal.muted }}>{label}</p>
+      <div className="mt-2 flex items-center justify-between">
+        <span className="font-bold">Acme Docs</span>
+        <span className="rounded-full px-2 py-0.5 text-xs font-semibold" style={{ backgroundColor: pal.accent, color: pal.background }}>New</span>
+      </div>
+      <div className="mt-3 rounded-lg border p-3" style={{ backgroundColor: pal.surface, borderColor: pal.border }}>
+        <p className="text-xs" style={{ color: pal.muted }}>Monthly revenue</p>
+        <p className="text-xl font-bold">$48,200 <span className="text-sm" style={{ color: pal.success }}>+12.4%</span></p>
+        <p className="text-xs" style={{ color: pal.muted }}>Updated 2 minutes ago</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <span className="rounded-md px-3 py-2 text-sm font-semibold" style={{ backgroundColor: pal.primary, color: onPrimary(pal) }}>Upgrade plan</span>
+          <span className="rounded-md border px-3 py-2 text-sm font-semibold" style={{ borderColor: pal.border, color: pal.primary }}>View report</span>
+        </div>
+        <p className="mt-3 text-xs" style={{ color: pal.warning }}>Card expires in 5 days</p>
+        <p className="text-xs" style={{ color: pal.danger }}>2 payments failed</p>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Enter the ten colours of your light theme and get a matching dark theme, checked for contrast, with a small screen in both themes side by side. Neutrals flip while keeping their contrast, text stops short of pure white, and brand and status colours keep their hue while getting lighter until they reach AA on the dark background.</p>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(PALETTE_PRESETS).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => { setLight(PALETTE_PRESETS[name]); setOverrides({}); }}>Start from {name}</button>
+        ))}
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        {mock(light, 'Light')}
+        {mock(dark, 'Dark')}
+      </div>
+      <p className="text-sm" role="status">{belowAA === 0
+        ? 'Every checked pair in the dark theme reaches AA (4.5:1) or better.'
+        : belowAA + ' of ' + pairs.length + ' checked pairs in the dark theme are below AA for body text — see the table. Status colours on surface often only need AA large (3:1).'}</p>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Your light palette</span>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {PALETTE_KEYS.map((k) => (
+            <label key={k} className="block text-xs font-semibold">{PALETTE_LABELS[k]}
+              <span className="mt-1 flex items-center gap-2">
+                <input type="color" className="h-11 w-12 shrink-0 rounded border" value={light[k]}
+                  onChange={(e) => { setLight({ ...light, [k]: e.target.value }); setOverrides({}); }} />
+                <input className={inputCls + ' font-mono'} value={light[k]} aria-label={PALETTE_LABELS[k] + ' hex'}
+                  onChange={(e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) { setLight({ ...light, [k]: e.target.value }); setOverrides({}); } }} />
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label={'Dark background lightness: ' + bgLightness + '%'}>
+          <input type="range" min={4} max={24} value={bgLightness} className="min-h-[44px] w-full"
+            onChange={(e) => { setBgLightness(parseInt(e.target.value)); setOverrides({}); }} />
+        </Field>
+        <Field label={'Colour strength: ' + strength + '%'}>
+          <input type="range" min={40} max={110} value={strength} className="min-h-[44px] w-full"
+            onChange={(e) => { setStrength(parseInt(e.target.value)); setOverrides({}); }} />
+        </Field>
+        <label className="flex min-h-[44px] items-center gap-2 self-end text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={tint}
+            onChange={(e) => { setTint(e.target.checked); setOverrides({}); }} />
+          Tint the neutrals with the primary hue
+        </label>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Dark palette (each colour editable — checks and exports follow)</span>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {PALETTE_KEYS.map((k) => (
+            <label key={k} className="block text-xs font-semibold">{PALETTE_LABELS[k]}
+              <span className="mt-1 flex items-center gap-2">
+                <input type="color" className="h-11 w-12 shrink-0 rounded border" value={dark[k]}
+                  onChange={(e) => setOverrides({ ...overrides, [k]: e.target.value })} />
+                <input className={inputCls + ' font-mono'} value={dark[k]} aria-label={'Dark ' + PALETTE_LABELS[k] + ' hex'}
+                  onChange={(e) => { if (/^#[0-9a-f]{6}$/i.test(e.target.value)) setOverrides({ ...overrides, [k]: e.target.value }); }} />
+              </span>
+              <span className="mt-1 block font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">
+                {k === 'background' ? 'Lightness flipped to ' + bgLightness + '%.'
+                  : k === 'surface' ? 'Raised above the background, ' + contrastRatio(dark.surface, dark.background).toFixed(2) + ':1, so cards still stand out.'
+                  : k === 'text' ? contrastRatio(dark.text, dark.background).toFixed(2) + ':1 here, softer than pure white to cut glare.'
+                  : k === 'muted' ? contrastRatio(dark.muted, dark.background).toFixed(2) + ':1 on the background.'
+                  : k === 'border' ? contrastRatio(dark.border, dark.background).toFixed(2) + ':1 on the background.'
+                  : 'Hue kept, ' + contrastRatio(dark[k], dark.background).toFixed(2) + ':1 on the background.'}
+              </span>
+            </label>
+          ))}
+        </div>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Contrast checks (WCAG 2: AA needs 4.5:1 for body text, 3:1 for large text, AAA needs 7:1)</span>
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+              <th className={thCls}>Pair</th><th className={thCls}>Light</th><th className={thCls}>Dark</th>
+            </tr></thead>
+            <tbody>
+              {pairs.map(([label, fg, bg]) => (
+                <tr key={label} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                  <td className={tdCls}>{label}</td>
+                  <td className={tdCls}>{pairRatio(light, fg, bg).toFixed(2)}:1 {contrastLabel(pairRatio(light, fg, bg))}</td>
+                  <td className={tdCls}>{pairRatio(dark, fg, bg).toFixed(2)}:1 {contrastLabel(pairRatio(dark, fg, bg))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <Field label="Export">
+        <select className={inputCls} value={exportKind} onChange={(e) => setExportKind(e.target.value)}>
+          <option value="css">CSS + data-theme</option>
+          <option value="lightdark">CSS light-dark()</option>
+          <option value="tailwind">Tailwind v4</option>
+          <option value="json">JSON</option>
+        </select>
+      </Field>
+      <Output label="Ready to paste" text={exports[exportKind]} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={exports[exportKind]} label="Copy export" />
+        <DlBtn text={exports[exportKind]} filename={exportKind === 'json' ? 'theme.json' : 'theme.css'} label="Download" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => { setLight(PALETTE_PRESETS['Cobalt SaaS']); setOverrides({}); setBgLightness(9); setStrength(90); setTint(true); }}>
+          Reset the palette and settings
+        </button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Why not just invert? Inverting turns white into pure black, makes text glare and turns saturated brand colours muddy or neon. Surfaces stay lighter than the background in dark mode because raised things read as closer when they are lighter — shadows barely show. Switch themes with document.documentElement.dataset.theme = "dark".</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -5141,6 +6482,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'csv-anonymizer': return <CsvAnonymizerTool />;
     case 'csv-merger': return <CsvMergerTool />;
     case 'csv-pivot-table': return <CsvPivotTool />;
+    case 'csv-splitter': return <CsvSplitterTool />;
+    case 'customer-feedback-tagger': return <FeedbackTaggerTool />;
+    case 'customer-health-score': return <HealthScoreTool />;
+    case 'customer-interview-script': return <InterviewScriptTool />;
+    case 'customer-rfm-segmenter': return <RfmTool />;
+    case 'dark-mode-palette-generator': return <DarkPaletteTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
