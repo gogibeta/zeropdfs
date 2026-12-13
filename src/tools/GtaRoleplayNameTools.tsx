@@ -28,13 +28,13 @@ export const RP_NAME_SLUGS = [
   'gta-street-name-generator',
 ];
 
-const labelCls = 'block text-xs font-medium mb-1';
+export const labelCls = 'block text-xs font-medium mb-1';
 const cardCls = 'rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4';
 const hintCls = 'block text-xs text-neutral-500 mt-1';
-const btnCls = 'min-h-[44px] rounded-lg border px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
+export const btnCls = 'min-h-[44px] rounded-lg border px-3 py-1.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500';
 const btnOn = 'border-blue-600 bg-blue-600/10 font-semibold';
-const btnOff = 'border-neutral-200 dark:border-neutral-800';
-const inputCls = 'input-field text-xs';
+export const btnOff = 'border-neutral-200 dark:border-neutral-800';
+export const inputCls = 'input-field text-xs';
 
 /* ---------------- seeded RNG (same algorithm as the source) ---------------- */
 
@@ -71,7 +71,7 @@ function rngFromState(state: number): Rng {
   };
 }
 
-function makeRng(seed: string): Rng {
+export function makeRng(seed: string): Rng {
   let h = 0x811c9dc5;
   const s = seed || 'leonida';
   for (let i = 0; i < s.length; i++) {
@@ -82,8 +82,8 @@ function makeRng(seed: string): Rng {
 }
 
 const randomSeed = () => Math.random().toString(36).slice(2, 10);
-const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
-const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
+export const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+export const clean = (s: string) => s.trim().replace(/\s+/g, ' ');
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
 const possessive = (s: string) => (/s$/i.test(s) ? `${s}'` : `${s}'s`);
 const ordinal = (n: number) => {
@@ -92,8 +92,8 @@ const ordinal = (n: number) => {
   return `${n}${t[(a - 20) % 10] ?? t[a] ?? t[0]}`;
 };
 
-type Setting = 'leonida' | 'los-santos';
-const SETTINGS: Array<[Setting, string]> = [
+export type Setting = 'leonida' | 'los-santos';
+export const SETTINGS: Array<[Setting, string]> = [
   ['leonida', 'Leonida (GTA 6)'],
   ['los-santos', 'Los Santos (FiveM)'],
 ];
@@ -105,7 +105,7 @@ type Origin = (typeof ORIGINS)[number];
 
 interface Person { first: string; last: string; full: string; gender: 'male' | 'female'; origin: Origin }
 
-function makePerson(rng: Rng, opts: { gender?: string; origin?: string; origins?: readonly string[] } = {}): Person {
+export function makePerson(rng: Rng, opts: { gender?: string; origin?: string; origins?: readonly string[] } = {}): Person {
   const gender = opts.gender && opts.gender !== 'any' ? (opts.gender as 'male' | 'female') : rng.chance(0.5) ? 'male' : 'female';
   const origin = (opts.origin && opts.origin !== 'any'
     ? opts.origin
@@ -124,13 +124,13 @@ const aliasesFor = (setting: Setting) =>
 
 /* ---------------- sheet model + exports ---------------- */
 
-type Block =
+export type Block =
   | { type: 'text'; title: string; text: string }
   | { type: 'fields'; title: string; rows: Array<{ label: string; value: string }> }
   | { type: 'options'; title: string; items: Array<{ name: string; note?: string; tag?: string }> }
   | { type: 'bullets'; title: string; items: string[] };
 
-interface Sheet {
+export interface Sheet {
   title?: string;
   kicker?: string;
   lead?: string;
@@ -159,7 +159,7 @@ function sheetText(sheet: Sheet, md: boolean): string {
 
 /* ---------------- shared controls ---------------- */
 
-function Seg({ label, value, onChange, options }: {
+export function Seg({ label, value, onChange, options }: {
   label: string; value: string; onChange: (v: string) => void; options: Array<[string, string]>;
 }) {
   return (
@@ -175,7 +175,7 @@ function Seg({ label, value, onChange, options }: {
   );
 }
 
-function SeedRow({ seed, setSeed }: { seed: string; setSeed: (s: string) => void }) {
+export function SeedRow({ seed, setSeed }: { seed: string; setSeed: (s: string) => void }) {
   const [draft, setDraft] = useState(seed);
   return (
     <div className="flex flex-wrap items-end gap-2">
@@ -193,7 +193,7 @@ function SeedRow({ seed, setSeed }: { seed: string; setSeed: (s: string) => void
   );
 }
 
-function ExportRow({ sheet, fileBase }: { sheet: Sheet; fileBase: string }) {
+export function ExportRow({ sheet, fileBase }: { sheet: Sheet; fileBase: string }) {
   const [msg, setMsg] = useState('');
   const copy = async (text: string, label: string) => {
     try { await navigator.clipboard.writeText(text); setMsg(label); }
@@ -214,7 +214,7 @@ function ExportRow({ sheet, fileBase }: { sheet: Sheet; fileBase: string }) {
   );
 }
 
-function SheetView({ sheet }: { sheet: Sheet }) {
+export function SheetView({ sheet }: { sheet: Sheet }) {
   return (
     <div className={cardCls}>
       {sheet.kicker && <p className="text-xs font-medium text-neutral-500">{sheet.kicker}</p>}
@@ -263,7 +263,7 @@ function SheetView({ sheet }: { sheet: Sheet }) {
   );
 }
 
-function Recent({ items, onPick }: { items: Array<{ seed: string; short: string }>; onPick: (seed: string) => void }) {
+export function Recent({ items, onPick }: { items: Array<{ seed: string; short: string }>; onPick: (seed: string) => void }) {
   if (!items.length) return null;
   return (
     <div>
@@ -279,7 +279,7 @@ function Recent({ items, onPick }: { items: Array<{ seed: string; short: string 
 }
 
 /** Tracks the last eight distinct seeds shown, newest first. */
-function useRecent(seed: string, short: string) {
+export function useRecent(seed: string, short: string) {
   const [items, setItems] = useState<Array<{ seed: string; short: string }>>([]);
   useEffect(() => {
     setItems((prev) => [{ seed, short }, ...prev.filter((p) => p.seed !== seed)].slice(0, 8));
