@@ -1,6 +1,6 @@
-# ZeroPDFs — 986 Browser-Only PDF, Photo, Media & Utility Tools
+# ZeroPDFs — 992 Browser-Only PDF, Photo, Media & Utility Tools
 
-ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **986 client-side tools across 2082 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
+ZeroPDFs is a 100% static, zero-server, zero-watermark multi-page web application offering **992 client-side tools across 2094 static pages** and **26 multilingual SEO hubs**, built with **Astro 4 + Preact** and deployed on **Cloudflare Pages Free Tier**.
 
 Every file operation — cryptographic PDF signing, standard PDF password protection, WebGL2 photo editing, WebGPU speech-to-text, lossless video trimming, and archive extraction — runs locally inside the user's browser with zero server uploads.
 
@@ -46,6 +46,10 @@ Every batch: numbered file in `muse changes/`, todo/README/audit updated, pushed
 deployed and live-verified before it counts as done.
 
 ---
+
+## Muse fixes — 2026-12-13 (batch 85: GTA roleplay document makers & dialogue builder)
+
+Headlines: **six roleplay document tools** continuing the gtatools.net roleplay section, reimplemented natively on batch 81's seeded RNG and sheet UI: police reports by department (LSPD/BCSO/SASP/SAFD/DOC, MDT + Discord + BBCode versions), court documents (motions, arraignment, felony complaint, judgment), search warrants by investigation (crimes, seize list, probable-cause affidavit, return inventory), rental agreements (move-in costs that add up, pets/parking options), medical charts by chief complaint (field + ED vitals, ICD-10 codes, disposition) and the NPC dialogue builder (main script, push-back branch, staging notes). Paid AI modes not reproduced. Proof: build exit 0 (2094 pages, sitemap 1039), harden 0 leaks, bare-name 0; production `a2807ac8`, cloud browser 6/6 PASS (rental totals verified, Reroll verified). Site now 992 tools. Next: rest of roleplay (9), create, compare, maps. Details: `muse changes/85th-changes.md`.
 
 ## Muse fixes — 2026-12-13 (batch 84: GTA roleplay scenario variants & full character sheet)
 
