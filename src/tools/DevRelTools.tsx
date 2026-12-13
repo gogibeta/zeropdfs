@@ -2436,6 +2436,272 @@ function MeetingCostTool() {
   );
 }
 
+/* ---------------- Batch 108: brokefounder pack part 2 ---------------- */
+
+function ActivationRateTool() {
+  const [signups, setSignups] = useState(1000);
+  const [activated, setActivated] = useState(350);
+  const [target, setTarget] = useState(45);
+  const [payRate, setPayRate] = useState(20);
+  const [arpu, setArpu] = useState(50);
+  const valid = signups > 0 && activated >= 0 && activated <= signups;
+  const rate = valid ? (activated / signups) * 100 : 0;
+  const targetActivated = signups * (target / 100);
+  const gap = Math.max(0, Math.ceil(targetActivated - activated));
+  const paying = activated * (payRate / 100);
+  const targetPaying = targetActivated * (payRate / 100);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Signups"><input type="number" min={0} className="input-field min-h-[44px]" value={signups} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setSignups)} /></Field>
+        <Field label="Reached the aha moment (activated)"><input type="number" min={0} className="input-field min-h-[44px]" value={activated} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setActivated)} /></Field>
+        <Field label="Target activation rate (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={target} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setTarget)} /></Field>
+        <Field label="Activated users who pay (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={payRate} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPayRate)} /></Field>
+        <Field label="Revenue per customer / month ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={arpu} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setArpu)} /></Field>
+      </div>
+      {valid ? (
+        <>
+          <p className="text-sm" role="status">Activation rate is <strong>{rate.toFixed(1)}%</strong> — {activated.toLocaleString('en-US')} of {signups.toLocaleString('en-US')} signups reached the aha moment{gap > 0 ? `, ${gap.toLocaleString('en-US')} short of your ${target}% target` : ', at or above target'}.</p>
+          <StatCards items={[
+            ['Activation rate', `${rate.toFixed(1)}%`],
+            ['Not activated', Math.round(signups - activated).toLocaleString('en-US')],
+            ['Extra activations to hit target', gap.toLocaleString('en-US')],
+            ['Paying customers from this cohort', Math.round(paying).toLocaleString('en-US')],
+            ['Monthly revenue from cohort', money(paying * arpu)],
+            ['Extra monthly revenue at target', money(Math.max(0, (targetPaying - paying) * arpu))],
+          ]} />
+          <CopyBtn text={`Activation: ${activated}/${signups} = ${rate.toFixed(1)}% (target ${target}%, gap ${gap}). At ${payRate}% of activated paying ${money(arpu)}/month, cohort revenue is ${money(paying * arpu)}/month.`} label="Copy summary" />
+        </>
+      ) : <p className="text-sm" role="status">Activated users cannot exceed signups, and signups must be above zero.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Activation rate = users who reached the aha moment ÷ signups. Define the aha moment as the one action that predicts retention (first project created, first invite sent), and measure every cohort over the same window so rates stay comparable.</p>
+    </div>
+  );
+}
+
+function AcvTcvTool() {
+  const [seats, setSeats] = useState(50);
+  const [price, setPrice] = useState(40);
+  const [years, setYears] = useState(3);
+  const [increase, setIncrease] = useState(5);
+  const [discount, setDiscount] = useState(10);
+  const [oneTime, setOneTime] = useState(8000);
+  const term = Math.max(1, Math.min(10, Math.floor(years) || 1));
+  const rows = Array.from({ length: term }, (_, i) => {
+    const gross = seats * price * 12 * Math.pow(1 + increase / 100, i);
+    return { year: i + 1, gross, net: gross * (1 - discount / 100) };
+  });
+  const acv = rows[0] ? rows[0].net : 0;
+  const subscriptionTcv = rows.reduce((a, r) => a + r.net, 0);
+  const tcv = subscriptionTcv + oneTime;
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Seats"><input type="number" min={0} className="input-field min-h-[44px]" value={seats} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setSeats)} /></Field>
+        <Field label="List price per seat / month ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={price} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPrice)} /></Field>
+        <Field label="Term (years)"><input type="number" min={1} max={10} className="input-field min-h-[44px]" value={years} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setYears)} /></Field>
+        <Field label="Yearly price increase (%)"><input type="number" step="any" className="input-field min-h-[44px]" value={increase} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setIncrease)} /></Field>
+        <Field label="Discount (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={discount} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setDiscount)} /></Field>
+        <Field label="One-time setup / onboarding fees ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={oneTime} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setOneTime)} /></Field>
+      </div>
+      <p className="text-sm" role="status">ACV is <strong>{money(acv)}</strong> a year after discount; over {term} {term === 1 ? 'year' : 'years'} the total contract value (TCV) is <strong>{money(tcv)}</strong> including one-time fees.</p>
+      <StatCards items={[
+        ['ACV (year 1, after discount)', money(acv)],
+        ['TCV (whole term + one-time fees)', money(tcv)],
+        ['Subscription TCV', money(subscriptionTcv)],
+        ['Average yearly value', money(tcv / term)],
+        ['Effective price per seat / month', seats > 0 ? money(acv / seats / 12) : '—'],
+        ['List value before discount (year 1)', money(rows[0] ? rows[0].gross : 0)],
+      ]} />
+      <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-left text-xs">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Year</th><th className="p-3">List value</th><th className="p-3">After discount</th></tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.year} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className="p-3 tabular-nums">{r.year}</td>
+                <td className="p-3 tabular-nums">{money(r.gross)}</td>
+                <td className="p-3 tabular-nums">{money(r.net)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <CopyBtn text={`ACV ${money(acv)}/year, TCV ${money(tcv)} over ${term} years (${seats} seats x ${money(price)}/seat/month, ${discount}% discount, ${increase}% yearly increase, ${money(oneTime)} one-time fees).`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">ACV is one year of subscription value after discount; TCV is every year of the term (with the yearly increase applied) plus one-time fees. Quote ACV when comparing deal sizes and TCV when judging how much cash and commitment a signature actually locks in.</p>
+    </div>
+  );
+}
+
+function CacPaybackTool() {
+  const [spend, setSpend] = useState(120000);
+  const [customers, setCustomers] = useState(200);
+  const [revenue, setRevenue] = useState(80);
+  const [margin, setMargin] = useState(75);
+  const cac = customers > 0 ? spend / customers : 0;
+  const grossPerMonth = revenue * (margin / 100);
+  const payback = grossPerMonth > 0 ? cac / grossPerMonth : 0;
+  const verdict = payback === 0 ? '' : payback <= 12 ? 'healthy — under the 12-month mark most SaaS teams aim for' : payback <= 18 ? 'workable, but cash stays tied up for over a year per customer' : 'slow — over 18 months of gross profit to earn back each customer';
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Sales and marketing spend in the period ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={spend} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setSpend)} /></Field>
+        <Field label="New customers won in that period"><input type="number" min={0} className="input-field min-h-[44px]" value={customers} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setCustomers)} /></Field>
+        <Field label="Revenue per customer / month ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={revenue} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRevenue)} /></Field>
+        <Field label="Gross margin (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={margin} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setMargin)} /></Field>
+      </div>
+      {customers > 0 && grossPerMonth > 0 ? (
+        <>
+          <p className="text-sm" role="status">CAC is <strong>{money(cac)}</strong> per customer and payback takes <strong>{payback.toFixed(1)} months</strong> of gross profit — {verdict}.</p>
+          <StatCards items={[
+            ['Customer acquisition cost (CAC)', money(cac)],
+            ['Gross profit per customer / month', money(grossPerMonth)],
+            ['CAC payback period', `${payback.toFixed(1)} months`],
+            ['Revenue per customer / year', money(revenue * 12)],
+            ['Gross profit per customer / year', money(grossPerMonth * 12)],
+            ['First-year gross profit minus CAC', money(grossPerMonth * 12 - cac)],
+          ]} />
+          <CopyBtn text={`CAC ${money(cac)} (${money(spend)} spend / ${customers} customers), gross profit ${money(grossPerMonth)}/month at ${margin}% margin on ${money(revenue)}/month, payback ${payback.toFixed(1)} months.`} label="Copy summary" />
+        </>
+      ) : <p className="text-sm" role="status">Enter at least one new customer and a positive revenue and margin.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Payback = CAC ÷ (monthly revenue per customer × gross margin). Use gross profit, not revenue — the cost of serving the customer is spent before the acquisition cost is earned back. Match the spend period to the customers it actually produced; sales cycles longer than the period need a lag.</p>
+    </div>
+  );
+}
+
+function CsatTool() {
+  const [counts, setCounts] = useState([420, 280, 150, 90, 60]);
+  const labels = ['5 — Very satisfied', '4 — Satisfied', '3 — Neutral', '2 — Unsatisfied', '1 — Very unsatisfied'];
+  const total = counts.reduce((a, b) => a + Math.max(0, b), 0);
+  const satisfied = Math.max(0, counts[0]) + Math.max(0, counts[1]);
+  const dissatisfied = Math.max(0, counts[3]) + Math.max(0, counts[4]);
+  const csat = total > 0 ? (satisfied / total) * 100 : 0;
+  const average = total > 0 ? counts.reduce((a, c, i) => a + Math.max(0, c) * (5 - i), 0) / total : 0;
+  const p = total > 0 ? satisfied / total : 0;
+  const marginErr = total > 0 ? 1.96 * Math.sqrt(p * (1 - p) / total) * 100 : 0;
+  const setCount = (i: number, v: string) => {
+    const x = parseFloat(v);
+    setCounts(counts.map((c, j) => (j === i ? (Number.isFinite(x) ? x : 0) : c)));
+  };
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        {labels.map((label, i) => (
+          <Field key={label} label={`${label} (responses)`}><input type="number" min={0} className="input-field min-h-[44px]" value={counts[i]} onChange={(e) => setCount(i, (e.target as HTMLInputElement).value)} /></Field>
+        ))}
+      </div>
+      {total > 0 ? (
+        <>
+          <p className="text-sm" role="status">CSAT is <strong>{csat.toFixed(1)}%</strong> ({satisfied.toLocaleString('en-US')} of {total.toLocaleString('en-US')} responses were satisfied or very satisfied), average score {average.toFixed(2)} of 5, ±{marginErr.toFixed(1)} points at 95% confidence.</p>
+          <StatCards items={[
+            ['CSAT score', `${csat.toFixed(1)}%`],
+            ['Average rating', `${average.toFixed(2)} / 5`],
+            ['Total responses', total.toLocaleString('en-US')],
+            ['95% confidence range', `${Math.max(0, csat - marginErr).toFixed(1)}% – ${Math.min(100, csat + marginErr).toFixed(1)}%`],
+            ['Neutral', `${((Math.max(0, counts[2]) / total) * 100).toFixed(1)}%`],
+            ['Dissatisfied', `${((dissatisfied / total) * 100).toFixed(1)}%`],
+          ]} />
+          <CopyBtn text={`CSAT ${csat.toFixed(1)}% (${satisfied}/${total} satisfied), average ${average.toFixed(2)}/5, 95% confidence ±${marginErr.toFixed(1)} points.`} label="Copy summary" />
+        </>
+      ) : <p className="text-sm" role="status">Enter at least one response.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">CSAT counts only the top two boxes (4 and 5) as satisfied. The margin of error shrinks with more responses — at 100 replies it is roughly ±10 points, so small samples swing a lot. Read the 1s and 2s for the reasons; the score only tells you where to look.</p>
+    </div>
+  );
+}
+
+function FunnelTool() {
+  const [visitors, setVisitors] = useState(10000);
+  const [signupRate, setSignupRate] = useState(12);
+  const [activateRate, setActivateRate] = useState(40);
+  const [payRate, setPayRate] = useState(25);
+  const [revenue, setRevenue] = useState(50);
+  const signups = visitors * (signupRate / 100);
+  const activated = signups * (activateRate / 100);
+  const paying = activated * (payRate / 100);
+  const stages: [string, number, number][] = [
+    ['Visitors', visitors, 100],
+    ['Signups', signups, signupRate],
+    ['Activated', activated, visitors > 0 ? (activated / visitors) * 100 : 0],
+    ['Paying customers', paying, visitors > 0 ? (paying / visitors) * 100 : 0],
+  ];
+  const drops: [string, number][] = [
+    ['visitor → signup', 100 - signupRate],
+    ['signup → activated', 100 - activateRate],
+    ['activated → paying', 100 - payRate],
+  ];
+  const biggest = drops.reduce((a, b) => (b[1] > a[1] ? b : a), drops[0]);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Visitors"><input type="number" min={0} className="input-field min-h-[44px]" value={visitors} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setVisitors)} /></Field>
+        <Field label="Visitors who sign up (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={signupRate} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setSignupRate)} /></Field>
+        <Field label="Signups who activate (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={activateRate} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setActivateRate)} /></Field>
+        <Field label="Activated users who pay (%)"><input type="number" min={0} max={100} step="any" className="input-field min-h-[44px]" value={payRate} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setPayRate)} /></Field>
+        <Field label="Revenue per paying customer / month ($)"><input type="number" min={0} step="any" className="input-field min-h-[44px]" value={revenue} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setRevenue)} /></Field>
+      </div>
+      <p className="text-sm" role="status">{visitors.toLocaleString('en-US')} visitors become <strong>{Math.round(paying).toLocaleString('en-US')} paying customers</strong> ({visitors > 0 ? ((paying / visitors) * 100).toFixed(2) : '0.00'}% end to end), worth {money(paying * revenue)} a month. The biggest leak is {biggest[0]}, losing {biggest[1].toFixed(0)}%.</p>
+      <div className="space-y-3">
+        {stages.map(([label, value, share]) => (
+          <div key={label}>
+            <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label}</span>
+              <span className="text-sm font-bold tabular-nums">{Math.round(value).toLocaleString('en-US')} <span className="text-xs font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">({share.toFixed(share < 10 ? 2 : 1)}% of visitors)</span></span>
+            </div>
+            <div className="h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="img" aria-label={`${label}: ${Math.round(value).toLocaleString('en-US')}, ${share.toFixed(2)}% of visitors`}>
+              <div className="h-full bg-[#3a95f5]" style={{ width: `${visitors > 0 ? Math.max(1, (value / visitors) * 100) : 0}%` }} />
+            </div>
+          </div>
+        ))}
+      </div>
+      <StatCards items={[
+        ['Overall visitor → paying', visitors > 0 ? `${((paying / visitors) * 100).toFixed(2)}%` : '—'],
+        ['Monthly recurring revenue', money(paying * revenue)],
+        ['Annual recurring revenue', money(paying * revenue * 12)],
+        ['Revenue per visitor / month', visitors > 0 ? money((paying * revenue) / visitors) : '—'],
+        ['Visitors needed per paying customer', paying > 0 ? (visitors / paying).toFixed(1) : '—'],
+        ['Biggest drop-off', `${biggest[0]} (−${biggest[1].toFixed(0)}%)`],
+      ]} />
+      <CopyBtn text={`Funnel: ${visitors} visitors -> ${Math.round(signups)} signups (${signupRate}%) -> ${Math.round(activated)} activated (${activateRate}%) -> ${Math.round(paying)} paying (${payRate}%), ${money(paying * revenue)}/month at ${money(revenue)} per customer.`} label="Copy summary" />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each stage multiplies: small gains early compound through every later stage, so a point of signup conversion is usually worth more than a point at the paywall. Fix the biggest percentage leak first, then re-measure — the bottleneck moves.</p>
+    </div>
+  );
+}
+
+function BurnMultipleTool() {
+  const [netBurn, setNetBurn] = useState(750000);
+  const [netNewArr, setNetNewArr] = useState(600000);
+  const multiple = netNewArr > 0 ? netBurn / netNewArr : 0;
+  const rating = netBurn <= 0
+    ? 'cash-generating — growth with no net burn is off the scale'
+    : multiple < 1 ? 'amazing (under 1×)'
+    : multiple < 1.5 ? 'great (1–1.5×)'
+    : multiple < 2 ? 'good (1.5–2×)'
+    : multiple < 3 ? 'suspect (2–3×)'
+    : 'bad (over 3×)';
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Net burn in the period ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={netBurn} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setNetBurn)} /></Field>
+        <Field label="Net new ARR in the same period ($)"><input type="number" step="any" className="input-field min-h-[44px]" value={netNewArr} onChange={(e) => parseNum((e.target as HTMLInputElement).value, setNetNewArr)} /></Field>
+      </div>
+      {netNewArr > 0 ? (
+        <>
+          <p className="text-sm" role="status">Burn multiple is <strong>{netBurn <= 0 ? 'negative' : `${multiple.toFixed(2)}×`}</strong> — {rating}. Every $1 of net new ARR cost {netBurn <= 0 ? 'nothing in net burn' : `$${multiple.toFixed(2)} of burn`} this period.</p>
+          <StatCards items={[
+            ['Burn multiple', netBurn <= 0 ? 'Negative (cash-generating)' : `${multiple.toFixed(2)}×`],
+            ['Rating (Bessemer scale)', rating],
+            ['Net new ARR per $1 burned', netBurn > 0 ? `$${(netNewArr / netBurn).toFixed(2)}` : '—'],
+            ['Net new ARR needed for 1.0×', money(Math.max(0, netBurn))],
+            ['Net burn allowed for 1.5×', money(netNewArr * 1.5)],
+            ['Net burn allowed for 2.0×', money(netNewArr * 2)],
+          ]} />
+          <CopyBtn text={`Burn multiple ${multiple.toFixed(2)}x (${money(netBurn)} net burn / ${money(netNewArr)} net new ARR) — ${rating}.`} label="Copy summary" />
+        </>
+      ) : <p className="text-sm" role="status">Net new ARR must be above zero — with flat or shrinking ARR the multiple is not meaningful.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Burn multiple = net burn ÷ net new ARR over the same period (a quarter is standard). It prices growth in cash: lower is more efficient. Use net new ARR — new plus expansion minus churn and contraction — not gross bookings.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -2476,6 +2742,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'npv-and-irr-calculator': return <NpvIrrTool />;
     case 'tam-sam-som-calculator': return <TamSamSomTool />;
     case 'meeting-cost-calculator': return <MeetingCostTool />;
+    case 'activation-rate-calculator': return <ActivationRateTool />;
+    case 'acv-and-tcv-calculator': return <AcvTcvTool />;
+    case 'cac-payback-calculator': return <CacPaybackTool />;
+    case 'csat-calculator': return <CsatTool />;
+    case 'funnel-calculator': return <FunnelTool />;
+    case 'burn-multiple-calculator': return <BurnMultipleTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
