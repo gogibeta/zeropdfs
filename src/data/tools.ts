@@ -143,6 +143,20 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "stream-overlays",
+    "name": "Stream Overlays for OBS",
+    "desc": "Make OBS lower-thirds, starting-soon countdowns, be-right-back and ending screens — preview live, then download a 1920×1080 PNG or a browser-source HTML file.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "talk-timer",
+    "name": "Talk Pacing Timer",
+    "desc": "Full-screen speaker timer with talk sections, colour warnings as each section runs low, and a pace check showing whether you are ahead or behind.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
