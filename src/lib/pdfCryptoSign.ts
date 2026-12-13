@@ -1301,20 +1301,42 @@ function patchProducerInPlace(pdfBytes: Uint8Array, producer: string): Uint8Arra
  * the CCA root it chained to, exactly as a reader shows a validated signature.
  * The copy carries NO signature by design (signature fields are removed and
  * the metadata says so); the original PDF remains the signed record.
- * Only call after verifiedCopyEligibility() says ok. Throws on encrypted
- * files (the stamp cannot be drawn correctly without decrypting first —
- * remove the password with Unlock PDF, then re-check) and on files over 50 pages.
+ * Only call after verifiedCopyEligibility() says ok. Password-protected
+ * files (e-Aadhaar, e-PAN, ITR-V — encrypted first, signed afterwards) are
+ * decrypted LOSSLESSLY with the qpdf engine using the password the user
+ * entered to unlock the preview, then stamped on the decrypted structure —
+ * text, vectors and images stay the original, never rasterised (batch 90).
+ * Restrictions-only files (empty user password) decrypt with no password.
+ * The verification itself always ran on the original signed bytes; only
+ * the display copy is built from the decrypted rendering. Throws when a
+ * real open password is needed but missing/wrong, and on files over 50 pages.
  */
 export async function createVerifiedDisplayCopy(
   pdfBytes: Uint8Array,
   report: PdfSignatureReport,
-): Promise<{ bytes: Uint8Array; pages: number; signer: string; signingDate: string; rootName: string }> {
+  password?: string,
+): Promise<{ bytes: Uint8Array; pages: number; signer: string; signingDate: string; rootName: string; wasEncrypted: boolean }> {
   const elig = verifiedCopyEligibility(report);
   if (!elig.ok) throw new Error(`No verified copy: ${elig.reason}`);
+  let sourceBytes = pdfBytes;
+  let wasEncrypted = false;
   if (isPdfEncrypted(pdfBytes)) {
-    throw new Error('This PDF is password-protected — the verified copy cannot be drawn on an encrypted file. Remove the password with the Unlock PDF tool, then re-check the unlocked file.');
+    wasEncrypted = true;
+    // Lazy: the qpdf WASM engine loads only for encrypted files.
+    const { decryptPdfLossless, PdfPasswordRequiredError, WrongPdfPasswordError } = await import('./qpdfDecrypt');
+    try {
+      sourceBytes = await decryptPdfLossless(pdfBytes, password || undefined);
+    } catch (e) {
+      if (e instanceof PdfPasswordRequiredError) {
+        throw new Error('This PDF is password-protected — enter its password in the password box above (Unlock & validate), then download the verified copy. The password stays in this tab.');
+      }
+      if (e instanceof WrongPdfPasswordError) {
+        throw new Error('That password did not unlock this PDF, so no verified copy was made. Check the password above and try again.');
+      }
+      throw e;
+    }
   }
-  const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+  const doc = await PDFDocument.load(sourceBytes, { ignoreEncryption: true });
   const pageCount = doc.getPageCount();
   if (pageCount > VERIFIED_COPY_MAX_PAGES) {
     throw new Error(`This document has ${pageCount} pages. Verified copies are made for documents of up to ${VERIFIED_COPY_MAX_PAGES} pages — the check above still covers every page. Keep the original PDF: it is the signed record.`);
@@ -1361,7 +1383,7 @@ export async function createVerifiedDisplayCopy(
   // marker below can be patched in place — pdf-lib overwrites it on save.
   const saved = await doc.save({ useObjectStreams: false });
   const bytes = patchProducerInPlace(saved, 'ZeroPDF verified display copy - carries no signature by design. Validate the original PDF instead.');
-  return { bytes, pages: pageCount, signer, signingDate, rootName };
+  return { bytes, pages: pageCount, signer, signingDate, rootName, wasEncrypted };
 }
 
 /**
