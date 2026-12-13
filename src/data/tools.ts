@@ -491,7 +491,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "excel-to-pdf",
     "name": "Excel to PDF",
-    "desc": "Convert .xlsx, .xls, and .csv spreadsheets into formatted PDF tables.",
+    "desc": "Convert .xlsx, .xls, and .csv to PDF keeping number formats, dates, merged cells, colours, borders and pictures — choose sheets, paper, orientation and fit to width.",
     "category": "Convert to PDF",
     "module": "to-pdf"
   },
