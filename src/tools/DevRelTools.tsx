@@ -844,6 +844,247 @@ function AnnotatorTool() {
   );
 }
 
+/* ---------------- Batch 103: last DevRel gaps ----------------
+   stream-overlays + talk-timer. Captions is already covered by
+   subtitle-generator (video/audio -> SRT/VTT) — not duplicated. */
+
+const OVERLAY_KINDS: Record<string, { label: string; headline: string; countdown: boolean }> = {
+  'lower-third': { label: 'Lower third', headline: '', countdown: false },
+  'starting-soon': { label: 'Starting soon', headline: 'Starting soon', countdown: true },
+  'be-right-back': { label: 'Be right back', headline: 'Be right back', countdown: true },
+  ending: { label: 'Stream ending', headline: 'Thanks for watching', countdown: false },
+};
+
+function fmtClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.ceil(totalSeconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
+  return `${h > 0 ? `${h}:` : ''}${mm}:${String(sec).padStart(2, '0')}`;
+}
+
+function StreamOverlayTool() {
+  const [kind, setKind] = useState('starting-soon');
+  const [name, setName] = useState('Priya Sharma');
+  const [subtitle, setSubtitle] = useState('Building in public — live Q&A at the end');
+  const [accent, setAccent] = useState('#2563eb');
+  const [bg, setBg] = useState('dark');
+  const [minutes, setMinutes] = useState(5);
+  const [left, setLeft] = useState(5 * 60);
+  const [running, setRunning] = useState(false);
+  const meta = OVERLAY_KINDS[kind];
+  const headline = meta.headline || name;
+
+  useEffect(() => { setLeft(Math.max(0, minutes) * 60); setRunning(false); }, [minutes, kind]);
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => setLeft((v) => {
+      if (v <= 1) { setRunning(false); return 0; }
+      return v - 1;
+    }), 1000);
+    return () => clearInterval(t);
+  }, [running]);
+
+  const bgCss = bg === 'dark' ? '#101014' : bg === 'light' ? '#f4f4f6' : 'transparent';
+  const fgCss = bg === 'light' ? '#14161c' : '#ffffff';
+  const subCss = bg === 'light' ? '#4b505c' : '#c9ccd4';
+
+  const obsHtml = useMemo(() => {
+    const secs = Math.max(0, minutes) * 60;
+    const timerJs = meta.countdown
+      ? `<div id="t"></div><script>var end=Date.now()+${secs * 1000};function tick(){var s=Math.max(0,Math.ceil((end-Date.now())/1000));var m=Math.floor(s/60),r=s%60;document.getElementById('t').textContent=m+':'+String(r).padStart(2,'0');if(s>0)setTimeout(tick,250);}tick();<\/script>`
+      : '';
+    const lower = kind === 'lower-third';
+    const body = lower
+      ? `<div class="lower"><div class="bar"></div><div><div class="name">${escXml(name)}</div><div class="sub">${escXml(subtitle)}</div></div></div>`
+      : `<div class="center"><div class="head">${escXml(headline)}</div>${timerJs}<div class="sub">${escXml(name)}${subtitle ? ` — ${escXml(subtitle)}` : ''}</div></div>`;
+    return `<!doctype html><html><head><meta charset="utf-8"><title>${escXml(meta.label)} overlay</title><style>html,body{margin:0;width:1920px;height:1080px;overflow:hidden;background:${bgCss};font-family:Arial,Helvetica,sans-serif;color:${fgCss}}.center{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;text-align:center}.head{font-size:110px;font-weight:800}#t{font-size:150px;font-weight:800;color:${accent};font-variant-numeric:tabular-nums}.sub{font-size:40px;color:${subCss}}.lower{position:absolute;left:90px;bottom:90px;display:flex;gap:24px;align-items:stretch;background:rgba(16,16,20,.88);padding:28px 40px 28px 28px;border-radius:16px;color:#fff}.bar{width:14px;border-radius:7px;background:${accent}}.name{font-size:56px;font-weight:800}.lower .sub{font-size:34px;color:#c9ccd4;margin-top:6px}</style></head><body>${body}</body></html>\n`;
+  }, [kind, name, subtitle, accent, bgCss, fgCss, subCss, minutes, meta, headline]);
+
+  const downloadPng = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1920; canvas.height = 1080;
+    const ctx = canvas.getContext('2d'); if (!ctx) return;
+    if (bg !== 'transparent') { ctx.fillStyle = bgCss; ctx.fillRect(0, 0, 1920, 1080); }
+    ctx.textAlign = 'center';
+    if (kind === 'lower-third') {
+      ctx.fillStyle = 'rgba(16,16,20,0.88)';
+      ctx.beginPath(); ctx.roundRect(90, 830, 1100, 170, 16); ctx.fill();
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.roundRect(118, 858, 14, 114, 7); ctx.fill();
+      ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff'; ctx.font = '800 56px Arial';
+      ctx.fillText(name.slice(0, 34), 168, 918);
+      ctx.fillStyle = '#c9ccd4'; ctx.font = '34px Arial';
+      ctx.fillText(subtitle.slice(0, 52), 168, 966);
+    } else {
+      ctx.fillStyle = fgCss; ctx.font = '800 110px Arial';
+      ctx.fillText(headline.slice(0, 30), 960, meta.countdown ? 430 : 520);
+      if (meta.countdown) {
+        ctx.fillStyle = accent; ctx.font = '800 150px Arial';
+        ctx.fillText(fmtClock(left), 960, 620);
+      }
+      ctx.fillStyle = subCss; ctx.font = '40px Arial';
+      ctx.fillText(`${name}${subtitle ? ` — ${subtitle}` : ''}`.slice(0, 70), 960, meta.countdown ? 730 : 620);
+    }
+    canvas.toBlob((blob) => { if (blob) downloadBlob(blob, `${kind}-overlay.png`); }, 'image/png');
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Overlay type">
+        {Object.entries(OVERLAY_KINDS).map(([k, v]) => (
+          <button key={k} type="button" aria-pressed={kind === k} className={kind === k ? 'btn-primary min-h-[44px]' : 'btn-secondary min-h-[44px]'} onClick={() => setKind(k)}>{v.label}</button>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your name / channel"><input className="input-field min-h-[44px]" value={name} onChange={(e) => setName((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Subtitle / topic"><input className="input-field min-h-[44px]" value={subtitle} onChange={(e) => setSubtitle((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Accent colour"><input type="color" className="input-field min-h-[44px] p-1" value={accent} onChange={(e) => setAccent((e.target as HTMLInputElement).value)} /></Field>
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Background</span>
+          <div className="flex flex-wrap gap-2">
+            {[['dark', 'Dark'], ['light', 'Light'], ['transparent', 'Transparent']].map(([v, l]) => (
+              <button key={v} type="button" aria-pressed={bg === v} className={bg === v ? 'btn-primary min-h-[44px]' : 'btn-secondary min-h-[44px]'} onClick={() => setBg(v)}>{l}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+      {meta.countdown && (
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Countdown (minutes)">
+            <input type="number" min={0} max={180} className="input-field min-h-[44px] w-32" value={minutes} onChange={(e) => setMinutes(Math.max(0, Math.min(180, Number((e.target as HTMLInputElement).value) || 0)))} />
+          </Field>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setRunning(!running)}>{running ? 'Pause countdown' : 'Start countdown'}</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setLeft(Math.max(0, minutes) * 60); setRunning(false); }}>Reset countdown</button>
+        </div>
+      )}
+      <div
+        className="relative w-full overflow-hidden rounded-xl border border-[#e6e7ea] dark:border-[#323238]"
+        style={{ aspectRatio: '16/9', background: bg === 'transparent' ? 'repeating-conic-gradient(#d8d8de 0% 25%, #f2f2f5 0% 50%) 0 0/28px 28px' : bgCss, color: fgCss }}
+        aria-label={`${meta.label} overlay preview`}
+      >
+        {kind === 'lower-third' ? (
+          <div className="absolute bottom-[8%] left-[5%] flex items-stretch gap-3 rounded-xl bg-black/85 px-5 py-4 text-white">
+            <span className="w-2 rounded" style={{ background: accent }} />
+            <span><span className="block text-xl font-extrabold sm:text-2xl">{name}</span><span className="block text-sm text-[#c9ccd4]">{subtitle}</span></span>
+          </div>
+        ) : (
+          <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+            <p className="text-3xl font-extrabold sm:text-5xl">{headline}</p>
+            {meta.countdown && <p className="text-4xl font-extrabold tabular-nums sm:text-6xl" style={{ color: accent }}>{fmtClock(left)}</p>}
+            <p className="text-sm sm:text-base" style={{ color: subCss }}>{name}{subtitle ? ` — ${subtitle}` : ''}</p>
+          </div>
+        )}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">
+        {meta.label} overlay at 1920 × 1080{meta.countdown ? `, countdown ${fmtClock(left)}${running ? ' running' : ''}` : ''}. For OBS: download the HTML file, add it as a Browser source at 1920 × 1080{bg === 'transparent' ? ' — the transparent background composites over your scene' : ''}. The PNG is a still frame of this preview.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download overlay PNG (1920×1080)</button>
+        <DlBtn text={obsHtml} filename={`${kind}-overlay.html`} label="Download OBS browser-source (.html)" type="text/html" />
+      </div>
+    </div>
+  );
+}
+
+/* Talk Pacing Timer */
+interface TalkSection { title: string; mins: number }
+function TalkTimerTool() {
+  const [plan, setPlan] = useState([
+    '3 | Intro — who this is for',
+    '7 | The problem, with numbers',
+    '12 | Live demo',
+    '5 | What we learned',
+    '3 | Q&A',
+  ].join('\n'));
+  const sections: TalkSection[] = useMemo(() => plan.split('\n').filter((l) => l.trim()).map((l) => {
+    const [dur, title] = l.split('|').map((p) => (p || '').trim());
+    return { mins: Math.max(0.1, parseFloat(dur) || 5), title: title || dur };
+  }), [plan]);
+  const totalSecs = sections.reduce((a, s) => a + s.mins * 60, 0);
+  const [idx, setIdx] = useState(0);
+  const [elapsed, setElapsed] = useState(0); // seconds in current section
+  const [drift, setDrift] = useState(0); // + = behind schedule, - = ahead
+  const [running, setRunning] = useState(false);
+  const [finished, setFinished] = useState(false);
+  const startedAt = useRef<number | null>(null);
+  const baseElapsed = useRef(0);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+
+  const cur = sections[Math.min(idx, Math.max(0, sections.length - 1))] || { title: 'Talk', mins: 5 };
+  const planned = cur.mins * 60;
+  const remaining = planned - elapsed;
+  const donePlanned = sections.slice(0, idx).reduce((a, s) => a + s.mins * 60, 0);
+  const overallLeft = totalSecs - donePlanned - elapsed;
+  const warn = finished ? 'done' : remaining < 0 ? 'over' : remaining <= 30 ? 'red' : remaining <= planned * 0.25 ? 'amber' : 'green';
+  const stageBg = warn === 'over' || warn === 'red' ? '#7f1d1d' : warn === 'amber' ? '#78350f' : warn === 'done' ? '#14532d' : '#101014';
+
+  useEffect(() => {
+    if (!running) return;
+    startedAt.current = Date.now();
+    const t = setInterval(() => {
+      if (startedAt.current) setElapsed(baseElapsed.current + (Date.now() - startedAt.current) / 1000);
+    }, 200);
+    return () => { baseElapsed.current = baseElapsed.current + (startedAt.current ? (Date.now() - startedAt.current) / 1000 : 0); clearInterval(t); };
+  }, [running]);
+
+  const reset = () => { setRunning(false); setIdx(0); setElapsed(0); baseElapsed.current = 0; setDrift(0); setFinished(false); };
+  const next = () => {
+    setDrift((d) => d + (elapsed - planned));
+    if (idx >= sections.length - 1) { setRunning(false); setFinished(true); return; }
+    setIdx(idx + 1); setElapsed(0); baseElapsed.current = 0; startedAt.current = Date.now();
+  };
+  const paceText = Math.abs(drift) < 5
+    ? 'On pace so far'
+    : drift > 0 ? `Behind by ${fmtClock(drift)} from earlier sections` : `Ahead by ${fmtClock(-drift)} from earlier sections`;
+
+  return (
+    <div className="space-y-4">
+      <Field label="Talk sections — one per line: minutes | section title">
+        <textarea className="input-field font-mono text-xs" rows={6} value={plan} onChange={(e) => { setPlan((e.target as HTMLTextAreaElement).value); reset(); }} />
+      </Field>
+      <div ref={stageRef} className="rounded-xl px-6 py-8 text-center text-white transition-colors" style={{ background: stageBg }} aria-label="Speaker timer display">
+        <p className="text-sm font-semibold uppercase tracking-wide text-white/70">
+          {finished ? 'Talk complete' : `Section ${idx + 1} of ${sections.length}`}
+        </p>
+        <p className="mt-1 text-2xl font-bold sm:text-3xl">{finished ? 'You are done — take questions' : cur.title}</p>
+        <p className="mt-3 text-6xl font-extrabold tabular-nums sm:text-7xl" role="timer" aria-label={finished ? 'Finished' : `${fmtClock(Math.abs(remaining))} ${remaining < 0 ? 'over' : 'left'} in this section`}>
+          {finished ? fmtClock(totalSecs + drift) : `${remaining < 0 ? '+' : ''}${fmtClock(Math.abs(remaining))}`}
+        </p>
+        <p className="mt-2 text-sm text-white/80">
+          {finished
+            ? `Planned ${fmtClock(totalSecs)} · ${paceText.toLowerCase()}`
+            : `${remaining < 0 ? 'Over time in this section' : 'Left in this section'} · ${fmtClock(Math.max(0, overallLeft))} left overall · ${paceText}`}
+        </p>
+        {!finished && sections[idx + 1] && <p className="mt-1 text-sm text-white/60">Next: {sections[idx + 1].title} ({sections[idx + 1].mins} min)</p>}
+      </div>
+      <div className="space-y-1.5" aria-label="Section progress">
+        {sections.map((s, i) => {
+          const pct = finished || i < idx ? 100 : i === idx ? Math.min(100, (elapsed / (s.mins * 60)) * 100) : 0;
+          return (
+            <div key={i} className="flex items-center gap-3 text-xs">
+              <span className={`w-44 shrink-0 truncate ${i === idx && !finished ? 'font-bold' : 'text-[#7b7f8a] dark:text-[#9a9aa0]'}`}>{s.title}</span>
+              <span className="h-2.5 flex-1 overflow-hidden rounded bg-[#e6e7ea] dark:bg-[#323238]">
+                <span className="block h-full rounded" style={{ width: `${pct}%`, background: i === idx && remaining < 0 ? '#ef4444' : '#2563eb' }} />
+              </span>
+              <span className="w-14 shrink-0 text-right tabular-nums text-[#7b7f8a] dark:text-[#9a9aa0]">{s.mins} min</span>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">
+        {sections.length} sections, {fmtClock(totalSecs)} planned. The display turns amber in the last quarter of a section, red in the last 30 seconds, and dark red when you run over. Press Next section as you move on — the pace check carries your drift forward.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={finished} onClick={() => setRunning(!running)}>{running ? 'Pause timer' : elapsed > 0 ? 'Resume timer' : 'Start talk'}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={finished} onClick={next}>{idx >= sections.length - 1 ? 'Finish talk' : 'Next section'}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={reset}>Reset</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { try { stageRef.current?.requestFullscreen(); } catch { /* fullscreen may be blocked */ } }}>Full screen</button>
+      </div>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -858,6 +1099,8 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'linkedin-carousel': return <CarouselTool />;
     case 'post-mockup': return <PostMockupTool />;
     case 'screenshot-annotator': return <AnnotatorTool />;
+    case 'stream-overlays': return <StreamOverlayTool />;
+    case 'talk-timer': return <TalkTimerTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
