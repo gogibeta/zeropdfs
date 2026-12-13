@@ -5325,6 +5325,54 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA RP"
   },
+  {
+    "slug": "gta-business-lore-generator",
+    "name": "GTA RP Business Lore Generator",
+    "desc": "A front business with its story, the real agenda in the back room, regulars, staff, a price list, a scandal and story hooks — Leonida or Los Santos, six business types.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-city-lore-generator",
+    "name": "GTA RP City Lore Generator",
+    "desc": "A fact file for any Leonida or Los Santos neighbourhood: history, notable spots, a recent incident, reputation, who runs it and three story hooks.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-family-lore-generator",
+    "name": "GTA RP Family Lore Generator",
+    "desc": "A three-generation family tree with a legacy, a black sheep, a long-running feud, a secret and story hooks, in eight backgrounds.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-gang-lore-generator",
+    "name": "GTA RP Gang Lore Generator",
+    "desc": "A gang's history with its turf, leadership, current beef, income streams, colours and sign, rules and story hooks.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-business-generator",
+    "name": "GTA RP Full Business Generator",
+    "desc": "A complete business sheet: owner, staff and wages, a week of finances that add up, price list, hours, phone, address and a scandal.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-scenario-generator",
+    "name": "GTA RP Scenario Generator",
+    "desc": "Roll a ready-to-run scene brief — street crime, arrest, heist, hostage, traffic stop or civilian — with roles by group size, phases, two endings, evidence, twists and notes for both sides.",
+    "category": "Text & Markdown",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
