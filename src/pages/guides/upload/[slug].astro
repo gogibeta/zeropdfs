@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { TOOLS } from '../../../data/tools';
+import { UPLOAD_GUIDES } from '../../../data/uploadGuides';
+
+export function getStaticPaths() {
+  return UPLOAD_GUIDES.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+
+const { guide } = Astro.props;
+const idx = UPLOAD_GUIDES.findIndex((g) => g.slug === guide.slug);
+const neighbours = [UPLOAD_GUIDES[idx - 1], UPLOAD_GUIDES[idx + 1]].filter(Boolean);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={`Upload a Signed PDF Under ${guide.label} — Without Breaking the Signature | ZeroPDF`}
+  description={`A form caps uploads at ${guide.label} and your signed PDF is bigger. Compressing it breaks the digital signature — here is what to upload instead, and how to shrink unsigned scans and verified copies under ${guide.label} in your browser.`}
+  canonicalPath={`/guides/upload/${guide.slug}/`}
+  jsonLd={jsonLd}
+>
+  <main class="mx-auto max-w-4xl px-4 py-12 space-y-6 text-sm">
+    <a href="/guides/" class="inline-flex min-h-[44px] items-center text-xs text-indigo-500 hover:underline">← All signature guides</a>
+    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Upload a Signed PDF Under {guide.label}</h1>
+    <p class="text-neutral-600 dark:text-neutral-400">{guide.where}</p>
+    <p class="text-neutral-600 dark:text-neutral-400"><span class="font-medium text-neutral-800 dark:text-neutral-200">What fits:</span> {guide.fits}</p>
+
+    <div class="rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 p-4 space-y-2">
+      <div class="font-bold">Compressing a signed PDF breaks its signature</div>
+      <p class="text-neutral-600 dark:text-neutral-400">
+        A digital signature covers the file byte for byte. Compressing, merging, splitting, rotating or unlocking a
+        signed PDF rewrites those bytes, so the signature then fails verification — the same result a forged edit
+        produces. {guide.signed}
+      </p>
+    </div>
+
+    <h2 class="text-xl font-bold pt-2">What to upload instead</h2>
+    <ol class="list-decimal pl-5 space-y-2 text-neutral-600 dark:text-neutral-400">
+      <li>Check the signed file's size as issued. If it is already under {guide.label}, upload it exactly as it is — untouched is the only version whose signature verifies.</li>
+      <li>If it is over the cap, run the original through the <a href="/pdf-signature-checker/" class="text-indigo-500 hover:underline">PDF Signature Checker</a>. On a full pass, download the verified display copy — green tick, signer and signing date drawn on the page.</li>
+      <li>Compress the display copy (or any unsigned scan) under {guide.label} with <a href={guide.toolHref} class="text-indigo-500 hover:underline">{guide.toolLabel}</a>, aiming about 5% under the cap, and read the result at 100% zoom before submitting.</li>
+      <li>Keep the signed original untouched as your record. If the form verifies signatures itself, only the original works — ask the helpdesk for a cap exception instead of uploading a shrunk file.</li>
+    </ol>
+
+    <h2 class="text-xl font-bold pt-2">At {guide.label}, watch out for</h2>
+    <ul class="list-disc pl-5 space-y-2 text-neutral-600 dark:text-neutral-400">
+      {guide.points.map((point) => <li>{point}</li>)}
+    </ul>
+
+    <h2 class="text-xl font-bold pt-2">Questions</h2>
+    <div class="space-y-3">
+      {guide.faqs.map((faq) => (
+        <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
+          <div class="font-bold">{faq.q}</div>
+          <p class="text-neutral-600 dark:text-neutral-400 mt-1">{faq.a}</p>
+        </div>
+      ))}
+    </div>
+
+    <div class="flex flex-wrap gap-3 pt-2">
+      <a href="/pdf-signature-checker/" class="btn-primary min-h-[44px]">Verify your signed PDF now</a>
+      <a href={guide.toolHref} class="btn-secondary min-h-[44px]">{guide.toolLabel}</a>
+      {neighbours.map((n) => (
+        <a href={`/guides/upload/${n.slug}/`} class="btn-secondary min-h-[44px]">Signed PDF under {n.label}</a>
+      ))}
+    </div>
+    <p class="text-xs text-neutral-500">Everything runs in your browser — the file is never uploaded. {TOOLS.length} tools, free forever.</p>
+  </main>
+</BaseLayout>
