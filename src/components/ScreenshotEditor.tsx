@@ -547,7 +547,7 @@ export default function ScreenshotEditor({ tool }: { tool: ToolDef }) {
       backgroundMatch();
     } catch (err: any) {
       console.error(err);
-      setStatus(`Detection failed: ${err.message || err}. Check your internet connection (the OCR engine loads from a CDN).`);
+      setStatus(`Detection failed: ${String(err.message || err).replace(/\.+$/, '')}. Check your internet connection (the OCR engine loads from a CDN).`);
     } finally {
       setProgress(null);
       st.busy = false;
