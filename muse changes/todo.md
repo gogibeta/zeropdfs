@@ -419,3 +419,5 @@ Research DONE for all 6 (competitors mapped, best-version specs saved in
 - [ ] **Office→PDF fidelity (ZetaOffice)** — NOT DONE, hundreds of MB + commercial runtime; decision needed.
 - [ ] **PaddleOCR (gutenye/ocr / light-ocr)** — NOT DONE, evaluate after Tesseract 7.
 - [ ] **In-page Download button** did not start download in cloud browser (batch 63 check; toast button worked) — NOT DONE, investigate.
+
+- [x] **GTA tools REMOVED (user order 2026-12-13)** — batch 89, 121 tools + code deleted, live 404 verified. Do NOT rebuild GTA.
