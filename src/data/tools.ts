@@ -5509,6 +5509,38 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-viral",
     "badge": "GTA RP"
   },
+  {
+    "slug": "gta-id-card-maker",
+    "name": "GTA RP ID Card Maker",
+    "desc": "Roleplay driver licenses, state IDs and firearms licenses for Leonida, San Andreas and Vice City with your character photo — a fictional prop, marked on every 2024 × 1276 PNG export.",
+    "category": "Image & Design",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-business-card-maker",
+    "name": "GTA RP Business Card Maker",
+    "desc": "Front and back of an RP business card in seven looks with your logo or a monogram, both-sides PNG at 2100 × 1200 per side and a vCard for phones.",
+    "category": "Image & Design",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-mugshot-generator",
+    "name": "GTA RP Mugshot Generator",
+    "desc": "Your character's booking photo on a height board, a booking sheet with charges and fingerprints, or the Busted screen — LSPD, BCSO, SASP, VCPD and LCPD, 1800 × 2400 PNG.",
+    "category": "Image & Design",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
+  {
+    "slug": "gta-newspaper-maker",
+    "name": "GTA RP Newspaper Maker",
+    "desc": "Build a front page for The Weazel News, LS Meteor, Vice City Gazette or LS Confidential — edit every line, roll a random article, download a 1240 px PNG or copy the text.",
+    "category": "Image & Design",
+    "module": "zp-viral",
+    "badge": "GTA RP"
+  },
 {
     "slug": "ai-humanizer",
     "name": "Plagiarism & AI Humanizer",
