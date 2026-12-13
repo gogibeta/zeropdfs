@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 894 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 908 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 894 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 908 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -43,6 +43,8 @@
 - [Changelog Generator](https://zeropdf.cv/changelog-generator/): Paste your git log and get grouped, readable release notes from Conventional Commits, with breaking changes called out first.
 - [README Builder](https://zeropdf.cv/readme-builder/): Pick and reorder README sections like install, usage, badges and contributing, fill them in and get clean Markdown with a live preview.
 - [Badge Generator](https://zeropdf.cv/badge-generator/): Create shields.io-style SVG badges for your README without an external service — pick colours and style, then copy the SVG or download it.
+- [Terminal Mockup](https://zeropdf.cv/terminal-mockup/): Make a clean terminal window image from your commands and output for docs, slides and posts — dark or light, download as SVG.
+- [Code Diff Image](https://zeropdf.cv/code-diff-image/): Paste before and after code to get a coloured diff with addition/deletion counts, then download it as an image for posts and docs.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -312,6 +314,10 @@
 ## Text & Markdown (https://zeropdf.cv/category/text-and-markdown/)
 
 - [CFP Abstract Helper](https://zeropdf.cv/cfp-helper/): Write conference talk proposals with proven templates, live word and character counts against common CFP limits, and a readability check.
+- [Caesar Cipher](https://zeropdf.cv/caesar-cipher/): Shift letters by any amount to encode or decode a Caesar cipher, with all 25 decode candidates listed so you can crack an unknown shift at a glance.
+- [Invisible Character Remover](https://zeropdf.cv/invisible-characters/): Find zero-width spaces, soft hyphens, byte-order marks and other hidden characters in pasted text, see exactly which ones are there, and copy a cleaned version.
+- [Remove Accents](https://zeropdf.cv/remove-accents/): Strip accents and diacritics from text — café becomes cafe, naïve becomes naive — for filenames, URLs, search indexes and plain-ASCII systems.
+- [Word Frequency Counter](https://zeropdf.cv/word-frequency/): Count how often each word appears in your text, ranked with percentages, with optional stop-word removal and a copyable CSV table.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -405,6 +411,9 @@
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
 - [Meetup Agenda Builder](https://zeropdf.cv/meetup-agenda-builder/): Plan a meetup or workshop run-of-show with auto-calculated times, then export the agenda as Markdown or a calendar (.ics) file.
+- [Conference Badge Maker](https://zeropdf.cv/conference-badge-maker/): Turn an attendee list into printable 85×55mm conference name badges with event, role and organisation — download a print-ready sheet.
+- [LinkedIn Carousel Maker](https://zeropdf.cv/linkedin-carousel/): Write carousel slides separated by --- and preview them at LinkedIn portrait size with your name and slide numbers, then download each slide.
+- [Social Post Mockup](https://zeropdf.cv/post-mockup/): Preview how a post will look on X, LinkedIn or Instagram with character limits checked, and download a mockup image for slides.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -435,122 +444,9 @@
 - [French SIREN / TVA Intracommunautaire / NIR Validator](https://zeropdf.cv/verificateur-siren-tva-nir/): Compute French intra-EU VAT (TVA) from a 9-digit SIREN or validate 15-digit NIR Sécurité Sociale check keys.
 - [India GSTIN Validator & State/PAN Decoder](https://zeropdf.cv/india-gstin-validator-decoder/): Validate 15-character Indian GSTIN numbers locally and decode the state code, PAN, and entity number.
 
-## Convert from PDF (https://zeropdf.cv/category/convert-from-pdf/)
-
-- [PDF to WebP](https://zeropdf.cv/pdf-to-webp/): Export PDF pages as WebP images in ZIP.
-- [PDF to Word](https://zeropdf.cv/pdf-to-word/): Convert PDF pages into an editable .docx file locally.
-- [PDF to JPG](https://zeropdf.cv/pdf-to-jpg/): Export PDF pages as high-resolution JPGs (up to 300 DPI) in ZIP.
-- [PDF to PNG](https://zeropdf.cv/pdf-to-png/): Export PDF pages as lossless PNGs in ZIP.
-- [PDF to TIFF](https://zeropdf.cv/pdf-to-tiff/): Export PDF pages as high-res printable raster bundle.
-- [Extract Images](https://zeropdf.cv/extract-images/): Extract page images from any PDF locally.
-- [PDF to Excel](https://zeropdf.cv/pdf-to-excel/): Extract tables and text rows into an editable .xlsx workbook.
-- [PDF to CSV](https://zeropdf.cv/pdf-to-csv/): Extract tabular PDF rows into formula-safe CSV.
-- [PDF to PowerPoint](https://zeropdf.cv/pdf-to-pptx/): Convert every PDF page into a PowerPoint .pptx slide.
-- [Extract Text](https://zeropdf.cv/extract-text/): Copy or download all text from a PDF preserving paragraphs.
-- [PDF to HTML](https://zeropdf.cv/pdf-to-html/): Export PDF pages into a clean standalone HTML document.
-- [PDF to EPUB](https://zeropdf.cv/pdf-to-epub/): Convert PDF into reflowable EPUB for Kindle, Kobo & Apple Books.
-- [PDF to Audio](https://zeropdf.cv/pdf-to-audio/): Read any PDF aloud with browser neural speech controls.
-- [PDF to Handwriting](https://zeropdf.cv/pdf-to-handwriting/): Convert PDF text onto realistic ruled notebook handwriting pages.
-- [Text to Handwriting](https://zeropdf.cv/text-to-handwriting/): Turn typed notes into realistic handwritten A4 PDF assignments.
-- [Handwriting to PDF](https://zeropdf.cv/handwriting-to-pdf/): OCR handwritten photo/PDF notes into clean typed PDF.
-- [PDF to Markdown (LLM/RAG)](https://zeropdf.cv/pdf-to-markdown/): Extract clean structured Markdown from any PDF for ChatGPT, Claude & RAG pipelines.
-- [PDF Table Extractor](https://zeropdf.cv/pdf-table-extractor/): Detect tabular rows in any PDF and export to CSV, JSON, or Markdown table.
-- [Bank Statement PDF to CSV](https://zeropdf.cv/bank-statement-to-csv/): Free browser-based Bank Statement PDF to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [PDF to PDF/A](https://zeropdf.cv/pdf-to-pdfa/): Free browser-based PDF to PDF/A. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-
-## Essential PDF (https://zeropdf.cv/category/essential-pdf/)
-
-- [PDF Workflow](https://zeropdf.cv/workflow/): Chain compress, watermark, page numbers, and flatten into one run.
-- [Merge PDF](https://zeropdf.cv/merge-pdf/): Combine multiple PDFs into one file with drag-to-reorder.
-- [PDF Reader](https://zeropdf.cv/pdf-reader/): Paste a PDF link and read it — swipe, zoom, highlight, underline, circle and notes, then download the annotated copy. 100% in your browser.
-- [Compress PDF](https://zeropdf.cv/compress-pdf/): Shrink PDF size up to 80% offline with quality & target-KB solver.
-- [PDF Size Analyzer](https://zeropdf.cv/pdf-size-analyzer/): See why a PDF is large: images, fonts, streams, and metadata.
-- [Split PDF](https://zeropdf.cv/split-pdf/): Split into individual pages or custom ranges like 1-3, 5, 7-10.
-- [Delete PDF Pages](https://zeropdf.cv/delete-pdf-pages/): Remove specific pages by clicking or typing page ranges.
-- [Extract PDF Pages](https://zeropdf.cv/extract-pdf-pages/): Save chosen pages as a new PDF or separate ZIP.
-- [Organize PDF Pages](https://zeropdf.cv/organize-pages/): Reorder, rotate, or delete pages with live controls.
-- [Rotate PDF](https://zeropdf.cv/rotate-pdf/): Rotate all or selected pages by 90, 180, or 270 degrees.
-- [Crop & Resize PDF](https://zeropdf.cv/crop-resize-pdf/): Crop margins or resize every page to A4 or US Letter.
-- [PDF to ZIP](https://zeropdf.cv/pdf-to-zip/): Bundle multiple PDF files into one local ZIP archive.
-- [Split PDF by Size](https://zeropdf.cv/split-pdf-by-size/): Split a large PDF into measured parts under your MB/KB cap.
-- [Split PDF in Half](https://zeropdf.cv/split-pdf-in-half/): Split into two halves or slice scanned book spreads down the middle.
-- [Split by Bookmarks](https://zeropdf.cv/split-pdf-by-bookmarks/): Split chapters automatically at PDF outline bookmarks.
-- [PDF Bookmarks](https://zeropdf.cv/pdf-bookmarks/): Add, edit or remove PDF bookmarks (outline) — nested chapters, paste a table of contents, or auto-detect chapters. Page content untouched.
-- [Split PDF by Text](https://zeropdf.cv/split-pdf-by-text/): Start a new PDF file whenever a specific keyword appears.
-- [Multiple Pages Per Sheet](https://zeropdf.cv/multiple-pages-per-sheet/): Arrange 2, 4, 6, 9, or 16 pages per sheet (N-up printing).
-- [Flip / Mirror PDF](https://zeropdf.cv/flip-pdf/): Mirror every page horizontally, vertically, or both.
-- [Alternate Mix PDF](https://zeropdf.cv/alternate-mix-pdf/): Interleave odd and even scanned PDFs into one document.
-- [Compress PDF to 50KB](https://zeropdf.cv/compress-pdf-to-50kb/): Auto-fit your PDF under 50 KB for portals and forms.
-- [Compress PDF to 100KB](https://zeropdf.cv/compress-pdf-to-100kb/): Auto-fit your PDF under 100 KB locally.
-- [Compress PDF to 200KB](https://zeropdf.cv/compress-pdf-to-200kb/): Auto-fit your PDF under 200 KB for exam & job portals.
-- [Compress PDF to 300KB](https://zeropdf.cv/compress-pdf-to-300kb/): Auto-fit your PDF under 300 KB for admission portals.
-- [Compress PDF to 500KB](https://zeropdf.cv/compress-pdf-to-500kb/): Auto-fit your PDF under 500 KB while keeping quality high.
-- [Compress PDF to 1MB](https://zeropdf.cv/compress-pdf-to-1mb/): Auto-fit your PDF under 1 MB for email attachments.
-- [Compress PDF to 2MB](https://zeropdf.cv/compress-pdf-to-2mb/): Auto-fit your PDF or CV under 2 MB locally.
-- [PDF Duplicate](https://zeropdf.cv/pdf-duplicate/): Duplicate every page in a PDF — each page appears twice, in order.
-- [PDF Reverse](https://zeropdf.cv/pdf-reverse/): Reverse the page order of a PDF — last page first.
-- [PDF Bookmark Inspector](https://zeropdf.cv/pdf-bookmark-viewer/): Inspect PDF outline hierarchy and export table of contents as Markdown/JSON.
-- [Zero-Ink Print Saver PDF](https://zeropdf.cv/zero-ink-pdf/): Convert dark slides & heavy-background PDFs into crisp white ink-saving printouts (saves 70% ink).
-- [Deskew PDF](https://zeropdf.cv/deskew-pdf/): Automatically detect and straighten crooked or tilted scanned PDF pages right in your browser with live alignment preview.
-- [Grayscale PDF](https://zeropdf.cv/grayscale-pdf/): Convert color PDF pages to print-ready grayscale, ink-saver high-contrast, or crisp black-and-white offline with zero uploads.
-
-## Edit & Annotate (https://zeropdf.cv/category/edit-and-annotate/)
-
-- [Sign PDF](https://zeropdf.cv/sign-pdf/): Draw, type, or upload a signature right onto any PDF.
-- [Thumbmark Maker](https://zeropdf.cv/thumbmark-generator/): Convert thumbprint photo to transparent PNG in black/blue/red/violet ink.
-- [Fill PDF Form](https://zeropdf.cv/fill-pdf-form/): Fill AcroForm fields and optionally lock/flatten answers.
-- [Redact PDF](https://zeropdf.cv/redact-pdf/): Permanently destroy sensitive areas with destructive raster redaction.
-- [Add Watermark](https://zeropdf.cv/add-watermark/): Stamp custom text watermarks with opacity, angle, and color.
-- [Page Numbers](https://zeropdf.cv/page-numbers/): Add customizable page numbers to header or footer.
-- [Headers & Footers](https://zeropdf.cv/headers-footers/): Insert dynamic {page}, {total}, {date}, or static text.
-- [Flatten PDF](https://zeropdf.cv/flatten-pdf/): Make forms & annotations permanently non-editable and strip metadata.
-- [Invert / Dark Mode PDF](https://zeropdf.cv/invert-pdf/): Smart dark mode keeping photos natural, B&W, sepia, or grayscale.
-- [Bates Numbering](https://zeropdf.cv/bates-numbering/): Add continuous zero-padded legal Bates stamps across pages.
-- [PDF Editor](https://zeropdf.cv/pdf-editor/): Free PDF editor: click text to rewrite it, add text, rectangles, highlights and whiteout — then download the edited file.
-- [PDF Editor Pro](https://zeropdf.cv/pdf-editor-pro/): Full PDF editor: edit existing text, fill and create forms, sign, whiteout, redact permanently, OCR scans, organize pages — 100% on-device.
-- [PDF Bookmarks Creator](https://zeropdf.cv/pdf-bookmarks-creator/): Add, nest, reorder, or edit clickable sidebar outline bookmarks in any PDF losslessly without rasterizing a single page.
-
-## AI & Smart (https://zeropdf.cv/category/ai-and-smart/)
-
-- [Chat with PDF](https://zeropdf.cv/chat-with-pdf/): Ask questions about your PDF using your own free Gemini API key (BYOK).
-- [Summarize PDF](https://zeropdf.cv/summarize-pdf/): Instant local extractive summary or Gemini AI summary (BYOK).
-- [OCR PDF](https://zeropdf.cv/ocr-pdf/): Extract searchable text from scanned PDFs locally right inside your browser.
-- [Compare PDFs](https://zeropdf.cv/compare-pdfs/): Word-level diff highlighting changes, numbers & dates + redline PDF export.
-- [Repair PDF](https://zeropdf.cv/repair-pdf/): Recover damaged or truncated PDFs with multi-strategy rebuild.
-- [Plagiarism & AI Humanizer](https://zeropdf.cv/ai-humanizer/): Humanize AI-sounding text and documents in place (.docx .xlsx .zip code): 14 rewrite controls, fact audit, C2PA/metadata scrub, deterministic Rust/WASM, zero uploads.
-- [AI Pattern & Signature Checker](https://zeropdf.cv/ai-pattern-checker/): AI writing risk score with tell families, burstiness, TTR, compression ratio, risky spans and sentence heatmap. Local Rust/WASM.
-- [Pairwise Document Similarity](https://zeropdf.cv/document-similarity/): Compare two documents: composite overlap, 5-gram Jaccard, Winnowing, TF-IDF cosine, LCS, containment and shared passages.
-- [Code Comment & Docstring Humanizer](https://zeropdf.cv/code-comment-humanizer/): Rewrite AI-sounding code comments/docstrings in 13 languages with executable tokens verified 100% untouched.
-- [Citation Inserter & BibTeX Generator](https://zeropdf.cv/citation-inserter/): Pick references, generate BibTeX/LaTeX/IEEE/APA citations and insert them into your manuscript by keyword match.
-- [Smart PDF Layout Parser](https://zeropdf.cv/smart-pdf-parser/): Inspect digital vs scanned PDFs and batch extract structured Markdown for AI & reading.
-
-## Convert to PDF (https://zeropdf.cv/category/convert-to-pdf/)
-
-- [Images to PDF](https://zeropdf.cv/images-to-pdf/): Combine JPG, PNG, WebP, SVG, BMP, GIF into Fit, A4, or Letter PDF.
-- [Word to PDF](https://zeropdf.cv/word-to-pdf/): Convert .docx files into clean PDFs locally.
-- [Excel to PDF](https://zeropdf.cv/excel-to-pdf/): Convert .xlsx, .xls, and .csv to PDF keeping number formats, dates, merged cells, colours, borders and pictures — choose sheets, paper, orientation and fit to width.
-- [PowerPoint to PDF](https://zeropdf.cv/pptx-to-pdf/): Convert .pptx slide decks into PDF locally.
-- [HTML to PDF](https://zeropdf.cv/html-to-pdf/): Convert raw HTML or .html files into PDF offline.
-- [Create PDF](https://zeropdf.cv/create-pdf/): Write and format a new PDF document from scratch.
-- [LaTeX Resume Builder](https://zeropdf.cv/latex-resume/): ATS-friendly resume builder exporting clean PDF and .tex source.
-- [Markdown to PDF](https://zeropdf.cv/markdown-to-pdf/): Convert Markdown notes and docs into clean PDFs.
-- [CSV to PDF](https://zeropdf.cv/csv-to-pdf/): Turn CSV files into clean paginated PDF tables.
-- [TXT to PDF](https://zeropdf.cv/txt-to-pdf/): Convert plain text files with optional monospace & line numbers.
-- [Ebook to PDF](https://zeropdf.cv/ebook-to-pdf/): Convert EPUB, HTML, and TXT ebooks into PDF locally.
-- [Audio to PDF](https://zeropdf.cv/audio-to-pdf/): Transcribe speech/audio to a formatted PDF transcript in browser.
-- [PNG to PDF](https://zeropdf.cv/png-to-pdf/): Convert lossless PNG screenshots to PDF keeping sharpness.
-- [TIFF to PDF](https://zeropdf.cv/tiff-to-pdf/): Convert TIFF images to PDF locally.
-- [WebP to PDF](https://zeropdf.cv/webp-to-pdf/): Combine WebP images into a single PDF.
-- [JFIF to PDF](https://zeropdf.cv/jfif-to-pdf/): Convert JFIF photos to PDF without server upload.
-- [SVG to PDF](https://zeropdf.cv/svg-to-pdf/): Render crisp high-res SVG graphics into PDF.
-- [BMP to PDF](https://zeropdf.cv/bmp-to-pdf/): Convert uncompressed BMP images into compact PDF.
-- [GIF to PDF](https://zeropdf.cv/gif-to-pdf/): Convert GIF frames into PDF pages locally.
-- [Anything to PDF (Universal Batch)](https://zeropdf.cv/anything-to-pdf/): Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.
-- [EPUB to PDF](https://zeropdf.cv/epub-to-pdf/): Free browser-based EPUB to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [CBZ/CBR Comic to PDF](https://zeropdf.cv/cbz-to-pdf/): Free browser-based CBZ/CBR Comic to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
+- [Screenshot Annotator](https://zeropdf.cv/screenshot-annotator/): Upload a screenshot and drag to draw boxes and arrows or black out private areas, then download the annotated PNG — all on your device.
 - [Add Caption](https://zeropdf.cv/add-caption/): 100% browser-based Add Caption — instant local processing, zero upload.
 - [Add Text To Image](https://zeropdf.cv/add-text-to-image/): 100% browser-based Add Text To Image — instant local processing, zero upload.
 - [App Icon Generator](https://zeropdf.cv/app-icon-generator/): 100% browser-based App Icon Generator — instant local processing, zero upload.
@@ -707,8 +603,74 @@
 - [Pro Photo Editor Studio (Layers & Raw)](https://zeropdf.cv/pro-photo-studio/): Full-featured dark studio photo editor with multi-layer compositing, blend modes, Camera Raw adjustments, presets, RGB histogram, brush/text tools, and before/after split.
 - [Reels, TikTok & Shorts 9:16 Safe-Zone Checker](https://zeropdf.cv/reels-tiktok-shorts-safe-zone/): Overlay 1080×1920 UI dead zones for Instagram Reels, TikTok, and YouTube Shorts onto your image before publishing.
 
+## Audio & Video (https://zeropdf.cv/category/audio-and-video/)
+
+- [Stream Overlays for OBS](https://zeropdf.cv/stream-overlays/): Make OBS lower-thirds, starting-soon countdowns, be-right-back and ending screens — preview live, then download a 1920×1080 PNG or a browser-source HTML file.
+- [Audio Converter](https://zeropdf.cv/audio-converter/): Zero-upload browser Audio Converter running privately in your browser.
+- [Audio Fade](https://zeropdf.cv/audio-fade/): Zero-upload browser Audio Fade running privately in your browser.
+- [Audio Inspector](https://zeropdf.cv/audio-inspector/): Zero-upload browser Audio Inspector running privately in your browser.
+- [Audio Joiner](https://zeropdf.cv/audio-joiner/): Zero-upload browser Audio Joiner running privately in your browser.
+- [Audio Pitch](https://zeropdf.cv/audio-pitch/): Zero-upload browser Audio Pitch running privately in your browser.
+- [Audio Spectrogram](https://zeropdf.cv/audio-spectrogram/): Zero-upload browser Audio Spectrogram running privately in your browser.
+- [Audio Speed](https://zeropdf.cv/audio-speed/): Zero-upload browser Audio Speed running privately in your browser.
+- [Audio Tempo](https://zeropdf.cv/audio-tempo/): Zero-upload browser Audio Tempo running privately in your browser.
+- [Audio Trimmer](https://zeropdf.cv/audio-trimmer/): Zero-upload browser Audio Trimmer running privately in your browser.
+- [Audio Volume](https://zeropdf.cv/audio-volume/): Zero-upload browser Audio Volume running privately in your browser.
+- [Audio Waveform](https://zeropdf.cv/audio-waveform/): Zero-upload browser Audio Waveform running privately in your browser.
+- [Binaural Beats](https://zeropdf.cv/binaural-beats/): Zero-upload browser Binaural Beats running privately in your browser.
+- [DTMF Generator](https://zeropdf.cv/dtmf-generator/): Zero-upload browser DTMF Generator running privately in your browser.
+- [Extract Audio](https://zeropdf.cv/extract-audio/): Zero-upload browser Extract Audio running privately in your browser.
+- [Frequency Sweep](https://zeropdf.cv/frequency-sweep/): Zero-upload browser Frequency Sweep running privately in your browser.
+- [Metronome](https://zeropdf.cv/metronome/): Zero-upload browser Metronome running privately in your browser.
+- [Mute Video](https://zeropdf.cv/mute-video/): Zero-upload browser Mute Video running privately in your browser.
+- [Noise Generator](https://zeropdf.cv/noise-generator/): Zero-upload browser Noise Generator running privately in your browser.
+- [Normalize Audio](https://zeropdf.cv/normalize-audio/): Zero-upload browser Normalize Audio running privately in your browser.
+- [Remove Silence](https://zeropdf.cv/remove-silence/): Zero-upload browser Remove Silence running privately in your browser.
+- [Reverse Audio](https://zeropdf.cv/reverse-audio/): Zero-upload browser Reverse Audio running privately in your browser.
+- [Screen Recorder](https://zeropdf.cv/screen-recorder/): Zero-upload browser Screen Recorder running privately in your browser.
+- [Stereo To Mono](https://zeropdf.cv/stereo-to-mono/): Convert any stereo audio file to a mono WAV — true L+R channel mix, right in your browser.
+- [Tone Generator](https://zeropdf.cv/tone-generator/): Zero-upload browser Tone Generator running privately in your browser.
+- [Video Compress](https://zeropdf.cv/video-compress/): Zero-upload browser Video Compress running privately in your browser.
+- [Video Converter](https://zeropdf.cv/video-converter/): Zero-upload browser Video Converter running privately in your browser.
+- [Video Crop](https://zeropdf.cv/video-crop/): Zero-upload browser Video Crop running privately in your browser.
+- [Video Frames](https://zeropdf.cv/video-frames/): Zero-upload browser Video Frames running privately in your browser.
+- [Video Inspector](https://zeropdf.cv/video-inspector/): Zero-upload browser Video Inspector running privately in your browser.
+- [Video Resize](https://zeropdf.cv/video-resize/): Zero-upload browser Video Resize running privately in your browser.
+- [Video Rotate](https://zeropdf.cv/video-rotate/): Zero-upload browser Video Rotate running privately in your browser.
+- [Video Speed](https://zeropdf.cv/video-speed/): Zero-upload browser Video Speed running privately in your browser.
+- [Video Thumbnails](https://zeropdf.cv/video-thumbnails/): Zero-upload browser Video Thumbnails running privately in your browser.
+- [Video Trim](https://zeropdf.cv/video-trim/): Zero-upload browser Video Trim running privately in your browser.
+- [Voice Recorder](https://zeropdf.cv/voice-recorder/): Zero-upload browser Voice Recorder running privately in your browser.
+- [Webcam Recorder](https://zeropdf.cv/webcam-recorder/): Zero-upload browser Webcam Recorder running privately in your browser.
+- [Audio Trim & Fade Studio](https://zeropdf.cv/audio-trim-fade/): Trim start/end seconds and apply smooth fade-in/out to WAV locally.
+- [Online Video Teleprompter](https://zeropdf.cv/teleprompter-online/): Read scripts smoothly on camera with adjustable font size and dark backdrop.
+- [Transcribe Audio / Speech to Text](https://zeropdf.cv/transcribe-audio/): Free browser-based Transcribe Audio / Speech to Text. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Auto Subtitle Generator (video/audio → SRT/VTT)](https://zeropdf.cv/subtitle-generator/): Free browser-based Auto Subtitle Generator (video/audio → SRT/VTT). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Add/Burn Subtitles to Video](https://zeropdf.cv/add-subtitles-to-video/): Free browser-based Add/Burn Subtitles to Video. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [SRT to VTT](https://zeropdf.cv/srt-to-vtt/): Free browser-based SRT to VTT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [VTT to SRT](https://zeropdf.cv/vtt-to-srt/): Free browser-based VTT to SRT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Subtitle Editor / Sync Shifter](https://zeropdf.cv/subtitle-editor/): Free browser-based Subtitle Editor / Sync Shifter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Subtitle Translator](https://zeropdf.cv/subtitle-translator/): Free browser-based Subtitle Translator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Text to Speech](https://zeropdf.cv/text-to-speech/): Free browser-based Text to Speech. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [MP4 to MP3](https://zeropdf.cv/mp4-to-mp3/): Free browser-based MP4 to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Video to MP3](https://zeropdf.cv/video-to-mp3/): Free browser-based Video to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [M4A to MP3](https://zeropdf.cv/m4a-to-mp3/): Free browser-based M4A to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Video Joiner / Merger](https://zeropdf.cv/video-joiner/): Free browser-based Video Joiner / Merger. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [GIF to MP4](https://zeropdf.cv/gif-to-mp4/): Free browser-based GIF to MP4. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [WebP to GIF](https://zeropdf.cv/webp-to-gif/): Free browser-based WebP to GIF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [GIF Compressor (target size)](https://zeropdf.cv/gif-compressor/): Free browser-based GIF Compressor (target size). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Compress Video for Discord (8/25MB targets)](https://zeropdf.cv/compress-video-for-discord/): Free browser-based Compress Video for Discord (8/25MB targets). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Compress Video for Email](https://zeropdf.cv/compress-video-for-email/): Free browser-based Compress Video for Email. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Add Audio to Video (replace/mix)](https://zeropdf.cv/add-audio-to-video/): Free browser-based Add Audio to Video (replace/mix). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Audio Noise Remover](https://zeropdf.cv/audio-noise-remover/): Free browser-based Audio Noise Remover. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Vocal Remover (karaoke)](https://zeropdf.cv/vocal-remover/): Free browser-based Vocal Remover (karaoke). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [BPM + Song Key Detector](https://zeropdf.cv/bpm-detector/): Free browser-based BPM + Song Key Detector. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [MP3 to MIDI (melody)](https://zeropdf.cv/mp3-to-midi/): Free browser-based MP3 to MIDI (melody). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+
 ## Calculators & Time (https://zeropdf.cv/category/calculators-and-time/)
 
+- [Talk Pacing Timer](https://zeropdf.cv/talk-timer/): Full-screen speaker timer with talk sections, colour warnings as each section runs low, and a pace check showing whether you are ahead or behind.
+- [Screen PPI Calculator](https://zeropdf.cv/screen-ppi/): Work out a display's pixel density (PPI), dot pitch and physical width and height from its resolution and diagonal size.
 - [Add Days](https://zeropdf.cv/add-days/): Instant offline Add Days calculator & converter.
 - [Age Calculator](https://zeropdf.cv/age-calculator/): Instant offline Age Calculator calculator & converter.
 - [Amount In Words](https://zeropdf.cv/amount-in-words/): Instant offline Amount In Words calculator & converter.
@@ -867,6 +829,7 @@
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
+- [Cubic Bezier Editor](https://zeropdf.cv/cubic-bezier/): Design a CSS cubic-bezier easing curve with sliders and presets, preview the motion live, then copy the transition or animation CSS.
 - [Aspect Ratio](https://zeropdf.cv/aspect-ratio/): Interactive Aspect Ratio generator with live preview and instant copy.
 - [Border Radius](https://zeropdf.cv/border-radius/): Interactive Border Radius generator with live preview and instant copy.
 - [Clamp Generator](https://zeropdf.cv/clamp-generator/): Interactive Clamp Generator generator with live preview and instant copy.
@@ -908,65 +871,116 @@
 - [SVG Blob Shape Generator](https://zeropdf.cv/svg-blob-generator/): Create organic vector SVG blobs with one-click copy & download.
 - [Tailwind 50-950 Shade Scale](https://zeropdf.cv/tailwind-shade-generator/): Generate a complete 11-step Tailwind CSS color palette from any hex.
 
-## Audio & Video (https://zeropdf.cv/category/audio-and-video/)
+## Convert from PDF (https://zeropdf.cv/category/convert-from-pdf/)
 
-- [Audio Converter](https://zeropdf.cv/audio-converter/): Zero-upload browser Audio Converter running privately in your browser.
-- [Audio Fade](https://zeropdf.cv/audio-fade/): Zero-upload browser Audio Fade running privately in your browser.
-- [Audio Inspector](https://zeropdf.cv/audio-inspector/): Zero-upload browser Audio Inspector running privately in your browser.
-- [Audio Joiner](https://zeropdf.cv/audio-joiner/): Zero-upload browser Audio Joiner running privately in your browser.
-- [Audio Pitch](https://zeropdf.cv/audio-pitch/): Zero-upload browser Audio Pitch running privately in your browser.
-- [Audio Spectrogram](https://zeropdf.cv/audio-spectrogram/): Zero-upload browser Audio Spectrogram running privately in your browser.
-- [Audio Speed](https://zeropdf.cv/audio-speed/): Zero-upload browser Audio Speed running privately in your browser.
-- [Audio Tempo](https://zeropdf.cv/audio-tempo/): Zero-upload browser Audio Tempo running privately in your browser.
-- [Audio Trimmer](https://zeropdf.cv/audio-trimmer/): Zero-upload browser Audio Trimmer running privately in your browser.
-- [Audio Volume](https://zeropdf.cv/audio-volume/): Zero-upload browser Audio Volume running privately in your browser.
-- [Audio Waveform](https://zeropdf.cv/audio-waveform/): Zero-upload browser Audio Waveform running privately in your browser.
-- [Binaural Beats](https://zeropdf.cv/binaural-beats/): Zero-upload browser Binaural Beats running privately in your browser.
-- [DTMF Generator](https://zeropdf.cv/dtmf-generator/): Zero-upload browser DTMF Generator running privately in your browser.
-- [Extract Audio](https://zeropdf.cv/extract-audio/): Zero-upload browser Extract Audio running privately in your browser.
-- [Frequency Sweep](https://zeropdf.cv/frequency-sweep/): Zero-upload browser Frequency Sweep running privately in your browser.
-- [Metronome](https://zeropdf.cv/metronome/): Zero-upload browser Metronome running privately in your browser.
-- [Mute Video](https://zeropdf.cv/mute-video/): Zero-upload browser Mute Video running privately in your browser.
-- [Noise Generator](https://zeropdf.cv/noise-generator/): Zero-upload browser Noise Generator running privately in your browser.
-- [Normalize Audio](https://zeropdf.cv/normalize-audio/): Zero-upload browser Normalize Audio running privately in your browser.
-- [Remove Silence](https://zeropdf.cv/remove-silence/): Zero-upload browser Remove Silence running privately in your browser.
-- [Reverse Audio](https://zeropdf.cv/reverse-audio/): Zero-upload browser Reverse Audio running privately in your browser.
-- [Screen Recorder](https://zeropdf.cv/screen-recorder/): Zero-upload browser Screen Recorder running privately in your browser.
-- [Stereo To Mono](https://zeropdf.cv/stereo-to-mono/): Convert any stereo audio file to a mono WAV — true L+R channel mix, right in your browser.
-- [Tone Generator](https://zeropdf.cv/tone-generator/): Zero-upload browser Tone Generator running privately in your browser.
-- [Video Compress](https://zeropdf.cv/video-compress/): Zero-upload browser Video Compress running privately in your browser.
-- [Video Converter](https://zeropdf.cv/video-converter/): Zero-upload browser Video Converter running privately in your browser.
-- [Video Crop](https://zeropdf.cv/video-crop/): Zero-upload browser Video Crop running privately in your browser.
-- [Video Frames](https://zeropdf.cv/video-frames/): Zero-upload browser Video Frames running privately in your browser.
-- [Video Inspector](https://zeropdf.cv/video-inspector/): Zero-upload browser Video Inspector running privately in your browser.
-- [Video Resize](https://zeropdf.cv/video-resize/): Zero-upload browser Video Resize running privately in your browser.
-- [Video Rotate](https://zeropdf.cv/video-rotate/): Zero-upload browser Video Rotate running privately in your browser.
-- [Video Speed](https://zeropdf.cv/video-speed/): Zero-upload browser Video Speed running privately in your browser.
-- [Video Thumbnails](https://zeropdf.cv/video-thumbnails/): Zero-upload browser Video Thumbnails running privately in your browser.
-- [Video Trim](https://zeropdf.cv/video-trim/): Zero-upload browser Video Trim running privately in your browser.
-- [Voice Recorder](https://zeropdf.cv/voice-recorder/): Zero-upload browser Voice Recorder running privately in your browser.
-- [Webcam Recorder](https://zeropdf.cv/webcam-recorder/): Zero-upload browser Webcam Recorder running privately in your browser.
-- [Audio Trim & Fade Studio](https://zeropdf.cv/audio-trim-fade/): Trim start/end seconds and apply smooth fade-in/out to WAV locally.
-- [Online Video Teleprompter](https://zeropdf.cv/teleprompter-online/): Read scripts smoothly on camera with adjustable font size and dark backdrop.
-- [Transcribe Audio / Speech to Text](https://zeropdf.cv/transcribe-audio/): Free browser-based Transcribe Audio / Speech to Text. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Auto Subtitle Generator (video/audio → SRT/VTT)](https://zeropdf.cv/subtitle-generator/): Free browser-based Auto Subtitle Generator (video/audio → SRT/VTT). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Add/Burn Subtitles to Video](https://zeropdf.cv/add-subtitles-to-video/): Free browser-based Add/Burn Subtitles to Video. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [SRT to VTT](https://zeropdf.cv/srt-to-vtt/): Free browser-based SRT to VTT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [VTT to SRT](https://zeropdf.cv/vtt-to-srt/): Free browser-based VTT to SRT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Subtitle Editor / Sync Shifter](https://zeropdf.cv/subtitle-editor/): Free browser-based Subtitle Editor / Sync Shifter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Subtitle Translator](https://zeropdf.cv/subtitle-translator/): Free browser-based Subtitle Translator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Text to Speech](https://zeropdf.cv/text-to-speech/): Free browser-based Text to Speech. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [MP4 to MP3](https://zeropdf.cv/mp4-to-mp3/): Free browser-based MP4 to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Video to MP3](https://zeropdf.cv/video-to-mp3/): Free browser-based Video to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [M4A to MP3](https://zeropdf.cv/m4a-to-mp3/): Free browser-based M4A to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Video Joiner / Merger](https://zeropdf.cv/video-joiner/): Free browser-based Video Joiner / Merger. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [GIF to MP4](https://zeropdf.cv/gif-to-mp4/): Free browser-based GIF to MP4. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [WebP to GIF](https://zeropdf.cv/webp-to-gif/): Free browser-based WebP to GIF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [GIF Compressor (target size)](https://zeropdf.cv/gif-compressor/): Free browser-based GIF Compressor (target size). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Compress Video for Discord (8/25MB targets)](https://zeropdf.cv/compress-video-for-discord/): Free browser-based Compress Video for Discord (8/25MB targets). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Compress Video for Email](https://zeropdf.cv/compress-video-for-email/): Free browser-based Compress Video for Email. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Add Audio to Video (replace/mix)](https://zeropdf.cv/add-audio-to-video/): Free browser-based Add Audio to Video (replace/mix). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Audio Noise Remover](https://zeropdf.cv/audio-noise-remover/): Free browser-based Audio Noise Remover. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [Vocal Remover (karaoke)](https://zeropdf.cv/vocal-remover/): Free browser-based Vocal Remover (karaoke). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [BPM + Song Key Detector](https://zeropdf.cv/bpm-detector/): Free browser-based BPM + Song Key Detector. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
-- [MP3 to MIDI (melody)](https://zeropdf.cv/mp3-to-midi/): Free browser-based MP3 to MIDI (melody). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [PDF to WebP](https://zeropdf.cv/pdf-to-webp/): Export PDF pages as WebP images in ZIP.
+- [PDF to Word](https://zeropdf.cv/pdf-to-word/): Convert PDF pages into an editable .docx file locally.
+- [PDF to JPG](https://zeropdf.cv/pdf-to-jpg/): Export PDF pages as high-resolution JPGs (up to 300 DPI) in ZIP.
+- [PDF to PNG](https://zeropdf.cv/pdf-to-png/): Export PDF pages as lossless PNGs in ZIP.
+- [PDF to TIFF](https://zeropdf.cv/pdf-to-tiff/): Export PDF pages as high-res printable raster bundle.
+- [Extract Images](https://zeropdf.cv/extract-images/): Extract page images from any PDF locally.
+- [PDF to Excel](https://zeropdf.cv/pdf-to-excel/): Extract tables and text rows into an editable .xlsx workbook.
+- [PDF to CSV](https://zeropdf.cv/pdf-to-csv/): Extract tabular PDF rows into formula-safe CSV.
+- [PDF to PowerPoint](https://zeropdf.cv/pdf-to-pptx/): Convert every PDF page into a PowerPoint .pptx slide.
+- [Extract Text](https://zeropdf.cv/extract-text/): Copy or download all text from a PDF preserving paragraphs.
+- [PDF to HTML](https://zeropdf.cv/pdf-to-html/): Export PDF pages into a clean standalone HTML document.
+- [PDF to EPUB](https://zeropdf.cv/pdf-to-epub/): Convert PDF into reflowable EPUB for Kindle, Kobo & Apple Books.
+- [PDF to Audio](https://zeropdf.cv/pdf-to-audio/): Read any PDF aloud with browser neural speech controls.
+- [PDF to Handwriting](https://zeropdf.cv/pdf-to-handwriting/): Convert PDF text onto realistic ruled notebook handwriting pages.
+- [Text to Handwriting](https://zeropdf.cv/text-to-handwriting/): Turn typed notes into realistic handwritten A4 PDF assignments.
+- [Handwriting to PDF](https://zeropdf.cv/handwriting-to-pdf/): OCR handwritten photo/PDF notes into clean typed PDF.
+- [PDF to Markdown (LLM/RAG)](https://zeropdf.cv/pdf-to-markdown/): Extract clean structured Markdown from any PDF for ChatGPT, Claude & RAG pipelines.
+- [PDF Table Extractor](https://zeropdf.cv/pdf-table-extractor/): Detect tabular rows in any PDF and export to CSV, JSON, or Markdown table.
+- [Bank Statement PDF to CSV](https://zeropdf.cv/bank-statement-to-csv/): Free browser-based Bank Statement PDF to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [PDF to PDF/A](https://zeropdf.cv/pdf-to-pdfa/): Free browser-based PDF to PDF/A. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+
+## Essential PDF (https://zeropdf.cv/category/essential-pdf/)
+
+- [PDF Workflow](https://zeropdf.cv/workflow/): Chain compress, watermark, page numbers, and flatten into one run.
+- [Merge PDF](https://zeropdf.cv/merge-pdf/): Combine multiple PDFs into one file with drag-to-reorder.
+- [PDF Reader](https://zeropdf.cv/pdf-reader/): Paste a PDF link and read it — swipe, zoom, highlight, underline, circle and notes, then download the annotated copy. 100% in your browser.
+- [Compress PDF](https://zeropdf.cv/compress-pdf/): Shrink PDF size up to 80% offline with quality & target-KB solver.
+- [PDF Size Analyzer](https://zeropdf.cv/pdf-size-analyzer/): See why a PDF is large: images, fonts, streams, and metadata.
+- [Split PDF](https://zeropdf.cv/split-pdf/): Split into individual pages or custom ranges like 1-3, 5, 7-10.
+- [Delete PDF Pages](https://zeropdf.cv/delete-pdf-pages/): Remove specific pages by clicking or typing page ranges.
+- [Extract PDF Pages](https://zeropdf.cv/extract-pdf-pages/): Save chosen pages as a new PDF or separate ZIP.
+- [Organize PDF Pages](https://zeropdf.cv/organize-pages/): Reorder, rotate, or delete pages with live controls.
+- [Rotate PDF](https://zeropdf.cv/rotate-pdf/): Rotate all or selected pages by 90, 180, or 270 degrees.
+- [Crop & Resize PDF](https://zeropdf.cv/crop-resize-pdf/): Crop margins or resize every page to A4 or US Letter.
+- [PDF to ZIP](https://zeropdf.cv/pdf-to-zip/): Bundle multiple PDF files into one local ZIP archive.
+- [Split PDF by Size](https://zeropdf.cv/split-pdf-by-size/): Split a large PDF into measured parts under your MB/KB cap.
+- [Split PDF in Half](https://zeropdf.cv/split-pdf-in-half/): Split into two halves or slice scanned book spreads down the middle.
+- [Split by Bookmarks](https://zeropdf.cv/split-pdf-by-bookmarks/): Split chapters automatically at PDF outline bookmarks.
+- [PDF Bookmarks](https://zeropdf.cv/pdf-bookmarks/): Add, edit or remove PDF bookmarks (outline) — nested chapters, paste a table of contents, or auto-detect chapters. Page content untouched.
+- [Split PDF by Text](https://zeropdf.cv/split-pdf-by-text/): Start a new PDF file whenever a specific keyword appears.
+- [Multiple Pages Per Sheet](https://zeropdf.cv/multiple-pages-per-sheet/): Arrange 2, 4, 6, 9, or 16 pages per sheet (N-up printing).
+- [Flip / Mirror PDF](https://zeropdf.cv/flip-pdf/): Mirror every page horizontally, vertically, or both.
+- [Alternate Mix PDF](https://zeropdf.cv/alternate-mix-pdf/): Interleave odd and even scanned PDFs into one document.
+- [Compress PDF to 50KB](https://zeropdf.cv/compress-pdf-to-50kb/): Auto-fit your PDF under 50 KB for portals and forms.
+- [Compress PDF to 100KB](https://zeropdf.cv/compress-pdf-to-100kb/): Auto-fit your PDF under 100 KB locally.
+- [Compress PDF to 200KB](https://zeropdf.cv/compress-pdf-to-200kb/): Auto-fit your PDF under 200 KB for exam & job portals.
+- [Compress PDF to 300KB](https://zeropdf.cv/compress-pdf-to-300kb/): Auto-fit your PDF under 300 KB for admission portals.
+- [Compress PDF to 500KB](https://zeropdf.cv/compress-pdf-to-500kb/): Auto-fit your PDF under 500 KB while keeping quality high.
+- [Compress PDF to 1MB](https://zeropdf.cv/compress-pdf-to-1mb/): Auto-fit your PDF under 1 MB for email attachments.
+- [Compress PDF to 2MB](https://zeropdf.cv/compress-pdf-to-2mb/): Auto-fit your PDF or CV under 2 MB locally.
+- [PDF Duplicate](https://zeropdf.cv/pdf-duplicate/): Duplicate every page in a PDF — each page appears twice, in order.
+- [PDF Reverse](https://zeropdf.cv/pdf-reverse/): Reverse the page order of a PDF — last page first.
+- [PDF Bookmark Inspector](https://zeropdf.cv/pdf-bookmark-viewer/): Inspect PDF outline hierarchy and export table of contents as Markdown/JSON.
+- [Zero-Ink Print Saver PDF](https://zeropdf.cv/zero-ink-pdf/): Convert dark slides & heavy-background PDFs into crisp white ink-saving printouts (saves 70% ink).
+- [Deskew PDF](https://zeropdf.cv/deskew-pdf/): Automatically detect and straighten crooked or tilted scanned PDF pages right in your browser with live alignment preview.
+- [Grayscale PDF](https://zeropdf.cv/grayscale-pdf/): Convert color PDF pages to print-ready grayscale, ink-saver high-contrast, or crisp black-and-white offline with zero uploads.
+
+## Edit & Annotate (https://zeropdf.cv/category/edit-and-annotate/)
+
+- [Sign PDF](https://zeropdf.cv/sign-pdf/): Draw, type, or upload a signature right onto any PDF.
+- [Thumbmark Maker](https://zeropdf.cv/thumbmark-generator/): Convert thumbprint photo to transparent PNG in black/blue/red/violet ink.
+- [Fill PDF Form](https://zeropdf.cv/fill-pdf-form/): Fill AcroForm fields and optionally lock/flatten answers.
+- [Redact PDF](https://zeropdf.cv/redact-pdf/): Permanently destroy sensitive areas with destructive raster redaction.
+- [Add Watermark](https://zeropdf.cv/add-watermark/): Stamp custom text watermarks with opacity, angle, and color.
+- [Page Numbers](https://zeropdf.cv/page-numbers/): Add customizable page numbers to header or footer.
+- [Headers & Footers](https://zeropdf.cv/headers-footers/): Insert dynamic {page}, {total}, {date}, or static text.
+- [Flatten PDF](https://zeropdf.cv/flatten-pdf/): Make forms & annotations permanently non-editable and strip metadata.
+- [Invert / Dark Mode PDF](https://zeropdf.cv/invert-pdf/): Smart dark mode keeping photos natural, B&W, sepia, or grayscale.
+- [Bates Numbering](https://zeropdf.cv/bates-numbering/): Add continuous zero-padded legal Bates stamps across pages.
+- [PDF Editor](https://zeropdf.cv/pdf-editor/): Free PDF editor: click text to rewrite it, add text, rectangles, highlights and whiteout — then download the edited file.
+- [PDF Editor Pro](https://zeropdf.cv/pdf-editor-pro/): Full PDF editor: edit existing text, fill and create forms, sign, whiteout, redact permanently, OCR scans, organize pages — 100% on-device.
+- [PDF Bookmarks Creator](https://zeropdf.cv/pdf-bookmarks-creator/): Add, nest, reorder, or edit clickable sidebar outline bookmarks in any PDF losslessly without rasterizing a single page.
+
+## AI & Smart (https://zeropdf.cv/category/ai-and-smart/)
+
+- [Chat with PDF](https://zeropdf.cv/chat-with-pdf/): Ask questions about your PDF using your own free Gemini API key (BYOK).
+- [Summarize PDF](https://zeropdf.cv/summarize-pdf/): Instant local extractive summary or Gemini AI summary (BYOK).
+- [OCR PDF](https://zeropdf.cv/ocr-pdf/): Extract searchable text from scanned PDFs locally right inside your browser.
+- [Compare PDFs](https://zeropdf.cv/compare-pdfs/): Word-level diff highlighting changes, numbers & dates + redline PDF export.
+- [Repair PDF](https://zeropdf.cv/repair-pdf/): Recover damaged or truncated PDFs with multi-strategy rebuild.
+- [Plagiarism & AI Humanizer](https://zeropdf.cv/ai-humanizer/): Humanize AI-sounding text and documents in place (.docx .xlsx .zip code): 14 rewrite controls, fact audit, C2PA/metadata scrub, deterministic Rust/WASM, zero uploads.
+- [AI Pattern & Signature Checker](https://zeropdf.cv/ai-pattern-checker/): AI writing risk score with tell families, burstiness, TTR, compression ratio, risky spans and sentence heatmap. Local Rust/WASM.
+- [Pairwise Document Similarity](https://zeropdf.cv/document-similarity/): Compare two documents: composite overlap, 5-gram Jaccard, Winnowing, TF-IDF cosine, LCS, containment and shared passages.
+- [Code Comment & Docstring Humanizer](https://zeropdf.cv/code-comment-humanizer/): Rewrite AI-sounding code comments/docstrings in 13 languages with executable tokens verified 100% untouched.
+- [Citation Inserter & BibTeX Generator](https://zeropdf.cv/citation-inserter/): Pick references, generate BibTeX/LaTeX/IEEE/APA citations and insert them into your manuscript by keyword match.
+- [Smart PDF Layout Parser](https://zeropdf.cv/smart-pdf-parser/): Inspect digital vs scanned PDFs and batch extract structured Markdown for AI & reading.
+
+## Convert to PDF (https://zeropdf.cv/category/convert-to-pdf/)
+
+- [Images to PDF](https://zeropdf.cv/images-to-pdf/): Combine JPG, PNG, WebP, SVG, BMP, GIF into Fit, A4, or Letter PDF.
+- [Word to PDF](https://zeropdf.cv/word-to-pdf/): Convert .docx files into clean PDFs locally.
+- [Excel to PDF](https://zeropdf.cv/excel-to-pdf/): Convert .xlsx, .xls, and .csv to PDF keeping number formats, dates, merged cells, colours, borders and pictures — choose sheets, paper, orientation and fit to width.
+- [PowerPoint to PDF](https://zeropdf.cv/pptx-to-pdf/): Convert .pptx slide decks into PDF locally.
+- [HTML to PDF](https://zeropdf.cv/html-to-pdf/): Convert raw HTML or .html files into PDF offline.
+- [Create PDF](https://zeropdf.cv/create-pdf/): Write and format a new PDF document from scratch.
+- [LaTeX Resume Builder](https://zeropdf.cv/latex-resume/): ATS-friendly resume builder exporting clean PDF and .tex source.
+- [Markdown to PDF](https://zeropdf.cv/markdown-to-pdf/): Convert Markdown notes and docs into clean PDFs.
+- [CSV to PDF](https://zeropdf.cv/csv-to-pdf/): Turn CSV files into clean paginated PDF tables.
+- [TXT to PDF](https://zeropdf.cv/txt-to-pdf/): Convert plain text files with optional monospace & line numbers.
+- [Ebook to PDF](https://zeropdf.cv/ebook-to-pdf/): Convert EPUB, HTML, and TXT ebooks into PDF locally.
+- [Audio to PDF](https://zeropdf.cv/audio-to-pdf/): Transcribe speech/audio to a formatted PDF transcript in browser.
+- [PNG to PDF](https://zeropdf.cv/png-to-pdf/): Convert lossless PNG screenshots to PDF keeping sharpness.
+- [TIFF to PDF](https://zeropdf.cv/tiff-to-pdf/): Convert TIFF images to PDF locally.
+- [WebP to PDF](https://zeropdf.cv/webp-to-pdf/): Combine WebP images into a single PDF.
+- [JFIF to PDF](https://zeropdf.cv/jfif-to-pdf/): Convert JFIF photos to PDF without server upload.
+- [SVG to PDF](https://zeropdf.cv/svg-to-pdf/): Render crisp high-res SVG graphics into PDF.
+- [BMP to PDF](https://zeropdf.cv/bmp-to-pdf/): Convert uncompressed BMP images into compact PDF.
+- [GIF to PDF](https://zeropdf.cv/gif-to-pdf/): Convert GIF frames into PDF pages locally.
+- [Anything to PDF (Universal Batch)](https://zeropdf.cv/anything-to-pdf/): Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.
+- [EPUB to PDF](https://zeropdf.cv/epub-to-pdf/): Free browser-based EPUB to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [CBZ/CBR Comic to PDF](https://zeropdf.cv/cbz-to-pdf/): Free browser-based CBZ/CBR Comic to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
