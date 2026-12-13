@@ -24,6 +24,7 @@ import FivemEconomyTools, { FIVEM_ECONOMY_SLUGS } from './FivemEconomyTools';
 import FivemScriptTools, { FIVEM_SCRIPT_SLUGS } from './FivemScriptTools';
 import FivemDevTools, { FIVEM_DEV_SLUGS } from './FivemDevTools';
 import FivemBuild2Tools, { FIVEM_BUILD2_SLUGS } from './FivemBuild2Tools';
+import GtaRoleplayNameTools, { RP_NAME_SLUGS } from './GtaRoleplayNameTools';
 import DiscordTimestamp from './DiscordTimestamp';
 import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
 
@@ -207,6 +208,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // FiveM build tools, second set (batch 80, gtatools.net logic).
   if (FIVEM_BUILD2_SLUGS.includes(s)) {
     return <FivemBuild2Tools tool={tool} />;
+  }
+  // GTA roleplay name generators (batch 81, gtatools.net logic).
+  if (RP_NAME_SLUGS.includes(s)) {
+    return <GtaRoleplayNameTools tool={tool} />;
   }
   // FiveM build tools (batch 70, gtatools.net logic).
   if (s.startsWith('fivem-')) {
