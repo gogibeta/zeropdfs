@@ -207,6 +207,13 @@ export const TOOLS: ToolDef[] = [
     "module": "essential"
   },
 {
+    "slug": "pdf-bookmarks",
+    "name": "PDF Bookmarks",
+    "desc": "Add, edit or remove PDF bookmarks (outline) — nested chapters, paste a table of contents, or auto-detect chapters. Page content untouched.",
+    "category": "Essential PDF",
+    "module": "essential"
+  },
+{
     "slug": "split-pdf-by-text",
     "name": "Split PDF by Text",
     "desc": "Start a new PDF file whenever a specific keyword appears.",
