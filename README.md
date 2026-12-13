@@ -1102,3 +1102,11 @@ Password-protected signed PDFs (e-Aadhaar/e-PAN/ITR-V) now get the verified disp
 ## Batch 95 (2026-12-13) — PDF unlock vs Jellykit
 
 Head-to-head with the same files (RC4-40, AES-128, AES-256 R6, owner-only restrictions, owner-password, Unicode): both unlock everything losslessly; Jellykit is single-file only. Ours now batch-unlocks many PDFs at once — restrictions-only files auto-unlock with no password prompt, one entered password is tried on every waiting file, outputs download as a ZIP with per-file buttons — and shows scheme/security-revision/blocked permissions before password entry (parsed from the `/Encrypt` dictionary), page count and verified-unencrypted proof after, show/hide + Enter-to-run, e-Aadhaar/e-PAN/ITR-V password hints, and qpdf engine preload. Encrypt now truncates passwords to the 127-byte PDF standard (longer ones created files qpdf could not reopen). Production 0051adad, local CDP batch 3/3, cloud-browser live check PASS + fix re-check PASS. Details: `muse changes/95th-changes.md`.
+
+## Batch 96 (2026-12-13) — Jellykit invoice-generator, all features
+
+New dedicated `/invoice-generator/` tool (was an alias to the GST invoice): logo, 3 templates, accent colour, seller/client tax IDs, ship-to, multiple + tax-inclusive taxes with presets, per-line discount and tax, overall discount, shipping, amount paid + balance due, 150+ currencies, total in words (Indian/international), UPI/payment-link QR, signature upload or draw, Paid/Partial/Unpaid stamp, custom fields, autosave, saved invoices with next-number, reusable clients/items, JSON backup/restore, CSV export, PDF + print. 887 tools, sitemap 1033. Production 4f43db8c, live-verified 5/5. Details: `muse changes/96th-changes.md`.
+
+## Batch 97 (2026-12-13) — Excel/CSV to PDF keeps formatting (Jellykit xlsx-to-pdf compare)
+
+`excel-to-pdf` / `csv-to-pdf` rebuilt on an own .xlsx parser: number formats, dates, merged cells, colours, borders, column widths and pictures kept; sheet checkboxes, paper (A4/Letter/A3/Legal), orientation, fit-to-width or actual-size, margins, repeat header, gridlines and a live preview. CSV delimiter sniffing; old .xls as formatted text; charts not drawn (stated). Production 5c93c6b4, live-verified PASS. Details: `muse changes/97th-changes.md`.
