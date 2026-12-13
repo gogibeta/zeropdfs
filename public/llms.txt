@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 914 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 920 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 914 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 920 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -45,6 +45,7 @@
 - [Badge Generator](https://zeropdf.cv/badge-generator/): Create shields.io-style SVG badges for your README without an external service — pick colours and style, then copy the SVG or download it.
 - [Terminal Mockup](https://zeropdf.cv/terminal-mockup/): Make a clean terminal window image from your commands and output for docs, slides and posts — dark or light, download as SVG.
 - [Code Diff Image](https://zeropdf.cv/code-diff-image/): Paste before and after code to get a coloured diff with addition/deletion counts, then download it as an image for posts and docs.
+- [CRC32 Generator](https://zeropdf.cv/crc32-generator/): Compute the CRC32 checksum of any text (IEEE, the ZIP/PNG polynomial) in hex and decimal, and verify it against an expected value.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -677,6 +678,11 @@
 - [Screen PPI Calculator](https://zeropdf.cv/screen-ppi/): Work out a display's pixel density (PPI), dot pitch and physical width and height from its resolution and diagonal size.
 - [Sum Numbers in Text](https://zeropdf.cv/sum-numbers/): Paste a bill, expense list or log and total every number in it — sum, average, smallest and largest, commas and negatives understood.
 - [Download Time Calculator](https://zeropdf.cv/download-time/): How long will that file take? Enter the size and your connection speed for an estimate, with a table for common speeds from 1 Mbps to gigabit.
+- [Fibonacci Calculator](https://zeropdf.cv/fibonacci-calculator/): Generate exact Fibonacci numbers up to 200 terms with big-integer arithmetic — F(100) digit-perfect — plus the sum and the golden-ratio check.
+- [Day of Year Calculator](https://zeropdf.cv/day-of-year-calculator/): Find the ordinal day number for any date — day 347 of 365 — with days remaining, ISO week, weekday and leap-year status.
+- [Random Team Generator](https://zeropdf.cv/team-generator/): Split a list of people into fair random teams with balanced sizes and a reproducible seed, so any draw can be re-checked.
+- [Lumpsum Calculator](https://zeropdf.cv/lumpsum-calculator/): Growth of a one-time investment at a steady yearly return — maturity value, total gain, doubling time and a year-by-year table.
+- [Marks Percentage Calculator](https://zeropdf.cv/marks-percentage-calculator/): Total, percentage, grade and division from your marks in each subject, weighted correctly when subjects have different maximums.
 - [Add Days](https://zeropdf.cv/add-days/): Instant offline Add Days calculator & converter.
 - [Age Calculator](https://zeropdf.cv/age-calculator/): Instant offline Age Calculator calculator & converter.
 - [Amount In Words](https://zeropdf.cv/amount-in-words/): Instant offline Amount In Words calculator & converter.
