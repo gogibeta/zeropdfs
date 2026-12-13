@@ -535,6 +535,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "csv-splitter",
+    "name": "CSV Splitter",
+    "desc": "Cut a large CSV into smaller files by rows per file, number of files or column value, with the header repeated and the delimiter kept or changed.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "customer-feedback-tagger",
+    "name": "Customer Feedback Tagger",
+    "desc": "Tag survey, review and ticket feedback by theme with editable keywords, sentiment counts, examples, untagged lines and a CSV export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "customer-health-score",
+    "name": "Customer Health Score",
+    "desc": "Weighted 0-100 health score per customer from usage, logins, tickets, NPS, payment and seats, with churn-risk bands and CSV import.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "customer-interview-script",
+    "name": "Customer Interview Script",
+    "desc": "Mom Test interview scripts for discovery, validation, churn, pricing and onboarding, with timings, dig-deeper prompts and questions to avoid.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "customer-rfm-segmenter",
+    "name": "Customer RFM Segmenter",
+    "desc": "Score customers 1-5 on recency, frequency and monetary value from an orders CSV, with segments from Champions to Lost and what to do next.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "dark-mode-palette-generator",
+    "name": "Dark Mode Palette Generator",
+    "desc": "Turn a light theme's ten colours into a contrast-checked dark theme with side-by-side preview and CSS, light-dark(), Tailwind or JSON export.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
