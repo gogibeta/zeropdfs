@@ -1114,3 +1114,7 @@ New dedicated `/invoice-generator/` tool (was an alias to the GST invoice): logo
 ## Batch 98 (2026-12-13) — PDF Bookmarks creator/editor
 
 New `/pdf-bookmarks/` tool: reads the existing outline into an editable nested list (title/page/bold, reorder, indent/outdent, delete), paste-a-table-of-contents import, auto-detect chapters from page text, bookmark-list .txt export, remove-all. Writes a real ISO 32000 outline (UTF-16BE titles, open-on-load sidebar toggle) with page content untouched. Grayscale and split-down-the-middle were already covered as modes of existing tools, so they were not duplicated. 888 tools, sitemap 1034. Production c1700a0f, live-verified PASS (auto-detected 3 chapters, downloaded PDF outline re-read at pages 1/3/5). Details: `muse changes/98th-changes.md`.
+
+## Batch 99 (2026-12-13) — File Hash additions
+
+File Hash gained SHA-384, HMAC (SHA-256/384/512/1 with user key), Hex/Base64 output, uppercase toggle, expected-hash verify (hex or Base64), per-hash copy, and a text-input mode. Production f73ed515, live PASS. Deskew already existed (zp-viral) and rename is covered by batch-rename — neither duplicated. See `muse changes/99th-changes.md`.
