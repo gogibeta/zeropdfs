@@ -1377,3 +1377,4 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 
 - [x] Batch 89: GTA tools + code deleted (user order), live-verified 404.
 - [x] Batch 90: verified display copy for password-protected PDFs (qpdf lossless decrypt + stamp), production f980c2be, live 5/5.
+- [x] Batch 91: SignValid document signature guides (17 document pages + /guides/ index, data-driven, sitemap 951), production c0f2c5d4, live 4/4 + fix re-check. State/upload-size guides remain (100+ target).
