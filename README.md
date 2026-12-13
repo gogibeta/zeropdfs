@@ -1162,3 +1162,7 @@ activation-rate-calculator (rate, target gap, cohort revenue), acv-and-tcv-calcu
 ## Batch 110 (2026-12-14) — brokefounder pack part 4: 6 new tools
 
 affiliate-commission-calculator (margin/fees/refunds, max affordable rate, 10–50% table), annual-discount-calculator (months free / % off / set price), anti-dilution-calculator (broad/narrow weighted average vs full ratchet), arr-multiple-valuation (low/mid/high, implied + forward multiple, rule of 40), budget-pacing-calculator (pacing %, forecast, daily spend needed), budget-vs-actual (category variance, threshold flags, CSV import/report). 944 tools, sitemap 1090. Production 79f9ced0, live-verified PASS 6/6. See `muse changes/110th-changes.md`.
+
+## Batch 111 (2026-12-14) — brokefounder pack part 5: 6 new tools
+
+bundle-pricing-calculator (saving, margin vs separate, cannibalisation break-even), cap-table-simulator (founders, pool shuffle, SAFEs, Seed + Series A fully diluted), co-founder-equity-split-calculator (7 weighted factors, 0–10 scores), cohort-retention-table (event-log CSV, retention triangle, weighted average), contractor-vs-employee-cost (yearly + per productive day, break-even day rate), convertible-note-calculator (interest, cap vs discount, maturity case). 950 tools, sitemap 1096. Production b6e031ba, live-verified PASS 6/6. See `muse changes/111th-changes.md`.
