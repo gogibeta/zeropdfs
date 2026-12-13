@@ -13,6 +13,7 @@ import AiSmartTools from '../tools/AiSmartTools';
 import ConvertToPdfTools from '../tools/ConvertToPdfTools';
 import ConvertFromPdfTools from '../tools/ConvertFromPdfTools';
 import BusinessCollabTools from '../tools/BusinessCollabTools';
+import InvoiceGenerator from '../tools/InvoiceGenerator';
 import ZeroImageStudio from '../tools/ZeroImageStudio';
 import ZeroDesignCssTools from '../tools/ZeroDesignCssTools';
 import ZeroDevDataTools from '../tools/ZeroDevDataTools';
@@ -145,7 +146,8 @@ const jsonLd = {
       {tool.module === 'ai' && <AiSmartTools client:only="preact" tool={tool} />}
       {tool.module === 'to-pdf' && <ConvertToPdfTools client:only="preact" tool={tool} />}
       {tool.module === 'from-pdf' && <ConvertFromPdfTools client:only="preact" tool={tool} />}
-      {tool.module === 'business' && <BusinessCollabTools client:only="preact" tool={tool} />}
+      {tool.slug === 'invoice-generator' && <InvoiceGenerator client:only="preact" />}
+      {tool.module === 'business' && tool.slug !== 'invoice-generator' && <BusinessCollabTools client:only="preact" tool={tool} />}
       {tool.module === 'zp-image' && <ZeroImageStudio client:only="preact" tool={tool} />}
       {tool.module === 'zp-design' && <ZeroDesignCssTools client:only="preact" tool={tool} />}
       {tool.module === 'zp-dev' && <ZeroDevDataTools client:only="preact" tool={tool} />}
