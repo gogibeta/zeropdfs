@@ -1158,3 +1158,7 @@ activation-rate-calculator (rate, target gap, cohort revenue), acv-and-tcv-calcu
 ## Batch 109 (2026-12-14) — brokefounder pack part 3: 6 new tools
 
 13-week-cash-flow (weekly forecast, buffer flags, one-offs), accounts-receivable-aging (CSV buckets, over-90 flag, chase list), app-store-fee-calculator (Apple/Google 30%/15%, VAT-inclusive, target-net price), cash-conversion-cycle (DSO+DIO−DPO, cash tied up, what-ifs), depreciation-calculator (straight-line/declining/SYD, partial first year, CSV), default-alive-calculator (growth vs cash, growth/cut needed). 938 tools, sitemap 1084. Production b8e8679c, live-verified PASS 6/6. See `muse changes/109th-changes.md`.
+
+## Batch 110 (2026-12-14) — brokefounder pack part 4: 6 new tools
+
+affiliate-commission-calculator (margin/fees/refunds, max affordable rate, 10–50% table), annual-discount-calculator (months free / % off / set price), anti-dilution-calculator (broad/narrow weighted average vs full ratchet), arr-multiple-valuation (low/mid/high, implied + forward multiple, rule of 40), budget-pacing-calculator (pacing %, forecast, daily spend needed), budget-vs-actual (category variance, threshold flags, CSV import/report). 944 tools, sitemap 1090. Production 79f9ced0, live-verified PASS 6/6. See `muse changes/110th-changes.md`.
