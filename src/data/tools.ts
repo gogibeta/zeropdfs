@@ -912,6 +912,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Text & Markdown",
     "module": "zp-devrel"
   },
+  {
+    "slug": "keyword-match-type-formatter",
+    "name": "Keyword Match Type Formatter",
+    "desc": "Clean a messy keyword list and wrap it for Google Ads or Microsoft Advertising: broad, \"phrase\" and [exact], or negatives with a minus, with duplicates and rejected characters removed.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "keyword-mixer",
+    "name": "Keyword Mixer",
+    "desc": "Put products, modifiers and audiences in separate lists and get every keyword combination in one go, in plain, phrase and exact match, ready to paste into your ad platform.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "late-payment-interest-calculator",
+    "name": "Late Payment Interest Calculator",
+    "desc": "Work out the statutory interest and fixed compensation a late-paying client owes under EU, UK or French rules, or your own terms, with a reminder ready to send.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "launch-checklist",
+    "name": "Launch Checklist",
+    "desc": "A 40-task launch checklist for SaaS and Product Hunt launches, from two weeks before to the week after, with why each task matters and Markdown export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "launch-day-timeline",
+    "name": "Launch Day Timeline",
+    "desc": "Plan launch day hour by hour across time zones: Product Hunt Pacific time, Europe, the US and your own clock side by side, with a calendar download.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "lead-scoring-calculator",
+    "name": "Lead Scoring Calculator",
+    "desc": "Score leads on fit and engagement with your own rules, split them into SQL, MQL and cold, and import or export your list as CSV.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
