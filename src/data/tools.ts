@@ -1823,6 +1823,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "text-summarizer",
+    "name": "Text Summarizer",
+    "desc": "Paste an article or report and keep only its key sentences \u2014 scored by the words your text repeats, in original order, nothing rewritten.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "explain-like-im-five",
+    "name": "Explain Like I'm Five",
+    "desc": "Turn complicated text into plain words \u2014 hard words swapped for simple ones, long sentences split, very long words flagged.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tweet-generator",
+    "name": "Tweet Generator",
+    "desc": "Five X post drafts from your own points \u2014 opinion, list, question, lesson and short versions measured against 280 characters, plus a thread.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "story-generator",
+    "name": "Story Generator",
+    "desc": "A three-act fiction outline from your hero, setting, want, obstacle and twist \u2014 eight scenes with what each must do.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "essay-writer",
+    "name": "Essay Writer",
+    "desc": "An essay scaffold from your question, thesis and arguments \u2014 evidence per point, counterargument and conclusion, your parts marked.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "title-rewriter",
+    "name": "Title Rewriter",
+    "desc": "Ten rewrites of your title \u2014 how-to, number list, mistakes, question and checklist versions, measured for search length and keyword.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
