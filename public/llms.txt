@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1004 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1016 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1004 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1016 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -56,6 +56,7 @@
 - [Database Size Estimator](https://zeropdf.cv/database-size-estimator/): Estimate PostgreSQL table and index size from rows, column types and monthly growth, today and in 12 to 36 months, with alignment and pages shown.
 - [FAQ Page Builder](https://zeropdf.cv/faq-page-builder/): Write questions and answers once and get an accessible accordion, plain HTML, Markdown and matching FAQPage JSON-LD, with unsafe tags escaped and flagged.
 - [hreflang Tag Generator](https://zeropdf.cv/hreflang-tag-generator/): Build hreflang tags for every language version of a page as HTML, sitemap entries or HTTP headers, with checks for en-UK and missing x-default.
+- [JSONL Validator](https://zeropdf.cv/jsonl-validator/): Check every line of a fine-tuning file for OpenAI chat or prompt and completion format, find bad lines and repeats, and download the valid lines only.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -336,6 +337,7 @@
 - [Reverse Text](https://zeropdf.cv/reverse-text/): Reverse text by character, by word order or line by line — grapheme-aware, so emojis and accented letters stay intact, with a palindrome check.
 - [Headline Analyzer](https://zeropdf.cv/headline-analyzer/): Compare up to 5 headlines with a rule-based score: length, word balance, format, clarity and first/last words — every point explained.
 - [Jargon Finder](https://zeropdf.cv/jargon-finder/): Paste an email, job post or landing page and every buzzword is marked, counted per 100 words and paired with plainer words, plus a plain version.
+- [Keyword Density Checker](https://zeropdf.cv/keyword-density-checker/): Paste copy or a page's HTML to see your top words and 2 and 3 word phrases, and where your target keywords appear: first 100 words, title or headings, last paragraph.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -501,6 +503,16 @@
 - [Interview Scorecard](https://zeropdf.cv/interview-scorecard/): Score candidates 1–4 against a weighted rubric with written levels, verdict thresholds and a knockout rule, then compare everyone best-first.
 - [Investor Pipeline Tracker](https://zeropdf.cv/investor-pipeline-tracker/): A small fundraising CRM on your device: stages from to-contact to committed, follow-ups due, committed money against your round target, CSV and JSON backup.
 - [Investor Update Generator](https://zeropdf.cv/investor-update-generator/): Write your monthly investor update in ten minutes: metrics with the change worked out, highlights, lowlights and specific asks, as a clean email.
+- [Job Description Builder](https://zeropdf.cv/job-description-builder/): Write a job post with role, level, remote policy, salary range, must-haves and hiring process, plus an inclusive language check that flags gendered, age-coded and exclusionary wording.
+- [Jobs to Be Done Builder](https://zeropdf.cv/jobs-to-be-done-builder/): Turn customer interviews into job statements with checks on each one, map functional, emotional and social jobs and the four forces of progress, then export PNG or Markdown.
+- [Kanban Board](https://zeropdf.cv/kanban-board/): A free offline task board in your browser: columns, cards with labels and due dates, WIP limits and overdue flags, saved on your device with Markdown, CSV and JSON backup export.
+- [Kano Model Analyzer](https://zeropdf.cv/kano-model-analyzer/): Paste Kano survey answers as CSV to sort each feature into attractive, one-dimensional, must-be, indifferent or reverse, with Better and Worse scores and a satisfaction chart.
+- [Keyword Match Type Formatter](https://zeropdf.cv/keyword-match-type-formatter/): Clean a messy keyword list and wrap it for Google Ads or Microsoft Advertising: broad, "phrase" and [exact], or negatives with a minus, with duplicates and rejected characters removed.
+- [Keyword Mixer](https://zeropdf.cv/keyword-mixer/): Put products, modifiers and audiences in separate lists and get every keyword combination in one go, in plain, phrase and exact match, ready to paste into your ad platform.
+- [Late Payment Interest Calculator](https://zeropdf.cv/late-payment-interest-calculator/): Work out the statutory interest and fixed compensation a late-paying client owes under EU, UK or French rules, or your own terms, with a reminder ready to send.
+- [Launch Checklist](https://zeropdf.cv/launch-checklist/): A 40-task launch checklist for SaaS and Product Hunt launches, from two weeks before to the week after, with why each task matters and Markdown export.
+- [Launch Day Timeline](https://zeropdf.cv/launch-day-timeline/): Plan launch day hour by hour across time zones: Product Hunt Pacific time, Europe, the US and your own clock side by side, with a calendar download.
+- [Lead Scoring Calculator](https://zeropdf.cv/lead-scoring-calculator/): Score leads on fit and engagement with your own rules, split them into SQL, MQL and cold, and import or export your list as CSV.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
