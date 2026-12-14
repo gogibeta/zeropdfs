@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1060 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1066 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1060 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1066 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -561,6 +561,12 @@
 - [Revenue Milestone Tracker](https://zeropdf.cv/revenue-milestone-tracker/): See when you hit $1k, $10k, $100k and $1M MRR at your growth rate or net new MRR, and the pace needed to hit a milestone by a date.
 - [Revenue Recognition Schedule](https://zeropdf.cv/revenue-recognition-schedule/): Spread annual and multi-year SaaS contracts into monthly recognised revenue, with billings and deferred revenue by month and CSV export.
 - [RICE Prioritization](https://zeropdf.cv/rice-prioritization/): Score features by reach, impact, confidence and effort, see them ranked with bars, then copy a Markdown table or download CSV.
+- [Risk Register](https://zeropdf.cv/risk-register/): Score company risks by likelihood and impact on a 5x5 heat map, with owners, review dates, top risks and Markdown or CSV export.
+- [Roadmap Builder](https://zeropdf.cv/roadmap-builder/): Build a Now, Next, Later or quarterly product roadmap with themed cards, then download it as a PNG image or copy it as Markdown.
+- [Round Sizing Calculator](https://zeropdf.cv/round-sizing-calculator/): Work out how much to raise for 18 or 24 months of runway from your cash, burn, revenue growth and hiring plan, with dilution and a month-by-month cash table.
+- [Rule of 40 Calculator](https://zeropdf.cv/rule-of-40-calculator/): Add revenue growth and profit margin to check the SaaS rule of 40, and see the growth or margin needed to reach 40%.
+- [Runway Calculator](https://zeropdf.cv/runway-calculator/): See how many months of cash you have left from your balance, expenses and revenue, with growth, a zero-cash date and when to start raising.
+- [SaaS Quick Ratio](https://zeropdf.cv/saas-quick-ratio/): Divide MRR added by MRR lost to get your SaaS quick ratio, with net new MRR and what it takes to reach a ratio of 4.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
