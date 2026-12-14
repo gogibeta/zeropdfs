@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import QRCode from 'qrcode';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
@@ -9,7 +9,7 @@ import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
 import { shaHex, inspectPemCertificate } from '../lib/cryptoEngine';
 import { processImageCanvas, parseExif } from '../lib/imageEngine';
 import { audioBufferToWav } from '../lib/dataDevEngine';
-import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import { clearDownloadIfCurrent, downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
 import { CaptionOverlay, CaptionControls, burnCaptionIntoBlob, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import {
@@ -188,6 +188,141 @@ function domainToUnicode(domain: string): string {
   return domain.split('.').map((label) => label.toLowerCase().startsWith('xn--') ? punycodeDecodeLabel(label.slice(4).toLowerCase()) : label).join('.');
 }
 
+type TrimRange = { start: number; end: number; startFrame: number; endFrame: number } | { error: string };
+
+function trimRange(buf: AudioBuffer, startText: string, endText: string): TrimRange {
+  const start = Number(startText), end = Number(endText);
+  if (!startText || !endText || !Number.isFinite(start) || !Number.isFinite(end)) {
+    return { error: 'Enter a valid start and end time in seconds.' };
+  }
+  if (start < 0 || end < 0 || start > buf.duration || end > buf.duration) {
+    return { error: 'Start and end times must be between 0 and the end of the file.' };
+  }
+  if (end <= start) return { error: 'The end time must be after the start time.' };
+  const floorFrame = (seconds: number) => {
+    const frames = seconds * buf.sampleRate;
+    const nearest = Math.round(frames);
+    // Keep exact sample boundaries despite floating-point noise (e.g. 1.4s at 44.1kHz).
+    return Math.abs(frames - nearest) <= Math.max(1, frames) * Number.EPSILON * 2 ? nearest : Math.floor(frames);
+  };
+  const startFrame = floorFrame(start);
+  const endFrame = end === buf.duration ? buf.length : floorFrame(end);
+  if (endFrame <= startFrame) return { error: 'Choose a range that contains at least one sample.' };
+  return { start, end, startFrame, endFrame };
+}
+
+function AudioTrimFade() {
+  const [files, setFiles] = useState<File[]>([]);
+  const [buf, setBuffer] = useState<AudioBuffer | null>(null);
+  const [start, setStart] = useState('0');
+  const [end, setEnd] = useState('');
+  const [fadeIn, setFadeIn] = useState(0.5);
+  const [fadeOut, setFadeOut] = useState(0.5);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState('');
+  const [error, setError] = useState('');
+  const { busy, begin: beginJob, end: endJob } = useBusyJob();
+  const revision = useRef(0);
+  const lastWav = useRef<Blob | null>(null);
+  useEffect(() => () => { revision.current++; }, []);
+
+  const retire = () => {
+    const old = lastWav.current;
+    lastWav.current = null;
+    if (old) clearDownloadIfCurrent(old);
+    setStatus(''); setError('');
+    return ++revision.current;
+  };
+  const chooseFiles = async (next: File[]) => {
+    const run = retire();
+    const file = next[0];
+    setFiles(next); setBuffer(null); setStart('0'); setEnd(''); setLoading(!!file);
+    if (!file) return;
+    let ctx: AudioContext | undefined;
+    try {
+      const bytes = await file.arrayBuffer();
+      if (run !== revision.current) return;
+      ctx = new AudioContext();
+      const decoded = await ctx.decodeAudioData(bytes);
+      if (run !== revision.current) return;
+      setEnd(String(decoded.duration));
+      setBuffer(decoded);
+    } catch {
+      if (run === revision.current) setError('Could not decode this audio file. Choose a supported, readable audio file.');
+    } finally {
+      if (ctx) void ctx.close().catch(() => {});
+      if (run === revision.current) setLoading(false);
+    }
+  };
+  const seconds = (value: number) => String(Number(value.toFixed(6)));
+  const range = buf ? trimRange(buf, start, end) : null;
+  const whole = !!buf && range && !('error' in range) && range.startFrame === 0 && range.endFrame === buf.length;
+  const rangeError = range && 'error' in range ? range.error : '';
+  const lengthLabel = buf && range && !('error' in range) ? ` (${seconds((range.endFrame - range.startFrame) / buf.sampleRate)}s)` : '';
+  const finalTick = buf ? Math.max(1, Math.ceil(buf.duration * 10)) : 1;
+  const startTick = Math.min(finalTick - 1, Math.max(0, Math.round((Number(start) || 0) * 10)));
+  const endTick = buf && Number(end) >= buf.duration ? finalTick : Math.min(Math.max(1, finalTick - 1), Math.max(1, Math.round((Number(end) || 0) * 10)));
+  const editTime = (set: (next: string) => void, next: string) => { retire(); set(next); };
+  const exportWav = async () => {
+    const file = files[0];
+    if (busy || !buf || !range || 'error' in range || !file) return;
+    const run = retire();
+    await beginJob();
+    try {
+      if (run !== revision.current) return;
+      const sr = buf.sampleRate;
+      const length = range.endFrame - range.startFrame;
+      const out = new AudioBuffer({ numberOfChannels: buf.numberOfChannels, length, sampleRate: sr });
+      const fi = Math.floor(fadeIn * sr), fo = Math.floor(fadeOut * sr);
+      for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+        const src = buf.getChannelData(ch), dst = out.getChannelData(ch);
+        for (let i = 0; i < length; i++) {
+          let v = src[range.startFrame + i];
+          if (fi > 0 && i < fi) v *= i / fi;
+          if (fo > 0 && i >= length - fo) v *= (length - i) / fo;
+          dst[i] = v;
+        }
+      }
+      const wav = audioBufferToWav(out);
+      lastWav.current = wav;
+      downloadBlob(wav, `${stripExt(file.name)}_trimmed.wav`);
+      setStatus(`Exported trimmed WAV: ${seconds(length / sr)}s (${length.toLocaleString()} frames, ${formatBytes(wav.size)}).`);
+    } catch (e) {
+      if (run === revision.current) setError(`Could not export a WAV: ${(e as Error).message}`);
+    } finally { endJob(); }
+  };
+  return (
+    <div className="space-y-4 text-xs">
+      <DropZone accept="audio/*" files={files} onFiles={chooseFiles} />
+      {loading && <LoadingState status="Decoding audio…" variant="lines" />}
+      {buf && (
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50 space-y-3">
+          <p>Loaded {files[0]?.name} ({seconds(buf.duration)}s, {buf.sampleRate} Hz). Set trim and fades, then export.</p>
+          <p id="trim-range-help" className="text-neutral-600 dark:text-neutral-300">Type precise times in seconds or adjust the sliders in 0.1-second steps. Move the end slider all the way right to use the exact end of the file.</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <label className="block">Trim Start (seconds)<input className="input-field w-full" type="number" min={0} max={buf.duration} step="any" value={start} aria-describedby="trim-range-help" aria-invalid={!!rangeError} onInput={(e) => editTime(setStart, e.currentTarget.value)} /></label>
+              <input type="range" aria-label="Adjust start using slider" aria-valuetext={`${startTick / 10} seconds`} min={0} max={finalTick - 1} step={1} value={startTick} onInput={(e) => editTime(setStart, String(Number(e.currentTarget.value) / 10))} className="w-full" />
+            </div>
+            <div className="space-y-1">
+              <label className="block">Trim End (seconds)<input className="input-field w-full" type="number" min={0} max={buf.duration} step="any" value={end} aria-describedby="trim-range-help" aria-invalid={!!rangeError} onInput={(e) => editTime(setEnd, e.currentTarget.value)} /></label>
+              <input type="range" aria-label="Adjust end using slider" aria-valuetext={endTick === finalTick ? 'End of file' : `${endTick / 10} seconds`} min={1} max={finalTick} step={1} value={endTick} onInput={(e) => { const tick = Number(e.currentTarget.value); editTime(setEnd, String(tick === finalTick ? buf.duration : tick / 10)); }} className="w-full" />
+            </div>
+            <label>Fade In ({fadeIn}s)<input type="range" min={0} max={5} step={0.5} value={fadeIn} onChange={(e) => { retire(); setFadeIn(Number(e.currentTarget.value)); }} className="w-full" /></label>
+            <label>Fade Out ({fadeOut}s)<input type="range" min={0} max={5} step={0.5} value={fadeOut} onChange={(e) => { retire(); setFadeOut(Number(e.currentTarget.value)); }} className="w-full" /></label>
+          </div>
+          {rangeError && <p role="alert" className="text-red-600">{rangeError}</p>}
+          <button type="button" disabled={busy || !range || 'error' in range} className="btn-primary" onClick={exportWav}>{busy ? 'Exporting...' : `Trim & Export WAV${lengthLabel}`}</button>
+          {whole && <span className="ml-2 text-neutral-600 dark:text-neutral-300">Full file selected</span>}
+        </div>
+      )}
+      {busy && <LoadingState status="Trimming audio…" variant="lines" />}
+      {status && <div role="status" className="text-emerald-600">{status}</div>}
+      {error && <div role="alert" className="text-red-600">{error}</div>}
+    </div>
+  );
+}
+
 export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [files, setFiles] = useState<File[]>([]);
@@ -252,14 +387,6 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const [exifTags, setExifTags] = useState<Array<{ label: string; value: string }> | null>(null);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
-  // audio-trim-fade controls (the old version exported the full file on upload)
-  const [tfDur, setTfDur] = useState(0);
-  const [tfStart, setTfStart] = useState(0);
-  const [tfEnd, setTfEnd] = useState(0);
-  const [tfFadeIn, setTfFadeIn] = useState(0.5);
-  const [tfFadeOut, setTfFadeOut] = useState(0.5);
-  const { busy: tfBusy, begin: beginTfJob, end: endTfJob } = useBusyJob();
-  const tfBufRef = useRef<AudioBuffer | null>(null);
 
   // PDF-based new tools
   if (['pdf-to-markdown', 'pdf-table-extractor', 'pdf-bookmark-viewer', 'pdf-signature-inspector'].includes(s)) {
@@ -719,8 +846,10 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  // Image / Audio / HAR file-based extra tools
-  if (['har-network-inspector', 'webp-avif-optimizer', 'audio-trim-fade'].includes(s)) {
+  if (s === 'audio-trim-fade') return <AudioTrimFade />;
+
+  // Image / HAR file-based extra tools
+  if (['har-network-inspector', 'webp-avif-optimizer'].includes(s)) {
     return (
       <div className="space-y-4 text-xs">
         {s === 'webp-avif-optimizer' && (
@@ -734,7 +863,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
         )}
         {s === 'webp-avif-optimizer' && <CaptionControls caption={caption} onChange={setCaption} />}
         <DropZone
-          accept={s === 'har-network-inspector' ? '.har,.json' : s === 'audio-trim-fade' ? 'audio/*' : 'image/*'}
+          accept={s === 'har-network-inspector' ? '.har,.json' : 'image/*'}
           files={files}
           onFiles={async (fs) => {
             setFiles(fs);
@@ -745,16 +874,6 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
                 const entries = har?.log?.entries || [];
                 const total = entries.reduce((a: number, e: { response?: { bodySize?: number } }) => a + Math.max(0, e.response?.bodySize || 0), 0);
                 setOutput(`Total Requests: ${entries.length}\nTotal Transfer: ${formatBytes(total)}\n\nTop Entries:\n` + entries.slice(0, 20).map((e: { request?: { method?: string; url?: string }; response?: { status?: number } }) => `${e.response?.status} ${e.request?.method} ${e.request?.url}`).join('\n'));
-              } else if (s === 'audio-trim-fade') {
-                // Decode and hold — the old code exported the whole file the
-                // moment it was picked, with no trim or fade at all.
-                const ctx = new AudioContext();
-                const buf = await ctx.decodeAudioData(await fs[0].arrayBuffer());
-                tfBufRef.current = buf;
-                const d = Number(buf.duration.toFixed(2));
-                setTfDur(d); setTfStart(0); setTfEnd(d);
-                setStatus(`Loaded ${fs[0].name} (${d}s, ${buf.sampleRate} Hz). Set trim + fades, then export.`);
-                await ctx.close();
               } else {
                 // Batch 31: was a single WebP pass at quality 0.8 — the
                 // output could come out LARGER than the input, and the tool
@@ -806,45 +925,6 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
             } catch (e) { setError((e as Error).message); }
           }}
         />
-        {s === 'audio-trim-fade' && tfDur > 0 && (
-          <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50 space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label>Trim Start ({tfStart.toFixed(1)}s)<input type="range" min={0} max={Math.max(0.1, tfDur - 0.1)} step={0.1} value={tfStart} onChange={(e) => setTfStart(Number(e.currentTarget.value))} className="w-full" /></label>
-              <label>Trim End ({tfEnd.toFixed(1)}s)<input type="range" min={0.1} max={tfDur} step={0.1} value={tfEnd} onChange={(e) => setTfEnd(Number(e.currentTarget.value))} className="w-full" /></label>
-              <label>Fade In ({tfFadeIn}s)<input type="range" min={0} max={5} step={0.5} value={tfFadeIn} onChange={(e) => setTfFadeIn(Number(e.currentTarget.value))} className="w-full" /></label>
-              <label>Fade Out ({tfFadeOut}s)<input type="range" min={0} max={5} step={0.5} value={tfFadeOut} onChange={(e) => setTfFadeOut(Number(e.currentTarget.value))} className="w-full" /></label>
-            </div>
-            <button type="button" disabled={tfBusy || !tfBufRef.current} className="btn-primary" onClick={async () => {
-              const buf = tfBufRef.current;
-              if (!buf || !files[0]) return;
-              await beginTfJob(); setError('');
-              try {
-                const sr = buf.sampleRate;
-                const startSample = Math.max(0, Math.floor(tfStart * sr));
-                const endSample = Math.min(buf.length, Math.max(startSample + 1, Math.floor(tfEnd * sr)));
-                const len = endSample - startSample;
-                const out = new AudioContext().createBuffer(buf.numberOfChannels, len, sr);
-                const fi = Math.floor(tfFadeIn * sr);
-                const fo = Math.floor(tfFadeOut * sr);
-                for (let ch = 0; ch < buf.numberOfChannels; ch++) {
-                  const src = buf.getChannelData(ch);
-                  const dst = out.getChannelData(ch);
-                  for (let i = 0; i < len; i++) {
-                    let v = src[startSample + i];
-                    if (fi > 0 && i < fi) v *= i / fi;
-                    if (fo > 0 && i >= len - fo) v *= (len - i) / fo;
-                    dst[i] = v;
-                  }
-                }
-                const wav = audioBufferToWav(out);
-                downloadBlob(wav, `${stripExt(files[0].name)}_trimmed.wav`);
-                setStatus(`Exported trimmed WAV: ${(len / sr).toFixed(2)}s (${tfStart.toFixed(1)}s–${tfEnd.toFixed(1)}s, fade in ${tfFadeIn}s / out ${tfFadeOut}s, ${formatBytes(wav.size)}).`);
-              } catch (e) { setError((e as Error).message); }
-              endTfJob();
-            }}>{tfBusy ? 'Exporting...' : `Trim & Export WAV (${(tfEnd - tfStart).toFixed(1)}s)`}</button>
-          </div>
-        )}
-        {tfBusy && <LoadingState status={status || 'Trimming audio…'} variant="lines" />}
         {status && <div className="text-emerald-600">{status}</div>}
         {error && <div className="text-red-600">{error}</div>}
         {s === 'webp-avif-optimizer' && optUrl && (

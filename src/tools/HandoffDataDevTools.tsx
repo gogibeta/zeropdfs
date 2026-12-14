@@ -1,8 +1,8 @@
 import { csvRecords, jsonTable, parseJsonLines, writeDelimited } from '../lib/delimitedData';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
+import { clearDownloadIfCurrent, downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
 import {
   parseCsv, rowsToCsv, cronExplain, cronNextRuns, evaluateMath,
   parseToml, toToml, yamlTreeLines, parsePhone, rotTransform, ulidDecode,
@@ -118,8 +118,26 @@ function generateCodeFromJson(jsonStr: string, slug: string): string {
   return JSON.stringify(parsed, null, 2);
 }
 
+function jsonLinesToArray(input: string): string {
+  const lines = input.split(/\r?\n/);
+  const records: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    // LF is already consumed above. Skip only JSON whitespace, not a BOM or NBSP.
+    if (!/[^ \t\r]/.test(line)) continue;
+    try { JSON.parse(line); }
+    catch { throw new Error(`Invalid JSON on line ${i + 1}`); }
+    // Validate syntax without reserializing JS values. That would round numbers,
+    // normalize numeric spelling, and discard repeated object keys.
+    records.push(`  ${line}`);
+  }
+  return records.length ? `[\n${records.join(',\n')}\n]` : '[]';
+}
+
 export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  const isJsonlConverter = s === 'jsonl-to-json';
+  const jsonlDownload = useRef<Blob | null>(null);
   const [input, setInput] = useState(
     s.startsWith('json-to-') && s !== 'json-to-jsonl' ? '{\n  "id": 101,\n  "name": "ZeroPDF",\n  "price": 0.0,\n  "active": true,\n  "tags": ["pdf", "fast"]\n}'
     : s === 'json-to-jsonl' ? '[{"id":1,"name":"Alice"},{"id":2,"name":"Bob"}]'
@@ -354,17 +372,41 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  const clearJsonlResult = () => {
+    if (jsonlDownload.current) clearDownloadIfCurrent(jsonlDownload.current);
+    jsonlDownload.current = null;
+    setOutput('');
+    setCopied('');
+  };
+
+  const updateRunnerInput = (value: string) => {
+    if (isJsonlConverter && value !== input) {
+      clearJsonlResult();
+      setError('');
+    }
+    setInput(value);
+  };
+
+  const downloadRunnerResult = () => {
+    const blob = new Blob([output], { type: 'text/plain' });
+    if (isJsonlConverter) jsonlDownload.current = blob;
+    downloadBlob(blob, `${s}-output.txt`);
+  };
+
   // Unified runner for all remaining §2 & §4 tools
   const run = async () => {
     setError('');
-    if (s === 'csv-to-jsonl' || s === 'jsonl-to-csv') setOutput('');
+    if (isJsonlConverter) clearJsonlResult();
+    else if (s === 'csv-to-jsonl' || s === 'jsonl-to-csv') setOutput('');
     try {
-      if (s.startsWith('json-to-') && s !== 'json-to-jsonl') {
+      if (isJsonlConverter) {
+        setOutput(jsonLinesToArray(input));
+      } else if (s.startsWith('json-to-') && s !== 'json-to-jsonl') {
         setOutput(generateCodeFromJson(input, s));
       } else if (s === 'json-to-jsonl') {
         const arr = JSON.parse(input);
         setOutput((Array.isArray(arr) ? arr : [arr]).map((x) => JSON.stringify(x)).join('\n'));
-      } else if (s === 'jsonl-to-json' || s === 'jsonl-viewer') {
+      } else if (s === 'jsonl-viewer') {
         const rows = input.split(/\r?\n/).filter((l) => l.trim()).map((l, i) => { try { return JSON.parse(l); } catch { throw new Error(`Invalid JSON on line ${i + 1}`); } });
         setOutput(JSON.stringify(rows, null, 2));
       } else if (s === 'jsonl-to-csv') {
@@ -579,7 +621,8 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           <option value={24}>24 words (256-bit)</option>
         </select>
       )}
-      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} onPaste={(e) => {
+      {isJsonlConverter && <p>Blank lines are ignored. Number text and repeated keys are kept as entered; other JSON readers may handle them differently.</p>}
+      <textarea rows={6} value={input} onChange={(e) => updateRunnerInput(e.target.value)} onPaste={(e) => {
         // Paste verbatim (see ZeroDevDataTools): the default paste path
         // in some browsers/automation collapses newlines, breaking pasted
         // multi-line CSV/JSONL. Insert the clipboard text as-is.
@@ -587,16 +630,18 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         if (!text.includes('\n')) return;
         e.preventDefault();
         const ta = e.currentTarget;
-        const start = ta.selectionStart ?? input.length;
-        const end = ta.selectionEnd ?? input.length;
-        setInput(input.slice(0, start) + text + input.slice(end));
-        const pos = start + text.length;
+        // Textarea selection offsets count CRLF as one displayed newline.
+        const current = isJsonlConverter ? ta.value : input;
+        const start = ta.selectionStart ?? current.length;
+        const end = ta.selectionEnd ?? current.length;
+        updateRunnerInput(current.slice(0, start) + text + current.slice(end));
+        const pos = start + (isJsonlConverter ? text.replace(/\r\n?/g, '\n').length : text.length);
         requestAnimationFrame(() => { try { ta.setSelectionRange(pos, pos); } catch {} });
       }} className="input-field font-mono" />
       <div className="flex flex-wrap gap-2 items-center">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>
         {output && <button type="button" className="btn-secondary" onClick={() => copy(output)}>{copied || 'Copy Output'}</button>}
-        {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>}
+        {output && <button type="button" className="btn-secondary" onClick={downloadRunnerResult}>Download Result</button>}
         {error && <span className="text-red-600">{error}</span>}
       </div>
       {geoSvg && <div className="rounded-xl border p-3 bg-white" dangerouslySetInnerHTML={{ __html: geoSvg }} />}
