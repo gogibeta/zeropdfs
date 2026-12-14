@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 992 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1004 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 992 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1004 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -55,6 +55,7 @@
 - [Database Schema Visualizer](https://zeropdf.cv/database-schema-visualizer/): Paste CREATE TABLE statements (PostgreSQL, MySQL, SQLite) or DBML and see tables, keys and relations as an ER diagram. Export SVG or PNG.
 - [Database Size Estimator](https://zeropdf.cv/database-size-estimator/): Estimate PostgreSQL table and index size from rows, column types and monthly growth, today and in 12 to 36 months, with alignment and pages shown.
 - [FAQ Page Builder](https://zeropdf.cv/faq-page-builder/): Write questions and answers once and get an accessible accordion, plain HTML, Markdown and matching FAQPage JSON-LD, with unsafe tags escaped and flagged.
+- [hreflang Tag Generator](https://zeropdf.cv/hreflang-tag-generator/): Build hreflang tags for every language version of a page as HTML, sitemap entries or HTTP headers, with checks for en-UK and missing x-default.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -334,6 +335,7 @@
 - [Remove Emojis](https://zeropdf.cv/remove-emojis/): Strip emojis, flags, skin tones and symbol characters from text and tidy the leftover spaces, leaving plain readable copy.
 - [Reverse Text](https://zeropdf.cv/reverse-text/): Reverse text by character, by word order or line by line — grapheme-aware, so emojis and accented letters stay intact, with a palindrome check.
 - [Headline Analyzer](https://zeropdf.cv/headline-analyzer/): Compare up to 5 headlines with a rule-based score: length, word balance, format, clarity and first/last words — every point explained.
+- [Jargon Finder](https://zeropdf.cv/jargon-finder/): Paste an email, job post or landing page and every buzzword is marked, counted per 100 words and paired with plainer words, plus a plain version.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -489,6 +491,16 @@
 - [Gross Margin by Product](https://zeropdf.cv/gross-margin-by-product/): Which products actually make money? Revenue and direct costs per product or plan, blended margin, contribution per customer and target flags.
 - [Hacker News Title Checker](https://zeropdf.cv/hacker-news-title-checker/): Check your Hacker News title against the guidelines: capitals, exclamation marks, clickbait, Show HN rules, a cleaned-up title and a list preview.
 - [Headcount Plan](https://zeropdf.cv/headcount-plan/): Plan hires over 24 months: month-by-month payroll and burn, each hire's cost and runway effect, department totals and cash runway with or without.
+- [Hiring Funnel Calculator](https://zeropdf.cv/hiring-funnel-calculator/): Work back from the hires you need to the applicants, final interviews, offers and interview hours, using your pass rate at each stage.
+- [Hook Templates](https://zeropdf.cv/hook-templates/): 63 opening lines for LinkedIn and X posts in 9 styles, with blanks for your topic, audience and result that fill in as you type.
+- [ICP Builder](https://zeropdf.cv/icp-builder/): Define your ideal customer profile — company, buyers, pains, triggers and walk-away signs — and get a one-page profile, a who-we-sell-to paragraph and qualifying questions.
+- [Idea Validation Scorecard](https://zeropdf.cv/idea-validation-scorecard/): Score up to 3 startup ideas on pain, willingness to pay, market, competition and reach, with a verdict out of 100 and what to test next.
+- [Incident Message Templates](https://zeropdf.cv/incident-message-templates/): Fill in what broke once and get every outage update — investigating to postmortem and maintenance — for your status page, email, X and in-app banner.
+- [Incident Postmortem Template](https://zeropdf.cv/incident-postmortem-template/): Write a blameless outage postmortem — severity, key times, timeline, 5 whys, lessons and owned action items — and copy it as Markdown.
+- [Influencer Campaign ROI](https://zeropdf.cv/influencer-campaign-roi/): See which creators paid for themselves: CPM, cost per click and sale, ROAS, profit after margin and the sales each one needed to break even.
+- [Interview Scorecard](https://zeropdf.cv/interview-scorecard/): Score candidates 1–4 against a weighted rubric with written levels, verdict thresholds and a knockout rule, then compare everyone best-first.
+- [Investor Pipeline Tracker](https://zeropdf.cv/investor-pipeline-tracker/): A small fundraising CRM on your device: stages from to-contact to committed, follow-ups due, committed money against your round target, CSV and JSON backup.
+- [Investor Update Generator](https://zeropdf.cv/investor-update-generator/): Write your monthly investor update in ten minutes: metrics with the change worked out, highlights, lowlights and specific asks, as a clean email.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
