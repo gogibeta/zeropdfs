@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1072 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1078 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1072 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1078 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -60,6 +60,7 @@
 - [Lighthouse Report Viewer](https://zeropdf.cv/lighthouse-report-viewer/): Open a Lighthouse JSON report to see category scores, core metrics like LCP and CLS, and failed audits sorted by estimated savings.
 - [On-call Schedule Builder](https://zeropdf.cv/on-call-schedule-builder/): Build a fair on-call rotation around leave and holidays, with a backup, fairness totals and .ics calendar files for the team or each person.
 - [Page SEO Audit (paste HTML)](https://zeropdf.cv/page-seo-audit-paste-html/): Paste a page's HTML for 20 on-page SEO checks with pass, warning or fail and a one-line fix for each.
+- [Server Log Analyzer](https://zeropdf.cv/server-log-analyzer/): Drop an Nginx or Apache access log to see traffic by hour, status codes, top pages, broken links, referrers and bot share — nothing uploaded.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -294,6 +295,7 @@
 
 - [Secret Scrubber](https://zeropdf.cv/secret-scrubber/): Paste logs, code or config and mask API keys, tokens, passwords, emails, IPs and internal URLs before sharing — all on your device.
 - [GDPR Checklist](https://zeropdf.cv/gdpr-checklist/): A 49-step GDPR checklist for small SaaS teams: data mapping, lawful basis, privacy notice, cookies, DPAs, transfers, rights, breaches and accountability.
+- [security.txt Generator](https://zeropdf.cv/security-txt-generator/): Build an RFC 9116 security.txt so researchers can report problems to you, with every field checked as you type.
 - [Restrict PDF](https://zeropdf.cv/pdf-restrict/): Apply printing, copying and editing restrictions to a PDF — opens without a password.
 - [Encrypt / Protect PDF](https://zeropdf.cv/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
 - [Remove Password](https://zeropdf.cv/remove-password/): Decrypt password-protected PDFs you own right in your browser.
@@ -573,6 +575,10 @@
 - [Scenario Planner](https://zeropdf.cv/scenario-planner/): Project revenue, burn, cash and runway for base, bull and bear cases over 24 months and see which ones run out of cash.
 - [Screenshot Beautifier](https://zeropdf.cv/screenshot-beautifier/): Turn a plain screenshot into a polished image with a browser frame, gradient background, padding, rounded corners and shadow.
 - [Search Console Analyzer](https://zeropdf.cv/search-console-analyzer/): Drop your Google Search Console export to find page-two keywords, low-CTR titles worth rewriting and pages losing clicks.
+- [Secondary Sale Calculator](https://zeropdf.cv/secondary-sale-calculator/): Selling some founder shares? See the proceeds before and after a placeholder tax, and the stake you keep, at a discount to the last round or a set price.
+- [Sensitivity Table](https://zeropdf.cv/sensitivity-table/): See which input matters most: pick a runway, LTV, profit, MRR or CAC payback model, or your own formula, and grid two inputs against each other.
+- [Shopify Orders Analyzer](https://zeropdf.cv/shopify-orders-analyzer/): Drop your Shopify orders CSV for average order value, repeat customer rate, revenue by month, best sellers, discount codes and top countries.
+- [SLA Response Time Calculator](https://zeropdf.cv/sla-response-time-calculator/): When is that ticket really due? Business hours, holidays and two time zones turn SLA targets into exact first-response and resolution deadlines.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
