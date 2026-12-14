@@ -27349,6 +27349,959 @@ function StripeTool137() {
   );
 }
 
+
+/* ---------------- Batch 138 — brokefounder pack part 29 ----------------
+   structured-data-validator, subscription-cost-auditor,
+   support-staffing-calculator, survey-results-analyzer, swot-builder,
+   tech-debt-register. subtitle-editor and tailwind-shade-generator
+   already exist; team-capacity-planner is PARTIAL vs
+   sprint-capacity-planner (same days-off/meetings/focus maths, only the
+   date-range framing differs), so it was skipped and tech-debt-register
+   taken as the sixth. All on-device. */
+
+const pct138 = (n: number, d: number) => (d ? (100 * n) / d : 0);
+const fmtPct138 = (n: number) => (Math.round(n * 10) / 10).toString().replace(/\.0$/, '') + '%';
+
+/* ---- Structured Data Validator ---- */
+const SD_EXAMPLES138: Record<string, string> = {
+  'Product page (HTML)': [
+    '<!doctype html>', '<html lang="en">', '<head>',
+    '<title>Trailhead Daypack 22L | Northpine Supply</title>',
+    '<script type="application/ld+json">', '{',
+    '"@context": "https://schema.org",', '"@graph": [', '{',
+    '"@type": "Organization",', '"@id": "https://northpine.example/#org",',
+    '"name": "Northpine Supply",', '"url": "https://northpine.example/",',
+    '"logo": "https://northpine.example/img/logo-512.png",',
+    '"sameAs": ["https://www.instagram.com/northpine.example"]', '},', '{',
+    '"@type": "WebSite",', '"name": "Northpine Supply",',
+    '"url": "https://northpine.example/"', '}', ']', '}', '</script>',
+    '<script type="application/ld+json">', '{',
+    '"@context": "https://schema.org",', '"@type": "Product",',
+    '"name": "Trailhead Daypack 22L",', '"image": "/img/trailhead-22l.jpg",',
+    '"description": "A light 22 litre daypack with a padded laptop sleeve.",',
+    '"sku": "NP-TH22-OLV",', '"brand": { "@type": "Brand", "name": "Northpine" },',
+    '"offers": {', '"@type": "Offer",', '"price": "$89.00",',
+    '"priceCurrency": "usd",', '"availability": "https://schema.org/InStock",',
+    '"priceValidUntil": "31/12/2026"', '},', '"aggregateRating": {',
+    '"@type": "AggregateRating",', '"ratingValue": 4.6', '}', '}',
+    '</script>', '</head>', '<body>...</body>', '</html>',
+  ].join('\n'),
+  'Blog post': JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: 'How we cut deploy time in half', image: 'https://example.com/img/deploy.png', datePublished: '2026-11-02', dateModified: '2026-11-04', author: { '@type': 'Person', name: 'Ana Example' }, description: 'What changed in our pipeline, and what it cost.' }, null, 2),
+  'Local business': JSON.stringify({ '@context': 'https://schema.org', '@type': 'LocalBusiness', name: 'Northpine Supply', address: { '@type': 'PostalAddress', streetAddress: '12 Market Street', addressLocality: 'Leeds', postalCode: 'LS1 4AA', addressCountry: 'GB' }, telephone: '+44 113 496 0000', openingHours: 'Mo-Fr 09:00-17:30', priceRange: '££' }, null, 2),
+  Event: JSON.stringify({ '@context': 'https://schema.org', '@type': 'Event', name: 'Founders Breakfast', startDate: '2027-01-20T08:30:00+00:00', endDate: '2027-01-20T10:00:00+00:00', location: { '@type': 'Place', name: 'Market Hall', address: '12 Market Street, Leeds' }, description: 'Coffee and introductions for local founders.', eventStatus: 'https://schema.org/EventScheduled' }, null, 2),
+  'FAQ page': JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: [{ '@type': 'Question', name: 'Do you ship abroad?', acceptedAnswer: { '@type': 'Answer', text: 'Yes, to most of Europe in 3 to 5 days.' } }] }, null, 2),
+};
+const SD_RULES138: Record<string, { req: string[]; rec: string[] }> = {
+  Organization: { req: ['name', 'url'], rec: ['logo', 'sameAs'] },
+  WebSite: { req: ['name', 'url'], rec: [] },
+  BreadcrumbList: { req: ['itemListElement'], rec: [] },
+  Article: { req: ['headline', 'image', 'datePublished', 'author'], rec: ['dateModified', 'description'] },
+  NewsArticle: { req: ['headline', 'image', 'datePublished', 'author'], rec: ['dateModified', 'description'] },
+  BlogPosting: { req: ['headline', 'image', 'datePublished', 'author'], rec: ['dateModified', 'description'] },
+  Product: { req: ['name'], rec: ['image', 'description', 'sku', 'brand'] },
+  Review: { req: ['author', 'reviewRating'], rec: ['itemReviewed', 'datePublished'] },
+  FAQPage: { req: ['mainEntity'], rec: [] },
+  LocalBusiness: { req: ['name', 'address'], rec: ['telephone', 'openingHours', 'geo', 'priceRange'] },
+  Event: { req: ['name', 'startDate', 'location'], rec: ['endDate', 'description', 'image', 'eventStatus'] },
+  SoftwareApplication: { req: ['name', 'applicationCategory', 'operatingSystem'], rec: ['offers', 'aggregateRating'] },
+  MobileApplication: { req: ['name', 'applicationCategory', 'operatingSystem'], rec: ['offers', 'aggregateRating'] },
+  WebApplication: { req: ['name', 'applicationCategory', 'operatingSystem'], rec: ['offers', 'aggregateRating'] },
+};
+const SD_LOCAL138 = ['Store', 'Restaurant', 'CafeOrCoffeeShop', 'Bakery', 'BarOrPub', 'Hotel', 'Dentist', 'Physician', 'AutoRepair', 'Plumber', 'Electrician', 'RealEstateAgent', 'ProfessionalService', 'HealthAndBeautyBusiness', 'SportsActivityLocation'];
+const SD_EVENT138 = ['BusinessEvent', 'ChildrensEvent', 'ComedyEvent', 'DanceEvent', 'EducationEvent', 'Festival', 'FoodEvent', 'MusicEvent', 'SaleEvent', 'SocialEvent', 'SportsEvent', 'TheaterEvent'];
+const SD_ORG138 = ['Corporation', 'EducationalOrganization', 'GovernmentOrganization', 'NGO', 'SportsOrganization', 'LocalBusiness'];
+
+function sdLine138(text: string, idx: number) { return text.slice(0, Math.max(0, idx)).split('\n').length; }
+
+function validateSd138(input: string) {
+  const issues: { level: string; block: number; type: string; line: number; path: string; msg: string }[] = [];
+  const blocks: { startLine: number; items: { type: string; name: string; line: number }[]; formatted: string }[] = [];
+  const notes: string[] = [];
+  if (/itemscope|itemtype=/.test(input)) notes.push('This HTML also has microdata — only JSON-LD is checked here.');
+  if (/vocab=|typeof=/.test(input)) notes.push('This HTML also has RDFa — only JSON-LD is checked here.');
+  const scriptRe = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  const found: { json: string; offset: number }[] = [];
+  let m: RegExpExecArray | null;
+  while ((m = scriptRe.exec(input))) found.push({ json: m[1], offset: m.index + m[0].indexOf(m[1]) });
+  if (!found.length && input.trim()) found.push({ json: input, offset: 0 });
+  const isIso = (v: string) => /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2})?(\.\d+)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(v);
+  found.forEach((blk, bi) => {
+    const startLine = sdLine138(input, blk.offset);
+    let data: any;
+    try { data = JSON.parse(blk.json); } catch (e: any) {
+      const posM = String(e.message).match(/position (\d+)/);
+      const pos = posM ? parseInt(posM[1], 10) : 0;
+      const before = blk.json.slice(0, pos);
+      const line = startLine + before.split('\n').length - 1;
+      const col = pos - before.lastIndexOf('\n');
+      let hint = 'Check for a missing comma or quote near there.';
+      if (/,\s*[}\]]/.test(blk.json)) hint = 'There is a trailing comma before a closing brace or bracket — JSON does not allow those.';
+      else if (/[“”‘’]/.test(blk.json)) hint = 'Curly quotes from a document are in there — JSON needs straight quotes.';
+      else if (/\/\//.test(blk.json)) hint = 'Comments are not allowed in JSON-LD.';
+      issues.push({ level: 'Error', block: bi + 1, type: 'JSON', line, path: 'syntax', msg: `JSON error at line ${line}, column ${col}. ${hint}` });
+      blocks.push({ startLine, items: [], formatted: blk.json.trim() });
+      return;
+    }
+    const items: any[] = Array.isArray(data) ? data : (Array.isArray(data['@graph']) ? data['@graph'] : [data]);
+    const blockItems: { type: string; name: string; line: number }[] = [];
+    const keyLine = (key: string, from = 0) => {
+      const idx = blk.json.indexOf('"' + key + '"', from);
+      return idx < 0 ? startLine : startLine + blk.json.slice(0, idx).split('\n').length - 1;
+    };
+    const push = (level: string, type: string, path: string, msg: string, key?: string) =>
+      issues.push({ level, block: bi + 1, type, line: keyLine(key || path.split('.').pop() || path), path, msg });
+    const checkValues = (obj: any, path: string, type: string) => {
+      if (!obj || typeof obj !== 'object') return;
+      for (const [k, v] of Object.entries(obj)) {
+        const p = path ? path + '.' + k : k;
+        if (typeof v === 'string') {
+          if (['url', 'image', 'logo', 'sameAs', '@id'].includes(k) && v && !/^https?:\/\//.test(v) && !v.startsWith('#'))
+            push('Warning', type, p, `"${v}" is a relative URL. Use the full URL with https:// so it reads the same everywhere.`, k);
+          if (/date|validUntil|expires/i.test(k) && v && !isIso(v))
+            push('Error', type, p, `"${v}" is not an ISO 8601 date. Write it like 2026-03-14 or 2026-03-14T19:30:00+01:00.`, k);
+          if ((k === 'price' || k === 'lowPrice' || k === 'highPrice') && !/^\d+(\.\d+)?$/.test(v))
+            push('Error', type, p, `"${v}" is not a plain number. Write the price like 49.00: no currency sign, no thousands separator, a dot for decimals. Use 0 for free.`, k);
+          if (k === 'priceCurrency') {
+            if (!/^[A-Za-z]{3}$/.test(v)) push('Error', type, p, `"${v}" is not a three-letter currency code like USD or EUR.`, k);
+            else if (v !== v.toUpperCase()) push('Warning', type, p, `Write currency codes in capitals: ${v.toUpperCase()}.`, k);
+          }
+          if (k === 'availability' && !/^https?:\/\/schema\.org\/(InStock|OutOfStock|PreOrder|PreSale|SoldOut|Discontinued|InStoreOnly|OnlineOnly|LimitedAvailability)$/.test(v))
+            push('Warning', type, p, `"${v}" is not a schema.org availability value — use https://schema.org/InStock and friends.`, k);
+          if (k === 'eventStatus' && !/^https?:\/\/schema\.org\/Event(Scheduled|Cancelled|Postponed|Rescheduled|MovedOnline)$/.test(v))
+            push('Warning', type, p, `"${v}" is not a schema.org eventStatus value.`, k);
+        } else if (Array.isArray(v)) v.forEach((x) => checkValues(x, p, type));
+        else checkValues(v, p, type);
+      }
+    };
+    items.forEach((item: any) => {
+      if (!item || typeof item !== 'object') return;
+      const type = String(item['@type'] || '(no @type)');
+      blockItems.push({ type, name: String(item.name || item.headline || ''), line: keyLine('@type') });
+      if (!data['@context'] && !item['@context'])
+        push('Warning', type, '@context', 'No @context — add "@context": "https://schema.org" so the types mean something.', '@type');
+      const ruleKey = SD_RULES138[type] ? type : SD_LOCAL138.includes(type) ? 'LocalBusiness'
+        : SD_EVENT138.includes(type) ? 'Event' : SD_ORG138.includes(type) ? 'Organization' : '';
+      if (ruleKey) {
+        const rule = SD_RULES138[ruleKey];
+        rule.req.forEach((k) => { if (item[k] === undefined || item[k] === '') push('Error', type, k, `${k} is missing. Google requires it for ${type}.`, '@type'); });
+        rule.rec.forEach((k) => { if (item[k] === undefined || item[k] === '') push('Warning', type, k, `${k} is missing. Google recommends it for ${type}.`, '@type'); });
+      }
+      if (type === 'Product' && !item.offers && !item.review && !item.aggregateRating)
+        push('Error', type, 'offers', 'A Product needs at least one of offers, review or aggregateRating for a rich result.', '@type');
+      if (item.aggregateRating) {
+        const ar = item.aggregateRating;
+        if (ar.ratingValue === undefined) push('Error', type, 'aggregateRating.ratingValue', 'ratingValue is missing.', 'aggregateRating');
+        if (ar.ratingCount === undefined && ar.reviewCount === undefined)
+          push('Error', type, 'aggregateRating.ratingCount', 'ratingCount is missing. Google requires ratingCount or reviewCount.', 'aggregateRating');
+      }
+      if (item.offers && !Array.isArray(item.offers)) {
+        if (item.offers.price === undefined && item.offers.lowPrice === undefined)
+          push('Error', type, 'offers.price', 'price is missing from the offer.', 'offers');
+        if (!item.offers.priceCurrency) push('Warning', type, 'offers.priceCurrency', 'priceCurrency is missing — add the three-letter code, like USD.', 'offers');
+      }
+      if ((ruleKey === 'LocalBusiness') && item.address && typeof item.address === 'object') {
+        ['streetAddress', 'addressLocality', 'postalCode', 'addressCountry'].forEach((k) => {
+          if (!item.address[k]) push('Warning', type, 'address.' + k, `address.${k} is missing from the PostalAddress.`, 'address');
+        });
+      }
+      if (type === 'FAQPage') notes.push('FAQPage note: since August 2023 Google shows FAQ rich results only for well-known government and health sites. The markup is still valid.');
+      if (type === 'BreadcrumbList' && Array.isArray(item.itemListElement)) {
+        item.itemListElement.forEach((el: any, i: number) => {
+          if (el.position === undefined) push('Warning', type, 'itemListElement.position', `Breadcrumb ${i + 1} has no position.`, 'itemListElement');
+          if (!el.name && !(el.item && el.item.name)) push('Warning', type, 'itemListElement.name', `Breadcrumb ${i + 1} has no name.`, 'itemListElement');
+        });
+      }
+      checkValues(item, '', type);
+    });
+    blocks.push({ startLine, items: blockItems, formatted: JSON.stringify(data, null, 2) });
+  });
+  const errors = issues.filter((i) => i.level === 'Error').length;
+  const warnings = issues.length - errors;
+  const itemCount = blocks.reduce((a, b) => a + b.items.length, 0);
+  return { issues, blocks, notes: Array.from(new Set(notes)), errors, warnings, itemCount };
+}
+
+function StructuredDataTool138() {
+  const [st, setSt] = useLocal120('zp-sd-138', { input: SD_EXAMPLES138['Product page (HTML)'] });
+  const r = useMemo(() => validateSd138(st.input || ''), [st.input]);
+  const report = [
+    `Structured data check: ${r.blocks.length} JSON-LD block(s), ${r.itemCount} item(s), ${r.errors} error(s), ${r.warnings} warning(s).`,
+    ...r.issues.map((i) => `${i.level} (block ${i.block}, ${i.type}, line ${i.line}) ${i.path}: ${i.msg}`),
+    ...r.notes,
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste JSON-LD, or the HTML of a page, and check every block: JSON errors with their line and column, the properties Google asks for on the most common types, and values in the wrong format. Runs in your browser, nothing uploaded.</p>
+      <p className="text-sm" role="status"><strong>{r.errors ? `${r.errors} error${r.errors === 1 ? '' : 's'} to fix.` : 'No errors found.'}</strong> {r.blocks.length} JSON-LD block{r.blocks.length === 1 ? '' : 's'}, {r.itemCount} items, {r.warnings} warning{r.warnings === 1 ? '' : 's'}. Errors usually stop a rich result; warnings are missing recommended details.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="JSON-LD blocks" value={String(r.blocks.length)} />
+        <Stat120 label="Items" value={String(r.itemCount)} />
+        <Stat120 label="Errors" value={String(r.errors)} />
+        <Stat120 label="Warnings" value={String(r.warnings)} />
+      </div>
+      <Field label="Markup — paste JSON-LD or a page's HTML (every ld+json block is checked)">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={14} value={st.input} onChange={(e) => setSt({ input: (e.target as HTMLTextAreaElement).value })} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(SD_EXAMPLES138).map((k) => (
+          <button key={k} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ input: SD_EXAMPLES138[k] })}>{k}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ input: '' })}>Reset and forget my inputs</button>
+        <CopyBtn text={report} label="Copy report" />
+        <DlBtn text={report} filename="structured-data-report.txt" label="Download .txt" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">To check a live page, open it, view the page source (Ctrl+U or Cmd+Option+U) and paste it here. This page never fetches anything. Passing these checks does not guarantee a rich result — Google decides eligibility, and the markup must match what visitors see.</p>
+      {r.notes.map((n, i) => <p key={i} className="text-sm">{n}</p>)}
+      {r.blocks.map((b, bi) => (
+        <div key={bi} className="space-y-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <strong className="text-sm">Block {bi + 1} <span className="font-normal">from line {b.startLine}</span></strong>
+            <CopyBtn text={b.formatted} label="Copy formatted JSON" />
+          </div>
+          {b.items.map((it, ii) => {
+            const mine = r.issues.filter((x) => x.block === bi + 1 && x.type === it.type);
+            return (
+              <div key={ii} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+                <p className="text-sm"><strong>{it.type}</strong>{it.name ? ' — ' + it.name : ''} <span className="text-[#7b7f8a]">line {it.line}</span></p>
+                {mine.length ? mine.map((x, xi) => (
+                  <p key={xi} className="mt-1 text-sm"><strong>{x.level}</strong> line {x.line}: <span className="font-mono text-xs">{x.path}</span> — {x.msg}</p>
+                )) : <p className="mt-1 text-sm">No problems found.</p>}
+              </div>
+            );
+          })}
+          {!b.items.length && r.issues.filter((x) => x.block === bi + 1).map((x, xi) => (
+            <p key={xi} className="text-sm"><strong>{x.level}</strong> line {x.line}: {x.msg}</p>
+          ))}
+        </div>
+      ))}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rules follow Google's structured data documentation for Organization, WebSite, BreadcrumbList, Article/NewsArticle/BlogPosting, Product with Offer and AggregateRating, Review, FAQPage, LocalBusiness, Event and SoftwareApplication (subtypes included). Every item also gets value checks: absolute URLs, ISO 8601 dates, plain-number prices, three-letter currency codes and schema.org enumerations.</p>
+    </div>
+  );
+}
+
+/* ---- Subscription Cost Auditor ---- */
+type Sub138 = { name: string; cost: number; billed: string; seats: number; category: string; owner: string; renews: number; plan: string };
+const SUB_SAMPLE138: Sub138[] = [
+  { name: 'Google Workspace', cost: 168, billed: 'Month', seats: 12, category: 'Productivity', owner: 'Ops', renews: 0, plan: 'Keep' },
+  { name: 'Slack', cost: 1050, billed: 'Year', seats: 12, category: 'Communication', owner: 'Ops', renews: 3, plan: 'Keep' },
+  { name: 'Notion', cost: 120, billed: 'Month', seats: 12, category: 'Productivity', owner: 'Ops', renews: 0, plan: 'Keep' },
+  { name: 'GitHub', cost: 24, billed: 'Month', seats: 6, category: 'Engineering', owner: 'CTO', renews: 0, plan: 'Keep' },
+  { name: 'Vercel', cost: 60, billed: 'Month', seats: 3, category: 'Engineering', owner: 'CTO', renews: 0, plan: 'Keep' },
+  { name: 'Figma', cost: 540, billed: 'Year', seats: 3, category: 'Design', owner: 'Design lead', renews: 9, plan: 'Keep' },
+  { name: 'HubSpot', cost: 540, billed: 'Quarter', seats: 3, category: 'Sales', owner: 'Head of sales', renews: 1, plan: 'Keep' },
+  { name: 'Intercom', cost: 297, billed: 'Month', seats: 3, category: 'Support', owner: 'Support lead', renews: 0, plan: 'Keep' },
+  { name: '1Password', cost: 958.8, billed: 'Year', seats: 12, category: 'Security', owner: 'Ops', renews: 6, plan: 'Keep' },
+  { name: 'Mailchimp', cost: 110, billed: 'Month', seats: 1, category: 'Marketing', owner: 'Marketing', renews: 0, plan: 'Keep' },
+  { name: 'Calendly', cost: 192, billed: 'Year', seats: 2, category: 'Sales', owner: 'Head of sales', renews: 4, plan: 'Keep' },
+  { name: 'Zoom', cost: 149.9, billed: 'Year', seats: 1, category: 'Communication', owner: 'Ops', renews: 11, plan: 'Cut' },
+  { name: 'Loom', cost: 45, billed: 'Month', seats: 3, category: 'Communication', owner: 'Marketing', renews: 0, plan: 'Cut' },
+  { name: 'Ahrefs', cost: 129, billed: 'Month', seats: 1, category: 'Marketing', owner: 'Marketing', renews: 0, plan: 'Cut' },
+];
+const subPerYear138 = (s: Sub138) => s.cost * (s.billed === 'Month' ? 12 : s.billed === 'Quarter' ? 4 : 1);
+const MONTHS138 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function SubscriptionTool138() {
+  const [st, setSt] = useLocal120('zp-subs-138', { subs: SUB_SAMPLE138, discount: 17, currency: '$', csv: '' });
+  const subs: Sub138[] = Array.isArray(st.subs) ? st.subs : SUB_SAMPLE138;
+  const cur = st.currency || '$';
+  const mny = (n: number, dec = 0) => cur + n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  const yearly = subs.reduce((a, s) => a + subPerYear138(s), 0);
+  const cuts = subs.filter((s) => s.plan === 'Cut');
+  const cutSave = cuts.reduce((a, s) => a + subPerYear138(s), 0);
+  const monthlyKept = subs.filter((s) => s.plan !== 'Cut' && s.billed === 'Month');
+  const yearlySave = monthlyKept.reduce((a, s) => a + subPerYear138(s), 0) * (Number(st.discount) || 0) / 100;
+  const after = yearly - cutSave - yearlySave;
+  const byCat = useMemo(() => {
+    const map = new Map<string, { n: number; monthly: number }>();
+    subs.forEach((s) => { const e = map.get(s.category || 'Other') || { n: 0, monthly: 0 }; e.n++; e.monthly += subPerYear138(s) / 12; map.set(s.category || 'Other', e); });
+    return Array.from(map.entries()).sort((a, b) => b[1].monthly - a[1].monthly);
+  }, [subs]);
+  const charges = MONTHS138.map((_, mi) => subs.reduce((a, s) => {
+    if (s.billed === 'Month') return a + s.cost;
+    const r = (s.renews || 1) - 1;
+    if (s.billed === 'Year') return mi === r ? a + s.cost : a;
+    return (mi - r) % 3 === 0 ? a + s.cost : a;
+  }, 0));
+  const bigMonth = charges.indexOf(Math.max(...charges));
+  const bigRenewal = subs.filter((s) => s.billed !== 'Month' && (s.renews || 1) - 1 === bigMonth).sort((a, b) => b.cost - a.cost)[0];
+  const perSeat = subs.map((s) => ({ s, v: subPerYear138(s) / 12 / Math.max(1, s.seats || 1) })).sort((a, b) => b.v - a.v)[0];
+  const sorted = [...subs].sort((a, b) => subPerYear138(b) - subPerYear138(a));
+  const setSub = (i: number, k: string, v: any) => setSt({ ...st, subs: subs.map((s, j) => (j === i ? { ...s, [k]: v } : s)) });
+  const csvOut = ['Name,Category,Billed,Cost,Seats,Owner,Renews,Plan,Per month,Per year,Per seat a month',
+    ...sorted.map((s) => [s.name, s.category, s.billed, s.cost, s.seats, s.owner, s.billed === 'Month' ? 'Monthly' : MONTHS138[(s.renews || 1) - 1], s.plan,
+      (subPerYear138(s) / 12).toFixed(2), subPerYear138(s).toFixed(2), (subPerYear138(s) / 12 / Math.max(1, s.seats || 1)).toFixed(2)].join(','))].join('\n');
+  const importCsv = () => {
+    const lines = String(st.csv || '').trim().split('\n').filter(Boolean);
+    if (!lines.length) return;
+    const head = lines[0].toLowerCase();
+    const rows = (head.includes('name') ? lines.slice(1) : lines).map((l) => {
+      const c = l.split(',').map((x) => x.trim());
+      return { name: c[0] || 'Subscription', cost: parseFloat(c[1]) || 0, billed: /quarter/i.test(c[2] || '') ? 'Quarter' : /year/i.test(c[2] || '') ? 'Year' : 'Month',
+        seats: parseInt(c[3], 10) || 1, category: c[4] || 'Other', owner: c[5] || '', renews: Math.max(0, MONTHS138.findIndex((mm) => mm.toLowerCase() === (c[6] || '').slice(0, 3).toLowerCase()) + 1), plan: /cut/i.test(c[7] || '') ? 'Cut' : 'Keep' };
+    });
+    if (rows.length) setSt({ ...st, subs: rows, csv: '' });
+  };
+  const example = (kind: string) => {
+    if (kind === 'solo') setSt({ ...st, subs: [
+      { name: 'Google Workspace', cost: 14, billed: 'Month', seats: 1, category: 'Productivity', owner: 'Me', renews: 0, plan: 'Keep' },
+      { name: 'Vercel', cost: 20, billed: 'Month', seats: 1, category: 'Engineering', owner: 'Me', renews: 0, plan: 'Keep' },
+      { name: 'Figma', cost: 15, billed: 'Month', seats: 1, category: 'Design', owner: 'Me', renews: 0, plan: 'Cut' },
+      { name: 'ChatGPT', cost: 20, billed: 'Month', seats: 1, category: 'AI', owner: 'Me', renews: 0, plan: 'Keep' },
+    ] });
+    else if (kind === 'agency') setSt({ ...st, subs: SUB_SAMPLE138.map((s) => ({ ...s, seats: Math.max(1, Math.round(s.seats * 2)), cost: Math.round(s.cost * 2 * 100) / 100 })) });
+    else setSt({ ...st, subs: SUB_SAMPLE138 });
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">List every SaaS subscription, mark the ones to cut, and see what paying yearly would save. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{subs.length} subscriptions cost {mny(yearly / 12)} a month, {mny(yearly)} a year.</strong> Cutting the {cuts.length} marked cut saves {mny(cutSave)} a year. Paying the {monthlyKept.length} monthly plans you keep yearly at {st.discount}% off saves another {mny(yearlySave)}.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Yearly total" value={mny(yearly)} sub={mny(yearly / 12) + ' a month'} />
+        <Stat120 label="Saved by cuts" value={mny(cutSave)} sub={`a year, ${cuts.length} subscriptions cut`} />
+        <Stat120 label="Saved by yearly billing" value={mny(yearlySave)} sub={`a year, ${monthlyKept.length} monthly plans at ${st.discount}% off`} />
+        <Stat120 label="Yearly after both" value={mny(after)} sub={fmtPct138(pct138(yearly - after, yearly)) + ' less than today'} />
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold">By category, per month</span>
+        {byCat.map(([cat, e]) => (
+          <div key={cat} className="flex items-center gap-2 text-sm">
+            <span className="w-40 shrink-0">{cat} ({e.n})</span>
+            <span className="h-3 rounded bg-[#3a95f5]" style={{ width: Math.max(2, pct138(e.monthly, yearly / 12)) + '%' }} />
+            <span>{mny(e.monthly)}, {fmtPct138(pct138(e.monthly, yearly / 12))}</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm">Charges by month — biggest month: <strong>{MONTHS138[bigMonth]}, {mny(charges[bigMonth])}</strong>{bigRenewal ? `, when ${bigRenewal.name} renews` : ''}. {MONTHS138.map((mm, i) => `${mm} ${mny(charges[i])}`).join(' · ')}</p>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Name</th><th className={th120}>Category</th><th className={th120}>Billed</th><th className={th120}>Per month</th><th className={th120}>Per year</th><th className={th120}>Per seat a month</th><th className={th120}>Renews</th><th className={th120}>Plan</th></tr></thead>
+          <tbody>{sorted.map((s, i) => (
+            <tr key={i} className={row120}><td className={td120}><strong>{s.name}</strong></td><td className={td120}>{s.category}</td><td className={td120}>{s.billed}</td>
+              <td className={td120}>{mny(subPerYear138(s) / 12, subPerYear138(s) / 12 % 1 ? 2 : 0)}</td><td className={td120}>{mny(subPerYear138(s), subPerYear138(s) % 1 ? 2 : 0)}</td>
+              <td className={td120}>{mny(subPerYear138(s) / 12 / Math.max(1, s.seats || 1), 2)}</td>
+              <td className={td120}>{s.billed === 'Month' ? 'Monthly' : MONTHS138[(s.renews || 1) - 1]}</td><td className={td120}>{s.plan}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      {perSeat && <p className="text-sm">Most per seat: <strong>{perSeat.s.name}</strong> at {mny(perSeat.v, 2)} a seat each month. Check that every seat is used before it renews.</p>}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={`Subscriptions: ${mny(yearly / 12)}/month, ${mny(yearly)}/year. Cuts save ${mny(cutSave)}/year; yearly billing saves ${mny(yearlySave)}/year; after both ${mny(after)}/year.`} label="Copy results" />
+        <DlBtn text={csvOut} filename="subscriptions.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Currency"><select className={inputCls} value={cur} onChange={(e) => setSt({ ...st, currency: (e.target as HTMLSelectElement).value })} aria-label="Currency">
+          <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option></select></Field>
+        <Field label="Discount for paying yearly (%) — many tools give 15 to 20% off">
+          <input type="number" className={inputCls} value={st.discount} onChange={(e) => setSt({ ...st, discount: parseFloat((e.target as HTMLInputElement).value) || 0 })} /></Field>
+        <Field label="Try an example"><span className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => example('seed')}>Seed team of 12</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => example('solo')}>Solo founder</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => example('agency')}>Agency of 25</button>
+        </span></Field>
+      </div>
+      <Field label="Import CSV — Name,Cost,Billed,Seats,Category,Owner,Renews,Plan (one per line)">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={3} value={st.csv || ''} onChange={(e) => setSt({ ...st, csv: (e.target as HTMLTextAreaElement).value })} placeholder="Slack,1050,Year,12,Communication,Ops,Mar,Keep" />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={importCsv}>Import CSV</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, subs: [...subs, { name: 'New subscription', cost: 0, billed: 'Month', seats: 1, category: 'Other', owner: '', renews: 0, plan: 'Keep' }] })}>Add subscription</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, subs: [] })}>Clear list</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ subs: SUB_SAMPLE138, discount: 17, currency: '$', csv: '' })}>Reset and forget my subscriptions</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Subscriptions ({subs.length}). Cost is what one charge costs, all seats included. The renewal month is when a quarterly or yearly plan charges you next.</p>
+      <div className="space-y-3">
+        {subs.map((s, i) => (
+          <div key={i} className="grid gap-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-4">
+            <Field label="Name"><input className={inputCls} value={s.name} onChange={(e) => setSub(i, 'name', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label={'Cost (' + cur + ')'}><input type="number" className={inputCls} value={s.cost} onChange={(e) => setSub(i, 'cost', parseFloat((e.target as HTMLInputElement).value) || 0)} /></Field>
+            <Field label="Billed every"><select className={inputCls} value={s.billed} onChange={(e) => setSub(i, 'billed', (e.target as HTMLSelectElement).value)} aria-label="Billed every">
+              <option>Month</option><option>Quarter</option><option>Year</option></select></Field>
+            <Field label="Seats"><input type="number" className={inputCls} value={s.seats} onChange={(e) => setSub(i, 'seats', parseInt((e.target as HTMLInputElement).value, 10) || 1)} /></Field>
+            <Field label="Category"><input className={inputCls} value={s.category} onChange={(e) => setSub(i, 'category', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Owner"><input className={inputCls} value={s.owner} onChange={(e) => setSub(i, 'owner', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Renews in"><select className={inputCls} value={s.renews} onChange={(e) => setSub(i, 'renews', parseInt((e.target as HTMLSelectElement).value, 10))} aria-label="Renews in">
+              <option value={0}>{s.billed === 'Month' ? 'Monthly' : 'Not set'}</option>
+              {MONTHS138.map((mm, mi) => <option key={mm} value={mi + 1}>{mm}</option>)}</select></Field>
+            <Field label="Plan"><span className="flex gap-2">
+              {['Keep', 'Cut'].map((p) => (
+                <button key={p} type="button" aria-pressed={s.plan === p} className={(s.plan === p ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px] flex-1'} onClick={() => setSub(i, 'plan', p)}>{p}</button>
+              ))}
+              <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete ' + s.name} onClick={() => setSt({ ...st, subs: subs.filter((_, j) => j !== i) })}>Delete</button>
+            </span></Field>
+            <p className="text-sm sm:col-span-4">{mny(subPerYear138(s) / 12, subPerYear138(s) / 12 % 1 ? 2 : 0)} a month, {mny(subPerYear138(s) / 12 / Math.max(1, s.seats || 1), 2)} a seat</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---- Support Staffing Calculator (Erlang C) ---- */
+function erlangC138(traffic: number, agents: number) {
+  if (agents <= traffic) return 1;
+  let sum = 0; let term = 1;
+  for (let k = 0; k < agents; k++) { if (k > 0) term *= traffic / k; sum += term; }
+  const last = term * (traffic / agents) * (agents / (agents - traffic));
+  return last / (sum + last);
+}
+function SupportStaffingTool138() {
+  const [st, setSt] = useLocal120('zp-support-138', { contacts: 400, per: 'Day', hours: 10, aht: 12, chats: 2, targetPct: 80, targetTime: 60, unit: 'Seconds', shrinkage: 30, occCap: 85 });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const perHour = st.per === 'Hour' ? Number(st.contacts) || 0 : (Number(st.contacts) || 0) / Math.max(1, Number(st.hours) || 1);
+  const effAht = Math.max(0.1, (Number(st.aht) || 0) / Math.max(1, Number(st.chats) || 1));
+  const traffic = perHour * effAht / 60;
+  const targetMin = (Number(st.targetTime) || 0) * (st.unit === 'Hours' ? 60 : st.unit === 'Minutes' ? 1 : 1 / 60);
+  const stats = (n: number) => {
+    const pw = erlangC138(traffic, n);
+    const sl = 1 - pw * Math.exp(-(n - traffic) * targetMin / effAht);
+    const asaMin = n > traffic ? pw * effAht / (n - traffic) : Infinity;
+    return { n, pw, sl, asaMin, occ: traffic / n, schedule: Math.ceil(n / Math.max(0.01, 1 - (Number(st.shrinkage) || 0) / 100)) };
+  };
+  let pick = Math.floor(traffic) + 1;
+  while (pick < 500 && (stats(pick).sl * 100 < (Number(st.targetPct) || 0) || stats(pick).occ * 100 > (Number(st.occCap) || 100))) pick++;
+  const chosen = stats(pick);
+  const rows = [];
+  for (let n = Math.max(1, Math.floor(traffic) + 1); n <= pick + 4; n++) rows.push(stats(n));
+  const fmtWait = (min: number) => !isFinite(min) ? '—' : min * 60 < 1 ? 'under 1 sec' : min < 1 ? Math.round(min * 60) + ' sec'
+    : Math.floor(min) + ' min ' + Math.round((min % 1) * 60) + ' sec';
+  const preset = (kind: string) => {
+    if (kind === 'chat') setSt({ contacts: 400, per: 'Day', hours: 10, aht: 12, chats: 2, targetPct: 80, targetTime: 60, unit: 'Seconds', shrinkage: 30, occCap: 85 });
+    if (kind === 'phone') setSt({ contacts: 60, per: 'Hour', hours: 10, aht: 6, chats: 1, targetPct: 80, targetTime: 20, unit: 'Seconds', shrinkage: 30, occCap: 85 });
+    if (kind === 'email') setSt({ contacts: 200, per: 'Day', hours: 10, aht: 15, chats: 1, targetPct: 90, targetTime: 4, unit: 'Hours', shrinkage: 30, occCap: 85 });
+  };
+  const numField = (label: string, key: string, sub?: string) => (
+    <Field label={label + (sub ? ' — ' + sub : '')}>
+      <input type="number" className={inputCls} value={st[key]} onChange={(e) => set(key, parseFloat((e.target as HTMLInputElement).value) || 0)} />
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How many support agents do you need on the line? Erlang C staffing from your contact volume, handle time and service-level target.</p>
+      <p className="text-sm" role="status"><strong>{chosen.schedule} agents to schedule.</strong> {Math.round(perHour)} contacts an hour at {st.aht} minutes each, {st.chats} at a time, keep {Math.round(traffic * 10) / 10} agents busy non-stop. To answer {st.targetPct}% within {st.targetTime} {String(st.unit).toLowerCase()}, you need {pick} on the line at once. With {st.shrinkage}% shrinkage, schedule {chosen.schedule}.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Agents on the line" value={String(pick)} sub="taking contacts at the same time" />
+        <Stat120 label="Service level" value={fmtPct138(chosen.sl * 100)} sub={`answered within ${st.targetTime} ${String(st.unit).toLowerCase()}`} />
+        <Stat120 label="Average wait" value={fmtWait(chosen.asaMin)} sub={fmtPct138(chosen.pw * 100) + ' of contacts wait at all'} />
+        <Stat120 label="Occupancy" value={fmtPct138(chosen.occ * 100)} sub="of their time on contacts" />
+      </div>
+      <p className="text-sm">Agent hours per day: <strong>{chosen.schedule * (Number(st.hours) || 0)}</strong> ({chosen.schedule} people for {st.hours} hours).</p>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Agents on the line</th><th className={th120}>Service level</th><th className={th120}>Average wait</th><th className={th120}>Wait at all</th><th className={th120}>Occupancy</th><th className={th120}>To schedule</th></tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r.n} className={row120}><td className={td120}><strong>{r.n}{r.n === pick ? ' (your pick)' : ''}</strong></td>
+              <td className={td120}>{fmtPct138(r.sl * 100)}</td><td className={td120}>{fmtWait(r.asaMin)}</td>
+              <td className={td120}>{fmtPct138(r.pw * 100)}</td><td className={td120}>{fmtPct138(r.occ * 100)}</td><td className={td120}>{r.schedule}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Erlang C assumes contacts arrive at random, wait in one queue and never give up, so real queues with abandons need slightly fewer agents. Live chat is approximated by dividing handle time by chats at once. Staff each hour for its own volume: one daily average hides the peaks.</p>
+      <CopyBtn text={`${chosen.schedule} agents to schedule (${pick} on the line). Service level ${fmtPct138(chosen.sl * 100)} within ${st.targetTime} ${String(st.unit).toLowerCase()}, average wait ${fmtWait(chosen.asaMin)}, occupancy ${fmtPct138(chosen.occ * 100)}, shrinkage ${st.shrinkage}%.`} label="Copy results" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        {numField('Contacts coming in', 'contacts', 'calls, chats or tickets')}
+        <Field label="Counted per"><select className={inputCls} value={st.per} onChange={(e) => set('per', (e.target as HTMLSelectElement).value)} aria-label="Counted per">
+          <option value="Hour">Hour (your busiest hour)</option><option value="Day">Day</option></select></Field>
+        {numField('Hours staffed per day', 'hours', "the day's volume is spread evenly over these hours")}
+        {numField('Average handle time (min)', 'aht', 'time on the contact plus wrap-up')}
+        {numField('Chats at once per agent', 'chats', '1 for calls and email, 2 or 3 for live chat')}
+        {numField('Target service level (%)', 'targetPct', 'share answered within the target time')}
+        {numField('Answered within', 'targetTime')}
+        <Field label="Time unit"><select className={inputCls} value={st.unit} onChange={(e) => set('unit', (e.target as HTMLSelectElement).value)} aria-label="Time unit">
+          <option>Seconds</option><option>Minutes</option><option>Hours</option></select></Field>
+        {numField('Shrinkage (%)', 'shrinkage', 'paid time away from contacts; 30% to 35% is common')}
+        {numField('Highest occupancy (%)', 'occCap', '85% is a common cap, 100% means no cap')}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('chat')}>Live chat</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('phone')}>Phone line</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('email')}>Email tickets</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('chat')}>Reset and forget my numbers</button>
+      </div>
+    </div>
+  );
+}
+
+
+/* ---- Survey Results Analyzer ---- */
+const SURVEY_SAMPLE138 = "Timestamp,Email address,How did you hear about Ledgerly?,Which features do you use?,How easy is Ledgerly to use?,How likely are you to recommend Ledgerly to a friend or colleague?,Would you pay extra for a mobile app?,How many people are on your team?,What is the one thing we should improve?\n2025-03-08 09:15,ada0@example.com,Other,\"Invoicing, Reports, Bank sync\",5,7,Yes,5,Export reports to Excel.\n2025-03-16 09:15,ben1@example.com,Podcast,Invoicing,5,9,Yes,19,Faster support replies.\n2025-03-08 09:15,chloe2@example.com,Search,\"Invoicing, Reports, Bank sync\",2,8,Yes,42,Recurring invoices that go out on their own every month.\n2025-03-03 09:15,dev3@example.com,Podcast,\"Invoicing, Expense tracking\",1,9,No,4,Better reports for my accountant.\n2025-03-06 09:15,elena4@example.com,LinkedIn,\"Invoicing, Expense tracking, Reports, Bank sync\",4,9,Yes,3,Cheaper pricing for small teams.\n2025-03-17 09:15,farid5@example.com,A friend or colleague,\"Invoicing, Expense tracking, Reports\",5,7,Yes,24,A mobile app to snap receipts on the go.\n2025-03-15 09:15,grace6@example.com,Search,\"Invoicing, Reports\",3,7,Yes,42,Cheaper pricing for small teams.\n2025-03-09 09:15,hugo7@example.com,Podcast,\"Invoicing, Reports\",4,10,Yes,19,\n2025-03-09 09:15,ines8@example.com,A friend or colleague,\"Invoicing, Expense tracking, Reports\",5,6,Yes,40,Better reports for my accountant.\n2025-03-17 09:15,jonas9@example.com,Search,Invoicing,1,6,No,38,Faster support replies.\n2025-03-11 09:15,keiko10@example.com,Search,Invoicing,2,9,No,3,\n2025-03-07 09:15,liam11@example.com,Newsletter,\"Invoicing, Reports, Bank sync\",1,6,Yes,8,Recurring invoices that go out on their own every month.\n2025-03-11 09:15,maya12@example.com,Search,\"Expense tracking, Reports\",4,7,No,4,Invoices in more than one currency.\n2025-03-13 09:15,noah13@example.com,Podcast,\"Invoicing, Expense tracking, Reports\",5,9,Yes,7,A mobile app to snap receipts on the go.\n2025-03-12 09:15,olivia14@example.com,Other,\"Invoicing, Reports\",5,5,Yes,15,Bank sync breaks every few days and I have to reconnect.\n2025-03-06 09:15,pablo15@example.com,LinkedIn,\"Invoicing, Expense tracking\",5,9,Yes,7,Export reports to Excel.\n2025-03-09 09:15,quinn16@example.com,LinkedIn,\"Invoicing, Expense tracking, Payroll\",4,7,Yes,15,Cheaper pricing for small teams.\n2025-03-15 09:15,rosa17@example.com,A friend or colleague,Invoicing,2,10,No,14,Better reports for my accountant.\n2025-03-06 09:15,sam18@example.com,Newsletter,Invoicing,5,10,No,6,Recurring invoices that go out on their own every month.\n2025-03-04 09:15,tara19@example.com,Search,\"Invoicing, Expense tracking, Reports\",3,10,No,3,\n2025-03-13 09:15,ada20@example.com,Podcast,\"Invoicing, Reports\",3,9,No,2,\n2025-03-06 09:15,ben21@example.com,Other,\"Invoicing, Reports\",4,7,Yes,6,Cheaper pricing for small teams.\n2025-03-10 09:15,chloe22@example.com,Newsletter,\"Invoicing, Expense tracking, Bank sync\",5,9,Yes,3,\n2025-03-15 09:15,dev23@example.com,Podcast,Expense tracking,3,4,Yes,28,\n2025-03-07 09:15,elena24@example.com,A friend or colleague,\"Expense tracking, Reports\",5,2,Yes,28,Export reports to Excel.\n2025-03-14 09:15,farid25@example.com,Search,\"Invoicing, Bank sync\",4,8,No,2,Cheaper pricing for small teams.\n2025-03-16 09:15,grace26@example.com,Newsletter,\"Invoicing, Reports\",3,10,No,3,Better reports for my accountant.\n2025-03-15 09:15,hugo27@example.com,A friend or colleague,\"Invoicing, Expense tracking, Bank sync, Payroll\",3,6,Yes,36,Better reports for my accountant.\n2025-03-04 09:15,ines28@example.com,Search,Invoicing,4,6,Yes,20,Let me customise the invoice templates.\n2025-03-05 09:15,jonas29@example.com,Search,\"Invoicing, Bank sync\",4,5,Yes,16,Faster support replies.\n2025-03-03 09:15,keiko30@example.com,Search,\"Invoicing, Expense tracking, Reports, Bank sync\",2,3,No,3,Payroll for contractors in other countries.\n2025-03-11 09:15,liam31@example.com,Search,\"Invoicing, Expense tracking, Reports, Payroll\",3,8,No,22,Invoices in more than one currency.\n2025-03-16 09:15,maya32@example.com,Podcast,\"Invoicing, Expense tracking\",5,10,Yes,3,Payroll for contractors in other countries.\n2025-03-10 09:15,noah33@example.com,Search,\"Invoicing, Expense tracking\",4,10,Yes,20,\n2025-03-10 09:15,olivia34@example.com,Search,\"Invoicing, Reports\",5,4,No,4,Export reports to Excel.\n2025-03-05 09:15,pablo35@example.com,LinkedIn,Invoicing,5,5,Yes,2,Export reports to Excel.\n2025-03-12 09:15,quinn36@example.com,Search,\"Invoicing, Expense tracking, Reports, Bank sync\",3,7,Yes,2,Better reports for my accountant.\n2025-03-05 09:15,rosa37@example.com,Newsletter,\"Invoicing, Expense tracking, Payroll\",4,7,,17,\n2025-03-17 09:15,sam38@example.com,A friend or colleague,\"Invoicing, Expense tracking, Reports, Payroll\",4,5,Yes,6,\n2025-03-13 09:15,tara39@example.com,Other,\"Invoicing, Expense tracking, Reports\",4,4,Yes,3,Faster support replies.\n2025-03-05 09:15,ada40@example.com,Search,Invoicing,4,7,Yes,24,Recurring invoices that go out on their own every month.\n2025-03-12 09:15,ben41@example.com,LinkedIn,\"Invoicing, Expense tracking, Reports, Bank sync\",5,7,Yes,18,Dark mode please!\n2025-03-08 09:15,chloe42@example.com,Other,\"Invoicing, Expense tracking, Reports, Bank sync\",4,10,Yes,32,Bank sync breaks every few days and I have to reconnect.\n2025-03-06 09:15,dev43@example.com,Search,\"Invoicing, Reports\",4,9,Yes,19,A mobile app to snap receipts on the go.\n2025-03-10 09:15,elena44@example.com,A friend or colleague,\"Invoicing, Bank sync\",4,4,No,4,\n2025-03-17 09:15,farid45@example.com,Search,\"Invoicing, Expense tracking\",5,7,Yes,32,Bank sync breaks every few days and I have to reconnect.\n2025-03-04 09:15,grace46@example.com,Newsletter,\"Invoicing, Expense tracking\",5,7,,5,Cheaper pricing for small teams.\n2025-03-11 09:15,hugo47@example.com,A friend or colleague,\"Invoicing, Reports, Bank sync\",5,8,Yes,18,\n2025-03-03 09:15,ines48@example.com,Search,\"Invoicing, Reports\",5,8,No,3,Dark mode please!\n2025-03-16 09:15,jonas49@example.com,LinkedIn,\"Invoicing, Expense tracking, Reports, Bank sync\",4,9,,32,Let me customise the invoice templates.\n2025-03-15 09:15,keiko50@example.com,A friend or colleague,\"Invoicing, Expense tracking, Reports\",3,7,Yes,7,\n2025-03-05 09:15,liam51@example.com,LinkedIn,\"Invoicing, Reports\",3,5,Yes,2,\n2025-03-06 09:15,maya52@example.com,Podcast,\"Invoicing, Expense tracking, Reports\",3,5,Yes,3,Faster support replies.\n2025-03-09 09:15,noah53@example.com,Other,\"Invoicing, Expense tracking, Reports, Bank sync\",5,8,Yes,40,Recurring invoices that go out on their own every month.\n2025-03-04 09:15,olivia54@example.com,A friend or colleague,\"Invoicing, Bank sync\",5,8,Yes,3,A mobile app to snap receipts on the go.\n2025-03-16 09:15,pablo55@example.com,LinkedIn,\"Invoicing, Expense tracking, Bank sync\",5,6,No,26,Bank sync breaks every few days and I have to reconnect.\n2025-03-14 09:15,quinn56@example.com,Search,Invoicing,4,10,No,2,\n2025-03-12 09:15,rosa57@example.com,A friend or colleague,Expense tracking,3,5,No,4,Better reports for my accountant.\n2025-03-13 09:15,sam58@example.com,Search,\"Invoicing, Reports, Bank sync\",5,6,Yes,44,\n2025-03-12 09:15,tara59@example.com,Search,\"Expense tracking, Reports\",5,10,No,40,\n2025-03-03 09:15,ada60@example.com,Newsletter,\"Reports, Bank sync, Payroll\",3,7,Yes,5,A mobile app to snap receipts on the go.\n2025-03-17 09:15,ben61@example.com,A friend or colleague,\"Invoicing, Reports, Bank sync, Payroll\",5,6,Yes,32,Invoices in more than one currency.\n2025-03-17 09:15,chloe62@example.com,Podcast,\"Invoicing, Expense tracking\",5,6,No,40,Better reports for my accountant.\n2025-03-14 09:15,dev63@example.com,Search,\"Invoicing, Expense tracking, Bank sync\",4,9,Yes,12,Cheaper pricing for small teams.\n2025-03-10 09:15,elena64@example.com,Newsletter,\"Invoicing, Reports\",5,7,Yes,11,\n2025-03-11 09:15,farid65@example.com,A friend or colleague,\"Reports, Bank sync\",4,10,Yes,12,A mobile app to snap receipts on the go.\n2025-03-08 09:15,grace66@example.com,Podcast,\"Invoicing, Expense tracking\",4,6,Yes,5,\n2025-03-03 09:15,hugo67@example.com,A friend or colleague,\"Invoicing, Reports\",3,8,No,42,A mobile app to snap receipts on the go.\n2025-03-08 09:15,ines68@example.com,A friend or colleague,\"Invoicing, Expense tracking, Bank sync\",4,8,Yes,36,\n2025-03-09 09:15,jonas69@example.com,LinkedIn,\"Invoicing, Reports\",5,3,No,17,Export reports to Excel.\n2025-03-03 09:15,keiko70@example.com,Other,\"Invoicing, Expense tracking\",5,5,No,22,Recurring invoices that go out on their own every month.\n2025-03-07 09:15,liam71@example.com,A friend or colleague,Reports,5,7,Yes,3,Bank sync breaks every few days and I have to reconnect.\n2025-03-12 09:15,maya72@example.com,Podcast,\"Invoicing, Expense tracking\",3,5,,22,Let me customise the invoice templates.\n2025-03-12 09:15,noah73@example.com,LinkedIn,\"Invoicing, Reports\",5,7,No,20,Cheaper pricing for small teams.\n2025-03-05 09:15,olivia74@example.com,Other,\"Invoicing, Expense tracking, Reports, Bank sync\",4,8,No,1,A mobile app to snap receipts on the go.\n2025-03-10 09:15,pablo75@example.com,A friend or colleague,\"Expense tracking, Reports\",5,10,No,19,\n2025-03-15 09:15,quinn76@example.com,Search,\"Invoicing, Reports\",5,7,Yes,30,\n2025-03-04 09:15,rosa77@example.com,LinkedIn,\"Invoicing, Expense tracking\",3,9,Yes,26,\n2025-03-09 09:15,sam78@example.com,Podcast,Reports,3,8,No,20,\n2025-03-07 09:15,tara79@example.com,A friend or colleague,\"Invoicing, Bank sync\",3,10,Yes,12,\n2025-03-04 09:15,ada80@example.com,Search,Expense tracking,4,6,Yes,4,\n2025-03-14 09:15,ben81@example.com,Newsletter,\"Invoicing, Expense tracking, Reports\",5,3,Yes,24,\n2025-03-04 09:15,chloe82@example.com,Search,\"Invoicing, Bank sync\",4,7,Yes,30,Dark mode please!\n2025-03-16 09:15,dev83@example.com,LinkedIn,\"Invoicing, Expense tracking\",4,4,Yes,30,Let me customise the invoice templates.\n2025-03-07 09:15,elena84@example.com,Newsletter,\"Invoicing, Reports\",4,10,No,5,Let me customise the invoice templates.\n2025-03-06 09:15,farid85@example.com,Podcast,Invoicing,4,5,Yes,3,A mobile app to snap receipts on the go.\n2025-03-11 09:15,grace86@example.com,Search,\"Invoicing, Expense tracking, Bank sync\",4,10,No,12,Payroll for contractors in other countries.\n2025-03-11 09:15,hugo87@example.com,Newsletter,Invoicing,5,9,No,4,\n2025-03-05 09:15,ines88@example.com,A friend or colleague,\"Invoicing, Bank sync\",2,10,Yes,24,\n2025-03-05 09:15,jonas89@example.com,Search,\"Invoicing, Expense tracking, Reports\",5,7,Yes,5,Better reports for my accountant.\n2025-03-14 09:15,keiko90@example.com,LinkedIn,\"Invoicing, Expense tracking, Reports, Bank sync\",3,8,Yes,30,\n2025-03-03 09:15,liam91@example.com,Search,\"Invoicing, Reports\",4,9,Yes,7,Invoices in more than one currency.\n2025-03-11 09:15,maya92@example.com,Podcast,\"Invoicing, Expense tracking, Reports\",4,10,No,6,\n2025-03-05 09:15,noah93@example.com,Search,\"Invoicing, Payroll\",4,10,No,19,\n2025-03-08 09:15,olivia94@example.com,Other,Invoicing,4,5,Yes,3,A mobile app to snap receipts on the go.\n2025-03-14 09:15,pablo95@example.com,Podcast,\"Invoicing, Expense tracking, Bank sync\",4,9,Yes,9,Invoices in more than one currency.\n2025-03-13 09:15,quinn96@example.com,Search,Invoicing,5,7,Yes,2,Dark mode please!\n2025-03-12 09:15,rosa97@example.com,Other,\"Invoicing, Expense tracking, Reports\",4,10,,6,\n2025-03-07 09:15,sam98@example.com,LinkedIn,\"Invoicing, Expense tracking, Payroll\",5,10,Yes,30,Better reports for my accountant.\n2025-03-10 09:15,tara99@example.com,A friend or colleague,,4,10,Yes,4,\n2025-03-06 09:15,ada100@example.com,A friend or colleague,\"Invoicing, Expense tracking, Reports\",3,10,Yes,2,Cheaper pricing for small teams.\n2025-03-17 09:15,ben101@example.com,Search,Payroll,5,9,Yes,5,Invoices in more than one currency.\n2025-03-14 09:15,chloe102@example.com,LinkedIn,\"Expense tracking, Bank sync\",5,6,Yes,40,Invoices in more than one currency.\n2025-03-08 09:15,dev103@example.com,Search,\"Invoicing, Bank sync\",2,6,Yes,16,A mobile app to snap receipts on the go.\n2025-03-06 09:15,elena104@example.com,Search,\"Invoicing, Expense tracking, Bank sync\",5,8,Yes,45,Export reports to Excel.\n2025-03-03 09:15,farid105@example.com,Newsletter,\"Invoicing, Expense tracking, Reports, Bank sync\",3,6,No,3,Payroll for contractors in other countries.\n2025-03-04 09:15,grace106@example.com,A friend or colleague,\"Invoicing, Expense tracking, Reports\",5,10,No,34,Export reports to Excel.\n2025-03-07 09:15,hugo107@example.com,Podcast,\"Invoicing, Expense tracking, Reports, Bank sync\",3,10,Yes,22,Invoices in more than one currency.\n2025-03-13 09:15,ines108@example.com,A friend or colleague,\"Expense tracking, Bank sync\",4,2,Yes,4,\n2025-03-11 09:15,jonas109@example.com,A friend or colleague,\"Expense tracking, Bank sync\",5,10,Yes,34,\n2025-03-16 09:15,keiko110@example.com,Other,,5,4,Yes,14,\n2025-03-13 09:15,liam111@example.com,LinkedIn,\"Invoicing, Expense tracking, Reports, Bank sync\",5,8,Yes,34,Bank sync breaks every few days and I have to reconnect.\n2025-03-14 09:15,maya112@example.com,Search,\"Expense tracking, Bank sync\",3,9,Yes,12,A mobile app to snap receipts on the go.\n2025-03-05 09:15,noah113@example.com,Search,Invoicing,5,7,Yes,4,Bank sync breaks every few days and I have to reconnect.\n2025-03-07 09:15,olivia114@example.com,Search,\"Invoicing, Expense tracking, Reports, Bank sync\",4,9,Yes,2,Export reports to Excel.\n2025-03-08 09:15,pablo115@example.com,Newsletter,Invoicing,2,7,Yes,46,Bank sync breaks every few days and I have to reconnect.\n2025-03-07 09:15,quinn116@example.com,Newsletter,Expense tracking,3,5,No,13,Invoices in more than one currency.\n2025-03-15 09:15,rosa117@example.com,Other,\"Invoicing, Bank sync\",2,8,Yes,10,Let me customise the invoice templates.\n2025-03-09 09:15,sam118@example.com,LinkedIn,\"Invoicing, Expense tracking, Bank sync\",5,8,Yes,2,Let me customise the invoice templates.\n2025-03-10 09:15,tara119@example.com,Search,Expense tracking,5,6,Yes,19,Cheaper pricing for small teams.\n";
+function parseCsv138(text: string): string[][] {
+  const rows: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+const SURVEY_TYPES138: [string, string][] = [['single', 'Single choice'], ['multi', 'Multiple choice'], ['yesno', 'Yes or no'], ['rating', 'Rating scale'], ['number', 'Number'], ['text', 'Free text'], ['datetime', 'Date and time'], ['leave', 'Leave out']];
+function detectSurveyType138(header: string, values: string[]): string {
+  const vals = values.filter((v) => v.trim() !== '');
+  if (/e-?mail/i.test(header) || (vals.length && vals.every((v) => /^[^@\s]+@[^@\s]+\./.test(v.trim())))) return 'leave';
+  if (/timestamp|submitted|date|time/i.test(header) && vals.some((v) => /\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(v))) return 'datetime';
+  const uniq = Array.from(new Set(vals.map((v) => v.trim().toLowerCase())));
+  if (uniq.length && uniq.every((v) => ['yes', 'no', 'y', 'n', 'true', 'false'].includes(v))) return 'yesno';
+  const nums = vals.map((v) => parseFloat(v)).filter((n) => !isNaN(n));
+  if (vals.length && nums.length === vals.length) {
+    const ints = nums.every((n) => Number.isInteger(n));
+    const max = Math.max(...nums); const min = Math.min(...nums);
+    if (ints && min >= 0 && max <= 10 && uniq.length <= 11 && (max <= 5 || min <= 1)) return 'rating';
+    return 'number';
+  }
+  if (vals.some((v) => v.includes(',') || v.includes(';'))) return 'multi';
+  const avgLen = vals.reduce((a, v) => a + v.length, 0) / Math.max(1, vals.length);
+  if (uniq.length > Math.max(12, vals.length / 2) || avgLen > 40) return 'text';
+  return 'single';
+}
+const STOP138 = new Set('the a an and or to of for in on it is are we i you our my me please would like get with that this from have has be can more'.split(' '));
+
+function SurveyTool138() {
+  const [csv, setCsv] = useState(SURVEY_SAMPLE138);
+  const [isSample, setIsSample] = useState(true);
+  const [overrides, setOverrides] = useLocal120('zp-survey-types-138', {});
+  const [filter, setFilter] = useState<{ col: number; value: string } | null>(null);
+  const parsed = useMemo(() => parseCsv138(csv), [csv]);
+  const headers = parsed[0] || [];
+  const allRows = parsed.slice(1);
+  const rows = filter ? allRows.filter((r) => {
+    const cell = (r[filter.col] || '').trim();
+    return cell === filter.value || cell.split(/[,;]/).map((x) => x.trim()).includes(filter.value);
+  }) : allRows;
+  const types = headers.map((h, i) => overrides[h] || detectSurveyType138(h, allRows.map((r) => r[i] || '')));
+  const counted = types.filter((t) => t !== 'leave').length;
+  const answerRates = headers.map((h, i) => types[i] === 'leave' ? null : pct138(rows.filter((r) => (r[i] || '').trim() !== '').length, rows.length)).filter((x) => x !== null) as number[];
+  const avgRate = answerRates.length ? answerRates.reduce((a, b) => a + b, 0) / answerRates.length : 0;
+  const dateCol = types.indexOf('datetime');
+  let collected = '';
+  if (dateCol >= 0) {
+    const days = rows.map((r) => (r[dateCol] || '').slice(0, 10)).filter(Boolean).sort();
+    if (days.length) collected = `${Math.round((Date.parse(days[days.length - 1]) - Date.parse(days[0])) / 86400000) + 1} days, ${days[0]} to ${days[days.length - 1]}`;
+  }
+  const summarize = (i: number) => {
+    const type = types[i];
+    const vals = rows.map((r) => (r[i] || '').trim()).filter(Boolean);
+    const lines: string[] = [`${headers[i]} — ${vals.length} of ${rows.length} answered (${fmtPct138(pct138(vals.length, rows.length))})`];
+    if (type === 'leave') { lines.push('Left out.'); return lines; }
+    if (type === 'datetime') {
+      const days = vals.map((v) => v.slice(0, 10)).sort();
+      const counts = new Map<string, number>(); days.forEach((d) => counts.set(d, (counts.get(d) || 0) + 1));
+      const busiest = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0];
+      lines.push(`From ${days[0]} to ${days[days.length - 1]}. Busiest day: ${busiest[0]} with ${busiest[1]} answers.`);
+      return lines;
+    }
+    if (type === 'rating' || type === 'number') {
+      const nums = vals.map((v) => parseFloat(v)).filter((n) => !isNaN(n)).sort((a, b) => a - b);
+      const avg = nums.reduce((a, b) => a + b, 0) / Math.max(1, nums.length);
+      const median = nums.length ? (nums[Math.floor((nums.length - 1) / 2)] + nums[Math.floor(nums.length / 2)]) / 2 : 0;
+      if (type === 'rating') {
+        const max = Math.max(...nums, 5);
+        lines.push(`Average ${Math.round(avg * 100) / 100} out of ${max}, median ${median}.`);
+        if (max > 5) {
+          const prom = nums.filter((n) => n >= 9).length; const detr = nums.filter((n) => n <= 6).length;
+          lines.push(`NPS ${Math.round(pct138(prom, nums.length) - pct138(detr, nums.length)) >= 0 ? '+' : ''}${Math.round(pct138(prom, nums.length) - pct138(detr, nums.length))} — promoters ${fmtPct138(pct138(prom, nums.length))} minus detractors ${fmtPct138(pct138(detr, nums.length))}.`);
+        }
+        for (let v = Math.min(...nums, 0); v <= max; v++) {
+          const c = nums.filter((n) => n === v).length;
+          lines.push(`${v}: ${c} (${fmtPct138(pct138(c, vals.length))})`);
+        }
+      } else {
+        lines.push(`Average ${Math.round(avg * 100) / 100}, median ${median}, lowest ${nums[0]}, highest ${nums[nums.length - 1]}.`);
+        const width = Math.max(1, Math.ceil((nums[nums.length - 1] - Math.min(0, nums[0]) + 1) / 5 / 10) * 10) || 10;
+        for (let lo = Math.floor(Math.min(0, nums[0]) / width) * width; lo <= nums[nums.length - 1]; lo += width) {
+          const c = nums.filter((n) => n >= lo && n < lo + width).length;
+          if (c) lines.push(`${lo} to ${lo + width - 1}: ${c} (${fmtPct138(pct138(c, vals.length))})`);
+        }
+      }
+      return lines;
+    }
+    if (type === 'text') {
+      const words = new Map<string, number>(); const phrases = new Map<string, number>();
+      vals.forEach((v) => {
+        const toks = v.toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !STOP138.has(w));
+        toks.forEach((w) => words.set(w, (words.get(w) || 0) + 1));
+        for (let k = 0; k + 1 < toks.length; k++) { const p = toks[k] + ' ' + toks[k + 1]; phrases.set(p, (phrases.get(p) || 0) + 1); }
+      });
+      const top = (mp: Map<string, number>, n: number) => Array.from(mp.entries()).sort((a, b) => b[1] - a[1]).slice(0, n).map(([w, c]) => `${w} ${c}`).join(', ');
+      lines.push('Top words: ' + top(words, 12));
+      lines.push('Top phrases: ' + top(phrases, 7));
+      return lines;
+    }
+    const counts = new Map<string, number>();
+    vals.forEach((v) => {
+      const parts = type === 'multi' ? v.split(/[,;]/).map((x) => x.trim()).filter(Boolean) : [v];
+      parts.forEach((p) => counts.set(p, (counts.get(p) || 0) + 1));
+    });
+    Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).forEach(([v, c]) => lines.push(`${v}: ${c} (${fmtPct138(pct138(c, vals.length))})`));
+    if (type === 'multi') lines.push('People could pick more than one, so the shares add up to more than 100%.');
+    return lines;
+  };
+  const summaryCsv = ['Question,Type,Answered,Responses,Detail',
+    ...headers.map((h, i) => [JSON.stringify(h), types[i], rows.filter((r) => (r[i] || '').trim() !== '').length, rows.length,
+      JSON.stringify(summarize(i).slice(1).join(' '))].join(','))].join('\n');
+  const onFile = async (f: File | undefined) => { if (f) { setCsv(await f.text()); setIsSample(false); setFilter(null); } };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop a survey CSV — exports from Google Forms, Typeform, Tally and the like — for counts and charts per question. Read on your device, never uploaded or saved.</p>
+      <p className="text-sm" role="status"><strong>{rows.length} responses{filter ? ` (filtered: ${headers[filter.col]} = ${filter.value})` : ''}.</strong> {counted} questions counted, {types.length - counted} left out. Click any answer to see only the people who gave it.{isSample ? ' Sample data: 120 answers to a product survey.' : ''}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Responses" value={String(rows.length)} />
+        <Stat120 label="Questions" value={String(counted)} sub={(types.length - counted) + ' left out'} />
+        <Stat120 label="Answer rate" value={fmtPct138(avgRate)} sub="average per question" />
+        <Stat120 label="Collected over" value={collected.split(',')[0] || '—'} sub={collected.split(', ').slice(1).join(', ')} />
+      </div>
+      {filter && <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setFilter(null)}>Clear filter ({headers[filter.col]} = {filter.value})</button>}
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={summaryCsv} filename="survey-summary.csv" label="Download summary CSV" type="text/csv" />
+        <CopyBtn text={headers.map((_, i) => summarize(i).join('\n')).join('\n\n')} label="Copy every question" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setCsv(SURVEY_SAMPLE138); setIsSample(true); setFilter(null); }}>Load sample</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setOverrides({})}>Reset the question types</button>
+      </div>
+      {headers.map((h, i) => {
+        const lines = summarize(i);
+        const type = types[i];
+        const vals = rows.map((r) => (r[i] || '').trim()).filter(Boolean);
+        const counts = new Map<string, number>();
+        if (['single', 'multi', 'yesno', 'rating'].includes(type)) vals.forEach((v) => {
+          (type === 'multi' ? v.split(/[,;]/).map((x) => x.trim()).filter(Boolean) : [v]).forEach((p) => counts.set(p, (counts.get(p) || 0) + 1));
+        });
+        const maxC = Math.max(1, ...Array.from(counts.values()));
+        return (
+          <div key={i} className="space-y-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="flex flex-wrap items-center gap-2">
+              <strong className="text-sm">{i + 1}. {h}</strong>
+              <CopyBtn text={lines.join('\n')} label="Copy" />
+              <label className="text-xs font-semibold">Read this question as{' '}
+                <select className={inputCls + ' !w-auto'} value={type} aria-label={'Type for ' + h}
+                  onChange={(e) => setOverrides({ ...overrides, [h]: (e.target as HTMLSelectElement).value })}>
+                  {SURVEY_TYPES138.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+                </select></label>
+            </div>
+            <p className="text-sm">{lines[0].split(' — ')[1] || ''}</p>
+            {lines.slice(1).filter((l) => !counts.size || l.startsWith('Average') || l.startsWith('NPS') || l.startsWith('People') || l.startsWith('Top') || l.startsWith('From') || l.startsWith('Left')).map((l, li) => <p key={li} className="text-sm">{l}</p>)}
+            {Array.from(counts.entries()).sort((a, b) => type === 'rating' ? parseFloat(a[0]) - parseFloat(b[0]) : b[1] - a[1]).map(([v, c]) => (
+              <button key={v} type="button" className="flex w-full items-center gap-2 text-left text-sm min-h-[44px]" onClick={() => setFilter({ col: i, value: v })} aria-label={'Filter by ' + v}>
+                <span className="w-48 shrink-0">{v}</span>
+                <span className="h-3 rounded bg-[#3a95f5]" style={{ width: Math.max(2, pct138(c, maxC) * 0.5) + '%' }} />
+                <span>{c} ({fmtPct138(pct138(c, vals.length))})</span>
+              </button>
+            ))}
+            {type === 'text' && (
+              <details><summary className="cursor-pointer text-sm font-semibold">Read all {vals.length} answers</summary>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{vals.map((v, vi) => <li key={vi}>{v}</li>)}</ul></details>
+            )}
+          </div>
+        );
+      })}
+      <Field label="Your survey CSV — drop a file or paste it (answers stay in memory only, gone when you close the page)">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={6} value={isSample ? '' : csv} placeholder="Paste CSV here, or use the file picker below"
+          onChange={(e) => { setCsv((e.target as HTMLTextAreaElement).value); setIsSample(false); setFilter(null); }} />
+      </Field>
+      <input type="file" accept=".csv,text/csv" aria-label="Survey CSV file" onChange={(e) => onFile((e.target as HTMLInputElement).files?.[0])} />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The question types you change are saved in this browser. The answers never are.</p>
+    </div>
+  );
+}
+
+/* ---- SWOT Builder ---- */
+const SWOT_QUADS138 = [
+  { key: 'strengths', title: 'Strengths', sub: 'Internal, helpful', prompts: ['What do you do better than the alternatives?', 'What do customers praise or come back for?', 'What do you have that is hard to copy: skills, data, relationships?'] },
+  { key: 'weaknesses', title: 'Weaknesses', sub: 'Internal, harmful', prompts: ['Where do you lose deals or customers?', 'What are you short of: skills, money, time, features?', 'What do customers complain about?'] },
+  { key: 'opportunities', title: 'Opportunities', sub: 'External, helpful', prompts: ['What is changing in the market, technology or rules that could help you?', 'Which customers are badly served by today’s options?', 'Which partners or channels could open up?'] },
+  { key: 'threats', title: 'Threats', sub: 'External, harmful', prompts: ['What are competitors doing, or about to do?', 'Which changes in costs, platforms or rules could hurt you?', 'What could make customers stop buying?'] },
+];
+const SWOT_SAMPLE138 = {
+  name: 'Ledgerly', showTows: true,
+  strengths: ['Founder was a freelance accountant for 9 years', 'Bank feeds sort 80% of transactions without help', 'Support answered by people who do bookkeeping', 'Loyal early users who refer friends'],
+  weaknesses: ['Two-person team, no full-time sales', 'No mobile app yet', 'Only one country’s tax rules covered', 'Brand unknown outside a few freelancer forums'],
+  opportunities: ['Digital tax filing becomes compulsory for sole traders next year', 'Accountants want clients who keep tidy books', 'Freelancer communities looking for tool partners', 'Big suites raising prices for small plans'],
+  threats: ['Banks adding free bookkeeping to business accounts', 'A large suite launching a cut-down free plan', 'Tax deadline changes that need fast product updates', 'Rising bank feed costs from the data provider'],
+  so: ['Launch a filing-ready plan before the new rules, sold through freelancer communities', 'Give accountants a free seat so they recommend us to clients'],
+  wo: ['Partner with an accounting firm for a second country instead of building it alone'],
+  st: ['Lead with human support in every comparison against bank tools'],
+  wt: ['Ship a simple mobile receipt capture before the free plans arrive', 'Negotiate a two-year price on bank feeds'],
+};
+const SWOT_BAKERY138 = {
+  name: 'Crumb & Co bakery', showTows: true,
+  strengths: ['Sourdough regulars queue on Saturdays', 'Baker trained in Paris, recipes are our own'],
+  weaknesses: ['One oven, sold out by noon', 'No online ordering'],
+  opportunities: ['New flats opening across the street', 'Cafes nearby want wholesale loaves'],
+  threats: ['Supermarket bakery expanding', 'Butter and flour prices rising'],
+  so: ['Offer Saturday pre-orders to the new flats'], wo: ['Wholesale loaves fund a second oven'],
+  st: ['Sell the story: real sourdough, baked here'], wt: ['Lock in a flour contract for a year'],
+};
+const TOWS138 = [
+  { key: 'so', title: 'SO: strengths and opportunities', prompt: 'Which strength lets you take which opportunity?', a: 'strengths', b: 'opportunities' },
+  { key: 'wo', title: 'WO: weaknesses and opportunities', prompt: 'Which opportunity helps you fix or get around a weakness?', a: 'weaknesses', b: 'opportunities' },
+  { key: 'st', title: 'ST: strengths and threats', prompt: 'Which strength protects you from which threat?', a: 'strengths', b: 'threats' },
+  { key: 'wt', title: 'WT: weaknesses and threats', prompt: 'Which weakness would a threat hit hardest, and how do you shrink it?', a: 'weaknesses', b: 'threats' },
+];
+
+function SwotTool138() {
+  const [st, setSt] = useLocal120('zp-swot-138', SWOT_SAMPLE138);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const list = (k: string): string[] => Array.isArray(st[k]) ? st[k] : [];
+  const setList = (k: string, v: string[]) => setSt({ ...st, [k]: v });
+  const addItems = (k: string) => {
+    const parts = (drafts[k] || '').split('\n').map((x) => x.trim()).filter(Boolean);
+    if (parts.length) { setList(k, [...list(k), ...parts]); setDrafts({ ...drafts, [k]: '' }); }
+  };
+  const checks: string[] = [];
+  SWOT_QUADS138.forEach((q) => { if (!list(q.key).filter(Boolean).length) checks.push(q.title + ' is empty.'); });
+  const all = SWOT_QUADS138.flatMap((q) => list(q.key).map((x) => x.trim().toLowerCase()).filter(Boolean));
+  if (new Set(all).size !== all.length) checks.push('Something is listed twice — each point belongs in one quadrant.');
+  ['opportunities', 'threats'].forEach((k) => list(k).forEach((x) => {
+    if (/\bour (team|product|app|support|price)\b|\bwe (have|lack|need)\b/i.test(x)) checks.push(`"${x}" sounds internal — opportunities and threats come from outside.`);
+  }));
+  const md = [`# SWOT — ${st.name}`, '',
+    ...SWOT_QUADS138.flatMap((q) => [`## ${q.title}`, ...list(q.key).map((x) => '- ' + x), '']),
+    ...(st.showTows ? ['## TOWS strategies', '', ...TOWS138.flatMap((t) => [`### ${t.title}`, ...list(t.key).map((x) => '- ' + x), ''])] : [])].join('\n');
+  const downloadPng = () => {
+    const W = 1600; const colW = (W - 120) / 2;
+    const wrap = (ctx: CanvasRenderingContext2D, text: string, max: number) => {
+      const words = text.split(/\s+/); const lines: string[] = []; let cur = '';
+      words.forEach((w) => { if (ctx.measureText(cur + ' ' + w).width > max && cur) { lines.push(cur); cur = w; } else cur = cur ? cur + ' ' + w : w; });
+      if (cur) lines.push(cur); return lines;
+    };
+    const measure = document.createElement('canvas').getContext('2d')!;
+    measure.font = '26px sans-serif';
+    const quadLines = SWOT_QUADS138.map((q) => list(q.key).flatMap((x) => wrap(measure, '• ' + x, colW - 40)));
+    const rowH = [0, 1].map((r) => Math.max(quadLines[r * 2].length, quadLines[r * 2 + 1].length) * 36 + 90);
+    const towsLines = st.showTows ? TOWS138.flatMap((t) => [t.title, ...list(t.key).flatMap((x) => wrap(measure, '• ' + x, W - 160))]) : [];
+    const H = 140 + rowH[0] + rowH[1] + (towsLines.length ? 60 + towsLines.length * 36 : 40);
+    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#14161c'; ctx.font = 'bold 44px sans-serif';
+    ctx.fillText('SWOT — ' + st.name, 40, 70);
+    const fills = ['#e6f4ea', '#fdecea', '#e8f0fe', '#fef7e0'];
+    SWOT_QUADS138.forEach((q, qi) => {
+      const x = 40 + (qi % 2) * (colW + 40); const y = 110 + (qi < 2 ? 0 : rowH[0] + 20);
+      ctx.fillStyle = fills[qi]; ctx.fillRect(x, y, colW, rowH[qi < 2 ? 0 : 1]);
+      ctx.fillStyle = '#14161c'; ctx.font = 'bold 30px sans-serif'; ctx.fillText(q.title, x + 20, y + 44);
+      ctx.font = '26px sans-serif';
+      quadLines[qi].forEach((l, li) => ctx.fillText(l, x + 20, y + 90 + li * 36));
+    });
+    let y = 110 + rowH[0] + rowH[1] + 70;
+    ctx.font = '26px sans-serif';
+    towsLines.forEach((l) => { ctx.fillStyle = '#14161c'; ctx.fillText(l, 40, y); y += 36; });
+    canvas.toBlob((b) => { if (b) downloadBlob(b, 'swot.png'); });
+  };
+  const editor = (k: string, singular: string) => (
+    <div className="space-y-2">
+      {list(k).map((item, i) => (
+        <div key={i} className="flex gap-2">
+          <input className={inputCls} value={item} aria-label={singular + ' ' + (i + 1)}
+            onChange={(e) => setList(k, list(k).map((x, j) => (j === i ? (e.target as HTMLInputElement).value : x)))} />
+          <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove ' + singular + ' ' + (i + 1)}
+            onClick={() => setList(k, list(k).filter((_, j) => j !== i))}>Remove</button>
+        </div>
+      ))}
+      <div className="flex gap-2">
+        <input className={inputCls} value={drafts[k] || ''} placeholder={'Add a ' + singular}
+          aria-label={'Add a ' + singular}
+          onChange={(e) => setDrafts({ ...drafts, [k]: (e.target as HTMLInputElement).value })}
+          onKeyDown={(e) => { if (e.key === 'Enter') addItems(k); }}
+          onPaste={(e) => { const t = e.clipboardData.getData('text'); if (t.includes('\n')) { e.preventDefault(); setDrafts({ ...drafts, [k]: t }); } }} />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => addItems(k)}>Add</button>
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A 2 × 2 SWOT grid with TOWS strategies and a PNG export. One short point per line; pasting several lines into an Add box adds them all. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>SWOT for {st.name}:</strong> {SWOT_QUADS138.map((q) => `${list(q.key).length} ${q.title.toLowerCase()}`).join(', ')}{st.showTows ? `, ${TOWS138.reduce((a, t) => a + list(t.key).length, 0)} TOWS strategies` : ''}. {checks.length ? checks.join(' ') : 'Every quadrant has points, nothing is listed twice, and opportunities and threats all look external.'}</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Business, product or plan"><input className={inputCls} value={st.name} onChange={(e) => setSt({ ...st, name: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="Start from"><span className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SWOT_SAMPLE138)}>Bookkeeping SaaS</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SWOT_BAKERY138)}>Local bakery</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ name: '', showTows: true, strengths: [], weaknesses: [], opportunities: [], threats: [], so: [], wo: [], st: [], wt: [] })}>Blank</button>
+        </span></Field>
+        <Field label="Turn it into strategies (TOWS)"><button type="button" aria-pressed={!!st.showTows}
+          className={(st.showTows ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setSt({ ...st, showTows: !st.showTows })}>
+          {st.showTows ? 'TOWS on' : 'TOWS off'}</button></Field>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        {SWOT_QUADS138.map((q) => (
+          <div key={q.key} className="space-y-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm"><strong>{q.title}</strong> <span className="text-[#7b7f8a]">{list(q.key).length} · {q.sub}</span></p>
+            <ul className="list-disc pl-5 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{q.prompts.map((p) => <li key={p}>{p}</li>)}</ul>
+            {editor(q.key, q.title.slice(0, -1).toLowerCase())}
+          </div>
+        ))}
+      </div>
+      {st.showTows && (
+        <div className="space-y-4">
+          <p className="text-sm"><strong>TOWS strategies.</strong> Read the two lists side by side, then write what you will do. One strategy per line.</p>
+          {TOWS138.map((t) => (
+            <div key={t.key} className="space-y-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+              <p className="text-sm"><strong>{t.title}</strong> — {t.prompt}</p>
+              <div className="grid gap-3 sm:grid-cols-2 text-sm">
+                {[t.a, t.b].map((k) => (
+                  <div key={k}><strong>{SWOT_QUADS138.find((q) => q.key === k)?.title}</strong>
+                    <ul className="list-disc pl-5">{list(k).map((x, i) => <li key={i}>{x}</li>)}</ul></div>
+                ))}
+              </div>
+              {editor(t.key, t.key.toUpperCase() + ' strategy')}
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Strengths and weaknesses are about you, today. Opportunities and threats come from outside, and you cannot control them, only prepare. The image is 1600 pixels wide and grows taller to fit every point, with your TOWS strategies under the grid.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download PNG</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="swot.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SWOT_SAMPLE138)}>Reset to the example</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Tech Debt Register ---- */
+type Debt138 = { title: string; area: string; owner: string; desc: string; impact: number; risk: number; effort: string; hours: number; status: string };
+const DEBT_SAMPLE138: Debt138[] = [
+  { title: 'Deploys need a manual SSH step', area: 'Infrastructure', owner: 'Sam', desc: 'Someone has to log in and restart the worker after each deploy. Easy to forget, and only two people know how.', impact: 3, risk: 4, effort: 'S', hours: 2, status: 'Open' },
+  { title: 'Prices hard-coded in three places', area: 'Backend', owner: '', desc: 'The pricing page, checkout and the invoice template each have their own copy.', impact: 3, risk: 4, effort: 'S', hours: 1, status: 'Open' },
+  { title: 'Failed billing webhooks replayed by hand', area: 'Backend', owner: 'Sam', desc: 'No retry queue: when a webhook fails, someone replays it from the payment dashboard.', impact: 4, risk: 5, effort: 'M', hours: 3, status: 'Open' },
+  { title: 'No tests on the signup flow', area: 'Testing', owner: 'Lea', desc: '', impact: 4, risk: 4, effort: 'M', hours: 2, status: 'Planned' },
+  { title: 'Image uploads stored on the app server', area: 'Infrastructure', owner: 'Sam', desc: 'Lost if the server is replaced. Move to object storage.', impact: 3, risk: 5, effort: 'L', hours: 1, status: 'Open' },
+  { title: 'Move to the new email provider', area: 'Backend', owner: 'Lea', desc: '', impact: 3, risk: 3, effort: 'M', hours: 2, status: 'Fixed' },
+  { title: 'Reports query scans the whole events table', area: 'Data', owner: 'Lea', desc: 'Dashboards take 20 seconds for the biggest accounts.', impact: 4, risk: 3, effort: 'L', hours: 4, status: 'In progress' },
+  { title: 'Admin panel has no audit log', area: 'Security', owner: '', desc: '', impact: 2, risk: 4, effort: 'M', hours: 0.5, status: 'Open' },
+  { title: 'Flaky end-to-end tests', area: 'Testing', owner: 'Ines', desc: 'About one run in five fails for no reason and gets re-run.', impact: 3, risk: 2, effort: 'M', hours: 3, status: 'In progress' },
+  { title: 'No staging database', area: 'Infrastructure', owner: '', desc: '', impact: 3, risk: 3, effort: 'XL', hours: 3, status: 'Open' },
+  { title: 'Old class components in settings', area: 'Frontend', owner: 'Ines', desc: 'Works fine. Rewrite only if we touch those screens.', impact: 2, risk: 2, effort: 'L', hours: 1, status: 'Accepted' },
+];
+const EFFORT138: Record<string, number> = { S: 1, M: 2, L: 3, XL: 5 };
+const debtScore138 = (d: Debt138) => (d.impact * d.risk) / (EFFORT138[d.effort] || 1);
+const fmtScore138 = (n: number) => (Math.round(n * 10) / 10).toString();
+
+function TechDebtTool138() {
+  const [st, setSt] = useLocal120('zp-debt-138', { items: DEBT_SAMPLE138, rate: 75, currency: '$', sprintWeeks: 2 });
+  const [area, setArea] = useState('All areas');
+  const [status, setStatus] = useState('Not fixed');
+  const [sortKey, setSortKey] = useState('score');
+  const [editing, setEditing] = useState(-1);
+  const items: Debt138[] = Array.isArray(st.items) ? st.items : DEBT_SAMPLE138;
+  const cur = st.currency || '$';
+  const mny = (n: number) => cur + Math.round(n).toLocaleString('en-US');
+  const open = items.filter((d) => d.status !== 'Fixed');
+  const hours = open.reduce((a, d) => a + (Number(d.hours) || 0), 0);
+  const sprintsPerYear = 52 / (Number(st.sprintWeeks) || 2);
+  const ranked = [...items].sort((a, b) => debtScore138(b) - debtScore138(a) || items.indexOf(a) - items.indexOf(b));
+  const first = ranked.find((d) => d.status !== 'Fixed');
+  const shown = items
+    .filter((d) => (area === 'All areas' || d.area === area) && (status === 'All' || (status === 'Not fixed' ? d.status !== 'Fixed' : d.status === status)))
+    .sort((a, b) => sortKey === 'hours' ? b.hours - a.hours : sortKey === 'title' ? a.title.localeCompare(b.title) : debtScore138(b) - debtScore138(a) || items.indexOf(a) - items.indexOf(b));
+  const byArea = useMemo(() => {
+    const map = new Map<string, { h: number; n: number }>();
+    open.forEach((d) => { const e = map.get(d.area) || { h: 0, n: 0 }; e.h += Number(d.hours) || 0; e.n++; map.set(d.area, e); });
+    return Array.from(map.entries()).sort((a, b) => b[1].h - a[1].h);
+  }, [items]);
+  const setItem = (i: number, k: string, v: any) => setSt({ ...st, items: items.map((d, j) => (j === i ? { ...d, [k]: v } : d)) });
+  const md = ['# Tech debt register', '',
+    'Priority score = (impact x risk) / effort, with effort as points: S 1, M 2, L 3, XL 5. Higher means fix sooner.', '',
+    '| # | Score | Item | Area | Impact | Risk | Effort | Hours lost per sprint | Owner | Status |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+    ...ranked.map((d, i) => `| ${i + 1} | ${fmtScore138(debtScore138(d))} | ${d.title} | ${d.area} | ${d.impact} | ${d.risk} | ${d.effort} | ${d.hours} | ${d.owner} | ${d.status} |`),
+    '', `Not fixed: ${open.length} items, ${hours} hours lost per sprint.`, '',
+    '## Details', '',
+    ...ranked.filter((d) => d.desc).flatMap((d) => [`### ${d.title}`, d.desc, ''])].join('\n');
+  const csvOut = ['Score,Item,Area,Impact,Risk,Effort,Hours lost per sprint,Owner,Status,Description',
+    ...ranked.map((d) => [fmtScore138(debtScore138(d)), JSON.stringify(d.title), d.area, d.impact, d.risk, d.effort, d.hours, d.owner, d.status, JSON.stringify(d.desc)].join(','))].join('\n');
+  const restore = async (f: File | undefined) => {
+    if (!f) return;
+    try { const data = JSON.parse(await f.text()); if (Array.isArray(data.items)) setSt(data); } catch { /* not a backup */ }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Keep a register of tech debt, scored by impact × risk ÷ effort, with the hours it costs every sprint. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{hours} h lost per sprint, {mny(hours * (Number(st.rate) || 0) * sprintsPerYear)} a year.</strong>{first ? ` Fix first: ${first.title} (score ${fmtScore138(debtScore138(first))}, ${first.hours} h lost per sprint).` : ''}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Not fixed" value={String(open.length)} sub={items.length - open.length + ' fixed'} />
+        <Stat120 label="Hours per sprint" value={hours + ' h'} sub={st.sprintWeeks + '-week sprints'} />
+        <Stat120 label="Cost per sprint" value={mny(hours * (Number(st.rate) || 0))} sub={`at ${cur}${st.rate} an hour`} />
+        <Stat120 label="Cost per year" value={mny(hours * (Number(st.rate) || 0) * sprintsPerYear)} sub={sprintsPerYear + ' sprints'} />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Priority score = (impact × risk) / effort. Effort counts as points: S 1, M 2, L 3, XL 5. Scores run from 0.2 to 25: higher means fix sooner. Ties go to the item listed first.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Area"><select className={inputCls} value={area} onChange={(e) => setArea((e.target as HTMLSelectElement).value)} aria-label="Area">
+          {['All areas', ...Array.from(new Set(items.map((d) => d.area)))].map((a) => <option key={a}>{a}</option>)}</select></Field>
+        <Field label="Status"><select className={inputCls} value={status} onChange={(e) => setStatus((e.target as HTMLSelectElement).value)} aria-label="Status">
+          {['Not fixed', 'All', 'Open', 'Planned', 'In progress', 'Accepted', 'Fixed'].map((s) => <option key={s}>{s}</option>)}</select></Field>
+        <Field label="Sort by"><select className={inputCls} value={sortKey} onChange={(e) => setSortKey((e.target as HTMLSelectElement).value)} aria-label="Sort by">
+          <option value="score">Score</option><option value="hours">Hours</option><option value="title">Item</option></select></Field>
+        <Field label="Add an item"><button type="button" className="btn-primary min-h-[44px]"
+          onClick={() => { setSt({ ...st, items: [...items, { title: 'New debt item', area: 'Backend', owner: '', desc: '', impact: 3, risk: 3, effort: 'M', hours: 1, status: 'Open' }] }); setEditing(items.length); }}>Add an item</button></Field>
+      </div>
+      <p className="text-sm">The register — {shown.length} shown.</p>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Score</th><th className={th120}>Item</th><th className={th120}>Area</th><th className={th120}>Impact</th><th className={th120}>Risk</th><th className={th120}>Effort</th><th className={th120}>Hours</th><th className={th120}>Status</th><th className={th120}>Actions</th></tr></thead>
+          <tbody>{shown.map((d) => { const i = items.indexOf(d); return (
+            <tr key={i} className={row120}>
+              <td className={td120}><strong>{fmtScore138(debtScore138(d))}</strong></td>
+              <td className={td120}><strong>{d.title}</strong>{d.owner ? <span> Owner: {d.owner}.</span> : null}{d.desc ? <span> {d.desc}</span> : null}</td>
+              <td className={td120}>{d.area}</td><td className={td120}>{d.impact}</td><td className={td120}>{d.risk}</td>
+              <td className={td120}>{d.effort} ({EFFORT138[d.effort]})</td><td className={td120}>{d.hours}</td><td className={td120}>{d.status}</td>
+              <td className={td120}><button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEditing(editing === i ? -1 : i)}>Edit</button></td>
+            </tr> ); })}</tbody>
+        </table>
+      </div>
+      {editing >= 0 && items[editing] && (
+        <div className="grid gap-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-3">
+          <Field label="Item"><input className={inputCls} value={items[editing].title} onChange={(e) => setItem(editing, 'title', (e.target as HTMLInputElement).value)} /></Field>
+          <Field label="Area"><input className={inputCls} value={items[editing].area} onChange={(e) => setItem(editing, 'area', (e.target as HTMLInputElement).value)} /></Field>
+          <Field label="Owner"><input className={inputCls} value={items[editing].owner} onChange={(e) => setItem(editing, 'owner', (e.target as HTMLInputElement).value)} /></Field>
+          <Field label="Impact (1 to 5)"><input type="number" min={1} max={5} className={inputCls} value={items[editing].impact} onChange={(e) => setItem(editing, 'impact', Math.min(5, Math.max(1, parseInt((e.target as HTMLInputElement).value, 10) || 1)))} /></Field>
+          <Field label="Risk (1 to 5)"><input type="number" min={1} max={5} className={inputCls} value={items[editing].risk} onChange={(e) => setItem(editing, 'risk', Math.min(5, Math.max(1, parseInt((e.target as HTMLInputElement).value, 10) || 1)))} /></Field>
+          <Field label="Effort to fix"><select className={inputCls} value={items[editing].effort} onChange={(e) => setItem(editing, 'effort', (e.target as HTMLSelectElement).value)} aria-label="Effort">
+            {['S', 'M', 'L', 'XL'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+          <Field label="Hours lost per sprint"><input type="number" step="0.5" className={inputCls} value={items[editing].hours} onChange={(e) => setItem(editing, 'hours', parseFloat((e.target as HTMLInputElement).value) || 0)} /></Field>
+          <Field label="Status"><select className={inputCls} value={items[editing].status} onChange={(e) => setItem(editing, 'status', (e.target as HTMLSelectElement).value)} aria-label="Status">
+            {['Open', 'Planned', 'In progress', 'Accepted', 'Fixed'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+          <Field label="Description"><input className={inputCls} value={items[editing].desc} onChange={(e) => setItem(editing, 'desc', (e.target as HTMLInputElement).value)} /></Field>
+          <div className="flex gap-2">
+            <button type="button" className="btn-primary min-h-[44px]" onClick={() => setEditing(-1)}>Done</button>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt({ ...st, items: items.filter((_, j) => j !== editing) }); setEditing(-1); }}>Delete item</button>
+          </div>
+        </div>
+      )}
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold">Hours lost by area</span>
+        {byArea.map(([a, e]) => <p key={a} className="text-sm">{a}: {e.h} h per sprint, {e.n} item{e.n === 1 ? '' : 's'}, {mny(e.h * (Number(st.rate) || 0))}</p>)}
+        <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Items not fixed yet, accepted ones included: living with debt still costs the time.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Cost of an hour — salary plus overheads, per engineer hour">
+          <input type="number" className={inputCls} value={st.rate} onChange={(e) => setSt({ ...st, rate: parseFloat((e.target as HTMLInputElement).value) || 0 })} /></Field>
+        <Field label="Currency"><input className={inputCls} value={cur} onChange={(e) => setSt({ ...st, currency: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="Sprint length"><select className={inputCls} value={st.sprintWeeks} onChange={(e) => setSt({ ...st, sprintWeeks: parseInt((e.target as HTMLSelectElement).value, 10) })} aria-label="Sprint length">
+          {[1, 2, 3, 4].map((w) => <option key={w} value={w}>{w} week{w === 1 ? '' : 's'}</option>)}</select></Field>
+      </div>
+      <Output label="Markdown" text={md} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="tech-debt-register.md" label="Download tech-debt-register.md" />
+        <DlBtn text={csvOut} filename="tech-debt-register.csv" label="Download CSV" type="text/csv" />
+        <CopyBtn text={csvOut} label="Copy CSV" />
+        <DlBtn text={JSON.stringify(st, null, 2)} filename="tech-debt-backup.json" label="Download backup (.json)" type="application/json" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ items: DEBT_SAMPLE138, rate: 75, currency: '$', sprintWeeks: 2 })}>Reset to the sample register</button>
+      </div>
+      <Field label="Restore a backup (.json from this tool — stays on your device, replaces what is saved here)">
+        <input type="file" accept=".json,application/json" aria-label="Restore a backup" onChange={(e) => restore((e.target as HTMLInputElement).files?.[0])} />
+      </Field>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -27551,6 +28504,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'startup-name-generator': return <StartupNameTool137 />;
     case 'stock-option-value-calculator': return <StockOptionTool137 />;
     case 'stripe-export-analyzer': return <StripeTool137 />;
+    case 'structured-data-validator': return <StructuredDataTool138 />;
+    case 'subscription-cost-auditor': return <SubscriptionTool138 />;
+    case 'support-staffing-calculator': return <SupportStaffingTool138 />;
+    case 'survey-results-analyzer': return <SurveyTool138 />;
+    case 'swot-builder': return <SwotTool138 />;
+    case 'tech-debt-register': return <TechDebtTool138 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
