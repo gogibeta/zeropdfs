@@ -1501,6 +1501,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "terms-of-service-generator",
+    "name": "Terms of Service Generator",
+    "desc": "Answer a questionnaire about your product, plans and rules for a plain-language terms draft in Markdown or HTML. A starting point, not legal advice.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "testimonial-card-maker",
+    "name": "Testimonial Card Maker",
+    "desc": "Turn a customer quote into a shareable image: stars, photo or initials, logo, six themes, square, X post or portrait PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "time-tracker",
+    "name": "Time Tracker",
+    "desc": "Track hours by client and project with a timer that survives reloads, manual entries, per-client rates, rounding and an invoice summary.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "time-zone-meeting-planner",
+    "name": "Time Zone Meeting Planner",
+    "desc": "Add cities and working hours, pick a date, and find the overlap slots with the local time for everyone, daylight saving handled.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "total-comp-calculator",
+    "name": "Total Comp Calculator",
+    "desc": "Compare two offers on salary, bonus and equity: average yearly total comp and grant value at today's price and low, mid and high exits.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tracking-plan-builder",
+    "name": "Tracking Plan Builder",
+    "desc": "Plan analytics events with when they fire, properties, owner and status; the checker flags names that break your convention and offers the fix.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
