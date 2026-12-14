@@ -122,6 +122,7 @@ function convertCsvTsv(input: string, from: 'csv' | 'tsv', dialect: TsvDialect):
 export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const isTsvExchange = s === 'csv-to-tsv' || s === 'tsv-to-csv';
+  const clearResultOnRun = s === 'json-path' || s === 'base64-decode';
   const [input, setInput] = useState(
     s.startsWith('json') ? '{"name":"ZeroPDF","tools":627,"edge":"cloudflare","fast":true}'
     : s === 'tsv-to-csv' ? 'id\tname\tdescription\n0017\tCafé\tA literal "quote", kept as text\n0018\t東京\t'
@@ -141,6 +142,7 @@ export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const [output, setOutput] = useState('');
   const [tsvDialect, setTsvDialect] = useState<TsvDialect>(s === 'csv-to-tsv' ? 'quoted' : 'plain');
   const tsvDownload = useRef<Blob | null>(null);
+  const transformDownload = useRef<Blob | null>(null);
   const [secret, setSecret] = useState('my-local-passphrase');
   // Always-current passphrase for file handlers: the DropZone onFiles closure
   // can outlive the render that created it (paste path), so file crypto must
@@ -983,7 +985,9 @@ Online: ${navigator.onLine}`}
 
   const downloadTransformResult = () => {
     if (!isTsvExchange) {
-      downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`);
+      const blob = new Blob([output], { type: 'text/plain' });
+      if (clearResultOnRun) transformDownload.current = blob;
+      downloadBlob(blob, `${s}-output.txt`);
       return;
     }
     const toTsv = s === 'csv-to-tsv';
@@ -996,7 +1000,14 @@ Online: ${navigator.onLine}`}
     setError('');
     setChartSvg('');
     if (isTsvExchange) clearTsvResult();
-    else if (['csv-to-json', 'csv-delimiter-converter', 'json-to-csv', 'json-formatter'].includes(s)) setOutput('');
+    else if (clearResultOnRun) {
+      // Keep results while editing, but retire this run's own file before
+      // evaluating again. A newer offer can have the same filename.
+      const previous = transformDownload.current;
+      transformDownload.current = null;
+      if (previous) clearDownloadIfCurrent(previous);
+      setOutput('');
+    } else if (['csv-to-json', 'csv-delimiter-converter', 'json-to-csv', 'json-formatter'].includes(s)) setOutput('');
     try {
       if (s === 'jwt-decoder' || s === 'jwt-inspect') {
         const dec = decodeJwt(input);

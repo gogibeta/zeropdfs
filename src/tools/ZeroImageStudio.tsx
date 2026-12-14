@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import { uniqueZipName } from '../lib/zipNames';
 import QRCode from 'qrcode';
@@ -194,6 +194,7 @@ function regionPixels(region: ImageRegion, width: number, height: number) {
 
 export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  const exportFilenameId = `${s}-export-filename-${useId()}`;
   const isViewer = s === 'image-viewer';
   const isAvatar = s === 'profile-picture-maker';
   const isRedaction = s === 'image-redact';
@@ -1573,8 +1574,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
       )}
 
       {s !== 'image-compare' && <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-        {/* LEFT — settings panel (ZeroPDFs: ~320px, grouped controls). */}
-        <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
+        {/* LEFT — the grid item must shrink so a long export filename can truncate. */}
+        <div className="min-w-0 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
           <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Settings</div>
           <div className="space-y-3">
         <select aria-label="Output format" disabled={pngOnly} value={pngOnly ? 'image/png' : format} onChange={(e) => { if (isRegionTool) invalidateRegionResult(); setFormat(e.currentTarget.value as typeof format); }} className="input-field">
@@ -1904,8 +1905,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
               {error && <p className="text-red-600">{error}</p>}
               {dl && (
                 <>
-                  <div className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={dl.name}>{dl.name}</div>
-                  <button type="button" className="btn-primary w-full" onClick={() => {
+                  <div id={exportFilenameId} className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={dl.name}>{dl.name}</div>
+                  <button type="button" className="btn-primary w-full" aria-describedby={exportFilenameId} onClick={() => {
                     if (isViewer) {
                       if (photoResult.current.ready !== photoResult.current.version || dl.blob !== files[0]) return;
                       photoResult.current.download = dl.blob;
