@@ -430,7 +430,8 @@ function parseIptc(b: Uint8Array, tags: MetaTag[]) {
   }
 }
 
-async function parseXmp(xml: string, tags: MetaTag[]) {
+async function parseXmp(xmlIn: string, tags: MetaTag[]) {
+  const xml = xmlIn.length > 524288 ? xmlIn.slice(0, 524288) : xmlIn;
   const seen = new Set<string>();
   const push = (name: string, value: string) => {
     const v = cleanText(xmlUnescape(value));
@@ -602,6 +603,21 @@ export function detectFormat(b: Uint8Array, filename = ''): Detected {
 
 const isRawFormat = (f: string) => Object.values(RAW_EXTS).includes(f) && f !== 'Adobe DNG';
 
+// Find the end of JPEG scan data starting at p (first byte after the SOS
+// header). Returns the offset of the 0xFF that begins the next marker
+// (EOI or a following segment), or b.length. Uses indexOf jumps instead
+// of a per-byte loop so multi-MB phone photos scan instantly on mobile.
+function scanJpegData(b: Uint8Array, p: number): number {
+  while (p + 1 < b.length) {
+    const i = b.indexOf(0xff, p);
+    if (i < 0 || i + 1 >= b.length) return b.length;
+    const next = b[i + 1];
+    if (next !== 0x00 && !(next >= 0xd0 && next <= 0xd7) && next !== 0xff) return i;
+    p = i + 2;
+  }
+  return b.length;
+}
+
 // ---------------------------------------------------------------- readers
 async function readJpeg(b: Uint8Array, tags: MetaTag[], report: Partial<MetaReport>) {
   let o = 2;
@@ -614,11 +630,7 @@ async function readJpeg(b: Uint8Array, tags: MetaTag[], report: Partial<MetaRepo
     if (marker === 0xd9) { o += 2; break; }
     if (marker === 0xda) { // SOS: scan data follows; find EOI for trailing check
       const len = u16be(b, o + 2);
-      let p = o + 2 + len;
-      while (p + 1 < b.length) {
-        if (b[p] === 0xff && b[p + 1] !== 0x00 && !(b[p + 1] >= 0xd0 && b[p + 1] <= 0xd7)) break;
-        p += b[p] === 0xff ? 2 : 1;
-      }
+      const p = scanJpegData(b, o + 2 + len);
       if (p + 1 < b.length && b[p] === 0xff && b[p + 1] === 0xd9) {
         const trailing = b.length - (p + 2);
         if (trailing > 0) tags.push({ group: 'JPEG', name: 'TrailingData', value: `${trailing.toLocaleString()} bytes after end of image` });
@@ -1445,17 +1457,21 @@ function cleanJpeg(b: Uint8Array, opts: CleanOptions): CleanResult {
     while (marker === 0xff && o + 2 < b.length) { o++; marker = b[o + 1]; }
     if (marker === 0xd9) { parts.push(b.subarray(o, o + 2)); o += 2; break; }
     if (marker === 0xda) {
+      // Scan data runs to the next real marker. Progressive JPEGs have
+      // several SOS scans with table segments between them, so resume
+      // the segment loop at that marker instead of assuming EOI.
       foundScan = true;
       const len = u16be(b, o + 2);
-      let p = o + 2 + len;
-      while (p + 1 < b.length) {
-        if (b[p] === 0xff && b[p + 1] !== 0x00 && !(b[p + 1] >= 0xd0 && b[p + 1] <= 0xd7)) break;
-        p += b[p] === 0xff ? 2 : 1;
+      const p = scanJpegData(b, o + 2 + len);
+      parts.push(b.subarray(o, Math.min(b.length, p)));
+      o = p;
+      if (o + 1 < b.length && b[o] === 0xff && b[o + 1] === 0xd9) {
+        parts.push(b.subarray(o, o + 2));
+        o += 2;
+        break;
       }
-      parts.push(b.subarray(o, Math.min(b.length, p + 2)));
-      if (p + 2 < b.length) removed.push(`Trailing data (${(b.length - p - 2).toLocaleString()} bytes)`);
-      o = b.length;
-      break;
+      if (o >= b.length) break;
+      continue;
     }
     const len = u16be(b, o + 2);
     if (len < 2 || o + 2 + len > b.length) { parts.push(b.subarray(o)); o = b.length; break; }
