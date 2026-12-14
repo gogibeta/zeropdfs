@@ -12,3 +12,10 @@
 # that actually works is the prerendered route src/pages/tools/[slug].astro.
 /tools/:slug/ /:slug/ 301
 /tools/:slug /:slug/ 301
+
+# Batch 129: metadata tools merged into one canonical page
+/remove-metadata/ /metadata-remover/ 301
+/exif-remover/ /metadata-remover/ 301
+/exif-viewer/ /metadata-remover/ 301
+/image-metadata/ /metadata-remover/ 301
+/exif-gps-inspector/ /metadata-remover/ 301
