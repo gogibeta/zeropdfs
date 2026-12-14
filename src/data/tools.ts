@@ -1655,6 +1655,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "bill-of-sale-generator",
+    "name": "Bill of Sale Generator",
+    "desc": "Write a bill of sale for a car, bike or anything sold privately \u2014 price in figures and words, as-is and lien-free clauses, PDF to sign.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "purchase-agreement-generator",
+    "name": "Purchase Agreement Generator",
+    "desc": "Draft a purchase agreement with price, deposit, completion date and inspection, financing and clear-title conditions, balance worked out.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "real-estate-description-generator",
+    "name": "Real Estate Description Generator",
+    "desc": "Turn beds, baths, area, price and true features into a listing headline, full description and short social version in four tones.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "trivia-generator",
+    "name": "Trivia Generator",
+    "desc": "Build a multiple-choice or open-answer trivia quiz from a built-in bank across seven categories, with a separate answer key.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "poll-generator",
+    "name": "Poll Generator",
+    "desc": "Write a poll and check option counts and character limits for X, LinkedIn, Instagram, Discord and WhatsApp before you post it.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "grammar-fixer",
+    "name": "Grammar Fixer",
+    "desc": "Fix common typos, missing apostrophes, capitalisation, spacing, repeated words and a/an \u2014 every change listed, text stays in your browser.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
