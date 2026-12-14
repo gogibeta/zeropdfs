@@ -1459,6 +1459,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "structured-data-validator",
+    "name": "Structured Data Validator",
+    "desc": "Paste JSON-LD or a page's HTML and check every block against Google's rules: required properties, ISO dates, plain-number prices and relative URLs.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "subscription-cost-auditor",
+    "name": "Subscription Cost Auditor",
+    "desc": "List your SaaS subscriptions, mark cuts, and see monthly and yearly totals, category spend, renewal months and yearly-billing savings.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "support-staffing-calculator",
+    "name": "Support Staffing Calculator",
+    "desc": "Erlang C staffing: agents needed on the line and to schedule for your contact volume, handle time, service level, shrinkage and occupancy cap.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "survey-results-analyzer",
+    "name": "Survey Results Analyzer",
+    "desc": "Drop a Google Forms, Typeform or Tally CSV for counts per question: choices, ratings with NPS, numbers, top words and filters. Nothing is uploaded.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "swot-builder",
+    "name": "SWOT Builder",
+    "desc": "Build a 2 x 2 SWOT grid with prompts, turn it into TOWS strategies, and export a 1600px PNG or Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tech-debt-register",
+    "name": "Tech Debt Register",
+    "desc": "Score tech debt by impact, risk and effort, track hours lost per sprint and yearly cost, and export Markdown, CSV or a JSON backup.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
