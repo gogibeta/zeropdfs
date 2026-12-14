@@ -34264,6 +34264,411 @@ function ListicleTool146() {
 }
 
 
+
+/* ---- Batch 147: tinywow pack part 5 (8-site competitor program) ---- */
+// text-summarizer, explain-like-im-five, tweet-generator, story-generator,
+// essay-writer, title-rewriter.
+// Dedupe by function: summarize-pdf works on a PDF file, not pasted text, and
+// gives no extractive sentence ranking or keyword list; readability-score-
+// checker and jargon-finder only score/flag text, they do not rewrite it in
+// plain words; x-post-formatter reformats a post you wrote and threads-x-
+// thread-maker splits one, neither drafts posts from your points; user-story-
+// builder writes product user stories, not fiction; blog-outline-generator
+// outlines an article for search, it does not build a thesis/argument/
+// counterargument essay; headline-analyzer scores headlines and hook-
+// templates gives social openers, neither rewrites your title into variants.
+// ai-humanizer already covers paraphrase/humanize/rephrase, so those tinywow
+// tools are SAME and were skipped. Tinywow runs these on a server model;
+// ours are honest on-device logic/templates using only what the user typed.
+
+const STOP147 = new Set(('the a an and or but if then else when while of at by for with about into through after over between out against during without before under around among is are was were be been being have has had do does did will would shall should can could may might must i you he she it we they this that these those as to in on from not no so very just also more most other some such only own same than too').split(' '));
+const sentences147 = (s: string) => {
+  const m = String(s || '').replace(/\s+/g, ' ').match(/[^.!?]+[.!?]+["'”)]?/g);
+  return (m || []).map((x) => x.trim()).filter((x) => x.length > 2);
+};
+const words147 = (s: string) => String(s || '').toLowerCase().match(/[a-z0-9']+/g) || [];
+
+/* ---- Text summarizer (extractive) ---- */
+const SUM_EX147 = {
+  keep: '30',
+  text: 'The community library on Mill Road reopened on Monday after a six-month renovation. The building now has a dedicated study room with forty desks, and every desk has a power socket and a reading lamp. Local schools helped design the children\'s corner, which holds twice as many picture books as before. The library also added evening opening hours, staying open until nine on weekdays so students can revise after dinner. Volunteers run a homework club three afternoons a week, and the first sessions were fully booked within a day. A small cafe in the entrance serves tea and toast, with profits going towards new books. The renovation cost less than the original budget because residents donated furniture and painted the reading room themselves. Library staff say membership rose by a third in the first week, and they plan a monthly author talk starting next month.',
+};
+function TextSummarizerTool147() {
+  const [st, setSt] = useLocal120('zp-text-summarizer-147', SUM_EX147);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const sents = sentences147(st.text);
+    const keepPct = Math.max(10, Math.min(80, parseInt(st.keep, 10) || 30));
+    const freq = new Map<string, number>();
+    words147(st.text).forEach((w) => { if (!STOP147.has(w) && w.length > 2) freq.set(w, (freq.get(w) || 0) + 1); });
+    const scored = sents.map((s, i) => {
+      const ws = words147(s).filter((w) => !STOP147.has(w));
+      const base = ws.length ? ws.reduce((a, w) => a + (freq.get(w) || 0), 0) / ws.length : 0;
+      const position = i === 0 ? 0.6 : i === sents.length - 1 ? 0.3 : 0;
+      const lengthPenalty = words147(s).length > 40 ? 0.5 : 0;
+      return { s, i, score: base + position - lengthPenalty };
+    });
+    const keepN = Math.max(1, Math.min(sents.length, Math.round(sents.length * keepPct / 100)));
+    const picked = [...scored].sort((a, b) => b.score - a.score).slice(0, keepN).sort((a, b) => a.i - b.i);
+    const summary = picked.map((p) => p.s).join(' ');
+    const keywords = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e[0]);
+    const inWords = words147(st.text).length;
+    const outWords = words147(summary).length;
+    const text = 'Summary (' + keepN + ' of ' + sents.length + ' sentences, ' + outWords + ' of ' + inWords + ' words)\n\n' +
+      (summary || 'Paste a few sentences of text and the key ones will appear here.') +
+      '\n\nKey words: ' + (keywords.join(', ') || '—') +
+      '\n\nHow this works: every sentence is scored by how often its important words appear in your text, with a small bonus for the opening and closing sentences. The highest-scoring sentences are kept in their original order — nothing is rewritten or invented, so check the summary still says what you meant.\n';
+    return { text, summary, keywords, inWords, outWords, n: sents.length, keepN };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste an article, report or long email and keep only its key sentences — scored by the words your own text repeats, kept in the original order, nothing rewritten.</p>
+      <p className="text-sm" role="status"><strong>{r.keepN} of {r.n} sentences kept — {r.outWords} of {r.inWords} words</strong>{r.keywords.length ? ', key words: ' + r.keywords.slice(0, 4).join(', ') : ''}.</p>
+      <Field label="Keep about this share of the sentences (%)"><input className={inputCls} inputMode="numeric" value={st.keep} onChange={(e) => set('keep', e.target.value)} /></Field>
+      <Field label="Your text">
+        <textarea className={inputCls} rows={8} value={st.text} onChange={(e) => set('text', e.target.value)} />
+      </Field>
+      <Output label="Summary — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.summary} label="Copy summary" />
+        <DlBtn text={r.text} filename="text-summary.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUM_EX147)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Extractive only — your sentences, unchanged. It cannot know which detail matters to you, so read it before you rely on it. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Explain like I'm five (plain-words rewrite) ---- */
+const PLAIN147: [string, string][] = [
+  ['due to the fact that', 'because'], ['in order to', 'to'], ['at this point in time', 'now'],
+  ['has the ability to', 'can'], ['is able to', 'can'], ['are able to', 'can'],
+  ['in the event that', 'if'], ['prior to', 'before'], ['subsequent to', 'after'],
+  ['utilize', 'use'], ['utilise', 'use'], ['approximately', 'about'], ['purchase', 'buy'],
+  ['assistance', 'help'], ['demonstrate', 'show'], ['sufficient', 'enough'], ['numerous', 'many'],
+  ['therefore', 'so'], ['however', 'but'], ['furthermore', 'also'], ['additionally', 'also'],
+  ['commence', 'start'], ['terminate', 'end'], ['obtain', 'get'], ['require', 'need'],
+  ['inform', 'tell'], ['request', 'ask'], ['additional', 'more'], ['frequently', 'often'],
+  ['immediately', 'right away'], ['regarding', 'about'], ['individuals', 'people'],
+  ['currently', 'now'], ['previously', 'before'], ['attempt', 'try'], ['ensure', 'make sure'],
+  ['provide', 'give'], ['receive', 'get'], ['select', 'pick'], ['difficult', 'hard'],
+  ['important', 'big'], ['method', 'way'], ['residence', 'home'], ['vehicle', 'car'],
+  ['children', 'kids'], ['approximately', 'about'], ['significant', 'big'], ['component', 'part'],
+];
+const ELI5_EX147 = {
+  text: 'In order to utilize the new study room, individuals are required to obtain a library card prior to their first visit. The room is able to accommodate approximately forty students, and it provides sufficient desks, lamps and power sockets for everyone. However, due to the fact that demand is significant, visitors should request a desk in advance. Staff will demonstrate how the booking system works and provide assistance immediately if a computer is difficult to use.',
+};
+function Eli5Tool147() {
+  const [st, setSt] = useLocal120('zp-eli5-147', ELI5_EX147);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    let swaps = 0;
+    let out = String(st.text || '');
+    const seen = new Set<string>();
+    for (const [from, to] of PLAIN147) {
+      if (seen.has(from)) continue;
+      seen.add(from);
+      const re = new RegExp('\\b' + from.replace(/ /g, '\\s+') + '\\b', 'gi');
+      out = out.replace(re, (m) => { swaps++; return m.charAt(0) === m.charAt(0).toUpperCase() && m.charAt(0) !== m.charAt(0).toLowerCase() ? cap144(to) : to; });
+    }
+    const before = sentences147(st.text);
+    const split: string[] = [];
+    sentences147(out).forEach((s) => {
+      if (words147(s).length > 18) {
+        s.replace(/[.!?]+$/, '').split(/,\s+(?:and|but|so)\s+|;\s+/).forEach((part) => {
+          const p = part.trim();
+          if (p) split.push(cap144(p) + '.');
+        });
+      } else split.push(s);
+    });
+    const plain = split.join(' ');
+    const hard = [...new Set(words147(plain).filter((w) => w.length >= 10))].slice(0, 12);
+    const avg = (arr: string[]) => arr.length ? Math.round(arr.reduce((a, s) => a + words147(s).length, 0) / arr.length * 10) / 10 : 0;
+    const text = 'In plain words\n\n' + (plain || 'Paste some complicated text and a plainer version will appear here.') +
+      '\n\nWhat changed: ' + swaps + ' hard word' + (swaps === 1 ? '' : 's') + ' swapped for a plain one, ' +
+      before.length + ' sentence' + (before.length === 1 ? '' : 's') + ' became ' + split.length +
+      ' (average ' + avg(before) + ' → ' + avg(split) + ' words each).' +
+      (hard.length ? '\nStill long words to check yourself: ' + hard.join(', ') + '.' : '\nNo very long words left.') +
+      '\n\nThis swaps known hard words and splits long sentences — it does not understand your text, so read the result to make sure the meaning survived.\n';
+    return { text, plain, swaps, before: before.length, after: split.length, hard };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste complicated text and get it back in plain words — hard words swapped for simple ones, long sentences split, and any very long words left over flagged for you.</p>
+      <p className="text-sm" role="status"><strong>{r.swaps} plain-word swaps — {r.before} sentences became {r.after}</strong>{r.hard.length ? ', ' + r.hard.length + ' long word' + (r.hard.length === 1 ? '' : 's') + ' still to check' : ', no very long words left'}.</p>
+      <Field label="Your complicated text">
+        <textarea className={inputCls} rows={7} value={st.text} onChange={(e) => set('text', e.target.value)} />
+      </Field>
+      <Output label="Plain-words version — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.plain} label="Copy plain version" />
+        <DlBtn text={r.text} filename="plain-words.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ELI5_EX147)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A fixed swap list plus sentence splitting, on your device — no model reads your text. Check names, numbers and legal wording yourself. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Tweet / X post generator ---- */
+const TWEET_EX147 = {
+  topic: 'charging for a first consultation', audience: 'freelancers',
+  points: 'Free calls attract people shopping for free advice\nA small fee, refunded against the project, filters for real problems\nSay what the call covers, in writing, before it starts',
+  cta: 'What do you charge for a first call?',
+  tags: 'freelancing, pricing',
+};
+function TweetTool147() {
+  const [st, setSt] = useLocal120('zp-tweet-147', TWEET_EX147);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const topic = low144(st.topic.trim() || 'this');
+    const aud = st.audience.trim() || 'anyone doing this work';
+    const points = lines120(st.points).map((p) => cap144(p.replace(/[.!]+$/, '')));
+    const cta = cap144(st.cta.trim());
+    const tags = csv144(st.tags).map(tag145).filter((t) => t.length > 1).slice(0, 3).join(' ');
+    const join = (parts: string[]) => parts.filter(Boolean).join('\n\n');
+    const drafts: [string, string][] = [
+      ['Opinion first', join(['Unpopular opinion for ' + aud + ': ' + low144(points[0] || topic) + '.', points[1] ? points[1] + '.' : '', cta, tags])],
+      ['List first', join([points.length + ' things about ' + topic + ':', points.map((p) => '→ ' + p).join('\n'), cta, tags])],
+      ['Question first', join([cta || 'A question about ' + topic + ':', points[0] ? 'My take: ' + low144(points[0]) + '.' : '', tags])],
+      ['Lesson first', join(['What I learned about ' + topic + ':', points.map((p, i) => (i + 1) + '. ' + p).join('\n'), tags])],
+      ['Short and plain', join([cap144(topic) + '.', points[points.length - 1] ? points[points.length - 1] + '.' : '', cta])],
+    ];
+    const measured = drafts.map(([label, body]) => ({ label, body, n: body.length, over: body.length > 280 }));
+    const thread = points.length
+      ? ['1/' + (points.length + 2) + ' ' + cap144(topic) + ' — a short thread for ' + aud + '.',
+        ...points.map((p, i) => (i + 2) + '/' + (points.length + 2) + ' ' + p + '.'),
+        (points.length + 2) + '/' + (points.length + 2) + ' ' + (cta || 'That is the whole thing.') + (tags ? ' ' + tags : '')].join('\n\n')
+      : '';
+    const fits = measured.filter((m) => !m.over).length;
+    const text = measured.map((m) => '— ' + m.label + ' (' + m.n + ' of 280 characters' + (m.over ? ' — TOO LONG, trim it' : '') + ') —\n' + m.body).join('\n\n') +
+      (thread ? '\n\n— Same points as a thread —\n' + thread : '') + '\n';
+    return { text, measured, fits };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Five X (Twitter) post drafts from your own points — opinion, list, question, lesson and short versions, each measured against the 280-character limit, plus the same points as a thread.</p>
+      <p className="text-sm" role="status"><strong>5 drafts, {r.fits} fit inside 280 characters</strong>{r.fits < 5 ? ' — the long ones are marked for trimming' : ''}.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Closing question / call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+        <Field label="Hashtags — comma separated"><input className={inputCls} value={st.tags} onChange={(e) => set('tags', e.target.value)} /></Field>
+      </div>
+      <Field label="Your points — one per line">
+        <textarea className={inputCls} rows={4} value={st.points} onChange={(e) => set('points', e.target.value)} />
+      </Field>
+      <Output label="Drafts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy drafts" />
+        <DlBtn text={r.text} filename="tweet-drafts.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TWEET_EX147)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your points only — no invented results or quotes. Post the version that sounds like you. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Story generator (fiction outline) ---- */
+const STORY_EX147 = {
+  genre: 'cosy mystery', hero: 'Mara, a retired lighthouse keeper',
+  setting: 'a harbour town in late autumn', want: 'to keep the harbour cafe open through winter',
+  obstacle: 'the landlord plans to sell the building to a hotel chain',
+  twist: 'the anonymous letters threatening the cafe were written by the landlord\'s own daughter, who wants to run it herself',
+  ending: 'warm — the cafe survives, but not the way Mara expected',
+};
+function StoryTool147() {
+  const [st, setSt] = useLocal120('zp-story-147', STORY_EX147);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const genre = st.genre.trim() || 'story';
+    const hero = st.hero.trim() || 'your hero';
+    const setting = st.setting.trim() || 'the setting';
+    const want = low144(st.want.trim() || 'get what they want');
+    const obstacle = low144(st.obstacle.trim() || 'something stands in the way');
+    const twist = low144(st.twist.trim() || 'the truth is not what it seemed');
+    const ending = low144(st.ending.trim() || 'the ending your hero has earned');
+    const scenes: [string, string][] = [
+      ['Act 1 — Ordinary world', 'Open on ' + hero + ' in ' + setting + '. Show the normal day and the one small thing already out of place.'],
+      ['Act 1 — The want', 'Make it plain: ' + hero.split(',')[0] + ' wants ' + want + '. Show what losing it would cost.'],
+      ['Act 1 — Inciting incident', 'The day changes: ' + obstacle + '. End the act with a choice, not an accident.'],
+      ['Act 2 — First attempt', 'The obvious plan. It half-works and makes one thing worse — that worse thing is your next scene.'],
+      ['Act 2 — Midpoint', 'New information flips the goal: ' + twist + '. Everything before this reads differently now.'],
+      ['Act 2 — Crisis', 'The lowest point. The want looks lost and the easy way out costs the one thing the hero will not give up.'],
+      ['Act 3 — Climax', 'The hero acts on what they learned at the midpoint, in public or against the clock. The obstacle is faced, not avoided.'],
+      ['Act 3 — Resolution', 'Land the ending: ' + ending + '. Close on an image that echoes the opening scene, changed.'],
+    ];
+    const opening = 'The morning everything changed, ' + hero + ' was doing the most ordinary thing in ' + setting + ' — and noticed the one detail that did not belong.';
+    const text = cap144(genre) + ' — story outline\nHero: ' + hero + '\nSetting: ' + setting +
+      '\nWant: ' + cap144(want) + '\nObstacle: ' + cap144(obstacle) + '\nTwist: ' + cap144(twist) +
+      '\nEnding: ' + cap144(ending) + '\n\nOpening line to steal or replace:\n“' + opening + '”\n\n' +
+      scenes.map((s, i) => 'Scene ' + (i + 1) + ' — ' + s[0] + '\n' + s[1]).join('\n\n') +
+      '\n\nWriting check: every scene should end with the hero wanting something slightly different from when it began. If a scene changes nothing, cut it or merge it.\n';
+    return { text, scenes };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A three-act story outline from your hero, setting, want, obstacle and twist — eight scenes with what each one has to do, plus an opening line to replace with your own.</p>
+      <p className="text-sm" role="status"><strong>{r.scenes.length} scenes across 3 acts</strong>, built only from the story parts you typed.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Genre"><input className={inputCls} value={st.genre} onChange={(e) => set('genre', e.target.value)} /></Field>
+        <Field label="Hero — name and one true detail"><input className={inputCls} value={st.hero} onChange={(e) => set('hero', e.target.value)} /></Field>
+        <Field label="Setting"><input className={inputCls} value={st.setting} onChange={(e) => set('setting', e.target.value)} /></Field>
+        <Field label="What the hero wants"><input className={inputCls} value={st.want} onChange={(e) => set('want', e.target.value)} /></Field>
+        <Field label="What stands in the way"><input className={inputCls} value={st.obstacle} onChange={(e) => set('obstacle', e.target.value)} /></Field>
+        <Field label="Ending — tone and outcome"><input className={inputCls} value={st.ending} onChange={(e) => set('ending', e.target.value)} /></Field>
+      </div>
+      <Field label="The twist — what the reader learns at the midpoint">
+        <textarea className={inputCls} rows={3} value={st.twist} onChange={(e) => set('twist', e.target.value)} />
+      </Field>
+      <Output label="Outline — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy outline" />
+        <DlBtn text={r.text} filename="story-outline.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(STORY_EX147)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Structure only — the scenes, dialogue and voice are yours to write. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Essay writer (thesis scaffold) ---- */
+const ESSAY_EX147 = {
+  question: 'Should school start later in the morning?',
+  thesis: 'Secondary schools should start at 9am, because teenagers sleep later by biology and early starts cost learning, health and safety.',
+  args: 'Teen body clocks shift later in puberty | Sleep researchers consistently find adolescents fall asleep later and wake later, regardless of screens\nLater starts raise attendance and grades | Schools that moved to 8:30 or later reported fewer absences and better first-period results\nEarly starts are a safety issue | Tired teenagers driving or cycling before dawn are at higher risk of accidents',
+  counter: 'Critics say a later start just means teenagers stay up later, and buses and parents\' work make it impractical.',
+  conclusion: 'The timetable is a health decision, not just a scheduling one — start at nine and give teenagers the sleep their brains are asking for.',
+  target: '800',
+};
+function EssayTool147() {
+  const [st, setSt] = useLocal120('zp-essay-147', ESSAY_EX147);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const question = cap144(st.question.trim() || 'Your essay question');
+    const thesis = cap144(st.thesis.trim());
+    const args = lines120(st.args).map((line) => {
+      const parts = line.split('|').map((x) => x.trim());
+      return { claim: parts[0] || '', evidence: parts[1] || '' };
+    }).filter((a) => a.claim);
+    const counter = cap144(st.counter.trim());
+    const conclusion = cap144(st.conclusion.trim());
+    const target = Math.max(200, Math.min(5000, parseInt(st.target, 10) || 800));
+    const missing = args.filter((a) => !a.evidence).length;
+    const links = ['First,', 'Second,', 'Third,', 'Finally,'];
+    const body = args.map((a, i) =>
+      (links[i] || 'Next,') + ' ' + low144(a.claim.replace(/[.!]+$/, '')) + '. ' +
+      (a.evidence ? cap144(a.evidence.replace(/[.!]+$/, '')) + '. ' : '[Add your evidence for this point — a study, a statistic or a named example.] ') +
+      '[Explain in your own words why this evidence supports the thesis. One or two sentences is enough; do not just repeat the claim.]'
+    );
+    const draft = [
+      question + ' It is a question with a real cost attached to getting it wrong. ' +
+        (thesis || '[State your thesis in one sentence here.]'),
+      ...body,
+      counter ? counter + ' [Answer this fairly: concede what is true, then show why your thesis still holds.]' : '',
+      conclusion ? 'In short, ' + low144(conclusion) : '[Restate the thesis in new words and end on why it matters.]',
+    ].filter(Boolean);
+    const scaffoldWords = words147(draft.join(' ')).length;
+    const perPara = args.length ? Math.round((target - 200) / (args.length + 1)) : target;
+    const text = 'Essay draft scaffold — ' + question + '\nTarget: about ' + target + ' words (roughly ' + perPara + ' words per body paragraph)\n\n' +
+      draft.join('\n\n') +
+      '\n\nBefore you hand it in: replace every [bracket] with your own sentences, cite every statistic, and read it aloud once — any sentence you stumble on is a sentence to shorten.\n';
+    return { text, args, missing, scaffoldWords, target };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">An essay scaffold from your question, thesis and arguments — introduction, one paragraph per argument with its evidence, the counterargument, and a conclusion, with the parts only you can write marked in brackets.</p>
+      <p className="text-sm" role="status"><strong>{r.args.length} arguments, scaffold about {r.scaffoldWords} words against your {r.target}-word target</strong>{r.missing ? ' — ' + r.missing + ' argument' + (r.missing === 1 ? '' : 's') + ' still need evidence' : ', every argument has evidence'}.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Essay question"><input className={inputCls} value={st.question} onChange={(e) => set('question', e.target.value)} /></Field>
+        <Field label="Target length (words)"><input className={inputCls} inputMode="numeric" value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+      </div>
+      <Field label="Your thesis — one sentence">
+        <textarea className={inputCls} rows={3} value={st.thesis} onChange={(e) => set('thesis', e.target.value)} />
+      </Field>
+      <Field label="Arguments — one per line: Claim | your evidence">
+        <textarea className={inputCls} rows={5} value={st.args} onChange={(e) => set('args', e.target.value)} />
+      </Field>
+      <Field label="The strongest counterargument">
+        <textarea className={inputCls} rows={3} value={st.counter} onChange={(e) => set('counter', e.target.value)} />
+      </Field>
+      <Field label="Conclusion — why it matters">
+        <textarea className={inputCls} rows={3} value={st.conclusion} onChange={(e) => set('conclusion', e.target.value)} />
+      </Field>
+      <Output label="Scaffold — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy scaffold" />
+        <DlBtn text={r.text} filename="essay-scaffold.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ESSAY_EX147)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A scaffold, not a finished essay — the bracketed parts and the citations are yours, which is what makes it your work. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Title rewriter ---- */
+const TITLE_EX147 = {
+  title: 'How to keep sourdough starter alive',
+  keyword: 'sourdough starter', audience: 'beginners', count: '7',
+  benefit: 'without daily feeding',
+};
+function TitleTool147() {
+  const [st, setSt] = useLocal120('zp-title-147', TITLE_EX147);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const base = st.title.trim() || 'Your title';
+    const kw = st.keyword.trim().toLowerCase() || base.toLowerCase();
+    const aud = st.audience.trim() || 'beginners';
+    const n = Math.max(2, Math.min(50, parseInt(st.count, 10) || 7));
+    const benefit = low144(st.benefit.trim());
+    const topic = base.replace(/^how to\s+/i, '').replace(/[?.!]+$/, '');
+    const variants: [string, string][] = [
+      ['How-to', 'How to ' + low144(topic) + (benefit ? ' ' + benefit : '')],
+      ['Number list', n + ' ways to ' + low144(topic) + ' that actually work'],
+      ['Mistakes', n + ' ' + kw + ' mistakes that quietly ruin your results'],
+      ['Question', 'Why does your ' + kw + ' keep failing?'],
+      ['Beginner guide', cap144(kw) + ' for ' + aud + ': the complete starter guide'],
+      ['Checklist', 'The ' + kw + ' checklist: ' + n + ' things to check before you start'],
+      ['Stop / start', 'Stop guessing at ' + kw + ' — do this instead'],
+      ['Truth', 'The truth about ' + kw + ' nobody tells ' + aud],
+      ['Time promise', cap144(topic) + ' in 10 minutes a week'],
+      ['Audience first', cap144(aud) + ': ' + low144(topic) + (benefit ? ', ' + benefit : '')],
+    ];
+    const measured = variants.map(([label, t]) => ({
+      label, t, n: t.length, hasKw: t.toLowerCase().includes(kw), fits: t.length <= 60,
+    }));
+    const fits = measured.filter((m) => m.fits).length;
+    const withKw = measured.filter((m) => m.hasKw).length;
+    const text = 'Title variants for “' + base + '”\nKeyword: ' + kw + ' · Audience: ' + aud + '\n\n' +
+      measured.map((m, i) => (i + 1) + '. [' + m.label + '] ' + m.t + '\n   ' + m.n + ' characters' +
+        (m.fits ? ' — fits a search result' : ' — over 60, likely to be cut off') +
+        (m.hasKw ? ', keyword included' : ', keyword missing')).join('\n') +
+      '\n\nPick the one that promises exactly what the page delivers. A title that over-promises gets the click once and loses the reader for good.\n';
+    return { text, measured, fits, withKw };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Ten rewrites of your title — how-to, number list, mistakes, question, checklist and more — each measured for search-result length and checked for your keyword.</p>
+      <p className="text-sm" role="status"><strong>{r.measured.length} variants — {r.fits} fit inside 60 characters, {r.withKw} carry your keyword</strong>.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your current title"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Keyword to keep"><input className={inputCls} value={st.keyword} onChange={(e) => set('keyword', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Number for list titles"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+      </div>
+      <Field label="Benefit or twist (optional)"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+      <Output label="Variants — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy variants" />
+        <DlBtn text={r.text} filename="title-variants.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TITLE_EX147)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Templates from your title only — keep the promise honest and the number true. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -34518,6 +34923,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'youtube-script-generator': return <YouTubeScriptTool146 />;
     case 'podcast-script-generator': return <PodcastScriptTool146 />;
     case 'listicle-generator': return <ListicleTool146 />;
+    case 'text-summarizer': return <TextSummarizerTool147 />;
+    case 'explain-like-im-five': return <Eli5Tool147 />;
+    case 'tweet-generator': return <TweetTool147 />;
+    case 'story-generator': return <StoryTool147 />;
+    case 'essay-writer': return <EssayTool147 />;
+    case 'title-rewriter': return <TitleTool147 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
