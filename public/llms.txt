@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1028 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1034 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1028 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1034 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -58,6 +58,7 @@
 - [hreflang Tag Generator](https://zeropdf.cv/hreflang-tag-generator/): Build hreflang tags for every language version of a page as HTML, sitemap entries or HTTP headers, with checks for en-UK and missing x-default.
 - [JSONL Validator](https://zeropdf.cv/jsonl-validator/): Check every line of a fine-tuning file for OpenAI chat or prompt and completion format, find bad lines and repeats, and download the valid lines only.
 - [Lighthouse Report Viewer](https://zeropdf.cv/lighthouse-report-viewer/): Open a Lighthouse JSON report to see category scores, core metrics like LCP and CLS, and failed audits sorted by estimated savings.
+- [On-call Schedule Builder](https://zeropdf.cv/on-call-schedule-builder/): Build a fair on-call rotation around leave and holidays, with a backup, fairness totals and .ics calendar files for the team or each person.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -525,6 +526,11 @@
 - [Max CPA Calculator](https://zeropdf.cv/max-cpa-calculator/): Find the most you can pay to acquire a customer from revenue, margin and lifetime at your target LTV:CAC, plus your max CPC.
 - [Merge Tag Checker](https://zeropdf.cv/merge-tag-checker/): Paste an email template to catch broken merge tags, missing fallbacks and misspelled fields in any syntax, then preview each recipient.
 - [MRR and ARR Calculator](https://zeropdf.cv/mrr-and-arr-calculator/): Add new, expansion, contraction and churned MRR to get ending MRR, ARR, net new MRR, growth and net revenue retention.
+- [MRR Growth Projector](https://zeropdf.cv/mrr-growth-projector/): Enter today's MRR and net monthly growth to see the month you hit your target, MRR and ARR in 12 months, and the growth needed within a year.
+- [NDA Generator](https://zeropdf.cv/nda-generator/): Fill in a mutual or one-way non-disclosure agreement in plain English, toggle the optional clauses, and download it as a PDF to sign.
+- [Negative Keyword List Builder](https://zeropdf.cv/negative-keyword-list-builder/): Build a Google Ads negative keyword list from industry themes, add your own words and locations, and protect the terms you sell on.
+- [OKR Builder](https://zeropdf.cv/okr-builder/): Write objectives and key results, track progress and confidence per key result, and export the quarter as Markdown.
+- [Onboarding Checklist Builder](https://zeropdf.cv/onboarding-checklist-builder/): A 30-60-90 day new-hire plan from engineer, sales or any-role templates, with an owner and weekday due date on every task.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
