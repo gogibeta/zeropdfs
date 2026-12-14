@@ -1627,6 +1627,34 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "x-analytics-analyzer",
+    "name": "X Analytics Analyzer",
+    "desc": "Drop your X post analytics CSV to see your best posts, the best day and hour to post in your time zone, and weekly engagement trends.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "x-feed-preview",
+    "name": "X Feed Preview",
+    "desc": "See your post in a light, dim or dark X feed, where Show more cuts it, the weighted count, and how X crops 1 to 4 images in the grid.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "x-post-formatter",
+    "name": "X Post Formatter",
+    "desc": "Make words bold, italic or monospace with Unicode for X, keep your line breaks, check the 280 weighted count and preview the post.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "youtube-thumbnail-previewer",
+    "name": "YouTube Thumbnail Previewer",
+    "desc": "Preview your YouTube thumbnail and title in a lookalike home grid, search results, sidebar and phone feed, light or dark, next to competitors.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
