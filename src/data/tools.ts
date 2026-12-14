@@ -744,6 +744,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Security & Privacy",
     "module": "zp-devrel"
   },
+  {
+    "slug": "google-ads-preview",
+    "name": "Google Ads Preview",
+    "desc": "Build a responsive search ad: 15 headlines, 4 descriptions, pins, desktop and phone previews, rejection checks and a Google Ads Editor export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "google-ads-search-terms-analyzer",
+    "name": "Google Ads Search Terms Analyzer",
+    "desc": "Drop your Google Ads search terms report and see the spend that never converted, with a ready-to-paste negative keyword list. Read on your device.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "gross-margin-by-product",
+    "name": "Gross Margin by Product",
+    "desc": "Which products actually make money? Revenue and direct costs per product or plan, blended margin, contribution per customer and target flags.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "hacker-news-title-checker",
+    "name": "Hacker News Title Checker",
+    "desc": "Check your Hacker News title against the guidelines: capitals, exclamation marks, clickbait, Show HN rules, a cleaned-up title and a list preview.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "headcount-plan",
+    "name": "Headcount Plan",
+    "desc": "Plan hires over 24 months: month-by-month payroll and burn, each hire's cost and runway effect, department totals and cash runway with or without.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "headline-analyzer",
+    "name": "Headline Analyzer",
+    "desc": "Compare up to 5 headlines with a rule-based score: length, word balance, format, clarity and first/last words — every point explained.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
