@@ -24904,6 +24904,1391 @@ function SearchConsoleTool135() {
   );
 }
 
+/* ---------------- Batch 136 — brokefounder pack part 27 ----------------
+   secondary-sale-calculator, security-txt-generator, sensitivity-table,
+   server-log-analyzer, shopify-orders-analyzer,
+   sla-response-time-calculator. semver-calculator, slug-generator,
+   sql-formatter and sitemap already exist; serp-snippet-preview is
+   PARTIAL vs meta-og-serp-preview — all skipped (no-duplicates rule).
+   Implemented natively from the downloaded pages' logic; all on-device. */
+
+const fmtInt136 = (n: number) => Math.round(n).toLocaleString('en-US');
+const pct136 = (n: number, dec = 1) => (Number.isFinite(n) ? n.toFixed(dec).replace(/\.0+$/, '') : '0') + '%';
+
+/* ---- Secondary sale calculator ---- */
+function secondarySample136() {
+  return { currency: 'USD', hold: '3000000', sell: '300000', fd: '12000000', pref: '4',
+    mode: 'discount', discount: '20', price: '3.20', tax: '25' };
+}
+function SecondarySaleTool136() {
+  const [st, setSt] = useLocal120('zp-secondary-sale-136', secondarySample136());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const hold = Math.max(0, num120(st.hold));
+  const sell = Math.min(hold, Math.max(0, num120(st.sell)));
+  const fd = Math.max(0, num120(st.fd));
+  const pref = Math.max(0, num120(st.pref));
+  const discount = Math.min(100, Math.max(0, num120(st.discount)));
+  const price = st.mode === 'price' ? Math.max(0, num120(st.price)) : pref * (1 - discount / 100);
+  const tax = Math.min(100, Math.max(0, num120(st.tax)));
+  const proceeds = sell * price;
+  const afterTax = proceeds * (1 - tax / 100);
+  const kept = hold - sell;
+  const beforePct = fd > 0 ? hold / fd * 100 : 0;
+  const afterPct = fd > 0 ? kept / fd * 100 : 0;
+  const shareSold = hold > 0 ? sell / hold * 100 : 0;
+  const implied = price * fd;
+  const impliedPref = pref * fd;
+  const summary = 'Selling ' + fmtInt136(sell) + ' shares at ' + money120(cur, price, 2) +
+    (st.mode === 'discount' ? ', ' + pct136(discount, 0) + ' below the preferred price' : '') +
+    ', brings in ' + money120(cur, proceeds) + ', about ' + money120(cur, afterTax) +
+    ' after a ' + pct136(tax, 0) + ' placeholder tax. You go from ' + pct136(beforePct) +
+    ' to ' + pct136(afterPct) + ' of the company, selling ' + pct136(shareSold, 0) + ' of your stake.';
+  const presets: Record<string, any> = {
+    'Sell 10% at a 20% discount': secondarySample136(),
+    'Series B, price agreed': { ...secondarySample136(), hold: '4000000', sell: '500000', fd: '20000000',
+      pref: '8', mode: 'price', price: '6.50', tax: '20' },
+    'Small sale at seed': { ...secondarySample136(), hold: '6000000', sell: '300000', fd: '10000000',
+      pref: '1.20', mode: 'discount', discount: '30', tax: '15' },
+  };
+  const rows: [string, string, string][] = [
+    ['Your shares', fmtInt136(hold), fmtInt136(kept)],
+    ['Your stake', pct136(beforePct), pct136(afterPct)],
+    ['Stake value at the sale price', money120(cur, hold * price), money120(cur, kept * price)],
+    ['Cash from the sale', money120(cur, 0), money120(cur, proceeds)],
+  ];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Thinking of selling some founder shares? Enter your stake, how many shares to sell and the price, set directly or as a discount to the last round, to see the cash and what you keep.</p>
+      <p className="text-sm" role="status"><strong>Proceeds before tax {money120(cur, proceeds)}.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Proceeds before tax" value={money120(cur, proceeds)} sub={fmtInt136(sell) + ' shares at ' + money120(cur, price, 2)} />
+        <Stat120 label="After tax" value={money120(cur, afterTax)} sub={pct136(tax, 0) + ' placeholder rate'} />
+        <Stat120 label="Your stake" value={pct136(beforePct) + ' to ' + pct136(afterPct)} sub="fully diluted, before and after" />
+        <Stat120 label="Company value at this price" value={money120(cur, implied)} sub={money120(cur, impliedPref) + ' at the preferred price'} />
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Before and after</th><th className={th120}>Before</th><th className={th120}>After</th></tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r[0]} className={row120}><td className={td120}>{r[0]}</td><td className={td120}>{r[1]}</td><td className={td120}>{r[2]}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label="Shares you hold"><input className={inputCls} inputMode="decimal" value={st.hold} onChange={(e) => set('hold', e.target.value)} /></Field>
+        <Field label="Shares to sell"><input className={inputCls} inputMode="decimal" value={st.sell} onChange={(e) => set('sell', e.target.value)} /></Field>
+        <Field label="Fully diluted shares — every share, option and the pool"><input className={inputCls} inputMode="decimal" value={st.fd} onChange={(e) => set('fd', e.target.value)} /></Field>
+        <Field label={'Latest preferred price per share (' + cur + ') — what investors paid in the last round'}><input className={inputCls} inputMode="decimal" value={st.pref} onChange={(e) => set('pref', e.target.value)} /></Field>
+        <Field label="Sale price set as">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Sale price set as">
+            <option value="discount">A discount to the preferred price</option>
+            <option value="price">A price per share</option>
+          </select>
+        </Field>
+        {st.mode === 'discount'
+          ? <Field label="Discount % — common shares often sell below the preferred price"><input className={inputCls} inputMode="decimal" value={st.discount} onChange={(e) => set('discount', e.target.value)} /></Field>
+          : <Field label={'Sale price per share (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>}
+        <Field label="Rough tax rate (placeholder) % — depends on your country and how long you held"><input className={inputCls} inputMode="decimal" value={st.tax} onChange={(e) => set('tax', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(secondarySample136())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">In a secondary sale existing shares change hands, so no new shares are created: the fully diluted count stays the same and only your stake shrinks. The value the price implies multiplies it by every fully diluted share, a rough figure since common and preferred shares are not worth the same. Sales usually need the board's approval and may trigger rights of first refusal. Tax is a placeholder you set. An estimate, not financial, legal or tax advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- security.txt generator (RFC 9116) ---- */
+function securityTxtSample136() {
+  return { domain: 'acme.com',
+    contact: 'security@acme.com\nhttps://acme.com/security/report',
+    expires: '', encryption: 'https://acme.com/pgp-key.txt',
+    policy: 'https://acme.com/security/policy',
+    acknowledgments: 'https://acme.com/security/hall-of-fame',
+    languages: 'en', canonical: '', hiring: '', csaf: '',
+    note: 'Please report security issues to the contacts below. We reply within 3 working days.' };
+}
+function SecurityTxtTool136() {
+  const [st, setSt] = useLocal120('zp-security-txt-136', securityTxtSample136());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const domain = String(st.domain || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const inMonths = (m: number) => {
+    const d = new Date(); d.setMonth(d.getMonth() + m);
+    return d.toISOString().slice(0, 10);
+  };
+  const expiresRaw = String(st.expires || '').trim() || inMonths(12);
+  const expiresDate = new Date(/^\d{4}-\d{2}-\d{2}$/.test(expiresRaw) ? expiresRaw + 'T23:59:59Z' : expiresRaw);
+  const errors: string[] = []; const warnings: string[] = [];
+  const contactLines = lines120(st.contact);
+  const contacts = contactLines.map((c) => {
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) return 'mailto:' + c;
+    if (/^mailto:/i.test(c)) return c;
+    if (/^https:\/\//i.test(c)) return c;
+    if (/^tel:/i.test(c)) return c;
+    if (/^\+[0-9][0-9\s().-]{5,}$/.test(c)) return 'tel:' + c.replace(/[\s().-]/g, '');
+    errors.push('Contact "' + c + '" is not an email, an https:// link or an international phone number.');
+    return c;
+  });
+  if (!contacts.length) errors.push('Add at least one contact — RFC 9116 requires it.');
+  if (Number.isNaN(expiresDate.getTime())) errors.push('Expires is not a readable date. Use YYYY-MM-DD or a date and time with a zone.');
+  else {
+    if (expiresDate.getTime() < Date.now()) errors.push('Expires is in the past — researchers will treat the file as out of date.');
+    if (expiresDate.getTime() > Date.now() + 366 * 86400000) warnings.push('Expires is more than a year away — RFC 9116 recommends less than a year.');
+  }
+  const httpsField = (label: string, v: string, allowFpr = false) => {
+    const vals = lines120(v);
+    vals.forEach((x) => {
+      if (allowFpr && /^openpgp4fpr:/i.test(x)) return;
+      if (!/^https:\/\//i.test(x)) errors.push(label + ' "' + x + '" must be an https:// link' + (allowFpr ? ' or an openpgp4fpr: fingerprint' : '') + '.');
+    });
+    return vals;
+  };
+  const encryption = httpsField('Encryption', st.encryption, true);
+  const policy = httpsField('Policy', st.policy);
+  const acks = httpsField('Acknowledgments', st.acknowledgments);
+  const hiring = httpsField('Hiring', st.hiring);
+  const csaf = httpsField('CSAF', st.csaf);
+  const canonical = String(st.canonical || '').trim() ||
+    (domain ? 'https://' + domain + '/.well-known/security.txt' : '');
+  if (canonical && !/^https:\/\//i.test(canonical)) errors.push('Canonical must be an https:// link.');
+  const langs = String(st.languages || '').split(',').map((x) => x.trim()).filter(Boolean);
+  langs.forEach((l) => { if (!/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/.test(l)) warnings.push('Preferred language "' + l + '" does not look like a language code such as en or pt-BR.'); });
+  const expiresOut = Number.isNaN(expiresDate.getTime()) ? expiresRaw
+    : expiresDate.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const out: string[] = [];
+  out.push('# security.txt' + (domain ? ' for ' + domain : ''));
+  lines120(st.note).forEach((l) => out.push('# ' + l.replace(/^#\s*/, '')));
+  out.push('# Format: RFC 9116, https://www.rfc-editor.org/rfc/rfc9116');
+  contacts.forEach((c) => out.push('Contact: ' + c));
+  out.push('Expires: ' + expiresOut);
+  encryption.forEach((v) => out.push('Encryption: ' + v));
+  acks.forEach((v) => out.push('Acknowledgments: ' + v));
+  if (langs.length) out.push('Preferred-Languages: ' + langs.join(', '));
+  if (canonical) out.push('Canonical: ' + canonical);
+  policy.forEach((v) => out.push('Policy: ' + v));
+  hiring.forEach((v) => out.push('Hiring: ' + v));
+  csaf.forEach((v) => out.push('CSAF: ' + v));
+  const text = out.join('\n') + '\n';
+  const ready = errors.length === 0;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a security.txt file so security researchers know how to reach you when they find a problem. Every field is checked against RFC 9116 as you type.</p>
+      <p className="text-sm" role="status"><strong>{ready ? 'Ready to publish' : 'Not ready yet'} — security.txt{domain ? ' for ' + domain : ''} with {contacts.length} contact{contacts.length === 1 ? '' : 's'}, expires {expiresRaw}.</strong>{' '}
+        {errors.length ? errors.length + ' problem' + (errors.length === 1 ? '' : 's') + ' to fix below.' : 'Upload it so it opens at ' + (canonical || 'https://yourdomain/.well-known/security.txt') + '.'}</p>
+      {(errors.length > 0 || warnings.length > 0) && (
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {errors.map((e) => <li key={e}>{e}</li>)}
+          {warnings.map((w) => <li key={w}>{w}</li>)}
+        </ul>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your domain — for the header and the Canonical link"><input className={inputCls} value={st.domain} onChange={(e) => set('domain', e.target.value)} placeholder="acme.com" /></Field>
+        <Field label="Expires — a date like 2027-12-31; blank means one year from today"><input className={inputCls} value={st.expires} onChange={(e) => set('expires', e.target.value)} placeholder={inMonths(12)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('expires', inMonths(3))}>In 3 months</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('expires', inMonths(6))}>In 6 months</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('expires', inMonths(12))}>In 1 year</button>
+      </div>
+      <Field label="Contact (required) — one per line: an email, an https:// page or form, or a phone number in international format. Emails become mailto: links.">
+        <textarea className={inputCls} rows={3} value={st.contact} onChange={(e) => set('contact', e.target.value)} aria-label="Contact" />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Encryption — link to your public OpenPGP key, one per line"><textarea className={inputCls} rows={2} value={st.encryption} onChange={(e) => set('encryption', e.target.value)} aria-label="Encryption" /></Field>
+        <Field label="Policy — your disclosure policy page"><textarea className={inputCls} rows={2} value={st.policy} onChange={(e) => set('policy', e.target.value)} aria-label="Policy" /></Field>
+        <Field label="Acknowledgments — a page that thanks reporters"><textarea className={inputCls} rows={2} value={st.acknowledgments} onChange={(e) => set('acknowledgments', e.target.value)} aria-label="Acknowledgments" /></Field>
+        <Field label="Canonical — where this file lives; blank uses your domain"><input className={inputCls} value={st.canonical} onChange={(e) => set('canonical', e.target.value)} placeholder={canonical} /></Field>
+        <Field label="Preferred languages — codes separated by commas: en, fr, pt-BR"><input className={inputCls} value={st.languages} onChange={(e) => set('languages', e.target.value)} /></Field>
+        <Field label="Hiring — your security jobs page"><input className={inputCls} value={st.hiring} onChange={(e) => set('hiring', e.target.value)} /></Field>
+        <Field label="CSAF — link to your provider-metadata.json"><input className={inputCls} value={st.csaf} onChange={(e) => set('csaf', e.target.value)} /></Field>
+        <Field label="Note at the top — comment lines for people reading the file"><input className={inputCls} value={st.note} onChange={(e) => set('note', e.target.value)} /></Field>
+      </div>
+      <pre className="overflow-auto rounded-xl border border-[#e6e7ea] p-3 text-xs dark:border-[#323238]" aria-label="security.txt preview">{text}</pre>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy security.txt" />
+        <DlBtn text={text} filename="security.txt" label="Download security.txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(securityTxtSample136())}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Serve it over https as plain text (text/plain; charset=utf-8) at /.well-known/security.txt — the folder name starts with a dot. A copy or redirect at /security.txt helps older tools. Update it before it expires. The file can be signed with OpenPGP as a cleartext signature; this tool does not sign it — sign the downloaded file with your own key, for example gpg --clearsign. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Sensitivity table ---- */
+type SensVar136 = { key: string; label: string; def: string; money?: boolean; pct?: boolean };
+type SensModel136 = { name: string; output: string; formula: string; vars: SensVar136[];
+  unit: 'months' | 'money'; good: string; bad: string; higher: boolean;
+  rowVar: string; rowStart: string; rowStep: string; colVar: string; colStart: string; colStep: string };
+const SENS_MODELS136: Record<string, SensModel136> = {
+  runway: { name: 'Runway', output: 'runway', formula: 'cash / (expenses - revenue)', unit: 'months',
+    good: '18', bad: '9', higher: true, rowVar: 'expenses', rowStart: '40000', rowStep: '10000',
+    colVar: 'revenue', colStart: '10000', colStep: '5000',
+    vars: [
+      { key: 'cash', label: 'Cash in the bank', def: '500000', money: true },
+      { key: 'expenses', label: 'Monthly expenses', def: '60000', money: true },
+      { key: 'revenue', label: 'Monthly revenue', def: '20000', money: true },
+    ] },
+  ltv: { name: 'LTV', output: 'LTV', formula: 'arpu * (margin / 100) / (churn / 100)', unit: 'money',
+    good: '1000', bad: '500', higher: true, rowVar: 'churn', rowStart: '2', rowStep: '1',
+    colVar: 'arpu', colStart: '30', colStep: '10',
+    vars: [
+      { key: 'arpu', label: 'Monthly revenue per customer (ARPU)', def: '50', money: true },
+      { key: 'margin', label: 'Gross margin %', def: '80', pct: true },
+      { key: 'churn', label: 'Monthly churn %', def: '5', pct: true },
+    ] },
+  profit: { name: 'Profit', output: 'monthly profit', formula: '(price - cost) * units - fixed', unit: 'money',
+    good: '20000', bad: '0', higher: true, rowVar: 'units', rowStart: '600', rowStep: '200',
+    colVar: 'price', colStart: '39', colStep: '5',
+    vars: [
+      { key: 'price', label: 'Price per unit', def: '49', money: true },
+      { key: 'cost', label: 'Cost per unit', def: '12', money: true },
+      { key: 'units', label: 'Units sold a month', def: '1000' },
+      { key: 'fixed', label: 'Fixed costs a month', def: '30000', money: true },
+    ] },
+  mrr: { name: 'MRR after N months', output: 'MRR', formula: 'mrr * (1 + growth / 100) ^ months', unit: 'money',
+    good: '50000', bad: '25000', higher: true, rowVar: 'growth', rowStart: '4', rowStep: '2',
+    colVar: 'months', colStart: '6', colStep: '3',
+    vars: [
+      { key: 'mrr', label: 'MRR today', def: '20000', money: true },
+      { key: 'growth', label: 'Monthly growth %', def: '8', pct: true },
+      { key: 'months', label: 'Months', def: '12' },
+    ] },
+  cac: { name: 'CAC payback', output: 'CAC payback', formula: 'cac / (arpu * (margin / 100))', unit: 'months',
+    good: '12', bad: '24', higher: false, rowVar: 'cac', rowStart: '600', rowStep: '300',
+    colVar: 'arpu', colStart: '60', colStep: '20',
+    vars: [
+      { key: 'cac', label: 'Customer acquisition cost (CAC)', def: '1200', money: true },
+      { key: 'arpu', label: 'Monthly revenue per customer (ARPU)', def: '100', money: true },
+      { key: 'margin', label: 'Gross margin %', def: '80', pct: true },
+    ] },
+};
+function evalFormula136(formula: string, vars: Record<string, number>): number {
+  const toks = String(formula).match(/\d+\.?\d*|\.\d+|[A-Za-z_][A-Za-z0-9_]*|[+\-*/^(),]/g) || [];
+  let pos = 0;
+  const peek = () => toks[pos];
+  function parseExpr(): number {
+    let v = parseTerm();
+    while (peek() === '+' || peek() === '-') { const op = toks[pos++]; const r = parseTerm(); v = op === '+' ? v + r : v - r; }
+    return v;
+  }
+  function parseTerm(): number {
+    let v = parsePow();
+    while (peek() === '*' || peek() === '/') { const op = toks[pos++]; const r = parsePow(); v = op === '*' ? v * r : v / r; }
+    return v;
+  }
+  function parsePow(): number {
+    const base = parseAtom();
+    if (peek() === '^') { pos++; return Math.pow(base, parsePow()); }
+    return base;
+  }
+  function parseAtom(): number {
+    const t = toks[pos++];
+    if (t === undefined) return NaN;
+    if (t === '-') return -parseAtom();
+    if (t === '+') return parseAtom();
+    if (t === '(') { const v = parseExpr(); if (peek() === ')') pos++; return v; }
+    if (/^[0-9.]/.test(t)) return parseFloat(t);
+    if (peek() === '(') {
+      pos++; const args: number[] = [parseExpr()];
+      while (peek() === ',') { pos++; args.push(parseExpr()); }
+      if (peek() === ')') pos++;
+      if (t === 'min') return Math.min(...args);
+      if (t === 'max') return Math.max(...args);
+      if (t === 'round') return Math.round(args[0]);
+      if (t === 'abs') return Math.abs(args[0]);
+      return NaN;
+    }
+    return vars[t] !== undefined ? vars[t] : NaN;
+  }
+  const v = parseExpr();
+  return pos < toks.length ? NaN : v;
+}
+function sensitivitySample136() {
+  const m = SENS_MODELS136.runway;
+  const values: Record<string, string> = {};
+  Object.values(SENS_MODELS136).forEach((mod) => mod.vars.forEach((v) => { values[mod.name + ':' + v.key] = v.def; }));
+  return { model: 'runway', currency: 'USD', formula: 'price * units - fixed',
+    customValues: { price: '49', units: '1000', fixed: '30000' } as Record<string, string>,
+    values, rowVar: m.rowVar, rowStart: m.rowStart, rowStep: m.rowStep, rowCount: '5',
+    colVar: m.colVar, colStart: m.colStart, colStep: m.colStep, colCount: '5',
+    good: m.good, bad: m.bad, higher: 'higher' };
+}
+function SensitivityTool136() {
+  const [st, setSt] = useLocal120('zp-sensitivity-136', sensitivitySample136());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const isCustom = st.model === 'custom';
+  const model: SensModel136 = isCustom
+    ? { name: 'Custom formula', output: 'result', formula: st.formula, unit: 'money', good: '20000', bad: '0',
+        higher: true, rowVar: '', rowStart: '', rowStep: '', colVar: '', colStart: '', colStep: '', vars: [] }
+    : (SENS_MODELS136[st.model] || SENS_MODELS136.runway);
+  const customNames = isCustom
+    ? Array.from(new Set((String(st.formula).match(/[A-Za-z_][A-Za-z0-9_]*/g) || [])
+        .filter((n) => !['min', 'max', 'round', 'abs'].includes(n))))
+    : [];
+  const vars: SensVar136[] = isCustom
+    ? customNames.map((n) => ({ key: n, label: n, def: '100' }))
+    : model.vars;
+  const baseOf = (key: string) => isCustom
+    ? num120((st.customValues || {})[key], 100)
+    : num120((st.values || {})[model.name + ':' + key], num120(vars.find((v) => v.key === key)?.def));
+  const rowVar = vars.some((v) => v.key === st.rowVar) ? st.rowVar : (vars[1]?.key || vars[0]?.key || '');
+  const colVar = vars.some((v) => v.key === st.colVar) && st.colVar !== rowVar
+    ? st.colVar : (vars.find((v) => v.key !== rowVar)?.key || rowVar);
+  const rowCount = Math.min(12, Math.max(1, Math.round(num120(st.rowCount, 5))));
+  const colCount = Math.min(12, Math.max(1, Math.round(num120(st.colCount, 5))));
+  const rowVals = Array.from({ length: rowCount }, (_, i) => num120(st.rowStart) + i * num120(st.rowStep));
+  const colVals = Array.from({ length: colCount }, (_, i) => num120(st.colStart) + i * num120(st.colStep));
+  const compute = (rv: number, cv: number) => {
+    const scope: Record<string, number> = {};
+    vars.forEach((v) => { scope[v.key] = baseOf(v.key); });
+    scope[rowVar] = rv; scope[colVar] = cv;
+    if (st.model === 'runway' && scope.expenses - scope.revenue <= 0) return Infinity;
+    return evalFormula136(model.formula, scope);
+  };
+  const base = compute(baseOf(rowVar), baseOf(colVar));
+  const grid = rowVals.map((rv) => colVals.map((cv) => compute(rv, cv)));
+  const flat = grid.flat().filter((n) => Number.isFinite(n));
+  const good = num120(st.good), bad = num120(st.bad), higher = st.higher !== 'lower';
+  const cls = (n: number) => {
+    if (!Number.isFinite(n)) return n > 0 ? 'good' : 'bad';
+    if (higher) return n >= good ? 'good' : n < bad ? 'bad' : 'mid';
+    return n <= good ? 'good' : n > bad ? 'bad' : 'mid';
+  };
+  const greenN = grid.flat().filter((n) => cls(n) === 'good').length;
+  const redN = grid.flat().filter((n) => cls(n) === 'bad').length;
+  const baseColIdx = colVals.findIndex((v) => v === baseOf(colVar));
+  const baseRowIdx = rowVals.findIndex((v) => v === baseOf(rowVar));
+  const swingRow = baseColIdx >= 0
+    ? Math.abs((grid[grid.length - 1]?.[baseColIdx] ?? NaN) - (grid[0]?.[baseColIdx] ?? NaN)) : NaN;
+  const swingCol = baseRowIdx >= 0
+    ? Math.abs((grid[baseRowIdx]?.[colVals.length - 1] ?? NaN) - (grid[baseRowIdx]?.[0] ?? NaN)) : NaN;
+  const fmtOut = (n: number) => {
+    if (Number.isNaN(n)) return 'n/a';
+    if (!Number.isFinite(n)) return st.model === 'runway' ? 'No burn' : '∞';
+    if (model.unit === 'months') return (Math.round(n * 10) / 10).toLocaleString('en-US') + ' mo';
+    return money120(cur, n);
+  };
+  const fmtVar = (key: string, n: number) => {
+    const v = vars.find((x) => x.key === key);
+    if (v?.money) return money120(cur, n);
+    if (v?.pct) return pct136(n, 0);
+    return fmtInt136(n);
+  };
+  const labelOf = (key: string) => (vars.find((v) => v.key === key)?.label || key).toLowerCase();
+  const held = vars.filter((v) => v.key !== rowVar && v.key !== colVar)
+    .map((v) => labelOf(v.key) + ' ' + fmtVar(v.key, baseOf(v.key))).join(', ');
+  const summary = 'With ' +
+    vars.map((v) => labelOf(v.key) + ' at ' + fmtVar(v.key, baseOf(v.key))).join(', ') + ', ' +
+    model.output + ' is ' + fmtOut(base).replace(' mo', ' months') + '. Across the table it runs from ' +
+    fmtOut(Math.min(...flat)) + ' to ' + fmtOut(Math.max(...flat)) + '.';
+  const csv = [model.output + ' by ' + labelOf(rowVar) + ' and ' + labelOf(colVar),
+    ',' + colVals.map((c) => fmtVar(colVar, c)).join(',')]
+    .concat(rowVals.map((r, i) => fmtVar(rowVar, r) + ',' + grid[i].map((n) => Number.isFinite(n) ? Math.round(n * 100) / 100 : '').join(',')))
+    .join('\n');
+  const switchModel = (key: string) => {
+    if (key === 'custom') { setSt({ ...st, model: key, rowVar: 'units', rowStart: '600', rowStep: '200', colVar: 'price', colStart: '39', colStep: '5', good: '20000', bad: '0', higher: 'higher' }); return; }
+    const m = SENS_MODELS136[key];
+    setSt({ ...st, model: key, rowVar: m.rowVar, rowStart: m.rowStart, rowStep: m.rowStep, rowCount: '5',
+      colVar: m.colVar, colStart: m.colStart, colStep: m.colStep, colCount: '5',
+      good: m.good, bad: m.bad, higher: m.higher ? 'higher' : 'lower' });
+  };
+  const cellCls = (n: number, isBase: boolean) =>
+    td120 + ' ' + (cls(n) === 'good' ? 'bg-green-100 dark:bg-green-900/40'
+      : cls(n) === 'bad' ? 'bg-red-100 dark:bg-red-900/40' : 'bg-amber-50 dark:bg-amber-900/30') +
+    (isBase ? ' outline outline-2 outline-current font-bold' : '');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Which input matters most? Pick a model or type your own formula, choose two inputs for the rows and columns, and see the output for every combination.</p>
+      <p className="text-sm" role="status"><strong>Base case {model.output} {fmtOut(base).replace(' mo', ' months')}.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label={'Base case ' + model.output} value={fmtOut(base)} sub={model.formula} />
+        <Stat120 label="Green cells" value={greenN + ' of ' + grid.flat().length} sub={(higher ? 'at or above ' : 'at or below ') + fmtOut(good)} />
+        <Stat120 label="Red cells" value={redN + ' of ' + grid.flat().length} sub={(higher ? 'below ' : 'above ') + fmtOut(bad)} />
+        <Stat120 label={'Swing from ' + labelOf(rowVar)} value={fmtOut(swingRow)} sub={'vs ' + fmtOut(swingCol) + ' from ' + labelOf(colVar)} />
+      </div>
+      <p className="text-sm"><strong>{model.output} by {labelOf(rowVar)} and {labelOf(colVar)}</strong>{held ? ' — held at base: ' + held : ''}</p>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>
+            <th className={th120}>{labelOf(rowVar)} \ {labelOf(colVar)}</th>
+            {colVals.map((c, j) => <th key={j} className={th120}>{fmtVar(colVar, c)}</th>)}
+          </tr></thead>
+          <tbody>
+            {rowVals.map((r, i) => (
+              <tr key={i} className={row120}>
+                <th className={th120}>{fmtVar(rowVar, r)}</th>
+                {grid[i].map((n, j) => (
+                  <td key={j} className={cellCls(n, i === baseRowIdx && j === baseColIdx)}>{fmtOut(n)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs">Good / in between / bad by your thresholds; the outlined cell is the base case.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label="Model">
+          <select className={inputCls} value={st.model} onChange={(e) => switchModel(e.target.value)} aria-label="Model">
+            {Object.keys(SENS_MODELS136).map((k) => <option key={k} value={k}>{SENS_MODELS136[k].name}</option>)}
+            <option value="custom">Custom formula</option>
+          </select>
+        </Field>
+        {isCustom
+          ? <Field label="Formula — names, + - * / ^, brackets, min, max, round, abs"><input className={inputCls} value={st.formula} onChange={(e) => set('formula', e.target.value)} /></Field>
+          : <Field label="Formula"><input className={inputCls} value={model.output + ' = ' + model.formula} readOnly aria-label="Formula" /></Field>}
+      </div>
+      <p className="text-xs font-semibold">Base case — your numbers today.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {vars.map((v) => (
+          <Field key={v.key} label={v.label + (v.money ? ' (' + cur + ')' : '')}>
+            <input className={inputCls} inputMode="decimal"
+              value={isCustom ? ((st.customValues || {})[v.key] ?? '100') : ((st.values || {})[model.name + ':' + v.key] ?? v.def)}
+              onChange={(e) => isCustom
+                ? set('customValues', { ...(st.customValues || {}), [v.key]: e.target.value })
+                : set('values', { ...(st.values || {}), [model.name + ':' + v.key]: e.target.value })} />
+          </Field>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-3">
+          <p className="text-xs font-semibold">Rows</p>
+          <Field label="Row variable">
+            <select className={inputCls} value={rowVar} onChange={(e) => set('rowVar', e.target.value)} aria-label="Row variable">
+              {vars.map((v) => <option key={v.key} value={v.key}>{v.label}</option>)}
+            </select>
+          </Field>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="Start"><input className={inputCls} inputMode="decimal" value={st.rowStart} onChange={(e) => set('rowStart', e.target.value)} /></Field>
+            <Field label="Step"><input className={inputCls} inputMode="decimal" value={st.rowStep} onChange={(e) => set('rowStep', e.target.value)} /></Field>
+            <Field label="Count"><input className={inputCls} inputMode="decimal" value={st.rowCount} onChange={(e) => set('rowCount', e.target.value)} /></Field>
+          </div>
+        </div>
+        <div className="space-y-3">
+          <p className="text-xs font-semibold">Columns</p>
+          <Field label="Column variable">
+            <select className={inputCls} value={colVar} onChange={(e) => set('colVar', e.target.value)} aria-label="Column variable">
+              {vars.map((v) => <option key={v.key} value={v.key}>{v.label}</option>)}
+            </select>
+          </Field>
+          <div className="grid grid-cols-3 gap-2">
+            <Field label="Start"><input className={inputCls} inputMode="decimal" value={st.colStart} onChange={(e) => set('colStart', e.target.value)} /></Field>
+            <Field label="Step"><input className={inputCls} inputMode="decimal" value={st.colStep} onChange={(e) => set('colStep', e.target.value)} /></Field>
+            <Field label="Count"><input className={inputCls} inputMode="decimal" value={st.colCount} onChange={(e) => set('colCount', e.target.value)} /></Field>
+          </div>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Colours">
+          <select className={inputCls} value={st.higher} onChange={(e) => set('higher', e.target.value)} aria-label="Colours">
+            <option value="higher">Higher is better</option>
+            <option value="lower">Lower is better</option>
+          </select>
+        </Field>
+        <Field label="Green from"><input className={inputCls} inputMode="decimal" value={st.good} onChange={(e) => set('good', e.target.value)} /></Field>
+        <Field label="Red below — in between is amber"><input className={inputCls} inputMode="decimal" value={st.bad} onChange={(e) => set('bad', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={csv} label="Copy as CSV" />
+        <DlBtn text={csv} filename="sensitivity-table.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(sensitivitySample136())}>Reset and forget all my models</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each cell recalculates the formula with the row and column values, every other input held at its base value. The swing is how much the output changes across one input's whole range while the other stays at base — the bigger swing is what the result is most sensitive to. It shows how the output moves, not how likely each cell is. A custom formula is read by a small parser in your browser, never run as code. An estimate, not financial advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Server log analyzer ---- */
+type LogRow136 = { ip: string; time: string; hour: string; method: string; path: string;
+  status: number; bytes: number; referrer: string; ua: string };
+const BOT_RULES136: [RegExp, string, string][] = [
+  [/googlebot/i, 'Googlebot', 'Search engine'], [/bingbot/i, 'Bingbot', 'Search engine'],
+  [/duckduckbot/i, 'DuckDuckBot', 'Search engine'], [/yandexbot/i, 'YandexBot', 'Search engine'],
+  [/baiduspider/i, 'Baiduspider', 'Search engine'], [/applebot/i, 'Applebot', 'Search engine'],
+  [/gptbot/i, 'GPTBot (OpenAI)', 'AI crawler'], [/claudebot|anthropic/i, 'ClaudeBot (Anthropic)', 'AI crawler'],
+  [/perplexitybot/i, 'PerplexityBot', 'AI crawler'], [/ccbot/i, 'CCBot', 'AI crawler'],
+  [/bytespider/i, 'Bytespider', 'AI crawler'], [/google-extended/i, 'Google-Extended', 'AI crawler'],
+  [/ahrefsbot/i, 'AhrefsBot', 'SEO tool'], [/semrushbot/i, 'SemrushBot', 'SEO tool'],
+  [/barkrowler/i, 'Barkrowler', 'SEO tool'], [/mj12bot/i, 'MJ12bot', 'SEO tool'],
+  [/dotbot/i, 'DotBot', 'SEO tool'], [/petalbot/i, 'PetalBot', 'SEO tool'],
+  [/twitterbot/i, 'Twitterbot', 'Link preview'], [/facebookexternalhit/i, 'Facebook link preview', 'Link preview'],
+  [/slackbot/i, 'Slackbot', 'Link preview'], [/discordbot/i, 'Discordbot', 'Link preview'],
+  [/telegrambot/i, 'TelegramBot', 'Link preview'], [/linkedinbot/i, 'LinkedInBot', 'Link preview'],
+  [/uptimerobot/i, 'UptimeRobot', 'Monitoring'], [/pingdom/i, 'Pingdom', 'Monitoring'],
+  [/statuscake/i, 'StatusCake', 'Monitoring'], [/betteruptime|better stack/i, 'Better Stack', 'Monitoring'],
+  [/python-requests/i, 'python-requests', 'Script or tool'], [/^curl\//i, 'curl', 'Script or tool'],
+  [/wget/i, 'Wget', 'Script or tool'], [/go-http-client/i, 'Go HTTP client', 'Script or tool'],
+  [/axios/i, 'axios', 'Script or tool'], [/scrapy/i, 'Scrapy', 'Script or tool'],
+  [/bot|crawler|spider|slurp/i, 'Other bot', 'Bot'],
+];
+function classifyUa136(ua: string): { kind: 'bot' | 'browser' | 'none'; bot: string; botKind: string; browser: string; mobile: boolean } {
+  if (!ua || ua === '-') return { kind: 'none', bot: '', botKind: '', browser: '', mobile: false };
+  for (const [re, name, kind] of BOT_RULES136) {
+    if (re.test(ua)) return { kind: 'bot', bot: name, botKind: kind, browser: '', mobile: false };
+  }
+  const browser = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Other browser';
+  return { kind: 'browser', bot: '', botKind: '', browser, mobile: /Mobile|Android|iPhone/i.test(ua) };
+}
+function parseLog136(text: string): { rows: LogRow136[]; bad: string[]; total: number } {
+  const rows: LogRow136[] = []; const bad: string[] = [];
+  const re = /^(\S+) \S+ \S+ \[([^\]]+)\] "(\S+) ([^"]*?)(?: HTTP\/[0-9.]+)?" (\d{3}) (\d+|-)(?: "([^"]*)" "([^"]*)")?/;
+  const lines = String(text || '').split('\n').filter((l) => l.trim());
+  lines.forEach((line) => {
+    const m = line.match(re);
+    if (!m) { bad.push(line); return; }
+    const time = m[2];
+    rows.push({ ip: m[1], time, hour: time.slice(0, 14), method: m[3], path: m[4],
+      status: parseInt(m[5], 10), bytes: m[6] === '-' ? 0 : parseInt(m[6], 10),
+      referrer: m[7] || '-', ua: m[8] || '-' });
+  });
+  return { rows, bad, total: lines.length };
+}
+function sampleLog136(): string {
+  let seed = 1362026;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const pick = <T,>(arr: [T, number][]): T => {
+    const total = arr.reduce((a, x) => a + x[1], 0); let r = rnd() * total;
+    for (const [v, w] of arr) { r -= w; if (r <= 0) return v; }
+    return arr[arr.length - 1][0];
+  };
+  const pages: [string, number][] = [['/', 10], ['/pricing', 5], ['/login', 4], ['/signup', 3],
+    ['/recipes', 3], ['/recipes/weeknight-dal', 3], ['/recipes/one-pan-lemon-pasta', 2],
+    ['/features', 2], ['/blog', 2], ['/blog/why-we-built-recipebox', 2], ['/about', 2],
+    ['/api/v1/recipes', 2], ['/search?q=dal', 1], ['/assets/app.3f9c21.js', 22],
+    ['/assets/style.8a01d2.css', 11], ['/assets/hero.webp', 11], ['/assets/logo.svg', 10],
+    ['/favicon.ico', 11], ['/robots.txt', 5]];
+  const missing: [string, number][] = [['/blog/launch-notes-2025', 5], ['/old-pricing', 3],
+    ['/recipes/summer-salads-2024', 3], ['/xmlrpc.php', 2], ['/wp-admin/', 2],
+    ['/.git/config', 2], ['/.env', 1], ['/admin.php', 1], ['/phpmyadmin/', 1], ['/wp-login.php', 1]];
+  const browsers: [string, number][] = [
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', 34],
+    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15', 20],
+    ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1', 14],
+    ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36 Edg/140.0.0.0', 13],
+    ['Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0', 13],
+    ['Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36', 6]];
+  const bots: [string, number][] = [
+    ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 17],
+    ['Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)', 9],
+    ['Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)', 11],
+    ['Mozilla/5.0 (compatible; SemrushBot/7~bl; +https://www.semrush.com/bot.html)', 8],
+    ['Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; GPTBot/1.2; +https://openai.com/gptbot)', 11],
+    ['Mozilla/5.0 (compatible; ClaudeBot/1.0; noreply@muse.dev)', 8],
+    ['Mozilla/5.0 (compatible; PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)', 3],
+    ['Mozilla/5.0 (compatible; UptimeRobot/2.0; http://www.uptimerobot.com/)', 15],
+    ['Twitterbot/1.0', 2], ['facebookexternalhit/1.1', 1], ['Slackbot-LinkExpanding 1.0', 1],
+    ['python-requests/2.32.3', 5], ['curl/8.7.1', 4], ['Mozilla/5.0 (compatible; Barkrowler/0.9; +https://babbar.tech/crawler)', 3]];
+  const refs: [string, number][] = [['https://recipebox.example/', 82], ['https://news.ycombinator.com/', 2],
+    ['https://www.google.com/', 2], ['https://www.reddit.com/', 1], ['https://www.bing.com/', 1],
+    ['https://duckduckgo.com/', 1], ['https://t.co/', 1], ['https://www.producthunt.com/', 1], ['-', 9]];
+  const out: string[] = [];
+  const days = ['29/Nov/2026', '30/Nov/2026'];
+  for (let i = 0; i < 4272; i++) {
+    const day = days[i % 2];
+    const hour = Math.min(23, Math.max(0, Math.round(13 + (rnd() + rnd() + rnd() - 1.5) * 7)));
+    const hh = String(hour).padStart(2, '0');
+    const mm = String(Math.floor(rnd() * 60)).padStart(2, '0');
+    const ss = String(Math.floor(rnd() * 60)).padStart(2, '0');
+    const isBot = rnd() < 0.21;
+    const ua = isBot ? pick(bots) : pick(browsers);
+    const ip = (rnd() < 0.5 ? '198.51.100.' : '203.0.113.') + (1 + Math.floor(rnd() * 250));
+    let path = pick(pages); let status = 200;
+    const roll = rnd();
+    if (roll < 0.038) { path = pick(missing); status = 404; }
+    else if (roll < 0.214) status = 304;
+    else if (roll < 0.224) status = rnd() < 0.7 ? 302 : 301;
+    else if (roll < 0.2252) status = 502;
+    const bytes = status === 304 ? 0 : Math.round(400 + rnd() * rnd() * 90000);
+    const ref = isBot ? '-' : pick(refs);
+    out.push(ip + ' - - [' + day + ':' + hh + ':' + mm + ':' + ss + ' +0100] "GET ' + path +
+      ' HTTP/1.1" ' + status + ' ' + bytes + ' "' + ref + '" "' + ua + '"');
+  }
+  out.sort();
+  out.splice(2000, 0, '198.51.100.9 - - [30/Nov/2026:10:4');
+  return out.join('\n');
+}
+const fmtBytes136 = (n: number) => n >= 1048576 ? Math.round(n / 1048576) + ' MB'
+  : n >= 1024 ? (n / 1024).toFixed(n >= 102400 ? 0 : 2).replace(/\.?0+$/, '') + ' KB' : n + ' B';
+function ServerLogTool136() {
+  const [st, setSt] = useLocal120('zp-server-log-136', { mask: true, stripQuery: true, filter: 'all' });
+  const [text, setText] = useState('');
+  const [paste, setPaste] = useState('');
+  const [source, setSource] = useState('sample');
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const sampleLog = useMemo(() => sampleLog136(), []);
+  const logText = text || sampleLog;
+  const parsed = useMemo(() => parseLog136(logText), [logText]);
+  const rows = parsed.rows.map((r) => ({ ...r, cls: classifyUa136(r.ua),
+    cleanPath: st.stripQuery ? r.path.split('?')[0] : r.path }));
+  const bots = rows.filter((r) => r.cls.kind === 'bot');
+  const browsers = rows.filter((r) => r.cls.kind === 'browser');
+  const noUa = rows.filter((r) => r.cls.kind === 'none');
+  const view = st.filter === 'bots' ? bots : st.filter === 'browsers' ? browsers : rows;
+  const totalBytes = rows.reduce((a, r) => a + r.bytes, 0);
+  const ips = new Set(rows.map((r) => r.ip));
+  const err4 = rows.filter((r) => r.status >= 400 && r.status < 500).length;
+  const err5 = rows.filter((r) => r.status >= 500).length;
+  const botShare = rows.length ? bots.length / rows.length * 100 : 0;
+  const topBot = (() => {
+    const m = new Map<string, number>();
+    bots.forEach((r) => m.set(r.cls.bot, (m.get(r.cls.bot) || 0) + 1));
+    return Array.from(m.entries()).sort((a, b) => b[1] - a[1])[0] || ['', 0];
+  })();
+  const countBy = (list: typeof rows, key: (r: (typeof rows)[0]) => string) => {
+    const m = new Map<string, number>();
+    list.forEach((r) => { const k = key(r); if (k) m.set(k, (m.get(k) || 0) + 1); });
+    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
+  };
+  const statusRows = countBy(view, (r) => String(r.status));
+  const pathRows = countBy(view, (r) => r.cleanPath);
+  const notFound = countBy(view.filter((r) => r.status === 404), (r) => r.cleanPath);
+  const refRows = countBy(view, (r) => {
+    if (!r.referrer || r.referrer === '-') return '';
+    try { return new URL(r.referrer).hostname.replace(/^www\./, ''); } catch { return r.referrer; }
+  });
+  const botKinds = countBy(bots, (r) => r.cls.botKind);
+  const botRows = (() => {
+    const m = new Map<string, { kind: string; n: number; bytes: number }>();
+    bots.forEach((r) => {
+      const e = m.get(r.cls.bot) || { kind: r.cls.botKind, n: 0, bytes: 0 };
+      e.n++; e.bytes += r.bytes; m.set(r.cls.bot, e);
+    });
+    return Array.from(m.entries()).sort((a, b) => b[1].n - a[1].n);
+  })();
+  const browserRows = countBy(browsers, (r) => r.cls.browser);
+  const mobileShare = browsers.length ? browsers.filter((r) => r.cls.mobile).length / browsers.length * 100 : 0;
+  const maskIp = (ip: string) => st.mask ? ip.replace(/\.[^.]+$/, '.x').replace(/:[^:]+$/, ':x') : ip;
+  const ipRows = countBy(rows, (r) => r.ip);
+  const hours = (() => {
+    const m = new Map<string, { b: number; bot: number; none: number }>();
+    rows.forEach((r) => {
+      const e = m.get(r.hour) || { b: 0, bot: 0, none: 0 };
+      if (r.cls.kind === 'bot') e.bot++; else if (r.cls.kind === 'browser') e.b++; else e.none++;
+      m.set(r.hour, e);
+    });
+    return Array.from(m.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  })();
+  const maxHour = Math.max(1, ...hours.map(([, v]) => v.b + v.bot + v.none));
+  const first = rows[0]?.time || ''; const last = rows[rows.length - 1]?.time || '';
+  const verdict = botShare < 30 ? 'Mostly people' : botShare < 60 ? 'Mixed traffic' : 'Mostly bots';
+  const summary = fmtInt136(rows.length) + ' requests, ' + pct136(botShare) +
+    ' from bots, led by ' + topBot[0] + ' (' + fmtInt136(Number(topBot[1])) + '). ' +
+    fmtInt136(err4) + ' got a 4xx answer and ' + fmtInt136(err5) + ' a 5xx server error. ' +
+    fmtBytes136(totalBytes) + ' served to ' + fmtInt136(ips.size) + ' IP addresses.';
+  const csvSection = (title: string, head: string[], lines: string[][]) =>
+    title + '\n' + head.join(',') + '\n' + lines.map((l) => l.map(csvEsc120).join(',')).join('\n');
+  const csv = [
+    csvSection('Status codes', ['Code', 'Requests', 'Share %'], statusRows.map(([k, n]) => [k, String(n), (n / Math.max(1, view.length) * 100).toFixed(1)])),
+    csvSection('Top paths', ['Path', 'Requests', 'Share %'], pathRows.slice(0, 1000).map(([k, n]) => [k, String(n), (n / Math.max(1, view.length) * 100).toFixed(1)])),
+    csvSection('Top 404s', ['Path', '404s'], notFound.slice(0, 1000).map(([k, n]) => [k, String(n)])),
+    csvSection('Top referrers', ['Referrer', 'Requests'], refRows.slice(0, 1000).map(([k, n]) => [k, String(n)])),
+    csvSection('Bots', ['Bot', 'Kind', 'Requests', 'Data bytes'], botRows.map(([k, v]) => [k, v.kind, String(v.n), String(v.bytes)])),
+    csvSection('Browsers', ['Browser', 'Requests'], browserRows.map(([k, n]) => [k, String(n)])),
+    csvSection('Top IP addresses', ['IP address', 'Requests'], ipRows.slice(0, 1000).map(([k, n]) => [maskIp(k), String(n)])),
+  ].join('\n\n');
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      if (/\.gz$/i.test(f.name) && 'DecompressionStream' in window) {
+        const stream = f.stream().pipeThrough(new (window as any).DecompressionStream('gzip'));
+        setText(await new Response(stream).text());
+      } else setText(await f.text());
+      setSource(f.name);
+    } catch { setText(''); setSource('sample'); }
+  };
+  const simpleTable = (title: string, head: string[], body: string[][], note?: string) => (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold">{title}</p>
+      {note ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{head.map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>{body.map((r, i) => (
+            <tr key={i} className={row120}>{r.map((c, j) => <td key={j} className={td120}>{c}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop an Nginx or Apache access log and see traffic by hour, status codes, the most requested pages, broken links, referrers and how much of it comes from bots.</p>
+      <p className="text-xs">{source === 'sample'
+        ? 'Sample data: two days of a made-up Nginx access log for a small recipe app (documentation IP ranges, no real visitors). Read in this browser, never uploaded.'
+        : 'Your log: ' + source + '. Read in this browser, never uploaded, never stored.'}</p>
+      <p className="text-sm" role="status"><strong>{verdict} — {fmtInt136(rows.length)} requests, {pct136(botShare)} from bots.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Requests" value={fmtInt136(rows.length)} sub={fmtInt136(browsers.length) + ' browsers, ' + fmtInt136(bots.length) + ' bots'} />
+        <Stat120 label="Bot share" value={pct136(botShare)} sub={'led by ' + topBot[0]} />
+        <Stat120 label="Errors" value={fmtInt136(err4) + ' / ' + fmtInt136(err5)} sub="4xx client / 5xx server" />
+        <Stat120 label="Data served" value={fmtBytes136(totalBytes)} sub={fmtInt136(ips.size) + ' IPs, ' + parsed.bad.length + ' line' + (parsed.bad.length === 1 ? '' : 's') + ' not read'} />
+      </div>
+      <p className="text-xs">Requests from {first} to {last}. Hours as written in the log.</p>
+      <div className="space-y-1" aria-label="Requests per hour">
+        <p className="text-sm font-semibold">Requests per hour — browsers, bots, no user agent</p>
+        <div className="flex h-28 items-end gap-[2px] overflow-x-auto">
+          {hours.map(([h, v]) => (
+            <div key={h} className="flex min-w-[10px] flex-1 flex-col justify-end" title={h + ':00 — ' + (v.b + v.bot + v.none) + ' requests'}>
+              <div className="bg-amber-400" style={{ height: (v.bot / maxHour * 100) + '%' }} />
+              <div className="bg-blue-500" style={{ height: (v.b / maxHour * 100) + '%' }} />
+              <div className="bg-gray-400" style={{ height: (v.none / maxHour * 100) + '%' }} />
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Tables show">
+        {[['all', 'All traffic (' + fmtInt136(rows.length) + ')'], ['browsers', 'Browsers (' + fmtInt136(browsers.length) + ')'], ['bots', 'Bots (' + fmtInt136(bots.length) + ')']].map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={st.filter === k}
+            className={(st.filter === k ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'}
+            onClick={() => set('filter', k)}>{label}</button>
+        ))}
+      </div>
+      {simpleTable('Status codes', ['Code', 'Requests', 'Share'],
+        statusRows.map(([k, n]) => [k, fmtInt136(n), pct136(n / Math.max(1, view.length) * 100)]),
+        ['2xx', '3xx', '4xx', '5xx'].map((g) => {
+          const n = view.filter((r) => String(r.status).startsWith(g[0])).length;
+          return g + ' ' + fmtInt136(n) + ' (' + pct136(n / Math.max(1, view.length) * 100) + ')';
+        }).join(' · '))}
+      {simpleTable('Top paths', ['Path', 'Requests', 'Share'],
+        pathRows.slice(0, 20).map(([k, n]) => [k, fmtInt136(n), pct136(n / Math.max(1, view.length) * 100)]),
+        'Query strings are ' + (st.stripQuery ? 'left out, so /search?q=a and /search?q=b count as one path' : 'kept') +
+        '. Showing the top ' + Math.min(20, pathRows.length) + ' of ' + pathRows.length + '. The CSV has more.')}
+      {simpleTable('Top 404s', ['Path', '404s'],
+        notFound.slice(0, 15).map(([k, n]) => [k, fmtInt136(n)]),
+        'Paths that answered Not Found. Broken links from your own pages or old URLs deserve a redirect; wp-login.php and .env are scanners trying their luck.')}
+      {simpleTable('Top referrers', ['Referrer', 'Requests'],
+        refRows.slice(0, 15).map(([k, n]) => [k, fmtInt136(n)]),
+        'The site each visit came from, by host. Your own domain shows up for clicks between your pages.')}
+      {simpleTable('Bots', ['Bot', 'Kind', 'Requests', 'Data'],
+        botRows.map(([k, v]) => [k, v.kind, fmtInt136(v.n), fmtBytes136(v.bytes)]),
+        botKinds.map(([k, n]) => k + ' ' + fmtInt136(n) + ' (' + pct136(n / Math.max(1, rows.length) * 100) + ')').join(' · ') +
+        '. Anyone can claim to be Googlebot: checking for real takes a reverse DNS lookup, which this page does not do.')}
+      {simpleTable('Browsers', ['Browser', 'Requests', 'Share of browser requests'],
+        browserRows.map(([k, n]) => [k, fmtInt136(n), pct136(n / Math.max(1, browsers.length) * 100)]),
+        pct136(mobileShare) + ' of browser requests came from phones.')}
+      {simpleTable('Top IP addresses', ['IP address', 'Requests'],
+        ipRows.slice(0, 20).map(([k, n]) => [maskIp(k), fmtInt136(n)]),
+        (st.mask ? 'The last part of each address is hidden. Untick Mask IP addresses to see them in full.' : 'Full addresses shown.') +
+        ' Showing the top ' + Math.min(20, ipRows.length) + ' of ' + ipRows.length + '. The CSV has more.')}
+      {parsed.bad.length > 0 && (
+        <p className="text-sm"><strong>Lines that could not be read:</strong> {parsed.bad.length} of {fmtInt136(parsed.total)} did not match the combined or common format. First: <code>{maskIp(parsed.bad[0].slice(0, 60))}</code></p>
+      )}
+      <div className="space-y-3">
+        <Field label="Your access log — access.log, a rotated .1 file or a .gz">
+          <input className={inputCls} type="file" accept=".log,.txt,.gz,.1,text/plain,application/gzip"
+            onChange={(e) => onFile(e.target.files?.[0])} aria-label="Access log file" />
+        </Field>
+        <Field label="Or paste log lines — one request per line">
+          <textarea className={inputCls} rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} aria-label="Paste log lines" />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => { if (paste.trim()) { setText(paste); setSource('pasted lines'); } }}>Analyse pasted lines</button>
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => { setText(''); setPaste(''); setSource('sample'); }}>Load sample</button>
+          <DlBtn text={csv} filename="server-log-tables.csv" label="Download all tables as CSV" type="text/csv" />
+          <CopyBtn text={summary} label="Copy summary" />
+        </div>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={!!st.mask} onChange={(e) => set('mask', e.target.checked)} />
+          Mask IP addresses — hides the last part in the tables and the CSV
+        </label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={!!st.stripQuery} onChange={(e) => set('stripQuery', e.target.checked)} />
+          Group paths without their query string
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ mask: true, stripQuery: true, filter: 'all' })}>Reset the settings</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Access logs in the combined format (the default for Nginx, and Apache's "combined") or the common format; extra fields after the user agent are ignored. JSON logs and error logs are not read — their lines show up under lines that could not be read. Only the settings are saved in this browser; the log is never stored or sent.</p>
+    </div>
+  );
+}
+
+/* ---- Shopify orders analyzer ---- */
+function parseCsv136(text: string): Record<string, string>[] {
+  const rows: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
+  const s = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const delim = (s.split('\n')[0] || '').includes('\t') ? '\t' : ',';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (quoted) {
+      if (c === '"' && s[i + 1] === '"') { cell += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === delim) { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const head = (rows[0] || []).map((h) => h.trim());
+  return rows.slice(1).filter((r) => r.some((c) => c.trim()))
+    .map((r) => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
+}
+function sampleShopify136(): string {
+  let seed = 2026136;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const products: [string, number, string][] = [
+    ['Stoneware Mug - Sand', 28, 'MUG-SND'], ['Stoneware Mug - Slate', 28, 'MUG-SLT'],
+    ['Pour-Over Coffee Set', 64, 'POV-SET'], ['Speckled Plate - Set of 2', 46, 'PLT-2'],
+    ['Serving Bowl - Large', 58, 'BWL-L'], ['Soy Candle - Cedar', 24, 'CND-CDR'],
+    ['Soy Candle - Fig', 24, 'CND-FIG'], ['Linen Napkins - Set of 4', 32, 'NAP-4'],
+    ['Gift Card', 50, 'GIFT-50']];
+  const places: [string, string, string][] = [
+    ['Chicago', 'IL', 'US'], ['Portland', 'OR', 'US'], ['Austin', 'TX', 'US'],
+    ['Brooklyn', 'NY', 'US'], ['Denver', 'CO', 'US'], ['Toronto', 'ON', 'CA'],
+    ['Vancouver', 'BC', 'CA'], ['London', '', 'GB'], ['Berlin', '', 'DE'], ['Melbourne', 'VIC', 'AU']];
+  const codes: [string, number][] = [['WELCOME10', 10], ['BFCM25', 25], ['FALL15', 15], ['FREESHIP', 0]];
+  const firsts = ['Uma', 'Nora', 'Tess', 'Reza', 'Lena', 'Milo', 'Dev', 'Priya', 'Jonas', 'Mara', 'Elif', 'Noah', 'Iris', 'Omar', 'June', 'Felix'];
+  const lasts = ['Castell', 'Pellow', 'Norcott', 'Jessop', 'Hollis', 'Quarry', 'Vance', 'Iversen', 'Lund', 'Marsh', 'Okafor', 'Reyes'];
+  const customers = Array.from({ length: 119 }, (_, i) => ({
+    email: (firsts[i % firsts.length] + '.' + lasts[(i * 7) % lasts.length] + i + '@example.com').toLowerCase(),
+    name: firsts[i % firsts.length] + ' ' + lasts[(i * 7) % lasts.length],
+    place: places[Math.floor(rnd() * places.length)],
+  }));
+  const head = ['Name', 'Email', 'Financial Status', 'Currency', 'Subtotal', 'Shipping', 'Taxes', 'Total',
+    'Discount Code', 'Discount Amount', 'Created at', 'Lineitem quantity', 'Lineitem name',
+    'Lineitem price', 'Lineitem sku', 'Billing Name', 'Billing City', 'Billing Province',
+    'Billing Country', 'Shipping Country', 'Cancelled at', 'Refunded Amount', 'Vendor', 'Lineitem discount'];
+  const esc = (v: any) => { const x = String(v ?? ''); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; };
+  const lines = [head.join(',')];
+  let orderNo = 1000;
+  const monthOrders = [17, 22, 25, 27, 30, 44];
+  monthOrders.forEach((count, mi) => {
+    for (let k = 0; k < count; k++) {
+      orderNo++;
+      const cust = customers[Math.floor(Math.pow(rnd(), 1.35) * customers.length)];
+      const itemCount = 1 + (rnd() < 0.45 ? 1 : 0) + (rnd() < 0.12 ? 1 : 0);
+      const items = Array.from({ length: itemCount }, () => {
+        const p = products[Math.floor(Math.pow(rnd(), 1.2) * products.length)];
+        return { name: p[0], price: p[1], sku: p[2], qty: rnd() < 0.18 ? 2 : 1 };
+      });
+      const gross = items.reduce((a, it) => a + it.price * it.qty, 0);
+      const useCode = rnd() < 0.27;
+      const [code, codePct] = useCode ? codes[Math.floor(rnd() * codes.length)] : ['', 0];
+      const discount = Math.round(gross * codePct) / 100;
+      const subtotal = Math.round((gross - discount) * 100) / 100;
+      const shipping = code === 'FREESHIP' ? 0 : (cust.place[2] === 'US' ? 6.95 : 14.95);
+      const tax = Math.round(subtotal * 0.08 * 100) / 100;
+      const total = Math.round((subtotal + shipping + tax) * 100) / 100;
+      const roll = rnd();
+      const status = roll < 0.03 ? 'partially_refunded' : roll < 0.045 ? 'refunded'
+        : roll < 0.055 ? 'pending' : 'paid';
+      const refund = status === 'refunded' ? total : status === 'partially_refunded'
+        ? Math.round(total * 0.4 * 100) / 100 : 0;
+      const day = 1 + Math.floor(rnd() * 28);
+      const created = '2026-' + String(6 + mi).padStart(2, '0') + '-' + String(day).padStart(2, '0') +
+        ' ' + String(8 + Math.floor(rnd() * 12)).padStart(2, '0') + ':15:00 -0400';
+      items.forEach((it, idx) => {
+        const lineDisc = discount > 0 ? Math.round(discount * (it.price * it.qty / gross) * 100) / 100 : 0;
+        const base: Record<string, any> = {
+          Name: '#' + orderNo, Email: cust.email, Currency: 'USD', 'Created at': created,
+          'Lineitem quantity': it.qty, 'Lineitem name': it.name,
+          'Lineitem price': it.price.toFixed(2), 'Lineitem sku': it.sku,
+          Vendor: 'Example Pottery', 'Lineitem discount': lineDisc.toFixed(2),
+        };
+        if (idx === 0) Object.assign(base, {
+          'Financial Status': status, Subtotal: subtotal.toFixed(2), Shipping: shipping.toFixed(2),
+          Taxes: tax.toFixed(2), Total: total.toFixed(2), 'Discount Code': code,
+          'Discount Amount': discount.toFixed(2), 'Billing Name': cust.name,
+          'Billing City': cust.place[0], 'Billing Province': cust.place[1],
+          'Billing Country': cust.place[2], 'Shipping Country': cust.place[2],
+          'Cancelled at': '', 'Refunded Amount': refund.toFixed(2),
+        });
+        lines.push(head.map((h) => esc(base[h] ?? '')).join(','));
+      });
+    }
+  });
+  // one voided order, left out of the numbers
+  orderNo++;
+  const voided: Record<string, any> = { Name: '#' + orderNo, Email: customers[0].email,
+    'Financial Status': 'voided', Currency: 'USD', Subtotal: '28.00', Shipping: '6.95',
+    Taxes: '2.24', Total: '37.19', 'Discount Amount': '0.00', 'Created at': '2026-11-02 10:00:00 -0400',
+    'Lineitem quantity': 1, 'Lineitem name': 'Stoneware Mug - Sand', 'Lineitem price': '28.00',
+    'Lineitem sku': 'MUG-SND', 'Billing Country': 'US', 'Shipping Country': 'US',
+    'Refunded Amount': '0.00', Vendor: 'Example Pottery', 'Lineitem discount': '0.00' };
+  lines.push(head.map((h) => esc(voided[h] ?? '')).join(','));
+  return lines.join('\n');
+}
+type ShopOrder136 = { name: string; email: string; status: string; currency: string;
+  subtotal: number; shipping: number; taxes: number; total: number; code: string;
+  discount: number; created: string; country: string; cancelled: string; refund: number;
+  items: { name: string; qty: number; price: number; discount: number }[] };
+function analyzeShopify136(text: string) {
+  const rows = parseCsv136(text);
+  const byName = new Map<string, ShopOrder136>();
+  rows.forEach((r) => {
+    const name = r['Name'] || r['Order'] || '';
+    if (!name) return;
+    let o = byName.get(name);
+    if (!o) {
+      o = { name, email: '', status: '', currency: '', subtotal: 0, shipping: 0, taxes: 0,
+        total: 0, code: '', discount: 0, created: '', country: '', cancelled: '', refund: 0, items: [] };
+      byName.set(name, o);
+    }
+    if (!o.email && r['Email']) o.email = r['Email'].toLowerCase();
+    if (!o.status && r['Financial Status']) o.status = r['Financial Status'];
+    if (!o.currency && r['Currency']) o.currency = r['Currency'];
+    if (r['Total'] && o.total === 0) {
+      o.subtotal = num120(r['Subtotal']); o.shipping = num120(r['Shipping']);
+      o.taxes = num120(r['Taxes']); o.total = num120(r['Total']);
+      o.code = (r['Discount Code'] || '').toUpperCase(); o.discount = num120(r['Discount Amount']);
+      o.refund = num120(r['Refunded Amount']);
+    }
+    if (!o.created && r['Created at']) o.created = r['Created at'];
+    if (!o.country) o.country = r['Billing Country'] || r['Shipping Country'] || '';
+    if (!o.cancelled && r['Cancelled at']) o.cancelled = r['Cancelled at'];
+    if (r['Lineitem name']) o.items.push({ name: r['Lineitem name'],
+      qty: Math.max(0, num120(r['Lineitem quantity'], 1)), price: num120(r['Lineitem price']),
+      discount: num120(r['Lineitem discount']) });
+  });
+  const all = Array.from(byName.values());
+  const orders = all.filter((o) => !o.cancelled && o.status !== 'voided');
+  return { rows, all, orders, excluded: all.length - orders.length };
+}
+function ShopifyTool136() {
+  const [text, setText] = useState('');
+  const [paste, setPaste] = useState('');
+  const [source, setSource] = useState('sample');
+  const [byUnits, setByUnits] = useState(false);
+  const sample = useMemo(() => sampleShopify136(), []);
+  const data = useMemo(() => analyzeShopify136(text || sample), [text, sample]);
+  const { orders } = data;
+  const cur = CUR134[orders[0]?.currency || 'USD'] || (orders[0]?.currency ? orders[0].currency + ' ' : '$');
+  const revenue = orders.reduce((a, o) => a + o.total, 0);
+  const refunds = orders.reduce((a, o) => a + o.refund, 0);
+  const items = orders.reduce((a, o) => a + o.items.reduce((x, it) => x + it.qty, 0), 0);
+  const aov = orders.length ? revenue / orders.length : 0;
+  const aovSub = orders.length ? orders.reduce((a, o) => a + o.subtotal, 0) / orders.length : 0;
+  const custOrders = new Map<string, number>();
+  orders.forEach((o) => { if (o.email) custOrders.set(o.email, (custOrders.get(o.email) || 0) + 1); });
+  const customers = custOrders.size;
+  const repeat = Array.from(custOrders.values()).filter((n) => n >= 2).length;
+  const repeatRate = customers ? repeat / customers * 100 : 0;
+  const withCode = orders.filter((o) => o.code);
+  const discountGiven = orders.reduce((a, o) => a + o.discount, 0);
+  const shipping = orders.reduce((a, o) => a + o.shipping, 0);
+  const taxes = orders.reduce((a, o) => a + o.taxes, 0);
+  const dates = orders.map((o) => o.created.slice(0, 10)).filter(Boolean).sort();
+  const fmtDate = (d: string) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US',
+    { month: 'short', day: 'numeric', year: 'numeric' }) : '—';
+  const months = (() => {
+    const seen = new Set<string>(); const m = new Map<string, { orders: number; revenue: number;
+      refunds: number; newCust: number; repeatOrders: number }>();
+    [...orders].sort((a, b) => a.created.localeCompare(b.created)).forEach((o) => {
+      const key = o.created.slice(0, 7); if (!key) return;
+      const e = m.get(key) || { orders: 0, revenue: 0, refunds: 0, newCust: 0, repeatOrders: 0 };
+      e.orders++; e.revenue += o.total; e.refunds += o.refund;
+      if (o.email && !seen.has(o.email)) { seen.add(o.email); e.newCust++; }
+      else if (o.email) e.repeatOrders++;
+      m.set(key, e);
+    });
+    return Array.from(m.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+  })();
+  const monthLabel = (k: string) => new Date(k + '-15T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const products = (() => {
+    const m = new Map<string, { units: number; revenue: number; orders: Set<string> }>();
+    orders.forEach((o) => o.items.forEach((it) => {
+      const e = m.get(it.name) || { units: 0, revenue: 0, orders: new Set<string>() };
+      e.units += it.qty; e.revenue += it.qty * it.price - it.discount; e.orders.add(o.name);
+      m.set(it.name, e);
+    }));
+    const list = Array.from(m.entries());
+    list.sort((a, b) => byUnits ? b[1].units - a[1].units : b[1].revenue - a[1].revenue);
+    return list;
+  })();
+  const productRevenue = products.reduce((a, [, v]) => a + v.revenue, 0);
+  const codes = (() => {
+    const m = new Map<string, { orders: number; discount: number; revenue: number }>();
+    withCode.forEach((o) => {
+      const e = m.get(o.code) || { orders: 0, discount: 0, revenue: 0 };
+      e.orders++; e.discount += o.discount; e.revenue += o.total; m.set(o.code, e);
+    });
+    return Array.from(m.entries()).sort((a, b) => b[1].orders - a[1].orders);
+  })();
+  const aovCode = withCode.length ? withCode.reduce((a, o) => a + o.total, 0) / withCode.length : 0;
+  const noCode = orders.filter((o) => !o.code);
+  const aovNoCode = noCode.length ? noCode.reduce((a, o) => a + o.total, 0) / noCode.length : 0;
+  const countries = (() => {
+    const m = new Map<string, { orders: number; revenue: number }>();
+    orders.forEach((o) => {
+      const k = o.country || 'Unknown';
+      const e = m.get(k) || { orders: 0, revenue: 0 };
+      e.orders++; e.revenue += o.total; m.set(k, e);
+    });
+    return Array.from(m.entries()).sort((a, b) => b[1].revenue - a[1].revenue);
+  })();
+  const statuses = (() => {
+    const m = new Map<string, number>();
+    data.all.forEach((o) => m.set(o.status || '(blank)', (m.get(o.status || '(blank)') || 0) + 1));
+    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]);
+  })();
+  const summary = 'Average order value ' + money120(cur, aov, 2) + ' across ' + fmtInt136(orders.length) +
+    ' orders from ' + fmtInt136(customers) + ' customers between ' + fmtDate(dates[0]) + ' and ' +
+    fmtDate(dates[dates.length - 1]) + ', for ' + money120(cur, revenue) + ' in revenue and ' +
+    money120(cur, refunds) + ' refunded. ' + fmtInt136(repeat) + ' customers (' + pct136(repeatRate) +
+    ') ordered twice or more.';
+  const ordersCsv = 'Order,Email,Created,Status,Subtotal,Shipping,Taxes,Total,Discount code,Discount,Refunded,Country,Items\n' +
+    orders.map((o) => [o.name, o.email, o.created, o.status, o.subtotal.toFixed(2), o.shipping.toFixed(2),
+      o.taxes.toFixed(2), o.total.toFixed(2), o.code, o.discount.toFixed(2), o.refund.toFixed(2),
+      o.country, o.items.reduce((a, it) => a + it.qty, 0)].map(csvEsc120).join(',')).join('\n');
+  const monthsCsv = 'Month,Orders,Revenue,Refunds,AOV,New customers,Repeat orders\n' +
+    months.map(([k, v]) => [monthLabel(k), v.orders, v.revenue.toFixed(2), v.refunds.toFixed(2),
+      (v.orders ? v.revenue / v.orders : 0).toFixed(2), v.newCust, v.repeatOrders].join(',')).join('\n');
+  const productsCsv = 'Product,Units,Revenue,Share %,Orders\n' +
+    products.map(([k, v]) => [k, v.units, v.revenue.toFixed(2),
+      (productRevenue ? v.revenue / productRevenue * 100 : 0).toFixed(1), v.orders.size].map(csvEsc120).join(',')).join('\n');
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setText(await f.text()); setSource(f.name);
+  };
+  const simpleTable = (title: string, head: string[], body: string[][], note?: string) => (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold">{title}</p>
+      {note ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{head.map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>{body.map((r, i) => (
+            <tr key={i} className={row120}>{r.map((c, j) => <td key={j} className={td120}>{c}</td>)}</tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop the orders CSV from your Shopify admin and get average order value, repeat customer rate, revenue by month, best sellers, discount code use and top countries, without connecting your store.</p>
+      <p className="text-xs">{source === 'sample'
+        ? 'Sample data: Shopify orders export of a made-up pottery shop, June to November 2026 (fictional customers), ' + fmtInt136(data.rows.length) + ' rows grouped into ' + fmtInt136(data.all.length) + ' orders. Shopify is never connected: the file is read in this browser.'
+        : 'Your export: ' + source + ', ' + fmtInt136(data.rows.length) + ' rows grouped into ' + fmtInt136(data.all.length) + ' orders. Read in this browser, never uploaded.'}</p>
+      <p className="text-sm" role="status"><strong>{pct136(repeatRate, 0)} repeat — average order value {money120(cur, aov, 2)}.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Revenue" value={money120(cur, revenue)} sub="after discounts, with shipping and tax" />
+        <Stat120 label="Net of refunds" value={money120(cur, revenue - refunds)} sub={money120(cur, refunds) + ' refunded (' + pct136(revenue ? refunds / revenue * 100 : 0) + ')'} />
+        <Stat120 label="Orders" value={fmtInt136(orders.length)} sub={fmtInt136(items) + ' items'} />
+        <Stat120 label="AOV before shipping and tax" value={money120(cur, aovSub, 2)} sub="average subtotal" />
+        <Stat120 label="Customers" value={fmtInt136(customers)} sub="by email" />
+        <Stat120 label="Repeat customer rate" value={pct136(repeatRate)} sub={fmtInt136(repeat) + ' customers with 2+ orders'} />
+        <Stat120 label="Orders with a code" value={pct136(orders.length ? withCode.length / orders.length * 100 : 0)} sub={money120(cur, discountGiven) + ' of discounts'} />
+        <Stat120 label="Shipping and tax" value={money120(cur, shipping + taxes)} sub={money120(cur, shipping) + ' shipping, ' + money120(cur, taxes) + ' tax'} />
+      </div>
+      {simpleTable('Revenue by month', ['Month', 'Orders', 'Revenue', 'Refunds', 'AOV', 'New customers', 'Repeat orders'],
+        months.map(([k, v]) => [monthLabel(k), fmtInt136(v.orders), money120(cur, v.revenue),
+          money120(cur, v.refunds), money120(cur, v.orders ? v.revenue / v.orders : 0, 2),
+          fmtInt136(v.newCust), fmtInt136(v.repeatOrders)]),
+        'Total of the orders created each month.')}
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Top products by">
+        <button type="button" aria-pressed={!byUnits} className={(!byUnits ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setByUnits(false)}>By revenue</button>
+        <button type="button" aria-pressed={byUnits} className={(byUnits ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setByUnits(true)}>By units</button>
+      </div>
+      {simpleTable('Top products', ['Product', 'Units', 'Revenue', 'Share', 'Orders'],
+        products.map(([k, v]) => [k, fmtInt136(v.units), money120(cur, v.revenue),
+          pct136(productRevenue ? v.revenue / productRevenue * 100 : 0), fmtInt136(v.orders.size)]),
+        'From the line items: quantity times price, less any line item discount. Order-level shipping and tax are not split across products.')}
+      {simpleTable('Discount codes', ['Code', 'Orders', 'Discount given', 'Revenue', 'AOV'],
+        codes.map(([k, v]) => [k, fmtInt136(v.orders) + ' (' + pct136(orders.length ? v.orders / orders.length * 100 : 0, 0) + ')',
+          money120(cur, v.discount), money120(cur, v.revenue),
+          money120(cur, v.orders ? v.revenue / v.orders : 0, 2)]),
+        'Codes are grouped without regard to case. AOV with a code: ' + money120(cur, aovCode, 2) +
+        '. Without: ' + money120(cur, aovNoCode, 2) + '.')}
+      {simpleTable('Top countries', ['Country', 'Revenue', 'Orders'],
+        countries.map(([k, v]) => [k, money120(cur, v.revenue), fmtInt136(v.orders)]),
+        'Billing country, or the shipping country when the billing one is empty.')}
+      {simpleTable('What was counted', ['Financial status', 'Orders'],
+        statuses.map(([k, n]) => [k, fmtInt136(n)]),
+        'Orders are grouped by Name; totals, status, discount and refund come from the first row that has them, products from every row. Cancelled and voided orders are left out (' +
+        data.excluded + '). Pending, authorized and refunded orders count, with refunds taken off in Net of refunds. Shopify\'s own reports may define AOV and sales a little differently.')}
+      <div className="space-y-3">
+        <Field label="Your export — the orders CSV from your Shopify admin">
+          <input className={inputCls} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain"
+            onChange={(e) => onFile(e.target.files?.[0])} aria-label="Shopify orders CSV" />
+        </Field>
+        <Field label="Or paste CSV text">
+          <textarea className={inputCls} rows={4} value={paste} onChange={(e) => setPaste(e.target.value)} aria-label="Paste CSV text" />
+        </Field>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => { if (paste.trim()) { setText(paste); setSource('pasted CSV'); } }}>Analyse pasted CSV</button>
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => { setText(''); setPaste(''); setSource('sample'); }}>Load sample</button>
+          <DlBtn text={ordersCsv} filename="shopify-orders-one-row-per-order.csv" label="Download one row per order" type="text/csv" />
+          <DlBtn text={monthsCsv} filename="shopify-revenue-by-month.csv" label="Download months CSV" type="text/csv" />
+          <DlBtn text={productsCsv} filename="shopify-top-products.csv" label="Download products CSV" type="text/csv" />
+          <CopyBtn text={summary} label="Copy summary" />
+        </div>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Nothing is uploaded or stored: the export is read in this browser and forgotten when you leave. Customer emails are only counted, never listed.</p>
+    </div>
+  );
+}
+
+/* ---- SLA response time calculator ---- */
+const SLA_ZONES136 = ['Africa/Cairo', 'Africa/Johannesburg', 'Africa/Lagos', 'Africa/Nairobi',
+  'America/Anchorage', 'America/Argentina/Buenos Aires', 'America/Bogota', 'America/Chicago',
+  'America/Denver', 'America/Lima', 'America/Los Angeles', 'America/Mexico City', 'America/New York',
+  'America/Phoenix', 'America/Santiago', 'America/Sao Paulo', 'America/Toronto', 'America/Vancouver',
+  'Asia/Bangkok', 'Asia/Dhaka', 'Asia/Dubai', 'Asia/Ho Chi Minh', 'Asia/Hong Kong', 'Asia/Jakarta',
+  'Asia/Jerusalem', 'Asia/Karachi', 'Asia/Kathmandu', 'Asia/Kolkata', 'Asia/Kuala Lumpur',
+  'Asia/Manila', 'Asia/Riyadh', 'Asia/Seoul', 'Asia/Shanghai', 'Asia/Singapore', 'Asia/Taipei',
+  'Asia/Tehran', 'Asia/Tokyo', 'Australia/Adelaide', 'Australia/Brisbane', 'Australia/Melbourne',
+  'Australia/Perth', 'Australia/Sydney', 'Europe/Amsterdam', 'Europe/Athens', 'Europe/Berlin',
+  'Europe/Brussels', 'Europe/Copenhagen', 'Europe/Dublin', 'Europe/Helsinki', 'Europe/Istanbul',
+  'Europe/Kyiv', 'Europe/Lisbon', 'Europe/London', 'Europe/Madrid', 'Europe/Oslo', 'Europe/Paris',
+  'Europe/Prague', 'Europe/Rome', 'Europe/Stockholm', 'Europe/Vienna', 'Europe/Warsaw',
+  'Europe/Zurich', 'Pacific/Auckland', 'Pacific/Honolulu', 'UTC'];
+function zonedParts136(ms: number, zone: string) {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, weekday: 'short',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+    hourCycle: 'h23' }).formatToParts(new Date(ms));
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || '';
+  return { weekday: get('weekday'), year: parseInt(get('year'), 10), month: parseInt(get('month'), 10),
+    day: parseInt(get('day'), 10), hour: parseInt(get('hour'), 10) % 24, minute: parseInt(get('minute'), 10) };
+}
+function wallToUtc136(y: number, mo: number, d: number, h: number, mi: number, zone: string): number {
+  let guess = Date.UTC(y, mo - 1, d, h, mi);
+  for (let i = 0; i < 3; i++) {
+    const p = zonedParts136(guess, zone);
+    const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+    const diff = Date.UTC(y, mo - 1, d, h, mi) - asUtc;
+    if (diff === 0) break;
+    guess += diff;
+  }
+  return guess;
+}
+function fmtZoned136(ms: number, zone: string, withYear = true): string {
+  const p = zonedParts136(ms, zone);
+  const month = new Date(Date.UTC(2026, p.month - 1, 15)).toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+  const hh = String(p.hour).padStart(2, '0'); const mm = String(p.minute).padStart(2, '0');
+  return p.weekday + ' ' + p.day + ' ' + month + (withYear ? ' ' + p.year : '') + ', ' + hh + ':' + mm;
+}
+type SlaDay136 = { closed: boolean; open: string; close: string };
+function slaDays136(open: string, close: string, sat: boolean, sun: boolean): SlaDay136[] {
+  // Monday first
+  return [0, 1, 2, 3, 4, 5, 6].map((i) => ({
+    closed: i === 5 ? !sat : i === 6 ? !sun : false, open, close }));
+}
+function slaSample136() {
+  return { received: '2026-12-03T16:30', receivedIn: 'team', teamZone: 'Europe/London',
+    customerZone: 'America/New_York', follow: 'team', days: slaDays136('09:00', '17:00', false, false),
+    holidays: '2026-12-25\n2026-12-28\n2027-01-01', selected: '1',
+    priorities: [
+      { name: 'Urgent', first: '1', resolution: '8' },
+      { name: 'High', first: '4', resolution: '16' },
+      { name: 'Normal', first: '8', resolution: '40' },
+      { name: 'Low', first: '24', resolution: '80' },
+    ] };
+}
+function parseSlaHours136(v: string): number {
+  const s = String(v || '').trim().toLowerCase();
+  if (/^\d+(\.\d+)?m$/.test(s)) return parseFloat(s) / 60;
+  const hm = s.match(/^(\d+):([0-5]\d)$/);
+  if (hm) return parseInt(hm[1], 10) + parseInt(hm[2], 10) / 60;
+  return Math.max(0, num120(s));
+}
+function addBusinessHours136(startMs: number, hours: number, zone: string,
+  days: SlaDay136[], holidays: Set<string>): number {
+  let remaining = Math.round(hours * 60);
+  if (remaining <= 0) return startMs;
+  let cursor = startMs;
+  const startParts = zonedParts136(startMs, zone);
+  for (let offset = 0; offset < 400; offset++) {
+    const date = new Date(Date.UTC(startParts.year, startParts.month - 1, startParts.day + offset));
+    const y = date.getUTCFullYear(), mo = date.getUTCMonth() + 1, d = date.getUTCDate();
+    const iso = y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+    const mondayIdx = (date.getUTCDay() + 6) % 7;
+    const day = days[mondayIdx];
+    if (!day || day.closed || holidays.has(iso)) continue;
+    const [oh, om] = day.open.split(':').map((x) => parseInt(x, 10) || 0);
+    const [ch, cm] = day.close.split(':').map((x) => parseInt(x, 10) || 0);
+    const openMs = wallToUtc136(y, mo, d, oh, om, zone);
+    const closeMs = ch >= 24 ? wallToUtc136(y, mo, d + 1, 0, cm, zone)
+      : wallToUtc136(y, mo, d, ch, cm, zone);
+    if (closeMs <= cursor) continue;
+    const from = Math.max(cursor, openMs);
+    const avail = Math.round((closeMs - from) / 60000);
+    if (remaining <= avail) return from + remaining * 60000;
+    remaining -= avail;
+    cursor = closeMs;
+  }
+  return cursor;
+}
+function SlaTool136() {
+  const [st, setSt] = useLocal120('zp-sla-136', slaSample136());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const days: SlaDay136[] = st.days && st.days.length === 7 ? st.days : slaSample136().days;
+  const priorities = st.priorities && st.priorities.length ? st.priorities : slaSample136().priorities;
+  const bizZone = st.follow === 'customer' ? st.customerZone : st.teamZone;
+  const receivedZone = st.receivedIn === 'customer' ? st.customerZone : st.teamZone;
+  const m = String(st.received || '').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  const startMs = m ? wallToUtc136(+m[1], +m[2], +m[3], +m[4], +m[5], receivedZone) : Date.now();
+  const holidays = new Set(lines120(st.holidays));
+  const weeklyHours = days.reduce((a, d) => {
+    if (d.closed) return a;
+    const [oh, om] = d.open.split(':').map((x) => parseInt(x, 10) || 0);
+    const [ch, cm] = d.close.split(':').map((x) => parseInt(x, 10) || 0);
+    return a + Math.max(0, (ch * 60 + cm - oh * 60 - om) / 60);
+  }, 0);
+  const results = priorities.map((p: any) => ({
+    name: p.name, firstH: parseSlaHours136(p.first), resH: parseSlaHours136(p.resolution),
+    firstDue: addBusinessHours136(startMs, parseSlaHours136(p.first), bizZone, days, holidays),
+    resDue: addBusinessHours136(startMs, parseSlaHours136(p.resolution), bizZone, days, holidays),
+  }));
+  const selIdx = Math.min(results.length - 1, Math.max(0, parseInt(st.selected, 10) || 0));
+  const sel = results[selIdx];
+  const city = (z: string) => z.split('/').pop()?.replace(/_/g, ' ') || z;
+  const summary = 'First response due, ' + sel.name + ': ' + fmtZoned136(sel.firstDue, st.teamZone) +
+    ' ' + city(st.teamZone) + ' time (' + fmtZoned136(sel.firstDue, st.customerZone) + ' for the customer in ' +
+    city(st.customerZone) + '). That is ' + sel.firstH + ' business hour' + (sel.firstH === 1 ? '' : 's') +
+    ' after the ticket arrived on ' + fmtZoned136(startMs, st.teamZone) + '. Resolution is due ' +
+    fmtZoned136(sel.resDue, st.teamZone) + ' (' + fmtZoned136(sel.resDue, st.customerZone) + ' for the customer).';
+  const copyText = results.map((r) => r.name + '\n  First response, ' + r.firstH + ' business hours: ' +
+    fmtZoned136(r.firstDue, st.teamZone) + ' ' + city(st.teamZone) + ' / ' +
+    fmtZoned136(r.firstDue, st.customerZone) + ' ' + city(st.customerZone) +
+    '\n  Resolution, ' + r.resH + ' business hours: ' + fmtZoned136(r.resDue, st.teamZone) + ' ' +
+    city(st.teamZone) + ' / ' + fmtZoned136(r.resDue, st.customerZone) + ' ' + city(st.customerZone)).join('\n');
+  const presets: Record<string, SlaDay136[]> = {
+    '9 to 5, Mon to Fri': slaDays136('09:00', '17:00', false, false),
+    '9 to 6, Mon to Fri': slaDays136('09:00', '18:00', false, false),
+    '8 to 8, Mon to Sat': slaDays136('08:00', '20:00', true, false),
+    '24 hours, Mon to Fri': slaDays136('00:00', '24:00', false, false),
+    '24/7': slaDays136('00:00', '24:00', true, true),
+  };
+  const setDay = (i: number, k: string, v: any) =>
+    set('days', days.map((d, j) => (j === i ? { ...d, [k]: v } : d)));
+  const setPriority = (i: number, k: string, v: string) =>
+    set('priorities', priorities.map((p: any, j: number) => (j === i ? { ...p, [k]: v } : p)));
+  const zoneSelect = (label: string, value: string, key: string) => (
+    <Field label={label}>
+      <select className={inputCls} value={value} onChange={(e) => set(key, e.target.value)} aria-label={label}>
+        {SLA_ZONES136.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
+      </select>
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">When is that ticket really due? Enter when it arrived, your business hours and your SLA targets to get the exact deadline for you and for the customer.</p>
+      <p className="text-sm" role="status"><strong>First response due, {sel.name}: {fmtZoned136(sel.firstDue, st.teamZone, false)} {city(st.teamZone)} time.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label={'First response — ' + sel.name} value={fmtZoned136(sel.firstDue, st.teamZone, false)} sub={city(st.teamZone) + ' · ' + fmtZoned136(sel.firstDue, st.customerZone, false) + ' ' + city(st.customerZone)} />
+        <Stat120 label={'Resolution — ' + sel.name} value={fmtZoned136(sel.resDue, st.teamZone, false)} sub={city(st.teamZone) + ' · ' + fmtZoned136(sel.resDue, st.customerZone, false) + ' ' + city(st.customerZone)} />
+        <Stat120 label="Business hours a week" value={String(weeklyHours)} sub={'in ' + city(bizZone) + ' time'} />
+        <Stat120 label="Ticket arrived" value={fmtZoned136(startMs, st.teamZone, false)} sub={city(st.teamZone) + ' · ' + fmtZoned136(startMs, st.customerZone, false) + ' ' + city(st.customerZone)} />
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>
+            <th className={th120}>Every target</th><th className={th120}>First response</th>
+            <th className={th120}>{city(st.teamZone)}</th><th className={th120}>{city(st.customerZone)}</th>
+            <th className={th120}>Resolution</th><th className={th120}>{city(st.teamZone)}</th><th className={th120}>{city(st.customerZone)}</th>
+          </tr></thead>
+          <tbody>
+            {results.map((r, i) => (
+              <tr key={i} className={row120}>
+                <td className={td120}><strong>{r.name}</strong></td>
+                <td className={td120}>{r.firstH} business hour{r.firstH === 1 ? '' : 's'}</td>
+                <td className={td120}>{fmtZoned136(r.firstDue, st.teamZone)}</td>
+                <td className={td120}>{fmtZoned136(r.firstDue, st.customerZone)}</td>
+                <td className={td120}>{r.resH} business hours</td>
+                <td className={td120}>{fmtZoned136(r.resDue, st.teamZone)}</td>
+                <td className={td120}>{fmtZoned136(r.resDue, st.customerZone)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Received">
+          <input className={inputCls} type="datetime-local" value={st.received}
+            onChange={(e) => set('received', e.target.value)} aria-label="Received" />
+        </Field>
+        <Field label="That time is in">
+          <select className={inputCls} value={st.receivedIn} onChange={(e) => set('receivedIn', e.target.value)} aria-label="Received time zone">
+            <option value="team">Team zone ({city(st.teamZone)})</option>
+            <option value="customer">Customer zone ({city(st.customerZone)})</option>
+          </select>
+        </Field>
+        <Field label="Headline priority">
+          <select className={inputCls} value={String(selIdx)} onChange={(e) => set('selected', e.target.value)} aria-label="Headline priority">
+            {priorities.map((p: any, i: number) => <option key={i} value={i}>{p.name}</option>)}
+          </select>
+        </Field>
+        {zoneSelect("Your team's time zone", st.teamZone, 'teamZone')}
+        {zoneSelect("The customer's time zone", st.customerZone, 'customerZone')}
+        <Field label="Business hours follow">
+          <select className={inputCls} value={st.follow} onChange={(e) => set('follow', e.target.value)} aria-label="Business hours follow">
+            <option value="team">Team's clock</option>
+            <option value="customer">Customer's clock</option>
+          </select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+          const p = zonedParts136(Date.now(), receivedZone);
+          set('received', p.year + '-' + String(p.month).padStart(2, '0') + '-' +
+            String(p.day).padStart(2, '0') + 'T' + String(p.hour).padStart(2, '0') + ':' +
+            String(p.minute).padStart(2, '0'));
+        }}>Now</button>
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => set('days', presets[name])}>{name}</button>
+        ))}
+      </div>
+      <div className="space-y-2">
+        <p className="text-xs font-semibold">Business hours in {city(bizZone)} time — closing must be after opening (24:00 means midnight).</p>
+        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((label, i) => (
+          <div key={label} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-4">
+            <span className="text-sm font-semibold">{label}</span>
+            <input className={inputCls} aria-label={label + ' opening'} value={days[i].open} disabled={days[i].closed}
+              onChange={(e) => setDay(i, 'open', e.target.value)} placeholder="09:00" />
+            <input className={inputCls} aria-label={label + ' closing'} value={days[i].close} disabled={days[i].closed}
+              onChange={(e) => setDay(i, 'close', e.target.value)} placeholder="17:00" />
+            <label className="flex min-h-[44px] items-center gap-2 text-sm">
+              <input type="checkbox" className="h-5 w-5" checked={days[i].closed}
+                onChange={(e) => setDay(i, 'closed', e.target.checked)} /> Closed
+            </label>
+          </div>
+        ))}
+      </div>
+      <Field label="Holidays — closed all day, in the same time zone as the hours. One date per line, as YYYY-MM-DD">
+        <textarea className={inputCls} rows={3} value={st.holidays}
+          onChange={(e) => set('holidays', e.target.value)} aria-label="Holidays" />
+      </Field>
+      <div className="space-y-2">
+        <p className="text-xs font-semibold">SLA targets in business hours. Type 1.5 or 1:30 for an hour and a half, or 30m for minutes.</p>
+        {priorities.map((p: any, i: number) => (
+          <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <input className={inputCls} aria-label={'Priority ' + (i + 1) + ' name'} value={p.name}
+              onChange={(e) => setPriority(i, 'name', e.target.value)} />
+            <input className={inputCls} aria-label={p.name + ' first response hours'} value={p.first}
+              onChange={(e) => setPriority(i, 'first', e.target.value)} placeholder="First response h" />
+            <input className={inputCls} aria-label={p.name + ' resolution hours'} value={p.resolution}
+              onChange={(e) => setPriority(i, 'resolution', e.target.value)} placeholder="Resolution h" />
+            <button type="button" className="btn-secondary min-h-[44px]" disabled={priorities.length <= 1}
+              onClick={() => set('priorities', priorities.filter((_: any, j: number) => j !== i))}>Remove {p.name}</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => set('priorities', [...priorities, { name: 'New priority', first: '8', resolution: '40' }])}>Add a priority</button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={copyText} label="Copy due times" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(slaSample136())}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only business hours count: nights, closed days and holidays pause the clock, and a ticket that arrives out of hours starts counting at the next opening. Deadlines are shown in both time zones, daylight saving included. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -25094,6 +26479,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'scenario-planner': return <ScenarioTool135 />;
     case 'screenshot-beautifier': return <ScreenshotBeautifierTool135 />;
     case 'search-console-analyzer': return <SearchConsoleTool135 />;
+    case 'secondary-sale-calculator': return <SecondarySaleTool136 />;
+    case 'security-txt-generator': return <SecurityTxtTool136 />;
+    case 'sensitivity-table': return <SensitivityTool136 />;
+    case 'server-log-analyzer': return <ServerLogTool136 />;
+    case 'shopify-orders-analyzer': return <ShopifyTool136 />;
+    case 'sla-response-time-calculator': return <SlaTool136 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
