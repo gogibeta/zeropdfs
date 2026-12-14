@@ -1,7 +1,7 @@
 import { PDF_EDIT_ALIAS } from '../lib/slugAliases';
 import React, { useEffect, useRef, useState } from 'react';
-import { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees, PDFCheckBox } from 'pdf-lib';
-import { ToolDef } from '../data/tools';
+import { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees } from 'pdf-lib';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
@@ -12,6 +12,7 @@ import {
   flattenPdf,
   invertPdfColors,
   applyDestructiveRedaction,
+  textRunRedactionBox,
   loadPdfJs,
 } from '../lib/pdfEngine';
 import { signPdfCryptographically, signPdfIncrementally, inspectPdfSignatures, getOrCreateSigningIdentity, storedIdentityCertDer, type PdfSignatureReport, type StoredSigningIdentity } from '../lib/pdfCryptoSign';
@@ -432,37 +433,35 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // Search-and-redact: find text, load its box below.
   const [redSearch, setRedSearch] = useState('');
   const [redMatches, setRedMatches] = useState<Array<{ page: number; xPct: number; yPct: number; wPct: number; hPct: number; text: string }>>([]);
+  const redSearchRequest = useRef(0);
 
   const findRedact = async () => {
     if (!files[0] || !redSearch.trim()) return;
+    const request = ++redSearchRequest.current;
+    setRedMatches([]);
+    setError('');
     try {
       const pdf = await loadPdfJs(new Uint8Array(await files[0].arrayBuffer()));
       const q = redSearch.trim().toLowerCase();
       const found: Array<{ page: number; xPct: number; yPct: number; wPct: number; hPct: number; text: string }> = [];
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const page = await pdf.getPage(i);
-        const vp = page.getViewport({ scale: 1 });
-        const tc = await page.getTextContent();
-        for (const item of tc.items as any[]) {
-          if (!item.str || !item.str.toLowerCase().includes(q)) continue;
-          const x = item.transform[4];
-          const y = item.transform[5];
-          const w = Math.max(20, item.width || item.str.length * 8);
-          const h = Math.max(12, Math.abs(item.transform[3]) || 14);
-          found.push({
-            page: i,
-            xPct: Math.max(0, ((x - 2) / vp.width) * 100),
-            yPct: Math.max(0, ((vp.height - y - h - 2) / vp.height) * 100),
-            wPct: Math.min(100, ((w + 4) / vp.width) * 100),
-            hPct: Math.min(100, ((h + 6) / vp.height) * 100),
-            text: item.str.trim().slice(0, 60),
-          });
+      try {
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const tc = await page.getTextContent();
+          for (const item of tc.items) {
+            if (!('str' in item) || !item.str.toLowerCase().includes(q)) continue;
+            const box = textRunRedactionBox(page, item, tc.styles[item.fontName]);
+            found.push({ ...box, xPct: box.xPct * 100, yPct: box.yPct * 100, wPct: box.wPct * 100, hPct: box.hPct * 100, text: item.str.trim().slice(0, 60) });
+          }
         }
+      } finally {
+        await pdf.loadingTask.destroy();
       }
+      if (request !== redSearchRequest.current) return;
       setRedMatches(found);
       setStatus(found.length ? `Found ${found.length} match(es) for "${redSearch.trim()}". Click one to load its redaction box.` : `No matches for "${redSearch.trim()}".`);
     } catch (e) {
-      setError((e as Error).message);
+      if (request === redSearchRequest.current) setError((e as Error).message);
     }
   };
 
@@ -471,13 +470,14 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   // containing the term after a run.
   const redactAllMatches = async () => {
     if (!files[0] || !redMatches.length) return;
+    setDl(null);
     await beginJob(); setError(''); setStatus(`Redacting ${redMatches.length} match(es) across ${new Set(redMatches.map((m) => m.page)).size} page(s)…`);
     try {
       const bytes = new Uint8Array(await files[0].arrayBuffer());
       const boxes = redMatches.map((m) => ({ page: m.page, xPct: m.xPct / 100, yPct: m.yPct / 100, wPct: m.wPct / 100, hPct: m.hPct / 100 }));
       const out = await applyDestructiveRedaction(bytes, boxes);
       saveBytes(out, `${stripExt(files[0].name)}_redacted_all.pdf`);
-      setStatus(`Destructively redacted ${boxes.length} match(es) on ${new Set(boxes.map((b) => b.page)).size} page(s) (${formatBytes(out.byteLength)}). Verify: the text is gone from the text layer, not just covered.`);
+      setStatus(`Redacted ${boxes.length} matched text run(s) on ${new Set(boxes.map((b) => b.page)).size} page(s) (${formatBytes(out.byteLength)}). Check the downloaded pages visually before sharing.`);
     } catch (e) {
       setError((e as Error).message || 'Redaction failed.');
     } finally { endJob(); }
@@ -1024,13 +1024,20 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
   const [thumbPreview, setThumbPreview] = useState('');
 
   // Form fields
-  const [formFields, setFormFields] = useState<Array<{ name: string; value: string; type: 'text' | 'checkbox' }>>([]);
+  const [formFields, setFormFields] = useState<import('../lib/pdfFormFields').FormDraft[]>([]);
   const [lockForm, setLockForm] = useState(true);
+  const [loadedForm, setLoadedForm] = useState<File | null>(null);
+  const formLoadId = useRef(0);
 
   const onFileLoad = async (selected: File[]) => {
     setFiles(selected);
     setStatus('');
     setError('');
+    if (slug === 'redact-pdf') {
+      ++redSearchRequest.current;
+      setRedMatches([]);
+      setDl(null);
+    }
     if (slug === 'sign-pdf') {
       setSignedSigReport(null);
       const f = selected[0];
@@ -1071,15 +1078,23 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         setMetaKeywords((mdoc.getKeywords() || '').split(/[,;]/).map((s) => s.trim()).filter(Boolean).join(', '));
       } catch { /* metadata stays blank */ }
     }
-    if (slug === 'fill-pdf-form' && selected[0]) {
+    if (slug === 'fill-pdf-form') {
+      const loadId = ++formLoadId.current;
+      setDl(null);
+      setFormFields([]);
+      setLoadedForm(null);
+      const file = selected[0];
+      if (!file) return;
       try {
-        const doc = await PDFDocument.load(new Uint8Array(await selected[0].arrayBuffer()), { ignoreEncryption: true });
-        const form = doc.getForm();
-        const fields = form.getFields().map((f) => ({ name: f.getName(), value: '', type: (f instanceof PDFCheckBox ? 'checkbox' : 'text') as 'text' | 'checkbox' }));
+        const { readFormDraft } = await import('../lib/pdfFormFields');
+        const fields = await readFormDraft(new Uint8Array(await file.arrayBuffer()));
+        if (loadId !== formLoadId.current) return;
         setFormFields(fields);
-        if (!fields.length) setStatus('No interactive AcroForm fields detected — you can still flatten or use Free PDF Editor.');
+        setLoadedForm(file);
+        setLockForm(!fields.some(field => field.type === 'unsupported'));
+        if (!fields.length) setStatus('No interactive AcroForm fields detected. Use Free PDF Editor to add text instead.');
       } catch (e) {
-        setError((e as Error).message);
+        if (loadId === formLoadId.current) setError((e as Error).message);
       }
     }
   };
@@ -1133,6 +1148,7 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
         saveBytes(out, `${base}_${invertMode}.pdf`);
         setStatus(`Color transform (${invertMode}) done (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'redact-pdf') {
+        setDl(null);
         const out = await applyDestructiveRedaction(bytes0, [
           { page: redPage, xPct: redX / 100, yPct: redY / 100, wPct: redW / 100, hPct: redH / 100 },
         ]);
@@ -1544,25 +1560,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
           setStatus(`Stamped visual signature on ${pageIdxs.length} page(s) (${formatBytes(visualPdf.byteLength)}).`);
         }
       } else if (slug === 'fill-pdf-form') {
-        const doc = await PDFDocument.load(bytes0, { ignoreEncryption: true });
-        const form = doc.getForm();
-        for (const f of formFields) {
-          try {
-            if (f.type === 'checkbox') {
-              const cb = form.getCheckBox(f.name);
-              const v = f.value.trim().toLowerCase();
-              if (v === 'true' || v === 'yes' || v === '1' || v === 'x' || v === 'on') cb.check(); else cb.uncheck();
-            } else {
-              form.getTextField(f.name).setText(f.value);
-            }
-          } catch {}
-        }
-        if (lockForm) {
-          try { form.flatten(); } catch {}
-        }
-        const out = await doc.save({ useObjectStreams: true });
+        setDl(null);
+        if (loadedForm !== f0 || !formFields.length) throw new Error('Choose a PDF with interactive fields first.');
+        const { saveFormDraft } = await import('../lib/pdfFormFields');
+        const changed = formFields.filter(field => !field.readOnly && field.initial !== field.value).length;
+        const out = lockForm || changed ? await saveFormDraft(bytes0, formFields, lockForm) : bytes0;
         saveBytes(out, `${base}_filled.pdf`);
-        setStatus(`Saved filled form (${formatBytes(out.byteLength)}).`);
+        setStatus(lockForm ? `Saved and flattened form (${formatBytes(out.byteLength)}).`
+          : changed ? `Saved ${changed} updated field(s). The form is still editable.`
+            : 'No fields changed. Downloaded the original file unchanged.');
       }
     } catch (e) {
       setError((e as Error).message || 'Edit failed.');
@@ -2332,13 +2338,15 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
             <label>Height % <input type="number" min={1} max={100} value={redH} onChange={(e) => setRedH(Number(e.target.value))} className="input-field" /></label>
           </div>
           <div className="flex flex-wrap gap-2">
-            <input value={redSearch} onChange={(e) => setRedSearch(e.target.value)} placeholder="Search text to redact (e.g. a name, email, SECRET-12345)" className="input-field flex-1 min-w-52" />
+            <input value={redSearch} onChange={(e) => {
+              setRedSearch(e.target.value); ++redSearchRequest.current; setRedMatches([]); setStatus(''); setError('');
+            }} placeholder="Search text to redact (e.g. a name, email, SECRET-12345)" className="input-field flex-1 min-w-52" />
             <button type="button" className="btn-secondary" onClick={findRedact}>Find Text</button>
             {redMatches.length > 0 && (
               <button type="button" className="btn-primary" disabled={busy} onClick={redactAllMatches}>Redact all {redMatches.length} match(es)</button>
             )}
           </div>
-          <p className="opacity-60">Click a match to load its page and box above, then Apply for that one box — or press “Redact all” to destroy every match at once. A match redacts the whole text run containing it. Only redacted pages are re-rendered — the rest of the file is copied untouched, so the output stays close to the original size.</p>
+          <p className="opacity-70">Search covers matching runs of selectable text, not scanned images or text split across runs. Review the boxes and the saved pages. Redacted pages become images and lose their text and links; this does not check the rest of the document for sensitive content.</p>
           {redMatches.length > 0 && (
             <div className="space-y-1 max-h-40 overflow-auto">
               {redMatches.map((m, i) => (
@@ -2353,22 +2361,35 @@ export default function EditAnnotateTools({ tool }: { tool: ToolDef }) {
 
       {slug === 'fill-pdf-form' && formFields.length > 0 && (
         <div className="space-y-2 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 text-xs">
-          {formFields.map((f, idx) => (
-            <label key={f.name} className="block space-y-1">
-              <span className="font-mono">{f.name}{f.type === 'checkbox' ? ' (checkbox)' : ''}</span>
-              {f.type === 'checkbox' ? (
-                <input type="checkbox" checked={f.value === 'true'} onChange={(e) => setFormFields((arr) => arr.map((x, i) => i === idx ? { ...x, value: e.target.checked ? 'true' : 'false' } : x))} />
-              ) : (
-                <input value={f.value} onChange={(e) => setFormFields((arr) => arr.map((x, i) => i === idx ? { ...x, value: e.target.value } : x))} className="input-field" />
-              )}
-            </label>
-          ))}
-          <label className="flex items-center gap-2 pt-2"><input type="checkbox" checked={lockForm} onChange={(e) => setLockForm(e.target.checked)} /> Lock &amp; flatten filled fields</label>
+          {formFields.map((f, idx) => {
+            const change = (value: string) => setFormFields(arr => arr.map((x, i) => i === idx ? { ...x, value } : x));
+            if (f.type === 'unsupported') return <p key={f.name}><span className="font-mono">{f.name}</span>: unsupported field, left unchanged.</p>;
+            return (
+              <label key={f.name} className="block space-y-1">
+                <span className="font-mono">{f.name}{f.type === 'checkbox' ? ' (checkbox)' : ''}</span>
+                {f.type === 'checkbox' ? (
+                  <input type="checkbox" checked={f.value === 'true'} disabled={f.readOnly} onChange={e => change(String(e.target.checked))} />
+                ) : f.type === 'choice' ? (
+                  <select value={f.value} disabled={f.readOnly} onChange={e => change(e.target.value)} className="input-field">
+                    <option value="">No selection</option>
+                    {(f.options ?? []).map((value, i) => <option key={i} value={value}>{value}</option>)}
+                    {f.value && !f.options?.includes(f.value) && <option value={f.value}>{f.value}</option>}
+                  </select>
+                ) : f.multiline ? (
+                  <textarea value={f.value} readOnly={f.readOnly} maxLength={f.maxLength} onChange={e => change(e.target.value)} className="input-field" />
+                ) : (
+                  <input value={f.value} readOnly={f.readOnly} maxLength={f.maxLength} onChange={e => change(e.target.value)} className="input-field" />
+                )}
+              </label>
+            );
+          })}
+          <label className="flex items-center gap-2 pt-2"><input type="checkbox" disabled={formFields.some(field => field.type === 'unsupported')} checked={lockForm} onChange={(e) => setLockForm(e.target.checked)} /> Lock &amp; flatten filled fields</label>
+          {formFields.some(field => field.type === 'unsupported') && <p>Flattening is unavailable because this form contains unsupported fields.</p>}
         </div>
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        {slug !== 'pdf-editor' && (<button type="button" disabled={!files.length || busy} onClick={run} className="btn-primary">
+        {slug !== 'pdf-editor' && (<button type="button" disabled={!files.length || busy || (slug === 'fill-pdf-form' && (loadedForm !== files[0] || !formFields.length))} onClick={run} className="btn-primary">
           {busy ? 'Processing...' : `Apply ${tool.name}`}
         </button>)}
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}

@@ -109,6 +109,8 @@
     scroll-behavior: smooth;
     font-family: 'Poppins', 'Inter', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Nastaliq Urdu', ui-sans-serif, system-ui, -apple-system, sans-serif;
   }
+  /* Long localized headlines and slash-joined tool names must fit narrow screens. */
+  main h1 { overflow-wrap: anywhere; }
   h1, h2, .font-display {
     font-family: 'Poppins', 'Inter', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Nastaliq Urdu', ui-sans-serif, sans-serif;
   }
@@ -234,6 +236,29 @@
 /* Sidebar nav item (ZeroPDFs style) */
 .side-nav-item { @apply flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm transition-colors duration-150 hover:bg-black/[0.04] dark:hover:bg-white/[0.06]; }
 .side-nav-item.active { @apply bg-black/[0.06] dark:bg-white/[0.09] font-semibold; }
+/* Menus keep the underlying document static, without clipping tool output. */
+html[data-mobile-drawer], html:has(dialog:modal) {
+  overflow-y: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+.site-skip-link {
+  position: fixed;
+  top: .5rem;
+  left: .5rem;
+  z-index: 52;
+  padding: .7rem 1rem;
+  border-radius: var(--card-radius);
+  color: #fff;
+  background: #172136;
+  transform: translateY(calc(-100% - 1rem));
+}
+.site-skip-link:focus {
+  transform: none;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 /* Collapsed sidebar = 64px icon rail (desktop). Labels and counts hide. */
 .sidebar-collapsed { width: 4rem !important; }
 .sidebar-collapsed .side-label,

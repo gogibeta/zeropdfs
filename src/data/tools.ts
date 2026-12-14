@@ -29,7 +29,7 @@ export type ToolModule =
   | 'zp-calc'
   | 'zp-extra'
   | 'zp-viral'
-  | 'zp-social' | 'zp-hmisc' | 'zp-trends' | 'zp-studio' | 'zp-hmedia' | 'zp-hcalc' | 'zp-hdev' | 'graph-studio' | 'zp-devrel';
+  | 'zp-social' | 'zp-hmisc' | 'zp-trends' | 'zp-studio' | 'zp-hmedia' | 'zp-hcalc' | 'zp-hdev' | 'graph-studio' | 'zp-devrel' | 'zp-devrel-planning';
 
 export interface ToolDef {
   slug: string;
@@ -1547,42 +1547,42 @@ export const TOOLS: ToolDef[] = [
     "name": "Traffic and Capacity Estimator",
     "desc": "Turn daily users and usage into average and peak requests per second, bandwidth, and storage per month and years ahead.",
     "category": "Developer & Data",
-    "module": "zp-devrel"
+    "module": "zp-devrel-planning"
   },
   {
     "slug": "unit-economics-dashboard",
     "name": "Unit Economics Dashboard",
     "desc": "Enter ARPA, gross margin, churn and CAC to see LTV, LTV:CAC, CAC payback and margin, each rated healthy, watch or problem.",
     "category": "Business & Collab",
-    "module": "zp-devrel"
+    "module": "zp-devrel-planning"
   },
   {
     "slug": "uptime-and-sla-calculator",
     "name": "Uptime and SLA Calculator",
     "desc": "Turn 99.9%, 99.95%, 99.99% or any uptime target into allowed downtime per day, week, month, quarter and year, before you promise it.",
     "category": "Developer & Data",
-    "module": "zp-devrel"
+    "module": "zp-devrel-planning"
   },
   {
     "slug": "usage-based-pricing-simulator",
     "name": "Usage-based Pricing Simulator",
     "desc": "Compare per-seat pricing, graduated and volume tiers, and a flat fee with overage on your own customers: each bill, revenue totals and who pays more.",
     "category": "Business & Collab",
-    "module": "zp-devrel"
+    "module": "zp-devrel-planning"
   },
   {
     "slug": "user-persona-builder",
     "name": "User Persona Builder",
     "desc": "Build user persona cards with goals, frustrations, jobs to be done, tools and buying power. Add initials or a photo, then download a PNG or copy Markdown.",
     "category": "Business & Collab",
-    "module": "zp-devrel"
+    "module": "zp-devrel-planning"
   },
   {
     "slug": "user-story-builder",
     "name": "User Story Builder",
     "desc": "Write user stories as As a, I want, so that, with Given, When, Then acceptance criteria, points and priority. Quality hints, Markdown and Jira CSV export.",
     "category": "Business & Collab",
-    "module": "zp-devrel"
+    "module": "zp-devrel-planning"
   },
   {
     "slug": "value-proposition-canvas",
@@ -1679,7 +1679,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "merge-pdf",
     "name": "Merge PDF",
-    "desc": "Combine multiple PDFs into one file with drag-to-reorder.",
+    "desc": "Combine PDFs in a custom order. Choose a page range for each file and save the selected pages in one document.",
     "category": "Essential PDF",
     "module": "essential"
   },
@@ -1693,7 +1693,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-pdf",
     "name": "Compress PDF",
-    "desc": "Shrink PDF size up to 80% offline with quality & target-KB solver.",
+    "desc": "Reduce PDF size with quality controls or a target file size. Compare the result with the original before sharing.",
     "category": "Essential PDF",
     "module": "essential"
   },
@@ -1707,7 +1707,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "split-pdf",
     "name": "Split PDF",
-    "desc": "Split into individual pages or custom ranges like 1-3, 5, 7-10.",
+    "desc": "Divide a PDF into separate pages, equal parts or selected ranges and download the resulting files.",
     "category": "Essential PDF",
     "module": "essential"
   },
@@ -1812,7 +1812,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-pdf-to-50kb",
     "name": "Compress PDF to 50KB",
-    "desc": "Auto-fit your PDF under 50 KB for portals and forms.",
+    "desc": "Try to compress a PDF to 50 KB or less. Check the final size and legibility before submission.",
     "category": "Essential PDF",
     "module": "essential",
     "preset": {
@@ -1822,7 +1822,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-pdf-to-100kb",
     "name": "Compress PDF to 100KB",
-    "desc": "Auto-fit your PDF under 100 KB locally.",
+    "desc": "Try to compress a PDF to 100 KB or less. Check the final size and legibility before submission.",
     "category": "Essential PDF",
     "module": "essential",
     "preset": {
@@ -1832,7 +1832,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-pdf-to-200kb",
     "name": "Compress PDF to 200KB",
-    "desc": "Auto-fit your PDF under 200 KB for exam & job portals.",
+    "desc": "Try to compress a PDF to 200 KB or less. Check the final size and legibility before submission.",
     "category": "Essential PDF",
     "module": "essential",
     "preset": {
@@ -1842,7 +1842,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-pdf-to-300kb",
     "name": "Compress PDF to 300KB",
-    "desc": "Auto-fit your PDF under 300 KB for admission portals.",
+    "desc": "Try to compress a PDF to 300 KB or less. Check the final size and legibility before submission.",
     "category": "Essential PDF",
     "module": "essential",
     "preset": {
@@ -1852,7 +1852,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-pdf-to-500kb",
     "name": "Compress PDF to 500KB",
-    "desc": "Auto-fit your PDF under 500 KB while keeping quality high.",
+    "desc": "Try to compress a PDF to 500 KB or less. Check the final size and legibility before submission.",
     "category": "Essential PDF",
     "module": "essential",
     "preset": {
@@ -1862,7 +1862,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-pdf-to-1mb",
     "name": "Compress PDF to 1MB",
-    "desc": "Auto-fit your PDF under 1 MB for email attachments.",
+    "desc": "Try to compress a PDF to 1024 KB or less. Check the final size and legibility before submission.",
     "category": "Essential PDF",
     "module": "essential",
     "preset": {
@@ -1872,7 +1872,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-pdf-to-2mb",
     "name": "Compress PDF to 2MB",
-    "desc": "Auto-fit your PDF or CV under 2 MB locally.",
+    "desc": "Try to compress a PDF to 2048 KB or less. Check the final size and legibility before submission.",
     "category": "Essential PDF",
     "module": "essential",
     "preset": {
@@ -2015,7 +2015,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "chat-with-pdf",
     "name": "Chat with PDF",
-    "desc": "Ask questions about your PDF using your own free Gemini API key (BYOK).",
+    "desc": "Find passages locally using a question, or send the question and extracted text to your configured AI provider.",
     "category": "AI & Smart",
     "module": "ai",
     "badge": "BYOK"
@@ -2023,14 +2023,14 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "summarize-pdf",
     "name": "Summarize PDF",
-    "desc": "Instant local extractive summary or Gemini AI summary (BYOK).",
+    "desc": "Create a local extractive summary or use a configured external AI service to summarize document text.",
     "category": "AI & Smart",
     "module": "ai"
   },
   {
     "slug": "ocr-pdf",
     "name": "OCR PDF",
-    "desc": "Extract searchable text from scanned PDFs locally right inside your browser.",
+    "desc": "Recognize text on scanned PDF pages, then search or copy it from the exported document.",
     "category": "AI & Smart",
     "module": "ai",
     "badge": "Private"
@@ -2206,7 +2206,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-to-word",
     "name": "PDF to Word",
-    "desc": "Convert PDF pages into an editable .docx file locally.",
+    "desc": "Create a Word document with extracted PDF text and page images so diagrams stay visible.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
@@ -2241,21 +2241,21 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-to-excel",
     "name": "PDF to Excel",
-    "desc": "Extract tables and text rows into an editable .xlsx workbook.",
+    "desc": "Extract rows from PDF text into an Excel workbook. Review inferred column breaks and totals.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
   {
     "slug": "pdf-to-csv",
     "name": "PDF to CSV",
-    "desc": "Extract tabular PDF rows into formula-safe CSV.",
+    "desc": "Save text rows from a PDF as a CSV file that you can inspect in a spreadsheet.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
   {
     "slug": "pdf-to-pptx",
     "name": "PDF to PowerPoint",
-    "desc": "Convert every PDF page into a PowerPoint .pptx slide.",
+    "desc": "Turn PDF pages into full-page images in a PowerPoint presentation, one slide per page.",
     "category": "Convert from PDF",
     "module": "from-pdf"
   },
@@ -2361,434 +2361,434 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "add-caption",
     "name": "Add Caption",
-    "desc": "100% browser-based Add Caption — instant local processing, zero upload.",
+    "desc": "Put a bold caption over a photo and save the image as a PNG with the caption built in.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "add-days",
     "name": "Add Days",
-    "desc": "Instant offline Add Days calculator & converter.",
+    "desc": "Find the date and weekday a set number of calendar or business days before or after a starting date.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "add-text-to-image",
     "name": "Add Text To Image",
-    "desc": "100% browser-based Add Text To Image — instant local processing, zero upload.",
+    "desc": "Turn a photo and a short line of text into one shareable PNG, with the text centered near the top.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "age-calculator",
     "name": "Age Calculator",
-    "desc": "Instant offline Age Calculator calculator & converter.",
+    "desc": "Calculate age on a date you choose and count the days until the next birthday.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "amount-in-words",
     "name": "Amount In Words",
-    "desc": "Instant offline Amount In Words calculator & converter.",
+    "desc": "Spell out a payment amount in rupees, US dollars, euros or British pounds.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "app-icon-generator",
     "name": "App Icon Generator",
-    "desc": "100% browser-based App Icon Generator — instant local processing, zero upload.",
+    "desc": "Turn one source image into seven square PNG icons, from 16 px to 512 px, in a ZIP.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "area-converter",
     "name": "Area Converter",
-    "desc": "Instant offline Area Converter calculator & converter.",
+    "desc": "Convert land or floor area between square metres, square feet, acres and other units.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "ascii-converter",
     "name": "ASCII Converter",
-    "desc": "Fast local ASCII Converter developer & data tool.",
+    "desc": "Compare plain-text characters with their numeric ASCII representations.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "ascii-table",
     "name": "ASCII Table",
-    "desc": "Fast local ASCII Table developer & data tool.",
+    "desc": "Look up ASCII characters and their code values in a reference table.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "aspect-ratio",
     "name": "Aspect Ratio",
-    "desc": "Interactive Aspect Ratio generator with live preview and instant copy.",
+    "desc": "Compare width and height or work out a missing dimension while preserving the proportions.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "audio-converter",
     "name": "Audio Converter",
-    "desc": "Zero-upload browser Audio Converter running privately in your browser.",
+    "desc": "Convert an audio file to a different format and preview the result.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-fade",
     "name": "Audio Fade",
-    "desc": "Zero-upload browser Audio Fade running privately in your browser.",
+    "desc": "Set fade-in and fade-out lengths to soften the start and end of a recording.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-inspector",
     "name": "Audio Inspector",
-    "desc": "Zero-upload browser Audio Inspector running privately in your browser.",
+    "desc": "Check the duration, sample rate and channels of an audio file.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-joiner",
     "name": "Audio Joiner",
-    "desc": "Zero-upload browser Audio Joiner running privately in your browser.",
+    "desc": "Combine several audio clips into one continuous track.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-pitch",
     "name": "Audio Pitch",
-    "desc": "Zero-upload browser Audio Pitch running privately in your browser.",
+    "desc": "Shift a recording up or down in semitones without changing its length.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-spectrogram",
     "name": "Audio Spectrogram",
-    "desc": "Zero-upload browser Audio Spectrogram running privately in your browser.",
+    "desc": "See how the frequencies in an audio recording change over time.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-speed",
     "name": "Audio Speed",
-    "desc": "Zero-upload browser Audio Speed running privately in your browser.",
+    "desc": "Play a recording faster or slower, shifting its pitch along with the speed.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-tempo",
     "name": "Audio Tempo",
-    "desc": "Zero-upload browser Audio Tempo running privately in your browser.",
+    "desc": "Change the tempo of a recording while keeping its pitch.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-trimmer",
     "name": "Audio Trimmer",
-    "desc": "Zero-upload browser Audio Trimmer running privately in your browser.",
+    "desc": "Keep a selected portion of an audio recording and remove unwanted material at the ends.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-volume",
     "name": "Audio Volume",
-    "desc": "Zero-upload browser Audio Volume running privately in your browser.",
+    "desc": "Raise or lower the volume of an audio clip before exporting it.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "audio-waveform",
     "name": "Audio Waveform",
-    "desc": "Zero-upload browser Audio Waveform running privately in your browser.",
+    "desc": "View a waveform to find peaks, pauses and quieter sections in an audio clip.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "average-calculator",
     "name": "Average Calculator",
-    "desc": "Instant offline Average Calculator calculator & converter.",
+    "desc": "Paste a list of numbers to find the mean and see how it compares with the median.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "avif-to-jpg",
     "name": "AVIF To JPG",
-    "desc": "100% browser-based AVIF To JPG — instant local processing, zero upload.",
+    "desc": "Convert an AVIF image to JPEG for apps that do not support AVIF, with a quality control for the export.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "avif-to-png",
     "name": "AVIF To PNG",
-    "desc": "100% browser-based AVIF To PNG — instant local processing, zero upload.",
+    "desc": "Save an AVIF image as a still PNG for editing or use in apps that cannot open AVIF.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "axios-generator",
     "name": "Axios Generator",
-    "desc": "Fast local Axios Generator developer & data tool.",
+    "desc": "Draft an Axios request snippet from an example URL and HTTP method.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "background-generator",
     "name": "Background Generator",
-    "desc": "100% browser-based Background Generator — instant local processing, zero upload.",
+    "desc": "Make a PNG backdrop from shapes, grain, or a gradient. Set the colors and choose a phone, desktop, or tile size.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "barcode-generator",
     "name": "Barcode Generator",
-    "desc": "100% browser-based Barcode Generator — instant local processing, zero upload.",
+    "desc": "Enter a value, choose a barcode format, and export the resulting bars as PNG or SVG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "base32-encoder",
     "name": "Base32 Encoder",
-    "desc": "Fast local Base32 Encoder developer & data tool.",
+    "desc": "Represent a text sample with the Base32 alphabet.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "base64",
     "name": "Base64",
-    "desc": "Fast local Base64 developer & data tool.",
+    "desc": "Convert text to or from a Base64 representation and compare both forms.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "base64-decode",
     "name": "Base64 Decode",
-    "desc": "Fast local Base64 Decode developer & data tool.",
+    "desc": "Recover readable text from a Base64 sample.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "batch-compress",
     "name": "Batch Compress",
-    "desc": "100% browser-based Batch Compress — instant local processing, zero upload.",
+    "desc": "Compress several images in one batch and check the file sizes before replacing your originals.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "batch-convert",
     "name": "Batch Convert",
-    "desc": "100% browser-based Batch Convert — instant local processing, zero upload.",
+    "desc": "Change the format of several images together and download the results as a ZIP archive.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "batch-crop",
     "name": "Batch Crop",
-    "desc": "100% browser-based Batch Crop — instant local processing, zero upload.",
+    "desc": "Draw a crop on the first photo, apply the same relative area to the batch, and download the results in a ZIP.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "batch-images",
     "name": "Batch Images",
-    "desc": "100% browser-based Batch Images — instant local processing, zero upload.",
+    "desc": "Apply the same dimensions, format, rotation, or horizontal flip to several images and save the results together.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "batch-rename",
     "name": "Batch Rename",
-    "desc": "Fast local Batch Rename developer & data tool.",
+    "desc": "Preview a naming pattern for several files before downloading renamed copies.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "batch-resize",
     "name": "Batch Resize",
-    "desc": "100% browser-based Batch Resize — instant local processing, zero upload.",
+    "desc": "Set the output dimensions for a group of images and download the resized copies in one ZIP.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "batch-rotate",
     "name": "Batch Rotate",
-    "desc": "100% browser-based Batch Rotate — instant local processing, zero upload.",
+    "desc": "Turn several photos by the same quarter-turn and export the rotated copies together.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "binary-converter",
     "name": "Binary Converter",
-    "desc": "Fast local Binary Converter developer & data tool.",
+    "desc": "Translate a value between binary notation and a more readable form.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "binaural-beats",
     "name": "Binaural Beats",
-    "desc": "Zero-upload browser Binaural Beats running privately in your browser.",
+    "desc": "Play slightly different tones in each ear to hear a binaural beat through headphones.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "blur-image",
     "name": "Blur Image",
-    "desc": "100% browser-based Blur Image — instant local processing, zero upload.",
+    "desc": "Soften a photo across the whole frame with an adjustable blur radius.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "bmi-calculator",
     "name": "BMI Calculator",
-    "desc": "Instant offline BMI Calculator calculator & converter.",
+    "desc": "Enter height in centimetres and weight in kilograms to calculate body mass index.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "bmp-to-png",
     "name": "BMP To PNG",
-    "desc": "100% browser-based BMP To PNG — instant local processing, zero upload.",
+    "desc": "Turn a BMP bitmap into a PNG you can use on websites and in image editors.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "bold-text-generator",
     "name": "Bold Text Generator",
-    "desc": "Instant client-side Bold Text Generator utility with copy & download.",
+    "desc": "Convert Latin letters to bold Unicode text you can paste into a bio or post.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "border-radius",
     "name": "Border Radius",
-    "desc": "Interactive Border Radius generator with live preview and instant copy.",
+    "desc": "Round the corners of a box and copy the resulting CSS border-radius.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "break-even-calculator",
     "name": "Break Even Calculator",
-    "desc": "Instant offline Break Even Calculator calculator & converter.",
+    "desc": "Find the number of sales and revenue needed to cover fixed costs at a given price and unit cost.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "browser-info",
     "name": "Browser Info",
-    "desc": "Fast local Browser Info developer & data tool.",
+    "desc": "See which browser and device details this tab can report.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "browser-mockup",
     "name": "Browser Mockup",
-    "desc": "100% browser-based Browser Mockup — instant local processing, zero upload.",
+    "desc": "Present a screenshot in a window frame with a colored backdrop, then export a PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "bubble-text",
     "name": "Bubble Text",
-    "desc": "Instant client-side Bubble Text utility with copy & download.",
+    "desc": "Wrap each letter in a circle for a playful heading or username.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "bytes-converter",
     "name": "Bytes Converter",
-    "desc": "Instant offline Bytes Converter calculator & converter.",
+    "desc": "Convert a file size between bits, bytes, kilobytes, megabytes and larger units.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "cagr-calculator",
     "name": "CAGR Calculator",
-    "desc": "Instant offline CAGR Calculator calculator & converter.",
+    "desc": "Find the compound annual growth rate between two values over a given number of years.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "calorie-calculator",
     "name": "Calorie Calculator",
-    "desc": "Instant offline Calorie Calculator calculator & converter.",
+    "desc": "Estimate basal metabolic rate and daily maintenance calories for a selected activity level.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "camel-case",
     "name": "Camel Case",
-    "desc": "Instant client-side Camel Case utility with copy & download.",
+    "desc": "Turn a phrase into a variable name like monthlySalesTotal.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "caption-formatter",
     "name": "Caption Formatter",
-    "desc": "Instant client-side Caption Formatter utility with copy & download.",
+    "desc": "Trim caption lines, capitalize their first letters and tidy blank lines.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "case-converter",
     "name": "Case Converter",
-    "desc": "Instant client-side Case Converter utility with copy & download.",
+    "desc": "Switch between 11 capitalization and naming styles, from title case to snake_case.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "character-counter",
     "name": "Character Counter",
-    "desc": "Instant client-side Character Counter utility with copy & download.",
+    "desc": "Check the length of a message or headline against a character limit.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "chmod-calculator",
     "name": "Chmod Calculator",
-    "desc": "Fast local Chmod Calculator developer & data tool.",
+    "desc": "Compare file permission checkboxes with their numeric representation.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "cidr-splitter",
     "name": "CIDR Splitter",
-    "desc": "Fast local CIDR Splitter developer & data tool.",
+    "desc": "Compare sample address blocks and their smaller CIDR subdivisions.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "circle-crop",
     "name": "Circle Crop",
-    "desc": "100% browser-based Circle Crop — instant local processing, zero upload.",
+    "desc": "Clip an image to a centered circle and export a PNG with transparency around the circle.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "clamp-generator",
     "name": "Clamp Generator",
-    "desc": "Interactive Clamp Generator generator with live preview and instant copy.",
+    "desc": "Set minimum and maximum text sizes to generate a fluid CSS clamp() rule.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "code-point-converter",
     "name": "Code Point Converter",
-    "desc": "Fast local Code Point Converter developer & data tool.",
+    "desc": "Match a character with its Unicode code point.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "code-to-image",
     "name": "Code To Image",
-    "desc": "100% browser-based Code To Image — instant local processing, zero upload.",
+    "desc": "Paste a code snippet and render it in a dark monospace panel on a PNG of your chosen size.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "color-blindness-simulator",
     "name": "Color Blindness Simulator",
-    "desc": "Interactive Color Blindness Simulator generator with live preview and instant copy.",
+    "desc": "Preview how a color may look with different types of color vision deficiency.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
@@ -2802,301 +2802,301 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "color-tools",
     "name": "Color Tools",
-    "desc": "Interactive Color Tools generator with live preview and instant copy.",
+    "desc": "Pick colors and preview how they work together before using them in CSS.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "colorize-image",
     "name": "Colorize Image",
-    "desc": "100% browser-based Colorize Image — instant local processing, zero upload.",
+    "desc": "Tint a photo with a chosen color and adjust how strongly it blends with the original.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "commission-calculator",
     "name": "Commission Calculator",
-    "desc": "Instant offline Commission Calculator calculator & converter.",
+    "desc": "Calculate sales commission and see total earnings after adding a base salary.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "compound-interest",
     "name": "Compound Interest",
-    "desc": "Instant offline Compound Interest calculator & converter.",
+    "desc": "Project a starting amount with annual compounding and see how much of the total is interest.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "constant-case",
     "name": "Constant Case",
-    "desc": "Instant client-side Constant Case utility with copy & download.",
+    "desc": "Format words as uppercase constants like MAX_FILE_SIZE.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "contact-sheet",
     "name": "Contact Sheet",
-    "desc": "100% browser-based Contact Sheet — instant local processing, zero upload.",
+    "desc": "Lay out several photos in a four-column PNG contact sheet with filenames under the thumbnails.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "contrast-checker",
     "name": "Contrast Checker",
-    "desc": "Interactive Contrast Checker generator with live preview and instant copy.",
+    "desc": "Compare a foreground color with its background to check text contrast.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "conventional-commit",
     "name": "Conventional Commit",
-    "desc": "Fast local Conventional Commit developer & data tool.",
+    "desc": "Format a commit message with a type, scope and short description.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "conversion-rate",
     "name": "Conversion Rate",
-    "desc": "Instant offline Conversion Rate calculator & converter.",
+    "desc": "Find the percentage of visitors who completed a purchase, signup or other conversion.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "countdown-timer",
     "name": "Countdown Timer",
-    "desc": "Instant offline Countdown Timer calculator & converter.",
+    "desc": "Set a duration in minutes and seconds, then start, pause or reset the countdown.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "cpc-calculator",
     "name": "CPC Calculator",
-    "desc": "Instant offline CPC Calculator calculator & converter.",
+    "desc": "Divide campaign spend by clicks to find the average cost per click.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "cpm-calculator",
     "name": "CPM Calculator",
-    "desc": "Instant offline CPM Calculator calculator & converter.",
+    "desc": "Calculate the cost of 1,000 ad impressions from total spend and impressions.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "cron-helper",
     "name": "Cron Helper",
-    "desc": "Fast local Cron Helper developer & data tool.",
+    "desc": "Draft a recurring schedule and review the corresponding cron fields.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "css-blob-generator",
     "name": "CSS Blob Generator",
-    "desc": "Interactive CSS Blob Generator generator with live preview and instant copy.",
+    "desc": "Shape an irregular rounded blob and copy the CSS for your design.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "css-button-generator",
     "name": "CSS Button Generator",
-    "desc": "Interactive CSS Button Generator generator with live preview and instant copy.",
+    "desc": "Style a button and copy the CSS for the look you like.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "css-formatter",
     "name": "CSS Formatter",
-    "desc": "Interactive CSS Formatter generator with live preview and instant copy.",
+    "desc": "Turn compact CSS into indented rules that are easier to read and edit.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "css-minifier",
     "name": "CSS Minifier",
-    "desc": "Interactive CSS Minifier generator with live preview and instant copy.",
+    "desc": "Remove excess whitespace from CSS to make a more compact stylesheet.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "css-noise-generator",
     "name": "CSS Noise Generator",
-    "desc": "Interactive CSS Noise Generator generator with live preview and instant copy.",
+    "desc": "Add a grainy texture to a background and preview the CSS effect.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "css-pattern-generator",
     "name": "CSS Pattern Generator",
-    "desc": "Interactive CSS Pattern Generator generator with live preview and instant copy.",
+    "desc": "Preview repeating CSS backgrounds and copy the pattern for your page.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "css-playground",
     "name": "CSS Playground",
-    "desc": "Interactive CSS Playground generator with live preview and instant copy.",
+    "desc": "Edit CSS and see the changes in a live preview.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "css-shadow",
     "name": "CSS Shadow",
-    "desc": "Interactive CSS Shadow generator with live preview and instant copy.",
+    "desc": "Adjust the blur and offset of a box shadow and copy its CSS.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "csv-analyzer",
     "name": "CSV Analyzer",
-    "desc": "Fast local CSV Analyzer developer & data tool.",
+    "desc": "Inspect a CSV table to understand its rows, columns and sample values.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-chart",
     "name": "CSV Chart",
-    "desc": "Fast local CSV Chart developer & data tool.",
+    "desc": "Plot values from a CSV table to compare columns visually.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-cleaner",
     "name": "CSV Cleaner",
-    "desc": "Fast local CSV Cleaner developer & data tool.",
+    "desc": "Tidy inconsistent fields in a CSV before importing it into a spreadsheet.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-delimiter-converter",
     "name": "CSV Delimiter Converter",
-    "desc": "Fast local CSV Delimiter Converter developer & data tool.",
+    "desc": "Change the separator between fields in a delimited text file.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-duplicates",
     "name": "CSV Duplicates",
-    "desc": "Fast local CSV Duplicates developer & data tool.",
+    "desc": "Identify repeated records in a CSV for review before removing them.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-formatter",
     "name": "CSV Formatter",
-    "desc": "Fast local CSV Formatter developer & data tool.",
+    "desc": "Reformat pasted CSV data and inspect how rows and fields are separated.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-merge-columns",
     "name": "CSV Merge Columns",
-    "desc": "Fast local CSV Merge Columns developer & data tool.",
+    "desc": "Combine values from selected CSV columns into one field.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-missing",
     "name": "CSV Missing",
-    "desc": "Fast local CSV Missing developer & data tool.",
+    "desc": "Find empty cells in a CSV table before using the data in a report.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-sort-filter",
     "name": "CSV Sort Filter",
-    "desc": "Fast local CSV Sort Filter developer & data tool.",
+    "desc": "Reorder CSV rows or narrow the table to matching records.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-split-column",
     "name": "CSV Split Column",
-    "desc": "Fast local CSV Split Column developer & data tool.",
+    "desc": "Separate a combined CSV field into multiple columns.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-studio",
     "name": "CSV Studio",
-    "desc": "Fast local CSV Studio developer & data tool.",
+    "desc": "Inspect and transform a CSV table before saving the revised data.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-to-json",
     "name": "CSV To JSON",
-    "desc": "Fast local CSV To JSON developer & data tool.",
+    "desc": "Turn CSV rows into JSON objects for a data import or application fixture.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-to-sql",
     "name": "CSV To SQL",
-    "desc": "Fast local CSV To SQL developer & data tool.",
+    "desc": "Convert tabular CSV rows into draft SQL statements for review.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-to-tsv",
     "name": "CSV To TSV",
-    "desc": "Fast local CSV To TSV developer & data tool.",
+    "desc": "Convert a comma-separated file to tab-separated rows for a spreadsheet import.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "csv-validator",
     "name": "CSV Validator",
-    "desc": "Fast local CSV Validator developer & data tool.",
+    "desc": "Check a CSV for structural problems such as inconsistent field counts.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "ctr-calculator",
     "name": "CTR Calculator",
-    "desc": "Instant offline CTR Calculator calculator & converter.",
+    "desc": "See what percentage of ad impressions led to clicks.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "curl-converter",
     "name": "Curl Converter",
-    "desc": "Fast local Curl Converter developer & data tool.",
+    "desc": "Reformat a sample cURL command as a request in another notation.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "curl-generator",
     "name": "Curl Generator",
-    "desc": "Fast local Curl Generator developer & data tool.",
+    "desc": "Create a cURL example for HTTP request documentation.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "cursive-text-generator",
     "name": "Cursive Text Generator",
-    "desc": "Instant client-side Cursive Text Generator utility with copy & download.",
+    "desc": "Convert plain letters into Unicode script characters for decorative text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "date-difference",
     "name": "Date Difference",
-    "desc": "Instant offline Date Difference calculator & converter.",
+    "desc": "Measure the gap between two calendar dates in days and weeks.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "decrypt-file",
     "name": "Decrypt File",
-    "desc": "Cryptographic browser-only Decrypt File privately on your device.",
+    "desc": "Open a compatible encrypted file. Keep your original until the restored copy is checked.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "decrypt-text",
     "name": "Decrypt Text",
-    "desc": "Cryptographic browser-only Decrypt Text privately on your device.",
+    "desc": "Recover a readable message from a supported encrypted text format.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
@@ -3110,210 +3110,210 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "diff-checker",
     "name": "Diff Checker",
-    "desc": "Fast local Diff Checker developer & data tool.",
+    "desc": "Compare two text versions and spot insertions, removals or changes.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "discount-calculator",
     "name": "Discount Calculator",
-    "desc": "Instant offline Discount Calculator calculator & converter.",
+    "desc": "See how much a discount saves and what you pay after sales tax.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "dot-case",
     "name": "Dot Case",
-    "desc": "Instant client-side Dot Case utility with copy & download.",
+    "desc": "Join words with periods to make labels like account.billing.email.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "dpi-calculator",
     "name": "DPI Calculator",
-    "desc": "Interactive DPI Calculator generator with live preview and instant copy.",
+    "desc": "Calculate pixels per inch from image dimensions and diagonal size, and check print size at 300 DPI.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "dtmf-generator",
     "name": "DTMF Generator",
-    "desc": "Zero-upload browser DTMF Generator running privately in your browser.",
+    "desc": "Generate the paired tones associated with telephone keypad digits.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "duotone-generator",
     "name": "Duotone Generator",
-    "desc": "100% browser-based Duotone Generator — instant local processing, zero upload.",
+    "desc": "Choose separate shades for shadows and highlights, then blend a two-color treatment into your photo.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "duplicate-files",
     "name": "Duplicate Files",
-    "desc": "Fast local Duplicate Files developer & data tool.",
+    "desc": "Find possible duplicate files in a selected group without deleting the originals.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "duplicate-word-finder",
     "name": "Duplicate Word Finder",
-    "desc": "Instant client-side Duplicate Word Finder utility with copy & download.",
+    "desc": "Find repeated words and see how many times each appears in a draft.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "duration-calculator",
     "name": "Duration Calculator",
-    "desc": "Instant offline Duration Calculator calculator & converter.",
+    "desc": "Add or subtract two lengths of time, or find the absolute difference between them.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "ean-barcode",
     "name": "EAN Barcode",
-    "desc": "100% browser-based EAN Barcode — instant local processing, zero upload.",
+    "desc": "Generate EAN barcodes from product digits, check the input, and save the bars as PNG or SVG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "edge-detection",
     "name": "Edge Detection",
-    "desc": "100% browser-based Edge Detection — instant local processing, zero upload.",
+    "desc": "Trace brightness edges in a picture and raise the threshold to hide weaker outlines.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "electricity-cost-calculator",
     "name": "Electricity Cost Calculator",
-    "desc": "Instant offline Electricity Cost Calculator calculator & converter.",
+    "desc": "Estimate daily energy use and 30-day running costs from appliance wattage, hours and price per kWh.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "emboss-image",
     "name": "Emboss Image",
-    "desc": "100% browser-based Emboss Image — instant local processing, zero upload.",
+    "desc": "Give a still image a raised relief look by highlighting the differences between neighboring pixels.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "emi-calculator",
     "name": "EMI Calculator",
-    "desc": "Instant offline EMI Calculator calculator & converter.",
+    "desc": "Estimate the monthly instalment, total repayment and interest for a loan term in years.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "encrypt-file",
     "name": "Encrypt File",
-    "desc": "Cryptographic browser-only Encrypt File privately on your device.",
+    "desc": "Make an encrypted copy of a selected file without replacing the original.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "encrypt-text",
     "name": "Encrypt Text",
-    "desc": "Cryptographic browser-only Encrypt Text privately on your device.",
+    "desc": "Create an encrypted representation of a text message and keep the source separately.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "exponent-calculator",
     "name": "Exponent Calculator",
-    "desc": "Instant offline Exponent Calculator calculator & converter.",
+    "desc": "Raise a base number to a power and see the result in exponential notation when needed.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "extract-audio",
     "name": "Extract Audio",
-    "desc": "Zero-upload browser Extract Audio running privately in your browser.",
+    "desc": "Save the sound from a video as a separate audio file.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "extract-emails",
     "name": "Extract Emails",
-    "desc": "Instant client-side Extract Emails utility with copy & download.",
+    "desc": "Pull email addresses from pasted text and list each distinct address once.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "extract-hashtags",
     "name": "Extract Hashtags",
-    "desc": "Instant client-side Extract Hashtags utility with copy & download.",
+    "desc": "Collect the unique hashtags in a caption or a batch of posts.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "extract-mentions",
     "name": "Extract Mentions",
-    "desc": "Instant client-side Extract Mentions utility with copy & download.",
+    "desc": "List the @mentions in a post without copying the surrounding text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "extract-numbers",
     "name": "Extract Numbers",
-    "desc": "Instant client-side Extract Numbers utility with copy & download.",
+    "desc": "Pull out integers, negative numbers and decimals, one value per line.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "extract-phone-numbers",
     "name": "Extract Phone Numbers",
-    "desc": "Instant client-side Extract Phone Numbers utility with copy & download.",
+    "desc": "Find likely phone numbers in pasted text and review the matches together.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "extract-urls",
     "name": "Extract Urls",
-    "desc": "Instant client-side Extract Urls utility with copy & download.",
+    "desc": "Collect distinct HTTP and HTTPS links from notes, articles or messages.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "factorial-calculator",
     "name": "Factorial Calculator",
-    "desc": "Instant offline Factorial Calculator calculator & converter.",
+    "desc": "Calculate n! for whole numbers from 0 through 1000. See the full integer rather than a rounded value in scientific notation.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "fancy-text-generator",
     "name": "Fancy Text Generator",
-    "desc": "Instant client-side Fancy Text Generator utility with copy & download.",
+    "desc": "Preview bold, script, circled and other Unicode styles before copying your text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "fancy-to-plain-text",
     "name": "Fancy To Plain Text",
-    "desc": "Instant client-side Fancy To Plain Text utility with copy & download.",
+    "desc": "Convert stylized Unicode letters to plain text and strip common accent marks.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "favicon-generator",
     "name": "Favicon Generator",
-    "desc": "100% browser-based Favicon Generator — instant local processing, zero upload.",
+    "desc": "Generate seven square favicon PNG sizes from a logo or picture and download the set as a ZIP.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "fetch-generator",
     "name": "Fetch Generator",
-    "desc": "Fast local Fetch Generator developer & data tool.",
+    "desc": "Draft a JavaScript fetch example for a URL and request method.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "file-compare",
     "name": "File Compare",
-    "desc": "Fast local File Compare developer & data tool.",
+    "desc": "Check whether two selected files contain the same data.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
@@ -3327,343 +3327,343 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "file-inspector",
     "name": "File Inspector",
-    "desc": "Fast local File Inspector developer & data tool.",
+    "desc": "Review a file’s name, type and size before processing it.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "file-size-analyzer",
     "name": "File Size Analyzer",
-    "desc": "Fast local File Size Analyzer developer & data tool.",
+    "desc": "Inspect the byte size of selected files and compare storage requirements.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "file-type-detector",
     "name": "File Type Detector",
-    "desc": "Fast local File Type Detector developer & data tool.",
+    "desc": "Compare a file’s reported format with the type suggested by its contents.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "film-grain",
     "name": "Film Grain",
-    "desc": "100% browser-based Film Grain — instant local processing, zero upload.",
+    "desc": "Add a fine textured grain to the photo instead of smoothing its pixels.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "find-replace",
     "name": "Find Replace",
-    "desc": "Instant client-side Find Replace utility with copy & download.",
+    "desc": "Replace every exact match for a word or phrase and preview the edited text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "folder-inspector",
     "name": "Folder Inspector",
-    "desc": "Fast local Folder Inspector developer & data tool.",
+    "desc": "Browse the contents of a selected folder and review its files.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "font-inspector",
     "name": "Font Inspector",
-    "desc": "Interactive Font Inspector generator with live preview and instant copy.",
+    "desc": "Preview sample text and inspect the selected font’s appearance.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "font-pairing",
     "name": "Font Pairing",
-    "desc": "Interactive Font Pairing generator with live preview and instant copy.",
+    "desc": "Compare heading and body fonts together before styling a page.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "fraction-calculator",
     "name": "Fraction Calculator",
-    "desc": "Instant offline Fraction Calculator calculator & converter.",
+    "desc": "Calculate with fractions and simplify the result.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "freelance-rate-calculator",
     "name": "Freelance Rate Calculator",
-    "desc": "Instant offline Freelance Rate Calculator calculator & converter.",
+    "desc": "Work out the hourly rate that matches an annual income target and your billable hours.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "frequency-sweep",
     "name": "Frequency Sweep",
-    "desc": "Zero-upload browser Frequency Sweep running privately in your browser.",
+    "desc": "Play a tone that sweeps between two frequencies over a chosen duration.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "fuel-cost-calculator",
     "name": "Fuel Cost Calculator",
-    "desc": "Instant offline Fuel Cost Calculator calculator & converter.",
+    "desc": "Estimate litres of fuel and trip cost from distance, kilometres per litre and the local fuel price.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "gamma-correction",
     "name": "Gamma Correction",
-    "desc": "100% browser-based Gamma Correction — instant local processing, zero upload.",
+    "desc": "Adjust a photo’s midtones with a gamma correction preset before downloading a new copy.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "gcd-lcm",
     "name": "GCD LCM",
-    "desc": "Instant offline GCD LCM calculator & converter.",
+    "desc": "Find the greatest common divisor and least common multiple of two or three integers.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "gif-frames",
     "name": "GIF Frames",
-    "desc": "100% browser-based GIF Frames — instant local processing, zero upload.",
+    "desc": "Extract animated GIF frames as numbered PNG files and download them together in a ZIP.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "gif-maker",
     "name": "GIF Maker",
-    "desc": "100% browser-based GIF Maker — instant local processing, zero upload.",
+    "desc": "Arrange still images into an animated GIF with a shared frame delay, loop setting, and output width.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "gif-to-png",
     "name": "GIF To PNG",
-    "desc": "100% browser-based GIF To PNG — instant local processing, zero upload.",
+    "desc": "Save a GIF as one still PNG. To keep the individual animation frames, use GIF Frames instead.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "git-branch-name",
     "name": "Git Branch Name",
-    "desc": "Fast local Git Branch Name developer & data tool.",
+    "desc": "Turn a short task description into a consistent branch name.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "git-commands",
     "name": "Git Commands",
-    "desc": "Fast local Git Commands developer & data tool.",
+    "desc": "Look up common Git terms and commands by the task you want to perform.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "github-url-parser",
     "name": "Github URL Parser",
-    "desc": "Fast local Github URL Parser developer & data tool.",
+    "desc": "Separate a GitHub link into repository and path details.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "gitignore-generator",
     "name": "Gitignore Generator",
-    "desc": "Fast local Gitignore Generator developer & data tool.",
+    "desc": "Draft ignore rules for files that do not belong in a project commit.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "glassmorphism-generator",
     "name": "Glassmorphism Generator",
-    "desc": "Interactive Glassmorphism Generator generator with live preview and instant copy.",
+    "desc": "Preview a frosted glass panel and copy its CSS blur and transparency settings.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "golden-ratio",
     "name": "Golden Ratio",
-    "desc": "Instant offline Golden Ratio calculator & converter.",
+    "desc": "Find the longer and shorter dimensions that pair with a given length in the golden ratio.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "gradient-generator",
     "name": "Gradient Generator",
-    "desc": "Interactive Gradient Generator generator with live preview and instant copy.",
+    "desc": "Blend colors in a gradient and copy the CSS background.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "grayscale-image",
     "name": "Grayscale Image",
-    "desc": "100% browser-based Grayscale Image — instant local processing, zero upload.",
+    "desc": "Remove color from a photo to make a grayscale still image.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "green-screen-remover",
     "name": "Green Screen Remover",
-    "desc": "100% browser-based Green Screen Remover — instant local processing, zero upload.",
+    "desc": "Key out a solid green or chosen background color and adjust the tolerance to control the cutout.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "grid-calculator",
     "name": "Grid Calculator",
-    "desc": "Interactive Grid Calculator generator with live preview and instant copy.",
+    "desc": "Calculate column widths for a layout with a chosen number of columns and gutters.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "halftone-generator",
     "name": "Halftone Generator",
-    "desc": "100% browser-based Halftone Generator — instant local processing, zero upload.",
+    "desc": "Turn photo tones into a halftone dot pattern and set the cell size for finer or coarser dots.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "hash-generator",
     "name": "Hash Generator",
-    "desc": "Cryptographic browser-only Hash Generator privately on your device.",
+    "desc": "Compare digest values for sample input. A hash does not encrypt the original.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "hashtag-formatter",
     "name": "Hashtag Formatter",
-    "desc": "Instant client-side Hashtag Formatter utility with copy & download.",
+    "desc": "Turn a list of words into a space-separated row of hashtags.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "hex-decoder",
     "name": "Hex Decoder",
-    "desc": "Fast local Hex Decoder developer & data tool.",
+    "desc": "Convert hexadecimal byte pairs back into text.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "hex-encoder",
     "name": "Hex Encoder",
-    "desc": "Fast local Hex Encoder developer & data tool.",
+    "desc": "Represent the bytes in a text sample as hexadecimal values.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "hex-viewer",
     "name": "Hex Viewer",
-    "desc": "Fast local Hex Viewer developer & data tool.",
+    "desc": "Inspect a selected file’s bytes in a hexadecimal view.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "html-decode",
     "name": "HTML Decode",
-    "desc": "Fast local HTML Decode developer & data tool.",
+    "desc": "Turn HTML character references back into readable text.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "html-entities",
     "name": "HTML Entities",
-    "desc": "Fast local HTML Entities developer & data tool.",
+    "desc": "Compare special characters with their escaped HTML equivalents.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "html-formatter",
     "name": "HTML Formatter",
-    "desc": "Fast local HTML Formatter developer & data tool.",
+    "desc": "Indent HTML elements to make nested markup easier to review.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "html-minifier",
     "name": "HTML Minifier",
-    "desc": "Fast local HTML Minifier developer & data tool.",
+    "desc": "Reduce extra whitespace in HTML and compare the result with the source.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "html-playground",
     "name": "HTML Playground",
-    "desc": "Fast local HTML Playground developer & data tool.",
+    "desc": "Preview how a small HTML example renders as you edit its markup.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "html-to-markdown",
     "name": "HTML To Markdown",
-    "desc": "Instant client-side HTML To Markdown utility with copy & download.",
+    "desc": "Convert HTML headings, links and common formatting into editable Markdown.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "http-client",
     "name": "HTTP Client",
-    "desc": "Fast local HTTP Client developer & data tool.",
+    "desc": "Compose a sample API request and review the response. Sending it contacts the selected service.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "http-headers-reference",
     "name": "HTTP Headers Reference",
-    "desc": "Fast local HTTP Headers Reference developer & data tool.",
+    "desc": "Look up common HTTP header names and their roles in a request or response.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "http-status",
     "name": "HTTP Status",
-    "desc": "Fast local HTTP Status developer & data tool.",
+    "desc": "Find the meaning of an HTTP response code in a status reference.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "httpie-generator",
     "name": "Httpie Generator",
-    "desc": "Fast local Httpie Generator developer & data tool.",
+    "desc": "Format an example HTTP request in HTTPie syntax.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "hue-shift",
     "name": "Hue Shift",
-    "desc": "100% browser-based Hue Shift — instant local processing, zero upload.",
+    "desc": "Rotate an image’s colors around the hue wheel by a chosen angle.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-border",
     "name": "Image Border",
-    "desc": "100% browser-based Image Border — instant local processing, zero upload.",
+    "desc": "Draw a border inside the edges of a photo and choose its width and color.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-color-blindness",
     "name": "Image Color Blindness",
-    "desc": "100% browser-based Image Color Blindness — instant local processing, zero upload.",
+    "desc": "Preview how a photo’s colors may appear under several color-vision deficiency simulations.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-combine",
     "name": "Image Combine",
-    "desc": "100% browser-based Image Combine — instant local processing, zero upload.",
+    "desc": "Join multiple images side by side in file order and save them as one PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-compare",
     "name": "Image Compare",
-    "desc": "100% browser-based Image Compare — instant local processing, zero upload.",
+    "desc": "Inspect two images side by side to check a crop, color adjustment or change in compression.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-compress",
     "name": "Image Compress",
-    "desc": "100% browser-based Image Compress — instant local processing, zero upload.",
+    "desc": "Reduce photo file size with WebP or JPEG. Choose a quality setting, then compare the exported file with the original.",
     "category": "Image & Design",
     "module": "zp-image"
   },
@@ -3677,658 +3677,658 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "image-convert",
     "name": "Image Convert",
-    "desc": "100% browser-based Image Convert — instant local processing, zero upload.",
+    "desc": "Convert images to PNG, JPEG or WebP. Choose the output format for each job and download the converted files.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-crop",
     "name": "Image Crop",
-    "desc": "100% browser-based Image Crop — instant local processing, zero upload.",
+    "desc": "Select a rectangle to keep and remove the surrounding pixels from the exported photo.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-dimensions",
     "name": "Image Dimensions",
-    "desc": "100% browser-based Image Dimensions — instant local processing, zero upload.",
+    "desc": "Check the width and height of a picture in pixels before uploading or printing it.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-effects",
     "name": "Image Effects",
-    "desc": "100% browser-based Image Effects — instant local processing, zero upload.",
+    "desc": "Pick a photo effect such as duotone or vignette, or try a filter preset, and export the treated image.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-flip",
     "name": "Image Flip",
-    "desc": "100% browser-based Image Flip — instant local processing, zero upload.",
+    "desc": "Mirror an image horizontally or vertically without rotating the entire canvas.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-optimizer",
     "name": "Image Optimizer",
-    "desc": "100% browser-based Image Optimizer — instant local processing, zero upload.",
+    "desc": "Choose dimensions, format, and quality before re-encoding a photo, then compare the export with the original.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-palette",
     "name": "Image Palette",
-    "desc": "100% browser-based Image Palette — instant local processing, zero upload.",
+    "desc": "Pick out up to eight dominant colors from a photo for a palette you can reuse.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-pixelate",
     "name": "Image Pixelate",
-    "desc": "100% browser-based Image Pixelate — instant local processing, zero upload.",
+    "desc": "Mark image regions and cover them with pixel blocks. Use a solid block instead for sensitive text.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-redact",
     "name": "Image Redact",
-    "desc": "100% browser-based Image Redact — instant local processing, zero upload.",
+    "desc": "Draw regions to cover in a copy of your image. Choose solid black rather than blur for sensitive details.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-resize",
     "name": "Image Resize",
-    "desc": "100% browser-based Image Resize — instant local processing, zero upload.",
+    "desc": "Change the pixel width and height of an image to fit a thumbnail, document or upload field.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-rotate",
     "name": "Image Rotate",
-    "desc": "100% browser-based Image Rotate — instant local processing, zero upload.",
+    "desc": "Turn a photo that opens sideways or upside down and save the corrected version.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-split",
     "name": "Image Split",
-    "desc": "100% browser-based Image Split — instant local processing, zero upload.",
+    "desc": "Divide an image into a grid and save the tiles in a ZIP. Check the last row and column before discarding the original.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-to-ascii",
     "name": "Image To ASCII",
-    "desc": "100% browser-based Image To ASCII — instant local processing, zero upload.",
+    "desc": "Translate a picture’s light and dark areas into an 80-column block of ASCII text.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-to-base64",
     "name": "Image To Base64",
-    "desc": "100% browser-based Image To Base64 — instant local processing, zero upload.",
+    "desc": "Encode a picture as Base64 for use in a data field or embedded image.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-to-ico",
     "name": "Image To ICO",
-    "desc": "100% browser-based Image To ICO — instant local processing, zero upload.",
+    "desc": "Make an ICO with 16, 32, 48, and 256 px images from a source logo or picture.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-transform",
     "name": "Image Transform",
-    "desc": "100% browser-based Image Transform — instant local processing, zero upload.",
+    "desc": "Rotate or mirror a picture, optionally change its pixel dimensions, and export a new image.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-viewer",
     "name": "Image Viewer",
-    "desc": "100% browser-based Image Viewer — instant local processing, zero upload.",
+    "desc": "Inspect an image with zoom, background controls, dimensions, and EXIF fields when available.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "image-watermark",
     "name": "Image Watermark",
-    "desc": "100% browser-based Image Watermark — instant local processing, zero upload.",
+    "desc": "Add a visible mark to a photo before sharing a preview or proof.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "inflation-calculator",
     "name": "Inflation Calculator",
-    "desc": "Instant offline Inflation Calculator calculator & converter.",
+    "desc": "Compare the future cost of an item with the purchasing power of the same amount at a chosen inflation rate.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "instagram-post-image",
     "name": "Instagram Post Image",
-    "desc": "100% browser-based Instagram Post Image — instant local processing, zero upload.",
+    "desc": "Fit a photo to a 1080 × 1080 square and add a headline for an Instagram feed image.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "instagram-story-image",
     "name": "Instagram Story Image",
-    "desc": "100% browser-based Instagram Story Image — instant local processing, zero upload.",
+    "desc": "Compose a 1080 × 1920 Instagram Story graphic with a photo, headline, and optional darkening.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "invert-image",
     "name": "Invert Image",
-    "desc": "100% browser-based Invert Image — instant local processing, zero upload.",
+    "desc": "Swap light and dark and invert each color to create a negative-style image.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "ip-converter",
     "name": "IP Converter",
-    "desc": "Fast local IP Converter developer & data tool.",
+    "desc": "Compare numeric representations of a sample IP address.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "ip-range-to-cidr",
     "name": "IP Range To CIDR",
-    "desc": "Fast local IP Range To CIDR developer & data tool.",
+    "desc": "Represent an example address range in CIDR notation.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "ipv6-calculator",
     "name": "IPV6 Calculator",
-    "desc": "Fast local IPV6 Calculator developer & data tool.",
+    "desc": "Inspect how a sample IPv6 address and prefix are represented.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "iso-8601-formatter",
     "name": "ISO 8601 Formatter",
-    "desc": "Instant offline ISO 8601 Formatter calculator & converter.",
+    "desc": "Turn a calendar date into an ISO 8601 timestamp and see its equivalent in Unix seconds.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "italic-text-generator",
     "name": "Italic Text Generator",
-    "desc": "Instant client-side Italic Text Generator utility with copy & download.",
+    "desc": "Create slanted Unicode letters for text fields without italic formatting.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "javascript-playground",
     "name": "Javascript Playground",
-    "desc": "Fast local Javascript Playground developer & data tool.",
+    "desc": "Try a short JavaScript example and inspect the result in the browser.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "jpg-to-png",
     "name": "JPG To PNG",
-    "desc": "100% browser-based JPG To PNG — instant local processing, zero upload.",
+    "desc": "Convert JPEG photos to PNG for editing without adding another round of JPEG compression.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "jpg-to-webp",
     "name": "JPG To WEBP",
-    "desc": "100% browser-based JPG To WEBP — instant local processing, zero upload.",
+    "desc": "Re-encode a JPEG photo as WebP with a quality control to balance file size and detail.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "json-diff",
     "name": "JSON Diff",
-    "desc": "Fast local JSON Diff developer & data tool.",
+    "desc": "Compare two JSON documents to see what changed between versions.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-escape",
     "name": "JSON Escape",
-    "desc": "Fast local JSON Escape developer & data tool.",
+    "desc": "Encode quotation marks, backslashes and line breaks for inclusion in a JSON string.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-flatten",
     "name": "JSON Flatten",
-    "desc": "Fast local JSON Flatten developer & data tool.",
+    "desc": "Turn a nested JSON document into a set of paths and values.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-formatter",
     "name": "JSON Formatter",
-    "desc": "Fast local JSON Formatter developer & data tool.",
+    "desc": "Turn compact JSON into an indented document so nested objects and arrays are easier to inspect.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-minifier",
     "name": "JSON Minifier",
-    "desc": "Fast local JSON Minifier developer & data tool.",
+    "desc": "Remove unnecessary JSON whitespace while keeping spaces inside string values.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-path",
     "name": "JSON Path",
-    "desc": "Fast local JSON Path developer & data tool.",
+    "desc": "Select matching items from a JSON document using a path expression.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-schema",
     "name": "JSON Schema",
-    "desc": "Fast local JSON Schema developer & data tool.",
+    "desc": "Infer a draft schema from JSON. Review field types and required properties before use.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-sort-keys",
     "name": "JSON Sort Keys",
-    "desc": "Fast local JSON Sort Keys developer & data tool.",
+    "desc": "Arrange the keys in a JSON object in a consistent order for comparison.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-studio",
     "name": "JSON Studio",
-    "desc": "Fast local JSON Studio developer & data tool.",
+    "desc": "Inspect, format and validate a JSON sample in a single workspace.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-to-csv",
     "name": "JSON To CSV",
-    "desc": "Fast local JSON To CSV developer & data tool.",
+    "desc": "Convert JSON records into a CSV table that opens in a spreadsheet.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-to-sql",
     "name": "JSON To SQL",
-    "desc": "Fast local JSON To SQL developer & data tool.",
+    "desc": "Convert JSON records to draft SQL statements and check the column mapping.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-to-typescript",
     "name": "JSON To Typescript",
-    "desc": "Fast local JSON To Typescript developer & data tool.",
+    "desc": "Generate starter TypeScript types from example JSON values.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-unescape",
     "name": "JSON Unescape",
-    "desc": "Fast local JSON Unescape developer & data tool.",
+    "desc": "Convert escaped JSON string sequences back into readable text.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-unflatten",
     "name": "JSON Unflatten",
-    "desc": "Fast local JSON Unflatten developer & data tool.",
+    "desc": "Reconstruct nested JSON from a collection of path-based keys.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-validator",
     "name": "JSON Validator",
-    "desc": "Fast local JSON Validator developer & data tool.",
+    "desc": "Check whether a JSON document parses before using it in a file or application.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "json-viewer",
     "name": "JSON Viewer",
-    "desc": "Fast local JSON Viewer developer & data tool.",
+    "desc": "Browse a JSON object to see how arrays and nested fields fit together.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "jwt-decoder",
     "name": "JWT Decoder",
-    "desc": "Cryptographic browser-only JWT Decoder privately on your device.",
+    "desc": "View the fields in a sample token. Decoding alone does not verify authenticity.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "jwt-generator",
     "name": "JWT Generator",
-    "desc": "Cryptographic browser-only JWT Generator privately on your device.",
+    "desc": "Preview a token structure with dummy data. Do not use production signing material.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "jwt-inspect",
     "name": "JWT Inspect",
-    "desc": "Cryptographic browser-only JWT Inspect privately on your device.",
+    "desc": "Inspect sample token fields and dates without relying on them as proof of identity.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "kebab-case",
     "name": "Kebab Case",
-    "desc": "Instant client-side Kebab Case utility with copy & download.",
+    "desc": "Convert a phrase to lowercase words joined by hyphens for names or filenames.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "key-pair-generator",
     "name": "Key Pair Generator",
-    "desc": "Cryptographic browser-only Key Pair Generator privately on your device.",
+    "desc": "Explore public and private key formats with disposable test examples only.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "keyboard-tester",
     "name": "Keyboard Tester",
-    "desc": "Fast local Keyboard Tester developer & data tool.",
+    "desc": "Test how browser key events respond when you press different keys.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "laptop-mockup",
     "name": "Laptop Mockup",
-    "desc": "100% browser-based Laptop Mockup — instant local processing, zero upload.",
+    "desc": "Place a screenshot in a laptop frame on a gradient backdrop and export it as a PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "length-converter",
     "name": "Length Converter",
-    "desc": "Instant offline Length Converter calculator & converter.",
+    "desc": "Convert distances between metric and imperial units, from millimetres to miles.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "line-break-formatter",
     "name": "Line Break Formatter",
-    "desc": "Instant client-side Line Break Formatter utility with copy & download.",
+    "desc": "Join lines broken by copying or wrapping while keeping paragraph breaks.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "line-counter",
     "name": "Line Counter",
-    "desc": "Instant client-side Line Counter utility with copy & download.",
+    "desc": "Count the lines in pasted text alongside words, characters and paragraphs.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "line-numbers",
     "name": "Line Numbers",
-    "desc": "Instant client-side Line Numbers utility with copy & download.",
+    "desc": "Add a number to the start of every line to make a list easy to reference.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "linkedin-banner-image",
     "name": "Linkedin Banner Image",
-    "desc": "100% browser-based Linkedin Banner Image — instant local processing, zero upload.",
+    "desc": "Compose a 1584 × 396 LinkedIn profile banner with your image and optional overlaid text.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "linkedin-post-image",
     "name": "Linkedin Post Image",
-    "desc": "100% browser-based Linkedin Post Image — instant local processing, zero upload.",
+    "desc": "Make a 1200 × 627 LinkedIn post graphic from a photo, with placement and text controls.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "loan-calculator",
     "name": "Loan Calculator",
-    "desc": "Instant offline Loan Calculator calculator & converter.",
+    "desc": "Compare how a loan amount, annual rate and term affect monthly payments and total interest.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "logarithm-calculator",
     "name": "Logarithm Calculator",
-    "desc": "Instant offline Logarithm Calculator calculator & converter.",
+    "desc": "Find a logarithm in a chosen base alongside the natural, base-10 and base-2 values.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "lorem-ipsum",
     "name": "Lorem Ipsum",
-    "desc": "Instant client-side Lorem Ipsum utility with copy & download.",
+    "desc": "Generate placeholder text with your choice of paragraph and word counts.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "lowercase",
     "name": "Lowercase",
-    "desc": "Instant client-side Lowercase utility with copy & download.",
+    "desc": "Change capital letters to lowercase in pasted text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "macos-window-frame",
     "name": "MACOS Window Frame",
-    "desc": "100% browser-based MACOS Window Frame — instant local processing, zero upload.",
+    "desc": "Frame a screenshot with macOS-style window controls and save it on a gradient backdrop.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "markdown-diff",
     "name": "Markdown Diff",
-    "desc": "Instant client-side Markdown Diff utility with copy & download.",
+    "desc": "Compare Markdown drafts line by line and download the changes as text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "markdown-editor",
     "name": "Markdown Editor",
-    "desc": "Instant client-side Markdown Editor utility with copy & download.",
+    "desc": "Write Markdown, preview the result and copy the rendered HTML.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "markdown-formatter",
     "name": "Markdown Formatter",
-    "desc": "Instant client-side Markdown Formatter utility with copy & download.",
+    "desc": "Tidy Markdown heading spacing, list indentation and trailing spaces.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "markdown-link-extractor",
     "name": "Markdown Link Extractor",
-    "desc": "Instant client-side Markdown Link Extractor utility with copy & download.",
+    "desc": "Pair each inline Markdown link label with its destination for a quick review.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "markdown-preview",
     "name": "Markdown Preview",
-    "desc": "Instant client-side Markdown Preview utility with copy & download.",
+    "desc": "Check how Markdown headings, lists, links and code blocks render before publishing.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "markdown-to-html",
     "name": "Markdown To HTML",
-    "desc": "Instant client-side Markdown To HTML utility with copy & download.",
+    "desc": "Turn Markdown headings, links and lists into HTML for a web page.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "markdown-toc",
     "name": "Markdown Toc",
-    "desc": "Instant client-side Markdown Toc utility with copy & download.",
+    "desc": "Build a linked table of contents from the headings in a Markdown document.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "markup-calculator",
     "name": "Markup Calculator",
-    "desc": "Instant offline Markup Calculator calculator & converter.",
+    "desc": "Set a selling price from cost and markup, or work backwards from price to markup and margin.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "meme-generator",
     "name": "Meme Generator",
-    "desc": "100% browser-based Meme Generator — instant local processing, zero upload.",
+    "desc": "Add outlined top and bottom text to a photo and export the finished meme as a PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "mesh-gradient-generator",
     "name": "Mesh Gradient Generator",
-    "desc": "Interactive Mesh Gradient Generator generator with live preview and instant copy.",
+    "desc": "Layer soft color gradients to create a mesh background for your page.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "metronome",
     "name": "Metronome",
-    "desc": "Zero-upload browser Metronome running privately in your browser.",
+    "desc": "Set a tempo in beats per minute and play a steady practice click.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "mime-lookup",
     "name": "Mime Lookup",
-    "desc": "Fast local Mime Lookup developer & data tool.",
+    "desc": "Compare common file extensions with their corresponding MIME types.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "mock-csv",
     "name": "Mock CSV",
-    "desc": "Fast local Mock CSV developer & data tool.",
+    "desc": "Generate sample CSV rows for testing a spreadsheet layout or import.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "mock-data-generator",
     "name": "Mock Data Generator",
-    "desc": "Fast local Mock Data Generator developer & data tool.",
+    "desc": "Create fictional example records for a prototype or demonstration.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "mock-json",
     "name": "Mock JSON",
-    "desc": "Fast local Mock JSON developer & data tool.",
+    "desc": "Build sample JSON records for a mock response or interface.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "modulo-calculator",
     "name": "Modulo Calculator",
-    "desc": "Instant offline Modulo Calculator calculator & converter.",
+    "desc": "Enter a number and a divisor to find the remainder using modular arithmetic.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "morse-code",
     "name": "Morse Code",
-    "desc": "Instant client-side Morse Code utility with copy & download.",
+    "desc": "Translate letters and numbers into Morse dots and dashes.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "mortgage-calculator",
     "name": "Mortgage Calculator",
-    "desc": "Instant offline Mortgage Calculator calculator & converter.",
+    "desc": "Estimate monthly principal and interest payments and total interest over a home loan term.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "mute-video",
     "name": "Mute Video",
-    "desc": "Zero-upload browser Mute Video running privately in your browser.",
+    "desc": "Remove sound from a clip while retaining the video.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "nanoid-generator",
     "name": "Nanoid Generator",
-    "desc": "Fast local Nanoid Generator developer & data tool.",
+    "desc": "Create compact random identifiers for sample records.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "neo-brutalism-generator",
     "name": "Neo Brutalism Generator",
-    "desc": "Interactive Neo Brutalism Generator generator with live preview and instant copy.",
+    "desc": "Build a bold panel with a hard shadow and thick border, then copy the CSS.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "neumorphism-generator",
     "name": "Neumorphism Generator",
-    "desc": "Interactive Neumorphism Generator generator with live preview and instant copy.",
+    "desc": "Create a softly raised surface with paired light and dark CSS shadows.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "noise-generator",
     "name": "Noise Generator",
-    "desc": "Zero-upload browser Noise Generator running privately in your browser.",
+    "desc": "Generate a continuous noise signal and listen to different noise types.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "noise-texture-generator",
     "name": "Noise Texture Generator",
-    "desc": "Interactive Noise Texture Generator generator with live preview and instant copy.",
+    "desc": "Preview a grain texture and adjust the noise for a background.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "normalize-audio",
     "name": "Normalize Audio",
-    "desc": "Zero-upload browser Normalize Audio running privately in your browser.",
+    "desc": "Adjust the peak level of a recording while preserving relative volume changes.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "number-base-converter",
     "name": "Number Base Converter",
-    "desc": "Instant offline Number Base Converter calculator & converter.",
+    "desc": "See a whole number written in decimal, binary, octal and hexadecimal.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "number-to-words",
     "name": "Number To Words",
-    "desc": "Instant offline Number To Words calculator & converter.",
+    "desc": "Turn digits into written English for a form, document or report.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "octal-converter",
     "name": "Octal Converter",
-    "desc": "Fast local Octal Converter developer & data tool.",
+    "desc": "Compare a number with its base-eight representation.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "og-image-maker",
     "name": "OG Image Maker",
-    "desc": "100% browser-based OG Image Maker — instant local processing, zero upload.",
+    "desc": "Compose a 1200 × 630 social link preview with an image, headline, and optional subtitle.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "pace-calculator",
     "name": "Pace Calculator",
-    "desc": "Instant offline Pace Calculator calculator & converter.",
+    "desc": "Convert a finish time and distance into average pace per kilometre and speed in km/h.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
@@ -4342,49 +4342,49 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "palette-generator",
     "name": "Palette Generator",
-    "desc": "Interactive Palette Generator generator with live preview and instant copy.",
+    "desc": "Build a coordinated color palette from a starting color.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "paragraph-counter",
     "name": "Paragraph Counter",
-    "desc": "Instant client-side Paragraph Counter utility with copy & download.",
+    "desc": "Count paragraphs separated by blank lines without counting every line break.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "pascal-case",
     "name": "Pascal Case",
-    "desc": "Instant client-side Pascal Case utility with copy & download.",
+    "desc": "Turn words into a class or component name like MonthlySalesReport.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "passphrase-generator",
     "name": "Passphrase Generator",
-    "desc": "Cryptographic browser-only Passphrase Generator privately on your device.",
+    "desc": "Preview randomly combined words in a passphrase format.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "password-generator",
     "name": "Password Generator",
-    "desc": "Cryptographic browser-only Password Generator privately on your device.",
+    "desc": "Compare randomly generated strings of different lengths and character sets.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "path-case",
     "name": "Path Case",
-    "desc": "Instant client-side Path Case utility with copy & download.",
+    "desc": "Convert words to lowercase path segments separated by slashes.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "pattern-generator",
     "name": "Pattern Generator",
-    "desc": "Interactive Pattern Generator generator with live preview and instant copy.",
+    "desc": "Choose and preview a repeating pattern for a background.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
@@ -4419,126 +4419,126 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "percentage-calculator",
     "name": "Percentage Calculator",
-    "desc": "Instant offline Percentage Calculator calculator & converter.",
+    "desc": "Find a percentage of a number or express one amount as a percentage of another.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "percentage-change",
     "name": "Percentage Change",
-    "desc": "Instant offline Percentage Change calculator & converter.",
+    "desc": "Compare a starting value with a new value and express the increase or decrease as a percentage.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "percentile-calculator",
     "name": "Percentile Calculator",
-    "desc": "Instant offline Percentile Calculator calculator & converter.",
+    "desc": "Select a percentile to find the corresponding value in a list of numbers.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "phone-mockup",
     "name": "Phone Mockup",
-    "desc": "100% browser-based Phone Mockup — instant local processing, zero upload.",
+    "desc": "Show a screenshot in a rounded phone frame and download the composition as a PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "photo-editor",
     "name": "Photo Editor",
-    "desc": "100% browser-based Photo Editor — instant local processing, zero upload.",
+    "desc": "Adjust exposure and color, stack image or text layers, and export the edited composition.",
     "category": "Image & Design",
     "module": "zp-studio"
   },
   {
     "slug": "photo-to-sketch",
     "name": "Photo To Sketch",
-    "desc": "100% browser-based Photo To Sketch — instant local processing, zero upload.",
+    "desc": "Convert a photo into a sketch-style image using grayscale and high-contrast tones.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "pin-generator",
     "name": "PIN Generator",
-    "desc": "Cryptographic browser-only PIN Generator privately on your device.",
+    "desc": "Generate a sample numeric PIN for a demonstration or prototype.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "pixel-art-maker",
     "name": "Pixel Art Maker",
-    "desc": "100% browser-based Pixel Art Maker — instant local processing, zero upload.",
+    "desc": "Give a photo a blocky pixel-art look and pick the size of the color blocks.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "placeholder-image",
     "name": "Placeholder Image",
-    "desc": "100% browser-based Placeholder Image — instant local processing, zero upload.",
+    "desc": "Generate a solid-color PNG with its dimensions printed in the center for a layout mockup.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "png-to-jpg",
     "name": "PNG To JPG",
-    "desc": "100% browser-based PNG To JPG — instant local processing, zero upload.",
+    "desc": "Save a PNG as a JPEG for forms that require a JPG file. JPEG does not support transparent backgrounds.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "png-to-webp",
     "name": "PNG To WEBP",
-    "desc": "100% browser-based PNG To WEBP — instant local processing, zero upload.",
+    "desc": "Convert a PNG to WebP and adjust its quality before saving a copy.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "pomodoro-timer",
     "name": "Pomodoro Timer",
-    "desc": "Instant offline Pomodoro Timer calculator & converter.",
+    "desc": "Start a 25-minute focus session and pause or reset the clock as needed.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "posterize-image",
     "name": "Posterize Image",
-    "desc": "100% browser-based Posterize Image — instant local processing, zero upload.",
+    "desc": "Reduce the number of tonal steps in a photo for the flat color bands of a poster.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "prime-checker",
     "name": "Prime Checker",
-    "desc": "Instant offline Prime Checker calculator & converter.",
+    "desc": "Check whether a whole number is prime or has a divisor other than one and itself.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "profile-picture-maker",
     "name": "Profile Picture Maker",
-    "desc": "100% browser-based Profile Picture Maker — instant local processing, zero upload.",
+    "desc": "Make a circular avatar with adjustable zoom, positioning, and a border ring.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "profit-margin",
     "name": "Profit Margin",
-    "desc": "Instant offline Profit Margin calculator & converter.",
+    "desc": "Compare profit per sale, margin and markup from the unit cost and selling price.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "proportion-calculator",
     "name": "Proportion Calculator",
-    "desc": "Instant offline Proportion Calculator calculator & converter.",
+    "desc": "Find the missing fourth value when one pair of numbers scales in the same proportion as another.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "px-to-rem",
     "name": "PX To REM",
-    "desc": "Interactive PX To REM generator with live preview and instant copy.",
+    "desc": "Convert a pixel length to rem units using the root font size of your page.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
@@ -4552,28 +4552,28 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "qr-scanner",
     "name": "QR Scanner",
-    "desc": "100% browser-based QR Scanner — instant local processing, zero upload.",
+    "desc": "Read the content encoded in a QR code from an image file, without opening the decoded link.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "quadratic-solver",
     "name": "Quadratic Solver",
-    "desc": "Instant offline Quadratic Solver calculator & converter.",
+    "desc": "Enter the coefficients of a quadratic equation to find its real or complex roots.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "query-string-builder",
     "name": "Query String Builder",
-    "desc": "Fast local Query String Builder developer & data tool.",
+    "desc": "Combine parameter names and values into a URL query string.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "query-string-parser",
     "name": "Query String Parser",
-    "desc": "Fast local Query String Parser developer & data tool.",
+    "desc": "Break a query string into individual names and values for review.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
@@ -4594,63 +4594,63 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "random-base64",
     "name": "Random Base64",
-    "desc": "Fast local Random Base64 developer & data tool.",
+    "desc": "Generate a Base64-formatted sample string for test data.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "random-color",
     "name": "Random Color",
-    "desc": "Fast local Random Color developer & data tool.",
+    "desc": "Pick a random color as a starting point for a design.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "random-hex",
     "name": "Random Hex",
-    "desc": "Fast local Random Hex developer & data tool.",
+    "desc": "Produce a sample string of hexadecimal digits.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "random-name",
     "name": "Random Name",
-    "desc": "Fast local Random Name developer & data tool.",
+    "desc": "Create example names for a demo form or fictional dataset.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "random-number",
     "name": "Random Number",
-    "desc": "Fast local Random Number developer & data tool.",
+    "desc": "Draw a random number between the bounds you choose.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "random-picker",
     "name": "Random Picker",
-    "desc": "Fast local Random Picker developer & data tool.",
+    "desc": "Choose one item at random from a supplied list.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "random-string",
     "name": "Random String",
-    "desc": "Fast local Random String developer & data tool.",
+    "desc": "Make a sample string of a chosen length for a prototype.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "ratio-calculator",
     "name": "Ratio Calculator",
-    "desc": "Instant offline Ratio Calculator calculator & converter.",
+    "desc": "Reduce two numbers to their simplest ratio and scale both sides to a new value.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "reading-time",
     "name": "Reading Time",
-    "desc": "Instant client-side Reading Time utility with copy & download.",
+    "desc": "Estimate how many minutes a draft takes to read and check its word count.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
@@ -4664,49 +4664,49 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "regex-escape",
     "name": "Regex Escape",
-    "desc": "Fast local Regex Escape developer & data tool.",
+    "desc": "Quote special characters so a regular expression treats them as literal text.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "regex-library",
     "name": "Regex Library",
-    "desc": "Fast local Regex Library developer & data tool.",
+    "desc": "Browse example regular expressions for common text patterns.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "regex-match-extractor",
     "name": "Regex Match Extractor",
-    "desc": "Fast local Regex Match Extractor developer & data tool.",
+    "desc": "Collect the parts of a text sample matched by a regular expression.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "regex-splitter",
     "name": "Regex Splitter",
-    "desc": "Fast local Regex Splitter developer & data tool.",
+    "desc": "Divide text into parts at each match of a regular expression.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "regex-tester",
     "name": "Regex Tester",
-    "desc": "Fast local Regex Tester developer & data tool.",
+    "desc": "Check how a regular expression matches a sample string before using it in code.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "relative-time",
     "name": "Relative Time",
-    "desc": "Instant offline Relative Time calculator & converter.",
+    "desc": "Describe how far apart two dates are in everyday words and see the difference in days.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "remove-background",
     "name": "Remove Background",
-    "desc": "100% browser-based Remove Background — instant local processing, zero upload.",
+    "desc": "Separate a subject from its background and save a transparent PNG. Choose a solid-color cutout or an image model.",
     "category": "Image & Design",
     "module": "zp-image"
   },
@@ -4720,147 +4720,147 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "remove-duplicate-lines",
     "name": "Remove Duplicate Lines",
-    "desc": "Instant client-side Remove Duplicate Lines utility with copy & download.",
+    "desc": "Remove repeated lines from a list and inspect the remaining entries.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "remove-empty-lines",
     "name": "Remove Empty Lines",
-    "desc": "Instant client-side Remove Empty Lines utility with copy & download.",
+    "desc": "Delete blank rows from pasted text without merging the remaining lines.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "remove-extra-spaces",
     "name": "Remove Extra Spaces",
-    "desc": "Instant client-side Remove Extra Spaces utility with copy & download.",
+    "desc": "Collapse runs of spaces and tabs while preserving separate lines.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "remove-silence",
     "name": "Remove Silence",
-    "desc": "Zero-upload browser Remove Silence running privately in your browser.",
+    "desc": "Shorten long quiet gaps by setting a volume threshold and minimum pause length.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "remove-white-background",
     "name": "Remove White Background",
-    "desc": "100% browser-based Remove White Background — instant local processing, zero upload.",
+    "desc": "Choose white as the background color and use tolerance to pull a simple subject onto transparency.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "repeated-phrase-finder",
     "name": "Repeated Phrase Finder",
-    "desc": "Instant client-side Repeated Phrase Finder utility with copy & download.",
+    "desc": "Spot recurring phrases in a draft and compare their frequency.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "resolution-calculator",
     "name": "Resolution Calculator",
-    "desc": "Interactive Resolution Calculator generator with live preview and instant copy.",
+    "desc": "Check the aspect ratio and pixel dimensions of a screen or image.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "responsive-font-calculator",
     "name": "Responsive Font Calculator",
-    "desc": "Interactive Responsive Font Calculator generator with live preview and instant copy.",
+    "desc": "Calculate a font size that scales with the viewport.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "revenue-calculator",
     "name": "Revenue Calculator",
-    "desc": "Instant offline Revenue Calculator calculator & converter.",
+    "desc": "Multiply price by units sold to find revenue, then add unit cost to see profit and margin.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "reverse-audio",
     "name": "Reverse Audio",
-    "desc": "Zero-upload browser Reverse Audio running privately in your browser.",
+    "desc": "Reverse an audio clip and listen to it backwards before export.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "reverse-lines",
     "name": "Reverse Lines",
-    "desc": "Instant client-side Reverse Lines utility with copy & download.",
+    "desc": "Flip the order of lines without reversing the words on each line.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "roas-calculator",
     "name": "ROAS Calculator",
-    "desc": "Instant offline ROAS Calculator calculator & converter.",
+    "desc": "Calculate revenue per unit of ad spend as a multiple and a percentage.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "roi-calculator",
     "name": "ROI Calculator",
-    "desc": "Instant offline ROI Calculator calculator & converter.",
+    "desc": "Compare starting and ending values to see net gain, total return and annualized return.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "roman-numerals",
     "name": "Roman Numerals",
-    "desc": "Instant offline Roman Numerals calculator & converter.",
+    "desc": "Convert numbers from 1 to 3,999 into Roman numerals or decode a Roman numeral.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "rot13",
     "name": "Rot13",
-    "desc": "Instant client-side Rot13 utility with copy & download.",
+    "desc": "Shift letters by 13 places to encode a puzzle clue or restore the original text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "rounded-corners",
     "name": "Rounded Corners",
-    "desc": "100% browser-based Rounded Corners — instant local processing, zero upload.",
+    "desc": "Round a photo’s corners to a chosen radius and save a PNG with transparent corners.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "rsa-key-generator",
     "name": "RSA Key Generator",
-    "desc": "Cryptographic browser-only RSA Key Generator privately on your device.",
+    "desc": "Preview RSA key formats for educational use. Keep real private material out of browser forms.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "rule-of-72",
     "name": "Rule Of 72",
-    "desc": "Instant offline Rule Of 72 calculator & converter.",
+    "desc": "Estimate how long an amount takes to double at a given annual growth rate.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "salary-calculator",
     "name": "Salary Calculator",
-    "desc": "Instant offline Salary Calculator calculator & converter.",
+    "desc": "Translate annual pay into monthly, weekly and hourly amounts using your work schedule.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "savings-goal",
     "name": "Savings Goal",
-    "desc": "Instant offline Savings Goal calculator & converter.",
+    "desc": "Estimate the months to a savings target and separate monthly contributions from interest.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "scientific-calculator",
     "name": "Scientific Calculator",
-    "desc": "Instant offline Scientific Calculator calculator & converter.",
+    "desc": "Evaluate expressions with powers, roots, logarithms and trigonometry in degrees or radians.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
@@ -4881,7 +4881,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "screen-recorder",
     "name": "Screen Recorder",
-    "desc": "Zero-upload browser Screen Recorder running privately in your browser.",
+    "desc": "Choose a tab, window or screen to record and save the resulting video.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
@@ -4895,91 +4895,91 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "screenshot-stitch-horizontal",
     "name": "Screenshot Stitch Horizontal",
-    "desc": "100% browser-based Screenshot Stitch Horizontal — instant local processing, zero upload.",
+    "desc": "Place screenshots next to one another for a side-by-side comparison and export a single PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "screenshot-stitch-vertical",
     "name": "Screenshot Stitch Vertical",
-    "desc": "100% browser-based Screenshot Stitch Vertical — instant local processing, zero upload.",
+    "desc": "Stack screenshots from top to bottom in selection order and save the strip as a PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "screenshot-studio",
     "name": "Screenshot Studio",
-    "desc": "100% browser-based Screenshot Studio — instant local processing, zero upload.",
+    "desc": "Frame a screenshot with desktop, browser, or device styling and export the composition as a PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "secret-generator",
     "name": "Secret Generator",
-    "desc": "Cryptographic browser-only Secret Generator privately on your device.",
+    "desc": "Generate example random strings for development placeholders.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "semver-calculator",
     "name": "Semver Calculator",
-    "desc": "Fast local Semver Calculator developer & data tool.",
+    "desc": "Compare the next major, minor and patch version numbers for a release.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "semver-parser",
     "name": "Semver Parser",
-    "desc": "Fast local Semver Parser developer & data tool.",
+    "desc": "Split a semantic version into its number fields and optional labels.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "sentence-case",
     "name": "Sentence Case",
-    "desc": "Instant client-side Sentence Case utility with copy & download.",
+    "desc": "Capitalize sentence beginnings and lowercase the remaining letters.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "sentence-counter",
     "name": "Sentence Counter",
-    "desc": "Instant client-side Sentence Counter utility with copy & download.",
+    "desc": "Estimate the number of sentences in a passage alongside words and lines.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "sepia-filter",
     "name": "Sepia Filter",
-    "desc": "100% browser-based Sepia Filter — instant local processing, zero upload.",
+    "desc": "Apply the warm brown tones of a sepia print to a photo.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "sharpen-image",
     "name": "Sharpen Image",
-    "desc": "100% browser-based Sharpen Image — instant local processing, zero upload.",
+    "desc": "Increase definition around photo edges with a strength control for sharpening.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "shuffle-lines",
     "name": "Shuffle Lines",
-    "desc": "Instant client-side Shuffle Lines utility with copy & download.",
+    "desc": "Reorder a list randomly, keeping each line together.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "signature-extractor",
     "name": "Signature Extractor",
-    "desc": "100% browser-based Signature Extractor — instant local processing, zero upload.",
+    "desc": "Remove a light or selected background color from a photo of a signature to isolate the handwriting.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "simple-interest",
     "name": "Simple Interest",
-    "desc": "Instant offline Simple Interest calculator & converter.",
+    "desc": "Calculate interest on the original principal and the total at the end of the term.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
@@ -4993,140 +4993,140 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "slug-generator",
     "name": "Slug Generator",
-    "desc": "Instant client-side Slug Generator utility with copy & download.",
+    "desc": "Convert a page title into a short, lowercase URL slug with hyphens.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "small-caps-text",
     "name": "Small Caps Text",
-    "desc": "Instant client-side Small Caps Text utility with copy & download.",
+    "desc": "Restyle ordinary letters as small capitals for headings or profile text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "smart-quotes",
     "name": "Smart Quotes",
-    "desc": "Instant client-side Smart Quotes utility with copy & download.",
+    "desc": "Replace straight quotation marks and apostrophes with curly punctuation.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "snake-case",
     "name": "Snake Case",
-    "desc": "Instant client-side Snake Case utility with copy & download.",
+    "desc": "Format a phrase as a lowercase identifier like total_order_value.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "social-character-counter",
     "name": "Social Character Counter",
-    "desc": "Instant client-side Social Character Counter utility with copy & download.",
+    "desc": "Compare a draft’s length with character limits for several social platforms.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "social-image-maker",
     "name": "Social Image Maker",
-    "desc": "100% browser-based Social Image Maker — instant local processing, zero upload.",
+    "desc": "Use a platform size preset and add a headline to a fitted, zoomable photo for a social post.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "social-image-resizer",
     "name": "Social Image Resizer",
-    "desc": "100% browser-based Social Image Resizer — instant local processing, zero upload.",
+    "desc": "Resize a picture to a social preset and choose whether to fill the frame or keep the entire image visible.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "solarize-image",
     "name": "Solarize Image",
-    "desc": "100% browser-based Solarize Image — instant local processing, zero upload.",
+    "desc": "Make an inverted, high-contrast still image for a negative-style effect.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "sort-lines",
     "name": "Sort Lines",
-    "desc": "Instant client-side Sort Lines utility with copy & download.",
+    "desc": "Alphabetize a list of names, titles or other entries one line at a time.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "spacing-calculator",
     "name": "Spacing Calculator",
-    "desc": "Interactive Spacing Calculator generator with live preview and instant copy.",
+    "desc": "Build a consistent set of spacing values for padding, margins and gaps.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "speed-converter",
     "name": "Speed Converter",
-    "desc": "Instant offline Speed Converter calculator & converter.",
+    "desc": "Convert kilometres per hour into miles per hour and metres per second.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "split-bill",
     "name": "Split Bill",
-    "desc": "Instant offline Split Bill calculator & converter.",
+    "desc": "Add a tip to the bill and divide the total equally among the people at the table.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "sprite-sheet-generator",
     "name": "Sprite Sheet Generator",
-    "desc": "100% browser-based Sprite Sheet Generator — instant local processing, zero upload.",
+    "desc": "Pack multiple sprites into a grid and export a ZIP containing the sheet PNG and frame coordinates.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "sql-formatter",
     "name": "SQL Formatter",
-    "desc": "Fast local SQL Formatter developer & data tool.",
+    "desc": "Indent SQL clauses so a long statement is easier to review.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "sql-in-clause",
     "name": "SQL In Clause",
-    "desc": "Fast local SQL In Clause developer & data tool.",
+    "desc": "Format a list of values for a draft SQL IN expression.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "sql-insert-generator",
     "name": "SQL Insert Generator",
-    "desc": "Fast local SQL Insert Generator developer & data tool.",
+    "desc": "Arrange sample field values into a SQL INSERT statement for review.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "sql-minifier",
     "name": "SQL Minifier",
-    "desc": "Fast local SQL Minifier developer & data tool.",
+    "desc": "Reduce whitespace in SQL and inspect the compact statement.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "ssh-key-generator",
     "name": "SSH Key Generator",
-    "desc": "Cryptographic browser-only SSH Key Generator privately on your device.",
+    "desc": "Inspect an example SSH key format. Do not paste an existing private key.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "standard-deviation",
     "name": "Standard Deviation",
-    "desc": "Instant offline Standard Deviation calculator & converter.",
+    "desc": "Measure the spread of a list of numbers using population standard deviation.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "statistics-calculator",
     "name": "Statistics Calculator",
-    "desc": "Instant offline Statistics Calculator calculator & converter.",
+    "desc": "Summarize a data set with its count, sum, mean, median and population standard deviation.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
@@ -5140,147 +5140,147 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "stopwatch",
     "name": "Stopwatch",
-    "desc": "Instant offline Stopwatch calculator & converter.",
+    "desc": "Time an activity from zero, pause to check elapsed time and reset for the next attempt.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "strikethrough-text",
     "name": "Strikethrough Text",
-    "desc": "Instant client-side Strikethrough Text utility with copy & download.",
+    "desc": "Add a visible strike through text you can paste into a message.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "strip-html-tags",
     "name": "Strip HTML Tags",
-    "desc": "Instant client-side Strip HTML Tags utility with copy & download.",
+    "desc": "Remove HTML tags from a snippet to leave the text between them.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "subnet-calculator",
     "name": "Subnet Calculator",
-    "desc": "Fast local Subnet Calculator developer & data tool.",
+    "desc": "Compare an example network prefix, mask and address count.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "svg-inspector",
     "name": "SVG Inspector",
-    "desc": "Interactive SVG Inspector generator with live preview and instant copy.",
+    "desc": "Inspect an SVG’s markup and dimensions before using it in a layout.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "svg-optimizer",
     "name": "SVG Optimizer",
-    "desc": "Interactive SVG Optimizer generator with live preview and instant copy.",
+    "desc": "Reduce extra SVG markup and compare the cleaned code with the original.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "svg-to-png",
     "name": "SVG To PNG",
-    "desc": "100% browser-based SVG To PNG — instant local processing, zero upload.",
+    "desc": "Rasterize an SVG into a PNG for use where vector images are not accepted.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "svg-tools",
     "name": "SVG Tools",
-    "desc": "Interactive SVG Tools generator with live preview and instant copy.",
+    "desc": "Paste SVG markup to preview the graphic and work with its code.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "temperature-converter",
     "name": "Temperature Converter",
-    "desc": "Instant offline Temperature Converter calculator & converter.",
+    "desc": "Convert a temperature between Celsius, Fahrenheit and Kelvin.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "text-analyzer",
     "name": "Text Analyzer",
-    "desc": "Instant client-side Text Analyzer utility with copy & download.",
+    "desc": "Check reading ease, sentence length, vocabulary variety and frequent words.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "text-cleaner",
     "name": "Text Cleaner",
-    "desc": "Instant client-side Text Cleaner utility with copy & download.",
+    "desc": "Choose which extra spaces, empty lines, duplicates and punctuation to clean up.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "text-diff",
     "name": "Text Diff",
-    "desc": "Instant client-side Text Diff utility with copy & download.",
+    "desc": "Highlight lines added or removed between two versions of plain text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "text-favicon",
     "name": "Text Favicon",
-    "desc": "100% browser-based Text Favicon — instant local processing, zero upload.",
+    "desc": "Make a favicon from a short label, choose its shape and colors, and download the PNG and ICO pack.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "text-redactor",
     "name": "Text Redactor",
-    "desc": "Instant client-side Text Redactor utility with copy & download.",
+    "desc": "Mask matching emails, phone numbers or custom patterns, then review the result.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "text-shadow-generator",
     "name": "Text Shadow Generator",
-    "desc": "Interactive Text Shadow Generator generator with live preview and instant copy.",
+    "desc": "Preview shadow offsets, blur and color on text and copy the CSS.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "thread-splitter",
     "name": "Thread Splitter",
-    "desc": "Instant client-side Thread Splitter utility with copy & download.",
+    "desc": "Break a long post into numbered parts using a character limit you set.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "threshold-image",
     "name": "Threshold Image",
-    "desc": "100% browser-based Threshold Image — instant local processing, zero upload.",
+    "desc": "Turn a picture black and white using a brightness cutoff you can adjust.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "time-calculator",
     "name": "Time Calculator",
-    "desc": "Instant offline Time Calculator calculator & converter.",
+    "desc": "Work with hours, minutes and seconds when adding or subtracting time.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "timer",
     "name": "Timer",
-    "desc": "Instant offline Timer calculator & converter.",
+    "desc": "Set a timer in hours, minutes and seconds, adjust the alarm and share a link to the duration.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "timestamp-converter",
     "name": "Timestamp Converter",
-    "desc": "Instant offline Timestamp Converter calculator & converter.",
+    "desc": "Convert a local date and time to Unix seconds, milliseconds, UTC and ISO 8601.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "timezone-converter",
     "name": "Timezone Converter",
-    "desc": "Instant offline Timezone Converter calculator & converter.",
+    "desc": "Check what a meeting date and time in one time zone means in another.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
@@ -5294,364 +5294,364 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "title-case",
     "name": "Title Case",
-    "desc": "Instant client-side Title Case utility with copy & download.",
+    "desc": "Capitalize the first letter of each word in a heading or title.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "tone-generator",
     "name": "Tone Generator",
-    "desc": "Zero-upload browser Tone Generator running privately in your browser.",
+    "desc": "Set a frequency and play a test tone through your audio output.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "totp-generator",
     "name": "TOTP Generator",
-    "desc": "Cryptographic browser-only TOTP Generator privately on your device.",
+    "desc": "Preview a temporary code example. Never enter a real account’s setup secret.",
     "category": "Security & Privacy",
     "module": "zp-dev"
   },
   {
     "slug": "trim-whitespace",
     "name": "Trim Whitespace",
-    "desc": "Instant client-side Trim Whitespace utility with copy & download.",
+    "desc": "Trim both ends of every line and reduce repeated internal spaces.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "tsv-to-csv",
     "name": "TSV To CSV",
-    "desc": "Fast local TSV To CSV developer & data tool.",
+    "desc": "Convert tab-separated rows to CSV and check how fields containing commas are quoted.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "type-scale",
     "name": "Type Scale",
-    "desc": "Interactive Type Scale generator with live preview and instant copy.",
+    "desc": "Generate a hierarchy of font sizes from a base size and scale ratio.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "unicode-converter",
     "name": "Unicode Converter",
-    "desc": "Fast local Unicode Converter developer & data tool.",
+    "desc": "Translate characters into Unicode representations and back.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "unicode-inspector",
     "name": "Unicode Inspector",
-    "desc": "Fast local Unicode Inspector developer & data tool.",
+    "desc": "Inspect code points in a string to identify visually similar characters.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "unit-converter",
     "name": "Unit Converter",
-    "desc": "Instant offline Unit Converter calculator & converter.",
+    "desc": "Choose a measurement category and convert a value between two units, including temperature scales.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "unit-price",
     "name": "Unit Price",
-    "desc": "Instant offline Unit Price calculator & converter.",
+    "desc": "Find the price per item or unit of weight to compare package sizes.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "unix-timestamp",
     "name": "Unix Timestamp",
-    "desc": "Instant offline Unix Timestamp calculator & converter.",
+    "desc": "Turn Unix seconds into local time, UTC, the day of the week and an ISO 8601 date.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "upc-barcode",
     "name": "UPC Barcode",
-    "desc": "100% browser-based UPC Barcode — instant local processing, zero upload.",
+    "desc": "Encode a UPC value and download a barcode PNG or SVG with the checksum accounted for.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "uppercase",
     "name": "Uppercase",
-    "desc": "Instant client-side Uppercase utility with copy & download.",
+    "desc": "Change letters in pasted text to capitals while keeping punctuation and numbers.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "upside-down-text",
     "name": "Upside Down Text",
-    "desc": "Instant client-side Upside Down Text utility with copy & download.",
+    "desc": "Flip and reverse supported letters and symbols to make upside-down text.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "url-cleaner",
     "name": "URL Cleaner",
-    "desc": "Fast local URL Cleaner developer & data tool.",
+    "desc": "Remove common tracking parameters from a link and inspect the remaining URL.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "url-decoder",
     "name": "URL Decoder",
-    "desc": "Fast local URL Decoder developer & data tool.",
+    "desc": "Make percent-encoded text in a URL readable.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "url-encoder",
     "name": "URL Encoder",
-    "desc": "Fast local URL Encoder developer & data tool.",
+    "desc": "Represent spaces and special characters using URL percent encoding.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "url-parser",
     "name": "URL Parser",
-    "desc": "Fast local URL Parser developer & data tool.",
+    "desc": "Separate a link into its protocol, host, path, query and fragment.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "user-agent",
     "name": "User Agent",
-    "desc": "Fast local User Agent developer & data tool.",
+    "desc": "View the browser’s user-agent string and the platform details it reports.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "utm-builder",
     "name": "UTM Builder",
-    "desc": "Fast local UTM Builder developer & data tool.",
+    "desc": "Add campaign, source and medium parameters to a link for attribution.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "uuid-generator",
     "name": "UUID Generator",
-    "desc": "Fast local UUID Generator developer & data tool.",
+    "desc": "Generate UUID examples for test records or software prototypes.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "vat-calculator",
     "name": "VAT Calculator",
-    "desc": "Instant offline VAT Calculator calculator & converter.",
+    "desc": "Add VAT to a net price or work backwards from a tax-inclusive price using a rate you enter.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "vcard-qr",
     "name": "Vcard QR",
-    "desc": "100% browser-based Vcard QR — instant local processing, zero upload.",
+    "desc": "Build a contact QR from name, phone, email, and organization fields and save the code as a PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "video-compress",
     "name": "Video Compress",
-    "desc": "Zero-upload browser Video Compress running privately in your browser.",
+    "desc": "Reduce video file size by adjusting the export quality or resolution.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-converter",
     "name": "Video Converter",
-    "desc": "Zero-upload browser Video Converter running privately in your browser.",
+    "desc": "Change video containers or re-encode a clip with your chosen quality settings.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-crop",
     "name": "Video Crop",
-    "desc": "Zero-upload browser Video Crop running privately in your browser.",
+    "desc": "Select the part of a video frame to keep and remove unwanted edges.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-frames",
     "name": "Video Frames",
-    "desc": "Zero-upload browser Video Frames running privately in your browser.",
+    "desc": "Capture PNG frames at a chosen interval and download them together as a ZIP.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-inspector",
     "name": "Video Inspector",
-    "desc": "Zero-upload browser Video Inspector running privately in your browser.",
+    "desc": "Check a video’s duration and frame dimensions before editing it.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-resize",
     "name": "Video Resize",
-    "desc": "Zero-upload browser Video Resize running privately in your browser.",
+    "desc": "Scale a video down to a smaller frame size and save a new copy.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-rotate",
     "name": "Video Rotate",
-    "desc": "Zero-upload browser Video Rotate running privately in your browser.",
+    "desc": "Turn a sideways or upside-down clip to the correct orientation.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-speed",
     "name": "Video Speed",
-    "desc": "Zero-upload browser Video Speed running privately in your browser.",
+    "desc": "Speed up or slow down a selected section of a video.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-thumbnails",
     "name": "Video Thumbnails",
-    "desc": "Zero-upload browser Video Thumbnails running privately in your browser.",
+    "desc": "Capture still images from a video to use as thumbnails.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "video-to-gif",
     "name": "Video To GIF",
-    "desc": "100% browser-based Video To GIF — instant local processing, zero upload.",
+    "desc": "Select part of a video and export it as a GIF with adjustable frame rate, width, and loop.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "video-trim",
     "name": "Video Trim",
-    "desc": "Zero-upload browser Video Trim running privately in your browser.",
+    "desc": "Choose a start and end point to keep a shorter section of a video.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "viewport-calculator",
     "name": "Viewport Calculator",
-    "desc": "Interactive Viewport Calculator generator with live preview and instant copy.",
+    "desc": "Convert pixel measurements to vw and vh units using the current browser viewport.",
     "category": "CSS & Color Design",
     "module": "zp-design"
   },
   {
     "slug": "vignette-effect",
     "name": "Vignette Effect",
-    "desc": "100% browser-based Vignette Effect — instant local processing, zero upload.",
+    "desc": "Darken the edges of a photo while leaving the center lighter, with adjustable strength.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "voice-recorder",
     "name": "Voice Recorder",
-    "desc": "Zero-upload browser Voice Recorder running privately in your browser.",
+    "desc": "Record your microphone, review the take and save the audio.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "volume-converter",
     "name": "Volume Converter",
-    "desc": "Instant offline Volume Converter calculator & converter.",
+    "desc": "Convert litres to millilitres and US gallons for recipes, containers and other liquid measures.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "webcam-photo",
     "name": "Webcam Photo",
-    "desc": "100% browser-based Webcam Photo — instant local processing, zero upload.",
+    "desc": "Open a camera preview with permission, capture a frame, and save a PNG on your device.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "webcam-recorder",
     "name": "Webcam Recorder",
-    "desc": "Zero-upload browser Webcam Recorder running privately in your browser.",
+    "desc": "Capture video from a webcam and save the recording in your browser.",
     "category": "Audio & Video",
     "module": "zp-media"
   },
   {
     "slug": "webp-to-jpg",
     "name": "WEBP To JPG",
-    "desc": "100% browser-based WEBP To JPG — instant local processing, zero upload.",
+    "desc": "Save a WebP image as a JPEG for tools that need JPG, with a quality setting for the output.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "webp-to-png",
     "name": "WEBP To PNG",
-    "desc": "100% browser-based WEBP To PNG — instant local processing, zero upload.",
+    "desc": "Convert a WebP image to a still PNG for use in other image editors and workflows.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "week-number",
     "name": "Week Number",
-    "desc": "Instant offline Week Number calculator & converter.",
+    "desc": "Look up a calendar date's week number and see its timestamp.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "weight-converter",
     "name": "Weight Converter",
-    "desc": "Instant offline Weight Converter calculator & converter.",
+    "desc": "Convert a weight in kilograms to pounds and ounces.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "weighted-average",
     "name": "Weighted Average",
-    "desc": "Instant offline Weighted Average calculator & converter.",
+    "desc": "Combine values with different weights, such as assignments worth different shares of a final grade.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "whitespace-visualizer",
     "name": "Whitespace Visualizer",
-    "desc": "Instant client-side Whitespace Visualizer utility with copy & download.",
+    "desc": "Reveal spaces, tabs and line breaks with visible editing marks.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "wifi-qr",
     "name": "Wifi QR",
-    "desc": "100% browser-based Wifi QR — instant local processing, zero upload.",
+    "desc": "Turn a Wi-Fi network string into a QR code that compatible devices can scan to join.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "windows-window-frame",
     "name": "Windows Window Frame",
-    "desc": "100% browser-based Windows Window Frame — instant local processing, zero upload.",
+    "desc": "Add a Windows-style title bar and a colored backdrop to a screenshot, then download a PNG.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "word-counter",
     "name": "Word Counter",
-    "desc": "Instant client-side Word Counter utility with copy & download.",
+    "desc": "Count words in a draft before submitting an assignment or fitting an editorial limit.",
     "category": "Text & Markdown",
     "module": "zp-text"
   },
   {
     "slug": "working-days",
     "name": "Working Days",
-    "desc": "Instant offline Working Days calculator & converter.",
+    "desc": "Count weekdays between two dates with Saturdays and Sundays excluded.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "world-clock",
     "name": "World Clock",
-    "desc": "Instant offline World Clock calculator & converter.",
+    "desc": "Compare the current time in Kolkata, London, New York, Tokyo and Sydney alongside UTC.",
     "category": "Calculators & Time",
     "module": "zp-calc"
   },
   {
     "slug": "x-header-image",
     "name": "X Header Image",
-    "desc": "100% browser-based X Header Image — instant local processing, zero upload.",
+    "desc": "Make a 1500 × 500 profile header for X with a fitted image, optional text, and background color.",
     "category": "Image & Design",
     "module": "zp-image"
   },
@@ -5666,63 +5666,63 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "x-post-image",
     "name": "X Post Image",
-    "desc": "100% browser-based X Post Image — instant local processing, zero upload.",
+    "desc": "Create a 1200 × 675 post graphic for X, with controls for crop, zoom, and headline.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "xml-formatter",
     "name": "XML Formatter",
-    "desc": "Fast local XML Formatter developer & data tool.",
+    "desc": "Indent nested XML elements to make document structure easier to read.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "xml-validator",
     "name": "XML Validator",
-    "desc": "Fast local XML Validator developer & data tool.",
+    "desc": "Check XML for parsing errors and mismatched elements.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "yaml-formatter",
     "name": "YAML Formatter",
-    "desc": "Fast local YAML Formatter developer & data tool.",
+    "desc": "Reformat supported YAML content and review its indentation.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "youtube-banner-image",
     "name": "Youtube Banner Image",
-    "desc": "100% browser-based Youtube Banner Image — instant local processing, zero upload.",
+    "desc": "Compose a 2560 × 1440 YouTube channel banner with your photo and optional text.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "youtube-thumbnail-image",
     "name": "Youtube Thumbnail Image",
-    "desc": "100% browser-based Youtube Thumbnail Image — instant local processing, zero upload.",
+    "desc": "Make a 1280 × 720 YouTube thumbnail with a headline and photo fit, zoom, and darkness controls.",
     "category": "Image & Design",
     "module": "zp-image"
   },
   {
     "slug": "zip-browser",
     "name": "ZIP Browser",
-    "desc": "Fast local ZIP Browser developer & data tool.",
+    "desc": "Inspect the names of files inside a ZIP before extracting them.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "zip-create",
     "name": "ZIP Create",
-    "desc": "Fast local ZIP Create developer & data tool.",
+    "desc": "Package several selected files into one ZIP archive.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
   {
     "slug": "zip-tool",
     "name": "ZIP Tool",
-    "desc": "Fast local ZIP Tool developer & data tool.",
+    "desc": "Work with ZIP archives and inspect the contents of a selected package.",
     "category": "Developer & Data",
     "module": "zp-dev"
   },
@@ -6135,7 +6135,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "passport-photo-maker",
     "name": "Passport & Visa Photo Maker",
-    "desc": "Resize photos for US (2x2 in), India/EU/UK (35x45mm) & Canada passports locally.",
+    "desc": "Crop a photo to a preset size, such as 600 × 600 or 413 × 531 pixels. Check your application’s requirements before submitting.",
     "category": "Image & Design",
     "module": "zp-viral",
     "badge": "Popular"
@@ -6418,7 +6418,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "transcribe-audio",
     "name": "Transcribe Audio / Speech to Text",
-    "desc": "Free browser-based Transcribe Audio / Speech to Text. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Generate a draft transcript from recorded speech and check it against the original audio.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"
@@ -6426,7 +6426,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "subtitle-generator",
     "name": "Auto Subtitle Generator (video/audio → SRT/VTT)",
-    "desc": "Free browser-based Auto Subtitle Generator (video/audio → SRT/VTT). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Turn speech into timed captions. Review the line breaks and timestamps before publishing.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"
@@ -6434,7 +6434,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "add-subtitles-to-video",
     "name": "Add/Burn Subtitles to Video",
-    "desc": "Free browser-based Add/Burn Subtitles to Video. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Burn captions into video frames for a WebM download. This is not a separate subtitle track.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"
@@ -6442,7 +6442,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "srt-to-vtt",
     "name": "SRT to VTT",
-    "desc": "Free browser-based SRT to VTT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert SubRip captions to WebVTT while retaining cue text and timing.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"
@@ -6450,7 +6450,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "vtt-to-srt",
     "name": "VTT to SRT",
-    "desc": "Free browser-based VTT to SRT. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert WebVTT subtitles to SRT cues for a player or editor that accepts SubRip files.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"
@@ -6458,7 +6458,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "subtitle-editor",
     "name": "Subtitle Editor / Sync Shifter",
-    "desc": "Free browser-based Subtitle Editor / Sync Shifter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Adjust cue text and timing, then export edited captions as SRT or WebVTT.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"
@@ -6466,7 +6466,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "subtitle-translator",
     "name": "Subtitle Translator",
-    "desc": "Free browser-based Subtitle Translator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Translate SRT or VTT cues using a public LibreTranslate service. Each cue’s text is sent to that service.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"
@@ -6474,7 +6474,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "text-to-speech",
     "name": "Text to Speech",
-    "desc": "Free browser-based Text to Speech. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Choose a browser voice and listen to a passage before recording or publishing it.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Mic"
@@ -6482,7 +6482,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-go",
     "name": "JSON to Go struct",
-    "desc": "Free browser-based JSON to Go struct. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Infer a Go struct and JSON field tags from a sample object.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6490,7 +6490,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-python",
     "name": "JSON to Python (dataclass/Pydantic)",
-    "desc": "Free browser-based JSON to Python (dataclass/Pydantic). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Draft a Python Pydantic model from the keys and values in a JSON example.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6498,7 +6498,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-rust",
     "name": "JSON to Rust (serde)",
-    "desc": "Free browser-based JSON to Rust (serde). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Generate a starter Rust struct with Serde derives for a JSON payload.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6506,7 +6506,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-java",
     "name": "JSON to Java",
-    "desc": "Free browser-based JSON to Java. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Turn fields from a JSON object into a Java class with inferred types.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6514,7 +6514,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-csharp",
     "name": "JSON to C#",
-    "desc": "Free browser-based JSON to C#. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Map sample JSON properties to a C# class with getters and setters.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6522,7 +6522,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-kotlin",
     "name": "JSON to Kotlin",
-    "desc": "Free browser-based JSON to Kotlin. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Build a Kotlin data class from a JSON sample and review the inferred property types.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6530,7 +6530,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-swift",
     "name": "JSON to Swift (Codable)",
-    "desc": "Free browser-based JSON to Swift (Codable). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Use the keys in a JSON object to draft a Swift Codable struct.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6538,7 +6538,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-dart",
     "name": "JSON to Dart",
-    "desc": "Free browser-based JSON to Dart. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Generate Dart fields and a constructor from a sample JSON response.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6546,7 +6546,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-php",
     "name": "JSON to PHP",
-    "desc": "Free browser-based JSON to PHP. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert a JSON object into a PHP class outline with public properties.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6554,7 +6554,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-zod",
     "name": "JSON to Zod schema",
-    "desc": "Free browser-based JSON to Zod schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Infer a starter Zod schema from example JSON. Review optional and nullable fields separately.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6562,7 +6562,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-graphql",
     "name": "JSON to GraphQL schema",
-    "desc": "Free browser-based JSON to GraphQL schema. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Draft GraphQL field names and types from a JSON object.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6570,7 +6570,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-html-table",
     "name": "JSON to HTML Table",
-    "desc": "Free browser-based JSON to HTML Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Display records from a JSON array as rows and columns in HTML.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6578,7 +6578,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-markdown-table",
     "name": "JSON to Markdown Table",
-    "desc": "Free browser-based JSON to Markdown Table. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Format JSON records as a Markdown table for a README or report.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6586,7 +6586,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "jsonl-viewer",
     "name": "JSONL Viewer",
-    "desc": "Free browser-based JSONL Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Inspect individual JSON records in a line-delimited file.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6594,7 +6594,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-jsonl",
     "name": "JSON to JSONL",
-    "desc": "Free browser-based JSON to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert an array of JSON records to one compact object per line.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6602,7 +6602,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "jsonl-to-json",
     "name": "JSONL to JSON",
-    "desc": "Free browser-based JSONL to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Combine line-delimited objects into a single JSON array.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6610,7 +6610,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "jsonl-to-csv",
     "name": "JSONL to CSV",
-    "desc": "Free browser-based JSONL to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Turn one-record-per-line JSON into a CSV table for spreadsheet review.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6618,7 +6618,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "csv-to-jsonl",
     "name": "CSV to JSONL",
-    "desc": "Free browser-based CSV to JSONL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Use CSV column names as keys and turn each row into a separate JSON line.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6626,7 +6626,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "openai-fine-tune-validator",
     "name": "OpenAI Fine-tune JSONL Validator",
-    "desc": "Free browser-based OpenAI Fine-tune JSONL Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Inspect JSONL message examples for basic formatting errors. A passing result does not guarantee acceptance.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6634,7 +6634,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "anthropic-fine-tune-validator",
     "name": "Anthropic Fine-tune Validator",
-    "desc": "Free browser-based Anthropic Fine-tune Validator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Check the structure of conversation records before reviewing them against your provider’s current requirements.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6642,7 +6642,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "geojson-viewer",
     "name": "GeoJSON Viewer/Editor",
-    "desc": "Free browser-based GeoJSON Viewer/Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview geographic features from a GeoJSON document and inspect the supplied geometry.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6650,7 +6650,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "geojson-to-csv",
     "name": "GeoJSON to CSV",
-    "desc": "Free browser-based GeoJSON to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Extract GeoJSON feature properties into rows for spreadsheet analysis.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6658,7 +6658,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "csv-to-geojson",
     "name": "CSV to GeoJSON",
-    "desc": "Free browser-based CSV to GeoJSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Make a GeoJSON feature collection from a table with coordinate columns.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6666,7 +6666,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "toml-to-yaml",
     "name": "TOML to YAML",
-    "desc": "Free browser-based TOML to YAML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Represent a TOML configuration in YAML and check how nested values map.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6674,7 +6674,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "yaml-to-toml",
     "name": "YAML to TOML",
-    "desc": "Free browser-based YAML to TOML. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert supported YAML keys and values to TOML configuration syntax.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6682,7 +6682,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "env-to-json",
     "name": ".env to JSON / JSON to .env",
-    "desc": "Free browser-based .env to JSON / JSON to .env. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Reformat example environment variable assignments as a JSON object. Use placeholders for private values.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6690,7 +6690,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "csv-to-vcf",
     "name": "CSV to vCard",
-    "desc": "Free browser-based CSV to vCard. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Arrange a contacts table as vCard records for a compatible address book.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6698,7 +6698,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "android-strings-to-csv",
     "name": "Android strings.xml to CSV",
-    "desc": "Free browser-based Android strings.xml to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Extract Android string resource names and values for translation review.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6706,7 +6706,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "curl-to-code",
     "name": "cURL to Code (Python/JS/Go/PHP)",
-    "desc": "Free browser-based cURL to Code (Python/JS/Go/PHP). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare a sample cURL request with its equivalent source-code representation.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Code2"
@@ -6714,7 +6714,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "sqlite-viewer",
     "name": "SQLite Viewer (.db browser + SQL)",
-    "desc": "Free browser-based SQLite Viewer (.db browser + SQL). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Open a SQLite database file and inspect its tables or query results.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Database"
@@ -6722,7 +6722,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "parquet-viewer",
     "name": "Parquet Viewer",
-    "desc": "Free browser-based Parquet Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Inspect rows and columns from a Parquet file before converting it.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Database"
@@ -6730,7 +6730,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "parquet-to-csv",
     "name": "Parquet to CSV",
-    "desc": "Free browser-based Parquet to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Export tabular Parquet data as a CSV. Check dates and numeric types when reopening it.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Database"
@@ -6738,7 +6738,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "csv-to-parquet",
     "name": "CSV to Parquet",
-    "desc": "Free browser-based CSV to Parquet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert CSV rows to column-oriented Parquet and review the inferred data types.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Database"
@@ -6746,7 +6746,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "duckdb-sql-playground",
     "name": "DuckDB SQL Playground (CSV/JSON/Parquet)",
-    "desc": "Free browser-based DuckDB SQL Playground (CSV/JSON/Parquet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Try SQL queries in the browser with DuckDB. The engine needs a runtime download on first use.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Database"
@@ -6754,7 +6754,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "docker-run-to-docker-compose-converter",
     "name": "Docker Run → Docker Compose",
-    "desc": "Free browser-based Docker Run → Docker Compose. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Map a sample Docker run command to a Compose service definition for review.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6762,7 +6762,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "bip39-generator",
     "name": "BIP39 Mnemonic Generator/Checker",
-    "desc": "Free browser-based BIP39 Mnemonic Generator/Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "View an example seed phrase format. Do not use browser demonstrations to store or protect real funds.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6770,7 +6770,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "bcrypt",
     "name": "Bcrypt Hash & Compare",
-    "desc": "Free browser-based Bcrypt Hash & Compare. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Explore bcrypt output with sample text only. Never paste your real account password.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6778,7 +6778,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "hmac-generator",
     "name": "HMAC Generator",
-    "desc": "Free browser-based HMAC Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare message authentication values for test data. Keep real signing keys out of online tools.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6786,7 +6786,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "basic-auth-generator",
     "name": "Basic Auth Header Generator",
-    "desc": "Free browser-based Basic Auth Header Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview the HTTP Basic authorization field with dummy values. Encoding does not keep secrets private.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6794,7 +6794,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "ulid-generator",
     "name": "ULID Generator + Decoder",
-    "desc": "Free browser-based ULID Generator + Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Generate sortable identifier examples for prototype records and test data.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6802,7 +6802,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "safelink-decoder",
     "name": "Outlook Safelink Decoder",
-    "desc": "Free browser-based Outlook Safelink Decoder. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Inspect a wrapped URL as text before deciding whether to open it.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6810,7 +6810,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "phone-parser-and-formatter",
     "name": "Phone Parser & Formatter",
-    "desc": "Free browser-based Phone Parser & Formatter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare phone-number formats and review the region before saving a contact.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6818,7 +6818,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "email-normalizer",
     "name": "Email Normalizer",
-    "desc": "Free browser-based Email Normalizer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Normalize pasted email text for comparison. Check the result before changing saved contacts.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6826,7 +6826,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "mac-address-generator",
     "name": "MAC Address Generator",
-    "desc": "Free browser-based MAC Address Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Create example address strings for documentation and sample datasets.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6834,7 +6834,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "random-port-generator",
     "name": "Random Port Generator",
-    "desc": "Free browser-based Random Port Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Pick a sample port number. A random choice does not establish availability.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6842,7 +6842,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "ipv6-ula-generator",
     "name": "IPv6 ULA Generator",
-    "desc": "Free browser-based IPv6 ULA Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview an example IPv6 unique-local address prefix.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6850,7 +6850,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "text-to-nato-alphabet",
     "name": "Text to NATO Alphabet",
-    "desc": "Free browser-based Text to NATO Alphabet. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Spell text using phonetic words such as Alfa and Bravo.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6858,7 +6858,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "ascii-text-drawer",
     "name": "ASCII Text Banner (figlet)",
-    "desc": "Free browser-based ASCII Text Banner (figlet). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Draw a text banner from keyboard characters for a plain-text document.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6866,7 +6866,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "string-obfuscator",
     "name": "String Obfuscator (ROT/middle-star)",
-    "desc": "Free browser-based String Obfuscator (ROT/middle-star). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview transformed text. Obfuscation is not a substitute for encryption.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6874,7 +6874,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "numeronym-generator",
     "name": "Numeronym Generator (i18n style)",
-    "desc": "Free browser-based Numeronym Generator (i18n style). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Shorten a long word to its first and last letters with the number of omitted characters between them.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6882,7 +6882,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "emoji-picker",
     "name": "Emoji Picker (search + copy)",
-    "desc": "Free browser-based Emoji Picker (search + copy). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Find a symbol and copy it into a message, title or document.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6890,7 +6890,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "keycode-info",
     "name": "Keycode Info (JS keyboard event)",
-    "desc": "Free browser-based Keycode Info (JS keyboard event). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Press a key to see how the browser identifies that keyboard event.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6898,7 +6898,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "math-evaluator",
     "name": "Math Evaluator",
-    "desc": "Free browser-based Math Evaluator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Evaluate a written arithmetic expression and compare the result after changing the numbers.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6906,7 +6906,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "eta-calculator",
     "name": "ETA / Pace Calculator",
-    "desc": "Free browser-based ETA / Pace Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate arrival time from a travel scenario rather than a live traffic feed.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6914,7 +6914,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "svg-placeholder-generator",
     "name": "SVG Placeholder Generator",
-    "desc": "Free browser-based SVG Placeholder Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Design a placeholder graphic for a layout before the final image is available.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6922,7 +6922,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "yaml-viewer",
     "name": "YAML Viewer (tree)",
-    "desc": "Free browser-based YAML Viewer (tree). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Inspect the structure of a YAML document, including its keys and nested values.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6930,7 +6930,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "list-converter",
     "name": "List Converter (column ops)",
-    "desc": "Free browser-based List Converter (column ops). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Reformat a list as lines, bullets, CSV or a JSON array.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6938,7 +6938,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "meta-tag-generator",
     "name": "Meta Tag Generator (full set)",
-    "desc": "Free browser-based Meta Tag Generator (full set). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Draft HTML metadata from a page title, description and other page details.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6946,7 +6946,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "open-graph-generator",
     "name": "Open Graph Tag Generator",
-    "desc": "Free browser-based Open Graph Tag Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Prepare Open Graph tags for the title, summary and image in a shared link.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6954,7 +6954,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "cron-expression-parser",
     "name": "Cron Expression Parser/Explainer",
-    "desc": "Free browser-based Cron Expression Parser/Explainer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Read the schedule represented by a cron expression and check its timing fields.",
     "category": "Developer & Data",
     "module": "zp-hdev",
     "icon": "Terminal"
@@ -6962,7 +6962,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "gpa-calculator",
     "name": "GPA Calculator (semester grade entry)",
-    "desc": "Free browser-based GPA Calculator (semester grade entry). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Combine letter grades and course credits in a weighted GPA calculation.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -6970,7 +6970,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "grade-calculator",
     "name": "Grade Calculator",
-    "desc": "Free browser-based Grade Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare three assignment scores and calculate their average percentage.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -6978,7 +6978,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "test-grade-calculator",
     "name": "Test Grade Calculator (EZ grader)",
-    "desc": "Free browser-based Test Grade Calculator (EZ grader). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert correct answers and bonus points into a test score.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -6986,7 +6986,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "final-grade-calculator",
     "name": "Final Grade Calculator (needed score)",
-    "desc": "Free browser-based Final Grade Calculator (needed score). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Find the exam score needed to reach a target grade for a given exam weight.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -6994,7 +6994,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "macro-calculator",
     "name": "Macro Calculator (protein/carbs/fat)",
-    "desc": "Free browser-based Macro Calculator (protein/carbs/fat). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert example calorie and percentage inputs into a macronutrient breakdown, not a diet prescription.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7002,7 +7002,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "bac-calculator",
     "name": "BAC Calculator (blood alcohol)",
-    "desc": "Free browser-based BAC Calculator (blood alcohol). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Explore a rough blood alcohol estimate. Never use it to decide whether you can drive.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7010,7 +7010,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "water-intake-calculator",
     "name": "Water Intake Calculator",
-    "desc": "Free browser-based Water Intake Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "View a general water-intake estimate rather than a personalized hydration target.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7018,7 +7018,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "one-rep-max-calculator",
     "name": "One Rep Max Calculator",
-    "desc": "Free browser-based One Rep Max Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate a theoretical maximum from weight and repetitions. The result is not a safe lifting limit.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7026,7 +7026,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "body-fat-calculator",
     "name": "Body Fat Calculator (Navy method)",
-    "desc": "Free browser-based Body Fat Calculator (Navy method). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "See a rough body composition estimate from entered measurements, not a medical assessment.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7034,7 +7034,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pregnancy-calculator",
     "name": "Pregnancy Due Date Calculator",
-    "desc": "Free browser-based Pregnancy Due Date Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate pregnancy dates from a cycle date. Confirm clinical dating with your care team.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7042,7 +7042,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "ovulation-calculator",
     "name": "Ovulation Calculator",
-    "desc": "Free browser-based Ovulation Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "View estimated cycle dates. This calendar cannot confirm ovulation or reliably prevent pregnancy.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7050,7 +7050,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "ohms-law-calculator",
     "name": "Ohm's Law Calculator",
-    "desc": "Free browser-based Ohm's Law Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Calculate the relationship between voltage, current and resistance for a simple circuit.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7058,7 +7058,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "square-footage-calculator",
     "name": "Square Footage Calculator",
-    "desc": "Free browser-based Square Footage Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate a rectangular area in square feet from its dimensions.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7066,7 +7066,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "probability-calculator",
     "name": "Probability Calculator",
-    "desc": "Free browser-based Probability Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare favorable outcomes with the total number of possible outcomes.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7074,7 +7074,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "debt-payoff-calculator",
     "name": "Debt Payoff Calculator (avalanche/snowball)",
-    "desc": "Free browser-based Debt Payoff Calculator (avalanche/snowball). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Explore a repayment scenario from a balance, payment and assumed interest rate.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7082,7 +7082,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "retirement-calculator",
     "name": "Retirement Calculator",
-    "desc": "Free browser-based Retirement Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Model how regular contributions could change a hypothetical balance over time.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7090,7 +7090,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "rent-vs-buy-calculator",
     "name": "Rent vs Buy Calculator",
-    "desc": "Free browser-based Rent vs Buy Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare example rent and purchase costs using the calculator’s assumptions, not live property data.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7098,7 +7098,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "income-tax-calculator",
     "name": "Income Tax Calculator (generic + India new regime FY26)",
-    "desc": "Free browser-based Income Tax Calculator (generic + India new regime FY26). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview an Indian income-tax estimate with built-in assumptions. Verify the year and rates before filing.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7106,7 +7106,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "gst-calculator",
     "name": "GST Calculator (add/remove GST)",
-    "desc": "Free browser-based GST Calculator (add/remove GST). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Calculate a GST amount and tax-inclusive total from a price and selected rate.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7114,7 +7114,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "hra-calculator",
     "name": "HRA Exemption Calculator",
-    "desc": "Free browser-based HRA Exemption Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate a housing allowance exemption under a simplified metro-city assumption.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7122,7 +7122,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "gratuity-calculator",
     "name": "Gratuity Calculator",
-    "desc": "Free browser-based Gratuity Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate a gratuity amount from pay and service inputs. Eligibility is not determined here.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7130,7 +7130,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "fd-calculator",
     "name": "FD Calculator",
-    "desc": "Free browser-based FD Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate fixed-deposit interest and maturity value with quarterly compounding.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7138,7 +7138,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "ppf-calculator",
     "name": "PPF Calculator",
-    "desc": "Free browser-based PPF Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Project the value of yearly PPF contributions using an assumed rate and term.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7162,7 +7162,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "cgpa-calculator",
     "name": "CGPA Calculator (semester entry, India)",
-    "desc": "Free browser-based CGPA Calculator (semester entry, India). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Average three semester grade points and compare the result with your institution’s grading rules.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7170,7 +7170,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "attendance-calculator",
     "name": "Attendance Calculator (75% bunk planner)",
-    "desc": "Free browser-based Attendance Calculator (75% bunk planner). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare your classes attended with the total held and a target attendance percentage.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7178,7 +7178,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "hours-calculator",
     "name": "Work Hours / Timesheet Calculator",
-    "desc": "Free browser-based Work Hours / Timesheet Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Calculate work time and read the result in decimal hours or hours and minutes.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7186,7 +7186,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "days-until",
     "name": "Days Until / Countdown to Date",
-    "desc": "Free browser-based Days Until / Countdown to Date. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Count the days remaining until a chosen date.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7194,7 +7194,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "amortization-schedule",
     "name": "Loan Amortization Schedule",
-    "desc": "Free browser-based Loan Amortization Schedule. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Review the interest, principal and remaining balance across an example loan schedule.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7202,7 +7202,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "currency-converter",
     "name": "Currency Converter + pair pages (usd-to-inr...)",
-    "desc": "Free browser-based Currency Converter + pair pages (usd-to-inr...). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert an amount with your own exchange rate and fee percentage. Rates are not live.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7210,7 +7210,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "military-time-converter",
     "name": "Military Time Converter",
-    "desc": "Free browser-based Military Time Converter. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare a 24-hour clock time with its 12-hour AM or PM equivalent.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7218,7 +7218,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "etsy-fee-calculator",
     "name": "Etsy Fee Calculator",
-    "desc": "Free browser-based Etsy Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate seller fees and net proceeds on a sample order. Check current marketplace rates separately.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7226,7 +7226,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "paypal-fee-calculator",
     "name": "PayPal Fee Calculator",
-    "desc": "Free browser-based PayPal Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Model percentage and fixed transaction fees to see the estimated net payment.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7234,7 +7234,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "amazon-fba-calculator",
     "name": "Amazon FBA Fee Calculator",
-    "desc": "Free browser-based Amazon FBA Fee Calculator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate proceeds after sample fulfillment costs and fees; actual seller charges can vary.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7242,7 +7242,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "timezone-meeting-planner",
     "name": "Timezone Meeting Planner",
-    "desc": "Free browser-based Timezone Meeting Planner. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Translate your meeting hour between two UTC offsets. Check daylight saving changes for the date.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Calculator"
@@ -7250,7 +7250,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "webcam-test",
     "name": "Webcam Test",
-    "desc": "Free browser-based Webcam Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview the camera feed to check framing and lighting before joining a meeting.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Monitor"
@@ -7258,7 +7258,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "mic-test",
     "name": "Microphone Test",
-    "desc": "Free browser-based Microphone Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Check whether the selected microphone picks up sound before a call or recording.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Monitor"
@@ -7266,7 +7266,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "speaker-test",
     "name": "Speaker/Headphone Test",
-    "desc": "Free browser-based Speaker/Headphone Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Play a test sound to check the active audio output on this device.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Monitor"
@@ -7274,7 +7274,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "reaction-time-test",
     "name": "Reaction Time Test",
-    "desc": "Free browser-based Reaction Time Test. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Measure the delay between a visual cue and your response on this device.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Monitor"
@@ -7282,7 +7282,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "mouse-test",
     "name": "Mouse Test (buttons + polling rate)",
-    "desc": "Free browser-based Mouse Test (buttons + polling rate). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Check how the browser registers mouse clicks and button events.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Monitor"
@@ -7290,7 +7290,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "spacebar-counter",
     "name": "Spacebar Counter / CPS by key",
-    "desc": "Free browser-based Spacebar Counter / CPS by key. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Count spacebar presses during a typing or keyboard test.",
     "category": "Calculators & Time",
     "module": "zp-hcalc",
     "icon": "Monitor"
@@ -7298,7 +7298,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "mp4-to-mp3",
     "name": "MP4 to MP3",
-    "desc": "Free browser-based MP4 to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Extract the sound from a compatible MP4 video as an MP3 track.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7306,7 +7306,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "video-to-mp3",
     "name": "Video to MP3",
-    "desc": "Free browser-based Video to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Save a video’s audio track without its picture. Input support depends on the browser’s codecs.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7314,7 +7314,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "m4a-to-mp3",
     "name": "M4A to MP3",
-    "desc": "Free browser-based M4A to MP3. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Re-encode an M4A recording for players that need MP3 audio.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7322,7 +7322,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "video-joiner",
     "name": "Video Joiner / Merger",
-    "desc": "Free browser-based Video Joiner / Merger. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Combine short clips into a single video. Check the audio and transitions after export.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7330,7 +7330,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "gif-to-mp4",
     "name": "GIF to MP4",
-    "desc": "Free browser-based GIF to MP4. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Create an MP4 from animation frames, with WebM as a fallback when MP4 encoding is unavailable.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7338,7 +7338,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "webp-to-gif",
     "name": "WebP to GIF",
-    "desc": "Free browser-based WebP to GIF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert a WebP picture into a GIF and check the reduced color palette.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7346,7 +7346,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "gif-compressor",
     "name": "GIF Compressor (target size)",
-    "desc": "Free browser-based GIF Compressor (target size). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Reduce GIF size by re-encoding the animation at a smaller scale.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7354,7 +7354,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-video-for-discord",
     "name": "Compress Video for Discord (8/25MB targets)",
-    "desc": "Free browser-based Compress Video for Discord (8/25MB targets). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Make a smaller clip for sharing and check the final bytes against your current Discord upload limit.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7362,7 +7362,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "compress-video-for-email",
     "name": "Compress Video for Email",
-    "desc": "Free browser-based Compress Video for Email. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Reduce a clip’s size for an email attachment. Allow extra space for email encoding.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7370,7 +7370,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "add-audio-to-video",
     "name": "Add Audio to Video (replace/mix)",
-    "desc": "Free browser-based Add Audio to Video (replace/mix). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Pair a video clip with a sound track and review the timing in the exported file.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7378,7 +7378,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "audio-noise-remover",
     "name": "Audio Noise Remover",
-    "desc": "Free browser-based Audio Noise Remover. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Filter a recording to reduce background noise. Listen for changes to speech before keeping the export.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7386,7 +7386,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "vocal-remover",
     "name": "Vocal Remover (karaoke)",
-    "desc": "Free browser-based Vocal Remover (karaoke). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Reduce centered vocals in a stereo track. Instruments in the same position can change too.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7394,7 +7394,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "bpm-detector",
     "name": "BPM + Song Key Detector",
-    "desc": "Free browser-based BPM + Song Key Detector. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate a track’s tempo in beats per minute from its audio.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7402,7 +7402,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "mp3-to-midi",
     "name": "MP3 to MIDI (melody)",
-    "desc": "Free browser-based MP3 to MIDI (melody). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Estimate notes from recorded audio for a draft MIDI track. Chords and dense mixes may need manual correction.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7410,7 +7410,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "image-upscaler",
     "name": "Image Upscaler 2x/4x",
-    "desc": "Free browser-based Image Upscaler 2x/4x. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Enlarge an image 2× or 4×, adjust sharpness and save the result as PNG.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7418,7 +7418,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "png-to-svg",
     "name": "PNG to SVG",
-    "desc": "Free browser-based PNG to SVG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Trace the color regions in a PNG to create editable SVG paths.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7426,7 +7426,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "jpg-to-svg",
     "name": "JPG to SVG",
-    "desc": "Free browser-based JPG to SVG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert a JPEG into a simplified vector approximation. Photos lose fine detail when traced.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7434,7 +7434,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "image-to-svg",
     "name": "Image to SVG (color layers)",
-    "desc": "Free browser-based Image to SVG (color layers). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Choose the number of colors and trace an image into SVG paths.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7442,7 +7442,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "jxl-to-jpg",
     "name": "JPEG XL to JPG",
-    "desc": "Free browser-based JPEG XL to JPG. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Decode a JPEG XL image and export a JPEG for wider viewer support.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7450,7 +7450,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "jpg-to-jxl",
     "name": "JPG to JPEG XL",
-    "desc": "Free browser-based JPG to JPEG XL. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Encode a JPEG as a JPEG XL file. Confirm your target viewer supports JXL.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7458,7 +7458,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "photo-collage-maker",
     "name": "Photo Collage Maker",
-    "desc": "Free browser-based Photo Collage Maker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Arrange several photos into one image for sharing or printing.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "Film"
@@ -7466,7 +7466,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "psd-to-png",
     "name": "PSD to PNG / PSD Viewer + layer export",
-    "desc": "Free browser-based PSD to PNG / PSD Viewer + layer export. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Export a flattened PNG preview from a Photoshop document. Keep the PSD for editable layers.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7474,7 +7474,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "step-viewer",
     "name": "STEP/IGES CAD Viewer",
-    "desc": "Free browser-based STEP/IGES CAD Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview Cartesian points extracted from a STEP file. The point cloud is not a solid CAD model.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7482,7 +7482,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "dwg-viewer",
     "name": "DWG Viewer",
-    "desc": "Free browser-based DWG Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Read binary DWG version and size details. For a vector preview, export an ASCII DXF from your CAD application.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7490,7 +7490,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "dxf-viewer",
     "name": "DXF Viewer / DXF to PDF",
-    "desc": "Free browser-based DXF Viewer / DXF to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Inspect a DXF drawing in the browser. Confirm dimensions in your CAD software.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7498,7 +7498,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "stl-viewer",
     "name": "STL/OBJ/3MF Viewer (3D model viewer)",
-    "desc": "Free browser-based STL/OBJ/3MF Viewer (3D model viewer). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Examine the shape of an STL mesh before exporting or printing a model.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7506,7 +7506,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "dicom-viewer",
     "name": "DICOM Viewer",
-    "desc": "Free browser-based DICOM Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview supported DICOM images for file inspection only, not clinical interpretation.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7514,7 +7514,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "nifti-viewer",
     "name": "NIfTI (.nii) Viewer",
-    "desc": "Free browser-based NIfTI (.nii) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Scroll through image slices in a NIfTI volume for a non-diagnostic file preview.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7522,7 +7522,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "gpx-viewer",
     "name": "GPX/TCX/FIT Viewer",
-    "desc": "Free browser-based GPX/TCX/FIT Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Review a recorded GPX route and its track points.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7530,7 +7530,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "geojson-editor",
     "name": "GeoJSON Editor",
-    "desc": "Free browser-based GeoJSON Editor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Inspect and adjust the geographic features in a GeoJSON file.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7538,7 +7538,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "gerber-viewer",
     "name": "Gerber (PCB) Viewer",
-    "desc": "Free browser-based Gerber (PCB) Viewer. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview supported Gerber drawing data and check it with a dedicated viewer before production.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7546,7 +7546,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "epub-reader",
     "name": "EPUB Reader",
-    "desc": "Free browser-based EPUB Reader. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Open an EPUB and browse its chapters in the browser.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7554,7 +7554,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "epub-to-pdf",
     "name": "EPUB to PDF",
-    "desc": "Free browser-based EPUB to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Create a PDF reading copy of an EPUB. Reflowable text can paginate differently.",
     "category": "Convert to PDF",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7562,7 +7562,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "cbz-to-pdf",
     "name": "CBZ/CBR Comic to PDF",
-    "desc": "Free browser-based CBZ/CBR Comic to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Turn the images in a comic-book ZIP into PDF pages and check the reading order.",
     "category": "Convert to PDF",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7570,7 +7570,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "rar-extractor",
     "name": "RAR Extractor",
-    "desc": "Free browser-based RAR Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Inspect a RAR archive and extract supported entries. Check the output against the original list.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7578,7 +7578,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "7z-extractor",
     "name": "7Z Extractor",
-    "desc": "Free browser-based 7Z Extractor. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Open a 7z archive and review the extracted file list.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7586,7 +7586,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "bank-statement-to-csv",
     "name": "Bank Statement PDF to CSV",
-    "desc": "Free browser-based Bank Statement PDF to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Extract candidate transaction rows into CSV. Reconcile dates, signs and totals against the original.",
     "category": "Convert from PDF",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7594,7 +7594,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "xlsx-to-csv",
     "name": "XLSX to CSV",
-    "desc": "Free browser-based XLSX to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Export spreadsheet rows as plain CSV. Formatting and formulas do not transfer as workbook features.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7602,7 +7602,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "xlsx-viewer",
     "name": "Excel Viewer + Excel to JSON",
-    "desc": "Free browser-based Excel Viewer + Excel to JSON. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview worksheet contents without launching a desktop spreadsheet application.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7610,7 +7610,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "json-to-excel",
     "name": "JSON to Excel",
-    "desc": "Free browser-based JSON to Excel. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Arrange records from JSON into rows and columns in an Excel workbook.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7618,7 +7618,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "docx-to-markdown",
     "name": "DOCX to Markdown",
-    "desc": "Free browser-based DOCX to Markdown. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Convert a Word document to Markdown text for review in a plain-text editor.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7626,7 +7626,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "markdown-to-docx",
     "name": "Markdown to Word",
-    "desc": "Free browser-based Markdown to Word. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Create an editable Word document from Markdown and check the rendered formatting.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7634,7 +7634,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-to-pdfa",
     "name": "PDF to PDF/A",
-    "desc": "Free browser-based PDF to PDF/A. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Add archival metadata to a PDF. Verify the result with a PDF/A validator before submission.",
     "category": "Convert from PDF",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7642,7 +7642,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "barcode-scanner",
     "name": "Barcode Scanner (camera, all formats)",
-    "desc": "Free browser-based Barcode Scanner (camera, all formats). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Read a barcode from an image and check the decoded value against the printed label.",
     "category": "Developer & Data",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7650,7 +7650,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "youtube-thumbnail-downloader",
     "name": "YouTube Thumbnail Downloader (HD)",
-    "desc": "Free browser-based YouTube Thumbnail Downloader (HD). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "View available thumbnail images for a YouTube link. The images load from an external service.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7658,7 +7658,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "font-viewer",
     "name": "Font File Viewer (TTF/OTF/WOFF2)",
-    "desc": "Free browser-based Font File Viewer (TTF/OTF/WOFF2). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Preview a font file with sample text to compare letter shapes.",
     "category": "Image & Design",
     "module": "zp-hmedia",
     "icon": "FileCode"
@@ -7666,7 +7666,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "citation-generator",
     "name": "Citation Generator (APA/MLA/Chicago)",
-    "desc": "Free browser-based Citation Generator (APA/MLA/Chicago). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Format a draft citation from publication details and verify it against your required style.",
     "category": "Text & Markdown",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7674,7 +7674,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "plagiarism-checker",
     "name": "Plagiarism Checker",
-    "desc": "Free browser-based Plagiarism Checker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Compare supplied passages for text overlap. This is not a search of the entire web.",
     "category": "Text & Markdown",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7682,7 +7682,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "flashcard-maker",
     "name": "Flashcard Maker (Anki export)",
-    "desc": "Free browser-based Flashcard Maker (Anki export). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Create question-and-answer cards and export a CSV for flashcard review.",
     "category": "Text & Markdown",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7690,7 +7690,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "resume-builder",
     "name": "Resume Builder (ATS templates, local)",
-    "desc": "Free browser-based Resume Builder (ATS templates, local). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Organize your contact details, experience and education into a resume draft.",
     "category": "Text & Markdown",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7698,7 +7698,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "coin-flip",
     "name": "Coin Flip / Decision tools",
-    "desc": "Free browser-based Coin Flip / Decision tools. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Draw heads or tails for a simple random choice.",
     "category": "Calculators & Time",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7706,7 +7706,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "random-word-generator",
     "name": "Random Word Generator",
-    "desc": "Free browser-based Random Word Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Pick words for a writing prompt, classroom activity or sample text.",
     "category": "Text & Markdown",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7714,7 +7714,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "wheel-spinner",
     "name": "Wheel of Names Spinner",
-    "desc": "Free browser-based Wheel of Names Spinner. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Enter a list of options and spin to select one.",
     "category": "Calculators & Time",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7722,7 +7722,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "anagram-solver",
     "name": "Anagram Solver",
-    "desc": "Free browser-based Anagram Solver. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Explore letter combinations for a word puzzle.",
     "category": "Text & Markdown",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7730,7 +7730,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "remove-line-breaks",
     "name": "Remove Line Breaks",
-    "desc": "Free browser-based Remove Line Breaks. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Join wrapped text into paragraphs after copying it from a document.",
     "category": "Text & Markdown",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7738,7 +7738,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "text-repeater",
     "name": "Text Repeater",
-    "desc": "Free browser-based Text Repeater. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Repeat a short passage a chosen number of times.",
     "category": "Text & Markdown",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7746,7 +7746,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "image-color-picker",
     "name": "Image Color Picker",
-    "desc": "Free browser-based Image Color Picker. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Select a pixel in a picture to inspect its color value.",
     "category": "Image & Design",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7754,7 +7754,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "javascript-minifier",
     "name": "JavaScript Minifier",
-    "desc": "Free browser-based JavaScript Minifier. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Remove unnecessary spacing from JavaScript. Test the result before replacing your original script.",
     "category": "Developer & Data",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7762,7 +7762,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "alarm-clock",
     "name": "Online Alarm Clock",
-    "desc": "Free browser-based Online Alarm Clock. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Set a browser alarm and keep the tab open. Playback depends on browser permissions.",
     "category": "Calculators & Time",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7770,7 +7770,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "bar-chart-generator",
     "name": "Chart Maker (bar/line/pie → PNG/SVG)",
-    "desc": "Free browser-based Chart Maker (bar/line/pie → PNG/SVG). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Plot labeled values as bars to compare categories visually.",
     "category": "Image & Design",
     "module": "zp-hmisc",
     "icon": "Sparkles"
@@ -7778,7 +7778,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "api-key-generator",
     "name": "API Key Generator",
-    "desc": "Free browser-based API Key Generator. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.",
+    "desc": "Create placeholder key strings for development samples. These do not grant access to any service.",
     "category": "Developer & Data",
     "module": "zp-hmisc",
     "icon": "Sparkles"

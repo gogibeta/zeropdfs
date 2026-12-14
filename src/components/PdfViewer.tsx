@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from './Layout';
 import { loadPdfJs } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';

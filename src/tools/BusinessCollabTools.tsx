@@ -1,6 +1,6 @@
 import { BUSINESS_ALIAS } from '../lib/slugAliases';
 import React, { useEffect, useRef, useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { mergePdfs, compressPdf, addPageNumbersOrHeaders } from '../lib/pdfEngine';
@@ -202,12 +202,16 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
     if (!files.length) return;
     await beginJob();
     setError('');
+    setStatus('');
     try {
       let merged = files.length > 1 ? await mergePdfs(files) : new Uint8Array(await files[0].arrayBuffer());
       merged = await addPageNumbersOrHeaders(merged, { headerRight: `${annexurePrefix}{page}`, footerCenter: 'Page {page} of {total}' });
-      const fitted = await compressPdf(merged, { quality: 0.72, scale: 1.25, targetKB: 4950 });
-      downloadBytes(fitted, 'gst_portal_ready_under_5mb.pdf');
-      setStatus(`Prepared GST portal bundle: ${formatBytes(fitted.byteLength)} (under 5 MB cap).`);
+      const fitted = await compressPdf(merged, { quality: 0.72, scale: 1.25 });
+      // Check the actual download against a conservative decimal 5 MB cap.
+      const fits = fitted.byteLength < 5_000_000;
+      downloadBytes(fitted, fits ? 'gst_portal_ready_under_5mb.pdf' : 'gst_bundle_over_limit.pdf');
+      if (fits) setStatus(`Prepared GST bundle: ${fitted.byteLength.toLocaleString()} bytes (under 5 MB).`);
+      else setError(`Bundle is ${fitted.byteLength.toLocaleString()} bytes, not under 5 MB. Split or reduce your PDFs before filing.`);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -321,8 +325,9 @@ export default function BusinessCollabTools({ tool }: { tool: ToolDef }) {
         <DropZone multiple files={files} onFiles={setFiles} label="Upload SCN reply & annexure PDFs" />
         <input value={annexurePrefix} onChange={(e) => setAnnexurePrefix(e.target.value)} placeholder="Annexure label prefix" className="input-field max-w-xs" />
         <div className="flex items-center gap-3">
-          <button type="button" disabled={!files.length || busy} onClick={runGstFilingPrep} className="btn-primary">Merge, Label &amp; Fit Under 5 MB</button>
+          <button type="button" disabled={!files.length || busy} onClick={runGstFilingPrep} className="btn-primary">Merge, Label &amp; Check 5 MB Limit</button>
           {status && <span className="text-xs text-emerald-600">{status}</span>}
+          {error && <span role="alert" className="text-xs text-red-600">{error}</span>}
         </div>
         {busy && <LoadingState status={status || 'Preparing your filing…'} variant="document" />}
       </div>

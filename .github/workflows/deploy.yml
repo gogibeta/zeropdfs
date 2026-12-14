@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   deploy:
+    # Manual runs on review branches must not publish them to Cloudflare main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     name: Build & Deploy to Cloudflare Pages
     steps:
@@ -45,7 +47,19 @@ jobs:
           echo "account_id=$ACCOUNT_ID" >> "$GITHUB_OUTPUT"
 
       - name: Deploy dist to Cloudflare Pages
+        id: publish
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.API }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.cf_account.outputs.account_id }}
         run: npx wrangler pages deploy dist --project-name=zeropdfs --branch=main --commit-dirty=true
+
+      # The existing Wrangler step targets --branch=main on both triggers.
+      - name: Notify Bing IndexNow from the deployed sitemap
+        if: >-
+          success() && steps.publish.outcome == 'success' &&
+          (github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+        timeout-minutes: 10
+        env:
+          INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY || secrets.INDEXNOW_KEY }}
+        run: python3 .github/scripts/indexnow.py --deployed

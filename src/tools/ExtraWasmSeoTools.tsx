@@ -2,7 +2,7 @@ import JSZip from 'jszip';
 import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
 import React, { useState, useRef } from 'react';
 import QRCode from 'qrcode';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs } from '../lib/pdfEngine';
@@ -501,7 +501,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-4 text-xs">
         <textarea rows={4} value={input} onChange={(e) => { setInput(e.currentTarget.value); }} className="input-field font-mono" placeholder="E=mc^2  or  \frac{-b \pm \sqrt{b^2-4ac}}{2a}" />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary" onClick={renderKatex}>Typeset</button>
           <button type="button" className="btn-secondary" onClick={() => setInput('\\frac{-b \\pm \\sqrt{b^2-4ac}}{2a}')}>Quadratic formula</button>
           <button type="button" className="btn-secondary" onClick={() => setInput('E=mc^2')}>E=mc²</button>

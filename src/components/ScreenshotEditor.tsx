@@ -22,7 +22,7 @@
 // Dropped with the old editor (not in the repo's feature set): add-text,
 // shapes, blur/pixelate, crop presets, filters, caption overlay, JPG export.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from './Layout';
 import { downloadBlob } from '../lib/sanitize';
 import { analyze, applyErase, colors, measure, setSpacing, toHex, hasLetterSpacing, type Rgb } from '../lib/photoTextAnalyze';

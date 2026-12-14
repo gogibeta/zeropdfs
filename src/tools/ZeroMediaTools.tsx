@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { audioBufferToWav } from '../lib/dataDevEngine';

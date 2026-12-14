@@ -1,7 +1,9 @@
 import {
   PDFDocument, PDFName, PDFNumber, PDFDict, PDFArray, PDFHexString, PDFNull,
 } from 'pdf-lib';
-import { loadPdfJs, extractAllPagesText } from './pdfEngine';
+import JSZip from 'jszip';
+import { stripExt } from './sanitize';
+import { loadPdfJs, extractAllPagesText, splitPdfToZip } from './pdfEngine';
 
 /**
  * PDF bookmarks (document outline) creator/editor — batch 98.
@@ -36,19 +38,27 @@ interface OutlineItem {
 export async function readBookmarks(
   bytes: Uint8Array,
   password?: string,
+  onlyResolved = false,
 ): Promise<{ entries: BookmarkEntry[]; pageCount: number }> {
   const pdf = await loadPdfJs(bytes, password);
   const entries: BookmarkEntry[] = [];
   const walk = async (items: OutlineItem[], level: number): Promise<void> => {
     for (const it of items || []) {
-      let page = 1;
+      let page = 0;
       try {
         const dest = typeof it.dest === 'string' ? await pdf.getDestination(it.dest) : it.dest;
-        if (dest && dest[0]) page = (await pdf.getPageIndex(dest[0] as never)) + 1;
-      } catch { /* unresolvable destination — point at page 1, user can fix */ }
+        if (dest && dest[0] != null) {
+          const index = typeof dest[0] === 'number' ? dest[0] : await pdf.getPageIndex(dest[0] as never);
+          if (Number.isInteger(index) && index >= 0 && index < pdf.numPages) page = index + 1;
+        }
+      } catch { /* unresolved destinations belong in the editor only */ }
+      if (!page && onlyResolved) {
+        if (it.items?.length) await walk(it.items, level);
+        continue;
+      }
       entries.push({
         title: (it.title || '').trim() || '(untitled)',
-        page,
+        page: page || 1,
         level,
         bold: !!it.bold,
         italic: !!it.italic,
@@ -56,9 +66,58 @@ export async function readBookmarks(
       if (it.items?.length) await walk(it.items, level + 1);
     }
   };
-  const outline = await pdf.getOutline().catch(() => null);
-  if (outline) await walk(outline as OutlineItem[], 1);
-  return { entries, pageCount: pdf.numPages };
+  try {
+    const outline = await pdf.getOutline().catch(() => null);
+    if (outline) await walk(outline as OutlineItem[], 1);
+    return { entries, pageCount: pdf.numPages };
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
+/** Only copy local page destinations. External links and unsupported actions
+ * must never become spurious bookmarks pointing to page 1. */
+export async function copyableBookmarks(doc: PDFDocument, bytes: Uint8Array): Promise<BookmarkEntry[]> {
+  if (!doc.catalog.has(PDFName.of('Outlines'))) return [];
+  return (await readBookmarks(bytes, undefined, true)).entries;
+}
+
+/** Keys and values are one-based. Promote a child when its parent was
+ * omitted, without accidentally nesting it under the preceding chapter. */
+export function remapBookmarks(entries: BookmarkEntry[], map: Map<number, number>): BookmarkEntry[] {
+  const out: BookmarkEntry[] = [];
+  const kept: number[] = [];
+  for (const e of entries) {
+    while (kept.length && kept[kept.length - 1] >= e.level) kept.pop();
+    const page = map.get(e.page);
+    if (page === undefined) continue;
+    out.push({ ...e, page, level: kept.length + 1 });
+    kept.push(e.level);
+  }
+  return out;
+}
+
+/** By default, split at top-level local bookmarks. Keep nested navigation
+ * inside each part, and optionally make its destinations split points too. */
+export async function splitPdfAtBookmarks(
+  bytes: Uint8Array, baseName: string, includeNested = false,
+): Promise<{ zip: Blob; partCount: number }> {
+  const { entries, pageCount } = await readBookmarks(bytes, undefined, true);
+  const starts = [1, ...new Set(entries
+    .filter(entry => entry.page > 1 && (includeNested || entry.level === 1))
+    .map(entry => entry.page))].sort((a, b) => a - b);
+  if (starts.length === 1) {
+    const zip = new JSZip();
+    zip.file(`${stripExt(baseName)}_part_01.pdf`, bytes);
+    return { zip: await zip.generateAsync({ type: 'blob' }), partCount: 1 };
+  }
+  const parts = starts.map((page, i) => Array.from({ length: (starts[i + 1] ?? pageCount + 1) - page }, (_, j) => page + j));
+  const zip = await splitPdfToZip(bytes, baseName, parts, (doc, pages) => {
+    const map = new Map(pages.map((page, i) => [page, i + 1]));
+    const retained = remapBookmarks(entries, map);
+    if (retained.length) writeBookmarks(doc, retained);
+  });
+  return { zip, partCount: parts.length };
 }
 
 /**
@@ -162,13 +221,19 @@ export async function applyBookmarks(
   openPanel = true,
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  writeBookmarks(doc, entries, openPanel);
+  return doc.save({ useObjectStreams: true });
+}
+
+/** Attach an outline before saving a copied document; avoids a second parse. */
+export function writeBookmarks(doc: PDFDocument, entries: BookmarkEntry[], openPanel = false): void {
   const pageCount = doc.getPageCount();
   const clean = normalizeBookmarks(entries, pageCount);
   const catalog = doc.catalog;
   if (!clean.length) {
     catalog.delete(PDFName.of('Outlines'));
     catalog.delete(PDFName.of('PageMode'));
-    return doc.save({ useObjectStreams: true });
+    return;
   }
   const ctx = doc.context;
   const roots = buildTree(clean);
@@ -213,7 +278,6 @@ export async function applyBookmarks(
   ctx.assign(rootRef, root);
   catalog.set(PDFName.of('Outlines'), rootRef);
   if (openPanel) catalog.set(PDFName.of('PageMode'), PDFName.of('UseOutlines'));
-  return doc.save({ useObjectStreams: true });
 }
 
 /**

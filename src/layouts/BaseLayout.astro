@@ -20,6 +20,7 @@ const SITE = 'https://zeropdf.cv';
 const { title, description, canonicalPath, jsonLd, langCode = 'en', noindex = false, isLangHub = false } = Astro.props;
 const canonicalUrl = `${SITE}${canonicalPath}`;
 const isHome = canonicalPath === '/';
+const currentTool = TOOLS.find((item) => canonicalPath === '/' + item.slug + '/');
 const catCounts = CATEGORIES.map((cat) => ({
   cat,
   count: TOOLS.filter((t) => t.category === cat).length,
@@ -31,12 +32,10 @@ const crumbs: { label: string; href?: string }[] = [{ label: 'ZeroPDF', href: '/
 if (segments[0] === 'category' && segments[1]) {
   const cat = CATEGORIES.find((c) => categoryToSlug(c) === segments[1]);
   if (cat) crumbs.push({ label: cat });
-} else if (segments.length === 1 && segments[0] !== 'about') {
-  const tool = TOOLS.find((t) => t.slug === segments[0]);
-  if (tool) {
+} else if (currentTool) {
+    const tool = currentTool;
     crumbs.push({ label: tool.category, href: `/category/${categoryToSlug(tool.category)}/` });
     crumbs.push({ label: tool.name });
-  }
 } else if (segments.length > 0) {
   crumbs.push({ label: segments[0].replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()) });
 }
@@ -123,17 +122,18 @@ if (segments[0] === 'category' && segments[1]) {
     </script>
   </head>
   <body class="min-h-screen bg-white text-[#14161c] dark:bg-[#1b1b1e] dark:text-[#f2f2f4] antialiased selection:text-white">
+    <a class="site-skip-link" href="#main-content">Skip to main content</a>
     <!-- Fixed top bar (all widths): logo, sidebar toggle, breadcrumb, search, theme -->
-    <header class="fixed inset-x-0 top-0 z-50 h-14 border-b border-[#e6e7ea] dark:border-[#323238] bg-white/95 dark:bg-[#161618]/95 backdrop-blur-xl">
+    <header id="site-header" class="fixed inset-x-0 top-0 z-50 h-14 border-b border-[#e6e7ea] dark:border-[#323238] bg-white/95 dark:bg-[#161618]/95 backdrop-blur-xl">
       <div class="flex h-14 items-center gap-1.5 px-3 sm:gap-2 sm:px-4">
-        <button type="button" id="sidebar-toggle" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#14161c] dark:text-[#f2f2f4] hover:bg-black/[0.05] dark:hover:bg-white/[0.07]" aria-label="Toggle sidebar (Ctrl B)" title="Toggle sidebar (Ctrl B)">
+        <button type="button" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="false" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#14161c] dark:text-[#f2f2f4] hover:bg-black/[0.05] dark:hover:bg-white/[0.07]" aria-label="Toggle sidebar (Ctrl B)" title="Toggle sidebar (Ctrl B)">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
         </button>
         <a href="/" class="flex shrink-0 items-center gap-2 font-extrabold tracking-tight">
           <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg accent-bg text-white text-xs font-bold">ZP</span>
           <span class="text-[17px] font-bold tracking-[-0.02em]">zeropdf</span>
         </a>
-        <nav aria-label="Breadcrumb" class="ml-2 hidden items-center gap-1.5 text-[13px] text-[#7b7f8a] dark:text-[#9a9aa0] md:flex">
+        <nav aria-label="Breadcrumb" class:list={["ml-2 hidden items-center gap-1.5 text-[13px] text-[#7b7f8a] dark:text-[#9a9aa0]", !isHome && "md:flex"]}>
           {crumbs.map((c, i) => (
             <>
               {i > 0 && <span aria-hidden="true">›</span>}
@@ -142,7 +142,7 @@ if (segments[0] === 'category' && segments[1]) {
           ))}
         </nav>
         <div class="ml-auto flex items-center gap-1.5">
-          <SearchIsland client:idle variant="nav" />
+          <SearchIsland client:idle toolCount={TOOLS.length} variant="nav" />
           <a href="/#favorites" class="hidden h-9 w-9 items-center justify-center rounded-lg text-[#14161c] dark:text-[#f2f2f4] hover:bg-black/[0.05] dark:hover:bg-white/[0.07] sm:flex" aria-label="Favorites" title="Favorites">
             <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
           </a>
@@ -156,33 +156,39 @@ if (segments[0] === 'category' && segments[1]) {
 
     <div class="pt-14 lg:flex">
       <!-- Fixed left sidebar (desktop) / drawer (mobile) -->
-      <aside id="sidebar" class="sidebar-scroll fixed bottom-0 left-0 top-14 z-40 flex w-[260px] flex-col overflow-y-auto border-r border-[#e6e7ea] dark:border-[#323238] bg-[#f4f4f5] dark:bg-[#161618] transition-transform duration-200 max-lg:-translate-x-full">
+      <aside id="sidebar" aria-label="Tools sidebar" class="sidebar-scroll fixed bottom-0 left-0 top-14 z-40 flex w-[260px] flex-col overflow-y-auto border-r border-[#e6e7ea] dark:border-[#323238] bg-[#f4f4f5] dark:bg-[#161618] transition-transform duration-200 motion-reduce:transition-none overscroll-contain max-w-[calc(100vw-2.75rem)] max-lg:z-[60] max-lg:invisible max-lg:-translate-x-full">
+        <div class="sticky top-0 z-10 flex items-center justify-between gap-2 border-b border-[#e6e7ea] bg-[#f4f4f5] px-3 py-1.5 dark:border-[#323238] dark:bg-[#161618] lg:hidden">
+          <span id="sidebar-title" class="text-sm font-semibold">Browse tools</span>
+          <button type="button" id="sidebar-close" aria-label="Close sidebar" class="h-11 w-11 rounded-lg text-xl hover:bg-black/[0.05] dark:hover:bg-white/[0.07]">
+            <span aria-hidden="true">×</span>
+          </button>
+        </div>
         <div class="px-3 pt-4">
-          <nav class="space-y-0.5 text-sm font-medium">
-            <a href="/" class={`side-nav-item ${isHome ? 'active' : ''}`}>
+          <nav aria-label="Main links" class="space-y-0.5 text-sm font-medium">
+            <a href="/" aria-label="Home" title="Home" aria-current={isHome ? "page" : undefined} class={`side-nav-item ${isHome ? 'active' : ''}`}>
               <svg class="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
               <span class="side-label min-w-0 flex-1 truncate">Home</span>
             </a>
-            <a href="/#recent" class="side-nav-item">
+            <a href="/#recent" aria-label="Recent tools" title="Recent tools" class="side-nav-item">
               <svg class="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
               <span class="side-label min-w-0 flex-1 truncate">Recent</span>
               <span class="side-count text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" id="recent-count">0</span>
             </a>
-            <a href="/#favorites" class="side-nav-item">
+            <a href="/#favorites" aria-label="Favorites" title="Favorites" class="side-nav-item">
               <svg class="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
               <span class="side-label min-w-0 flex-1 truncate">Favorites</span>
               <span class="side-count text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" id="fav-count">0</span>
             </a>
-            <a href="/tools/" class="side-nav-item">
+            <a href="/tools/" aria-label="All tools" title="All tools" aria-current={canonicalPath === "/tools/" ? "page" : undefined} class="side-nav-item">
               <svg class="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></svg>
               <span class="side-label min-w-0 flex-1 truncate">All tools</span>
               <span class="side-count text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{TOOLS.length}</span>
             </a>
           </nav>
           <div class="side-section-label mt-6 px-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Categories ({CATEGORIES.length})</div>
-          <nav class="mt-2 space-y-0.5 text-sm">
+          <nav aria-label="Tool categories" class="mt-2 space-y-0.5 text-sm">
             {catCounts.map(({ cat, count }) => (
-              <a href={`/category/${categoryToSlug(cat)}/`} class="side-nav-item">
+              <a href={`/category/${categoryToSlug(cat)}/`} aria-label={cat} title={cat} aria-current={canonicalPath === `/category/${categoryToSlug(cat)}/` ? "page" : undefined} class="side-nav-item">
                 <span class={`flex h-5 w-5 shrink-0 items-center justify-center rounded text-[10px] font-bold text-white ${CATEGORY_ICON_BG[cat]}`}>{cat.charAt(0)}</span>
                 <span class="side-label min-w-0 flex-1 truncate">{cat}</span>
                 <span class="side-count text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{count}</span>
@@ -191,13 +197,13 @@ if (segments[0] === 'category' && segments[1]) {
           </nav>
         </div>
         <div class="mt-auto px-3 pb-4 pt-6">
-          <a href="/settings/" class="side-nav-item">
+          <a href="/settings/" aria-label="Settings" title="Settings" aria-current={canonicalPath === "/settings/" ? "page" : undefined} class="side-nav-item">
             <svg class="h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
             <span class="side-label min-w-0 flex-1 truncate">Settings</span>
           </a>
           <div class="side-label mt-3 flex items-center gap-1.5 px-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
             <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
-            0 uploads. Ever.
+            Core tools run locally
           </div>
           <div class="mt-3 flex items-center gap-2">
             <select aria-label="Language" onchange="if(this.value)window.location.href=this.value" class="side-label min-w-0 flex-1 rounded-lg border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] px-2 py-2 text-xs font-medium">
@@ -206,20 +212,21 @@ if (segments[0] === 'category' && segments[1]) {
           </div>
         </div>
       </aside>
-      <div id="sidebar-overlay" class="fixed inset-0 top-14 z-30 hidden bg-black/50 lg:hidden"></div>
+      <div id="sidebar-overlay" aria-hidden="true" class="fixed inset-0 z-[55] hidden bg-black/50 lg:hidden"></div>
 
       <!-- Main column -->
-      <div id="main-col" class="flex min-h-[calc(100vh-3.5rem)] min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:pl-[260px]">
-        <div class="flex-1">
+      <div id="main-col" data-tool-slug={currentTool?.slug} class="flex min-h-[calc(100vh-3.5rem)] min-w-0 flex-1 flex-col transition-[padding] duration-200 lg:pl-[260px]">
+        <div id="main-content" tabindex="-1" class="flex-1 scroll-mt-14">
           <slot />
         </div>
 
         <footer class="mt-16 border-t border-[#e6e7ea] dark:border-[#323238] py-8 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">
           <div class="mx-auto max-w-7xl px-4 sm:px-6">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <span>© 2026 ZeroPDF — Runs locally · No uploads · Free</span>
+              <span>© 2026 ZeroPDF · Free browser tools</span>
               <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                <a href="/about/" class="accent-hover">About</a>
+                <a href="/help/" class="accent-hover">Help &amp; support</a>
+                <a href="/about/" class="accent-hover">About &amp; privacy</a>
                 <a href="/ilovepdf-alternative/" class="accent-hover">iLovePDF Alternative</a>
                 <a href="/smallpdf-alternative/" class="accent-hover">Smallpdf Alternative</a>
                 <a href="/adobe-acrobat-alternative/" class="accent-hover">Adobe Alternative</a>
@@ -228,11 +235,21 @@ if (segments[0] === 'category' && segments[1]) {
               </div>
             </div>
           </div>
+          {isHome && (
+            <details class="mx-auto mt-4 max-w-7xl px-4 sm:px-6">
+              <summary class="cursor-pointer font-semibold accent-hover">Browse ZeroPDF by language</summary>
+              <nav aria-label="Languages" class="mt-3 flex flex-wrap gap-x-5 gap-y-3">
+                {LANGUAGES.map((l) => (
+                  <a href={l.path} lang={l.code} hreflang={l.code} class="accent-hover">{l.label}</a>
+                ))}
+              </nav>
+            </details>
+          )}
         </footer>
       </div>
     </div>
 
-    <DownloadBar client:only="preact" />
+    <div id="site-download"><DownloadBar client:only="preact" /></div>
     <script is:inline>
       (function () {
         // Theme toggle (dark is default; 'light' stored opts out).
@@ -242,37 +259,105 @@ if (segments[0] === 'category' && segments[1]) {
             try { localStorage.setItem('zeropdf-theme', dark ? 'dark' : 'light'); } catch (e) {}
           });
         });
-        // Sidebar: desktop = collapse to icon rail (persisted); mobile = drawer.
+        // The collapsed desktop rail and the modal mobile drawer are separate states.
         var sidebar = document.getElementById('sidebar');
         var mainCol = document.getElementById('main-col');
         var overlay = document.getElementById('sidebar-overlay');
         var toggleBtn = document.getElementById('sidebar-toggle');
-        function isDesktop() { return window.matchMedia('(min-width: 1024px)').matches; }
-        function applyCollapsed(collapsed) {
-          if (!sidebar || !mainCol) return;
-          sidebar.classList.toggle('sidebar-collapsed', collapsed);
-          mainCol.classList.toggle('lg:pl-[260px]', !collapsed);
-          mainCol.classList.toggle('lg:pl-16', collapsed);
-          try { localStorage.setItem('zeropdf-sidebar', collapsed ? 'collapsed' : 'open'); } catch (e) {}
+        var closeBtn = document.getElementById('sidebar-close');
+        var desktop = window.matchMedia('(min-width: 1024px)');
+        var background = [document.getElementById('site-header'), document.querySelector('.site-skip-link'),
+          mainCol, document.getElementById('site-download')];
+        var drawerOpen = false;
+        var collapsed = false;
+        try { collapsed = localStorage.getItem('zeropdf-sidebar') === 'collapsed'; } catch (e) {}
+        function showDesktopRail() {
+          var narrow = desktop.matches && collapsed;
+          sidebar.classList.toggle('sidebar-collapsed', narrow);
+          mainCol.classList.toggle('lg:pl-[260px]', !narrow);
+          mainCol.classList.toggle('lg:pl-16', narrow);
+          toggleBtn.setAttribute('aria-expanded', String(desktop.matches ? !collapsed : drawerOpen));
         }
-        try {
-          if (isDesktop() && localStorage.getItem('zeropdf-sidebar') === 'collapsed') applyCollapsed(true);
-        } catch (e) {}
-        function toggleSidebar() {
-          if (!sidebar) return;
-          if (isDesktop()) {
-            applyCollapsed(!sidebar.classList.contains('sidebar-collapsed'));
+        function setDrawer(open, restoreFocus) {
+          if (open === drawerOpen) return;
+          drawerOpen = open;
+          sidebar.classList.toggle('max-lg:translate-x-0', open);
+          sidebar.classList.toggle('max-lg:-translate-x-full', !open);
+          sidebar.classList.toggle('max-lg:invisible', !open);
+          overlay.classList.toggle('hidden', !open);
+          document.documentElement.toggleAttribute('data-mobile-drawer', open);
+          toggleBtn.setAttribute('aria-expanded', String(open));
+          if (open) {
+            sidebar.setAttribute('role', 'dialog');
+            sidebar.setAttribute('aria-modal', 'true');
+            sidebar.setAttribute('aria-labelledby', 'sidebar-title');
+            closeBtn.focus({ preventScroll: true });
           } else {
-            var open = sidebar.classList.toggle('max-lg:translate-x-0');
-            sidebar.classList.toggle('max-lg:-translate-x-full', !open);
-            if (overlay) overlay.classList.toggle('hidden', !open);
+            sidebar.removeAttribute('role');
+            sidebar.removeAttribute('aria-modal');
+            sidebar.removeAttribute('aria-labelledby');
+          }
+          background.forEach(function (el) { if (el) el.inert = open; });
+          if (!open && restoreFocus) toggleBtn.focus({ preventScroll: true });
+        }
+        function toggleSidebar() {
+          if (desktop.matches) {
+            collapsed = !collapsed;
+            showDesktopRail();
+            try { localStorage.setItem('zeropdf-sidebar', collapsed ? 'collapsed' : 'open'); } catch (e) {}
+          } else {
+            setDrawer(!drawerOpen, true);
           }
         }
-        if (toggleBtn) toggleBtn.addEventListener('click', toggleSidebar);
-        if (overlay) overlay.addEventListener('click', toggleSidebar);
+        showDesktopRail();
+        window.addEventListener('pageshow', function (e) { if (e.persisted) setDrawer(false, true); });
+        desktop.addEventListener('change', function () {
+          var focusInSidebar = sidebar.contains(document.activeElement);
+          setDrawer(false, focusInSidebar);
+          showDesktopRail();
+          if (focusInSidebar && !desktop.matches) toggleBtn.focus({ preventScroll: true });
+        });
+        toggleBtn.addEventListener('click', toggleSidebar);
+        closeBtn.addEventListener('click', function () { setDrawer(false, true); });
+        overlay.addEventListener('click', function () { setDrawer(false, true); });
+        sidebar.addEventListener('click', function (e) {
+          if (!drawerOpen || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          // In-page favorites/recent links should reveal the destination, not leave the overlay open.
+          var anchor = e.target.closest && e.target.closest('a[href]');
+          if (!anchor) return;
+          var fragment = anchor.origin === location.origin && anchor.pathname === location.pathname && anchor.hash;
+          setDrawer(false, false);
+          if (fragment) {
+            // Move focus after the normal hash navigation (which also updates the homepage panel).
+            requestAnimationFrame(function () {
+              var target = document.getElementById(fragment.slice(1));
+              if (target) target.focus({ preventScroll: true });
+            });
+          }
+        });
         document.addEventListener('keydown', function (e) {
-          if ((e.ctrlKey || e.metaKey) && (e.key === 'b' || e.key === 'B')) { e.preventDefault(); toggleSidebar(); }
-          if (e.key === 'Escape' && sidebar && !isDesktop() && sidebar.classList.contains('max-lg:translate-x-0')) toggleSidebar();
+          if (e.defaultPrevented) return;
+          if (drawerOpen) {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              setDrawer(false, true);
+            } else if (e.key === 'Tab') {
+              var stops = Array.from(sidebar.querySelectorAll('button:not(:disabled), a[href], select:not(:disabled)'))
+                .filter(function (el) { return el.getClientRects().length && getComputedStyle(el).visibility === 'visible'; });
+              var first = stops[0], last = stops[stops.length - 1], active = document.activeElement;
+              if (first && last && (!sidebar.contains(active) || (e.shiftKey ? active === first : active === last))) {
+                e.preventDefault();
+                (e.shiftKey ? last : first).focus();
+              }
+            }
+            return;
+          }
+          var editable = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]');
+          if (!e.isComposing && !editable && !document.querySelector('dialog:modal') &&
+              (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'b') {
+            e.preventDefault();
+            toggleSidebar();
+          }
         });
         if ('serviceWorker' in navigator) {
           window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
@@ -306,6 +391,7 @@ if (segments[0] === 'category' && segments[1]) {
           document.querySelectorAll('[data-fav]').forEach(function (b) {
             var on = favs.indexOf(b.getAttribute('data-fav')) >= 0;
             b.classList.toggle('is-fav', on);
+            b.setAttribute('aria-pressed', String(on));
             b.setAttribute('aria-label', on ? 'Remove from favorites' : 'Add to favorites');
           });
           var fc = document.getElementById('fav-count'); if (fc) fc.textContent = String(favs.length);
@@ -327,12 +413,9 @@ if (segments[0] === 'category' && segments[1]) {
           document.dispatchEvent(new CustomEvent('zeropdf:favs-changed'));
         }, true);
         try {
-          var path = window.location.pathname.replace(/^\/|\/$/g, '');
-          // Only real tool pages are "recent tools". Non-tool pages must not
-          // pollute the list — /settings/ used to record itself, so the
-          // settings count and the sidebar disagreed with what the user did.
-          var NON_TOOL = ['settings', 'tools', 'about', 'ilovepdf-alternative', 'smallpdf-alternative', 'adobe-acrobat-alternative'];
-          if (path && path.indexOf('/') < 0 && NON_TOOL.indexOf(path) < 0) {
+          // Only canonical tool pages count, not settings, guides, language hubs or Help.
+          var path = document.getElementById('main-col').getAttribute('data-tool-slug');
+          if (path) {
             var rec = read(REC).filter(function (s) { return s !== path; });
             rec.unshift(path); write(REC, rec.slice(0, 8));
           }

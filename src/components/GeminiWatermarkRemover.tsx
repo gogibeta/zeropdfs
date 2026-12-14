@@ -7,7 +7,7 @@
 // NOT removed. If no Gemini watermark is found the file is left unchanged
 // and the UI says so — no fake "cleaned" download is ever offered.
 import React, { useEffect, useRef, useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from './Layout';
 import { announceDownload, downloadBlob, formatBytes } from '../lib/sanitize';
 import { CaptionControls, CaptionDragChip, burnCaptionIntoBlob, defaultCaption, type CaptionState } from './CaptionOverlay';

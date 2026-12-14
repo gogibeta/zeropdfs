@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
+import { uniqueZipName } from '../lib/zipNames';
 import QRCode from 'qrcode';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import { fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
+import { validateImageCanvasSize, fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
 import jsQR from 'jsqr';
 import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './ZeroImageSpecial';
@@ -81,55 +82,80 @@ const OP_CHAINS: Record<string, PixelOp[]> = {
 const FORMAT_MAP: Record<string, 'image/png' | 'image/jpeg' | 'image/webp'> = {
   'jpg-to-png': 'image/png', 'webp-to-png': 'image/png', 'avif-to-png': 'image/png', 'bmp-to-png': 'image/png', 'gif-to-png': 'image/png',
   'png-to-jpg': 'image/jpeg', 'webp-to-jpg': 'image/jpeg', 'avif-to-jpg': 'image/jpeg',
+  'image-compress': 'image/webp', 'batch-compress': 'image/webp',
   'jpg-to-webp': 'image/webp', 'png-to-webp': 'image/webp',
 };
 
 // Drag-to-draw rectangles over an image, in % coordinates. Single mode
-// keeps one rect (crop); multi mode accumulates rects (redact/pixelate).
-// Click a rect in multi mode to delete it.
-function RegionOverlay({ img, rects, onRects, single }: {
+// The overlay's own box is exactly the visible source image, not a
+// full-width, object-fit letterbox. Percentages map to real source pixels.
+type ImageRegion = { x: number; y: number; w: number; h: number };
+function RegionOverlay({ img, rects, onRects, single, busy }: {
   img: string;
-  rects: { x: number; y: number; w: number; h: number }[];
-  onRects: (r: { x: number; y: number; w: number; h: number }[]) => void;
+  rects: ImageRegion[];
+  onRects: (r: ImageRegion[]) => void;
   single: boolean;
+  busy: boolean;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [draft, setDraft] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const startRef = useRef<{ x: number; y: number } | null>(null);
-  const pct = (e: React.PointerEvent) => {
-    const r = ref.current!.getBoundingClientRect();
+  const [displayWidth, setDisplayWidth] = useState(0);
+  const [draft, setDraft] = useState<ImageRegion | null>(null);
+  const startRef = useRef<{ x: number; y: number; pointer: number } | null>(null);
+  const pct = (e: React.PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
     return {
-      x: Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100)),
-      y: Math.max(0, Math.min(100, ((e.clientY - r.top) / r.height) * 100)),
+      x: Math.max(0, Math.min(100, ((e.clientX - r.left) / Math.max(1, r.width)) * 100)),
+      y: Math.max(0, Math.min(100, ((e.clientY - r.top) / Math.max(1, r.height)) * 100)),
     };
   };
   const norm = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
     x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
     w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
   });
+  const cancel = () => { startRef.current = null; setDraft(null); };
   return (
     <div
-      ref={ref}
-      className="relative cursor-crosshair touch-none select-none"
-      onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture(e.pointerId); startRef.current = pct(e); setDraft(null); }}
-      onPointerMove={(e) => { if (startRef.current) setDraft(norm(startRef.current, pct(e))); }}
-      onPointerUp={(e) => {
-        if (!startRef.current) return;
-        const r = norm(startRef.current, pct(e));
-        startRef.current = null;
+      className="relative mx-auto max-w-full cursor-crosshair touch-none select-none"
+      style={displayWidth > 0 ? { width: displayWidth } : { maxHeight: 480 }}
+      onPointerDown={(e) => {
+        if (busy || displayWidth === 0 || e.button !== 0 || (e.target as Element).closest('button')) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        startRef.current = { ...pct(e), pointer: e.pointerId };
         setDraft(null);
-        if (r.w < 1 || r.h < 1) return;
+      }}
+      onPointerMove={(e) => {
+        if (startRef.current?.pointer === e.pointerId) setDraft(norm(startRef.current, pct(e)));
+      }}
+      onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
+      onPointerUp={(e) => {
+        if (startRef.current?.pointer !== e.pointerId) return;
+        const r = norm(startRef.current, pct(e));
+        cancel();
+        const box = e.currentTarget.getBoundingClientRect();
+        if (busy || r.w * box.width < 200 || r.h * box.height < 200) return;
         onRects(single ? [r] : [...rects, r]);
       }}
     >
-      <img src={img} alt="Select a region" className="checkerboard max-h-[480px] w-full rounded-xl border object-contain" draggable={false} />
-      {rects.map((r, i) => (
+      <img src={img} alt="Select a region" className="checkerboard block h-auto max-h-[480px] w-full rounded-xl ring-1 ring-neutral-300"
+        onLoad={(e) => {
+          const { naturalWidth, naturalHeight } = e.currentTarget;
+          setDisplayWidth(naturalWidth * Math.min(1, 480 / Math.max(1, naturalHeight)));
+        }}
+        draggable={false} />
+      {rects.map((r, i) => single ? (
+        <div
+          key={i}
+          className="pointer-events-none absolute border-2 border-dashed border-blue-500 bg-blue-500/10"
+          style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
+        />
+      ) : (
         <button
           key={i}
           type="button"
           aria-label="Remove region"
-          title={single ? 'Crop area' : 'Click to remove this region'}
-          onClick={() => { if (!single) onRects(rects.filter((_, j) => j !== i)); }}
+          title="Click to remove this region"
+          disabled={busy}
+          onClick={() => onRects(rects.filter((_, j) => j !== i))}
           className="absolute border-2 border-dashed border-blue-500 bg-blue-500/10"
           style={{ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` }}
         />
@@ -141,8 +167,18 @@ function RegionOverlay({ img, rects, onRects, single }: {
   );
 }
 
+function regionPixels(region: ImageRegion, width: number, height: number) {
+  const x = Math.min(width - 1, Math.floor(region.x * width / 100));
+  const y = Math.min(height - 1, Math.floor(region.y * height / 100));
+  const right = Math.min(width, Math.ceil((region.x + region.w) * width / 100));
+  const bottom = Math.min(height, Math.ceil((region.y + region.h) * height / 100));
+  return { x, y, w: Math.max(1, right - x), h: Math.max(1, bottom - y) };
+}
+
 export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  const isRedaction = s === 'image-redact';
+  const isRegionTool = isRedaction || s === 'image-pixelate' || s === 'image-crop' || s === 'batch-crop';
   // Batch 128/129: ExifTool-style metadata viewer + cleaner (lossless byte
   // surgery, all image formats + PDF). One canonical tool; the old
   // remove-metadata/exif-remover/exif-viewer/image-metadata slugs redirect
@@ -156,7 +192,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? SOCIAL_PRESETS[socialPreset] : undefined);
   const [files, setFiles] = useState<File[]>([]);
   const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>(FORMAT_MAP[s] || 'image/png');
-  const [quality, setQuality] = useState(0.98);
+  const isCompression = s === 'image-compress' || s === 'batch-compress';
+  const [quality, setQuality] = useState(isCompression ? 0.8 : 0.98);
   const [width, setWidth] = useState(socialDim ? socialDim[0] : s === 'placeholder-image' ? 800 : 0);
   const [height, setHeight] = useState(socialDim ? socialDim[1] : s === 'placeholder-image' ? 450 : 0);
   const [rotate, setRotate] = useState(0);
@@ -188,7 +225,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const [fitMode, setFitMode] = useState<'stretch' | 'contain' | 'cover'>('stretch');
   const [cropRect, setCropRect] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [redactRegions, setRedactRegions] = useState<{ x: number; y: number; w: number; h: number }[]>([]);
-  const [redactMode, setRedactMode] = useState<'blur' | 'pixelate' | 'black'>('blur');
+  const [redactMode, setRedactMode] = useState<'blur' | 'pixelate' | 'black'>(isRedaction ? 'black' : 'pixelate');
   const [redactStrength, setRedactStrength] = useState(15);
   const [splitCols, setSplitCols] = useState(3);
   const [splitRows, setSplitRows] = useState(1);
@@ -253,6 +290,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const [bottomText, setBottomText] = useState('BOTTOM TEXT');
   const [bgColor, setBgColor] = useState('#111827');
   const [preview, setPreview] = useState('');
+  const [regionSource, setRegionSource] = useState('');
+  const regionVersion = useRef(0);
   const [asciiOut, setAsciiOut] = useState('');
   const [palette, setPalette] = useState<string[]>([]);
   const [metaText, setMetaText] = useState('');
@@ -294,6 +333,13 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // Auto-download from inside an async job is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
   const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const invalidateRegionResult = () => {
+    regionVersion.current++;
+    setDl(null);
+    setPreview('');
+    setStatus('');
+    setError('');
+  };
   // Caption / signature overlay (user order 2026-12-05): OFF by default.
   // When on, the caption is burned into every image download (saveBlob —
   // which also sets the dl blob the Download button re-downloads — the
@@ -328,6 +374,14 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
     }
   };
 
+  const saveRegionResult = async (blob: Blob, name: string, version: number, hasPreview = true) => {
+    const out = await burnCaptionIntoBlob(blob, caption);
+    if (regionVersion.current !== version) return false;
+    if (hasPreview) setPreview(URL.createObjectURL(out));
+    setDl({ blob: out, name });
+    downloadBlob(out, name);
+    return true;
+  };
   // Copy the current preview to the clipboard (ZeroPDFs Copy
   // image button next to Download; falls back to an error, never a lie).
   const copyPreview = async () => {
@@ -419,17 +473,19 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
     setCompareUrls([u0, u1]);
     return () => { URL.revokeObjectURL(u0); URL.revokeObjectURL(u1); };
   }, [s, files]);
-  // Region tools draw on the uploaded image itself: show it as soon as it
-  // is picked, and clear any previous selection.
+  // Region edits are always measured on the original, never on the prior
+  // output. A file or region change invalidates stale redacted downloads.
   useEffect(() => {
-    if ((s === 'image-crop' || s === 'batch-crop' || s === 'image-pixelate' || s === 'image-redact' || s === 'image-split') && files[0]) {
-      const u = URL.createObjectURL(files[0]);
-      setPreview(u);
-      setCropRect(null);
-      setRedactRegions([]);
-      return () => URL.revokeObjectURL(u);
-    }
-  }, [s, files]);
+    if (!isRegionTool && s !== 'image-split') return;
+    if (!files[0]) { setRegionSource(''); return; }
+    const url = URL.createObjectURL(files[0]);
+    if (s === 'image-split') setPreview(url);
+    else setRegionSource(url);
+    return () => URL.revokeObjectURL(url);
+  }, [isRegionTool, s, files]);
+  useEffect(() => () => {
+    if (isRegionTool && preview.startsWith('blob:')) URL.revokeObjectURL(preview);
+  }, [isRegionTool, preview]);
 
   // Special tools with their own UIs (ZeroImageSpecial.tsx).
   if (s === 'video-to-gif') return <VideoToGif tool={tool} />;
@@ -773,6 +829,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (!files.length) return;
+    const editVersion = regionVersion.current;
     await beginJob();
     setError('');
     setStatus('');
@@ -794,13 +851,13 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
           ctx.putImageData(new ImageData(fr.data, fr.width, fr.height), 0, 0);
           const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
           zip.file(`frame-${String(i + 1).padStart(2, '0')}.png`, blob);
-          delays.push({ delay: fr.delay });
+          delays.push({ delay: fr.delayMs });
         }
         setGifFrames(delays);
         setPreview(c.toDataURL('image/png'));
         const blob = await zip.generateAsync({ type: 'blob' });
         saveBlob(blob, `${base}_frames.zip`);
-        const totalMs = dec.frames.reduce((a, f) => a + f.delay, 0);
+        const totalMs = dec.frames.reduce((a, f) => a + f.delayMs, 0);
         setStatus(`Extracted ${dec.frames.length} frames (${dec.width}×${dec.height}, ${(totalMs / 1000).toFixed(2)}s total) — ZIP downloaded.`);
       } else if (s === 'gif-maker') {
         const imgs = await Promise.all(files.map(fileToImage));
@@ -808,11 +865,11 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         const h = Math.max(1, Math.round((imgs[0].naturalHeight / Math.max(1, imgs[0].naturalWidth)) * w));
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         const ctx = c.getContext('2d')!;
-        const frames: { data: Uint8ClampedArray; width: number; height: number; delay: number }[] = [];
+        const frames: { data: Uint8ClampedArray; width: number; height: number; delayMs: number }[] = [];
         for (const im of imgs) {
           ctx.clearRect(0, 0, w, h);
           ctx.drawImage(im, 0, 0, w, h);
-          frames.push({ data: ctx.getImageData(0, 0, w, h).data, width: w, height: h, delay: gifDelay });
+          frames.push({ data: ctx.getImageData(0, 0, w, h).data, width: w, height: h, delayMs: gifDelay });
         }
         const bytes = encodeGif(frames, { loop: gifLoop, colors: gifColors as 64 | 128 | 256 });
         setPreview(URL.createObjectURL(new Blob([bytes], { type: 'image/gif' })));
@@ -834,25 +891,30 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         }
       } else if (s === 'image-split') {
         const img = await fileToImage(f0);
-        const cols = Math.max(1, Math.min(8, splitCols));
-        const rows = Math.max(1, Math.min(8, splitRows));
-        const tw = Math.floor(img.naturalWidth / cols);
-        const th = Math.floor(img.naturalHeight / rows);
+        const cols = Math.max(1, Math.min(8, Math.trunc(splitCols)));
+        const rows = Math.max(1, Math.min(8, Math.trunc(splitRows)));
+        const { naturalWidth: w, naturalHeight: h } = img;
+        if (cols > w || rows > h) throw new Error(`This image is ${w}×${h} pixels. Choose fewer columns or rows so each tile contains at least one pixel.`);
         const zip = new JSZip();
-        const c = document.createElement('canvas'); c.width = tw; c.height = th;
+        const c = document.createElement('canvas');
         const ctx = c.getContext('2d')!;
+        // Round the shared edges, not each tile's size: the final edge
+        // always lands on the image boundary, even for an uneven grid.
         for (let r = 0; r < rows; r++) {
+          const y = Math.floor(r * h / rows);
+          c.height = Math.floor((r + 1) * h / rows) - y;
           for (let col = 0; col < cols; col++) {
-            ctx.clearRect(0, 0, tw, th);
-            ctx.drawImage(img, col * tw, r * th, tw, th, 0, 0, tw, th);
-            const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+            const x = Math.floor(col * w / cols);
+            c.width = Math.floor((col + 1) * w / cols) - x;
+            ctx.drawImage(img, x, y, c.width, c.height, 0, 0, c.width, c.height);
+            const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error('Could not encode a tile. Try a smaller image.')), 'image/png'));
             zip.file(`${base}_tile_${r + 1}x${col + 1}.png`, blob);
           }
         }
         setPreview(URL.createObjectURL(f0));
         const blob = await zip.generateAsync({ type: 'blob' });
         saveBlob(blob, `${base}_tiles_${cols}x${rows}.zip`);
-        setStatus(`Split into ${cols * rows} tiles of about ${tw}×${th} — ZIP downloaded.`);
+        setStatus(`Split into ${cols * rows} tiles covering all ${w}×${h} pixels. Tile sizes may vary by one pixel.`);
       } else if (s === 'pixel-art-maker') {
         const ext = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
         const res = await processImageCanvas(f0, { format, pixelOp: [{ kind: 'pixelate', block: pixelArtSize }] });
@@ -874,35 +936,36 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
             else { const nh = rw / target; ry += (rh - nh) / 2; rh = nh; }
           }
           const res = await processImageCanvas(f, { format, crop: { x: Math.round(rx), y: Math.round(ry), w: Math.round(rw), h: Math.round(rh) } });
-          zip.file(`${f.name.replace(/\.[^.]+$/, '')}_cropped.${ext}`, res.blob);
+          zip.file(uniqueZipName(zip, `${f.name.replace(/\.[^.]+$/, '')}_cropped.${ext}`), res.blob);
         }
         const blob = await zip.generateAsync({ type: 'blob' });
-        saveBlob(blob, `batch_cropped_${files.length}.zip`);
+        if (!await saveRegionResult(blob, `batch_cropped_${files.length}.zip`, editVersion, false)) return;
         setStatus(`Cropped ${files.length} image${files.length > 1 ? 's' : ''}${aspect ? ` to ${batchCropAspect}` : ''} — ZIP downloaded.`);
       } else if (s === 'image-crop') {
         if (!cropRect) throw new Error('Drag a rectangle on the preview to choose the crop area, then press Run.');
         const img = await fileToImage(f0);
-        const crop = {
-          x: Math.round((cropRect.x / 100) * img.naturalWidth),
-          y: Math.round((cropRect.y / 100) * img.naturalHeight),
-          w: Math.max(1, Math.round((cropRect.w / 100) * img.naturalWidth)),
-          h: Math.max(1, Math.round((cropRect.h / 100) * img.naturalHeight)),
-        };
+        const crop = regionPixels(cropRect, img.naturalWidth, img.naturalHeight);
         const cropExt = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
         const res = await processImageCanvas(f0, { format, crop });
-        setPreview(res.dataUrl);
-        saveBlob(res.blob, `${base}_cropped.${cropExt}`);
+        URL.revokeObjectURL(res.dataUrl);
+        if (!await saveRegionResult(res.blob, `${base}_cropped.${cropExt}`, editVersion)) return;
         setStatus(`Cropped to ${res.width}×${res.height}.`);
       } else if (s === 'image-pixelate' || s === 'image-redact') {
         if (!redactRegions.length) throw new Error('Drag rectangles on the preview to mark the areas to hide, then press Run.');
         const img = await fileToImage(f0);
+        validateImageCanvasSize(img.naturalWidth, img.naturalHeight);
         const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
-        const ctx = c.getContext('2d')!;
+        const ctx = c.getContext('2d');
+        if (!ctx) throw new Error('Could not open the image canvas. Try a smaller source.');
+        const outFormat = isRedaction ? 'image/png' : format;
+        if (outFormat === 'image/jpeg') {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+        }
         ctx.drawImage(img, 0, 0);
         const bs = Math.max(4, Math.min(64, redactStrength));
         for (const rg of redactRegions) {
-          const x = Math.round((rg.x / 100) * c.width), y = Math.round((rg.y / 100) * c.height);
-          const w = Math.max(1, Math.round((rg.w / 100) * c.width)), h = Math.max(1, Math.round((rg.h / 100) * c.height));
+          const { x, y, w, h } = regionPixels(rg, c.width, c.height);
           if (redactMode === 'black') {
             ctx.fillStyle = '#000000'; ctx.fillRect(x, y, w, h);
           } else if (redactMode === 'pixelate') {
@@ -920,11 +983,13 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
             ctx.drawImage(tiny, 0, 0, sw, sh, x, y, w, h);
           }
         }
-        setPreview(c.toDataURL('image/png'));
-        // Honour the selected output format (was: hardcoded PNG).
-        const redactExt = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
-        c.toBlob((b) => b && saveBlob(b, `${base}_${s}.${redactExt}`), format, quality);
-        setStatus(`${redactRegions.length} area${redactRegions.length > 1 ? 's' : ''} hidden (${redactMode}).`);
+        const ext = outFormat === 'image/png' ? 'png' : outFormat === 'image/webp' ? 'webp' : 'jpg';
+        const redacted = await new Promise<Blob>((resolve, reject) => c.toBlob((blob) => {
+          if (!blob || blob.type !== outFormat) return reject(new Error('Could not encode the edited image. Try a smaller size or PNG.'));
+          resolve(blob);
+        }, outFormat, quality));
+        if (!await saveRegionResult(redacted, `${base}_${s}.${ext}`, editVersion)) return;
+        setStatus(`${redactRegions.length} area${redactRegions.length > 1 ? 's' : ''} ${redactMode === 'black' ? 'covered with opaque black pixels' : 'visually obscured'}.`);
       } else if (s === 'remove-metadata' || s === 'exif-remover') {
         const tags = parseExif(new Uint8Array(await f0.arrayBuffer()));
         // Honour the selected output format (was: hardcoded JPEG, so the
@@ -1005,21 +1070,26 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         if (s === 'sprite-sheet-generator') {
           // Grid comes from the Columns/Rows controls (0 = auto: square-ish
           // grid from the image count). Was: always auto-computed, no UI.
-          const cols = spriteCols > 0 ? spriteCols : Math.max(1, Math.ceil(Math.sqrt(imgs.length)));
-          const rows = spriteRows > 0 ? spriteRows : Math.ceil(imgs.length / cols);
+          if (!Number.isInteger(spriteCols) || !Number.isInteger(spriteRows)) throw new Error('Use whole numbers for columns and rows.');
+          const cols = spriteCols || (spriteRows ? Math.ceil(imgs.length / spriteRows) : Math.ceil(Math.sqrt(imgs.length)));
+          const rows = spriteRows || Math.ceil(imgs.length / cols);
+          if (rows * cols < imgs.length) throw new Error(`This grid only fits ${rows * cols} of ${imgs.length} images. Increase the grid or enter 0 for automatic sizing.`);
           const cellW = Math.max(...imgs.map((i) => i.naturalWidth));
           const cellH = Math.max(...imgs.map((i) => i.naturalHeight));
           const c = document.createElement('canvas'); c.width = cols * cellW; c.height = rows * cellH;
           const ctx = c.getContext('2d')!;
-          const frames: Record<string, { x: number; y: number; w: number; h: number }> = {};
+          const frames: Record<string, { x: number; y: number; w: number; h: number }> = Object.create(null);
           imgs.forEach((im, i) => {
             const x = (i % cols) * cellW, y = Math.floor(i / cols) * cellH;
             ctx.drawImage(im, x, y);
-            frames[stripExt(files[i].name)] = { x, y, w: im.naturalWidth, h: im.naturalHeight };
+            const stem = stripExt(files[i].name) || 'sprite';
+            let key = stem;
+            for (let n = 2; key in frames; n++) key = `${stem}_${n}`;
+            frames[key] = { x, y, w: im.naturalWidth, h: im.naturalHeight };
           });
           setPreview(c.toDataURL('image/png'));
           const zip = new JSZip();
-          const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+          const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error('Could not encode the sprite sheet. Try a smaller grid.')), 'image/png'));
           zip.file('sprite-sheet.png', blob);
           zip.file('sprite.json', JSON.stringify({ frames, meta: { size: { w: c.width, h: c.height } } }, null, 2));
           const zblob = await zip.generateAsync({ type: 'blob' });
@@ -1144,7 +1214,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         const zip = new JSZip();
         for (const f of files) {
           const r = await processImageCanvas(f, { format, quality, width: width || undefined, height: height || undefined, rotate, flipH });
-          zip.file(`${stripExt(f.name)}.${format.split('/')[1]}`, r.blob);
+          zip.file(uniqueZipName(zip, `${stripExt(f.name)}.${format.split('/')[1]}`), r.blob);
         }
         const blob = await zip.generateAsync({ type: 'blob' });
         saveBlob(blob, `batch_${files.length}_images.zip`);
@@ -1326,7 +1396,10 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
             ? `Only ${pct}% of pixels removed — no solid background detected. Raise Tolerance or pick the background color. (${formatBytes(f0.size)} → ${formatBytes(res.blob.size)})`
             : `Background removed (${pct}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).`);
         } else {
-          setStatus(`Done! ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).`);
+          const notice = isCompression && res.blob.size >= f0.size
+            ? ' Output is not smaller. Keep the original or reduce quality or dimensions.'
+            : '';
+          setStatus(`Done! ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).${notice}`);
         }
       }
     } catch (e) {
@@ -1338,8 +1411,14 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
 
   return (
     <div className="space-y-4 text-xs">
-      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => { setFiles(fs); if (fs[0]) eraseOriginalRef.current = fs[0]; }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
+      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => { if (isRegionTool) { invalidateRegionResult(); setCropRect(null); setRedactRegions([]); } setFiles(fs); if (fs[0]) eraseOriginalRef.current = fs[0]; }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
 
+      {(s === 'image-convert' || s === 'image-compress') && files.length > 0 && (
+        <p role="note" className="text-neutral-600 dark:text-neutral-300">
+          Still image export: animation and multi-page files are flattened to one frame.
+          {files[0].name.toLowerCase().endsWith('.gif') && <> Use <a className="underline" href="/gif-frames/">GIF Frames</a> to keep each frame.</>}
+        </p>
+      )}
       {s === 'image-compare' && compareUrls[0] && compareUrls[1] && (
         <div className="space-y-2">
           <input type="range" min={0} max={100} value={comparePct} onChange={(e) => setComparePct(Number(e.target.value))} className="w-full" />
@@ -1357,18 +1436,20 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
           <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Settings</div>
           <div className="space-y-3">
-        <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className="input-field">
-          <option value="image/webp">WebP</option>
-          <option value="image/jpeg">JPEG</option>
-          <option value="image/png">PNG</option>
+        <select aria-label="Output format" disabled={s === 'remove-background' || isRedaction} value={s === 'remove-background' || isRedaction ? 'image/png' : format} onChange={(e) => { if (isRegionTool) invalidateRegionResult(); setFormat(e.target.value as typeof format); }} className="input-field">
+          {s !== 'remove-background' && !isRedaction && <option value="image/webp">WebP</option>}
+          {s !== 'remove-background' && !isRedaction && <option value="image/jpeg">JPEG</option>}
+          <option value="image/png">{s === 'remove-background' ? 'Transparent PNG' : isRedaction ? 'Flattened PNG' : 'PNG'}</option>
         </select>
+        {format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => { if (isRegionTool) invalidateRegionResult(); setQuality(Number(e.target.value)); }} className="w-full" /></label>}
+        {!isRegionTool && <>
         <input type="number" value={width} onChange={(e) => setWidth(Number(e.target.value))} placeholder="Width px (0=keep)" className="input-field" />
         <input type="number" value={height} onChange={(e) => setHeight(Number(e.target.value))} placeholder="Height px (0=keep)" className="input-field" />
-        {format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" /></label>}
         <select value={rotate} onChange={(e) => setRotate(Number(e.target.value))} className="input-field">
           <option value={0}>Rotate 0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>
         </select>
         <label className="flex items-center gap-2"><input type="checkbox" checked={flipH} onChange={(e) => setFlipH(e.target.checked)} /> Flip Horizontal</label>
+        </>}
         {(s.includes('meme') || s.includes('caption') || s.includes('text-to-image') || s.includes('watermark')) && (
           <input value={textOverlay} onChange={(e) => setTextOverlay(e.target.value)} placeholder="Text overlay" className="input-field" />
         )}
@@ -1468,19 +1549,20 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         )}
         {s === 'image-resize' && <p className="text-neutral-500">Tip: set only width or only height to keep the aspect ratio.</p>}
         {s === 'image-crop' && (
-          <p className="text-neutral-500">Drag a rectangle on the preview to choose the crop area.{cropRect ? ` Selected ${cropRect.w.toFixed(0)}% × ${cropRect.h.toFixed(0)}%.` : ''} {cropRect && <button type="button" className="text-blue-600 underline" onClick={() => setCropRect(null)}>Clear</button>}</p>
+          <p className="text-neutral-500">Drag a rectangle on the preview to choose the crop area.{cropRect ? ` Selected ${cropRect.w.toFixed(0)}% × ${cropRect.h.toFixed(0)}%.` : ''} {cropRect && <button type="button" className="text-blue-600 underline" onClick={() => { invalidateRegionResult(); setCropRect(null); }}>Clear</button>}</p>
         )}
         {(s === 'image-pixelate' || s === 'image-redact') && (
           <>
             <label>Hide with
-              <select value={redactMode} onChange={(e) => setRedactMode(e.target.value as typeof redactMode)} className="input-field mt-1">
+              <select value={redactMode} onChange={(e) => { invalidateRegionResult(); setRedactMode(e.target.value as typeof redactMode); }} className="input-field mt-1">
                 <option value="blur">Blur</option>
                 <option value="pixelate">Pixelate</option>
                 <option value="black">Black box</option>
               </select>
             </label>
-            <label>{redactMode === 'pixelate' ? 'Block size' : 'Blur strength'} ({redactStrength}px)<input type="range" min={4} max={64} value={redactStrength} onChange={(e) => setRedactStrength(Number(e.target.value))} className="w-full" /></label>
-            <p className="text-neutral-500">Drag rectangles on the preview to mark areas. {redactRegions.length} marked. {redactRegions.length > 0 && <button type="button" className="text-blue-600 underline" onClick={() => setRedactRegions([])}>Clear all</button>}</p>
+            <p role="note" className="text-neutral-600 dark:text-neutral-300">Use Black box for sensitive details. Blur and pixelation are visual effects, not secure redaction.</p>
+            {redactMode !== 'black' && <label>{redactMode === 'pixelate' ? 'Block size' : 'Blur strength'} ({redactStrength}px)<input type="range" min={4} max={64} value={redactStrength} onChange={(e) => { invalidateRegionResult(); setRedactStrength(Number(e.target.value)); }} className="w-full" /></label>}
+            <p className="text-neutral-500">Drag rectangles on the preview to mark areas. {redactRegions.length} marked. {redactRegions.length > 0 && <button type="button" className="text-blue-600 underline" onClick={() => { invalidateRegionResult(); setRedactRegions([]); }}>Clear all</button>}</p>
           </>
         )}
         {s === 'image-split' && (
@@ -1690,7 +1772,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
                 <button type="button" className="btn-secondary w-full" onClick={copyPreview}>Copy image</button>
               )}
               {files.length > 0 && s !== 'gif-maker' && (
-                <CaptionControls caption={caption} onChange={setCaption} />
+                <CaptionControls caption={caption} onChange={(next) => { if (isRegionTool) invalidateRegionResult(); setCaption(next); }} />
               )}
             </div>
           )}
@@ -1703,10 +1785,22 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
             {preview && <span className="rounded-full border px-2 py-0.5 text-[10px] font-mono text-neutral-500">Result</span>}
           </div>
           {busy && <LoadingState status={status || 'Working…'} progress={cutoutProgress?.pct ?? null} detail={cutoutProgress?.detail} variant="image" />}
-          {(s === 'image-crop' || s === 'batch-crop') && preview ? (
-            <RegionOverlay img={preview} rects={cropRect ? [cropRect] : []} onRects={(r) => setCropRect(r[0] || null)} single />
-          ) : (s === 'image-pixelate' || s === 'image-redact') && preview ? (
-            <RegionOverlay img={preview} rects={redactRegions} onRects={setRedactRegions} single={false} />
+          {isRegionTool && regionSource ? (
+            <div className="space-y-3">
+              <p className="text-neutral-500">Original image · mark a region here before exporting</p>
+              <RegionOverlay key={regionSource} img={regionSource}
+                rects={s === 'image-crop' || s === 'batch-crop' ? (cropRect ? [cropRect] : []) : redactRegions}
+                onRects={(r) => {
+                  invalidateRegionResult();
+                  if (s === 'image-crop' || s === 'batch-crop') setCropRect(r[0] || null);
+                  else setRedactRegions(r);
+                }}
+                single={s === 'image-crop' || s === 'batch-crop'} busy={busy} />
+              {preview && <div className="space-y-2">
+                <p className="text-neutral-500">Export preview · inspect before sharing</p>
+                <img src={preview} alt="Result preview" className="checkerboard max-h-[480px] w-full rounded-xl object-contain" />
+              </div>}
+            </div>
           ) : s === 'image-viewer' && viewerUrls.length ? (
             <div className={viewerBg === 'checker' ? 'checkerboard' : viewerBg === 'dark' ? 'bg-neutral-900' : 'bg-white'}>
               <div className="max-h-[480px] overflow-auto rounded-xl border">

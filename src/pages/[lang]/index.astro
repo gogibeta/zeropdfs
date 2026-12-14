@@ -38,7 +38,7 @@ const jsonLd = {
         </h1>
         <p class="mx-auto mt-4 max-w-2xl text-sm sm:text-base text-neutral-600 dark:text-neutral-400">{lang.subtitle}</p>
         <SmartDropIsland client:load label={lang.dropLabel} />
-        <SearchIsland client:idle variant="hero" />
+        <SearchIsland client:idle toolCount={TOOLS.length} variant="hero" />
       </div>
     </section>
 

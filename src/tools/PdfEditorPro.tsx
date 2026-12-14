@@ -1271,7 +1271,7 @@ export default function PdfEditorPro() {
 
       {tool === 'redact' && (
         <span className="rounded-md bg-red-100 dark:bg-red-950/60 px-2.5 py-1 text-[11px] font-semibold text-red-800 dark:text-red-300">
-          Permanent Redaction — drag over sensitive regions. Underlying text &amp; pixels are permanently destroyed on Apply.
+          Redaction — drag over sensitive regions. Applying replaces these pages with images, removing their text and links. Check the saved masks and other pages before sharing.
         </span>
       )}
 

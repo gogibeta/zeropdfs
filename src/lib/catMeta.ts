@@ -1,4 +1,4 @@
-import { ToolCategory } from '../data/tools';
+import type { ToolCategory } from '../data/tools';
 
 export function categoryToSlug(cat: ToolCategory): string {
   return cat.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -60,5 +60,6 @@ export const ENGINE_SPECS: Record<string, { engine: string; offline: string; inp
   'zp-studio': { engine: 'Pro Multi-Layer Local Photo Studio', offline: 'Yes (Works Offline)', input: 'PNG, JPG, WebP, GIF, BMP' },
   'zp-trends': { engine: '2026 Regional, Compliance & AI Local Engine', offline: 'Yes (Works Offline)', input: 'Numbers, Tax, Pix/SEPA, XML, Prompts' },
   'zp-devrel': { engine: 'Instant Local Developer Relations Engine', offline: 'Yes (Works Offline)', input: 'Git logs, Markdown, Logs & Text' },
+  'zp-devrel-planning': { engine: 'Browser-based planning tools', offline: 'Inputs are processed in your browser', input: 'Numbers, text, tables and images' },
   'zp-hmisc': { engine: 'Instant Local Student & Creator Toolkit', offline: 'Yes (Works Offline)', input: 'Text, Images, Citations, Charts' },
 };

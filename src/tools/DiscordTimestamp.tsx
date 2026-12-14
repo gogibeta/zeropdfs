@@ -299,12 +299,12 @@ export default function DiscordTimestamp() {
       </div>
       {tab === 'gen' && (
         <>
-          <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
             <div className="space-y-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
               <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">When</div>
               <label className="block space-y-1"><span className="font-medium">Date &amp; time</span>
                 <span className="flex gap-2">
-                  <input type="datetime-local" value={dtLocal} onChange={(e) => setDtLocal(e.currentTarget.value)} className="input-field font-mono flex-1" />
+                  <input type="datetime-local" value={dtLocal} onChange={(e) => setDtLocal(e.currentTarget.value)} className="input-field min-w-0 font-mono flex-1" />
                   <input type="number" min={0} max={59} value={secs} onChange={(e) => setSecs(Math.max(0, Math.min(59, Number(e.currentTarget.value) || 0)))} title="Seconds" aria-label="Seconds" className="input-field font-mono !w-16 text-center" />
                 </span>
               </label>
@@ -359,7 +359,7 @@ export default function DiscordTimestamp() {
               <div className="space-y-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">All 9 formats — live preview</span>
-                  <span className="flex items-center gap-2">
+                  <span className="flex flex-wrap items-center gap-2">
                     <button type="button" className={`rounded-full border px-2.5 py-0.5 font-semibold ${hour12 ? 'bg-blue-600 text-white border-blue-600' : ''}`} onClick={() => setHour12(true)}>12h</button>
                     <button type="button" className={`rounded-full border px-2.5 py-0.5 font-semibold ${!hour12 ? 'bg-blue-600 text-white border-blue-600' : ''}`} onClick={() => setHour12(false)}>24h</button>
                     <button type="button" className={`rounded-full border px-2.5 py-0.5 font-semibold ${dateOrder === 'MD' ? 'bg-blue-600 text-white border-blue-600' : ''}`} onClick={() => setDateOrder('MD')}>MM/DD</button>
@@ -370,7 +370,7 @@ export default function DiscordTimestamp() {
                   {FORMATS.map(({ code, label }) => (
                     <div key={code} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                       <div><div className="font-semibold">{label} <span className="font-mono text-neutral-400">:{code}</span></div><div className="text-neutral-500">{fmtPreview(epochMs, code, viewTz, hour12, dateOrder)}{code === 'R' ? ' (live, ticks every second)' : ''}</div></div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <code className="rounded bg-neutral-100 dark:bg-neutral-900 px-2.5 py-1 font-mono">{tag(code)}</code>
                         <button type="button" className="btn-secondary !py-1" onClick={() => copy(tag(code), `Copied ${tag(code)}`)}>Copy</button>
                       </div>

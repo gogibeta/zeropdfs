@@ -2,82 +2,38 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import SearchIsland from '../components/SearchIsland';
 import SmartDropIsland from '../components/SmartDropIsland';
-import ToolCard from '../components/ToolCard.astro';
-import AdSlot from '../components/AdSlot.astro';
 import { CATEGORIES, TOOLS, TOOL_MAP } from '../data/tools';
-import { CATEGORY_ACCENT, CATEGORY_ICON_BG, categoryToSlug } from '../lib/catMeta';
+import { CATEGORY_ICON_BG, categoryToSlug } from '../lib/catMeta';
 
-const POPULAR_SLUGS = [
-  'merge-pdf', 'compress-pdf-to-100kb', 'pdf-to-word', 'ocr-pdf',
-  'remove-background', 'image-compress', 'json-studio', 'gst-invoice',
-  'bulk-upi-qr', 'upi-qr-generator', 'pdf-to-markdown', 'jwt-hs256-signer', 'robots-txt-generator', 'schema-jsonld-generator', 'discord-timestamp-generator', 'heic-to-jpg', 'passport-photo-maker', 'gta6-100-completion-tracker',
+const quick = [
+  ['merge-pdf', 'Merge PDFs', 'Combine files in order', 'M8 4v4l4 4v8m4-16v4l-4 4m-4 4 4 4 4-4'],
+  ['compress-pdf', 'Compress PDF', 'Reduce file size', 'M4 4l6 6m0-5v5H5m15 10-6-6m5 0h-5v5M20 4l-6 6m0-5v5h5M4 20l6-6m-5 0h5v5'],
+  ['split-pdf', 'Split PDF', 'Extract page ranges', 'M12 20v-8L6 6M3 10V4h6m3 8 6-6m-3-2h6v6'],
+  ['ocr-pdf', 'Read a scan', 'Add searchable text', 'M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5M8 9h8m-8 3h8m-8 3h5'],
+  ['image-compress', 'Compress image', 'Choose format and quality', 'M3 5h18v14H3zM3 16l5-5 5 5 4-4 4 4M15 9h.1'],
+  ['remove-background', 'Remove background', 'Export a transparent PNG', 'M4 4h8v16H4zM16 4h1m3 0v1m0 4v1m0 4v1m0 4v1m-4 0h1'],
+  ['pdf-to-word', 'PDF to Word', 'Create a DOCX', 'M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h5'],
+  ['images-to-pdf', 'Images to PDF', 'Turn pictures into pages', 'M6 3h15v15H6zM3 6v15h15M6 15l5-5 4 4 3-3 3 3M16 7h.1']
 ];
+for (const [slug] of quick) if (!TOOL_MAP.has(slug)) throw new Error('Missing home tool: ' + slug);
 
-const QUICK_ACTIONS = [
-  'merge-pdf', 'compress-pdf-to-100kb', 'image-compress', 'pdf-to-word',
-  'ocr-pdf', 'remove-background', 'json-studio', 'gst-invoice',
-  'schema-jsonld-generator', 'discord-timestamp-generator', 'heic-to-jpg', 'passport-photo-maker',
-];
-
-// Most recently added / reworked tools (batches 32–33 + Gemini remover).
-const JUST_ADDED_SLUGS = [
-  'gemini-watermark-remover', 'text-to-speech', 'pdf-to-audio', 'audio-to-pdf',
-  'mic-test', 'webcam-test', 'dxf-viewer', 'nifti-viewer',
-];
-
-const TASKS: { slug: string; task: string }[] = [
-  { slug: 'merge-pdf', task: 'Merge PDFs into one' },
-  { slug: 'compress-pdf-to-100kb', task: 'Shrink a PDF to 100 KB' },
-  { slug: 'image-compress', task: 'Compress an image' },
-  { slug: 'pdf-to-word', task: 'Convert a PDF to Word' },
-  { slug: 'ocr-pdf', task: 'Read a scanned PDF' },
-  { slug: 'remove-background', task: 'Remove a photo background' },
-  { slug: 'qr-generator', task: 'Make a QR code' },
-  { slug: 'sign-pdf', task: 'Sign a PDF' },
-];
-
-const CAT_SUBTITLE: Record<string, string> = {
-  'Essential PDF': 'Merge, split, compress and convert PDFs — the everyday essentials.',
-  'Edit & Annotate': 'Write on PDFs, move text, sign and mark things up.',
-  'Security & Privacy': 'Passwords, encryption and redaction that never leave your device.',
-  'AI & Smart': 'Chat with a PDF, summarise it, or read scanned pages.',
-  'Convert to PDF': 'Turn Office files, images and web pages into PDFs.',
-  'Convert from PDF': 'Pull text, images and pages out of any PDF.',
-  'Business & Collab': 'Invoices, quotes and QR payments for small business.',
-  'Image & Design': 'Edit, convert, shrink and remix pictures.',
-  'CSS & Color Design': 'Colours, gradients and CSS, ready to paste.',
-  'Developer & Data': 'JSON, JWT, SQL and data tools for builders.',
-  'Text & Markdown': 'Count, clean, convert and format plain text.',
-  'Audio & Video': 'Trim, convert and play audio and video locally.',
-  'Calculators & Time': 'Maths, dates, money and everyday conversions.',
+const examples: Record<string, string> = {
+  'Essential PDF': 'Merge, split or rotate pages',
+  'Edit & Annotate': 'Fill a form or add a signature',
+  'Security & Privacy': 'Review metadata and file protection',
+  'AI & Smart': 'Read scans or compare documents',
+  'Convert to PDF': 'Start with Office files or photos',
+  'Convert from PDF': 'Extract text, images or tables',
+  'Business & Collab': 'Prepare invoices and QR codes',
+  'Image & Design': 'Resize images and switch formats',
+  'CSS & Color Design': 'Build palettes and CSS effects',
+  'Developer & Data': 'Format JSON and compare files',
+  'Text & Markdown': 'Count words and clean up text',
+  'Audio & Video': 'Trim clips and inspect audio',
+  'Calculators & Time': 'Work with dates, sums and units',
 };
-
-const FAQ = [
-  {
-    q: 'Are the tools really free?',
-    a: 'Yes. Every tool on ZeroPDF is free to use, with no account, no trial and no per-file charge. Open a tool, do the job and download the result.',
-  },
-  {
-    q: 'Do my files get uploaded?',
-    a: 'No. Every tool runs 100% in your browser. Your files never leave your device — there is no server to send them to, and nothing is stored.',
-  },
-  {
-    q: 'Do the tools work offline?',
-    a: 'Yes, once the page has loaded. The tools are client-side code, so after the first load you can keep working with no connection.',
-  },
-  {
-    q: 'Is there a watermark on anything?',
-    a: 'Never. PDFs, images and files you download are clean — no watermark, no branding, no "made with" footer.',
-  },
-  {
-    q: 'Do I need to install anything?',
-    a: 'No. ZeroPDF is a website, not an app. Nothing to install, no extensions, no sign-up — it works in any modern browser.',
-  },
-  {
-    q: 'What are the limits?',
-    a: 'There are no per-file charges and no daily counts. The only limit is your own device: very large files need enough memory to hold them.',
-  },
-];
+const title = 'Free PDF & image tools for your browser | ZeroPDF';
+const description = 'Merge or split a PDF, read a scan, compress an image or convert a document. Browse ' + TOOLS.length + ' free tools by task, file type or category. No sign-up required.';
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -87,12 +43,7 @@ const jsonLd = {
       '@id': 'https://zeropdf.cv/#org',
       name: 'ZeroPDF',
       url: 'https://zeropdf.cv/',
-      logo: {
-        '@type': 'ImageObject',
-        url: 'https://zeropdf.cv/og-image.png',
-        width: 1200,
-        height: 630,
-      },
+      sameAs: ['https://x.com/0xsatwik'],
     },
     {
       '@type': 'WebSite',
@@ -100,7 +51,7 @@ const jsonLd = {
       name: 'ZeroPDF',
       url: 'https://zeropdf.cv/',
       publisher: { '@id': 'https://zeropdf.cv/#org' },
-      description: `${TOOLS.length} free browser-based PDF, image, developer, data, audio, and calculator tools with zero upload and zero watermark.`,
+      description,
       potentialAction: {
         '@type': 'SearchAction',
         target: {
@@ -115,273 +66,89 @@ const jsonLd = {
 
 // Minimal tool data for the client-rendered Recent / Favorites sections.
 const toolJson = JSON.stringify(
-  Object.fromEntries(TOOLS.map((t) => [t.slug, { n: t.name, d: t.desc, c: t.category }]))
+  Object.fromEntries(TOOLS.map((t) => [t.slug, { n: t.name, c: t.category }]))
 );
 const iconJson = JSON.stringify(CATEGORY_ICON_BG);
 ---
-<BaseLayout
-  title={`ZeroPDF — ${TOOLS.length} Free Local PDF, Image & Dev Tools`}
-  isLangHub={true}
-  description={`Use ${TOOLS.length} free PDF, image, developer, data, audio, and calculator tools 100% locally in your browser. Zero upload, zero watermark, zero sponsors, works offline.`}
-  canonicalPath="/"
-  jsonLd={jsonLd}
->
-  <main>
-    <!-- HERO -->
-    <section class="border-b border-[#e6e7ea] dark:border-[#323238] py-10 sm:py-14">
-      <div class="mx-auto max-w-7xl px-4 sm:px-6">
-        <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div>
-            <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-[#e6e7ea] dark:border-[#323238] px-3.5 py-1 text-xs font-semibold">
-              <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
-              <span>local — runs in your browser</span>
-            </div>
-            <h1 class="text-5xl font-bold tracking-[-0.02em] leading-[1.05] sm:text-6xl">
-              {TOOLS.length} tools, right in your <span class="accent-text">browser.</span>
-            </h1>
-            <p class="mt-4 max-w-xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0] sm:text-base">
-              PDFs, photos, video, code and data. Free to use, no account needed — and nothing ever leaves your device.
-            </p>
-
-            <SearchIsland client:idle variant="hero" />
-
-            <div class="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">
-              <span>{TOOLS.length} tools · {CATEGORIES.length} categories</span>
-              <span>No sign-up · No install</span>
-              <span>Works offline once loaded</span>
-            </div>
-
-            <div class="mt-8 rounded-2xl border-2 border-dashed border-[#e6e7ea] dark:border-[#323238] p-5">
-              <div class="text-sm font-semibold">Got a file? Start there.</div>
-              <p class="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Drop a file and we line up everything that can open it — no need to hunt through {TOOLS.length} tools.</p>
-              <div class="mt-4">
-                <SmartDropIsland client:load />
-              </div>
-              <div class="mt-4 flex flex-wrap gap-1.5">
-                {['Image', 'PDF', 'Video', 'Audio', 'CSV', 'JSON', 'ZIP', 'SVG', 'Font', 'Text', 'DOCX', 'XLSX', 'PPTX'].map((f) => (
-                  <span class="rounded-full border border-[#e6e7ea] dark:border-[#323238] px-2.5 py-0.5 text-[11px] font-medium text-[#7b7f8a] dark:text-[#9a9aa0]">{f}</span>
-                ))}
-              </div>
-              <p class="mt-3 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Choose a file or paste with Ctrl V — your files stay on this device.</p>
-            </div>
-          </div>
-
-          <!-- Sponsored rail — empty ad-slot placeholders, no third-party ads -->
-          <aside aria-label="Sponsored">
-            <div class="mb-2 flex items-center justify-between px-1">
-              <span class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Ad slots</span>
-              <span class="text-[11px] text-[#7b7f8a] dark:text-[#9a9aa0]">6 open · no trackers</span>
-            </div>
-            <div class="space-y-3">
-              {[1, 2, 3, 4, 5, 6].map((n) => (
-                <AdSlot slot={n} />
-              ))}
-            </div>
-          </aside>
+<BaseLayout {title} {description} canonicalPath="/" isLangHub={true} {jsonLd}>
+  <main class="desk mx-auto max-w-7xl px-4 sm:px-7">
+    <section class="welcome" aria-labelledby="home-title">
+      <div class="min-w-0">
+        <p class="kicker">YOUR WORKSPACE</p>
+        <h1 id="home-title">PDF &amp; image tools.<br /><span>In your browser.</span></h1>
+        <p class="intro">Find a tool by name, or choose a file to see what you can do with it. No account needed.</p>
+        <SearchIsland client:idle toolCount={TOOLS.length} variant="hero" />
+        <div class="suggestions">
+          <span>Try</span><a href="/heic-to-jpg/">HEIC to JPG</a><a href="/passport-photo-maker/">Passport photo</a><a href="/json-studio/">JSON</a>
         </div>
+      </div>
+      <SmartDropIsland client:load />
+    </section>
+
+    <section class="desk-section" aria-labelledby="quick-title">
+      <div class="section-head">
+        <h2 id="quick-title">Quick actions</h2>
+        <a href="/tools/">All {TOOLS.length} tools <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="action-grid">
+        {quick.map(([slug, name, sub, path]) => (
+          <div class="action">
+            <a href={'/' + slug + '/'}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={path} /></svg>
+              <strong>{name}</strong><span>{sub}</span>
+            </a>
+            <button type="button" data-fav={slug} aria-label="Add to favorites" title={'Favorite ' + name} class="fav-star">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.4l6.6-.7L12 2.5z" /></svg>
+            </button>
+          </div>
+        ))}
       </div>
     </section>
 
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-12">
-      <!-- JUST ADDED -->
-      <section>
-        <div class="mb-4 flex items-baseline justify-between">
-          <h2 class="text-xl font-bold tracking-tight">Just added</h2>
-          <a href="/tools/" class="text-xs font-semibold accent-text hover:underline">Browse all →</a>
+    <section class="desk-section" aria-labelledby="saved-title">
+      <div class="section-head">
+        <h2 id="saved-title">Your tools</h2>
+        <div role="group" aria-label="Show tools" class="switch">
+          <button type="button" id="recent" aria-controls="recent-panel" aria-pressed="true">Recent</button>
+          <button type="button" id="favorites" aria-controls="favorites-panel" aria-pressed="false">Favorites</button>
         </div>
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {JUST_ADDED_SLUGS.map((slug) => {
-            const t = TOOL_MAP.get(slug);
-            return t ? <ToolCard tool={{ ...t, badge: 'New' }} /> : null;
-          })}
-        </div>
-      </section>
+      </div>
+      <div id="recent-panel" class="saved-panel">
+        <p id="recent-empty">Your last eight tools will appear here. This list stores tool names, not files.</p>
+        <div id="recent-grid" class="saved-grid"></div>
+      </div>
+      <div id="favorites-panel" class="saved-panel" hidden>
+        <p id="favorites-empty">Select the star on a tool to save it in this browser.</p>
+        <div id="favorites-grid" class="saved-grid"></div>
+      </div>
+      <noscript>Recent tools and favorites require JavaScript. Use the category links below to browse.</noscript>
+    </section>
 
-      <!-- START FROM A TASK -->
-      <section>
-        <div class="mb-4 flex items-baseline justify-between">
-          <h2 class="text-xl font-bold tracking-tight">Start from a task</h2>
-          <span class="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pick the job — the right tool opens.</span>
-        </div>
-        <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {TASKS.map(({ slug, task }) => {
-            const t = TOOL_MAP.get(slug);
-            return t ? (
-              <a href={`/${slug}/`} class="tool-card group">
-                <div class="text-[15px] font-semibold leading-snug group-hover:accent-text transition">{task}</div>
-                <div class="mt-1 text-[13px] text-[#7b7f8a] dark:text-[#9a9aa0]">{t.name}</div>
-                <span class="card-arrow pointer-events-none absolute bottom-3 right-3 accent-text" aria-hidden="true">
-                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" /></svg>
-                </span>
-              </a>
-            ) : null;
-          })}
-        </div>
-      </section>
+    <section class="desk-section" aria-labelledby="browse-title">
+      <div class="section-head">
+        <h2 id="browse-title">Browse by task</h2>
+        <a href="/guides/">Read the guides <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="category-grid">
+        {CATEGORIES.map((name) => (
+          <a href={'/category/' + categoryToSlug(name) + '/'}>
+            <div><strong>{name}</strong><span>{examples[name]}</span></div>
+            <small>{TOOLS.filter((tool) => tool.category === name).length}<span class="sr-only"> tools</span></small>
+          </a>
+        ))}
+      </div>
+    </section>
 
-      <!-- QUICK ACTIONS + RECENT + FAVORITES -->
-      <section id="quick-actions">
-        <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Quick actions</div>
-        <div class="mt-3 flex flex-wrap gap-2">
-          {QUICK_ACTIONS.map((slug) => {
-            const t = TOOL_MAP.get(slug);
-            return t ? (
-              <a href={`/${slug}/`} class="rounded-full border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] px-3.5 py-1.5 text-xs font-semibold hover:border-[var(--accent)] accent-hover transition">{t.name}</a>
-            ) : null;
-          })}
-        </div>
-      </section>
-
-      <section id="recent">
-        <div class="mb-4 flex items-baseline justify-between">
-          <h3 class="text-lg font-bold tracking-tight">Recent</h3>
-          <span class="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Tools you opened lately, in this browser.</span>
-        </div>
-        <div id="recent-grid" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"></div>
-        <p id="recent-empty" class="hidden text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Nothing here yet — open a tool and it will show up here.</p>
-      </section>
-
-      <section id="favorites">
-        <div class="mb-4 flex items-baseline justify-between">
-          <h3 class="text-lg font-bold tracking-tight">Favorites</h3>
-          <span class="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Tap the star on any tool to keep it here.</span>
-        </div>
-        <div id="favorites-grid" class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4"></div>
-        <p id="favorites-empty" class="hidden text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Nothing here yet — tap the star on any tool to keep it here. Favorites are stored in this browser.</p>
-      </section>
-
-      <!-- MOST USED — 16 numbered cards, 4 per row -->
-      <section id="most-used">
-        <div class="mb-1">
-          <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Curated</div>
-          <h2 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Most used.</h2>
-          <p class="mt-1 text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">The tools people reach for every day. Picked for everyday work.</p>
-        </div>
-        <div class="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {POPULAR_SLUGS.slice(0, 16).map((slug, i) => {
-            const t = TOOL_MAP.get(slug);
-            return t ? <ToolCard tool={t} num={i + 1} /> : null;
-          })}
-        </div>
-      </section>
-
-      <!-- Banner ad slot -->
-      <AdSlot slot={7} variant="banner" />
-
-      <!-- BROWSE BY SHELF — category cards with top tools -->
-      <section id="browse">
-        <div class="mb-1 flex items-baseline justify-between">
-          <div>
-            <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Browse</div>
-            <h2 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">All {TOOLS.length}, by category.</h2>
-          </div>
-          <a href="/tools/" class="text-xs font-semibold accent-text hover:underline">See everything →</a>
-        </div>
-        <div class="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {CATEGORIES.map((cat) => {
-            const list = TOOLS.filter((t) => t.category === cat);
-            return (
-              <a href={`/category/${categoryToSlug(cat)}/`} class="tool-card group">
-                <div class="flex items-center gap-3">
-                  <span class={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg font-bold text-white ${CATEGORY_ICON_BG[cat]}`}>{cat.charAt(0)}</span>
-                  <div class="min-w-0">
-                    <div class="truncate text-[15px] font-semibold group-hover:accent-text transition">{cat}</div>
-                    <div class="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{list.length} tools</div>
-                  </div>
-                </div>
-                <div class="mt-3 space-y-1 text-[13px] text-[#7b7f8a] dark:text-[#9a9aa0]">
-                  {list.slice(0, 3).map((t) => (
-                    <div class="truncate">· {t.name}</div>
-                  ))}
-                  {list.length > 3 && <div class="text-xs font-semibold accent-text">and {list.length - 3} more →</div>}
-                </div>
-              </a>
-            );
-          })}
-        </div>
-      </section>
-
-      <!-- NUMBERED CATEGORY SECTIONS — 8 tools each, 2 rows x 4 -->
-      {CATEGORIES.map((cat, ci) => {
-        const list = TOOLS.filter((t) => t.category === cat);
-        const featured = list.slice(0, 8);
-        return (
-          <section>
-            <div class="mb-4 flex items-end justify-between gap-4 border-b border-[#e6e7ea] dark:border-[#323238] pb-2.5">
-              <div class="flex items-center gap-2.5">
-                <span class="font-mono text-xs font-bold text-[#9a9aa0]">{String(ci + 1).padStart(2, '0')}</span>
-                <span class={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-sm font-bold text-white ${CATEGORY_ICON_BG[cat]}`}>{cat.charAt(0)}</span>
-                <div>
-                  <h2 class="text-lg font-bold tracking-tight leading-tight sm:text-xl">{cat}</h2>
-                  <p class="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{CAT_SUBTITLE[cat] || ''}</p>
-                </div>
-              </div>
-              <a href={`/category/${categoryToSlug(cat)}/`} class="shrink-0 text-xs font-semibold accent-text hover:underline">
-                {list.length} tools →
-              </a>
-            </div>
-            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-              {featured.map((t) => (
-                <ToolCard tool={t} />
-              ))}
-            </div>
-          </section>
-        );
-      })}
-
-      <!-- PRIVATE BY DESIGN -->
-      <section>
-        <div class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] p-6 sm:p-8">
-          <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Private by design</div>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight">Your files never leave this tab.</h2>
-          <p class="mt-2 max-w-2xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">Every tool runs in your browser. There is no server to upload to, no account to make, and nothing to install.</p>
-          <div class="mt-6 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { t: 'No uploads', d: 'Files are processed on your device. 0 bytes sent, ever.' },
-              { t: 'No account', d: 'No sign-up, no email, no trial clock. Open a tool and go.' },
-              { t: 'No cloud AI', d: 'AI tools run on-device, or with a key you paste yourself.' },
-              { t: 'Works offline', d: 'Once the page has loaded, the tools keep working with no connection.' },
-            ].map((c) => (
-              <div class="rounded-xl border border-[#e6e7ea] dark:border-[#323238] p-4">
-                <div class="text-[15px] font-semibold">{c.t}</div>
-                <p class="mt-1 text-[13px] leading-relaxed text-[#7b7f8a] dark:text-[#9a9aa0]">{c.d}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <!-- THE SHORT ANSWERS — FAQ accordion -->
-      <section>
-        <div class="grid gap-6 lg:grid-cols-[1fr_1.5fr]">
-          <div>
-            <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Questions</div>
-            <h2 class="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">The short answers.</h2>
-          </div>
-          <div class="divide-y divide-[#e6e7ea] dark:divide-[#323238] rounded-2xl border border-[#e6e7ea] dark:border-[#323238] px-5">
-            {FAQ.map((f) => (
-              <details class="group py-4">
-                <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold">
-                  {f.q}
-                  <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[#e6e7ea] dark:border-[#323238] text-[#7b7f8a] dark:text-[#9a9aa0] transition group-open:rotate-45">+</span>
-                </summary>
-                <p class="mt-2 text-sm leading-relaxed text-[#7b7f8a] dark:text-[#9a9aa0]">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <!-- START ANYWHERE — CTA card -->
-      <section>
-        <div class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] p-8 text-center sm:p-10">
-          <div class="text-[11px] font-bold uppercase tracking-[0.18em] text-[#7b7f8a] dark:text-[#9a9aa0]">Start anywhere</div>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight sm:text-4xl">One tab. Every small job.</h2>
-          <p class="mx-auto mt-3 max-w-xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">Open a tool, finish the job and close the tab. No account, no upload step and no waiting for a server.</p>
-          <a href="/tools/" class="btn-primary mt-6">Browse all {TOOLS.length} tools ↗</a>
-        </div>
-      </section>
-    </div>
+    <section class="help-strip" aria-labelledby="help-title">
+      <div>
+        <h2 id="help-title">Stuck on a file?</h2>
+        <p>Check size limits, troubleshoot a scan or report a problem without sharing your document.</p>
+      </div>
+      <div class="help-links">
+        <a class="primary" href="/help/">Get help →</a>
+        <a href="/about/">How files are handled</a>
+      </div>
+    </section>
   </main>
 
   <script id="tool-data" type="application/json" set:html={toolJson} />
@@ -389,39 +156,110 @@ const iconJson = JSON.stringify(CATEGORY_ICON_BG);
   <script is:inline>
     (function () {
       var data = {};
-      var icons = {};
-      try { data = JSON.parse(document.getElementById('tool-data').textContent || '{}'); } catch (e) {}
-      try { icons = JSON.parse(document.getElementById('icon-data').textContent || '{}'); } catch (e) {}
-      function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-      function cardHtml(slug, num) {
-        var t = data[slug];
-        if (!t) return '';
-        var bg = icons[t.c] || 'bg-indigo-600';
-        var n = num ? '<span class="mr-1.5 font-mono text-xs font-bold text-[#9a9aa0]">' + String(num).padStart(2, '0') + '</span> ' : '';
-        return '<a href="/' + slug + '/" class="tool-card group relative flex flex-col">'
-          + '<button type="button" data-fav="' + slug + '" aria-label="Add to favorites" class="fav-star absolute right-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full text-[#9a9aa0] transition hover:text-amber-400">'
-          + '<svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2.5l2.9 6.2 6.6.7-4.9 4.5 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.4l6.6-.7L12 2.5z" /></svg></button>'
-          + '<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 pr-6"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-lg font-bold text-white ' + bg + '">' + esc(t.n.charAt(0).toUpperCase()) + '</span>'
-          + '<span class="min-w-0 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7b7f8a] dark:text-[#9a9aa0]">' + esc(t.c) + '</span></div>'
-          + '<h3 class="mt-3 text-[17px] font-semibold leading-snug group-hover:accent-text transition">' + n + esc(t.n) + '</h3>'
-          + '<p class="mt-1 text-[13.5px] leading-relaxed text-[#7b7f8a] dark:text-[#9a9aa0] line-clamp-2">' + esc(t.d) + '</p>'
-          + '<span class="card-arrow pointer-events-none absolute bottom-3 right-3 accent-text" aria-hidden="true"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7" /><polyline points="7 7 17 7 17 17" /></svg></span></a>';
+      try { data = JSON.parse(document.getElementById('tool-data').textContent); } catch (e) {}
+      function show(key) {
+        ['recent', 'favorites'].forEach(function (tab) {
+          document.getElementById(tab).setAttribute('aria-pressed', String(tab === key));
+          document.getElementById(tab + '-panel').hidden = key !== tab;
+        });
       }
-      function read(k) { try { var a = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-      function render(key, gridId, emptyId) {
-        var grid = document.getElementById(gridId);
-        var empty = document.getElementById(emptyId);
-        if (!grid) return;
-        var list = read(key).filter(function (s) { return data[s]; }).slice(0, 8);
-        grid.innerHTML = list.map(function (s, i) { return cardHtml(s, i + 1); }).join('');
-        if (empty) empty.classList.toggle('hidden', list.length > 0);
+      function fromHash() { show(location.hash === '#favorites' ? 'favorites' : 'recent'); }
+      ['recent', 'favorites'].forEach(function (tab) {
+        document.getElementById(tab).addEventListener('click', function () {
+          show(tab);
+          if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+        });
+      });
+      fromHash();
+      window.addEventListener('hashchange', fromHash);
+      function render(tab, key) {
+        var grid = document.getElementById(tab + '-grid');
+        var list = [];
+        try {
+          var saved = JSON.parse(localStorage.getItem(key) || '[]');
+          if (Array.isArray(saved)) list = saved.filter(function (slug) {
+            return typeof slug === 'string' && Object.prototype.hasOwnProperty.call(data, slug);
+          });
+        } catch (e) {}
+        var frag = document.createDocumentFragment();
+        list.forEach(function (slug) {
+          var link = document.createElement('a');
+          link.href = '/' + slug + '/';
+          link.textContent = data[slug].n;
+          link.title = data[slug].c;
+          frag.appendChild(link);
+        });
+        grid.replaceChildren(frag);
+        document.getElementById(tab + '-empty').hidden = list.length > 0;
       }
       function renderAll() {
-        render('zeropdf-recent', 'recent-grid', 'recent-empty');
-        render('zeropdf-favs', 'favorites-grid', 'favorites-empty');
+        render('recent', 'zeropdf-recent');
+        render('favorites', 'zeropdf-favs');
       }
       renderAll();
-      document.addEventListener('zeropdf:favs-changed', renderAll);
+      ['zeropdf:favs-changed', 'zeropdf:lists-changed'].forEach(function (event) {
+        document.addEventListener(event, renderAll);
+      });
+      window.addEventListener('pageshow', renderAll);
     })();
   </script>
 </BaseLayout>
+<style>
+  .desk { --line: #e1e4e9; --muted: #575f6d; --surface: #f6f7f9; --ink: #151820; --inverse: white;
+    --active: color-mix(in srgb, var(--accent) 76%, #000); padding-block: clamp(2rem, 4.3vw, 3.8rem) 0; }
+  :global(.dark) .desk { --line: #393a42; --muted: #b1b1bd; --surface: #212228; --ink: #f2f3f7; --inverse: #14161c;
+    --active: color-mix(in srgb, var(--accent) 75%, white); }
+  .welcome { display:grid; align-items:center; gap:1.5rem; }
+  .kicker { display:flex; align-items:center; gap:.65rem; color:var(--muted); letter-spacing:.14em; font-size:.68rem; font-weight:700; }
+  .kicker::before { content:''; width:1.25rem; height:2px; background:var(--accent); }
+  .desk h1 { margin:.9rem 0; font-size:clamp(2rem, 4.1vw, 3.75rem); font-weight:700; line-height:1.07; letter-spacing:-.055em; text-wrap:balance; }
+  .desk h1 span { color:var(--active); }
+  .intro { max-width:30rem; font-size:.96rem; line-height:1.6; color:var(--muted); }
+  .suggestions, .help-links, .section-head { display:flex; align-items:center; flex-wrap:wrap; gap:.55rem; }
+  .suggestions { margin-top:.95rem; color:var(--muted); font-size:.775rem; }
+  .suggestions a, .saved-grid :global(a) { border:1px solid var(--line); padding:.38rem .65rem; border-radius:2rem; }
+  .desk-section { margin-top:clamp(2.3rem, 4vw, 3.65rem); }
+  .section-head { justify-content:space-between; margin-bottom:1rem; }
+  .section-head a { font-size:.85rem; font-weight:600; }
+  .section-head a span { margin-left:.15rem; color:var(--active); }
+  .desk h2 { line-height:1.2; font-size:clamp(1.25rem, 2vw, 1.45rem); font-weight:650; letter-spacing:-.035em; }
+  .action-grid, .category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.75rem; }
+  .action { border:1px solid var(--line); border-radius:var(--card-radius); position:relative; }
+  .action a { display:flex; height:100%; flex-direction:column; align-items:flex-start; padding:1rem; border-radius:inherit; }
+  .action a svg { color:var(--active); margin-bottom:1.2rem; }
+  .action button { display:grid; place-items:center; width:2.5rem; height:2.5rem; position:absolute; right:.2rem; top:.3rem; color:var(--muted); }
+  .action button.is-fav, .action button:hover { color:#d69216; }
+  .action button.is-fav svg { fill:currentColor; }
+  .desk strong { display:block; font-size:.95rem; line-height:1.3; letter-spacing:-.017em; font-weight:650; }
+  .action a span, .category-grid div span { display:block; margin-top:.35rem; color:var(--muted); font-size:.8rem; line-height:1.4; }
+  .switch { display:flex; padding:.22rem; background:var(--surface); border:1px solid var(--line); border-radius:var(--card-radius); }
+  .switch button { scroll-margin-top:8rem; padding:.4rem .85rem; font-weight:600; font-size:.8rem; border-radius:calc(var(--card-radius) * .7); color:var(--muted); }
+  .switch button[aria-pressed="true"] { background:var(--ink); color:var(--inverse); }
+  .saved-panel { font-size:.86rem; color:var(--muted); border:1px dashed var(--line); border-radius:var(--card-radius); padding:1rem; }
+  .saved-grid { display:flex; flex-wrap:wrap; gap:.5rem; color:var(--ink); }
+  .category-grid { grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr)); gap:0 1.75rem; }
+  .category-grid a { display:flex; justify-content:space-between; align-items:center; border-top:1px solid var(--line); padding:1.15rem 0; gap:.85rem; }
+  .category-grid small { background:var(--surface); color:var(--muted); font-variant-numeric:tabular-nums; border:1px solid var(--line); padding:.15rem .5rem; border-radius:.4rem; }
+  .help-strip { margin-top:2.8rem; padding:clamp(1.15rem, 3vw, 2rem); border:1px solid var(--line); border-radius:var(--card-radius); background:var(--surface); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem; }
+  .help-strip p { font-size:.86rem; color:var(--muted); margin-top:.4rem; max-width:34rem; }
+  .help-links a { display:inline-block; font-size:.85rem; font-weight:600; padding:.72rem .9rem; text-align:center; border-radius:calc(var(--card-radius) * .75); }
+  .help-links .primary { background:var(--ink); color:var(--inverse); }
+  .desk a:hover:not(.primary), .saved-grid :global(a:hover) { color:var(--active); }
+  .action:hover, .action:focus-within { background:var(--accent-soft); border-color:var(--accent); }
+  .desk :global(:focus-visible) { outline:2px solid var(--active); outline-offset:3px; }
+  .desk :global(input:focus-visible) { outline:none; }
+  @media(min-width:800px) { .welcome { grid-template-columns:minmax(0,1.4fr) minmax(17rem,1fr); gap:clamp(1.5rem,3.6vw,3.7rem); } }
+  @media(min-width:1140px) { .action-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+  @media(max-width:490px) {
+    .action-grid { gap:.55rem; }
+    .action a { padding:.85rem .7rem; }
+    .desk strong { font-size:.88rem; }
+    .help-links, .help-links a { width:100%; }
+    .help-links a:not(.primary) { border:1px solid var(--line); }
+  }
+  @media(prefers-reduced-motion:no-preference) {
+    .action, .switch button, .desk a { transition:color .16s,background-color .16s, border-color .16s; }
+    .saved-panel:not([hidden]), .desk :global(.file-choices) { animation:reveal .18s ease-out; }
+    @keyframes reveal { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }
+  }
+</style>

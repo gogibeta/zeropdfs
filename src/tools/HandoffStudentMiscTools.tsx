@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'preact/hooks';
 
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 type Props = { tool: ToolDef };
 
 function dlText(text: string, filename: string, mime = 'text/plain') {
@@ -376,13 +376,13 @@ export default function HandoffStudentMiscTools({ tool }: Props) {
       setWheelWinner(items[idx]);
     };
     return (
-      <div className="grid md:grid-cols-2 gap-4 items-center">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
         <div className="space-y-3">
           <textarea value={wheelItems} onInput={(e) => setWheelItems(e.currentTarget.value)} rows={8} className="input-field w-full text-xs" placeholder="One choice per line..." />
           <button className="btn-primary text-xs w-full" onClick={spin}>Spin the Wheel!</button>
           {wheelWinner && <div className="p-3 rounded-xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-bold text-center">Winner: {wheelWinner}</div>}
         </div>
-        <canvas ref={wheelCanvasRef} width={320} height={320} className="mx-auto" />
+        <canvas ref={wheelCanvasRef} width={320} height={320} className="mx-auto h-auto max-w-full" />
       </div>
     );
   }
@@ -491,7 +491,7 @@ export default function HandoffStudentMiscTools({ tool }: Props) {
     return (
       <div className="space-y-4">
         {slug === 'remove-line-breaks' && (
-          <div className="flex gap-2 text-xs">
+          <div className="flex flex-wrap gap-2 text-xs">
             <button className={lbMode === 'keep-para' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setLbMode('keep-para')}>Preserve Paragraphs</button>
             <button className={lbMode === 'space' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setLbMode('space')}>Replace with Space</button>
             <button className={lbMode === 'none' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setLbMode('none')}>Strip All</button>

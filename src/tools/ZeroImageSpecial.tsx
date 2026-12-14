@@ -4,7 +4,7 @@
 // (letter/emoji favicon pack). Each is self-contained with its own UI.
 import React, { useRef, useState } from 'react';
 import JSZip from 'jszip';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
 import { encodeGif, encodeIco } from '../lib/imageEngine';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
@@ -35,19 +35,19 @@ export function VideoToGif({ tool }: { tool: ToolDef }) {
       const dur = v.duration || 0;
       const s0 = Math.max(0, Math.min(start, Math.max(0, dur - 0.1)));
       const len = Math.max(0.5, Math.min(length, dur - s0 || length));
-      const frames: { data: Uint8ClampedArray; width: number; height: number; delay: number }[] = [];
+      const frames: { data: Uint8ClampedArray; width: number; height: number; delayMs: number }[] = [];
       const w = Math.max(64, Math.min(800, width));
       const h = Math.max(1, Math.round((v.videoHeight / Math.max(1, v.videoWidth)) * w));
       const c = document.createElement('canvas'); c.width = w; c.height = h;
       const ctx = c.getContext('2d')!;
       const count = Math.max(1, Math.round(len * fps));
-      const delay = Math.round(1000 / fps);
+      const delayMs = 1000 / fps;
       for (let i = 0; i < count; i++) {
         const t = s0 + (i / count) * len;
         v.currentTime = Math.min(t, dur - 0.05);
         await new Promise<void>((res) => { v.onseeked = () => res(); });
         ctx.drawImage(v, 0, 0, w, h);
-        frames.push({ data: ctx.getImageData(0, 0, w, h).data, width: w, height: h, delay });
+        frames.push({ data: ctx.getImageData(0, 0, w, h).data, width: w, height: h, delayMs });
         setStatus(`Capturing frame ${i + 1} / ${count}…`);
       }
       URL.revokeObjectURL(url);

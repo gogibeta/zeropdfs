@@ -2,7 +2,7 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolCard from '../components/ToolCard.astro';
 import { TOOLS, ToolDef } from '../data/tools';
-import { CATEGORY_ACCENT, ENGINE_SPECS, categoryToSlug } from '../lib/catMeta';
+import { CATEGORY_ACCENT, categoryToSlug } from '../lib/catMeta';
 import { DEAD_SLUG_REDIRECTS, MERGED_SLUG_REDIRECTS } from '../lib/slugAliases';
 import { getToolSeoGuide } from '../lib/toolSeoContent';
 
@@ -31,9 +31,11 @@ import ZeroPhotoStudio from '../tools/ZeroPhotoStudio';
 import TrendsGlobalTools from '../tools/TrendsGlobalTools';
 import StudentGraphStudio from '../tools/StudentGraphStudio';
 import DevRelTools from '../tools/DevRelTools';
+import PlanningTools from '../tools/PlanningTools';
 
 export function getStaticPaths() {
-  const paths = TOOLS.map((tool) => ({
+  // The dedicated editor route owns this canonical URL; keep it in the catalog only.
+  const paths = TOOLS.filter((tool) => tool.slug !== 'pdf-editor-pro').map((tool) => ({
     params: { slug: tool.slug },
     props: { tool },
   }));
@@ -57,8 +59,12 @@ export function getStaticPaths() {
 const { tool, redirectTo } = Astro.props as { tool: ToolDef; redirectTo?: string };
 if (redirectTo) return Astro.redirect(`/${redirectTo}/`, 301);
 const catSlug = categoryToSlug(tool.category);
-const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
-const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 6);
+// Prefer tools for the same job instead of placing the same six links on every page.
+const terms = new Set(tool.slug.split('-').filter((part) => part.length > 2 && !['calculator', 'generator', 'converter'].includes(part)));
+const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug)
+  .map((t) => ({ t, score: t.slug.split('-').filter((part) => terms.has(part)).length }))
+  .sort((a, b) => b.score - a.score || Number(b.t.module === tool.module) - Number(a.t.module === tool.module))
+  .slice(0, 6).map(({ t }) => t);
 const SITE = 'https://zeropdf.cv';
 const pageUrl = `${SITE}/${tool.slug}/`;
 const seoGuide = getToolSeoGuide(tool);
@@ -78,7 +84,7 @@ const jsonLd = {
       operatingSystem: 'Any',
       browserRequirements: 'Requires JavaScript and HTML5',
       isAccessibleForFree: true,
-      featureList: seoGuide.featureList,
+      ...(seoGuide.featureList.length ? { featureList: seoGuide.featureList } : {}),
       publisher: { '@id': `${SITE}/#org` },
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     },
@@ -136,7 +142,7 @@ const jsonLd = {
       </div>
       <div class="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
         <span class="inline-block h-2 w-2 rounded-full bg-emerald-500"></span>
-        Runs on your device
+        {tool.slug === 'chat-with-pdf' || tool.slug === 'summarize-pdf' ? 'Optional external AI' : 'Runs in your browser'}
       </div>
     </div>
 
@@ -153,7 +159,9 @@ const jsonLd = {
           var iv = setInterval(function () {
             tries++;
             var island = box.parentElement ? box.parentElement.querySelector('astro-island') : null;
-            if ((island && island.children.length > 0) || tries > 80) { clearInterval(iv); box.remove(); }
+            if (island && island.children.length > 0) { clearInterval(iv); box.remove(); }
+            else if (tries === 80) { box.textContent = 'Still loading. Check your connection or reload this page.'; }
+            else if (tries > 600) { clearInterval(iv); }
           }, 100);
         })();
       </script>
@@ -182,19 +190,15 @@ const jsonLd = {
       {tool.module === 'zp-trends' && <TrendsGlobalTools client:only="preact" tool={tool} />}
       {tool.module === 'graph-studio' && <StudentGraphStudio client:only="preact" tool={tool} />}
       {tool.module === 'zp-devrel' && <DevRelTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-devrel-planning' && <PlanningTools client:only="preact" tool={tool} />}
     </div>
 
-    {/* Static 0-JS 1,000+ Word Humanized SEO Guide & Technical Specs */}
+    {/* Render a guide only where we have specific advice. */}
+    {seoGuide.intro.length > 0 && (
     <article class="mt-10 space-y-6 text-sm leading-relaxed text-[#4b505c] dark:text-[#b4b6be]">
       <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
-        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">What {tool.name} Does and When to Use It</h2>
+        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Using {tool.name}</h2>
         {seoGuide.intro.map((p) => <p>{p}</p>)}
-        <dl class="mt-4 grid gap-x-6 gap-y-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4 text-xs sm:grid-cols-2">
-          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Processing Mode</dt><dd>{specs.engine}</dd></div>
-          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Server Uploads</dt><dd class="font-semibold text-emerald-600 dark:text-emerald-400">None (0 bytes sent)</dd></div>
-          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Offline Support</dt><dd>{specs.offline}</dd></div>
-          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Supported Input</dt><dd>{specs.input}</dd></div>
-        </dl>
       </section>
 
       {seoGuide.sections.map((sec) => (
@@ -222,7 +226,7 @@ const jsonLd = {
 
       {seoGuide.workflowLinks.length > 0 && (
         <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
-          <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Companion Tools to Pair with {tool.name}</h2>
+          <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Related tasks</h2>
           <div class="grid gap-3 sm:grid-cols-2">
             {seoGuide.workflowLinks.map((w) => (
               <a href={`/${w.slug}/`} class="block rounded-xl border border-[#e6e7ea] dark:border-[#323238] p-4 transition-colors hover:border-blue-500/50">
@@ -234,8 +238,9 @@ const jsonLd = {
         </section>
       )}
 
+      {seoGuide.faqs.length > 0 && (
       <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-4">
-        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Frequently Asked Questions about {tool.name}</h2>
+        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Common questions</h2>
         <div class="grid gap-4 sm:grid-cols-2">
           {seoGuide.faqs.map((faq) => (
             <div>
@@ -245,7 +250,9 @@ const jsonLd = {
           ))}
         </div>
       </section>
+      )}
     </article>
+    )}
 
     <section class="mt-10">
       <div class="mb-3 flex items-center justify-between">

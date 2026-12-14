@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
 import {

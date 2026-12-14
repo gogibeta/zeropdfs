@@ -1,7 +1,7 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import QRCode from 'qrcode';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { CaptionControls, CaptionDragChip, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 
 function dlText(text: string, filename: string, mime = 'text/plain') {
@@ -756,7 +756,7 @@ export default function TrendsGlobalTools({ tool }: { tool: ToolDef }) {
     const json = JSON.stringify(obj, null, 2);
     return (
       <div className="space-y-4 text-xs">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button className={mcpTarget === 'claude' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setMcpTarget('claude')}>Claude Desktop / Cursor (.mcp.json)</button>
           <button className={mcpTarget === 'vscode' ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setMcpTarget('vscode')}>VS Code (.vscode/mcp.json)</button>
         </div>

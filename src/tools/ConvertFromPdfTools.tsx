@@ -1,6 +1,6 @@
 import { PDF_FROM_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import LoadingState, { useBusyJob } from '../components/LoadingState';

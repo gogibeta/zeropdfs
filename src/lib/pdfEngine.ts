@@ -97,16 +97,22 @@ export async function extractOrDeletePages(
   return out.save({ useObjectStreams: true });
 }
 
-export async function splitPdfToZip(bytes: Uint8Array, baseName: string, ranges?: number[][]): Promise<Blob> {
+export async function splitPdfToZip(
+  bytes: Uint8Array, baseName: string, ranges?: number[][],
+  preparePart?: (part: PDFDocument, sourcePages: number[]) => void,
+): Promise<Blob> {
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const zip = new JSZip();
   const groups = ranges && ranges.length ? ranges : Array.from({ length: src.getPageCount() }, (_, i) => [i + 1]);
   for (let g = 0; g < groups.length; g++) {
     const out = await PDFDocument.create();
-    const idxs = groups[g].map((n) => n - 1).filter((n) => n >= 0 && n < src.getPageCount());
-    if (!idxs.length) continue;
+    const idxs = groups[g].map((n) => n - 1);
+    if (!idxs.length || idxs.some((i) => !Number.isInteger(i) || i < 0 || i >= src.getPageCount())) {
+      throw new Error(`Part ${g + 1} contains an invalid page selection.`);
+    }
     const copied = await out.copyPages(src, idxs);
     copied.forEach((p) => out.addPage(p));
+    preparePart?.(out, groups[g]);
     const saved = await out.save({ useObjectStreams: true });
     zip.file(`${stripExt(baseName)}_part_${String(g + 1).padStart(2, '0')}.pdf`, saved);
   }
@@ -114,6 +120,7 @@ export async function splitPdfToZip(bytes: Uint8Array, baseName: string, ranges?
 }
 
 export async function splitPdfBySize(bytes: Uint8Array, maxBytes: number, baseName: string): Promise<{ zip: Blob; partCount: number }> {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) throw new Error('Enter a valid positive size limit.');
   const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const total = src.getPageCount();
   const zip = new JSZip();
@@ -128,11 +135,13 @@ export async function splitPdfBySize(bytes: Uint8Array, maxBytes: number, baseNa
       const copied = await candidate.copyPages(src, idxs);
       copied.forEach((p) => candidate.addPage(p));
       const saved = await candidate.save({ useObjectStreams: true });
-      if (saved.byteLength <= maxBytes || end === start) {
+      if (saved.byteLength <= maxBytes) {
         lastValidBytes = saved;
         end++;
-        if (saved.byteLength > maxBytes) break;
       } else {
+        if (end === start) throw new Error(
+          `Page ${start + 1} alone is ${saved.byteLength.toLocaleString()} bytes, above the ${maxBytes.toLocaleString()}-byte limit. Raise the limit or compress that page first. No ZIP was saved.`,
+        );
         break;
       }
     }
@@ -181,30 +190,10 @@ export async function splitPdfInHalf(bytes: Uint8Array, mode: 'document' | 'slic
   return out.save({ useObjectStreams: true });
 }
 
-export async function splitByTextOrBookmarks(
-  bytes: Uint8Array,
-  baseName: string,
-  mode: 'text' | 'bookmarks',
-  phrase = ''
-): Promise<{ zip: Blob; partCount: number }> {
-  const pdf = await loadPdfJs(bytes);
+export async function splitPdfByText(bytes: Uint8Array, baseName: string, phrase = ''): Promise<{ zip: Blob; partCount: number }> {
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
   const splitStarts = new Set<number>([1]);
-  if (mode === 'bookmarks') {
-    const outline = await pdf.getOutline();
-    if (outline) {
-      for (const item of outline) {
-        try {
-          const dest = typeof item.dest === 'string' ? await pdf.getDestination(item.dest) : item.dest;
-          if (dest && dest[0]) {
-            const pageIndex = await pdf.getPageIndex(dest[0]);
-            splitStarts.add(pageIndex + 1);
-          }
-        } catch {
-          // ignore unresolvable bookmark
-        }
-      }
-    }
-  } else if (phrase.trim()) {
+  if (phrase.trim()) {
     const needle = phrase.trim().toLowerCase();
     const texts = await extractAllPagesText(bytes);
     texts.forEach((t, idx) => {
@@ -215,74 +204,41 @@ export async function splitByTextOrBookmarks(
   const ranges: number[][] = [];
   for (let i = 0; i < sorted.length; i++) {
     const from = sorted[i];
-    const to = i + 1 < sorted.length ? sorted[i + 1] - 1 : pdf.numPages;
+    const to = i + 1 < sorted.length ? sorted[i + 1] - 1 : doc.getPageCount();
     if (from <= to) ranges.push(Array.from({ length: to - from + 1 }, (_, k) => from + k));
   }
   return { zip: await splitPdfToZip(bytes, baseName, ranges), partCount: ranges.length };
 }
 
-export async function compressPdf(
-  bytes: Uint8Array,
-  options: { quality: number; scale: number; grayscale?: boolean; targetKB?: number },
-  onProgress?: (p: number) => void
-): Promise<Uint8Array> {
-  // First try lossless structural optimization
-  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  doc.setTitle('');
-  doc.setAuthor('');
-  doc.setSubject('');
-  doc.setKeywords([]);
-  doc.setProducer('ZeroPDF');
-  doc.setCreator('ZeroPDF');
+/** Never replace a document with larger bytes, and never flatten searchable
+ * text, links or forms merely because an image-only copy is smaller. */
+async function optimizeStructure(bytes: Uint8Array): Promise<Uint8Array> {
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
   let lossless = await doc.save({ useObjectStreams: true, addDefaultPage: false });
   // qpdf structural compression (batch 64): recompress streams + object
   // streams, image data untouched. Often beats the pdf-lib re-save; take
   // whichever lossless candidate is smaller before any raster fallback.
   const qpdfLossless = await compressPdfLossless(lossless);
   if (qpdfLossless && qpdfLossless.byteLength < lossless.byteLength) lossless = qpdfLossless;
+  return lossless.byteLength < bytes.byteLength ? lossless : bytes;
+}
+
+export async function compressPdf(
+  bytes: Uint8Array,
+  options: { quality: number; scale: number; grayscale?: boolean; targetKB?: number; allowRaster?: boolean },
+  onProgress?: (p: number) => void
+): Promise<Uint8Array> {
+  if (options.targetKB && options.targetKB > 0) {
+    return (await compressPdfToTarget(bytes, options.targetKB, onProgress, options.allowRaster)).bytes;
+  }
+  const lossless = await optimizeStructure(bytes);
+  if (!options.allowRaster) return lossless;
 
   const renderAt = async (scale: number, quality: number, grayscale: boolean): Promise<Uint8Array> => {
     const pdf = await loadPdfJs(bytes);
-    const out = await PDFDocument.create();
-    for (let i = 1; i <= pdf.numPages; i++) {
-      const page = await pdf.getPage(i);
-      const origVp = page.getViewport({ scale: 1 });
-      const canvas = await renderPageToCanvas(pdf, i, scale);
-      if (grayscale) {
-        const ctx = canvas.getContext('2d')!;
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        smartInvertRGBA(imgData.data, 'grayscale');
-        ctx.putImageData(imgData, 0, 0);
-      }
-      const dataUrl = canvas.toDataURL('image/jpeg', quality);
-      const jpgBytes = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-      const img = await out.embedJpg(jpgBytes);
-      const p = out.addPage([origVp.width, origVp.height]);
-      p.drawImage(img, { x: 0, y: 0, width: origVp.width, height: origVp.height });
-      onProgress?.(Math.round((i / pdf.numPages) * 100));
-    }
-    return out.save({ useObjectStreams: true });
+    try { return await rasterPdf(pdf, scale, quality, grayscale, onProgress); }
+    finally { await pdf.loadingTask.destroy(); }
   };
-
-  if (options.targetKB && options.targetKB > 0) {
-    const targetBytes = options.targetKB * 1024;
-    if (lossless.byteLength <= targetBytes) return lossless;
-    const presets: Array<[number, number, boolean]> = [
-      [1.35, 0.78, false],
-      [1.15, 0.65, false],
-      [1.0, 0.52, false],
-      [0.85, 0.42, false],
-      [0.72, 0.34, true],
-      [0.6, 0.25, true],
-    ];
-    let best = lossless;
-    for (const [sc, q, gs] of presets) {
-      const res = await renderAt(sc, q, gs);
-      if (res.byteLength < best.byteLength) best = res;
-      if (res.byteLength <= targetBytes) return res;
-    }
-    return best;
-  }
 
   const raster = await renderAt(options.scale, options.quality, Boolean(options.grayscale));
   return raster.byteLength < lossless.byteLength ? raster : lossless;
@@ -317,7 +273,10 @@ export async function analyzePdfSize(bytes: Uint8Array) {
 
 export async function rotatePdf(bytes: Uint8Array, angle: 90 | 180 | 270, pages1Based?: number[]): Promise<Uint8Array> {
   const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const sel = pages1Based && pages1Based.length ? new Set(pages1Based) : null;
+  if (pages1Based && (!pages1Based.length || pages1Based.some((n) => !Number.isInteger(n) || n < 1 || n > doc.getPageCount()))) {
+    throw new Error('Select valid pages to rotate.');
+  }
+  const sel = pages1Based ? new Set(pages1Based) : null;
   doc.getPages().forEach((page, idx) => {
     if (!sel || sel.has(idx + 1)) {
       const cur = page.getRotation().angle;
@@ -596,10 +555,47 @@ export async function invertPdfColors(
 
 export interface RedactBox {
   page: number; // 1-based
+  // Coordinates relative to the displayed page after cropping and rotation.
   xPct: number;
   yPct: number;
   wPct: number;
   hPct: number;
+}
+
+/** Find a conservative text-run rectangle in the rendered viewport. A PDF
+ * text item's coordinates are not canvas coordinates on cropped/rotated pages. */
+export function textRunRedactionBox(
+  page: pdfjsLib.PDFPageProxy,
+  item: { transform: number[]; width: number; height: number; dir?: string },
+  style?: { ascent?: number; descent?: number; vertical?: boolean },
+): RedactBox {
+  const [a, b, c, d, x, y] = item.transform;
+  const xLen = Math.hypot(a, b), yLen = Math.hypot(c, d);
+  if (![xLen, yLen, x, y, item.width, item.height].every(Number.isFinite) ||
+    xLen <= 0 || yLen <= 0 || item.width <= 0 || style?.vertical || item.dir === 'rtl' || item.dir === 'ttb') {
+    throw new Error(`Cannot reliably position this text on page ${page.pageNumber}. Use the manual redaction box.`);
+  }
+  const height = Math.max(yLen, item.height);
+  const pad = Math.max(2, height * 0.17);
+  const ascent = Math.max(1, typeof style?.ascent === 'number' && Number.isFinite(style.ascent) ? style.ascent : 1);
+  const descent = Math.min(-0.35, typeof style?.descent === 'number' && Number.isFinite(style.descent) ? style.descent : -0.35);
+  const viewport = page.getViewport({ scale: 1 });
+  const corners = [-pad, item.width + pad].flatMap(along =>
+    [descent * height - pad, ascent * height + pad].map(up =>
+      viewport.convertToViewportPoint(x + along * a / xLen + up * c / yLen, y + along * b / xLen + up * d / yLen),
+    ),
+  );
+  const left = Math.max(0, Math.min(...corners.map(pt => pt[0])));
+  const top = Math.max(0, Math.min(...corners.map(pt => pt[1])));
+  const right = Math.min(viewport.width, Math.max(...corners.map(pt => pt[0])));
+  const bottom = Math.min(viewport.height, Math.max(...corners.map(pt => pt[1])));
+  if (!(right > left && bottom > top)) {
+    throw new Error(`Matched text is outside the displayed region of page ${page.pageNumber}. Review the PDF before sharing.`);
+  }
+  return {
+    page: page.pageNumber, xPct: left / viewport.width, yPct: top / viewport.height,
+    wPct: (right - left) / viewport.width, hPct: (bottom - top) / viewport.height,
+  };
 }
 
 /** True destructive redaction: rasterizes affected pages with solid black boxes so underlying text/vectors are permanently destroyed */
@@ -610,29 +606,52 @@ export async function applyDestructiveRedaction(bytes: Uint8Array, boxes: Redact
   // original size. The old version rasterized EVERY page, which is why a
   // 2.75 MB file came back at 5.91 MB after one redaction.
   const pdf = await loadPdfJs(bytes);
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const out = await PDFDocument.create();
-  const boxedPages = new Set(boxes.map((b) => b.page));
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const vp = page.getViewport({ scale: 1 });
-    if (!boxedPages.has(i)) {
-      const [copied] = await out.copyPages(src, [i - 1]);
-      out.addPage(copied);
-      continue;
+  try {
+    const byPage = new Map<number, RedactBox[]>();
+    if (!boxes.length) throw new Error('Select at least one redaction box.');
+    for (const box of boxes) {
+      const { page, xPct, yPct, wPct, hPct } = box;
+      if (!Number.isInteger(page) || page < 1 || page > pdf.numPages) {
+        throw new Error(`Choose a redaction page from 1 to ${pdf.numPages}. No PDF was saved.`);
+      }
+      if (![xPct, yPct, wPct, hPct].every(Number.isFinite) || xPct < 0 || yPct < 0 ||
+        wPct <= 0 || hPct <= 0 || xPct + wPct > 1.0000001 || yPct + hPct > 1.0000001) {
+        throw new Error(`The redaction box on page ${page} must have a positive size and fit inside the displayed page. No PDF was saved.`);
+      }
+      const group = byPage.get(page) ?? [];
+      group.push(box);
+      byPage.set(page, group);
     }
-    const canvas = await renderPageToCanvas(pdf, i, 3);
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#000000';
-    for (const b of boxes.filter((x) => x.page === i)) {
-      ctx.fillRect(b.xPct * canvas.width, b.yPct * canvas.height, b.wPct * canvas.width, b.hPct * canvas.height);
+    const src = await PDFDocument.load(bytes);
+    const out = await PDFDocument.create();
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const group = byPage.get(i);
+      if (!group) {
+        const [copied] = await out.copyPages(src, [i - 1]);
+        out.addPage(copied);
+        continue;
+      }
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 1 });
+      const canvas = await renderPageToCanvas(pdf, i, 3);
+      const ctx = canvas.getContext('2d')!;
+      ctx.fillStyle = '#000000';
+      for (const b of group) {
+        // Round outward so anti-aliased edges cannot shrink the black area.
+        const x = Math.floor(b.xPct * canvas.width), y = Math.floor(b.yPct * canvas.height);
+        const endX = Math.ceil((b.xPct + b.wPct) * canvas.width), endY = Math.ceil((b.yPct + b.hPct) * canvas.height);
+        ctx.fillRect(x, y, endX - x, endY - y);
+      }
+      const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
+      canvas.width = canvas.height = 0;
+      const img = await out.embedJpg(jpg);
+      const p = out.addPage([vp.width, vp.height]);
+      p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
     }
-    const jpg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.95).split(',')[1]), (c) => c.charCodeAt(0));
-    const img = await out.embedJpg(jpg);
-    const p = out.addPage([vp.width, vp.height]);
-    p.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
+    return await out.save({ useObjectStreams: true });
+  } finally {
+    await pdf.loadingTask.destroy();
   }
-  return out.save({ useObjectStreams: true });
 }
 
 export async function scanPiiAndRedact(bytes: Uint8Array, applyRedact: boolean) {
@@ -1076,21 +1095,38 @@ export async function splitOddEvenPdf(bytes: Uint8Array, baseName: string): Prom
 export async function compressPdfToTarget(
   bytes: Uint8Array,
   targetKB: number,
-  onProgress?: (p: number) => void
+  onProgress?: (p: number) => void,
+  allowRaster = false,
 ): Promise<{ bytes: Uint8Array; reachedTarget: boolean; smallestBytes: number; attempts: number }> {
   const targetBytes = Math.max(1, targetKB) * 1024;
-  let lossless = await (async () => {
-    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-    doc.setTitle(''); doc.setAuthor(''); doc.setSubject(''); doc.setKeywords([]);
-    doc.setProducer('ZeroPDF'); doc.setCreator('ZeroPDF');
-    return doc.save({ useObjectStreams: true, addDefaultPage: false });
-  })();
-  // Try qpdf lossless object-stream compression BEFORE any lossy rasterization
-  const qpdfLossless = await compressPdfLossless(lossless);
-  if (qpdfLossless && qpdfLossless.byteLength < lossless.byteLength) lossless = qpdfLossless;
-  if (lossless.byteLength <= targetBytes) return { bytes: lossless, reachedTarget: true, smallestBytes: lossless.byteLength, attempts: 0 };
+  const lossless = await optimizeStructure(bytes);
+  if (!allowRaster || lossless.byteLength <= targetBytes) {
+    return { bytes: lossless, reachedTarget: lossless.byteLength <= targetBytes, smallestBytes: lossless.byteLength, attempts: 0 };
+  }
   const pdf = await loadPdfJs(bytes);
-  const renderAt = async (scale: number, quality: number, grayscale: boolean): Promise<Uint8Array> => {
+  const ladder: Array<[number, number, boolean]> = [
+    [1.35, 0.78, false], [1.15, 0.65, false], [1.0, 0.52, false], [0.85, 0.42, false],
+    [0.72, 0.34, true], [0.6, 0.25, true], [0.45, 0.2, true], [0.35, 0.15, true],
+  ];
+  let best = lossless;
+  let attempts = 0;
+  try {
+    for (const [sc, q, gs] of ladder) {
+      attempts++;
+      const res = await rasterPdf(pdf, sc, q, gs, onProgress);
+      if (res.byteLength < best.byteLength) best = res;
+      if (res.byteLength <= targetBytes) return { bytes: res, reachedTarget: true, smallestBytes: res.byteLength, attempts };
+    }
+    return { bytes: best, reachedTarget: false, smallestBytes: best.byteLength, attempts };
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
+async function rasterPdf(
+  pdf: pdfjsLib.PDFDocumentProxy, scale: number, quality: number, grayscale: boolean,
+  onProgress?: (p: number) => void,
+): Promise<Uint8Array> {
     const out = await PDFDocument.create();
     for (let i = 1; i <= pdf.numPages; i++) {
       const page = await pdf.getPage(i);
@@ -1110,26 +1146,6 @@ export async function compressPdfToTarget(
       onProgress?.(Math.round((i / pdf.numPages) * 100));
     }
     return out.save({ useObjectStreams: true });
-  };
-  const ladder: Array<[number, number, boolean]> = [
-    [1.35, 0.78, false],
-    [1.15, 0.65, false],
-    [1.0, 0.52, false],
-    [0.85, 0.42, false],
-    [0.72, 0.34, true],
-    [0.6, 0.25, true],
-    [0.45, 0.2, true],
-    [0.35, 0.15, true],
-  ];
-  let best = lossless;
-  let attempts = 0;
-  for (const [sc, q, gs] of ladder) {
-    attempts++;
-    const res = await renderAt(sc, q, gs);
-    if (res.byteLength < best.byteLength) best = res;
-    if (res.byteLength <= targetBytes) return { bytes: res, reachedTarget: true, smallestBytes: res.byteLength, attempts };
-  }
-  return { bytes: best, reachedTarget: false, smallestBytes: best.byteLength, attempts };
 }
 
 /** Local extractive Q&A for chat-with-pdf: no API key needed. Scores each

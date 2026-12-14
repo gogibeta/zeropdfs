@@ -583,6 +583,32 @@ export async function applyEditorOperations(
 
   const form = doc.getForm();
   const redactBoxes: RedactBox[] = [];
+  const redactions = elements.filter(el => el.kind === 'redact');
+  if (redactions.length) {
+    // Editor positions are measured in the displayed PDF.js viewport, not
+    // the PDF media box. This matters for cropped or rotated pages.
+    const source = await loadPdfJs(pdfBytes);
+    const sizes = new Map<number, { width: number; height: number }>();
+    try {
+      for (const el of redactions) {
+        let view = sizes.get(el.pageIndex);
+        if (!view) {
+          const rendered = await source.getPage(el.pageIndex + 1);
+          view = rendered.getViewport({ scale: 1 });
+          sizes.set(el.pageIndex, view);
+        }
+        redactBoxes.push({
+          page: el.pageIndex + 1,
+          xPct: el.x / view.width,
+          yPct: el.y / view.height,
+          wPct: el.w / view.width,
+          hPct: el.h / view.height,
+        });
+      }
+    } finally {
+      await source.loadingTask.destroy();
+    }
+  }
 
   for (const el of elements) {
     const page = pages[el.pageIndex];
@@ -810,14 +836,6 @@ export async function applyEditorOperations(
       } catch {
         // Ignore duplicate field name edge cases
       }
-    } else if (el.kind === 'redact') {
-      redactBoxes.push({
-        pageIndex: el.pageIndex,
-        xNorm: Math.max(0, Math.min(1, el.x / pw)),
-        yNorm: Math.max(0, Math.min(1, el.y / ph)),
-        wNorm: Math.max(0.005, Math.min(1, el.w / pw)),
-        hNorm: Math.max(0.005, Math.min(1, el.h / ph)),
-      });
     }
   }
 
@@ -826,47 +844,26 @@ export async function applyEditorOperations(
 
   if (redactBoxes.length > 0) {
     outBytes = await applyDestructiveRedaction(outBytes, redactBoxes);
-    // Real post-redaction verification: re-extract text on every redacted page and prove 0 text remains inside any redacted box
+    // A raster-redacted page should have no text operators. This does not
+    // replace a visual check of the masks or an audit of other PDF content.
     try {
       const verifyPdf = await loadPdfJs(outBytes);
       try {
-        const byPage = new Map<number, RedactBox[]>();
-        for (const b of redactBoxes) {
-          const list = byPage.get(b.pageIndex) || [];
-          list.push(b);
-          byPage.set(b.pageIndex, list);
-        }
-        for (const [pgIdx, boxes] of byPage.entries()) {
-          const vPage = await verifyPdf.getPage(pgIdx + 1);
-          const vp = vPage.getViewport({ scale: 1 });
+        for (const pg of new Set(redactBoxes.map(box => box.page))) {
+          const vPage = await verifyPdf.getPage(pg);
           const tc = await vPage.getTextContent();
-          for (const it of (tc.items as any[]) || []) {
-            if (!it || typeof it.str !== 'string' || !it.str.trim() || !Array.isArray(it.transform)) continue;
-            const tx = it.transform[4];
-            const ty = it.transform[5];
-            const tw = Math.max(2, it.width || 4);
-            const th = Math.max(4, Math.hypot(it.transform[2], it.transform[3]) || it.height || 10);
-            // Convert PDF bottom-left text item to top-left normalized coords matching RedactBox
-            const ix0 = tx / vp.width;
-            const ix1 = (tx + tw) / vp.width;
-            const iy0 = 1 - (ty + th) / vp.height;
-            const iy1 = 1 - ty / vp.height;
-            for (const b of boxes) {
-              if (ix1 > b.xNorm && ix0 < b.xNorm + b.wNorm && iy1 > b.yNorm && iy0 < b.yNorm + b.hNorm) {
-                redactionVerified = false;
-                break;
-              }
-            }
-            if (!redactionVerified) break;
+          if (tc.items.some(item => 'str' in item && item.str.trim())) {
+            redactionVerified = false;
+            break;
           }
-          if (!redactionVerified) break;
         }
       } finally {
-        try { verifyPdf.destroy?.(); } catch {}
+        await verifyPdf.loadingTask.destroy();
       }
     } catch {
       redactionVerified = false;
     }
+    if (!redactionVerified) throw new Error('Could not verify the redacted pages. No PDF was saved.');
   }
 
   return { bytes: outBytes, removedCount, redactionVerified };

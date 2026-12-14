@@ -829,28 +829,30 @@ function fontFor(fonts: Fonts, style: CellStyle): PDFFont {
 
 function wrapLines(text: string, font: PDFFont, size: number, maxWidth: number): string[] {
   const lines: string[] = [];
-  for (const para of text.split('\n')) {
-    if (!para) { lines.push(''); continue; }
+  // A PDF cell cannot overflow into its neighbour as Excel sometimes can.
+  // Wrap long tokens, even when they follow a shorter word on the same line.
+  for (const paragraph of text.split(/\r\n?|\n/)) {
     let line = '';
-    for (const word of para.split(/(\s+)/)) {
-      if (!word) continue;
-      const trial = line + word;
-      if (font.widthOfTextAtSize(trial, size) <= maxWidth || !line.trim()) {
-        // A single over-long word gets hard-split.
-        if (font.widthOfTextAtSize(trial, size) > maxWidth && !line.trim() && word.trim().length > 1) {
-          let chunk = '';
-          for (const ch of word) {
-            if (font.widthOfTextAtSize(chunk + ch, size) > maxWidth && chunk) { lines.push(chunk); chunk = ch; }
-            else chunk += ch;
-          }
-          line = chunk;
-        } else line = trial;
+    for (const token of paragraph.split(/(\s+)/)) {
+      if (!token) continue;
+      if (line && font.widthOfTextAtSize(line + token, size) > maxWidth) {
+        lines.push(line.trimEnd());
+        line = '';
+        if (!token.trim()) continue;
+      }
+      if (font.widthOfTextAtSize(token, size) <= maxWidth) {
+        line += token;
       } else {
-        lines.push(line.replace(/\s+$/, ''));
-        line = word.replace(/^\s+/, '');
+        for (const ch of token) {
+          if (line && font.widthOfTextAtSize(line + ch, size) > maxWidth) {
+            lines.push(line);
+            line = '';
+          }
+          line += ch;
+        }
       }
     }
-    lines.push(line.replace(/\s+$/, ''));
+    lines.push(line.trimEnd());
   }
   return lines.length ? lines : [''];
 }
@@ -920,6 +922,10 @@ export async function spreadsheetToPdf(
         return w || (sheet.colWidthsPt[col] ?? 64) * scale;
       };
 
+      // Measurement and drawing must use exactly the same line breaks.
+      const cellLines = (cell: SheetCell, width: number, font: PDFFont, size: number) =>
+        wrapLines(pdfSafeText(cell.text), font, size, Math.max(1, width - 6));
+
       // Pre-measure row heights (wrap-aware), in scaled points.
       const rowHeight = (r: number): number => {
         let h = (sheet.rowHeightsPt.get(r) ?? 15) * scale;
@@ -928,10 +934,7 @@ export async function spreadsheetToPdf(
           if (!cell || cell.covered || !cell.text) continue;
           const size = Math.max(5, cell.style.size * scale);
           const font = fontFor(fonts, cell.style);
-          const text = pdfSafeText(cell.text);
-          const lines = cell.style.wrap || text.includes('\n')
-            ? wrapLines(text, font, size, Math.max(10, cellWidth(cell, c) - 6))
-            : [text];
+          const lines = cellLines(cell, cellWidth(cell, c), font, size);
           const needed = (lines.length * size * 1.25 + 4) / Math.max(cell.rowSpan, 1);
           if (needed > h) h = needed;
         }
@@ -953,6 +956,9 @@ export async function spreadsheetToPdf(
         if (!page) return;
         const h = rowHeight(r);
         const top = y;
+        if (top - h < margin - 0.01) {
+          throw new Error('Row ' + (r + 1) + ' is too tall to fit. Widen the source columns or choose a larger page size.');
+        }
         for (const c of group) {
           const cell = sheet.cells.get(`${r},${c}`);
           const cx = colX.get(c)!;
@@ -974,25 +980,18 @@ export async function spreadsheetToPdf(
           if (!cell.text) continue;
           const size = Math.max(5, cell.style.size * scale);
           const font = fontFor(fonts, cell.style);
-          const text = pdfSafeText(cell.text);
-          const lines = cell.style.wrap || text.includes('\n')
-            ? wrapLines(text, font, size, Math.max(10, w - 6))
-            : [text];
+          const lines = cellLines(cell, w, font, size);
           const lineH = size * 1.25;
           const blockH = lines.length * lineH;
           let ty = cell.style.valign === 'top' ? top - size - 2
             : cell.style.valign === 'middle' ? top - (spanH - blockH) / 2 - size
             : top - spanH + (blockH - size) + 3;
           const align = cell.style.align || (cell.numeric ? 'right' : 'left');
-          for (const line of lines) {
-            if (ty < top - spanH - 2) break;
-            let draw = line;
-            // Clip (with ellipsis) text that still overflows a non-wrap cell.
-            if (font.widthOfTextAtSize(draw, size) > w - 6) {
-              while (draw.length > 1 && font.widthOfTextAtSize(draw + '...', size) > w - 6) draw = draw.slice(0, -1);
-              draw = draw + '...';
-            }
+          for (const draw of lines) {
             const tw = font.widthOfTextAtSize(draw, size);
+            if (tw > w - 6 + 0.01 || ty < margin - 0.01 || ty < top - spanH - 0.01) {
+              throw new Error('A cell in row ' + (r + 1) + ' does not fit. Widen the column or use a larger page size.');
+            }
             const tx = align === 'right' ? cx + w - tw - 3
               : align === 'center' ? cx + (w - tw) / 2
               : cx + 3;

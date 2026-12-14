@@ -3,7 +3,8 @@ import path from 'node:path';
 
 const SITE = 'https://zeropdf.cv';
 const PUB = path.resolve('public');
-const TODAY = new Date().toISOString().slice(0, 10);
+// Omit lastmod until a meaningful per-page change date is available.
+// The build date is not the date every page was revised.
 
 const toolsTs = fs.readFileSync(path.resolve('src/data/tools.ts'), 'utf8');
 const match = toolsTs.match(/export const TOOLS: ToolDef\[\] = (\[[\s\S]*?\]);/);
@@ -65,12 +66,13 @@ Sitemap: ${SITE}/sitemap.xml
 `
 );
 
-// 3. sitemap.xml (Home + 13 Category Hubs + 4 Static Pages + 667 Tools = 685 URLs)
+// 3. Sitemap of canonical tools, guides, language hubs and categories.
 const urls = [
   { loc: `${SITE}/`, prio: '1.0', freq: 'weekly' },
   ...['pt-br','pt','hi','es','de','fr','it','nl','ja','ko','zh','pl','sv','tr','ar','ru','id','bn','ur','ta','te','kn','ml','mr','el'].map((l) => ({ loc: `${SITE}/${l}/`, prio: '0.95', freq: 'weekly' })),
   ...cats.map((c) => ({ loc: `${SITE}/category/${catSlug(c)}/`, prio: '0.9', freq: 'weekly' })),
   { loc: `${SITE}/tools/`, prio: '0.95', freq: 'weekly' },
+  { loc: `${SITE}/help/`, prio: '0.7', freq: 'monthly' },
   { loc: `${SITE}/about/`, prio: '0.7', freq: 'monthly' },
   { loc: `${SITE}/ilovepdf-alternative/`, prio: '0.8', freq: 'monthly' },
   { loc: `${SITE}/smallpdf-alternative/`, prio: '0.8', freq: 'monthly' },
@@ -100,24 +102,25 @@ const uniqueUrls = urls.filter((u) => { if (seenLocs.has(u.loc)) return false; s
 fs.writeFileSync(
   path.join(PUB, 'sitemap.xml'),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${uniqueUrls
-    .map((u) => `  <url><loc>${u.loc}</loc><lastmod>${TODAY}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.prio}</priority></url>`)
+    .map((u) => `  <url><loc>${u.loc}</loc><changefreq>${u.freq}</changefreq><priority>${u.prio}</priority></url>`)
     .join('\n')}\n</urlset>\n`
 );
 
 // 4. Detailed llms.txt (llmstxt.org compliant, zero internal tech jargon)
 const llms = [
-  '# ZeroPDF — Complete Private Browser Toolkit',
+  '# ZeroPDF — Browser tools and file processing',
   '',
-  `> ZeroPDF (${SITE}/) is a free, zero-sponsor, zero-watermark suite of ${tools.length} browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.`,
+  `> ZeroPDF (${SITE}/) is a free suite of ${tools.length} PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Standard file conversions run in the browser. Some tools download models or codecs, and features such as automatic subtitle translation send text to external services.`,
   '',
-  '## Core Guarantees & Architecture',
-  '- **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.',
-  '- **Zero Watermarks & Zero Paywalls**: Unlimited usage across all tools with no account required.',
-  '- **Smart Auto-Detect Dropzone**: Drop any file on the homepage and ZeroPDF automatically routes to matching tools.',
-  '- **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.',
+  '## How processing works',
+  '- **Processing choices**: Standard file processing is local. Optional external AI providers receive the text submitted for analysis.',
+  '- **Access**: No account required. File limits depend on the tool and available browser memory.',
+  '- **File suggestions**: Choose a file on the homepage to see suggested tools; select the file again in the tool.',
+  '- [Help & support](https://zeropdf.cv/help/): Troubleshooting, file limits and reporting problems.',
+  '- **26 Languages**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.',
   '',
   '## Multilingual Hubs',
-  `- [English (Global)](${SITE}/): Main directory of all ${tools.length} private tools`,
+  `- [English (Global)](${SITE}/): Main directory of all ${tools.length} browser tools`,
   `- [Português — Brasil](${SITE}/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos`,
   `- [Deutsch](${SITE}/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio`,
   `- [Français](${SITE}/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo`,

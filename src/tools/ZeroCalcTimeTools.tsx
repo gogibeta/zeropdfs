@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import {
   numberToWords, amountInWords, intToRoman, romanToInt,
   parseFraction, fracOp, fracToString, percentile, weightedMean,
@@ -184,8 +184,33 @@ function SciCalc({ pro }: { pro: boolean }) {
   );
 }
 
+function FactorialCalculator() {
+  const [raw, setRaw] = useState('10');
+  const digits = raw.trim();
+  const n = Number(digits);
+  const valid = /^\d+$/.test(digits) && n <= 1000;
+  let result = BigInt(1);
+  if (valid) {
+    for (let i = 2; i <= n; i++) result *= BigInt(i);
+  }
+  return (
+    <div className="min-w-0 space-y-3 text-sm">
+      <label className="block">Number
+        <input className="input-field mt-1 font-mono" type="text" inputMode="numeric"
+          value={raw} onInput={(event) => setRaw(event.currentTarget.value)}
+          aria-describedby="factorial-limit" aria-invalid={!valid} />
+      </label>
+      <p id="factorial-limit" className="text-xs">Enter a whole number from 0 to 1000. The result is exact.</p>
+      {valid
+        ? <output className="block rounded-xl border p-4 font-mono" style={{ overflowWrap: 'anywhere' }}>{n}! = {result.toString()}</output>
+        : <p role="alert" className="font-medium text-red-600">Enter a whole number between 0 and 1000.</p>}
+    </div>
+  );
+}
+
 export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  if (s === 'factorial-calculator') return <FactorialCalculator />;
   const [a, setA] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 70 : s === 'discount-calculator' ? 200 : s === 'tip-calculator' || s === 'split-bill' ? 120 : s === 'percentage-calculator' ? 250 : 10000);
   const [b, setB] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 175 : s === 'discount-calculator' ? 20 : s === 'tip-calculator' || s === 'split-bill' ? 15 : s === 'percentage-calculator' ? 20 : 10);
   const [c, setC] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 30 : s === 'tip-calculator' || s === 'split-bill' ? 4 : s === 'discount-calculator' || s === 'gcd-lcm' ? 0 : s === 'logarithm-calculator' ? 10 : 5);
@@ -822,28 +847,39 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   // Date & Timestamp tools
   if (s.includes('date') || s.includes('timestamp') || s === 'add-days' || s === 'working-days' || s === 'week-number' || s === 'iso-8601-formatter') {
     const d1 = new Date(date1 + 'T00:00:00');
-    const d2 = new Date(date2 + 'T00:00:00');
-    const diffDays = Math.round((d2.getTime() - d1.getTime()) / 86400000);
-    let workDays = 0;
+    // Count calendar dates rather than 24-hour periods across DST. Keep
+    // local midnight (d1) for the existing timestamp and ISO string.
+    const start = new Date(date1 + 'T00:00:00Z');
+    const end = new Date(date2 + 'T00:00:00Z');
+    const diffDays = (end.getTime() - start.getTime()) / 86400000;
+    const valid = Number.isFinite(diffDays) && Number.isFinite(d1.getTime());
+    const span = Math.abs(diffDays);
+    // Include the start, exclude the end, in either direction. Full weeks
+    // contribute five weekdays each, leaving at most six days to check.
+    let workDays = Math.floor(span / 7) * 5;
     const step = diffDays >= 0 ? 1 : -1;
-    for (let i = 0; i < Math.min(3650, Math.abs(diffDays)); i++) {
-      const cur = new Date(d1.getTime() + i * step * 86400000);
-      const dow = cur.getDay();
+    for (let i = 0; i < span % 7; i++) {
+      const dow = (start.getUTCDay() + i * step + 7) % 7;
       if (dow !== 0 && dow !== 6) workDays++;
     }
-    const startOfYear = new Date(d1.getFullYear(), 0, 1);
-    const weekNum = Math.ceil((((d1.getTime() - startOfYear.getTime()) / 86400000) + startOfYear.getDay() + 1) / 7);
+    // The Thursday of an ISO week always belongs to that week's ISO year.
+    const thursday = new Date(start.getTime());
+    thursday.setUTCDate(start.getUTCDate() + 4 - (start.getUTCDay() || 7));
+    const isoYear = thursday.getUTCFullYear();
+    const jan1 = new Date(thursday.getTime());
+    jan1.setUTCMonth(0, 1);
+    const weekNum = 1 + Math.floor((thursday.getTime() - jan1.getTime()) / 604800000);
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
           <label>Start Date <input type="date" value={date1} onChange={(e) => setDate1(e.target.value)} className="input-field mt-1" /></label>
           <label>End Date <input type="date" value={date2} onChange={(e) => setDate2(e.target.value)} className="input-field mt-1" /></label>
         </div>
-        <div className="rounded-xl border p-4 font-mono space-y-1">
+        {valid ? <div className="rounded-xl border p-4 font-mono space-y-1">
           <div>Difference: <strong>{diffDays} days</strong> ({(diffDays / 7).toFixed(1)} weeks) · Business Days: <strong>{workDays}</strong></div>
-          <div>ISO Week #: <strong>Week {weekNum}</strong> · Unix Timestamp: <strong>{Math.floor(d1.getTime() / 1000)}</strong></div>
+          <div>ISO Week #: <strong>Week {weekNum} of {isoYear}</strong> · Unix Timestamp: <strong>{Math.floor(d1.getTime() / 1000)}</strong></div>
           <div>ISO-8601: <strong>{d1.toISOString()}</strong></div>
-        </div>
+        </div> : <p role="status">Enter both dates to calculate the result.</p>}
       </div>
     );
   }
@@ -1142,11 +1178,6 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       // (leave it 0 for a two-number result).
       const nums = c !== 0 ? [Math.round(a), Math.round(b), Math.round(c)] : [Math.round(a), Math.round(b)];
       return `GCD(${nums.join(', ')}) = ${gcdN(nums)} • LCM = ${lcmN(nums)}`;
-    }
-    if (s === 'factorial-calculator') {
-      const n = Math.min(170, Math.max(0, Math.floor(a)));
-      let f = 1; for (let i = 2; i <= n; i++) f *= i;
-      return `${n}! = ${f.toLocaleString()}`;
     }
     if (s === 'exponent-calculator') return `${a}^${b} = ${Math.pow(a, b).toPrecision(10)}`;
     if (s === 'logarithm-calculator') return `log₁₀(${a}) = ${Math.log10(Math.max(1e-12, a)).toFixed(6)} • ln(${a}) = ${Math.log(Math.max(1e-12, a)).toFixed(6)}`;

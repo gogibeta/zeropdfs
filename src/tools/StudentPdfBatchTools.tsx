@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PDFDocument, PDFName, PDFNumber, PDFArray, PDFDict, PDFHexString, PDFRef, PDFString } from 'pdf-lib';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
 import { ensureDecrypted } from '../lib/qpdfDecrypt';
