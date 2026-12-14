@@ -12432,6 +12432,1513 @@ function IncidentTool() {
 }
 
 
+/* ---------------- Batch 120: brokefounder pack part 14 ---------------- */
+/* Dedupe: invoice-generator already exists — skipped. Six genuinely
+   missing tools below. */
+
+const num120 = (v: any, fallback = 0) => {
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : fallback;
+};
+const lines120 = (s: string) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+const money120 = (cur: string, n: number, dec = 0) =>
+  (n < 0 ? '-' : '') + cur + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const shortMoney120 = (cur: string, n: number) => {
+  const a = Math.abs(n);
+  if (a >= 1000000) return (n < 0 ? '-' : '') + cur + (a / 1000000).toFixed(a % 1000000 === 0 ? 0 : 2).replace(/0+$/, '').replace(/\.$/, '') + 'M';
+  if (a >= 1000) return (n < 0 ? '-' : '') + cur + Math.round(a / 1000) + 'k';
+  return money120(cur, n);
+};
+const csvEsc120 = (v: any) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+function useLocal120(key: string, initial: any) {
+  const [value, setValue] = useState<any>(initial);
+  const loaded = useRef(false);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) setValue(JSON.parse(raw));
+    } catch { /* storage unavailable */ }
+    loaded.current = true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (loaded.current) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
+    }
+  }, [key, value]);
+  return [value, setValue] as const;
+}
+function Stat120({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-xl border border-[#e6e7ea] p-3 text-center dark:border-[#323238]">
+      <p className="text-lg font-bold tabular-nums">{value}</p>
+      <p className="text-xs font-semibold">{label}</p>
+      {sub ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{sub}</p> : null}
+    </div>
+  );
+}
+const th120 = 'p-3 font-semibold';
+const td120 = 'p-3 tabular-nums';
+const tableWrap120 = 'overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]';
+const row120 = 'border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]';
+
+/* ---- Incident postmortem template ---- */
+const SEV120: Record<string, [string, string]> = {
+  SEV1: ['critical', 'The product is down, or data is lost or exposed, for many customers. All hands until it is fixed.'],
+  SEV2: ['major', 'A core feature is broken or badly degraded for many customers.'],
+  SEV3: ['minor', 'A feature is partly broken for some customers, and a workaround exists.'],
+  SEV4: ['low', 'Little or no customer impact, such as an internal tool or a near miss.'],
+};
+const PM_EXAMPLE120 = {
+  title: 'Card payments failed after a database migration',
+  severity: 'SEV2', status: 'In review', date: '2026-11-18',
+  authors: 'Dana Okafor, Leo Brandt', tz: 'UTC',
+  started: '14:02', detected: '14:19', resolved: '15:47',
+  summary: 'A database migration added an index to the payments table and locked it for writes. For 1 hour 45 minutes, about 38% of card checkouts timed out. We rolled back the migration and replayed the failed payment webhooks.',
+  impact: 'About 1,240 checkout attempts failed, 38% of card checkouts in the window. 212 customers contacted support. No data was lost and nobody was charged twice. Estimated revenue at risk: $9,800, of which $6,100 came back after we emailed customers a link to retry.',
+  timeline: [
+    ['13:58', 'Migration 0142 (new index on payments) starts with the regular deploy.'],
+    ['14:02', 'Payment writes start timing out. Checkout error rate goes from 0.3% to 38%.'],
+    ['14:11', 'First support ticket about a failed payment.'],
+    ['14:19', 'Error rate alert fires and pages the on-call engineer.'],
+    ['14:31', 'Incident declared as SEV2. Status page updated.'],
+    ['14:52', 'Lock on the payments table found and linked to the migration.'],
+    ['15:20', 'Migration cancelled and rolled back.'],
+    ['15:47', 'Error rate back to normal. Incident resolved.'],
+    ['16:30', 'Failed payment webhooks replayed. Customers emailed a link to retry.'],
+  ],
+  problem: 'Card checkouts timed out for 1 hour 45 minutes.',
+  whys: [
+    'Writes to the payments table were blocked by a lock.',
+    'The migration built a new index in a way that locks the table while it runs.',
+    'The migration was written by hand, and the review did not check for locking operations.',
+    'We have no automated check for locking migrations on large tables.',
+    'Schema changes ship with the regular deploy at any hour, because we never set a rule for risky changes.',
+  ],
+  rootCause: 'Schema migrations on large tables can lock them, and nothing in our deploy process catches that or keeps those migrations away from peak hours.',
+  contributing: 'The migration ran during peak afternoon traffic in Europe\nThe error rate alert waited 15 minutes before paging\nSupport had no quick way to reach engineering',
+  wentWell: 'On-call found the locked table 33 minutes after the page\nThe rollback worked the first time\nReplaying webhooks meant no payment was lost',
+  wentBadly: 'Support saw the first failed payment 8 minutes before the alert fired\nThe status page was updated 29 minutes after impact began\nThe runbook for payment errors was out of date',
+  lucky: 'It happened on a weekday afternoon with the whole team online\nOur payment provider still had the failed webhooks to replay',
+  actions: [
+    ['Add a CI check that blocks locking migrations on tables over 1M rows', 'Leo Brandt', '2026-11-28', 'High'],
+    ['Build indexes concurrently and rehearse migrations on a production-size copy', 'Dana Okafor', '2026-12-05', 'High'],
+    ['Page on checkout error rate after 5 minutes, not 15', 'Priya Nair', '2026-11-25', 'Medium'],
+    ['Move risky schema changes out of peak hours', 'Leo Brandt', '2026-12-12', 'Medium'],
+    ['Update the payment-errors runbook and give support a direct line to on-call', 'Sam Whitaker', '2026-11-27', 'Low'],
+  ],
+};
+const mins120 = (t: string) => {
+  const m = String(t || '').match(/^(\d{1,2}):(\d{2})/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+const dur120 = (a: string, b: string) => {
+  const x = mins120(a); const y = mins120(b);
+  if (x === null || y === null) return '—';
+  let d = y - x; if (d < 0) d += 24 * 60;
+  if (d < 60) return d + ' min';
+  return Math.floor(d / 60) + ' h ' + (d % 60 ? String(d % 60).padStart(2, '0') + ' min' : '00 min').replace('00 min', '0 min');
+};
+function PostmortemTool() {
+  const [pm, setPm] = useLocal120('zp-postmortem-120', PM_EXAMPLE120);
+  const set = (k: string, v: any) => setPm((p: any) => ({ ...p, [k]: v }));
+  const sev = SEV120[pm.severity] || SEV120.SEV2;
+  const md = useMemo(() => {
+    const L: string[] = [];
+    L.push('# Postmortem: ' + (pm.title || 'Untitled incident'), '');
+    L.push('**Severity:** ' + pm.severity + ' (' + sev[0] + ')  ');
+    L.push('**Status:** ' + pm.status + '  ');
+    if (pm.date) L.push('**Date:** ' + pm.date + '  ');
+    if (pm.authors) L.push('**Authors:** ' + pm.authors + '  ');
+    L.push('', pm.severity + ': ' + sev[1], '');
+    L.push('This postmortem is blameless. It looks at how our systems and processes let this happen, not at who made a mistake.', '');
+    if (pm.summary) L.push('## Summary', '', pm.summary, '');
+    if (pm.impact) L.push('## Impact', '', pm.impact, '');
+    L.push('## Key times', '', '| Moment | Time (' + (pm.tz || 'UTC') + ') |', '| --- | --- |');
+    L.push('| Started | ' + (pm.date ? pm.date + ' ' : '') + pm.started + ' |');
+    L.push('| Detected | ' + (pm.date ? pm.date + ' ' : '') + pm.detected + ' |');
+    L.push('| Resolved | ' + (pm.date ? pm.date + ' ' : '') + pm.resolved + ' |', '');
+    L.push('Time to detect: ' + dur120(pm.started, pm.detected) + '  ');
+    L.push('Time to resolve: ' + dur120(pm.started, pm.resolved) + '  ');
+    L.push('Detected to resolved: ' + dur120(pm.detected, pm.resolved), '');
+    const tl = (pm.timeline || []).filter((r: string[]) => r[0] || r[1]);
+    if (tl.length) {
+      L.push('## Timeline', '', '| Time | Event |', '| --- | --- |');
+      tl.forEach((r: string[]) => L.push('| ' + r[0] + ' | ' + r[1].replace(/\|/g, '\\|') + ' |'));
+      L.push('');
+    }
+    if (pm.rootCause) L.push('## Root cause', '', pm.rootCause, '');
+    const whys = (pm.whys || []).filter(Boolean);
+    if (pm.problem || whys.length) {
+      L.push('### 5 whys', '');
+      if (pm.problem) L.push('Problem: ' + pm.problem, '');
+      whys.forEach((w: string) => L.push('- Why? ' + w));
+      L.push('');
+    }
+    const section = (title: string, text: string) => {
+      const items = lines120(text);
+      if (items.length) L.push('## ' + title, '', ...items.map((i) => '- ' + i), '');
+    };
+    section('Contributing factors', pm.contributing);
+    section('What went well', pm.wentWell);
+    section('What went badly', pm.wentBadly);
+    section('Where we got lucky', pm.lucky);
+    const acts = (pm.actions || []).filter((r: string[]) => r[0]);
+    if (acts.length) {
+      L.push('## Action items', '', '| # | Action | Owner | Due | Priority |', '| --- | --- | --- | --- | --- |');
+      acts.forEach((r: string[], i: number) => L.push('| ' + (i + 1) + ' | ' + r[0].replace(/\|/g, '\\|') + ' | ' + r[1] + ' | ' + r[2] + ' | ' + r[3] + ' |'));
+      L.push('');
+    }
+    return L.join('\n').trim() + '\n';
+  }, [pm, sev]);
+  const blank = () => setPm({
+    title: '', severity: 'SEV3', status: 'Draft', date: new Date().toISOString().slice(0, 10),
+    authors: '', tz: 'UTC', started: '', detected: '', resolved: '', summary: '', impact: '',
+    timeline: [['', '']], problem: '', whys: ['', '', '', '', ''], rootCause: '',
+    contributing: '', wentWell: '', wentBadly: '', lucky: '', actions: [['', '', '', 'Medium']],
+  });
+  const rowEditor = (key: string, cols: string[], widths: string) => (
+    <div className="space-y-2">
+      {(pm[key] || []).map((row: string[], i: number) => (
+        <div key={i} className={'grid gap-2 ' + widths}>
+          {cols.map((label, j) => (
+            label === 'Priority' ? (
+              <select key={j} aria-label={'Action ' + (i + 1) + ' priority'} className="input-field min-h-[44px]" value={row[j]}
+                onChange={(e) => { const rows = pm[key].map((r: string[]) => [...r]); rows[i][j] = (e.target as HTMLSelectElement).value; set(key, rows); }}>
+                <option>High</option><option>Medium</option><option>Low</option>
+              </select>
+            ) : (
+              <input key={j} aria-label={label + ' ' + (i + 1)} placeholder={label}
+                type={label === 'Time' ? 'time' : label === 'Due' ? 'date' : 'text'}
+                className="input-field min-h-[44px]" value={row[j]}
+                onChange={(e) => { const rows = pm[key].map((r: string[]) => [...r]); rows[i][j] = (e.target as HTMLInputElement).value; set(key, rows); }} />
+            )
+          ))}
+          <button type="button" aria-label={'Remove row ' + (i + 1)} className="btn-secondary min-h-[44px]"
+            onClick={() => set(key, pm[key].filter((_: any, x: number) => x !== i))}>Remove</button>
+        </div>
+      ))}
+      <button type="button" className="btn-secondary min-h-[44px]"
+        onClick={() => set(key, [...(pm[key] || []), cols.map((c) => (c === 'Priority' ? 'Medium' : ''))])}>
+        {key === 'timeline' ? 'Add an event' : 'Add an action'}
+      </button>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" role="status">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{pm.severity} ({sev[0]}) — {sev[1]}</p>
+        <div className="mt-3 grid grid-cols-3 gap-3">
+          <Stat120 label="Time to detect" value={dur120(pm.started, pm.detected)} sub="Start to detected" />
+          <Stat120 label="Time to resolve" value={dur120(pm.started, pm.resolved)} sub="Start to resolved" />
+          <Stat120 label="After detection" value={dur120(pm.detected, pm.resolved)} sub="Detected to resolved" />
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="What happened, in a few words"><input className="input-field min-h-[44px]" value={pm.title} onChange={(e) => set('title', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Authors"><input className="input-field min-h-[44px]" value={pm.authors} onChange={(e) => set('authors', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Severity">
+          <select className="input-field min-h-[44px]" value={pm.severity} onChange={(e) => set('severity', (e.target as HTMLSelectElement).value)}>
+            {Object.keys(SEV120).map((s) => <option key={s} value={s}>{s}, {SEV120[s][0]}</option>)}
+          </select>
+        </Field>
+        <Field label="Status">
+          <select className="input-field min-h-[44px]" value={pm.status} onChange={(e) => set('status', (e.target as HTMLSelectElement).value)}>
+            <option>Draft</option><option>In review</option><option>Final</option>
+          </select>
+        </Field>
+        <Field label="Date of the incident"><input type="date" className="input-field min-h-[44px]" value={pm.date} onChange={(e) => set('date', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Time zone of these times (write every time in one zone — UTC avoids confusion)"><input className="input-field min-h-[44px]" value={pm.tz} onChange={(e) => set('tz', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Impact started"><input type="time" className="input-field min-h-[44px]" value={pm.started} onChange={(e) => set('started', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Detected (when a person or an alert first noticed it)"><input type="time" className="input-field min-h-[44px]" value={pm.detected} onChange={(e) => set('detected', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Resolved (when customers stopped being affected)"><input type="time" className="input-field min-h-[44px]" value={pm.resolved} onChange={(e) => set('resolved', (e.target as HTMLInputElement).value)} /></Field>
+      </div>
+      <Field label="Summary — three or four sentences: what broke, for how long, how it was fixed">
+        <textarea className="input-field" rows={3} value={pm.summary} onChange={(e) => set('summary', (e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <Field label="Impact — who was affected and how much: customers, requests, revenue, data, support load">
+        <textarea className="input-field" rows={3} value={pm.impact} onChange={(e) => set('impact', (e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div>
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="text-xs font-semibold">Timeline — facts only, in the zone above</span>
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => set('timeline', [...pm.timeline].sort((a: string[], b: string[]) => (mins120(a[0]) ?? 9999) - (mins120(b[0]) ?? 9999)))}>
+            Sort by time
+          </button>
+        </div>
+        {rowEditor('timeline', ['Time', 'What happened'], 'grid-cols-[110px_1fr_auto]')}
+      </div>
+      <Field label="5 whys: the problem customers saw">
+        <input className="input-field min-h-[44px]" value={pm.problem} onChange={(e) => set('problem', (e.target as HTMLInputElement).value)} />
+      </Field>
+      <div className="space-y-2">
+        {(pm.whys || []).map((w: string, i: number) => (
+          <Field key={i} label={'Why ' + (i + 1) + '?'}>
+            <input className="input-field min-h-[44px]" value={w}
+              onChange={(e) => { const whys = [...pm.whys]; whys[i] = (e.target as HTMLInputElement).value; set('whys', whys); }} />
+          </Field>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => { const last = [...(pm.whys || [])].filter(Boolean).pop(); if (last) set('rootCause', last); }}>
+          Use the last answer as the root cause
+        </button>
+      </div>
+      <Field label="Root cause — a gap in a system or process, never a person">
+        <textarea className="input-field" rows={2} value={pm.rootCause} onChange={(e) => set('rootCause', (e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Contributing factors — one per line"><textarea className="input-field" rows={3} value={pm.contributing} onChange={(e) => set('contributing', (e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="What went well — one per line"><textarea className="input-field" rows={3} value={pm.wentWell} onChange={(e) => set('wentWell', (e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="What went badly — one per line"><textarea className="input-field" rows={3} value={pm.wentBadly} onChange={(e) => set('wentBadly', (e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="Where we got lucky — luck is a risk you have not fixed yet"><textarea className="input-field" rows={3} value={pm.lucky} onChange={(e) => set('lucky', (e.target as HTMLTextAreaElement).value)} /></Field>
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-semibold">Action items</p>
+        {rowEditor('actions', ['Action', 'Owner', 'Due', 'Priority'], 'grid-cols-[1fr_140px_150px_110px_auto]')}
+      </div>
+      <Output label="Postmortem (Markdown preview)" text={md} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="postmortem.md" label="Download .md" type="text/markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPm(PM_EXAMPLE120)}>Example: failed payments</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={blank}>Blank template</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only, nothing uploaded. Write it while the incident is fresh, keep the timeline to facts, and give every action item an owner and a date — a postmortem without owners is a diary entry.</p>
+    </div>
+  );
+}
+
+/* ---- Influencer campaign ROI ---- */
+type Creator120 = { name: string; fee: string; followers: string; views: string; clicks: string; conv: string; revenue: string };
+const INFL_EXAMPLE120: Creator120[] = [
+  { name: 'Maya (TikTok)', fee: '1500', followers: '120000', views: '85000', clicks: '1400', conv: '52', revenue: '3380' },
+  { name: 'Dev reviews (YouTube)', fee: '4000', followers: '260000', views: '140000', clicks: '3900', conv: '70', revenue: '5250' },
+  { name: "Sam's newsletter", fee: '800', followers: '18000', views: '9500', clicks: '620', conv: '31', revenue: '2015' },
+];
+function InfluencerTool() {
+  const [cur, setCur] = useState('$');
+  const [margin, setMargin] = useState('70');
+  const [mode, setMode] = useState('tracked');
+  const [aov, setAov] = useState('65');
+  const [creators, setCreators] = useLocal120('zp-influencer-120', INFL_EXAMPLE120);
+  const m = Math.min(100, Math.max(0, num120(margin))) / 100;
+  const rows = (creators as Creator120[]).map((c) => {
+    const fee = num120(c.fee); const views = num120(c.views); const clicks = num120(c.clicks);
+    const conv = num120(c.conv); const followers = num120(c.followers);
+    const revenue = mode === 'tracked' ? num120(c.revenue) : conv * num120(aov);
+    const profit = revenue * m - fee;
+    const revPerSale = conv > 0 ? revenue / conv : num120(aov);
+    const beSales = revPerSale * m > 0 ? Math.ceil(fee / (revPerSale * m)) : 0;
+    return { ...c, feeN: fee, viewsN: views, clicksN: clicks, convN: conv, followersN: followers, revenue, profit, beSales };
+  });
+  const tot = rows.reduce((a, r) => ({
+    fee: a.fee + r.feeN, views: a.views + r.viewsN, clicks: a.clicks + r.clicksN,
+    conv: a.conv + r.convN, followers: a.followers + r.followersN, revenue: a.revenue + r.revenue, profit: a.profit + r.profit,
+  }), { fee: 0, views: 0, clicks: 0, conv: 0, followers: 0, revenue: 0, profit: 0 });
+  const roas = tot.fee > 0 ? tot.revenue / tot.fee : 0;
+  const beRoas = m > 0 ? 1 / m : 0;
+  const totBe = tot.conv > 0 && m > 0 ? Math.ceil(tot.fee / ((tot.revenue / tot.conv) * m)) : 0;
+  const winners = rows.filter((r) => r.profit >= 0).map((r) => r.name);
+  const losers = rows.filter((r) => r.profit < 0);
+  const verdict = tot.profit >= 0 ? 'Profitable' : 'Losing money';
+  const summary = rows.length + ' creators cost ' + money120(cur, tot.fee) + ' and brought ' + money120(cur, tot.revenue) +
+    ' in revenue: a ROAS of ' + roas.toFixed(2) + 'x against a break-even of ' + beRoas.toFixed(2) + 'x at your ' +
+    Math.round(m * 100) + '% margin. After product costs and fees the campaign ' + (tot.profit >= 0 ? 'made ' : 'lost ') +
+    money120(cur, Math.abs(tot.profit)) + '.' +
+    (winners.length ? ' ' + winners.join(' and ') + ' paid for themselves.' : '') +
+    losers.map((r) => ' ' + r.name + ' needed ' + Math.max(0, r.beSales - r.convN) + ' more sales to break even.').join('');
+  const sorted = [...rows].sort((a, b) => b.profit - a.profit);
+  const maxProfit = Math.max(1, ...rows.map((r) => Math.abs(r.profit)));
+  const copyText = [verdict + ': ' + money120(cur, tot.profit), summary, '',
+    'Creator\tFee\tRevenue\tROAS\tProfit\tROI\tBreak-even sales',
+    ...rows.map((r) => [r.name, money120(cur, r.feeN), money120(cur, r.revenue), (r.feeN ? (r.revenue / r.feeN).toFixed(2) : '0') + 'x', money120(cur, r.profit), (r.feeN ? Math.round((r.profit / r.feeN) * 100) : 0) + '%', r.beSales].join('\t')),
+  ].join('\n');
+  const csv = [['Creator', 'Fee', 'Followers', 'Views', 'Clicks', 'Conversions', 'Revenue', 'CPM', 'Cost per click', 'Cost per sale', 'ROAS', 'Profit', 'ROI %', 'Break-even sales'].join(','),
+    ...rows.map((r) => [r.name, r.feeN, r.followersN, r.viewsN, r.clicksN, r.convN, r.revenue,
+      r.viewsN ? (r.feeN / r.viewsN * 1000).toFixed(2) : '', r.clicksN ? (r.feeN / r.clicksN).toFixed(2) : '',
+      r.convN ? (r.feeN / r.convN).toFixed(2) : '', r.feeN ? (r.revenue / r.feeN).toFixed(2) : '',
+      Math.round(r.profit), r.feeN ? Math.round((r.profit / r.feeN) * 100) : '', r.beSales].map(csvEsc120).join(','))].join('\n');
+  const upd = (i: number, k: string, v: string) =>
+    setCreators((cs: Creator120[]) => cs.map((c, x) => (x === i ? { ...c, [k]: v } : c)));
+  const numField = (i: number, k: keyof Creator120, label: string) => (
+    <Field label={label}>
+      <input inputMode="decimal" aria-label={label + ' for creator ' + (i + 1)} className="input-field min-h-[44px] tabular-nums"
+        value={(creators as Creator120[])[i][k]} onChange={(e) => upd(i, k, (e.target as HTMLInputElement).value)} />
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" role="status">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{verdict} — campaign profit after margin and fees</p>
+        <p className="text-4xl font-bold tabular-nums">{money120(cur, tot.profit)}</p>
+        <p className="mt-1 text-sm">{summary}</p>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Stat120 label="ROAS" value={roas.toFixed(2) + 'x'} sub={'break-even at ' + beRoas.toFixed(2) + 'x'} />
+          <Stat120 label="ROI" value={(tot.fee ? Math.round((tot.profit / tot.fee) * 100) : 0) + '%'} sub="profit / fees" />
+          <Stat120 label="Cost per conversion" value={tot.conv ? money120(cur, tot.fee / tot.conv, 2) : '—'} sub={tot.conv && m > 0 ? 'break-even at ' + money120(cur, (tot.revenue / tot.conv) * m, 2) : ''} />
+          <Stat120 label="CPM" value={tot.views ? money120(cur, tot.fee / tot.views * 1000, 2) : '—'} sub="cost per 1,000 views" />
+          <Stat120 label="Cost per click" value={tot.clicks ? money120(cur, tot.fee / tot.clicks, 2) : '—'} sub={tot.views ? money120(cur, tot.fee / tot.views, 3) + ' per view' : ''} />
+          <Stat120 label="Break-even conversions" value={String(totBe)} sub={'you got ' + tot.conv} />
+        </div>
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-semibold">Creators, best first (profit)</p>
+        <div className="space-y-2">
+          {sorted.map((r) => (
+            <div key={r.name} className="flex items-center gap-3">
+              <span className="w-40 shrink-0 truncate text-xs font-semibold">{r.name}</span>
+              <div className="h-6 flex-1 rounded bg-[#eef0f3] dark:bg-[#232329]">
+                <div className={'h-6 rounded ' + (r.profit >= 0 ? 'bg-blue-600' : 'bg-red-500')} style={{ width: Math.max(2, Math.abs(r.profit) / maxProfit * 100) + '%' }} />
+              </div>
+              <span className="w-20 text-right text-sm font-bold tabular-nums">{money120(cur, r.profit)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-xs">
+          <thead><tr className={row120}>{['Creator', 'Fee', 'CPM', 'Per view', 'CPC', 'Per sale', 'Revenue', 'ROAS', 'Profit', 'ROI', 'Break-even sales'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.name} className={row120}>
+                <td className={td120 + ' font-semibold'}>{r.name}</td>
+                <td className={td120}>{money120(cur, r.feeN)}</td>
+                <td className={td120}>{r.viewsN ? money120(cur, r.feeN / r.viewsN * 1000, 2) : '—'}</td>
+                <td className={td120}>{r.viewsN ? money120(cur, r.feeN / r.viewsN, 3) : '—'}</td>
+                <td className={td120}>{r.clicksN ? money120(cur, r.feeN / r.clicksN, 2) : '—'}</td>
+                <td className={td120}>{r.convN ? money120(cur, r.feeN / r.convN, 2) : '—'}</td>
+                <td className={td120}>{money120(cur, r.revenue)}</td>
+                <td className={td120}>{r.feeN ? (r.revenue / r.feeN).toFixed(2) + 'x' : '—'}</td>
+                <td className={td120 + ' font-bold'}>{money120(cur, r.profit)}</td>
+                <td className={td120}>{r.feeN ? Math.round((r.profit / r.feeN) * 100) + '%' : '—'}</td>
+                <td className={td120}>{r.beSales} ({r.convN >= r.beSales ? (r.convN - r.beSales) + ' over' : (r.beSales - r.convN) + ' short'})</td>
+              </tr>
+            ))}
+            <tr className={row120 + ' font-bold'}>
+              <td className={td120}>Total</td><td className={td120}>{money120(cur, tot.fee)}</td>
+              <td className={td120}>{tot.views ? money120(cur, tot.fee / tot.views * 1000, 2) : '—'}</td>
+              <td className={td120}>{tot.views ? money120(cur, tot.fee / tot.views, 3) : '—'}</td>
+              <td className={td120}>{tot.clicks ? money120(cur, tot.fee / tot.clicks, 2) : '—'}</td>
+              <td className={td120}>{tot.conv ? money120(cur, tot.fee / tot.conv, 2) : '—'}</td>
+              <td className={td120}>{money120(cur, tot.revenue)}</td>
+              <td className={td120}>{roas.toFixed(2)}x</td><td className={td120}>{money120(cur, tot.profit)}</td>
+              <td className={td120}>{tot.fee ? Math.round((tot.profit / tot.fee) * 100) : 0}%</td>
+              <td className={td120}>{totBe} ({tot.conv >= totBe ? (tot.conv - totBe) + ' over' : (totBe - tot.conv) + ' short'})</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-xs">
+          <thead><tr className={row120}>{['Creator', 'Followers', 'Views', 'View rate', 'Clicks', 'Click rate', 'Sales', 'Sale rate'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.name} className={row120}>
+                <td className={td120 + ' font-semibold'}>{r.name}</td>
+                <td className={td120}>{r.followersN.toLocaleString('en-US')}</td>
+                <td className={td120}>{r.viewsN.toLocaleString('en-US')}</td>
+                <td className={td120}>{r.followersN ? (r.viewsN / r.followersN * 100).toFixed(1) + '%' : '—'}</td>
+                <td className={td120}>{r.clicksN.toLocaleString('en-US')}</td>
+                <td className={td120}>{r.viewsN ? (r.clicksN / r.viewsN * 100).toFixed(2) + '%' : '—'}</td>
+                <td className={td120}>{r.convN}</td>
+                <td className={td120}>{r.clicksN ? (r.convN / r.clicksN * 100).toFixed(2) + '%' : '—'}</td>
+              </tr>
+            ))}
+            <tr className={row120 + ' font-bold'}>
+              <td className={td120}>Total</td>
+              <td className={td120}>{tot.followers.toLocaleString('en-US')}</td>
+              <td className={td120}>{tot.views.toLocaleString('en-US')}</td>
+              <td className={td120}>{tot.followers ? (tot.views / tot.followers * 100).toFixed(1) + '%' : '—'}</td>
+              <td className={td120}>{tot.clicks.toLocaleString('en-US')}</td>
+              <td className={td120}>{tot.views ? (tot.clicks / tot.views * 100).toFixed(2) + '%' : '—'}</td>
+              <td className={td120}>{tot.conv}</td>
+              <td className={td120}>{tot.clicks ? (tot.conv / tot.clicks * 100).toFixed(2) + '%' : '—'}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Currency">
+          <select className="input-field min-h-[44px]" value={cur} onChange={(e) => setCur((e.target as HTMLSelectElement).value)}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+        <Field label="Product margin % — what is left of a sale after product, shipping and payment fees">
+          <input inputMode="decimal" className="input-field min-h-[44px] tabular-nums" value={margin} onChange={(e) => setMargin((e.target as HTMLInputElement).value)} />
+        </Field>
+        <Field label="Revenue per creator">
+          <select className="input-field min-h-[44px]" value={mode} onChange={(e) => setMode((e.target as HTMLSelectElement).value)}>
+            <option value="tracked">Tracked revenue</option>
+            <option value="aov">Sales × order value</option>
+          </select>
+        </Field>
+        <Field label="Average order value (also used for break-even before the first sale)">
+          <input inputMode="decimal" className="input-field min-h-[44px] tabular-nums" value={aov} onChange={(e) => setAov((e.target as HTMLInputElement).value)} />
+        </Field>
+      </div>
+      {(creators as Creator120[]).map((c, i) => (
+        <div key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label={'Creator ' + (i + 1) + ' name'}>
+              <input className="input-field min-h-[44px]" value={c.name} onChange={(e) => upd(i, 'name', (e.target as HTMLInputElement).value)} />
+            </Field>
+            {numField(i, 'fee', 'Fee')}
+            {numField(i, 'followers', 'Followers')}
+            {numField(i, 'views', 'Views (or impressions / opens)')}
+            {numField(i, 'clicks', 'Clicks')}
+            {numField(i, 'conv', 'Conversions')}
+            {mode === 'tracked' ? numField(i, 'revenue', 'Revenue') : null}
+          </div>
+          <button type="button" className="btn-secondary mt-3 min-h-[44px]"
+            onClick={() => setCreators((cs: Creator120[]) => cs.filter((_, x) => x !== i))}>Remove creator</button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setCreators((cs: Creator120[]) => [...cs, { name: 'Creator ' + (cs.length + 1), fee: '500', followers: '10000', views: '5000', clicks: '100', conv: '5', revenue: '325' }])}>
+          Add creator
+        </button>
+        <CopyBtn text={copyText} label="Copy results" />
+        <DlBtn text={csv} filename="influencer-campaign.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setCreators(INFL_EXAMPLE120)}>Three-creator launch</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setCreators([
+          { name: 'Ana (Instagram)', fee: '300', followers: '25000', views: '18000', clicks: '540', conv: '22', revenue: '1430' },
+          { name: 'Ben (TikTok)', fee: '250', followers: '18000', views: '22000', clicks: '610', conv: '18', revenue: '1170' },
+          { name: 'Cleo (newsletter)', fee: '400', followers: '6000', views: '4200', clicks: '380', conv: '26', revenue: '1690' },
+          { name: 'Dan (YouTube Shorts)', fee: '350', followers: '40000', views: '31000', clicks: '420', conv: '9', revenue: '585' },
+        ])}>Micro creators</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setCreators([
+          { name: 'Big channel (YouTube)', fee: '12000', followers: '900000', views: '420000', clicks: '8400', conv: '210', revenue: '13650' },
+        ])}>One big YouTuber</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setCreators(INFL_EXAMPLE120); try { localStorage.removeItem('zp-influencer-120'); } catch { /* ignore */ } }}>Reset and forget my campaign</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">CPM is the fee per 1,000 views; cost per view, click and sale divide the fee by each. ROAS is revenue divided by fees, but you only keep the margin — at a 50% margin you need a ROAS of 2 just to cover the fee. Profit is revenue × margin − fee; break-even sales are the fee divided by the profit on one order, rounded up. Tracked sales miss people who buy later or without the code, so the real return is often a bit higher. Saved in this browser only. An estimate, not accounting.</p>
+    </div>
+  );
+}
+
+/* ---- Interview scorecard ---- */
+const ENG_COMP120 = [
+  { name: 'Problem solving', weight: '30', levels: ['Could not break the problem down, even with hints.', 'Got there with heavy hints and missed the main edge cases.', 'Solved it with light hints and tested the main edge cases.', 'Solved it alone, compared two approaches and explained the trade-offs.'] },
+  { name: 'Code quality', weight: '20', levels: ['The code did not run or was hard to follow.', 'It worked, but names, structure or tests were weak.', 'Clear, working code with sensible names and some tests.', 'Clean, tested code they could explain line by line and would ship.'] },
+  { name: 'System design', weight: '20', levels: ['Could not sketch a design that works.', 'A basic design with gaps in data, scale or failure cases.', 'A sound design that covers data, scale and the main failure cases.', 'A sound design with clear trade-offs, costs and a plan to grow it.'] },
+  { name: 'Communication', weight: '15', levels: ['Hard to follow and did not explain their thinking.', 'Explained when asked, but often unclear.', 'Talked through their thinking clearly and asked good questions.', 'Clear and concise, adjusted to the listener and checked understanding.'] },
+  { name: 'Ownership', weight: '15', levels: ['No example of seeing work through.', 'Examples were vague or about the team, not them.', 'Specific examples of owning a project from start to finish.', 'Specific examples of owning outcomes, including fixing their own mistakes.'] },
+];
+const SALES_COMP120 = [
+  { name: 'Discovery', weight: '30', levels: ['Pitched before asking anything about the customer.', 'Asked surface questions and missed the real pain.', 'Uncovered pain, budget and who decides.', 'Mapped the buying process and quantified the cost of doing nothing.'] },
+  { name: 'Product knowledge', weight: '20', levels: ['Could not explain what the product does.', 'Listed features without tying them to outcomes.', 'Explained the product in the customer\u2019s words.', 'Handled hard questions honestly, including where we lose.'] },
+  { name: 'Objection handling', weight: '20', levels: ['Folded or argued when pushed back.', 'Answered objections with discounts.', 'Acknowledged, clarified and answered with evidence.', 'Turned objections into agreed next steps.'] },
+  { name: 'Communication', weight: '15', levels: ['Rambling and hard to follow.', 'Clear in parts, often too long.', 'Clear, concise and checked understanding.', 'Adapted to the listener and summarised crisply.'] },
+  { name: 'Drive', weight: '15', levels: ['No example of chasing a hard target.', 'Examples were vague or team efforts.', 'Specific example of owning a number end to end.', 'Owned the number, including recovering from a bad quarter.'] },
+];
+const SCORE_EXAMPLE120 = {
+  role: 'Software Engineer',
+  thresholds: { strong: '3.40', yes: '2.70', no: '2.00' },
+  knockout: true,
+  comps: ENG_COMP120,
+  candidates: [
+    { name: 'Nora Feld', scores: [4, 3, 4, 3, 3], notes: ['Spotted the race condition before we hinted at it. Compared a queue with a lock and picked the queue.', 'Readable, two tests, skipped the error path.', 'Sharded by account and planned for a hot tenant.', '', 'Led the billing migration at her last job and wrote the rollback plan.'] },
+    { name: 'Tomas Reyes', scores: [4, 2, 3, 3, 2], notes: ['', '', '', '', ''] },
+    { name: 'Ivy Chen', scores: [2, 3, 2, 1, 2], notes: ['', '', '', '', ''] },
+  ],
+  active: 0,
+};
+function scoreOf120(comps: any[], cand: any) {
+  let num = 0; let den = 0; let scored = 0;
+  comps.forEach((c, i) => {
+    const s = cand.scores[i];
+    if (s) { num += num120(c.weight) * s; den += num120(c.weight); scored++; }
+  });
+  return { score: den > 0 ? num / den : 0, scored };
+}
+function verdictOf120(state: any, cand: any) {
+  const { score, scored } = scoreOf120(state.comps, cand);
+  if (!scored) return 'Not scored';
+  let v = score >= num120(state.thresholds.strong, 3.4) ? 'Strong yes'
+    : score >= num120(state.thresholds.yes, 2.7) ? 'Yes'
+    : score >= num120(state.thresholds.no, 2) ? 'No' : 'Strong no';
+  if (state.knockout && cand.scores.some((s: number, i: number) => s === 1 && num120(state.comps[i]?.weight) > 0)
+    && (v === 'Strong yes' || v === 'Yes')) v = 'No';
+  return v;
+}
+function ScorecardTool() {
+  const [st, setSt] = useLocal120('zp-scorecard-120', SCORE_EXAMPLE120);
+  const cand = st.candidates[Math.min(st.active, st.candidates.length - 1)] || st.candidates[0];
+  const activeIdx = st.candidates.indexOf(cand);
+  const { score, scored } = scoreOf120(st.comps, cand);
+  const totalWeight = st.comps.reduce((a: number, c: any) => a + num120(c.weight), 0);
+  const ranked = [...st.candidates].map((c: any) => ({ c, ...scoreOf120(st.comps, c), v: verdictOf120(st, c) }))
+    .sort((a, b) => b.score - a.score);
+  const updCand = (fn: (c: any) => any) =>
+    setSt((p: any) => ({ ...p, candidates: p.candidates.map((c: any, i: number) => (i === activeIdx ? fn({ ...c, scores: [...c.scores], notes: [...c.notes] }) : c)) }));
+  const md = ['# Interview scorecard — ' + st.role, '',
+    '| Candidate | ' + st.comps.map((c: any) => c.name).join(' | ') + ' | Score | Verdict |',
+    '| --- | ' + st.comps.map(() => '---').join(' | ') + ' | --- | --- |',
+    ...ranked.map(({ c, score: s, v }) => '| ' + c.name + ' | ' + st.comps.map((_: any, i: number) => c.scores[i] || '—').join(' | ') + ' | ' + s.toFixed(2) + ' | ' + v + ' |'),
+    '', '## ' + cand.name + ': ' + verdictOf120(st, cand) + ' (' + score.toFixed(2) + ' / 4)', '',
+    ...st.comps.map((comp: any, i: number) =>
+      '- **' + comp.name + '** (' + (totalWeight ? Math.round(num120(comp.weight) / totalWeight * 100) : 0) + '%): ' +
+      (cand.scores[i] ? cand.scores[i] + ' / 4 — ' + comp.levels[cand.scores[i] - 1] : 'not scored') +
+      (cand.notes[i] ? '\n  Notes: ' + cand.notes[i] : '')),
+  ].join('\n') + '\n';
+  const csv = [['Candidate', ...st.comps.map((c: any) => c.name), 'Weighted score', 'Verdict'].map(csvEsc120).join(','),
+    ...ranked.map(({ c, score: s, v }) => [c.name, ...st.comps.map((_: any, i: number) => c.scores[i] || ''), s.toFixed(2), v].map(csvEsc120).join(','))].join('\n');
+  const preset = (kind: string) => {
+    if (kind === 'blank') {
+      setSt({ role: '', thresholds: st.thresholds, knockout: true,
+        comps: [{ name: 'Competency 1', weight: '50', levels: ['', '', '', ''] }, { name: 'Competency 2', weight: '50', levels: ['', '', '', ''] }],
+        candidates: [{ name: 'Candidate 1', scores: [0, 0], notes: ['', ''] }], active: 0 });
+    } else {
+      const comps = kind === 'sales' ? SALES_COMP120 : ENG_COMP120;
+      setSt((p: any) => ({ ...p, role: kind === 'sales' ? 'Account Executive' : 'Software Engineer', comps,
+        candidates: p.candidates.map((c: any) => ({ ...c, scores: comps.map((_: any, i: number) => c.scores[i] || 0), notes: comps.map((_: any, i: number) => c.notes[i] || '') })) }));
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" role="status">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{cand.name} — weighted score, 1 to 4</p>
+        <p className="text-4xl font-bold tabular-nums">{score.toFixed(2)} <span className="text-base font-semibold">/ 4 — {verdictOf120(st, cand)}</span></p>
+        <p className="mt-1 text-sm">{scored} of {st.comps.length} competencies scored.</p>
+        <div className="mt-3 space-y-2">
+          {st.comps.map((comp: any, i: number) => (
+            <div key={i} className="flex items-center gap-3">
+              <span className="w-48 shrink-0 truncate text-xs font-semibold">{comp.name} ({totalWeight ? Math.round(num120(comp.weight) / totalWeight * 100) : 0}%)</span>
+              <div className="h-6 flex-1 rounded bg-[#eef0f3] dark:bg-[#232329]">
+                <div className="h-6 rounded bg-blue-600" style={{ width: ((cand.scores[i] || 0) / 4 * 100) + '%' }} />
+              </div>
+              <span className="w-14 text-right text-sm font-bold tabular-nums">{cand.scores[i] ? cand.scores[i] + ' / 4' : '—'}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-xs">
+          <thead><tr className={row120}><th className={th120}>Candidate</th>{st.comps.map((c: any) => <th key={c.name} className={th120}>{c.name}</th>)}<th className={th120}>Score</th><th className={th120}>Verdict</th></tr></thead>
+          <tbody>
+            {ranked.map(({ c, score: s, v }) => (
+              <tr key={c.name} className={row120}>
+                <td className={td120 + ' font-semibold'}>{c.name}</td>
+                {st.comps.map((_: any, i: number) => <td key={i} className={td120}>{c.scores[i] || '—'}</td>)}
+                <td className={td120 + ' font-bold'}>{s.toFixed(2)}</td>
+                <td className={td120}>{v}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Role"><input className="input-field min-h-[44px]" value={st.role} onChange={(e) => setSt((p: any) => ({ ...p, role: (e.target as HTMLInputElement).value }))} /></Field>
+        <Field label="Start from">
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('eng')}>Engineer</button>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('sales')}>Salesperson</button>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('blank')}>Blank</button>
+          </div>
+        </Field>
+        {(['strong', 'yes', 'no'] as const).map((k) => (
+          <Field key={k} label={'Lowest score for ' + (k === 'strong' ? 'Strong yes' : k === 'yes' ? 'Yes' : 'No (below this is Strong no)')}>
+            <input inputMode="decimal" className="input-field min-h-[44px] tabular-nums" value={st.thresholds[k]}
+              onChange={(e) => setSt((p: any) => ({ ...p, thresholds: { ...p.thresholds, [k]: (e.target as HTMLInputElement).value } }))} />
+          </Field>
+        ))}
+      </div>
+      <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+        <input type="checkbox" checked={st.knockout} onChange={(e) => setSt((p: any) => ({ ...p, knockout: (e.target as HTMLInputElement).checked }))} />
+        A 1 on any competency caps the verdict at No — one serious gap outweighs strengths elsewhere
+      </label>
+      <div>
+        <p className="mb-2 text-xs font-semibold">Score a candidate — score each competency on its own, against the rubric, before you talk to the other interviewers</p>
+        <div className="flex flex-wrap gap-2">
+          {st.candidates.map((c: any, i: number) => (
+            <button key={i} type="button" aria-pressed={i === activeIdx}
+              className={(i === activeIdx ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'}
+              onClick={() => setSt((p: any) => ({ ...p, active: i }))}>{c.name || 'Candidate ' + (i + 1)}</button>
+          ))}
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => setSt((p: any) => ({ ...p, active: p.candidates.length, candidates: [...p.candidates, { name: 'Candidate ' + (p.candidates.length + 1), scores: p.comps.map(() => 0), notes: p.comps.map(() => '') }] }))}>
+            Add a candidate
+          </button>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Candidate name"><input className="input-field min-h-[44px]" value={cand.name} onChange={(e) => updCand((c) => ({ ...c, name: (e.target as HTMLInputElement).value }))} /></Field>
+        <div className="flex items-end">
+          <button type="button" className="btn-secondary min-h-[44px]" disabled={st.candidates.length <= 1}
+            onClick={() => setSt((p: any) => ({ ...p, active: 0, candidates: p.candidates.filter((_: any, i: number) => i !== activeIdx) }))}>
+            Remove this candidate
+          </button>
+        </div>
+      </div>
+      {st.comps.map((comp: any, i: number) => (
+        <div key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <p className="text-sm font-bold">{comp.name} <span className="text-xs font-semibold text-[#7b7f8a]">weight {totalWeight ? Math.round(num120(comp.weight) / totalWeight * 100) : 0}%</span></p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+            {[1, 2, 3, 4].map((lvl) => (
+              <button key={lvl} type="button" aria-pressed={cand.scores[i] === lvl}
+                className={'min-h-[44px] rounded-xl border p-3 text-left text-xs ' + (cand.scores[i] === lvl
+                  ? 'border-blue-600 bg-blue-50 font-semibold dark:bg-[#1b2436]'
+                  : 'border-[#e6e7ea] dark:border-[#323238]')}
+                onClick={() => updCand((c) => { c.scores[i] = lvl; return c; })}>
+                <span className="font-bold">{lvl}.</span> {comp.levels[lvl - 1]}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_auto]">
+            <Field label="Notes — what the candidate said and did">
+              <input className="input-field min-h-[44px]" value={cand.notes[i] || ''}
+                onChange={(e) => updCand((c) => { c.notes[i] = (e.target as HTMLInputElement).value; return c; })} />
+            </Field>
+            <div className="flex items-end">
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => updCand((c) => { c.scores[i] = 0; return c; })}>Clear the score</button>
+            </div>
+          </div>
+        </div>
+      ))}
+      <div>
+        <p className="mb-2 text-xs font-semibold">Competencies and rubric — describe behaviour you can observe, so every interviewer scores the same way</p>
+        <div className="space-y-3">
+          {st.comps.map((comp: any, i: number) => (
+            <div key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Competency">
+                  <input className="input-field min-h-[44px]" value={comp.name}
+                    onChange={(e) => setSt((p: any) => ({ ...p, comps: p.comps.map((c: any, x: number) => x === i ? { ...c, name: (e.target as HTMLInputElement).value } : c) }))} />
+                </Field>
+                <Field label={'Weight (' + (totalWeight ? Math.round(num120(comp.weight) / totalWeight * 100) : 0) + '% of the score)'}>
+                  <input inputMode="decimal" className="input-field min-h-[44px] tabular-nums" value={comp.weight}
+                    onChange={(e) => setSt((p: any) => ({ ...p, comps: p.comps.map((c: any, x: number) => x === i ? { ...c, weight: (e.target as HTMLInputElement).value } : c) }))} />
+                </Field>
+                {['Level 1, well below the bar', 'Level 2, below the bar', 'Level 3, meets the bar', 'Level 4, well above the bar'].map((label, j) => (
+                  <Field key={j} label={label}>
+                    <input className="input-field min-h-[44px]" value={comp.levels[j]}
+                      onChange={(e) => setSt((p: any) => ({ ...p, comps: p.comps.map((c: any, x: number) => x === i ? { ...c, levels: c.levels.map((l: string, y: number) => y === j ? (e.target as HTMLInputElement).value : l) } : c) }))} />
+                  </Field>
+                ))}
+              </div>
+              <button type="button" className="btn-secondary mt-3 min-h-[44px]" disabled={st.comps.length <= 1}
+                onClick={() => setSt((p: any) => ({ ...p, comps: p.comps.filter((_: any, x: number) => x !== i),
+                  candidates: p.candidates.map((c: any) => ({ ...c, scores: c.scores.filter((_: any, x: number) => x !== i), notes: c.notes.filter((_: any, x: number) => x !== i) })) }))}>
+                Remove this competency
+              </button>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn-secondary mt-3 min-h-[44px]"
+          onClick={() => setSt((p: any) => ({ ...p, comps: [...p.comps, { name: 'New competency', weight: '10', levels: ['', '', '', ''] }],
+            candidates: p.candidates.map((c: any) => ({ ...c, scores: [...c.scores, 0], notes: [...c.notes, ''] })) }))}>
+          Add a competency
+        </button>
+      </div>
+      <Output label="Scorecard (Markdown)" text={md} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={csv} filename="interview-scorecard.csv" label="Download CSV" type="text/csv" />
+        <DlBtn text={md} filename="interview-scorecard.md" label="Download .md" type="text/markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SCORE_EXAMPLE120)}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The weighted score is the sum of weight × score over the competencies you scored, divided by the sum of their weights, so it stays on the 1 to 4 scale. A 1–4 scale has no safe middle: every interviewer decides whether the candidate is below or above the bar. Your scorecard, scores and notes are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Investor pipeline tracker ---- */
+const STAGES120 = ['To contact', 'Contacted', 'First meeting', 'Partner meeting', 'Due diligence', 'Term sheet', 'Committed', 'Passed'];
+const PIPE_EXAMPLE120 = {
+  round: 'Seed', target: '1500000', cur: '$',
+  investors: [
+    { name: 'Aisha Bello', firm: 'Little Compass VC', check: '250000', stage: 'To contact', kind: 'lead', intro: 'Tom Achterberg', last: '', next: 'Ask Tom for an intro', nextDate: '2026-12-12' },
+    { name: 'Elena Petrova', firm: 'Quiet Orchard Capital', check: '100000', stage: 'Contacted', kind: 'follow', intro: '', last: '2026-12-01', next: 'Bump the email thread', nextDate: '2026-12-07' },
+    { name: 'Ben Carter', firm: 'Moss Lane Syndicate', check: '50000', stage: 'Contacted', kind: 'follow', intro: '', last: '2026-12-03', next: 'Book a first call', nextDate: '2026-12-16' },
+    { name: 'Sofia Marchetti', firm: 'Fernway Ventures', check: '200000', stage: 'First meeting', kind: 'follow', intro: '', last: '2026-11-28', next: 'Follow-up call with the new deck', nextDate: '2026-12-03' },
+    { name: 'Kwame Asante', firm: 'Granite Pier Ventures', check: '250000', stage: 'First meeting', kind: 'lead', intro: '', last: '2026-12-02', next: 'Send the product demo video', nextDate: '2026-12-08' },
+    { name: 'Hiro Tanaka', firm: 'Tin Roof Capital', check: '500000', stage: 'Partner meeting', kind: 'lead', intro: '', last: '2026-12-05', next: 'Partner meeting, full team', nextDate: '2026-12-10' },
+    { name: 'Priya Raman', firm: 'Paper Kite Ventures', check: '300000', stage: 'Due diligence', kind: 'lead', intro: '', last: '2026-12-06', next: 'Customer reference calls', nextDate: '2026-12-11' },
+    { name: 'Maya Lindqvist', firm: 'Kettle Hill Capital', check: '400000', stage: 'Term sheet', kind: 'lead', intro: '', last: '2026-12-04', next: 'Send our comments on the term sheet', nextDate: '2026-12-06' },
+    { name: 'Daniel Osei', firm: 'Saltbox Angels', check: '50000', stage: 'Committed', kind: 'follow', intro: '', last: '2026-11-30', next: 'Send the SAFE for signature', nextDate: '2026-12-02' },
+    { name: 'Lucia Ferreira', firm: '', check: '25000', stage: 'Committed', kind: 'follow', intro: '', last: '2026-11-25', next: '', nextDate: '' },
+    { name: 'Tom Achterberg', firm: 'Oak and Owl Fund', check: '150000', stage: 'Committed', kind: 'follow', intro: '', last: '2026-12-01', next: 'Share the data room link', nextDate: '2026-12-09' },
+    { name: 'Marco Bianchi', firm: 'Blue Ladder Partners', check: '500000', stage: 'Passed', kind: 'lead', intro: '', last: '2026-11-20', next: '', nextDate: '' },
+  ],
+};
+function PipelineTool() {
+  const [st, setSt] = useLocal120('zp-pipeline-120', PIPE_EXAMPLE120);
+  const [view, setView] = useState('board');
+  const [search, setSearch] = useState('');
+  const [editIdx, setEditIdx] = useState(-1);
+  const [sortKey, setSortKey] = useState('stage');
+  const today = new Date().toISOString().slice(0, 10);
+  const cur = st.cur || '$';
+  const target = num120(st.target);
+  const byStage = STAGES120.map((stage) => {
+    const list = st.investors.filter((i: any) => i.stage === stage);
+    return { stage, list, total: list.reduce((a: number, i: any) => a + num120(i.check), 0) };
+  });
+  const committed = byStage.find((s) => s.stage === 'Committed')!.total;
+  const termSheet = byStage.find((s) => s.stage === 'Term sheet')!.total;
+  const dd = byStage.find((s) => s.stage === 'Due diligence')!;
+  const active = st.investors.filter((i: any) => ['Contacted', 'First meeting', 'Partner meeting', 'Due diligence', 'Term sheet'].includes(i.stage));
+  const activeTotal = active.reduce((a: number, i: any) => a + num120(i.check), 0);
+  const leadReady = st.investors.some((i: any) => i.kind === 'lead' && ['Term sheet', 'Committed'].includes(i.stage));
+  const due = st.investors.map((inv: any, idx: number) => ({ inv, idx }))
+    .filter(({ inv }: any) => inv.stage !== 'Passed' && inv.next && inv.nextDate && inv.nextDate <= today)
+    .sort((a: any, b: any) => a.inv.nextDate.localeCompare(b.inv.nextDate));
+  const pctCommitted = target > 0 ? committed / target * 100 : 0;
+  const summary = money120(cur, Math.max(0, target - committed)) + ' still to raise. ' +
+    money120(cur, termSheet) + ' more is at term sheet. ' +
+    (leadReady ? 'A lead is marked at term sheet or committed.' : 'No lead is at term sheet or committed yet.');
+  const updInv = (idx: number, k: string, v: string) =>
+    setSt((p: any) => ({ ...p, investors: p.investors.map((inv: any, i: number) => i === idx ? { ...inv, [k]: v } : inv) }));
+  const markDone = (idx: number) =>
+    setSt((p: any) => ({ ...p, investors: p.investors.map((inv: any, i: number) => i === idx ? { ...inv, last: today, next: '', nextDate: '' } : inv) }));
+  const filtered = st.investors.map((inv: any, idx: number) => ({ inv, idx }))
+    .filter(({ inv }: any) => !search || (inv.name + ' ' + inv.firm).toLowerCase().includes(search.toLowerCase()));
+  const copySummary = ['Committed to the ' + st.round + ' round: ' + money120(cur, committed) + ' (' + Math.round(pctCommitted) + '% of ' + shortMoney120(cur, target) + ')',
+    summary, '',
+    ...byStage.map((s) => s.stage + ': ' + s.list.length + ' investor' + (s.list.length === 1 ? '' : 's') + ', ' + shortMoney120(cur, s.total)),
+    '', 'Follow-ups due: ' + due.length,
+    ...due.map(({ inv }: any) => '- ' + inv.name + ' (' + inv.firm + '): ' + inv.next + ' (' + inv.nextDate + ')'),
+  ].join('\n');
+  const csv = [['Name', 'Firm', 'Check', 'Stage', 'Lead or follow', 'Introduced by', 'Last contact', 'Next step', 'Next step date'].join(','),
+    ...st.investors.map((i: any) => [i.name, i.firm, i.check, i.stage, i.kind, i.intro, i.last, i.next, i.nextDate].map(csvEsc120).join(','))].join('\n');
+  const fmtDate = (d: string) => {
+    if (!d) return '';
+    const dt = new Date(d + 'T00:00:00');
+    return isNaN(dt.getTime()) ? d : dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  };
+  const tableRows = [...filtered].sort((a: any, b: any) => {
+    if (sortKey === 'check') return num120(b.inv.check) - num120(a.inv.check);
+    if (sortKey === 'name') return a.inv.name.localeCompare(b.inv.name);
+    if (sortKey === 'next') return (a.inv.nextDate || '9999').localeCompare(b.inv.nextDate || '9999');
+    return STAGES120.indexOf(a.inv.stage) - STAGES120.indexOf(b.inv.stage);
+  });
+  const edit = editIdx >= 0 ? st.investors[editIdx] : null;
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" role="status">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Committed to the {st.round} round</p>
+        <p className="text-4xl font-bold tabular-nums">{money120(cur, committed)} <span className="text-base font-semibold">{Math.round(pctCommitted)}% of {shortMoney120(cur, target)}</span></p>
+        <div className="mt-3 flex h-6 overflow-hidden rounded bg-[#eef0f3] dark:bg-[#232329]" aria-label="Committed and term sheet progress">
+          <div className="h-6 bg-blue-600" style={{ width: Math.min(100, pctCommitted) + '%' }} />
+          <div className="h-6 bg-blue-300" style={{ width: Math.min(100 - Math.min(100, pctCommitted), target > 0 ? termSheet / target * 100 : 0) + '%' }} />
+        </div>
+        <p className="mt-1 text-xs">Committed (dark) and term sheet (light). {summary}</p>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat120 label="Term sheets" value={shortMoney120(cur, termSheet)} sub={byStage.find((s) => s.stage === 'Term sheet')!.list.length + ' investor(s)'} />
+          <Stat120 label="In due diligence" value={shortMoney120(cur, dd.total)} sub={dd.list.length + ' investor(s)'} />
+          <Stat120 label="Active talks" value={String(active.length)} sub={shortMoney120(cur, activeTotal) + ' in checks'} />
+          <Stat120 label="Follow-ups due" value={String(due.length)} sub={due.length ? 'today or overdue' : 'all caught up'} />
+        </div>
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-semibold">Follow-ups — mark done logs today as the last contact and clears the next step, so you can set the next one</p>
+        {due.length === 0 ? <p className="text-sm">Nothing due today. Give an investor a next step with a date and it will show up here when it is due.</p> : (
+          <div className="space-y-2">
+            {due.map(({ inv, idx }: any) => (
+              <div key={idx} className={'flex flex-wrap items-center gap-3 rounded-xl border p-3 ' + (inv.nextDate < today ? 'border-red-400' : 'border-[#e6e7ea] dark:border-[#323238]')}>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{inv.name}{inv.firm ? ' — ' + inv.firm : ''}</p>
+                  <p className="text-xs">{inv.next} ({fmtDate(inv.nextDate)}{inv.nextDate < today ? ', overdue' : ', today'})</p>
+                </div>
+                <button type="button" className="btn-primary min-h-[44px]" onClick={() => markDone(idx)}>Mark done</button>
+                <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEditIdx(idx)}>Edit</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="flex gap-2" role="group" aria-label="Pipeline view">
+          <button type="button" aria-pressed={view === 'board'} className={(view === 'board' ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setView('board')}>Board</button>
+          <button type="button" aria-pressed={view === 'table'} className={(view === 'table' ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setView('table')}>Table</button>
+        </div>
+        <Field label="Search"><input className="input-field min-h-[44px]" value={search} onChange={(e) => setSearch((e.target as HTMLInputElement).value)} /></Field>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => { setSt((p: any) => ({ ...p, investors: [...p.investors, { name: 'New investor', firm: '', check: '100000', stage: 'To contact', kind: 'follow', intro: '', last: '', next: '', nextDate: '' }] })); setEditIdx(st.investors.length); }}>
+          Add an investor
+        </button>
+        <CopyBtn text={copySummary} label="Copy summary" />
+      </div>
+      {view === 'board' ? (
+        <div className="space-y-4">
+          {byStage.map(({ stage, list, total }) => (
+            <div key={stage}>
+              <p className="mb-2 text-sm font-bold">{stage} <span className="text-xs font-semibold text-[#7b7f8a]">{list.length}, {shortMoney120(cur, total)}</span></p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {list.filter((inv: any) => !search || (inv.name + ' ' + inv.firm).toLowerCase().includes(search.toLowerCase())).map((inv: any) => {
+                  const idx = st.investors.indexOf(inv);
+                  return (
+                    <div key={idx} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+                      <p className="text-sm font-bold">{inv.name}</p>
+                      <p className="text-xs">{inv.firm ? inv.firm + ', ' : ''}{inv.kind} · {shortMoney120(cur, num120(inv.check))}</p>
+                      {inv.next ? <p className="mt-1 text-xs">Next: {inv.next}{inv.nextDate ? ' (' + fmtDate(inv.nextDate) + ')' : ''}</p> : null}
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <select aria-label={'Stage of ' + inv.name} className="input-field min-h-[44px] flex-1" value={inv.stage}
+                          onChange={(e) => updInv(idx, 'stage', (e.target as HTMLSelectElement).value)}>
+                          {STAGES120.map((s) => <option key={s}>{s}</option>)}
+                        </select>
+                        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEditIdx(idx)}>Edit</button>
+                      </div>
+                    </div>
+                  );
+                })}
+                {list.length === 0 ? <p className="text-xs text-[#7b7f8a]">Nobody here yet.</p> : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div>
+          <Field label="Sort table by">
+            <select className="input-field min-h-[44px]" value={sortKey} onChange={(e) => setSortKey((e.target as HTMLSelectElement).value)}>
+              <option value="stage">Stage</option><option value="check">Check size</option>
+              <option value="name">Name</option><option value="next">Next step date</option>
+            </select>
+          </Field>
+          <div className={tableWrap120 + ' mt-3'}>
+            <table className="w-full text-left text-xs">
+              <thead><tr className={row120}>{['Investor', 'Firm', 'Check', 'Stage', 'Lead/follow', 'Next step', 'Date', ''].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+              <tbody>
+                {tableRows.map(({ inv, idx }: any) => (
+                  <tr key={idx} className={row120}>
+                    <td className={td120 + ' font-semibold'}>{inv.name}</td>
+                    <td className={td120}>{inv.firm}</td>
+                    <td className={td120}>{shortMoney120(cur, num120(inv.check))}</td>
+                    <td className={td120}>{inv.stage}</td>
+                    <td className={td120}>{inv.kind}</td>
+                    <td className={td120}>{inv.next}</td>
+                    <td className={td120}>{fmtDate(inv.nextDate)}</td>
+                    <td className={td120}><button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEditIdx(idx)}>Edit</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+      {edit ? (
+        <div className="rounded-xl border border-blue-600 p-4">
+          <p className="mb-3 text-sm font-bold">Edit investor</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Name"><input className="input-field min-h-[44px]" value={edit.name} onChange={(e) => updInv(editIdx, 'name', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Firm"><input className="input-field min-h-[44px]" value={edit.firm} onChange={(e) => updInv(editIdx, 'firm', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Check size"><input inputMode="decimal" className="input-field min-h-[44px] tabular-nums" value={edit.check} onChange={(e) => updInv(editIdx, 'check', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Stage">
+              <select className="input-field min-h-[44px]" value={edit.stage} onChange={(e) => updInv(editIdx, 'stage', (e.target as HTMLSelectElement).value)}>
+                {STAGES120.map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </Field>
+            <Field label="Lead or follow">
+              <select className="input-field min-h-[44px]" value={edit.kind} onChange={(e) => updInv(editIdx, 'kind', (e.target as HTMLSelectElement).value)}>
+                <option value="lead">Lead</option><option value="follow">Follow</option>
+              </select>
+            </Field>
+            <Field label="Introduced by"><input className="input-field min-h-[44px]" value={edit.intro} onChange={(e) => updInv(editIdx, 'intro', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Last contact"><input type="date" className="input-field min-h-[44px]" value={edit.last} onChange={(e) => updInv(editIdx, 'last', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Next step"><input className="input-field min-h-[44px]" value={edit.next} onChange={(e) => updInv(editIdx, 'next', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Next step date"><input type="date" className="input-field min-h-[44px]" value={edit.nextDate} onChange={(e) => updInv(editIdx, 'nextDate', (e.target as HTMLInputElement).value)} /></Field>
+          </div>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className="btn-primary min-h-[44px]" onClick={() => setEditIdx(-1)}>Done editing</button>
+            <button type="button" className="btn-secondary min-h-[44px]"
+              onClick={() => { setSt((p: any) => ({ ...p, investors: p.investors.filter((_: any, i: number) => i !== editIdx) })); setEditIdx(-1); }}>
+              Remove investor
+            </button>
+          </div>
+        </div>
+      ) : null}
+      <div>
+        <p className="mb-2 text-xs font-semibold">Totals by stage — check sizes as you typed them, added up. A check you have not heard yet is a guess, so only Committed counts toward the target</p>
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-xs">
+            <tbody>
+              {byStage.map((s) => (
+                <tr key={s.stage} className={row120}>
+                  <td className={td120 + ' font-semibold'}>{s.stage}</td>
+                  <td className={td120}>{s.list.length} investor{s.list.length === 1 ? '' : 's'}, {shortMoney120(cur, s.total)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Round name"><input className="input-field min-h-[44px]" value={st.round} onChange={(e) => setSt((p: any) => ({ ...p, round: (e.target as HTMLInputElement).value }))} /></Field>
+        <Field label="Round target"><input inputMode="decimal" className="input-field min-h-[44px] tabular-nums" value={st.target} onChange={(e) => setSt((p: any) => ({ ...p, target: (e.target as HTMLInputElement).value }))} /></Field>
+        <Field label="Currency">
+          <select className="input-field min-h-[44px]" value={cur} onChange={(e) => setSt((p: any) => ({ ...p, cur: (e.target as HTMLSelectElement).value }))}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={csv} filename="investor-pipeline.csv" label="Download CSV" type="text/csv" />
+        <CopyBtn text={csv} label="Copy CSV" />
+        <DlBtn text={JSON.stringify(st, null, 2)} filename="investor-pipeline-backup.json" label="Download backup (.json)" type="application/json" />
+        <label className="btn-secondary flex min-h-[44px] cursor-pointer items-center px-4">
+          Restore a backup
+          <input type="file" accept=".json,application/json" className="hidden" aria-label="Restore a JSON backup"
+            onChange={(e) => {
+              const f = (e.target as HTMLInputElement).files?.[0];
+              if (!f) return;
+              f.text().then((t) => {
+                try {
+                  const parsed = JSON.parse(t);
+                  if (parsed && Array.isArray(parsed.investors) && window.confirm('Restoring replaces what is saved here. Continue?')) setSt(parsed);
+                } catch { window.alert('That file is not a pipeline backup.'); }
+              });
+            }} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(PIPE_EXAMPLE120); setEditIdx(-1); }}>Reset to the sample pipeline</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only — a small fundraising CRM that stays on your device. Nothing is sent anywhere. Clearing your browser data erases it, so download a JSON backup now and then. The lead usually sets the terms and takes the biggest share; followers join on those terms.</p>
+    </div>
+  );
+}
+
+/* ---- Investor update generator ---- */
+const UPDATE_EXAMPLE120 = {
+  company: 'Shelfie', month: 'November 2026', signedBy: 'Maya, CEO',
+  oneLine: 'MRR up 12% to $42.3k, our first bookshop chain signed, and we are hiring a senior engineer.',
+  metrics: [
+    { name: 'MRR', now: '$42,300', prev: '$37,800' },
+    { name: 'Paying shops', now: '182', prev: '164' },
+    { name: 'Net burn', now: '$61,000', prev: '$64,000' },
+    { name: 'Runway', now: '19 months', prev: '20 months' },
+    { name: 'Logo churn', now: '1.8%', prev: '2.4%' },
+  ],
+  highlights: 'Signed Pageturners, a chain of 14 bookshops: our first multi-store customer at $2,100 MRR\nLaunched barcode scanning on Android: 41% of active shops used it in the first two weeks\nNet revenue retention reached 108%',
+  lowlights: 'Our second sales hire did not work out and left after three months\nThe Lightspeed point-of-sale integration slipped to January because of API limits',
+  intros: 'Heads of operations at bookshop or record shop chains in the UK and US\nAngels who have backed retail software',
+  hires: 'Senior backend engineer (Python, Postgres), remote in Europe',
+  advice: 'Pricing for multi-store customers: per store or per seat?',
+  thanks: 'Priya at Northbeam for the intro to Pageturners\nEveryone who answered our pricing survey',
+};
+function parseMetric120(v: string): number | null {
+  const s = String(v || '').trim().toLowerCase().replace(/,/g, '');
+  const m = s.match(/-?\d+(?:\.\d+)?/);
+  if (!m) return null;
+  let n = parseFloat(m[0]);
+  if (/\dk\b|\d\s*k\b/.test(s)) n *= 1000;
+  if (/\dm\b|\d\s*m\b/.test(s)) n *= 1000000;
+  return n;
+}
+function metricChange120(now: string, prev: string): string {
+  const a = parseMetric120(now); const b = parseMetric120(prev);
+  if (a === null || b === null) return '';
+  if (/%/.test(now) && /%/.test(prev)) {
+    const d = a - b;
+    return (d > 0 ? '+' : '') + d.toFixed(1).replace(/\.0$/, '') + ' pts';
+  }
+  if (b === 0) return '';
+  const pct = (a - b) / Math.abs(b) * 100;
+  return (pct > 0 ? '+' : '') + pct.toFixed(1).replace(/\.0$/, '') + '%';
+}
+function InvestorUpdateTool() {
+  const [st, setSt] = useLocal120('zp-investor-update-120', UPDATE_EXAMPLE120);
+  const [format, setFormat] = useState('plain');
+  const set = (k: string, v: any) => setSt((p: any) => ({ ...p, [k]: v }));
+  const subject = (st.company || 'Company') + ' investor update: ' + (st.month || 'this month');
+  const body = useMemo(() => {
+    const md = format === 'md';
+    const h = (t: string) => (md ? '## ' + t : t);
+    const L: string[] = [];
+    if (md) L.push('# ' + subject, '');
+    L.push('Hi everyone,', '');
+    L.push('Here is the ' + (st.company || 'company') + ' update for ' + (st.month || 'this month') + '.', '');
+    if (st.oneLine) L.push('In one line: ' + st.oneLine, '');
+    const metrics = st.metrics.filter((m: any) => m.name || m.now);
+    if (metrics.length) {
+      L.push(h('Key metrics'));
+      metrics.forEach((m: any) => {
+        const ch = metricChange120(m.now, m.prev);
+        const dir = ch.startsWith('-') ? 'down ' + ch.slice(1) : ch ? 'up ' + ch.replace('+', '') : '';
+        L.push('- ' + m.name + ': ' + m.now + (m.prev ? ', ' + (dir ? dir + ' from ' : 'was ') + m.prev : ''));
+      });
+      L.push('');
+    }
+    const section = (title: string, text: string) => {
+      const items = lines120(text);
+      if (items.length) L.push(h(title), ...items.map((i) => '- ' + i), '');
+    };
+    section('Highlights', st.highlights);
+    section('Lowlights', st.lowlights);
+    const asks: [string, string][] = [['Intros', st.intros], ['Hires', st.hires], ['Advice', st.advice]];
+    if (asks.some(([, t]) => lines120(t).length)) {
+      L.push(h('Asks: how you can help'));
+      asks.forEach(([label, text]) => {
+        const items = lines120(text);
+        if (items.length) L.push((md ? '**' + label + ':**' : label + ':'), ...items.map((i) => '- ' + i));
+      });
+      L.push('');
+    }
+    section('Thank you', st.thanks);
+    L.push('Thanks for reading,', st.signedBy || '');
+    return L.join('\n').trim() + '\n';
+  }, [st, format, subject]);
+  const nextMonth = () => {
+    const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    let month = st.month;
+    const m = String(st.month).match(/([A-Za-z]+)\s+(\d{4})/);
+    if (m) {
+      const idx = months.findIndex((x) => x.toLowerCase() === m[1].toLowerCase());
+      if (idx >= 0) month = months[(idx + 1) % 12] + ' ' + (Number(m[2]) + (idx === 11 ? 1 : 0));
+    }
+    setSt((p: any) => ({ ...p, month, oneLine: '', highlights: '', lowlights: '', thanks: '',
+      metrics: p.metrics.map((x: any) => ({ ...x, prev: x.now, now: '' })) }));
+  };
+  const fileBase = (st.company || 'company').toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-update-' +
+    (st.month || 'month').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Company"><input className="input-field min-h-[44px]" value={st.company} onChange={(e) => set('company', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Month — the month this update covers"><input className="input-field min-h-[44px]" value={st.month} onChange={(e) => set('month', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Signed by — your name and role"><input className="input-field min-h-[44px]" value={st.signedBy} onChange={(e) => set('signedBy', (e.target as HTMLInputElement).value)} /></Field>
+      </div>
+      <Field label="The month in one line — what an investor should remember if they read nothing else">
+        <textarea className="input-field" rows={2} value={st.oneLine} onChange={(e) => set('oneLine', (e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div>
+        <p className="mb-2 text-xs font-semibold">Metrics — type values the way you want them shown, like $42,300 or 2.4%. The change is worked out for you; two percentages change in points</p>
+        <div className="space-y-2">
+          {st.metrics.map((m: any, i: number) => (
+            <div key={i} className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_1fr_auto_auto]">
+              <Field label="Metric">
+                <input aria-label={'Metric ' + (i + 1) + ' name'} className="input-field min-h-[44px]" value={m.name}
+                  onChange={(e) => set('metrics', st.metrics.map((x: any, y: number) => y === i ? { ...x, name: (e.target as HTMLInputElement).value } : x))} />
+              </Field>
+              <Field label="This month">
+                <input aria-label={'Metric ' + (i + 1) + ' this month'} className="input-field min-h-[44px]" value={m.now}
+                  onChange={(e) => set('metrics', st.metrics.map((x: any, y: number) => y === i ? { ...x, now: (e.target as HTMLInputElement).value } : x))} />
+              </Field>
+              <Field label="Last month">
+                <input aria-label={'Metric ' + (i + 1) + ' last month'} className="input-field min-h-[44px]" value={m.prev}
+                  onChange={(e) => set('metrics', st.metrics.map((x: any, y: number) => y === i ? { ...x, prev: (e.target as HTMLInputElement).value } : x))} />
+              </Field>
+              <p className="flex min-h-[44px] items-center text-sm font-bold tabular-nums">Change: {metricChange120(m.now, m.prev) || '—'}</p>
+              <button type="button" className="btn-secondary min-h-[44px]"
+                onClick={() => set('metrics', st.metrics.filter((_: any, y: number) => y !== i))}>Remove</button>
+            </div>
+          ))}
+        </div>
+        <button type="button" className="btn-secondary mt-2 min-h-[44px]"
+          onClick={() => set('metrics', [...st.metrics, { name: '', now: '', prev: '' }])}>Add metric</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Highlights — one per line, wins with numbers"><textarea className="input-field" rows={4} value={st.highlights} onChange={(e) => set('highlights', (e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="Lowlights — one per line, what went wrong and what you are doing about it"><textarea className="input-field" rows={4} value={st.lowlights} onChange={(e) => set('lowlights', (e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="Asks: intros — who exactly you want to meet"><textarea className="input-field" rows={3} value={st.intros} onChange={(e) => set('intros', (e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="Asks: hires — roles you are hiring for"><textarea className="input-field" rows={3} value={st.hires} onChange={(e) => set('hires', (e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="Asks: advice — questions an investor could answer"><textarea className="input-field" rows={3} value={st.advice} onChange={(e) => set('advice', (e.target as HTMLTextAreaElement).value)} /></Field>
+        <Field label="Thanks — who helped this month"><textarea className="input-field" rows={3} value={st.thanks} onChange={(e) => set('thanks', (e.target as HTMLTextAreaElement).value)} /></Field>
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" role="status">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Subject line</p>
+        <p className="text-lg font-bold">{subject}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <CopyBtn text={subject} label="Copy subject" />
+          <Field label="Format">
+            <select className="input-field min-h-[44px]" value={format} onChange={(e) => setFormat((e.target as HTMLSelectElement).value)}>
+              <option value="plain">Plain text email</option>
+              <option value="md">Markdown</option>
+            </select>
+          </Field>
+        </div>
+      </div>
+      <Output label="Email body" text={body} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={body} label="Copy email" />
+        <DlBtn text={body} filename={fileBase + (format === 'md' ? '.md' : '.txt')} label={'Download ' + fileBase + (format === 'md' ? '.md' : '.txt')} />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={nextMonth}>Start next month</button>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ company: '', month: '', signedBy: '', oneLine: '', metrics: [{ name: 'MRR', now: '', prev: '' }], highlights: '', lowlights: '', intros: '', hires: '', advice: '', thanks: '' })}>
+          Start blank
+        </button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(UPDATE_EXAMPLE120)}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Send it on the same day each month, good month or bad — investors trust founders who report problems early. Specific asks get answers: name the role, the type of company and the region. Start next month moves this month's numbers to last month and clears the story; asks stay. Everything is built in your browser and saved only on this device.</p>
+    </div>
+  );
+}
+
+/* ---- Jargon finder ---- */
+/* term, plainer alternatives (first is used in the plain version),
+   optional written-form -> plain-form swaps for inflections. */
+const JARGON120: [string, string, Record<string, string>?][] = [
+  ['leverage', 'use, build on, make the most of', { leveraging: 'using', leveraged: 'used', leverages: 'uses' }],
+  ['synergy', 'combined effect, working together', { synergies: 'combined effects' }],
+  ['synergize', 'work together', { synergizing: 'working together' }],
+  ['circle back', 'follow up, come back to it, get back to you', { 'circled back': 'followed up', 'circling back': 'following up', 'circles back': 'follows up' }],
+  ['low-hanging fruit', 'easy win, quick wins'],
+  ['best-in-class', 'excellent, the best'],
+  ['world-class', 'excellent, among the best'],
+  ['robust', 'strong, reliable, solid'],
+  ['streamline', 'simplify, speed up', { streamlining: 'simplifying', streamlined: 'simplified' }],
+  ['game-changer', 'big improvement, breakthrough'],
+  ['game changer', 'big improvement, breakthrough'],
+  ['paradigm shift', 'big change, new approach'],
+  ['going forward', 'from now on, in future'],
+  ['at the end of the day', 'in the end, ultimately'],
+  ['move the needle', 'make a real difference', { 'moving the needle': 'making a real difference', 'moved the needle': 'made a real difference' }],
+  ['deep dive', 'close look, detailed review'],
+  ['bandwidth', 'time, capacity'],
+  ['touch base', 'talk, check in', { 'touching base': 'checking in', 'touched base': 'checked in' }],
+  ['think outside the box', 'think differently, be original'],
+  ['core competency', 'strength, main skill', { 'core competencies': 'strengths' }],
+  ['key stakeholder', 'main decision maker, key person', { 'key stakeholders': 'main decision makers' }],
+  ['stakeholder', 'person involved, decision maker', { stakeholders: 'people involved' }],
+  ['big picture', 'overall view, context'],
+  ['net-net', 'in short, overall'],
+  ['keep you in the loop', 'keep you updated, keep you informed', { 'kept you in the loop': 'kept you updated', 'keeping you in the loop': 'keeping you updated' }],
+  ['in the loop', 'updated, informed'],
+  ['AI-powered', 'AI, using AI'],
+  ['seamless', 'smooth, easy'],
+  ['seamlessly', 'smoothly, easily'],
+  ['cutting-edge', 'newest, most advanced'],
+  ['bleeding edge', 'very newest, untested'],
+  ['turnkey', 'ready to use'],
+  ['holistic', 'complete, whole'],
+  ['ecosystem', 'network, set of connected products'],
+  ['disruptive', 'new, challenging the old way'],
+  ['disrupt', 'shake up, replace', { disrupting: 'shaking up', disrupted: 'shook up' }],
+  ['actionable', 'useful, something you can act on'],
+  ['alignment', 'agreement, shared understanding'],
+  ['align', 'agree, line up', { aligning: 'agreeing', aligned: 'agreed' }],
+  ['ballpark', 'rough estimate, approximate'],
+  ['boil the ocean', 'try to do everything at once'],
+  ['bring to the table', 'offer, contribute'],
+  ['close the loop', 'finish up, report back', { 'closing the loop': 'finishing up' }],
+  ['drill down', 'look closer, examine', { 'drilling down': 'looking closer' }],
+  ['ducks in a row', 'things organised, ready'],
+  ['elephant in the room', 'obvious problem nobody mentions'],
+  ['face time', 'time together, meeting in person'],
+  ['game plan', 'plan'],
+  ['give 110%', 'give your best'],
+  ['hard stop', 'firm end time'],
+  ['heads-up', 'warning, notice'],
+  ['heavy lifting', 'hard work'],
+  ['hit the ground running', 'start quickly, be productive at once'],
+  ['in the weeds', 'lost in details'],
+  ['learnings', 'lessons, findings'],
+  ['level set', 'agree on the basics'],
+  ['mission-critical', 'essential, vital'],
+  ['next level', 'better, improved'],
+  ['take it offline', 'talk about it separately'],
+  ['on the same page', 'in agreement, understanding each other'],
+  ['pain point', 'problem, frustration', { 'pain points': 'problems' }],
+  ['pivot', 'change direction', { pivoting: 'changing direction', pivoted: 'changed direction' }],
+  ['push the envelope', 'go further, test the limits'],
+  ['reach out', 'contact, get in touch', { 'reaching out': 'contacting', 'reached out': 'contacted' }],
+  ['reinvent the wheel', 'redo work that already exists'],
+  ['run it up the flagpole', 'test the idea, ask for reactions'],
+  ['single source of truth', 'one trusted place for the facts'],
+  ['skin in the game', 'something at stake'],
+  ['strategic', 'planned, important for the long term'],
+  ['table stakes', 'basic requirements'],
+  ['takeaway', 'main point, lesson', { takeaways: 'main points' }],
+  ['thought leader', 'expert, recognised voice'],
+  ['thought leadership', 'expertise, original thinking'],
+  ['user-centric', 'designed around users'],
+  ['customer-centric', 'designed around customers'],
+  ['value-add', 'extra benefit'],
+  ['visibility', 'awareness, being seen'],
+  ['win-win', 'good for both sides'],
+  ['utilize', 'use', { utilizing: 'using', utilized: 'used' }],
+  ['facilitate', 'help, make easier', { facilitating: 'helping' }],
+  ['optimize', 'improve, make the most of', { optimizing: 'improving', optimized: 'improved' }],
+  ['maximize', 'make the most of, increase', { maximizing: 'making the most of' }],
+  ['empower', 'enable, give the means', { empowering: 'enabling' }],
+  ['drive growth', 'grow, increase sales', { 'driving growth': 'growing' }],
+  ['deliverables', 'results, things to deliver'],
+  ['best practice', 'proven way, standard approach', { 'best practices': 'proven ways' }],
+  ['blue-sky', 'ideal, unconstrained'],
+  ['bottom line', 'result, profit'],
+  ['silo', 'separate team, isolated group', { silos: 'separate teams' }],
+  ['buy-in', 'agreement, support'],
+  ['data-driven', 'based on evidence, using data'],
+  ['dynamic', 'changing, flexible'],
+  ['end-to-end', 'complete, start to finish'],
+  ['enterprise-grade', 'built for large companies'],
+  ['frictionless', 'easy, smooth'],
+  ['granular', 'detailed'],
+  ['growth hacking', 'fast growth experiments'],
+  ['hypergrowth', 'very fast growth'],
+  ['ideate', 'come up with ideas', { ideating: 'coming up with ideas' }],
+  ['impactful', 'effective, making a difference'],
+  ['incentivize', 'encourage, reward', { incentivizing: 'encouraging' }],
+  ['iterate', 'improve in small steps', { iterating: 'improving in small steps' }],
+  ['landscape', 'market, situation'],
+  ['lean in', 'commit, get involved'],
+  ['lessons learned', 'what we learned'],
+  ['market-leading', 'leading, top-selling'],
+  ['monetize', 'make money from', { monetizing: 'making money from' }],
+  ['net new', 'new, additional'],
+  ['north star', 'main goal, guiding measure'],
+  ['omnichannel', 'across every channel'],
+  ['operationalize', 'put into practice'],
+  ['out of pocket', 'unavailable, away'],
+  ['paradigm', 'model, way of thinking'],
+  ['plug and play', 'ready to use at once'],
+  ['proactive', 'acting early, taking initiative'],
+  ['productize', 'turn into a product'],
+  ['quick win', 'easy win', { 'quick wins': 'easy wins' }],
+  ['ramp up', 'increase, build up', { 'ramping up': 'increasing' }],
+  ['rockstar', 'excellent person, star performer'],
+  ['ninja', 'expert'],
+  ['guru', 'expert'],
+  ['evangelist', 'enthusiastic promoter'],
+  ['unicorn', 'rare find, billion-dollar startup'],
+  ['take it to the next level', 'improve it further'],
+  ['team player', 'good colleague, collaborator'],
+  ['think big', 'be ambitious'],
+  ['top-down', 'from the top, directed by leaders'],
+  ['transformation', 'big change'],
+  ['transform', 'change completely', { transforming: 'changing completely' }],
+  ['transparency', 'openness, honesty'],
+  ['under the hood', 'inside, how it works'],
+  ['unpack', 'explain, break down', { unpacking: 'explaining' }],
+  ['user journey', 'path a user takes'],
+  ['value chain', 'steps that create value'],
+  ['vertical', 'industry, market segment'],
+  ['viral', 'widely shared, spreading fast'],
+  ['visionary', 'original thinker'],
+  ['white glove', 'premium, done for you'],
+  ['zero to one', 'from nothing to a first version'],
+  ['move fast and break things', 'ship quickly and accept mistakes'],
+  ['per my last email', 'as I said in my last email'],
+  ['just checking in', 'following up'],
+  ['hope this email finds you well', 'hello'],
+  ['circle the wagons', 'gather the team, prepare to defend'],
+  ['drink the kool-aid', 'believe it completely'],
+  ['open kimono', 'share everything openly'],
+  ['peel the onion', 'look layer by layer'],
+  ['smoke and mirrors', 'show without substance'],
+  ['soup to nuts', 'everything, start to finish'],
+  ['wheelhouse', 'area of strength'],
+  ['yada yada', 'and so on'],
+  ['win back', 'regain, win again'],
+  ['best of breed', 'best available'],
+  ['brain dump', 'write down everything you know'],
+  ['brainstorm', 'come up with ideas together'],
+  ['burning platform', 'urgent problem'],
+  ['change agent', 'person who drives change'],
+  ['core values', 'main principles'],
+  ['deliver the goods', 'produce results'],
+  ['down the line', 'later, in future'],
+  ['for all intents and purposes', 'in effect, practically'],
+  ['in terms of', 'for, about'],
+  ['in the pipeline', 'being prepared, coming'],
+  ['keep an eye on', 'watch, monitor'],
+  ['key takeaway', 'main point'],
+  ['low-hanging', 'easy'],
+  ['mission statement', 'statement of purpose'],
+  ['moving forward', 'from now on'],
+  ['new normal', 'new usual situation'],
+  ['off the shelf', 'ready-made, standard'],
+  ['on board', 'agreed, involved'],
+  ['on your radar', 'in your awareness'],
+  ['outside the box', 'original, unconventional'],
+  ['per se', 'in itself'],
+  ['pushback', 'resistance, objections'],
+  ['raise the bar', 'set a higher standard'],
+  ['red flag', 'warning sign'],
+  ['scale up', 'grow bigger', { 'scaling up': 'growing bigger' }],
+  ['scalable', 'able to grow'],
+  ['set the stage', 'prepare, make ready'],
+  ['spearhead', 'lead, drive', { spearheading: 'leading' }],
+  ['state of the art', 'most advanced'],
+  ['step up', 'do more, take responsibility'],
+  ['streamlined', 'simplified, efficient'],
+  ['synergistic', 'working well together'],
+  ['tailor-made', 'made to fit, custom'],
+  ['touchpoint', 'point of contact', { touchpoints: 'points of contact' }],
+  ['value proposition', 'offer, reason to buy'],
+  ['wake-up call', 'warning, shock'],
+  ['win over', 'persuade, convince'],
+  ['workstream', 'area of work, project strand'],
+  ['zero-sum', 'one side gains only if the other loses'],
+];
+const JARGON_EXAMPLES120: Record<string, string> = {
+  example: 'Going forward, we will leverage our best-in-class platform to drive growth in the next quarter. We circled back with key stakeholders, and the big picture is clear: our robust, AI-powered onboarding is a game-changer.\n\nThe low-hanging fruit is to streamline pricing and focus on our core competencies. Net-net, we expect a paradigm shift in how small teams get paid, and we will keep you in the loop.',
+  investor: 'This month we leveraged our ecosystem to drive growth and move the needle on activation. The team did a deep dive into churn, circled back with key stakeholders, and the bottom line is clear: our seamless, data-driven onboarding is best-in-class. Going forward we will double down on the low-hanging fruit, streamline the funnel, and keep you in the loop on the paradigm shift in our market.',
+  job: 'We are looking for a rockstar ninja who can hit the ground running, think outside the box and leverage cutting-edge tools in a fast-paced, dynamic ecosystem. You will be a team player with bandwidth to own end-to-end deliverables, drive growth, and take our world-class platform to the next level. Strong communication skills and a proactive, results-driven mindset are table stakes.',
+  landing: 'Our AI-powered, enterprise-grade platform delivers a seamless, end-to-end workflow that empowers teams to unlock synergy and supercharge productivity. Leverage holistic, data-driven insights, streamline your core competencies, and move the needle with a turnkey solution that is truly best-in-class. Join the paradigm shift today.',
+};
+type JargonHit120 = { term: string; alt: string; start: number; end: number; written: string; plain: string };
+function findJargon120(text: string, custom: [string, string][], ignored: string[]): JargonHit120[] {
+  const all: [string, string, Record<string, string>?][] = [...custom.map(([t, a]) => [t, a] as [string, string]), ...JARGON120];
+  const hits: JargonHit120[] = [];
+  const taken: [number, number][] = [];
+  const overlaps = (s: number, e: number) => taken.some(([a, b]) => s < b && e > a);
+  // Longest phrases first so "keep you in the loop" wins over "in the loop".
+  const entries = [...all].sort((a, b) => b[0].length - a[0].length);
+  for (const [term, alt, forms] of entries) {
+    if (ignored.includes(term.toLowerCase())) continue;
+    const variants: [string, string][] = [[term, alt.split(',')[0].trim()]];
+    if (forms) Object.entries(forms).forEach(([w, p]) => variants.push([w, p]));
+    // Generic plural of the last word.
+    if (!term.endsWith('s')) variants.push([term + 's', alt.split(',')[0].trim()]);
+    for (const [written, plain] of variants) {
+      const pattern = written.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[-\s]+/g, '[-\\s]+');
+      const re = new RegExp('\\b' + pattern + '\\b', 'gi');
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(text)) !== null) {
+        const s = m.index; const e = s + m[0].length;
+        if (!overlaps(s, e)) {
+          hits.push({ term, alt, start: s, end: e, written: m[0], plain });
+          taken.push([s, e]);
+        }
+      }
+    }
+  }
+  return hits.sort((a, b) => a.start - b.start);
+}
+function JargonTool() {
+  const [st, setSt] = useLocal120('zp-jargon-120', { text: JARGON_EXAMPLES120.example, custom: [] as [string, string][], ignored: [] as string[] });
+  const [newTerm, setNewTerm] = useState('');
+  const [newAlt, setNewAlt] = useState('');
+  const text: string = st.text || '';
+  const hits = useMemo(() => findJargon120(text, st.custom || [], st.ignored || []), [text, st.custom, st.ignored]);
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const per100 = words > 0 ? hits.length / words * 100 : 0;
+  const distinct = new Set(hits.map((h) => h.term.toLowerCase())).size;
+  const stamp = hits.length === 0 ? 'Plain English' : per100 < 1 ? 'Mostly plain' : per100 < 3 ? 'Some jargon' : 'Buzzword bingo';
+  const stampLine = hits.length === 0
+    ? 'No jargon found in ' + words + ' words. This reads as plain English.'
+    : hits.length + ' terms in ' + words + ' words, ' + distinct + ' different. ' +
+      (per100 >= 3 ? 'The jargon is crowding out what you mean. Say what actually happens, in plain words.'
+        : per100 >= 1 ? 'A reader will notice the buzzwords. Swap a few for plain words.'
+        : 'Mostly plain — the odd buzzword will not hurt.');
+  const plainVersion = useMemo(() => {
+    let out = '';
+    let pos = 0;
+    hits.forEach((h) => {
+      let before = text.slice(pos, h.start);
+      let repl = h.plain;
+      if (/^[A-Z]/.test(h.written) && repl) repl = repl.charAt(0).toUpperCase() + repl.slice(1);
+      // Fix a/an in front of the swap.
+      before = before.replace(/\b(a|an)(\s+)$/i, (_m, art, sp) =>
+        (/^[aeiou]/i.test(repl) ? (art === 'A' || art === 'An' ? 'An' : 'an') : (art === 'A' || art === 'An' ? 'A' : 'a')) + sp);
+      out += before + repl;
+      pos = h.end;
+    });
+    return out + text.slice(pos);
+  }, [text, hits]);
+  const byTerm = useMemo(() => {
+    const map = new Map<string, { term: string; alt: string; count: number; written: string[] }>();
+    hits.forEach((h) => {
+      const key = h.term.toLowerCase();
+      const cur = map.get(key) || { term: h.term, alt: h.alt, count: 0, written: [] };
+      cur.count++;
+      if (!cur.written.includes(h.written)) cur.written.push(h.written);
+      map.set(key, cur);
+    });
+    return [...map.values()].sort((a, b) => b.count - a.count || a.term.localeCompare(b.term));
+  }, [hits]);
+  const marked: React.ReactNode[] = [];
+  {
+    let pos = 0;
+    hits.forEach((h, i) => {
+      if (h.start > pos) marked.push(text.slice(pos, h.start));
+      marked.push(
+        <mark key={i} title={'Try: ' + h.alt} className="rounded bg-yellow-200 px-0.5 text-inherit dark:bg-yellow-700">
+          {h.written}
+        </mark>,
+      );
+      pos = h.end;
+    });
+    if (pos < text.length) marked.push(text.slice(pos));
+  }
+  const listText = byTerm.map((t) => t.term + ' (' + t.count + 'x) — try: ' + t.alt).join('\n');
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" role="status">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{stamp} — jargon per 100 words</p>
+        <p className="text-4xl font-bold tabular-nums">{per100.toFixed(1)}</p>
+        <p className="mt-1 text-sm">{stampLine}</p>
+      </div>
+      <Field label="Text to check — paste an email, a job post or a landing page">
+        <textarea className="input-field" rows={7} value={text}
+          onChange={(e) => setSt((p: any) => ({ ...p, text: (e.target as HTMLTextAreaElement).value }))} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <span className="flex min-h-[44px] items-center text-xs font-semibold">Try an example:</span>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt((p: any) => ({ ...p, text: JARGON_EXAMPLES120.investor }))}>Investor update</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt((p: any) => ({ ...p, text: JARGON_EXAMPLES120.job }))}>Job post</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt((p: any) => ({ ...p, text: JARGON_EXAMPLES120.landing }))}>Landing page</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt((p: any) => ({ ...p, text: '' }))}>Clear the text</button>
+      </div>
+      <div>
+        <p className="mb-2 text-xs font-semibold">Your text, marked — hover or long-press a mark for plainer words</p>
+        <div className="whitespace-pre-wrap break-words rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 text-sm leading-relaxed dark:border-[#323238] dark:bg-[#161618]">
+          {text ? marked : 'Nothing to check yet.'}
+        </div>
+      </div>
+      {byTerm.length > 0 ? (
+        <div>
+          <p className="mb-2 text-xs font-semibold">Terms found, most used first</p>
+          <div className="space-y-2">
+            {byTerm.map((t) => (
+              <div key={t.term} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-bold">{t.term} <span className="text-xs font-semibold text-[#7b7f8a]">{t.count}x</span></p>
+                  {t.written.some((w) => w.toLowerCase() !== t.term.toLowerCase())
+                    ? <p className="text-xs">As written: {t.written.join(', ')}</p> : null}
+                  <p className="text-xs">Try: {t.alt}</p>
+                </div>
+                <button type="button" className="btn-secondary min-h-[44px]"
+                  onClick={() => setSt((p: any) => ({ ...p, ignored: [...(p.ignored || []), t.term.toLowerCase()] }))}>
+                  Ignore
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      {(st.ignored || []).length > 0 ? (
+        <p className="text-xs">Ignored terms: {(st.ignored as string[]).join(', ')}{' '}
+          <button type="button" className="font-semibold underline" onClick={() => setSt((p: any) => ({ ...p, ignored: [] }))}>stop ignoring</button>
+        </p>
+      ) : null}
+      <div className="grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
+        <Field label="Add your own word or phrase">
+          <input className="input-field min-h-[44px]" value={newTerm} onChange={(e) => setNewTerm((e.target as HTMLInputElement).value)} />
+        </Field>
+        <Field label="Plainer alternative (optional, used in the plain version)">
+          <input className="input-field min-h-[44px]" value={newAlt} onChange={(e) => setNewAlt((e.target as HTMLInputElement).value)} />
+        </Field>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={!newTerm.trim()}
+          onClick={() => {
+            setSt((p: any) => ({ ...p, custom: [...(p.custom || []), [newTerm.trim().toLowerCase(), newAlt.trim() || newTerm.trim()]] }));
+            setNewTerm(''); setNewAlt('');
+          }}>Add</button>
+      </div>
+      {(st.custom || []).length > 0 ? (
+        <p className="text-xs">Your own words: {(st.custom as [string, string][]).map(([t]) => t).join(', ')}{' '}
+          <button type="button" className="font-semibold underline" onClick={() => setSt((p: any) => ({ ...p, custom: [] }))}>remove all</button>
+        </p>
+      ) : null}
+      <Output label="Plain version — each term swapped for its first suggestion, with a or an fixed in front. Read it through: a swap can need a small edit to fit the sentence" text={plainVersion} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={plainVersion} label="Copy the plain version" />
+        <CopyBtn text={listText} label="Copy the list" />
+        <DlBtn text={plainVersion} filename="plain-version.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ text: JARGON_EXAMPLES120.example, custom: [], ignored: [] })}>
+          Reset and forget everything
+        </button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The list holds {JARGON120.length} business buzzwords and stock phrases. Matching ignores case, treats a hyphen and a space alike and catches common forms like leveraging or synergies. Some terms are fine in context, such as robust in an engineering spec — press Ignore and they stop counting. The stamp is a rule of thumb: under 1 term per 100 words reads mostly plain, 3 or more reads like buzzword bingo. Your text, your own words and the terms you ignore are saved in this browser only. Nothing is uploaded.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -12544,6 +14051,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'icp-builder': return <IcpTool />;
     case 'idea-validation-scorecard': return <IdeaScoreTool />;
     case 'incident-message-templates': return <IncidentTool />;
+    case 'incident-postmortem-template': return <PostmortemTool />;
+    case 'influencer-campaign-roi': return <InfluencerTool />;
+    case 'interview-scorecard': return <ScorecardTool />;
+    case 'investor-pipeline-tracker': return <PipelineTool />;
+    case 'investor-update-generator': return <InvestorUpdateTool />;
+    case 'jargon-finder': return <JargonTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
