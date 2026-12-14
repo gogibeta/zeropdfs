@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1130 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1136 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1130 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1136 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -362,6 +362,12 @@
 - [Content Brief Generator](https://zeropdf.cv/content-brief-generator/): Write a writer-ready content brief: keyword, audience, search intent, structure with a word budget, title options and meta copy.
 - [Blog Outline Generator](https://zeropdf.cv/blog-outline-generator/): Turn a topic into a heading-by-heading blog outline — how-to, listicle, guide, comparison or mistakes — with words per section.
 - [Instagram Caption Generator](https://zeropdf.cv/instagram-caption-generator/): Five ready-to-post Instagram captions from what is in the photo — hook first, call to action, and a hashtag block built from your topics.
+- [Instagram Story Ideas](https://zeropdf.cv/instagram-story-ideas/): Plan a week or two of Instagram stories from your topics — poll, question, quiz and behind-the-scenes frames with on-screen text and shooting notes.
+- [LinkedIn Post Generator](https://zeropdf.cv/linkedin-post-generator/): Three LinkedIn drafts from your own story and lesson — story-first, opinion-first and list-first, hooks measured against the see-more cutoff.
+- [TikTok Script Generator](https://zeropdf.cv/tiktok-script-generator/): A timed TikTok script from your points — three-second hook, on-screen text per beat, proof, call to action and a caption with hashtags.
+- [YouTube Script Generator](https://zeropdf.cv/youtube-script-generator/): A YouTube script plan with a promise-first hook, timed sections from your points, recap, end screen and paste-ready description chapters.
+- [Podcast Script Generator](https://zeropdf.cv/podcast-script-generator/): A podcast episode script from your segments — cold open, intro, timed segments with questions, lightning round, outro and show notes.
+- [Listicle Generator](https://zeropdf.cv/listicle-generator/): Turn your items into a numbered listicle with title options whose count matches the list, an intro from your angle and clean Markdown.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
