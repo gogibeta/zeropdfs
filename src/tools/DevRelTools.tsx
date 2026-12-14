@@ -18432,6 +18432,630 @@ function OnboardingTool() {
 }
 
 
+
+/* ================= Batch 126 — brokefounder pack part 20 ================= */
+// option-pool-shuffle-calculator, org-chart-maker, page-seo-audit-paste-html,
+// passive-voice-checker, payment-fee-calculator, pipeline-coverage-calculator.
+// Skipped by function: palette-from-image = image-palette, password-generator
+// already ours, password-strength-checker PARTIAL vs password-entropy-analyzer,
+// placeholder-image-generator = placeholder-image / svg-placeholder-generator.
+
+const esc126 = (s: any) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const pct126 = (n: number, d = 1) => (Number.isFinite(n) ? n : 0).toFixed(d).replace(/\.0$/, '') + '%';
+
+/* ---- Option pool shuffle ---- */
+const POOL_EXAMPLE126 = { currency: '$', pre: '8000000', investment: '2000000', today: '0', target: '15', shares: '10000000' };
+function OptionPoolTool() {
+  const [st, setSt] = useLocal120('zp-option-pool-126', POOL_EXAMPLE126);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const pre = Math.max(0, num124(st.pre)), inv = Math.max(0, num124(st.investment));
+    const today = Math.min(90, Math.max(0, num124(st.today))) / 100;
+    const target = Math.min(90, Math.max(0, num124(st.target))) / 100;
+    const shares = Math.max(0, num124(st.shares));
+    const post = pre + inv;
+    const k = pre > 0 ? (target * post) / pre : 0;
+    const enough = k <= today;
+    const newPerShare = !enough && k < 1 ? (k - today) / (1 - k) : 0;
+    const newOptions = shares * newPerShare;
+    const effective = enough ? pre : (pre * (1 - k)) / (1 - today);
+    const lost = pre - effective;
+    const foundersPre = post > 0 ? (pre / post - target) * 100 : 0;
+    const foundersPost = post > 0 ? (pre / post) * (1 - target) * 100 : 0;
+    const foundersNone = post > 0 ? (pre / post) * 100 : 0;
+    const investorsPre = post > 0 ? (inv / post) * 100 : 0;
+    const investorsPost = investorsPre * (1 - target);
+    const pricePre = shares > 0 ? effective / (shares * (1 - today)) : 0;
+    const pricePlain = shares > 0 ? pre / (shares * (1 - today)) : 0;
+    const totalPostPoolShares = foundersPost > 0 ? (shares * (1 - today)) / (foundersPost / 100) : 0;
+    const newOptionsPost = Math.max(0, totalPostPoolShares * target - shares * today);
+    return { pre, inv, today, target, shares, post, k, enough, newOptions, effective, lost, foundersPre, foundersPost, foundersNone, investorsPre, investorsPost, pricePre, pricePlain, newOptionsPost };
+  }, [st]);
+  const summary = 'Effective pre-money ' + money124(cur, r.effective) + ' vs headline ' + money124(cur, r.pre) +
+    '; founders and existing holders end with ' + pct126(r.foundersPre) + ' with the pool in the pre-money, ' +
+    pct126(r.foundersPost) + ' with it in the post-money and ' + pct126(r.foundersNone) + ' with no new pool. New options ' +
+    Math.round(r.newOptions).toLocaleString('en-US') + ', price per share ' + cur + r.pricePre.toFixed(4) + '.';
+  const rows: [string, string, string, string][] = [
+    ['Founders and existing holders', pct126(r.foundersPre), pct126(r.foundersPost), pct126(r.foundersNone)],
+    ['Unallocated pool', pct126(r.target * 100), pct126(r.target * 100), pct126(r.today * 100)],
+    ['New investors', pct126(r.investorsPre), pct126(r.investorsPost), pct126(r.investorsPre)],
+    ['New options created', Math.round(r.newOptions).toLocaleString('en-US'), Math.round(r.newOptionsPost).toLocaleString('en-US'), '0'],
+    ['Price per share', cur + r.pricePre.toFixed(4), cur + r.pricePlain.toFixed(4), cur + r.pricePlain.toFixed(4)],
+    ["Pre-money for today's shares", money124(cur, r.effective), money124(cur, r.pre), money124(cur, r.pre)],
+  ];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A term sheet that creates the option pool inside the pre-money quietly cuts your real valuation. See what the headline number is really worth.</p>
+      <p className="text-sm" role="status"><strong>Effective pre-money valuation {money124(cur, r.effective)}</strong> — the term sheet says {money124(cur, r.pre)}, but {money124(cur, r.lost)} of new options is carved out before the money, so today's shares are really valued at {money124(cur, r.effective)}{r.pre ? ', ' + pct126((r.lost / r.pre) * 100) + ' less' : ''}. Founders and existing holders end with {pct126(r.foundersPre)} instead of {pct126(r.foundersPost)} with the pool in the post-money.{r.enough ? ' Your pool today is already big enough, so no new options are needed.' : ''}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="New options created" value={Math.round(r.newOptions).toLocaleString('en-US')} note={'before the money, ' + pct126(r.target * 100) + ' of the company after'} />
+        <Stat124 label="Price per share" value={cur + r.pricePre.toFixed(4)} note={cur + r.pricePlain.toFixed(4) + ' without the top-up'} />
+        <Stat124 label="Valuation lost to the shuffle" value={money124(cur, r.lost)} note={pct126(r.pre ? (r.lost / r.pre) * 100 : 0) + ' of the headline pre-money'} />
+        <Stat124 label="Cost against a post-money pool" value={money124(cur, ((r.foundersPost - r.foundersPre) / 100) * r.post)} note={pct126(r.foundersPost - r.foundersPre) + ' of the company at the ' + money124(cur, r.post) + ' post-money'} />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>The round three ways</th><th className={thCls}>Pool in the pre-money</th><th className={thCls}>Pool in the post-money</th><th className={thCls}>No new pool</th></tr></thead>
+          <tbody>{rows.map((row) => (
+            <tr key={row[0]} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}>{row[0]}</td><td className={tdCls}>{row[1]}</td><td className={tdCls}>{row[2]}</td><td className={tdCls}>{row[3]}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label={'Headline pre-money valuation (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.pre} onChange={(e) => set('pre', e.target.value)} /></Field>
+        <Field label={'Investment (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.investment} onChange={(e) => set('investment', e.target.value)} /></Field>
+        <Field label="Unallocated option pool today % — options not granted yet"><input className={inputCls} inputMode="decimal" value={st.today} onChange={(e) => set('today', e.target.value)} /></Field>
+        <Field label="Target pool after the round %"><input className={inputCls} inputMode="decimal" value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+        <Field label="Fully diluted shares today"><input className={inputCls} inputMode="decimal" value={st.shares} onChange={(e) => set('shares', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POOL_EXAMPLE126)}>Textbook example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, pre: '5000000', investment: '1000000', today: '5', target: '10', shares: '8000000' })}>Seed, small pool</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, pre: '30000000', investment: '10000000', today: '8', target: '15', shares: '12000000' })}>Series A example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POOL_EXAMPLE126)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The target is the unallocated pool after the round, as a share of fully diluted shares. Existing holders are everyone except the unallocated pool. Assumes no SAFEs or notes convert in this round. An estimate, not legal or financial advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Org chart maker ---- */
+type OrgPerson126 = { id: string; name: string; title: string; team: string; manager: string };
+const ORG_EXAMPLE126: OrgPerson126[] = [
+  { id: 'p1', name: 'Asha Verma', title: 'CEO and co-founder', team: 'Leadership', manager: '' },
+  { id: 'p2', name: 'Rohan Mehta', title: 'CTO and co-founder', team: 'Engineering', manager: 'p1' },
+  { id: 'p3', name: 'Sara Thomas', title: 'Senior engineer', team: 'Engineering', manager: 'p2' },
+  { id: 'p4', name: 'Kenji Sato', title: 'Full-stack engineer', team: 'Engineering', manager: 'p2' },
+  { id: 'p5', name: 'Marta Klein', title: 'Product designer', team: 'Design', manager: 'p1' },
+  { id: 'p6', name: 'Diego Fuentes', title: 'Head of growth', team: 'Growth', manager: 'p1' },
+  { id: 'p7', name: 'Nina Petrova', title: 'Content marketer', team: 'Growth', manager: 'p6' },
+  { id: 'p8', name: 'Omar Haddad', title: 'Operations lead', team: 'Operations', manager: 'p1' },
+];
+const ORG_COLORS126 = ['#3a95f5', '#7c5cd6', '#1f9d74', '#e07a2f', '#d64f7c', '#2f8fa3', '#8a6d1f', '#5b7a2f'];
+function orgLayout126(people: OrgPerson126[]) {
+  const byId = new Map(people.map((p) => [p.id, p]));
+  const kids = new Map<string, OrgPerson126[]>();
+  people.forEach((p) => {
+    const m = p.manager && byId.has(p.manager) && p.manager !== p.id ? p.manager : '';
+    if (!kids.has(m)) kids.set(m, []);
+    kids.get(m)!.push(p);
+  });
+  const BW = 190, BH = 68, GX = 24, GY = 56;
+  const pos = new Map<string, { x: number; y: number; depth: number }>();
+  let cursor = 0, maxDepth = 0;
+  const seen = new Set<string>();
+  const place = (p: OrgPerson126, depth: number): number => {
+    if (seen.has(p.id)) return cursor;
+    seen.add(p.id);
+    maxDepth = Math.max(maxDepth, depth);
+    const children = (kids.get(p.id) || []).filter((c) => !seen.has(c.id));
+    let cx: number;
+    if (!children.length) { cx = cursor + BW / 2; cursor += BW + GX; }
+    else {
+      const centers = children.map((c) => place(c, depth + 1));
+      cx = (centers[0] + centers[centers.length - 1]) / 2;
+    }
+    pos.set(p.id, { x: cx - BW / 2, y: depth * (BH + GY), depth });
+    return cx;
+  };
+  (kids.get('') || []).forEach((root) => place(root, 0));
+  people.forEach((p) => { if (!pos.has(p.id)) place(p, 0); });
+  const width = Math.max(BW, cursor - GX);
+  const height = (maxDepth + 1) * BH + maxDepth * GY;
+  return { pos, width, height, BW, BH, kids };
+}
+function orgSvg126(people: OrgPerson126[], title: string) {
+  const { pos, width, height, BW, BH } = orgLayout126(people);
+  const teams = Array.from(new Set(people.map((p) => p.team).filter(Boolean)));
+  const color = (team: string) => ORG_COLORS126[Math.max(0, teams.indexOf(team)) % ORG_COLORS126.length];
+  const top = title.trim() ? 52 : 16;
+  const W = width + 32, H = height + top + 16;
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+  s += '<rect width="100%" height="100%" fill="#ffffff"/>';
+  if (title.trim()) s += '<text x="' + W / 2 + '" y="34" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="bold" fill="#14161c">' + esc126(title.trim()) + '</text>';
+  people.forEach((p) => {
+    const a = pos.get(p.id); if (!a) return;
+    const parent = people.find((q) => q.id === p.manager);
+    const b = parent ? pos.get(parent.id) : null;
+    if (b) {
+      const x1 = b.x + 16 + BW / 2, y1 = b.y + top + BH, x2 = a.x + 16 + BW / 2, y2 = a.y + top, mid = (y1 + y2) / 2;
+      s += '<path d="M' + x1 + ' ' + y1 + ' V' + mid + ' H' + x2 + ' V' + y2 + '" fill="none" stroke="#b9bcc4" stroke-width="2"/>';
+    }
+  });
+  people.forEach((p) => {
+    const a = pos.get(p.id); if (!a) return;
+    const x = a.x + 16, y = a.y + top;
+    s += '<rect x="' + x + '" y="' + y + '" width="' + BW + '" height="' + BH + '" rx="12" fill="#f8f9fb" stroke="' + color(p.team) + '" stroke-width="2"/>';
+    s += '<text x="' + (x + BW / 2) + '" y="' + (y + 26) + '" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" font-weight="bold" fill="#14161c">' + esc126(p.name || 'Unnamed') + '</text>';
+    s += '<text x="' + (x + BW / 2) + '" y="' + (y + 45) + '" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#4b505c">' + esc126(p.title) + '</text>';
+    if (p.team) s += '<text x="' + (x + BW / 2) + '" y="' + (y + 61) + '" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="' + color(p.team) + '">' + esc126(p.team) + '</text>';
+  });
+  return { svg: s + '</svg>', width: W, height: H };
+}
+function OrgChartTool() {
+  const [people, setPeople] = useLocal120('zp-org-chart-126', ORG_EXAMPLE126);
+  const [title, setTitle] = useLocal120('zp-org-title-126', 'Our team');
+  const [paste, setPaste] = useState('');
+  const [note, setNote] = useState('');
+  const list: OrgPerson126[] = Array.isArray(people) ? people : ORG_EXAMPLE126;
+  const stats = useMemo(() => {
+    const { pos } = orgLayout126(list);
+    const reports = new Map<string, number>();
+    list.forEach((p) => { if (p.manager) reports.set(p.manager, (reports.get(p.manager) || 0) + 1); });
+    let most = '', mostN = 0;
+    reports.forEach((n, id) => { if (n > mostN) { mostN = n; const who = list.find((p) => p.id === id); most = who ? who.name : ''; } });
+    const levels = list.length ? Math.max(...list.map((p) => (pos.get(p.id)?.depth || 0))) + 1 : 0;
+    return { levels, managers: reports.size, teams: new Set(list.map((p) => p.team).filter(Boolean)).size, most, mostN };
+  }, [list]);
+  const update = (id: string, k: string, v: string) => setPeople(list.map((p) => (p.id === id ? { ...p, [k]: v } : p)));
+  const importPaste = () => {
+    const rows = paste.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!rows.length) { setNote('Paste one person per line first: Name | Title | Team | Manager name.'); return; }
+    const made: OrgPerson126[] = rows.map((line, i) => {
+      const parts = line.split(/[|\t,]/).map((x) => x.trim());
+      return { id: 'p' + (i + 1), name: parts[0] || 'Person ' + (i + 1), title: parts[1] || '', team: parts[2] || '', manager: parts[3] || '' };
+    });
+    made.forEach((p) => {
+      const mgr = made.find((q) => q.name.toLowerCase() === String(p.manager).toLowerCase());
+      p.manager = mgr && mgr.id !== p.id ? mgr.id : '';
+    });
+    setPeople(made);
+    setNote('Imported ' + made.length + ' people from your list.');
+  };
+  const downloadSvg = () => {
+    const { svg } = orgSvg126(list, title);
+    downloadBlob(new Blob([svg], { type: 'image/svg+xml' }), 'org-chart.svg');
+    setNote('Downloaded org-chart.svg — it opens in Figma, Keynote and PowerPoint.');
+  };
+  const downloadPng = () => {
+    const { svg, width, height } = orgSvg126(list, title);
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width * 2; canvas.height = height * 2;
+      const ctx = canvas.getContext('2d');
+      if (ctx) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); }
+      URL.revokeObjectURL(url);
+      canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'org-chart.png'); setNote('Downloaded org-chart.png at twice the chart size, on white.'); }, 'image/png');
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); setNote('PNG failed in this browser — download the SVG instead.'); };
+    img.src = url;
+  };
+  const { pos, width } = orgLayout126(list);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a clean org chart for a deck, a wiki or an investor update. Add people by hand or paste a list, then download it as PNG or SVG.</p>
+      <p className="text-sm" role="status"><strong>{list.length} people, {stats.levels} levels</strong> — {stats.managers} managers, {stats.teams} teams{stats.most ? ', most direct reports: ' + stats.most + ' (' + stats.mostN + ')' : ''}.</p>
+      <div className="overflow-auto rounded-xl border border-[#e6e7ea] bg-white p-4 dark:border-[#323238]">
+        <div className="relative" style={{ width: Math.max(width, 320), height: orgLayout126(list).height }}>
+          {list.map((p) => {
+            const a = pos.get(p.id); if (!a) return null;
+            return (
+              <div key={p.id} className="absolute rounded-xl border-2 border-[#3a95f5] bg-[#f8f9fb] p-2 text-center text-[#14161c]" style={{ left: a.x, top: a.y, width: 190, height: 68 }}>
+                <p className="truncate text-sm font-bold">{p.name || 'Unnamed'}</p>
+                <p className="truncate text-xs text-[#4b505c]">{p.title}</p>
+                <p className="truncate text-xs font-semibold text-[#3a95f5]">{p.team}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download PNG</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={downloadSvg}>Download SVG</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPeople([...list, { id: 'p' + Date.now(), name: 'New person', title: '', team: '', manager: list[0]?.id || '' }])}>Add a person</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setPeople(ORG_EXAMPLE126); setTitle('Our team'); }}>Reset example</button>
+      </div>
+      {note ? <p className="text-sm" role="status">{note}</p> : null}
+      <Field label="Chart title — printed at the top of the downloads"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+      <div className="space-y-3">
+        {list.map((p) => (
+          <div key={p.id} className="grid gap-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-2 lg:grid-cols-5">
+            <Field label="Name"><input className={inputCls} value={p.name} onChange={(e) => update(p.id, 'name', e.target.value)} /></Field>
+            <Field label="Title"><input className={inputCls} value={p.title} onChange={(e) => update(p.id, 'title', e.target.value)} /></Field>
+            <Field label="Team"><input className={inputCls} value={p.team} onChange={(e) => update(p.id, 'team', e.target.value)} /></Field>
+            <Field label="Manager">
+              <select className={inputCls} value={p.manager} onChange={(e) => update(p.id, 'manager', e.target.value)}>
+                <option value="">No manager (top)</option>
+                {list.filter((q) => q.id !== p.id).map((q) => <option key={q.id} value={q.id}>{q.name}{q.title ? ', ' + q.title : ''}</option>)}
+              </select>
+            </Field>
+            <div className="flex items-end"><button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPeople(list.filter((q) => q.id !== p.id).map((q) => (q.manager === p.id ? { ...q, manager: '' } : q)))}>Remove {p.name || 'person'}</button></div>
+          </div>
+        ))}
+      </div>
+      <Field label="Or paste a list — one person per line: Name | Title | Team | Manager name">
+        <textarea className="input-field font-mono text-xs" rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Asha Verma | CEO | Leadership |\nRohan Mehta | CTO | Engineering | Asha Verma'} />
+      </Field>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={importPaste}>Import pasted list</button>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only. The PNG is twice the chart's size on a white background, so it stays sharp in decks.</p>
+    </div>
+  );
+}
+
+/* ---- Page SEO audit (paste HTML) ---- */
+const SEO_EXAMPLE126 = [
+  '<!doctype html>',
+  '<html lang="en">',
+  '<head>',
+  '<meta charset="utf-8">',
+  '<meta name="viewport" content="width=device-width, initial-scale=1">',
+  '<title>Brightledger | Pricing and plans for the invoicing tool built for small studios and freelancers</title>',
+  '<meta name="description" content="Simple pricing for Brightledger.">',
+  '<link rel="canonical" href="/pricing">',
+  '<meta property="og:title" content="Brightledger pricing">',
+  '<meta property="og:description" content="Plans from $19 a month. Try it free for 14 days.">',
+  '<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Brightledger",}</' + 'script>',
+  '</head>',
+  '<body>',
+  '<header><a href="/"><img src="/logo.svg" width="120" height="32"></a></header>',
+  '<main>',
+  '<h1>Pricing</h1>',
+  '<p>Brightledger turns the invoices, receipts and bank lines your studio collects every month into a clean ledger, before your accountant asks for it. Every plan includes automatic reminders and exports to the accounting software you already use.</p>',
+  '<h2>Plans</h2>',
+  '<h4>Solo</h4><p>For freelancers: one seat and 100 invoices a month, for $19 a month.</p>',
+  '<img src="/img/dashboard.png" width="800" height="450">',
+  '<h1>Questions</h1>',
+  '<h3>Is there a free trial?</h3><p>Yes. Every plan starts with 14 days free and no card.</p>',
+  '</main>',
+  '</body>',
+  '</html>',
+].join('\n');
+function auditHtml126(html: string) {
+  const checks: { name: string; status: 'pass' | 'warn' | 'fail'; detail: string; fix: string }[] = [];
+  const add = (name: string, status: 'pass' | 'warn' | 'fail', detail: string, fix: string) => checks.push({ name, status, detail, fix });
+  const src = String(html || '');
+  if (typeof DOMParser === 'undefined') return checks;
+  const doc = new DOMParser().parseFromString(src, 'text/html');
+  const q = (sel: string) => doc.querySelector(sel);
+  const qa = (sel: string) => Array.from(doc.querySelectorAll(sel));
+  const attr = (el: any, name: string) => (el ? (el.getAttribute(name) || '').trim() : '');
+  add('Doctype', /^\s*<!doctype html/i.test(src) ? 'pass' : 'fail', /^\s*<!doctype html/i.test(src) ? 'HTML5 doctype present.' : 'No HTML5 doctype at the top.', 'Start the file with <!doctype html>.');
+  const lang = attr(doc.documentElement, 'lang');
+  add('Language', lang ? 'pass' : 'warn', lang ? 'html lang="' + lang + '".' : 'No lang attribute on <html>.', 'Add lang="en" (or your language) to <html>.');
+  const charset = q('meta[charset]');
+  add('Charset', charset ? 'pass' : 'warn', charset ? 'Charset ' + attr(charset, 'charset') + '.' : 'No meta charset.', 'Add <meta charset="utf-8"> first in <head>.');
+  const viewports = qa('meta[name="viewport"]');
+  add('Viewport', viewports.length === 1 ? 'pass' : viewports.length ? 'warn' : 'fail',
+    viewports.length === 1 ? 'One viewport tag.' : viewports.length ? viewports.length + ' viewport tags — browsers use the last one.' : 'No viewport tag; mobile will zoom out.',
+    'Keep exactly one viewport meta tag.');
+  const title = (doc.title || '').trim();
+  add('Title tag', !title ? 'fail' : title.length >= 30 && title.length <= 60 ? 'pass' : 'warn',
+    !title ? 'No title.' : title.length + ' characters: "' + title + '"',
+    'Aim for 30–60 characters with the main keyword near the front.');
+  const desc = attr(q('meta[name="description"]'), 'content');
+  add('Meta description', !desc ? 'fail' : desc.length >= 70 && desc.length <= 160 ? 'pass' : 'warn',
+    !desc ? 'No meta description; search engines will invent one.' : desc.length + ' characters.',
+    'Write 70–160 characters that sell the click.');
+  const canon = attr(q('link[rel="canonical"]'), 'href');
+  add('Canonical', !canon ? 'warn' : /^https?:\/\//i.test(canon) ? 'pass' : 'warn',
+    !canon ? 'No canonical link.' : 'Canonical: ' + canon + (/^https?:\/\//i.test(canon) ? '' : ' (relative — use the full URL)'),
+    'Add an absolute canonical URL for this page.');
+  const robots = attr(q('meta[name="robots"]'), 'content').toLowerCase();
+  add('Robots', robots.includes('noindex') ? 'fail' : 'pass',
+    robots.includes('noindex') ? 'robots says noindex — this page will not be indexed.' : robots ? 'robots: ' + robots : 'No robots meta; indexing allowed by default.',
+    'Remove noindex if this page should rank.');
+  const og = (prop: string) => attr(q('meta[property="og:' + prop + '"]'), 'content');
+  const ogMissing = ['title', 'description', 'image', 'url'].filter((p) => !og(p));
+  add('Open Graph', ogMissing.length === 0 ? 'pass' : ogMissing.length <= 2 ? 'warn' : 'fail',
+    ogMissing.length ? 'Missing og:' + ogMissing.join(', og:') + '.' : 'og:title, description, image and url all set.',
+    'Add the missing og: tags so shared links get a title, text and image.');
+  const twitter = attr(q('meta[name="twitter:card"]'), 'content');
+  add('X / Twitter card', twitter ? 'pass' : 'warn', twitter ? 'twitter:card = ' + twitter + '.' : 'No twitter:card tag.', 'Add twitter:card (summary_large_image for most pages).');
+  const h1s = qa('h1');
+  add('H1 heading', h1s.length === 1 ? 'pass' : h1s.length === 0 ? 'fail' : 'warn',
+    h1s.length === 1 ? 'One H1: "' + (h1s[0].textContent || '').trim() + '"' : h1s.length + ' H1 headings on the page.',
+    'Use exactly one H1 that says what the page is about.');
+  const headings = qa('h1,h2,h3,h4,h5,h6').map((h) => Number(h.tagName.slice(1)));
+  let skip = '';
+  for (let i = 1; i < headings.length; i++) if (headings[i] > headings[i - 1] + 1) { skip = 'h' + headings[i - 1] + ' jumps to h' + headings[i]; break; }
+  add('Heading order', skip ? 'warn' : 'pass', skip ? 'Heading levels skip: ' + skip + '.' : headings.length + ' headings in a clean order.', 'Step down one level at a time (h2, then h3).');
+  const imgs = qa('img');
+  const noAlt = imgs.filter((im) => !attr(im, 'alt'));
+  const noSize = imgs.filter((im) => !attr(im, 'width') || !attr(im, 'height'));
+  add('Image alt text', imgs.length === 0 || noAlt.length === 0 ? 'pass' : 'warn',
+    imgs.length + ' images, ' + noAlt.length + ' without alt text.', 'Describe each meaningful image in alt; use alt="" only for decoration.');
+  add('Image dimensions', imgs.length === 0 || noSize.length === 0 ? 'pass' : 'warn',
+    noSize.length + ' of ' + imgs.length + ' images have no width/height.', 'Set width and height so the page does not jump while loading.');
+  const links = qa('a[href]');
+  const emptyLinks = links.filter((a) => !(a.textContent || '').trim() && !attr(a, 'aria-label') && !a.querySelector('img[alt]:not([alt=""])'));
+  add('Link text', emptyLinks.length ? 'warn' : 'pass', links.length + ' links, ' + emptyLinks.length + ' with no readable text.', 'Give every link text or an aria-label.');
+  const words = (doc.body ? doc.body.textContent || '' : '').trim().split(/\s+/).filter(Boolean).length;
+  add('Visible words', words >= 300 ? 'pass' : words >= 100 ? 'warn' : 'fail', words + ' words of visible text.', 'Thin pages rarely rank; explain the offer in a few hundred words.');
+  const ld = qa('script[type="application/ld+json"]');
+  let ldBad = 0; const ldTypes: string[] = [];
+  ld.forEach((s) => {
+    try { const parsed = JSON.parse(s.textContent || ''); if (parsed && parsed['@type']) ldTypes.push(String(parsed['@type'])); }
+    catch { ldBad++; }
+  });
+  add('Structured data (JSON-LD)', ldBad ? 'fail' : ld.length ? 'pass' : 'warn',
+    ld.length ? ld.length + ' block(s)' + (ldTypes.length ? ': ' + ldTypes.join(', ') : '') + (ldBad ? '; ' + ldBad + ' do not parse as JSON.' : '.') : 'No JSON-LD structured data.',
+    'Fix JSON syntax (no trailing commas) and describe the page with schema.org types.');
+  const hreflang = qa('link[rel="alternate"][hreflang]');
+  add('hreflang', hreflang.length === 0 ? 'pass' : hreflang.some((l) => attr(l, 'hreflang') === 'x-default') ? 'pass' : 'warn',
+    hreflang.length ? hreflang.length + ' hreflang links' + (hreflang.some((l) => attr(l, 'hreflang') === 'x-default') ? ', including x-default.' : ', but no x-default.') : 'No hreflang links (fine for one language).',
+    'Add an x-default hreflang when you publish translations.');
+  const favicon = q('link[rel*="icon"]');
+  add('Favicon', favicon ? 'pass' : 'warn', favicon ? 'Favicon linked.' : 'No favicon link.', 'Link a favicon so tabs and bookmarks look finished.');
+  const dupTitles = qa('title').length;
+  add('Duplicate tags', dupTitles > 1 || viewports.length > 1 ? 'warn' : 'pass',
+    dupTitles + ' title tag(s), ' + viewports.length + ' viewport tag(s).', 'Keep one of each; duplicates confuse parsers.');
+  return checks;
+}
+function PageSeoAuditTool() {
+  const [html, setHtml] = useLocal120('zp-page-seo-126', SEO_EXAMPLE126);
+  const checks = useMemo(() => auditHtml126(html), [html]);
+  const pass = checks.filter((c) => c.status === 'pass').length;
+  const warn = checks.filter((c) => c.status === 'warn').length;
+  const fail = checks.filter((c) => c.status === 'fail').length;
+  const report = '# Page SEO audit\n\n' + pass + ' pass, ' + warn + ' warnings, ' + fail + ' fails of ' + checks.length + ' checks.\n\n' +
+    checks.map((c) => '- [' + (c.status === 'pass' ? 'x' : ' ') + '] **' + c.name + '** (' + c.status + '): ' + c.detail + (c.status === 'pass' ? '' : ' Fix: ' + c.fix)).join('\n') + '\n';
+  const badge = (s: string) => s === 'pass' ? 'Pass' : s === 'warn' ? 'Warning' : 'Fail';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste the source of a page and see what search engines and link previews will miss: {checks.length} on-page checks, each with a pass, a warning or a fail and a one-line fix. Scripts in it never run and images never load.</p>
+      <p className="text-sm" role="status"><strong>{pass} pass, {warn} warnings, {fail} fails</strong> of {checks.length} checks. Fix the fails first, then the warnings.</p>
+      <div className="space-y-2">
+        {checks.map((c) => (
+          <div key={c.name} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm"><strong>{badge(c.status)} — {c.name}.</strong> {c.detail}</p>
+            {c.status !== 'pass' ? <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Fix: {c.fix}</p> : null}
+          </div>
+        ))}
+      </div>
+      <Field label="Page HTML — from <!doctype html> to </html>">
+        <textarea className="input-field font-mono text-xs" rows={14} value={html} onChange={(e) => setHtml(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy report as Markdown" />
+        <DlBtn text={report} filename="page-seo-audit.md" label="Download report (.md)" />
+        <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center">
+          Open an .html file
+          <input type="file" accept=".html,.htm,text/html" className="hidden" onChange={(e) => {
+            const f = e.target.files && e.target.files[0];
+            if (f) f.text().then((t) => setHtml(t));
+          }} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setHtml(SEO_EXAMPLE126)}>Reset example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pages built by JavaScript can look empty in View source — copy the HTML from your browser's developer tools instead. Your HTML is saved in this browser only and never uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Passive voice checker ---- */
+const PASSIVE_EXAMPLE126 = 'Last Tuesday, a billing bug was found by our monitoring. Three customers reported the problem within an hour. Some cards were charged twice, and the alert was ignored for two hours. It has been fixed, and refunds are being processed by our support team. We are sorry, and we are excited to share what we learned. From now on, every release will be reviewed before it is shipped. You will be notified by email when your refund is sent.';
+const IRREGULAR126 = new Set(['written', 'made', 'sent', 'taken', 'given', 'done', 'seen', 'known', 'shown', 'built', 'chosen', 'drawn', 'driven', 'forgotten', 'hidden', 'kept', 'left', 'lost', 'paid', 'read', 'run', 'sold', 'spoken', 'told', 'thought', 'brought', 'caught', 'taught', 'held', 'met', 'set', 'put', 'cut', 'hit', 'shut', 'split', 'won', 'found', 'grown', 'thrown', 'worn', 'born', 'broken', 'stolen', 'frozen', 'begun', 'beaten', 'bitten', 'blown', 'eaten', 'fallen', 'flown', 'gotten', 'laid', 'led', 'lent', 'ridden', 'risen', 'shaken', 'sung', 'sunk', 'understood', 'woken']);
+const NOT_PASSIVE126 = new Set(['interested', 'excited', 'pleased', 'satisfied', 'tired', 'bored', 'worried', 'concerned', 'located', 'based', 'married', 'prepared', 'supposed', 'used', 'allowed', 'needed', 'related', 'involved', 'limited', 'advanced', 'detailed', 'experienced', 'qualified', 'skilled', 'talented', 'dedicated', 'committed', 'focused', 'organized', 'organised']);
+function findPassive126(text: string) {
+  const sentences = String(text || '').match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) || [];
+  const re = /\b(am|is|are|was|were|be|been|being|get|gets|got|getting)\b(\s+(?:not|never|quickly|slowly|carefully|fully|properly|automatically|regularly|often|always|now|then|also|still|already|just|being))*\s+([a-z]+(?:ed|en)|made|sent|done|gone|paid|read|run|set|put|cut|hit|shut|split|won|lost|kept|left|held|met|led|lent|laid|built|sold|told|found|caught|taught|brought|thought)\b/gi;
+  return sentences.map((sentence) => {
+    const hits: { phrase: string; participle: string; doer: string }[] = [];
+    let m: any;
+    re.lastIndex = 0;
+    while ((m = re.exec(sentence)) !== null) {
+      const participle = m[3].toLowerCase();
+      const regular = participle.endsWith('ed') && participle.length > 3;
+      if ((!regular && !IRREGULAR126.has(participle)) || NOT_PASSIVE126.has(participle)) continue;
+      const after = sentence.slice(re.lastIndex);
+      const by = after.match(/^\s+by\s+((?:the|our|your|their|his|her|its|a|an)?\s*[A-Za-z][\w'-]*(?:\s+[A-Za-z][\w'-]*){0,3})/i);
+      hits.push({ phrase: m[0].trim(), participle, doer: by ? by[1].trim().replace(/\s+(within|before|when|and|in|on|at|for)$/i, '') : '' });
+    }
+    return { sentence, hits };
+  });
+}
+function PassiveVoiceTool() {
+  const [text, setText] = useLocal120('zp-passive-126', PASSIVE_EXAMPLE126);
+  const rows = useMemo(() => findPassive126(text), [text]);
+  const passive = rows.filter((r) => r.hits.length);
+  const totalHits = rows.reduce((n, r) => n + r.hits.length, 0);
+  const share = rows.length ? Math.round((passive.length / rows.length) * 100) : 0;
+  const verdict = share <= 10 ? 'Direct' : share <= 20 ? 'A little passive' : 'Too passive';
+  const list = passive.map((r, i) => (i + 1) + '. ' + r.sentence + '\n' + r.hits.map((h) => '   ' + h.phrase + (h.doer ? ' by ' + h.doer : '') + ' — ' + (h.doer ? 'lead with the doer: "' + h.doer.charAt(0).toUpperCase() + h.doer.slice(1) + ' …"' : 'say who did it, for example "We …"')).join('\n')).join('\n');
+  const summary = share + '% passive: ' + passive.length + ' of ' + rows.length + ' sentences use the passive (' + totalHits + ' passive phrases). ' + verdict + '.\n\n' + list;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste a draft in English to find every passive construction, see how much of your text is passive, and get a quick tip to name who does the action.</p>
+      <p className="text-sm" role="status"><strong>{verdict}: {share}% passive</strong> — {passive.length} sentences of {rows.length} use the passive, {totalHits} passive phrases in all. {share > 20 ? 'More than 20% of your sentences are passive. Name who does what and the text gets shorter and clearer.' : share <= 10 ? '10% or less reads direct. Keep the doer up front.' : 'A little passive is fine; check the list for sentences that hide the doer.'}</p>
+      <Field label="Text to check">
+        <textarea className="input-field" rows={8} value={text} onChange={(e) => setText(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy the list" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText(PASSIVE_EXAMPLE126)}>Incident update example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText('Revenue was increased by the new pricing page. The onboarding flow was redesigned in March. Support tickets are answered within a day, and churn was reduced by the annual plan. We shipped the export tool last week.')}>Investor update example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText('')}>Clear</button>
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-sm font-semibold">Passive sentences and how to fix them</h3>
+        {passive.length === 0 ? <p className="text-sm">No passive sentences found. Nice and direct.</p> : passive.map((r, i) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm">{i + 1}. {r.sentence}</p>
+            {r.hits.map((h, j) => (
+              <p key={j} className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]"><strong>{h.phrase}{h.doer ? ' by ' + h.doer : ''}</strong> — {h.doer ? 'lead with the doer: "' + h.doer.charAt(0).toUpperCase() + h.doer.slice(1) + ' …" and make them the subject of an active verb.' : 'say who did it. If it was your team: "We ' + h.participle + ' …"'}</p>
+            ))}
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">This is a heuristic, not a grammar parser: it looks for a form of to be or get, then a past participle, with exceptions like "I am interested". The passive is not wrong — use it when the doer does not matter, and name the doer when it does. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Payment fee calculator ---- */
+const PROVIDERS126 = [
+  { id: 'stripe-us', label: 'Stripe (US): US cards, 2.9% + 30¢', pct: 2.9, fixed: 0.30 },
+  { id: 'stripe-us-intl', label: 'Stripe (US): international cards, 4.4% + 30¢', pct: 4.4, fixed: 0.30 },
+  { id: 'stripe-eu', label: 'Stripe (Europe): standard EEA cards, 1.5% + €0.25', pct: 1.5, fixed: 0.25 },
+  { id: 'stripe-eu-uk', label: 'Stripe (Europe): UK cards, 2.5% + €0.25', pct: 2.5, fixed: 0.25 },
+  { id: 'stripe-eu-intl', label: 'Stripe (Europe): international cards, 3.15% + €0.25', pct: 3.15, fixed: 0.25 },
+  { id: 'paddle', label: 'Paddle: 5% + 50¢', pct: 5, fixed: 0.50 },
+  { id: 'lemonsqueezy', label: 'Lemon Squeezy: 5% + 50¢', pct: 5, fixed: 0.50 },
+  { id: 'custom', label: 'Custom rate', pct: 2.9, fixed: 0.30 },
+];
+const FEE_EXAMPLE126 = { currency: '$', provider: 'stripe-us', price: '29', payments: '200', customPct: '2.9', customFixed: '0.30' };
+function PaymentFeeTool() {
+  const [st, setSt] = useLocal120('zp-payment-fee-126', FEE_EXAMPLE126);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const provider = PROVIDERS126.find((p) => p.id === st.provider) || PROVIDERS126[0];
+    const pct = provider.id === 'custom' ? num124(st.customPct) : provider.pct;
+    const fixed = provider.id === 'custom' ? num124(st.customFixed) : provider.fixed;
+    const price = Math.max(0, num124(st.price));
+    const payments = Math.max(0, Math.round(num124(st.payments)));
+    const feeFor = (pc: number, fx: number) => (price * pc) / 100 + fx;
+    const fee = feeFor(pct, fixed);
+    const receive = price - fee;
+    const effective = price > 0 ? (fee / price) * 100 : 0;
+    const grossUp = pct < 100 ? (price + fixed) / (1 - pct / 100) : 0;
+    return { provider, pct, fixed, price, payments, fee, receive, effective, grossUp, feeFor };
+  }, [st]);
+  const summary = 'On a ' + money2_124(cur, r.price) + ' payment with ' + r.provider.label + ' the fee is ' + money2_124(cur, r.fee) +
+    ' (' + r.effective.toFixed(2) + '%), you receive ' + money2_124(cur, r.receive) + '. Charge ' + money2_124(cur, r.grossUp) +
+    ' to keep the full ' + money2_124(cur, r.price) + '. At ' + r.payments + ' payments a month, fees are ' + money124(cur, r.fee * r.payments) + '.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How much of each payment do you actually keep? Pick your provider and enter the price, then compare Stripe with merchants of record like Paddle and Lemon Squeezy.</p>
+      <p className="text-sm" role="status"><strong>You receive {money2_124(cur, r.receive)} per payment</strong> — on a {money2_124(cur, r.price)} payment the fee is {money2_124(cur, r.fee)}, which is {r.effective.toFixed(2)}% of the price.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Fee per payment" value={money2_124(cur, r.fee)} note={r.pct + '% + ' + money2_124(cur, r.fixed)} />
+        <Stat124 label="Effective rate" value={r.effective.toFixed(2) + '%'} note="of the price you charge" />
+        <Stat124 label="Charge this to keep the full price" value={money2_124(cur, r.grossUp)} note={'to receive ' + money2_124(cur, r.price)} />
+        <Stat124 label="Fees per month" value={money124(cur, r.fee * r.payments)} note={'you keep ' + money124(cur, r.receive * r.payments) + ' of ' + money124(cur, r.price * r.payments)} />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Provider</th><th className={thCls}>Fee</th><th className={thCls}>You receive</th><th className={thCls}>Effective rate</th></tr></thead>
+          <tbody>{PROVIDERS126.filter((p) => p.id !== 'custom').map((p) => {
+            const fee = r.feeFor(p.pct, p.fixed);
+            return (
+              <tr key={p.id} className={'border-t border-[#e6e7ea] dark:border-[#323238]' + (p.id === r.provider.id ? ' font-semibold' : '')}>
+                <td className={tdCls}>{p.label}</td><td className={tdCls}>{money2_124(cur, fee)}</td>
+                <td className={tdCls}>{money2_124(cur, r.price - fee)}</td>
+                <td className={tdCls}>{r.price > 0 ? ((fee / r.price) * 100).toFixed(2) + '%' : '—'}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label="Payment provider">
+          <select className={inputCls} value={st.provider} onChange={(e) => set('provider', e.target.value)}>
+            {PROVIDERS126.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+          </select>
+        </Field>
+        <Field label={'Price the customer pays (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label="Payments per month"><input className={inputCls} inputMode="decimal" value={st.payments} onChange={(e) => set('payments', e.target.value)} /></Field>
+        {st.provider === 'custom' ? <Field label="Custom percentage %"><input className={inputCls} inputMode="decimal" value={st.customPct} onChange={(e) => set('customPct', e.target.value)} /></Field> : null}
+        {st.provider === 'custom' ? <Field label={'Custom fixed fee (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.customFixed} onChange={(e) => set('customFixed', e.target.value)} /></Field> : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...FEE_EXAMPLE126, currency: cur })}>Stripe US example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...FEE_EXAMPLE126, currency: cur, provider: 'paddle' })}>Paddle example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...FEE_EXAMPLE126, currency: '€', provider: 'stripe-eu' })}>Stripe Europe example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FEE_EXAMPLE126)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Standard public rates. Paddle and Lemon Squeezy act as merchant of record and handle sales tax for you; Stripe's rate does not include Stripe Tax or Billing. Currency conversion, disputes and some card types cost extra — pick Custom rate for your own. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Pipeline coverage ---- */
+const PIPE_EXAMPLE126 = { currency: '$', quota: '320000', closed: '80000', days: '90', open: '700000', win: '25', deal: '15000', cycle: '60' };
+function PipelineCoverageTool() {
+  const [st, setSt] = useLocal120('zp-pipeline-126', PIPE_EXAMPLE126);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const quota = Math.max(0, num124(st.quota)), closed = Math.max(0, num124(st.closed));
+    const days = Math.max(0, num124(st.days)), open = Math.max(0, num124(st.open));
+    const win = Math.min(100, Math.max(0, num124(st.win))) / 100;
+    const deal = Math.max(0, num124(st.deal)), cycle = Math.max(0, num124(st.cycle));
+    const left = Math.max(0, quota - closed);
+    const neededCoverage = win > 0 ? 1 / win : 0;
+    const coverage = left > 0 ? open / left : 0;
+    const pipelineNeeded = left * neededCoverage;
+    const gap = Math.max(0, pipelineNeeded - open);
+    const expected = open * win;
+    const dealsToWin = deal > 0 ? Math.ceil(left / deal) : 0;
+    const oppsNeeded = deal > 0 ? Math.ceil(pipelineNeeded / deal) : 0;
+    const oppsOpen = deal > 0 ? Math.round(open / deal) : 0;
+    const newOpps = deal > 0 ? Math.ceil(gap / deal) : 0;
+    const windowDays = Math.max(0, days - cycle);
+    const perWeek = windowDays > 0 ? newOpps / (windowDays / 7) : 0;
+    const status = left === 0 ? 'Done' : expected >= left ? 'Covered' : expected >= left * 0.8 ? 'Tight' : 'Short';
+    return { quota, closed, days, open, win, deal, cycle, left, neededCoverage, coverage, pipelineNeeded, gap, expected, dealsToWin, oppsNeeded, oppsOpen, newOpps, windowDays, perWeek, status };
+  }, [st]);
+  const summary = r.status + ': pipeline coverage ' + r.coverage.toFixed(1) + 'x. At a ' + pct126(r.win * 100) + ' win rate you need ' +
+    pct126(r.neededCoverage * 100).replace('%', 'x') + ' coverage: ' + money124(cur, r.pipelineNeeded) + ' of pipeline for the ' +
+    money124(cur, r.left) + ' still to close. Your ' + money124(cur, r.open) + ' should bring in about ' + money124(cur, r.expected) +
+    '. Gap ' + money124(cur, r.gap) + ', about ' + r.newOpps + ' new opportunities.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Find out if your pipeline can hit the number: the coverage you need at your win rate, how short you are, and how many new opportunities it takes.</p>
+      <p className="text-sm" role="status"><strong>{r.status}: your pipeline coverage is {r.coverage.toFixed(1)}x</strong> — at a {pct126(r.win * 100)} win rate you need {r.neededCoverage.toFixed(1)}x coverage: {money124(cur, r.pipelineNeeded)} of pipeline for the {money124(cur, r.left)} still to close. Your {money124(cur, r.open)} should bring in about {money124(cur, r.expected)}.{r.gap > 0 ? ' Add about ' + r.newOpps + ' opportunities (' + money124(cur, r.gap) + ') to close the gap.' : ' No gap — the pipeline covers what is left.'}{r.newOpps > 0 && r.windowDays > 0 ? ' New ones need to be opened in the next ' + r.windowDays + ' days to close in time: about ' + r.perWeek.toFixed(1) + ' a week.' : ''}{r.newOpps > 0 && r.windowDays === 0 ? ' The sales cycle is longer than the time left, so new opportunities will land next period.' : ''}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Coverage needed" value={r.neededCoverage.toFixed(1) + 'x'} note="1 divided by your win rate" />
+        <Stat124 label="Pipeline gap" value={money124(cur, r.gap)} note={'of ' + money124(cur, r.pipelineNeeded) + ' needed'} />
+        <Stat124 label="Deals to win" value={String(r.dealsToWin)} note={'at ' + money124(cur, r.deal) + ' each'} />
+        <Stat124 label="Opportunities needed" value={String(r.oppsNeeded)} note={'about ' + r.oppsOpen + ' open today'} />
+        <Stat124 label="New opportunities" value={String(r.newOpps)} note={r.windowDays > 0 ? r.perWeek.toFixed(1) + ' a week for ' + r.windowDays + ' days' : 'no time to close this period'} />
+        <Stat124 label="Pipeline needed" value={money124(cur, r.pipelineNeeded)} note="to hit the number at your win rate" />
+        <Stat124 label="Open pipeline" value={money124(cur, r.open)} note={'expected ' + money124(cur, r.expected)} />
+        <Stat124 label="Still to close" value={money124(cur, r.left)} note={'quota ' + money124(cur, r.quota) + ', closed ' + money124(cur, r.closed)} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label={'Quota or target (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.quota} onChange={(e) => set('quota', e.target.value)} /></Field>
+        <Field label={'Already closed (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.closed} onChange={(e) => set('closed', e.target.value)} /></Field>
+        <Field label="Days left in the period"><input className={inputCls} inputMode="decimal" value={st.days} onChange={(e) => set('days', e.target.value)} /></Field>
+        <Field label={'Open pipeline (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.open} onChange={(e) => set('open', e.target.value)} /></Field>
+        <Field label="Win rate %"><input className={inputCls} inputMode="decimal" value={st.win} onChange={(e) => set('win', e.target.value)} /></Field>
+        <Field label={'Average deal size (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.deal} onChange={(e) => set('deal', e.target.value)} /></Field>
+        <Field label="Sales cycle (days)"><input className={inputCls} inputMode="decimal" value={st.cycle} onChange={(e) => set('cycle', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...PIPE_EXAMPLE126, currency: cur })}>Seed SaaS quarter</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, quota: '2000000', closed: '500000', days: '120', open: '4500000', win: '20', deal: '120000', cycle: '90' })}>Enterprise example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, quota: '90000', closed: '30000', days: '60', open: '180000', win: '35', deal: '4000', cycle: '21' })}>SMB team example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PIPE_EXAMPLE126)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Coverage is open pipeline divided by what is left to close. Covered means the pipeline should bring in at least what is left; tight is 80–99% of it; short is under 80%. If deal sizes vary a lot, use win rate by value. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -18580,6 +19204,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'okr-builder': return <OkrTool />;
     case 'on-call-schedule-builder': return <OnCallTool />;
     case 'onboarding-checklist-builder': return <OnboardingTool />;
+    case 'option-pool-shuffle-calculator': return <OptionPoolTool />;
+    case 'org-chart-maker': return <OrgChartTool />;
+    case 'page-seo-audit-paste-html': return <PageSeoAuditTool />;
+    case 'passive-voice-checker': return <PassiveVoiceTool />;
+    case 'payment-fee-calculator': return <PaymentFeeTool />;
+    case 'pipeline-coverage-calculator': return <PipelineCoverageTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
