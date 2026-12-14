@@ -19915,6 +19915,1148 @@ function PrePostMoneyTool() {
 }
 
 
+/* ---- Batch 131: brokefounder pack part 22 ---- */
+const esc131 = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const Check131 = ({ label, note, checked, onChange }: { label: string; note?: string; checked: boolean; onChange: (v: boolean) => void }) => (
+  <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <span><span className="block text-sm font-semibold">{label}</span>{note ? <span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</span> : null}</span>
+  </label>
+);
+
+/* ---- Price increase impact ---- */
+const PRICE_INC_EXAMPLE131 = { currency: '$', customers: '400', price: '29', next: '39', loss: '6' };
+function PriceIncreaseTool() {
+  const [st, setSt] = useLocal120('zp-price-increase-131', PRICE_INC_EXAMPLE131);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const customers = Math.max(0, num124(st.customers));
+    const price = Math.max(0, num124(st.price));
+    const next = Math.max(0, num124(st.next));
+    const loss = Math.min(100, Math.max(0, num124(st.loss)));
+    const kept = customers * (1 - loss / 100);
+    const mrrNow = customers * price;
+    const mrrAfter = kept * next;
+    const breakEven = next > 0 ? Math.max(0, (1 - price / next) * 100) : 0;
+    return { customers, price, next, loss, kept, mrrNow, mrrAfter, diff: mrrAfter - mrrNow, breakEven };
+  }, [st]);
+  const verdict = r.diff > 0 ? 'Worth it' : r.diff < 0 ? 'Not worth it at that churn' : 'Exactly break-even';
+  const summary = verdict + ': raising from ' + money2_124(cur, r.price) + ' to ' + money2_124(cur, r.next) +
+    ' and keeping ' + Math.round(r.kept).toLocaleString('en-US') + ' of ' + Math.round(r.customers).toLocaleString('en-US') +
+    ' customers moves MRR from ' + money124(cur, r.mrrNow) + ' to ' + money124(cur, r.mrrAfter) +
+    ' (' + (r.diff >= 0 ? '+' : '') + money124(cur, r.diff) + ' a month, ' + money124(cur, r.diff * 12) +
+    ' a year). Break-even churn is ' + pct126(r.breakEven) + ': lose more than that and revenue drops.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Thinking of raising prices? Enter your customers, the old and new price, and how many you expect to lose. See if it pays off after the churn.</p>
+      <p className="text-sm" role="status"><strong>{verdict} — MRR change {(r.diff >= 0 ? '+' : '') + money124(cur, r.diff)}</strong>. Raising from {money2_124(cur, r.price)} to {money2_124(cur, r.next)} and keeping {Math.round(r.kept).toLocaleString('en-US')} customers moves MRR from {money124(cur, r.mrrNow)} to {money124(cur, r.mrrAfter)}. You can lose up to {pct126(r.breakEven)} of customers and still come out even.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="MRR today" value={money124(cur, r.mrrNow)} note={Math.round(r.customers).toLocaleString('en-US') + ' customers'} />
+        <Stat124 label="MRR after" value={money124(cur, r.mrrAfter)} note={Math.round(r.kept).toLocaleString('en-US') + ' customers kept'} />
+        <Stat124 label="Break-even churn" value={pct126(r.breakEven)} note="the most you can lose" />
+        <Stat124 label="Yearly difference" value={money124(cur, r.diff * 12)} note="monthly change × 12" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label="Paying customers"><input className={inputCls} inputMode="decimal" value={st.customers} onChange={(e) => set('customers', e.target.value)} /></Field>
+        <Field label={'Current price per month (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label={'New price per month (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.next} onChange={(e) => set('next', e.target.value)} /></Field>
+        <Field label="Customers you expect to lose because of the increase (%)">
+          <input className={inputCls} inputMode="decimal" value={st.loss} onChange={(e) => set('loss', e.target.value)} />
+        </Field>
+        <Field label="Expected churn slider">
+          <input type="range" aria-label="Customers you expect to lose slider" className="min-h-[44px] w-full" min={0} max={60} step={0.5} value={Math.min(60, r.loss)} onChange={(e) => set('loss', e.target.value)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, customers: '400', price: '29', next: '38', loss: '3' })}>Try: +30%, few leave</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, customers: '400', price: '29', next: '58', loss: '20' })}>Try: doubling the price</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRICE_INC_EXAMPLE131)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">MRR today is customers × current price; MRR after is the customers you keep × new price. Break-even churn is 1 − old price ÷ new price, so doubling the price lets you lose half your customers and still make the same revenue, with less support work. Grandfathering existing customers at the old price avoids most of the churn and still raises revenue from every new customer. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Pricing table builder ---- */
+type Tier131 = { name: string; desc: string; monthly: string; yearly: string; included: string; excluded: string; cta: string; href: string };
+const PRICING_EXAMPLE131 = {
+  heading: 'Simple pricing for every stage',
+  sub: 'Start free. Upgrade when you send more invoices. Cancel any time.',
+  popular: '1', currency: '$', curPos: 'before', accent: '#2563eb', bg: 'light',
+  showToggle: true, startPeriod: 'monthly', discount: '20',
+  labels: { monthly: 'Monthly', yearly: 'Yearly', save: 'Save up to', per: '/month', billed: 'billed yearly', popular: 'Most popular', free: 'Free' },
+  tiers: [
+    { name: 'Starter', desc: 'For freelancers sending their first invoices.', monthly: '0', yearly: '0', included: '5 invoices a month\nCard and bank payments\nBasic reports', excluded: 'Payment reminders\nTeam seats', cta: 'Start free', href: 'https://example.com/signup' },
+    { name: 'Pro', desc: 'For busy freelancers who want to get paid faster.', monthly: '19', yearly: '190', included: 'Unlimited invoices\nAutomatic payment reminders\nRecurring invoices\nYour logo and colours', excluded: 'Team seats', cta: 'Start 14-day trial', href: 'https://example.com/signup?plan=pro' },
+    { name: 'Team', desc: 'For studios and small agencies.', monthly: '49', yearly: '490', included: 'Everything in Pro\n5 team seats\nClient portal\nPriority support', excluded: '', cta: 'Start 14-day trial', href: 'https://example.com/signup?plan=team' },
+  ] as Tier131[],
+};
+const priceNum131 = (v: string) => (/^\s*-?\d+(\.\d+)?\s*$/.test(String(v ?? '')) ? parseFloat(v) : null);
+function fmtPrice131(st: any, n: number) {
+  const amt = Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, '');
+  return st.curPos === 'after' ? amt + ' ' + st.currency : st.currency + amt;
+}
+function tierSaving131(t: Tier131) {
+  const m = priceNum131(t.monthly); const y = priceNum131(t.yearly);
+  if (m === null || y === null || m <= 0) return 0;
+  return Math.max(0, Math.round((1 - y / (m * 12)) * 100));
+}
+function pricingHtml131(st: any) {
+  const tiers = st.tiers as Tier131[];
+  const maxSave = Math.max(0, ...tiers.map(tierSaving131));
+  const dark = st.bg === 'dark';
+  const priceHtml = (t: Tier131, period: string) => {
+    const raw = period === 'yearly' ? t.yearly : t.monthly;
+    const n = priceNum131(raw);
+    if (n === null) return '<p class="zp-price"><span class="zp-amount">' + esc131(raw || '—') + '</span></p>';
+    if (n === 0) return '<p class="zp-price"><span class="zp-amount">' + esc131(st.labels.free) + '</span></p>';
+    if (period === 'yearly') {
+      return '<p class="zp-price"><span class="zp-amount">' + esc131(fmtPrice131(st, n / 12)) + '</span><span class="zp-per">' + esc131(st.labels.per) + '</span><span class="zp-note">' + esc131(fmtPrice131(st, n)) + ' ' + esc131(st.labels.billed) + '</span></p>';
+    }
+    return '<p class="zp-price"><span class="zp-amount">' + esc131(fmtPrice131(st, n)) + '</span><span class="zp-per">' + esc131(st.labels.per) + '</span></p>';
+  };
+  const cards = tiers.map((t, i) => {
+    const pop = String(i) === String(st.popular);
+    const feats = lines127(t.included).map((f) => '      <li class="zp-yes"><span aria-hidden="true">✓</span><span>' + esc131(f) + '</span></li>').join('\n');
+    const excl = lines127(t.excluded).map((f) => '      <li class="zp-no"><span aria-hidden="true">×</span><span><span class="zp-sr">Not included: </span>' + esc131(f) + '</span></li>').join('\n');
+    return [
+      '    <article class="zp-tier' + (pop ? ' zp-popular' : '') + '">',
+      pop ? '      <p class="zp-badge">' + esc131(st.labels.popular) + '</p>' : '',
+      '      <h3>' + esc131(t.name) + '</h3>',
+      t.desc ? '      <p class="zp-desc">' + esc131(t.desc) + '</p>' : '',
+      st.showToggle
+        ? '      <div class="zp-m">' + priceHtml(t, 'monthly') + '</div>\n      <div class="zp-y">' + priceHtml(t, 'yearly') + '</div>'
+        : '      ' + priceHtml(t, st.startPeriod),
+      '      <a class="zp-cta" href="' + esc131(t.href || '#') + '">' + esc131(t.cta || 'Get started') + '</a>',
+      feats || excl ? '      <ul class="zp-features">\n' + [feats, excl].filter(Boolean).join('\n') + '\n      </ul>' : '',
+      '    </article>',
+    ].filter(Boolean).join('\n');
+  }).join('\n');
+  const toggle = st.showToggle
+    ? '    <div class="zp-toggle" role="group" aria-label="Billing period">\n' +
+      '      <button type="button" data-set="monthly" aria-pressed="' + (st.startPeriod === 'monthly') + '">' + esc131(st.labels.monthly) + '</button>\n' +
+      '      <button type="button" data-set="yearly" aria-pressed="' + (st.startPeriod === 'yearly') + '">' + esc131(st.labels.yearly) +
+      (maxSave > 0 ? '<span class="zp-save">' + esc131(st.labels.save) + ' ' + maxSave + '%</span>' : '') + '</button>\n    </div>'
+    : '';
+  const script = st.showToggle
+    ? '\n<script>\ndocument.querySelectorAll(".zp-toggle button").forEach(function(b){b.addEventListener("click",function(){var s=b.closest(".zp");s.dataset.period=b.dataset.set;s.querySelectorAll(".zp-toggle button").forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")})})});\n</' + 'script>'
+    : '';
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + esc131(st.heading) + '</title>\n</head>\n<body>\n' +
+    '<style>\n' +
+    '.zp{--zp-accent:' + st.accent + ';--zp-bg:' + (dark ? '#161618' : '#ffffff') + ';--zp-card:' + (dark ? '#1e1e21' : '#ffffff') + ';--zp-ink:' + (dark ? '#f2f2f4' : '#14161c') + ';--zp-muted:' + (dark ? '#a8a8b0' : '#5a6073') + ';--zp-line:' + (dark ? '#323238' : '#e2e5ef') + ';font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--zp-ink);background:var(--zp-bg);padding:56px 16px;line-height:1.5}\n' +
+    '.zp *{box-sizing:border-box}.zp-head{max-width:720px;margin:0 auto 40px;text-align:center}.zp h2{margin:0;font-size:clamp(28px,5vw,42px);line-height:1.15}\n' +
+    '.zp-sub{margin:12px 0 0;color:var(--zp-muted);font-size:18px}.zp-toggle{display:inline-flex;margin-top:24px;padding:4px;gap:4px;border:1px solid var(--zp-line);border-radius:999px;background:var(--zp-card)}\n' +
+    '.zp-toggle button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:8px 18px;border:0;border-radius:999px;background:transparent;color:var(--zp-ink);cursor:pointer}\n' +
+    '.zp-toggle button[aria-pressed="true"]{background:var(--zp-accent);color:#fff}.zp-save{margin-left:6px;padding:2px 8px;border:1px solid currentColor;border-radius:999px;font-size:12px;font-weight:700}\n' +
+    '.zp-grid{display:grid;grid-template-columns:1fr;gap:24px;max-width:1160px;margin:0 auto}@media(min-width:720px){.zp-grid{grid-template-columns:repeat(' + Math.min(2, tiers.length) + ',1fr)}}@media(min-width:1024px){.zp-grid{grid-template-columns:repeat(' + tiers.length + ',1fr)}}\n' +
+    '.zp-tier{position:relative;display:flex;flex-direction:column;padding:32px 24px 28px;border:1px solid var(--zp-line);border-radius:16px;background:var(--zp-card)}\n' +
+    '.zp-popular{border:2px solid var(--zp-accent)}.zp-badge{position:absolute;top:-14px;left:24px;margin:0;padding:3px 12px;border-radius:999px;background:var(--zp-accent);color:#fff;font-size:13px;font-weight:700}\n' +
+    '.zp-tier h3{margin:0;font-size:20px}.zp-desc{margin:8px 0 0;color:var(--zp-muted);font-size:15px}.zp-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px;margin:20px 0 0}\n' +
+    '.zp-amount{font-size:40px;font-weight:800;line-height:1.1}.zp-per{color:var(--zp-muted)}.zp-note{flex-basis:100%;color:var(--zp-muted);font-size:14px}\n' +
+    '.zp-cta{display:block;margin-top:24px;padding:12px 16px;border:2px solid var(--zp-accent);border-radius:10px;color:var(--zp-accent);font-weight:700;text-align:center;text-decoration:none}\n' +
+    '.zp-popular .zp-cta{background:var(--zp-accent);color:#fff}.zp-features{display:grid;gap:10px;margin:24px 0 0;padding:20px 0 0;border-top:1px solid var(--zp-line);list-style:none;font-size:15px}\n' +
+    '.zp-features li{display:flex;gap:10px}.zp-yes span:first-child{color:var(--zp-accent);font-weight:700}.zp-no{color:var(--zp-muted)}\n' +
+    '.zp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}\n' +
+    '.zp[data-period="monthly"] .zp-y,.zp[data-period="yearly"] .zp-m{display:none}\n</style>\n' +
+    '<section class="zp" data-period="' + (st.showToggle ? st.startPeriod : st.startPeriod) + '" aria-labelledby="zp-title">\n  <div class="zp-head">\n    <h2 id="zp-title">' + esc131(st.heading) + '</h2>\n' +
+    (st.sub ? '    <p class="zp-sub">' + esc131(st.sub) + '</p>\n' : '') + toggle + '\n  </div>\n  <div class="zp-grid">\n' + cards + '\n  </div>\n</section>' + script + '\n</body>\n</html>\n';
+}
+function PricingTableTool() {
+  const [st, setSt] = useLocal120('zp-pricing-table-131', PRICING_EXAMPLE131);
+  const [period, setPeriod] = useState('monthly');
+  const [width, setWidth] = useState('desktop');
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const tiers = (st.tiers || []) as Tier131[];
+  const patchTier = (i: number, k: string, v: string) =>
+    set('tiers', tiers.map((t, j) => (j === i ? { ...t, [k]: v } : t)));
+  const html = useMemo(() => pricingHtml131(st), [st]);
+  const maxSave = Math.max(0, ...tiers.map(tierSaving131));
+  const shownPeriod = st.showToggle ? period : st.startPeriod;
+  const previewPrice = (t: Tier131) => {
+    const raw = shownPeriod === 'yearly' ? t.yearly : t.monthly;
+    const n = priceNum131(raw);
+    if (n === null) return { amount: raw || '—', per: '', note: '' };
+    if (n === 0) return { amount: st.labels.free, per: '', note: '' };
+    if (shownPeriod === 'yearly') return { amount: fmtPrice131(st, n / 12), per: st.labels.per, note: fmtPrice131(st, n) + ' ' + st.labels.billed };
+    return { amount: fmtPrice131(st, n), per: st.labels.per, note: '' };
+  };
+  const setYearlyFromDiscount = () => {
+    const d = Math.min(90, Math.max(0, num124(st.discount)));
+    set('tiers', tiers.map((t) => {
+      const m = priceNum131(t.monthly);
+      return m === null ? t : { ...t, yearly: String(Math.round(m * 12 * (1 - d / 100))) };
+    }));
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build the pricing section of your site without a page builder. Set up 2 to 4 tiers, preview on phone, tablet and desktop, then copy one self-contained HTML file.</p>
+      <p className="text-sm" role="status"><strong>{tiers.length} tiers</strong>{maxSave > 0 ? ', yearly saves up to ' + maxSave + '%' : ''}. Highlighted: {String(st.popular) === '-1' ? 'none' : (tiers[Number(st.popular)]?.name || 'none')}.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Heading"><input className={inputCls} value={st.heading} onChange={(e) => set('heading', e.target.value)} /></Field>
+        <Field label="Highlighted tier — accent border, filled button and badge">
+          <select className={inputCls} value={st.popular} onChange={(e) => set('popular', e.target.value)}>
+            <option value="-1">None</option>
+            {tiers.map((t, i) => <option key={i} value={String(i)}>{t.name || 'Tier ' + (i + 1)}</option>)}
+          </select>
+        </Field>
+      </div>
+      <Field label="Subheading (optional)"><textarea className={inputCls} rows={2} value={st.sub} onChange={(e) => set('sub', e.target.value)} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Currency symbol"><input className={inputCls} value={st.currency} onChange={(e) => set('currency', e.target.value)} /></Field>
+        <Field label="Currency goes">
+          <select className={inputCls} value={st.curPos} onChange={(e) => set('curPos', e.target.value)}>
+            <option value="before">Before: $19</option><option value="after">After: 19 €</option>
+          </select>
+        </Field>
+        <Field label="Accent colour"><input type="color" aria-label="Accent colour" className="min-h-[44px] w-full" value={st.accent} onChange={(e) => set('accent', e.target.value)} /></Field>
+        <Field label="Background">
+          <select className={inputCls} value={st.bg} onChange={(e) => set('bg', e.target.value)}>
+            <option value="light">Light</option><option value="dark">Dark</option>
+          </select>
+        </Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Check131 label="Show a monthly and yearly switch" note="Adds a tiny script to the file. Without it, only one price per tier is shown." checked={!!st.showToggle} onChange={(v) => set('showToggle', v)} />
+        <Field label="Selected when the page opens">
+          <select className={inputCls} value={st.startPeriod} onChange={(e) => { set('startPeriod', e.target.value); setPeriod(e.target.value); }}>
+            <option value="monthly">Monthly</option><option value="yearly">Yearly</option>
+          </select>
+        </Field>
+        <Field label="Annual discount (%) for setting yearly prices"><input className={inputCls} inputMode="decimal" value={st.discount} onChange={(e) => set('discount', e.target.value)} /></Field>
+        <div className="flex items-end"><button type="button" className="btn-secondary min-h-[44px]" onClick={setYearlyFromDiscount}>Set yearly prices at {st.discount}% off</button></div>
+      </div>
+      {tiers.map((t, i) => (
+        <fieldset key={i} className="space-y-4 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <legend className="px-1 text-sm font-bold">Tier {i + 1}: {t.name || 'Unnamed'}{tierSaving131(t) > 0 ? ' — yearly saves ' + tierSaving131(t) + '%' : ''}</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Name"><input className={inputCls} value={t.name} onChange={(e) => patchTier(i, 'name', e.target.value)} /></Field>
+            <Field label="Short description"><input className={inputCls} value={t.desc} onChange={(e) => patchTier(i, 'desc', e.target.value)} /></Field>
+            <Field label="Price per month — 0 shows as Free, words like Custom show as written"><input className={inputCls} value={t.monthly} onChange={(e) => patchTier(i, 'monthly', e.target.value)} /></Field>
+            <Field label="Price per year (total billed yearly)"><input className={inputCls} value={t.yearly} onChange={(e) => patchTier(i, 'yearly', e.target.value)} /></Field>
+            <Field label="Button text"><input className={inputCls} value={t.cta} onChange={(e) => patchTier(i, 'cta', e.target.value)} /></Field>
+            <Field label="Button link"><input className={inputCls} placeholder="https://" value={t.href} onChange={(e) => patchTier(i, 'href', e.target.value)} /></Field>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Included — one feature per line"><textarea className={inputCls} rows={4} value={t.included} onChange={(e) => patchTier(i, 'included', e.target.value)} /></Field>
+            <Field label="Not included — optional, shown greyed out with a cross"><textarea className={inputCls} rows={4} value={t.excluded} onChange={(e) => patchTier(i, 'excluded', e.target.value)} /></Field>
+          </div>
+          {tiers.length > 2 ? <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('tiers', tiers.filter((_, j) => j !== i))}>Remove tier {i + 1}</button> : null}
+        </fieldset>
+      ))}
+      {tiers.length < 4 ? (
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('tiers', [...tiers, { name: 'Enterprise', desc: 'For larger teams.', monthly: 'Custom', yearly: 'Custom', included: 'Everything in Team\nSSO and audit log\nDedicated support', excluded: '', cta: 'Talk to sales', href: 'https://example.com/contact' }])}>Add a tier</button>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {([['monthly', 'Monthly button'], ['yearly', 'Yearly button'], ['save', 'Saving badge, before the percent'], ['per', 'After a price'], ['billed', 'After the yearly total'], ['popular', 'Highlight badge'], ['free', 'A price of 0']] as [string, string][]).map(([k, label]) => (
+          <Field key={k} label={'Label: ' + label}><input className={inputCls} value={st.labels[k]} onChange={(e) => set('labels', { ...st.labels, [k]: e.target.value })} /></Field>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Preview width">
+          {['phone', 'tablet', 'desktop'].map((w) => (
+            <button key={w} type="button" aria-pressed={width === w} className={(width === w ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px] capitalize'} onClick={() => setWidth(w)}>{w}</button>
+          ))}
+          {st.showToggle ? ['monthly', 'yearly'].map((p) => (
+            <button key={p} type="button" aria-pressed={period === p} className={(period === p ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px] capitalize'} onClick={() => setPeriod(p)}>{p === 'monthly' ? st.labels.monthly : st.labels.yearly + (maxSave > 0 ? ' — ' + st.labels.save + ' ' + maxSave + '%' : '')}</button>
+          )) : null}
+        </div>
+        <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+          <div style={{ maxWidth: width === 'phone' ? 390 : width === 'tablet' ? 768 : 1280, margin: '0 auto', background: st.bg === 'dark' ? '#161618' : '#ffffff', color: st.bg === 'dark' ? '#f2f2f4' : '#14161c', padding: 32 }}>
+            <h3 className="text-center text-2xl font-bold">{st.heading}</h3>
+            {st.sub ? <p className="mt-2 text-center text-sm opacity-70">{st.sub}</p> : null}
+            <div className={'mt-8 grid gap-4 ' + (width === 'phone' ? 'grid-cols-1' : tiers.length >= 3 && width === 'desktop' ? 'grid-cols-3' : 'grid-cols-2')}>
+              {tiers.map((t, i) => {
+                const p = previewPrice(t);
+                const pop = String(i) === String(st.popular);
+                return (
+                  <div key={i} className="relative rounded-2xl border p-5" style={{ borderColor: pop ? st.accent : '#e2e5ef', borderWidth: pop ? 2 : 1 }}>
+                    {pop ? <span className="absolute -top-3 left-4 rounded-full px-3 py-0.5 text-xs font-bold text-white" style={{ background: st.accent }}>{st.labels.popular}</span> : null}
+                    <p className="font-bold">{t.name}</p>
+                    <p className="mt-1 text-sm opacity-70">{t.desc}</p>
+                    <p className="mt-4"><span className="text-3xl font-extrabold">{p.amount}</span>{p.per ? <span className="opacity-70"> {p.per}</span> : null}</p>
+                    {p.note ? <p className="text-sm opacity-70">{p.note}</p> : null}
+                    <span className="mt-4 block rounded-lg border-2 px-4 py-2 text-center font-bold" style={{ borderColor: st.accent, color: pop ? '#ffffff' : st.accent, background: pop ? st.accent : 'transparent' }}>{t.cta}</span>
+                    <ul className="mt-4 space-y-2 border-t pt-4 text-sm">
+                      {lines127(t.included).map((f, j) => <li key={j}><span style={{ color: st.accent }} aria-hidden="true">✓ </span>{f}</li>)}
+                      {lines127(t.excluded).map((f, j) => <li key={'x' + j} className="opacity-50"><span aria-hidden="true">× </span>{f}</li>)}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Live preview at {width} width. The switch works here; links do not. Saved in this browser only.</p>
+      </div>
+      <Output label="HTML file — one self-contained file, no external assets" text={html} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={html} label="Copy HTML" />
+        <DlBtn text={html} filename="pricing-table.html" label="Download pricing-table.html" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRICING_EXAMPLE131)}>Reset to the example</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Privacy policy generator ---- */
+const PRIVACY_EXAMPLE131 = {
+  company: 'Northwind Labs Ltd', product: 'Northwind Forms', site: 'https://example.com',
+  email: 'privacy@example.com', address: '14 Canal Street, Manchester, United Kingdom', updated: '',
+  eu: true, california: true, elsewhere: true,
+  accounts: true, payments: true, analytics: true, cookies: true, newsletter: true, support: true, logs: true,
+  payTool: 'Stripe', analyticsTool: 'Plausible Analytics', analyticsCookies: false, adCookies: false,
+  newsletterTool: 'Buttondown', supportTool: 'Help Scout',
+  processors: 'Amazon Web Services | hosting and storage | Ireland\nStripe | payments and invoices | United States\nPlausible Analytics | website analytics | European Union\nPostmark | account emails | United States',
+  transfers: true,
+  safeguards: "the European Commission's standard contractual clauses and the UK's international data transfer addendum",
+  basis: { accounts: 'contract', payments: 'contract', analytics: 'legitimate', newsletter: 'consent', support: 'legitimate', logs: 'legitimate' },
+  keep: {
+    accounts: 'while your account is open, and up to 30 days after you close it',
+    payments: 'as long as tax and accounting law requires',
+    analytics: 'up to 24 months', newsletter: 'until you unsubscribe',
+    support: 'up to 2 years after the conversation ends', logs: '30 days',
+  },
+  age: '16', sellShare: false, dpo: '', euRep: '', ukRep: '',
+};
+const BASIS_TEXT131: Record<string, string> = {
+  contract: 'the contract with you, because we need it to provide the service',
+  legitimate: 'our legitimate interests, weighed against your rights — you can object at any time',
+  consent: 'your consent, which you can withdraw at any time',
+  legal: 'a legal obligation we have to meet',
+};
+function privacySections131(st: any) {
+  const product = st.product || 'our service';
+  const company = st.company || 'We';
+  const updated = st.updated
+    ? new Date(st.updated + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    : new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const secs: { h: string; paras: string[]; bullets: string[] }[] = [];
+  secs.push({
+    h: 'The short version', bullets: [], paras: [
+      'We collect only what we need to run ' + product + '.',
+      st.sellShare ? 'We share some data for targeted advertising, as explained below, and you can opt out.' : 'We do not sell your personal data.',
+      ...(st.payments ? ['We never see or store your full card number.'] : []),
+      'You can ask for a copy of your data, or ask us to delete it, at any time by emailing ' + (st.email || 'us') + '.',
+    ],
+  });
+  secs.push({
+    h: 'Who we are', bullets: [], paras: [
+      company + ' is responsible for your personal data (the "controller" under data protection law).' +
+      (st.address ? ' Our address is ' + st.address + '.' : '') +
+      (st.email ? ' You can reach us about privacy at ' + st.email + '.' : '') +
+      (st.dpo ? ' Our data protection officer is ' + st.dpo + '.' : '') +
+      (st.euRep ? ' Our EU representative is ' + st.euRep + '.' : '') +
+      (st.ukRep ? ' Our UK representative is ' + st.ukRep + '.' : ''),
+    ],
+  });
+  const collect: string[] = [];
+  if (st.accounts) collect.push('**Your account.** When you sign up, we collect your name, email address and login details, and the settings you choose. We use them to create and run your account, sign you in, and send you messages about your account and changes to ' + product + '.');
+  if (st.payments) collect.push('**Payments.** Payments are handled by ' + (st.payTool || 'our payment processor') + '. You give your card details to them, not to us, and we never see or store your full card number. We receive a record of each payment, such as your name, billing address, the amount, the date and the last four digits of your card. We use it to bill you, keep accounting records and prevent fraud.');
+  if (st.analytics) collect.push('**Analytics.** We use ' + (st.analyticsTool || 'an analytics tool') + ' to understand how people use ' + product + '. It records things like the pages you view, the site that sent you, your browser and device type, and your approximate location (country or city). ' + (st.analyticsCookies ? 'It uses cookies to do this.' : 'It does not use cookies to do this.'));
+  if (st.cookies) collect.push('**Cookies.** Cookies are small files a website stores in your browser. We use necessary cookies to keep you signed in, remember your choices and keep ' + product + ' secure; the service does not work without them.' + (st.analyticsCookies ? ' Our analytics tool also sets cookies.' : '') + (st.adCookies ? ' We also use marketing cookies and ad pixels, which you can refuse in the cookie banner.' : '') + ' You can delete cookies in your browser settings, but parts of the site may stop working.');
+  if (st.newsletter) collect.push('**Newsletter.** If you subscribe to our newsletter, we use your email address to send it' + (st.newsletterTool ? ', through ' + st.newsletterTool : '') + '. Every email has a link to unsubscribe.');
+  if (st.support) collect.push('**Support.** When you contact us, we keep your messages, your email address and anything you choose to share, so we can answer you and improve ' + product + '.' + (st.supportTool ? ' We use ' + st.supportTool + ' to manage support conversations.' : ''));
+  if (st.logs) collect.push('**Server logs.** Like most online services, our servers record technical details of each request: your IP address, browser and device, what was requested, and when. We use these logs to keep ' + product + ' running, fix problems and protect it against abuse.');
+  if (collect.length) secs.push({ h: 'What we collect and why', paras: [], bullets: collect });
+  if (st.eu) {
+    const rows: [boolean, string, string][] = [
+      [st.accounts, 'Creating and running your account', 'accounts'],
+      [st.payments, 'Taking payments and keeping invoices', 'payments'],
+      [st.analytics, 'Measuring how the service is used', 'analytics'],
+      [st.newsletter, 'Sending the newsletter', 'newsletter'],
+      [st.support, 'Answering support requests', 'support'],
+      [st.logs, 'Keeping the service secure with server logs', 'logs'],
+    ];
+    secs.push({
+      h: 'Our legal bases (EU and UK)', paras: ['Data protection law in the European Economic Area and the United Kingdom requires a legal basis for each use of personal data. Ours are:'],
+      bullets: rows.filter((r) => r[0]).map((r) => r[1] + ': ' + BASIS_TEXT131[st.basis[r[2]]] + '.'),
+    });
+  }
+  const procs = lines127(st.processors).map((l) => {
+    const p = l.split('|').map((x) => x.trim());
+    return '**' + p[0] + '**' + (p[1] ? ': ' + p[1] : '') + (p[2] ? ' (' + p[2] + ')' : '');
+  });
+  if (procs.length) secs.push({ h: 'Who we share it with', paras: ['We share personal data only with service providers that process it for us under contract, and only what they need to do their job. They are:'], bullets: procs });
+  if (st.transfers) secs.push({ h: 'International transfers', paras: ['Some providers process data outside your country. Where data leaves the EEA or UK, we rely on ' + (st.safeguards || 'appropriate safeguards') + '.'], bullets: [] });
+  const keepRows: [boolean, string, string][] = [
+    [st.accounts, 'Account details', 'accounts'], [st.payments, 'Payment records', 'payments'],
+    [st.analytics, 'Analytics data', 'analytics'], [st.newsletter, 'Newsletter subscription', 'newsletter'],
+    [st.support, 'Support conversations', 'support'], [st.logs, 'Server logs', 'logs'],
+  ];
+  secs.push({ h: 'How long we keep it', paras: [], bullets: keepRows.filter((r) => r[0]).map((r) => r[1] + ': ' + st.keep[r[2]] + '.') });
+  if (st.eu) secs.push({
+    h: 'Your rights (EU and UK)', bullets: [], paras: [
+      'You can ask for a copy of your data, ask us to correct or delete it, object to or restrict how we use it, and ask for it in a portable format. Email ' + (st.email || 'us') + ' and we will reply within a month. You can also complain to your local data protection authority.',
+    ],
+  });
+  if (st.california) secs.push({
+    h: 'California residents', bullets: [], paras: [
+      'Under the CCPA/CPRA you can ask what personal information we collected about you, ask us to delete or correct it, and opt out of its sale or sharing. ' +
+      (st.sellShare ? 'We share some information for targeted advertising; use the "Do not sell or share my personal information" link or email us to opt out.' : 'We do not sell or share your personal information for targeted advertising.') +
+      ' We will not discriminate against you for using these rights.',
+    ],
+  });
+  if (st.elsewhere) secs.push({ h: 'Other countries and states', paras: ['Wherever you live, you can email ' + (st.email || 'us') + ' to ask what we hold about you and to ask us to delete it, and we will do our best to help under the law that applies to you.'], bullets: [] });
+  secs.push({
+    h: 'Children', bullets: [], paras: [
+      product + ' is not meant for children under ' + st.age + '. We do not knowingly collect data from children under that age; if you believe a child has given us data, contact us and we will delete it.',
+    ],
+  });
+  secs.push({
+    h: 'Security and changes', bullets: [], paras: [
+      'We protect data with encryption in transit, access controls and backups, and we limit who on our team can see it. No system is perfectly secure, so please use a strong, unique password.',
+      'We may update this policy as ' + product + ' changes. We will post the new version here and, for material changes, tell you by email or in the product before it takes effect.',
+      'Questions about this policy: ' + (st.email || 'contact us') + (st.address ? ', ' + st.address : '') + '.',
+    ],
+  });
+  return { updated, secs, product, company };
+}
+function privacyMarkdown131(st: any) {
+  const { updated, secs, product } = privacySections131(st);
+  const lines = ['# Privacy policy', '', 'Last updated: ' + updated, '',
+    'This policy explains what personal data ' + (st.company || 'we') + ' ("we", "us") collects when you use ' + product +
+    (st.site ? ' (' + st.site + ')' : '') + ', why we collect it, who we share it with and the choices you have.', ''];
+  for (const s of secs) {
+    lines.push('## ' + s.h, '');
+    for (const p of s.paras) lines.push(p, '');
+    for (const b of s.bullets) lines.push('- ' + b);
+    if (s.bullets.length) lines.push('');
+  }
+  return lines.join('\n').trim() + '\n';
+}
+function privacyHtml131(st: any) {
+  const { updated, secs, product } = privacySections131(st);
+  const bold = (s: string) => esc131(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  const body = secs.map((s) =>
+    '<h2>' + esc131(s.h) + '</h2>\n' +
+    s.paras.map((p) => '<p>' + bold(p) + '</p>').join('\n') +
+    (s.bullets.length ? '\n<ul>\n' + s.bullets.map((b) => '<li>' + bold(b) + '</li>').join('\n') + '\n</ul>' : '')
+  ).join('\n');
+  return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>Privacy policy — ' + esc131(product) + '</title>\n</head>\n<body>\n<h1>Privacy policy</h1>\n<p>Last updated: ' + esc131(updated) + '</p>\n<p>This policy explains what personal data ' + esc131(st.company || 'we') + ' collects when you use ' + esc131(product) + ', why we collect it, who we share it with and the choices you have.</p>\n' + body + '\n</body>\n</html>\n';
+}
+function PrivacyPolicyTool() {
+  const [st, setSt] = useLocal120('zp-privacy-policy-131', PRIVACY_EXAMPLE131);
+  const [format, setFormat] = useState('markdown');
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const md = useMemo(() => privacyMarkdown131(st), [st]);
+  const html = useMemo(() => privacyHtml131(st), [st]);
+  const basisField = (label: string, k: string) => (
+    <Field label={'Legal basis: ' + label}>
+      <select className={inputCls} value={st.basis[k]} onChange={(e) => set('basis', { ...st.basis, [k]: e.target.value })}>
+        <option value="contract">Contract</option><option value="legitimate">Legitimate interests</option>
+        <option value="consent">Consent</option><option value="legal">Legal obligation</option>
+      </select>
+    </Field>
+  );
+  const keepField = (label: string, k: string) => (
+    <Field label={'Keep: ' + label}><input className={inputCls} value={st.keep[k]} onChange={(e) => set('keep', { ...st.keep, [k]: e.target.value })} /></Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Answer a few questions about what you collect, who handles it and where your users are. Get a plain-language privacy policy draft in Markdown or HTML.</p>
+      <p className="text-sm" role="status"><strong>A starting point, not legal advice.</strong> Read every line, change anything that does not match what you really do, and ask a lawyer to check it if you handle sensitive data, serve children or work at scale.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Company or legal name"><input className={inputCls} value={st.company} onChange={(e) => set('company', e.target.value)} /></Field>
+        <Field label="Product or website name"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Website"><input className={inputCls} placeholder="https://example.com" value={st.site} onChange={(e) => set('site', e.target.value)} /></Field>
+        <Field label="Privacy contact email"><input className={inputCls} value={st.email} onChange={(e) => set('email', e.target.value)} /></Field>
+        <Field label="Postal address — expected under the GDPR"><input className={inputCls} value={st.address} onChange={(e) => set('address', e.target.value)} /></Field>
+        <Field label="Last updated — blank means today"><input type="date" className={inputCls} value={st.updated} onChange={(e) => set('updated', e.target.value)} /></Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Check131 label="Users in the EU, EEA and UK" note="Adds GDPR and UK GDPR rights and legal bases" checked={!!st.eu} onChange={(v) => set('eu', v)} />
+        <Check131 label="Users in California" note="Adds CCPA/CPRA rights" checked={!!st.california} onChange={(v) => set('california', v)} />
+        <Check131 label="Users everywhere else" note="A short note for other countries and states" checked={!!st.elsewhere} onChange={(v) => set('elsewhere', v)} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Check131 label="Accounts" note="Name, email, login details" checked={!!st.accounts} onChange={(v) => set('accounts', v)} />
+        <Check131 label="Payments through a processor" note="Stripe, Paddle, Lemon Squeezy…" checked={!!st.payments} onChange={(v) => set('payments', v)} />
+        <Check131 label="Analytics" note="Pages viewed, referrer, device" checked={!!st.analytics} onChange={(v) => set('analytics', v)} />
+        <Check131 label="Cookies" note="Sign-in, preferences, consent" checked={!!st.cookies} onChange={(v) => set('cookies', v)} />
+        <Check131 label="Newsletter" note="Email address for updates" checked={!!st.newsletter} onChange={(v) => set('newsletter', v)} />
+        <Check131 label="Support messages" note="Emails, chat, help desk" checked={!!st.support} onChange={(v) => set('support', v)} />
+        <Check131 label="Server logs" note="IP address, browser, requests" checked={!!st.logs} onChange={(v) => set('logs', v)} />
+        <Check131 label="The analytics tool sets cookies" note="Google Analytics does. Plausible and Fathom do not." checked={!!st.analyticsCookies} onChange={(v) => set('analyticsCookies', v)} />
+        <Check131 label="Marketing or ad cookies" note="Ad pixels from Meta, Google Ads, LinkedIn…" checked={!!st.adCookies} onChange={(v) => set('adCookies', v)} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Payment processor"><input className={inputCls} placeholder="Stripe" value={st.payTool} onChange={(e) => set('payTool', e.target.value)} /></Field>
+        <Field label="Analytics tool"><input className={inputCls} placeholder="Plausible, Google Analytics…" value={st.analyticsTool} onChange={(e) => set('analyticsTool', e.target.value)} /></Field>
+        <Field label="Newsletter tool (optional)"><input className={inputCls} value={st.newsletterTool} onChange={(e) => set('newsletterTool', e.target.value)} /></Field>
+        <Field label="Support tool (optional)"><input className={inputCls} value={st.supportTool} onChange={(e) => set('supportTool', e.target.value)} /></Field>
+      </div>
+      <Field label="Service providers — one per line: Name | what they do | where. Include your host and email provider">
+        <textarea className={inputCls} rows={5} value={st.processors} onChange={(e) => set('processors', e.target.value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Check131 label="Data leaves the user's country" note="Most startups: any US provider counts for European users" checked={!!st.transfers} onChange={(v) => set('transfers', v)} />
+        <Field label="Transfer safeguards — what you rely on when data leaves the EEA or UK"><input className={inputCls} value={st.safeguards} onChange={(e) => set('safeguards', e.target.value)} /></Field>
+      </div>
+      {st.eu ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {basisField('accounts', 'accounts')}{basisField('payments', 'payments')}{basisField('analytics', 'analytics')}
+          {basisField('newsletter', 'newsletter')}{basisField('support messages', 'support')}{basisField('server logs', 'logs')}
+        </div>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {keepField('account details', 'accounts')}{keepField('payment records', 'payments')}{keepField('analytics data', 'analytics')}
+        {keepField('newsletter subscription', 'newsletter')}{keepField('support conversations', 'support')}{keepField('server logs', 'logs')}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Not meant for children under">
+          <select className={inputCls} value={st.age} onChange={(e) => set('age', e.target.value)}>
+            <option value="13">13 (the US COPPA line)</option><option value="16">16 (the GDPR default)</option><option value="18">18 (adults only)</option>
+          </select>
+        </Field>
+        <Check131 label="We sell or share data for targeted ads" note="Retargeting and ad pixels usually count as sharing under California law" checked={!!st.sellShare} onChange={(v) => set('sellShare', v)} />
+        <Field label="Data protection officer (optional) — name and email"><input className={inputCls} value={st.dpo} onChange={(e) => set('dpo', e.target.value)} /></Field>
+        <Field label="EU representative (optional)"><input className={inputCls} value={st.euRep} onChange={(e) => set('euRep', e.target.value)} /></Field>
+        <Field label="UK representative (optional)"><input className={inputCls} value={st.ukRep} onChange={(e) => set('ukRep', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Policy format">
+        {['markdown', 'html'].map((f) => (
+          <button key={f} type="button" aria-pressed={format === f} className={(format === f ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px] capitalize'} onClick={() => setFormat(f)}>{f === 'markdown' ? 'Markdown' : 'HTML'}</button>
+        ))}
+      </div>
+      <Output label={'Preview — ' + (format === 'markdown' ? 'Markdown' : 'HTML')} text={format === 'markdown' ? md : html} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={format === 'markdown' ? md : html} label={'Copy ' + (format === 'markdown' ? 'Markdown' : 'HTML')} />
+        <DlBtn text={md} filename="privacy-policy.md" label="Download .md" type="text/markdown" />
+        <DlBtn text={html} filename="privacy-policy.html" label="Download .html" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRIVACY_EXAMPLE131)}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your answers are saved in this browser only. Nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Pro-rata rights ---- */
+const PRORATA_EXAMPLE131 = { currency: '$', mode: 'percent', own: '10', ownShares: '1000000', totalShares: '10000000', round: '10000000', pre: '40000000', part: '50', target: '12' };
+function ProRataTool() {
+  const [st, setSt] = useLocal120('zp-pro-rata-131', PRORATA_EXAMPLE131);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const totalShares = Math.max(0, num124(st.totalShares));
+    const own = st.mode === 'shares'
+      ? (totalShares > 0 ? Math.min(100, (Math.max(0, num124(st.ownShares)) / totalShares) * 100) : 0)
+      : Math.min(100, Math.max(0, num124(st.own)));
+    const round = Math.max(0, num124(st.round));
+    const pre = Math.max(0, num124(st.pre));
+    const post = pre + round;
+    const part = Math.min(100, Math.max(0, num124(st.part)));
+    const target = Math.max(0, num124(st.target));
+    const price = totalShares > 0 ? pre / totalShares : 0;
+    const newShares = price > 0 ? round / price : 0;
+    const proRata = (own / 100) * round;
+    const ownValue = (own / 100) * pre;
+    const after = (invest: number) => (post > 0 ? ((ownValue + invest) / post) * 100 : 0);
+    const superInvest = target > 0 ? Math.min(round, Math.max(0, (target / 100) * post - ownValue)) : 0;
+    const scenarios = [
+      { label: 'Skip it', invest: 0 },
+      { label: 'Take ' + pct126(part) + ' of it', invest: proRata * (part / 100) },
+      { label: 'Take the full pro rata', invest: proRata },
+      ...(target > 0 ? [{ label: 'Super pro rata to ' + pct126(target), invest: superInvest }] : []),
+    ].map((s) => ({
+      ...s,
+      shareOfRound: round > 0 ? (s.invest / round) * 100 : 0,
+      shares: price > 0 ? s.invest / price : 0,
+      ownership: after(s.invest),
+    }));
+    return { own, round, pre, post, part, target, price, newShares, proRata, scenarios, superInvest, most: after(round), skip: after(0) };
+  }, [st]);
+  const summary = 'Pro rata investment ' + money124(cur, r.proRata) + ': to keep ' + pct126(r.own) + ' after a ' +
+    money124(cur, r.round) + ' round at ' + money124(cur, r.pre) + ' pre-money (' + money124(cur, r.post) +
+    ' post-money), the investor puts in ' + money124(cur, r.proRata) + ', ' + pct126(r.own) +
+    ' of the round. If they skip it, they drop to ' + pct126(r.skip) + '.' +
+    (r.target > 0 ? ' Super pro rata for ' + pct126(r.target) + ' is ' + money124(cur, r.superInvest) + '.' : '');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How much can an existing investor put into the new round to keep their ownership? Enter their stake, the round size and the pre-money valuation.</p>
+      <p className="text-sm" role="status"><strong>Pro rata investment {money124(cur, r.proRata)}</strong> — to keep {pct126(r.own)} after a {money124(cur, r.round)} round at {money124(cur, r.pre)} pre-money, the investor puts in {money124(cur, r.proRata)}, {pct126(r.own)} of the round. If they skip it, they drop to {pct126(r.skip)}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Stat124 label="Post-money valuation" value={money124(cur, r.post)} note={'the round buys ' + pct126(r.post > 0 ? (r.round / r.post) * 100 : 0)} />
+        <Stat124 label="Price per share" value={cur + r.price.toFixed(4)} note="pre-money ÷ fully diluted shares" />
+        <Stat124 label="New shares issued" value={Math.round(r.newShares).toLocaleString('en-US')} note={r.price > 0 ? Math.round(r.proRata / r.price).toLocaleString('en-US') + ' for the full pro rata' : 'add shares for this'} />
+        <Stat124 label="If they skip it" value={pct126(r.skip)} note={pct126(Math.max(0, r.own - r.skip)) + ' points less'} />
+        {r.target > 0 ? <Stat124 label={'Super pro rata for ' + pct126(r.target)} value={money124(cur, r.superInvest)} note={pct126(r.round > 0 ? (r.superInvest / r.round) * 100 : 0) + ' of the round'} /> : null}
+        <Stat124 label="Most they could own" value={pct126(r.most)} note="if they took the whole round" />
+      </div>
+      <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className="p-3">Choice</th><th className="p-3">Invests</th><th className="p-3">Share of the round</th><th className="p-3">New shares</th><th className="p-3">Ownership after</th>
+          </tr></thead>
+          <tbody>
+            {r.scenarios.map((s) => (
+              <tr key={s.label} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className="p-3 font-semibold">{s.label}</td>
+                <td className="p-3 tabular-nums">{money124(cur, s.invest)}</td>
+                <td className="p-3 tabular-nums">{pct126(s.shareOfRound)}</td>
+                <td className="p-3 tabular-nums">{Math.round(s.shares).toLocaleString('en-US')}</td>
+                <td className="p-3 tabular-nums">{pct126(s.ownership)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label="Their ownership today, entered as">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+            <option value="percent">A percentage</option><option value="shares">A number of shares</option>
+          </select>
+        </Field>
+        {st.mode === 'shares'
+          ? <Field label="Shares they hold today"><input className={inputCls} inputMode="decimal" value={st.ownShares} onChange={(e) => set('ownShares', e.target.value)} /></Field>
+          : <Field label="Ownership today (%) — fully diluted: every share and option, granted or not"><input className={inputCls} inputMode="decimal" value={st.own} onChange={(e) => set('own', e.target.value)} /></Field>}
+        <Field label="Fully diluted shares before the round — with a percentage it is optional, for the price per share"><input className={inputCls} inputMode="decimal" value={st.totalShares} onChange={(e) => set('totalShares', e.target.value)} /></Field>
+        <Field label={'New round size (' + cur + ') — all the new money, the investor’s own included'}><input className={inputCls} inputMode="decimal" value={st.round} onChange={(e) => set('round', e.target.value)} /></Field>
+        <Field label={'Pre-money valuation (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.pre} onChange={(e) => set('pre', e.target.value)} /></Field>
+        <Field label="Part of their pro rata they might take (%) — for the partial scenario"><input className={inputCls} inputMode="decimal" value={st.part} onChange={(e) => set('part', e.target.value)} /></Field>
+        <Field label="Target ownership after the round (%) — for a super pro rata ask, 0 to skip"><input className={inputCls} inputMode="decimal" value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...PRORATA_EXAMPLE131, currency: cur })}>Seed fund at the Series A</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, mode: 'shares', own: '10', ownShares: '250000', totalShares: '10000000', round: '5000000', pre: '20000000', part: '100', target: '5' })}>Angel holding shares</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, mode: 'percent', own: '15', ownShares: '1500000', totalShares: '10000000', round: '20000000', pre: '80000000', part: '50', target: '20' })}>Lead asking for super pro rata</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRORATA_EXAMPLE131)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Standard pro rata is ownership × round size; skipping shrinks the stake to ownership × pre-money ÷ post-money. Super pro rata for a target is target × post-money − ownership × pre-money, capped by the round. Agreements define pro rata differently — some count only issued shares, many limit it to major investors, and an option pool top-up changes the maths. This model assumes no pool top-up and no SAFEs or notes converting. An estimate, not legal or financial advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Product events funnel ---- */
+function sampleEvents131() {
+  let seed = 1312026;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const steps: [string, number, number][] = [
+    ['landing_view', 1, 0], ['signup_started', 0.52, 25], ['signed_up', 0.72, 12],
+    ['project_created', 0.7, 1500], ['teammate_invited', 0.48, 1800], ['plan_upgraded', 0.24, 1600],
+  ];
+  const rows = ['user_id,event_name,timestamp,platform'];
+  const base = Date.UTC(2026, 9, 1, 0, 0, 0);
+  for (let u = 1; u <= 400; u++) {
+    const id = 'u_' + (1000 + u);
+    let t = base + Math.floor(rnd() * 40 * 24 * 3600) * 1000;
+    const platform = rnd() < 0.7 ? 'web' : 'ios';
+    for (let s = 0; s < steps.length; s++) {
+      if (s > 0 && rnd() > steps[s][1]) break;
+      t += Math.floor((steps[s][2] * (0.3 + rnd() * 1.8) + rnd() * 30) * 60000);
+      rows.push(id + ',' + steps[s][0] + ',' + new Date(t).toISOString().replace(/\.\d+Z$/, 'Z') + ',' + platform);
+      if (rnd() < 0.35) rows.push(id + ',page_view,' + new Date(t + 300000).toISOString().replace(/\.\d+Z$/, 'Z') + ',' + platform);
+      if (rnd() < 0.25) rows.push(id + ',pricing_view,' + new Date(t + 600000).toISOString().replace(/\.\d+Z$/, 'Z') + ',' + platform);
+    }
+  }
+  return rows.join('\n');
+}
+const parseTime131 = (v: string) => {
+  const s = String(v ?? '').trim();
+  if (!s) return NaN;
+  if (/^\d{10}(\.\d+)?$/.test(s)) return parseFloat(s) * 1000;
+  if (/^\d{13}$/.test(s)) return parseFloat(s);
+  const t = Date.parse(s.replace(' ', 'T'));
+  return Number.isFinite(t) ? t : NaN;
+};
+const median131 = (xs: number[]) => {
+  if (!xs.length) return NaN;
+  const a = [...xs].sort((x, y) => x - y);
+  return a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2;
+};
+const fmtDur131 = (ms: number) => {
+  if (!Number.isFinite(ms)) return '—';
+  const min = ms / 60000;
+  if (min < 90) return Math.round(min) + ' min';
+  const h = min / 60;
+  if (h < 48) return h.toFixed(1).replace(/\.0$/, '') + ' h';
+  return (h / 24).toFixed(1).replace(/\.0$/, '') + ' days';
+};
+function analyseFunnel131(csv: string, cols: { user: string; event: string; time: string }, steps: string[], windowH: number, order: string) {
+  const rows = parseCsv124(csv);
+  if (rows.length < 2) return null;
+  const header = rows[0].map((h) => h.trim());
+  const find = (wanted: string, patterns: RegExp[]) => {
+    if (wanted && header.includes(wanted)) return header.indexOf(wanted);
+    for (const p of patterns) { const i = header.findIndex((h) => p.test(h.toLowerCase())); if (i >= 0) return i; }
+    return -1;
+  };
+  const ui = find(cols.user, [/user|account|distinct|anonymous|email|id/]);
+  const ei = find(cols.event, [/event|action|name|type/]);
+  const ti = find(cols.time, [/time|date|timestamp|created|at$/]);
+  if (ui < 0 || ei < 0 || ti < 0) return { error: 'Could not find user, event and timestamp columns. Pick them under Columns.', header, rows: rows.length - 1 } as any;
+  const byUser = new Map<string, Map<string, number[]>>();
+  const eventUsers = new Map<string, Set<string>>();
+  const eventRows = new Map<string, number>();
+  let valid = 0;
+  for (const row of rows.slice(1)) {
+    const user = String(row[ui] ?? '').trim();
+    const event = String(row[ei] ?? '').trim();
+    const t = parseTime131(row[ti] ?? '');
+    if (!user || !event || !Number.isFinite(t)) continue;
+    valid++;
+    if (!byUser.has(user)) byUser.set(user, new Map());
+    const m = byUser.get(user)!;
+    if (!m.has(event)) m.set(event, []);
+    m.get(event)!.push(t);
+    if (!eventUsers.has(event)) eventUsers.set(event, new Set());
+    eventUsers.get(event)!.add(user);
+    eventRows.set(event, (eventRows.get(event) || 0) + 1);
+  }
+  for (const m of byUser.values()) for (const arr of m.values()) arr.sort((a, b) => a - b);
+  const windowMs = windowH > 0 ? windowH * 3600000 : Infinity;
+  const furthest = new Map<string, { step: number; times: number[] }>();
+  for (const [user, m] of byUser) {
+    if (!m.has(steps[0])) continue;
+    let best = { step: 0, times: [] as number[] };
+    if (order === 'any') {
+      const starts = steps.flatMap((s) => m.get(s) || []);
+      for (const start of starts) {
+        const times: number[] = [];
+        for (const s of steps) {
+          const hit = (m.get(s) || []).find((t) => t >= start && t - start <= windowMs);
+          if (hit === undefined) break;
+          times.push(hit);
+        }
+        if (times.length > best.step) best = { step: times.length, times };
+      }
+      if (best.step === 0) best = { step: 1, times: [m.get(steps[0])![0]] };
+    } else {
+      for (const start of m.get(steps[0])!) {
+        const times = [start];
+        let prev = start;
+        for (let s = 1; s < steps.length; s++) {
+          const hit = (m.get(steps[s]) || []).find((t) => t >= prev && t - start <= windowMs);
+          if (hit === undefined) break;
+          times.push(hit); prev = hit;
+        }
+        if (times.length > best.step ||
+          (times.length === best.step && times.length > 1 && times[times.length - 1] - times[0] < best.times[best.times.length - 1] - best.times[0])) {
+          best = { step: times.length, times };
+        }
+      }
+    }
+    furthest.set(user, best);
+  }
+  const entered = furthest.size;
+  const stepRows = steps.map((name, i) => {
+    const users = [...furthest.values()].filter((f) => f.step > i).length;
+    const prevUsers = i === 0 ? users : [...furthest.values()].filter((f) => f.step > i - 1).length;
+    const deltas = [...furthest.values()].filter((f) => f.step > i && i > 0).map((f) => f.times[i] - f.times[i - 1]);
+    const fromStart = [...furthest.values()].filter((f) => f.step > i && i > 0).map((f) => f.times[i] - f.times[0]);
+    return {
+      name, users,
+      fromPrev: prevUsers > 0 ? (users / prevUsers) * 100 : 0,
+      fromFirst: entered > 0 ? (users / entered) * 100 : 0,
+      dropped: prevUsers - users,
+      medianPrev: median131(deltas), medianStart: median131(fromStart),
+    };
+  });
+  let leak = -1; let leakPct = -1;
+  for (let i = 1; i < stepRows.length; i++) {
+    const lost = 100 - stepRows[i].fromPrev;
+    if (stepRows[i - 1].users > 0 && lost > leakPct) { leakPct = lost; leak = i; }
+  }
+  const converted = stepRows.length ? stepRows[stepRows.length - 1].users : 0;
+  const medianConvert = median131([...furthest.values()].filter((f) => f.step === steps.length && steps.length > 1).map((f) => f.times[f.times.length - 1] - f.times[0]));
+  const events = [...eventUsers.entries()].map(([name, set]) => ({ name, users: set.size, rows: eventRows.get(name) || 0 })).sort((a, b) => b.users - a.users);
+  return { header, rows: rows.length - 1, valid, totalUsers: byUser.size, entered, converted, stepRows, leak, leakPct, medianConvert, events, furthest, colsUsed: { user: header[ui], event: header[ei], time: header[ti] } };
+}
+const FUNNEL_DEFAULT_STEPS131 = ['landing_view', 'signup_started', 'signed_up', 'project_created', 'teammate_invited', 'plan_upgraded'];
+function ProductEventsFunnelTool() {
+  const [csv, setCsv] = useState(() => sampleEvents131());
+  const [isSample, setIsSample] = useState(true);
+  const [paste, setPaste] = useState('');
+  const [cols, setCols] = useState({ user: '', event: '', time: '' });
+  const [steps, setSteps] = useState<string[]>(FUNNEL_DEFAULT_STEPS131);
+  const [windowH, setWindowH] = useState('168');
+  const [order, setOrder] = useState('strict');
+  const [addStep, setAddStep] = useState('');
+  const [fileNote, setFileNote] = useState('');
+  const r = useMemo(() => analyseFunnel131(csv, cols, steps, num124(windowH), order), [csv, cols, steps, windowH, order]) as any;
+  const windowLabel = windowH === '0' ? 'with no time limit' : 'within ' + ({ '1': '1 hour', '24': '1 day', '168': '7 days', '336': '14 days', '720': '30 days', '2160': '90 days' } as any)[windowH] + ' of the first step';
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      let text: string;
+      if (/\.gz$/i.test(f.name) && typeof (window as any).DecompressionStream !== 'undefined') {
+        const stream = f.stream().pipeThrough(new (window as any).DecompressionStream('gzip'));
+        text = await new Response(stream).text();
+      } else {
+        text = await f.text();
+      }
+      setCsv(text); setIsSample(false); setCols({ user: '', event: '', time: '' });
+      setFileNote(f.name + ' read in this browser. Nothing was uploaded.');
+    } catch {
+      setFileNote('Could not read that file. Try a plain CSV export.');
+    }
+  };
+  const tableCsv = r && !r.error ? ['step,event,users,from_previous_pct,from_step_1_pct,dropped,median_from_previous,median_from_step_1',
+    ...r.stepRows.map((s: any, i: number) => [i + 1, csvEsc124(s.name), s.users, s.fromPrev.toFixed(1), s.fromFirst.toFixed(1), s.dropped, fmtDur131(s.medianPrev), fmtDur131(s.medianStart)].join(','))].join('\n') : '';
+  const usersCsv = r && !r.error ? ['user_id,furthest_step,furthest_event,stopped_before',
+    ...[...r.furthest.entries()].sort((a: any, b: any) => b[1].step - a[1].step).map(([user, f]: any) =>
+      [csvEsc124(user), f.step, csvEsc124(steps[f.step - 1] || ''), csvEsc124(steps[f.step] || '')].join(','))].join('\n') : '';
+  const move = (i: number, d: number) => {
+    const next = [...steps]; const j = i + d;
+    if (j < 0 || j >= next.length) return;
+    [next[i], next[j]] = [next[j], next[i]]; setSteps(next);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop an export of product events, one row per event, and see how many users reach each step of your funnel, where they drop off and how long each step takes. Runs in your browser, nothing uploaded.</p>
+      {isSample ? <p className="text-sm"><strong>Sample data</strong> — a made-up project management app, October and November 2026 (fictional users). Replace it with your own export below.</p> : null}
+      {r && r.error ? <p className="text-sm" role="status"><strong>{r.error}</strong></p> : null}
+      {r && !r.error ? (
+        <>
+          <p className="text-sm" role="status">
+            <strong>{r.leak > 0 ? 'Leak at step ' + (r.leak + 1) + ': ' : ''}Reached {steps[steps.length - 1]} from {steps[0]}, {windowLabel}: {pct126(r.entered > 0 ? (r.converted / r.entered) * 100 : 0)}</strong>.
+            Of {r.entered.toLocaleString('en-US')} users who did {steps[0]}, {r.converted.toLocaleString('en-US')} reached {steps[steps.length - 1]} {windowLabel}, {order === 'strict' ? 'in order' : 'in any order'}.
+            {r.leak > 0 ? ' The biggest drop is from ' + steps[r.leak - 1] + ' to ' + steps[r.leak] + ': ' + pct126(r.leakPct) + ' of users stop there.' : ''}
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat124 label="Entered (step 1)" value={r.entered.toLocaleString('en-US')} note={'of ' + r.totalUsers.toLocaleString('en-US') + ' users in the file'} />
+            <Stat124 label="Converted" value={r.converted.toLocaleString('en-US')} note={'reached step ' + steps.length} />
+            <Stat124 label="Overall conversion" value={pct126(r.entered > 0 ? (r.converted / r.entered) * 100 : 0)} note={windowLabel} />
+            <Stat124 label="Median time to convert" value={fmtDur131(r.medianConvert)} note="from step 1 to the last step" />
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-bold">Users at each step</p>
+            {r.stepRows.map((s: any, i: number) => (
+              <div key={s.name + i}>
+                <div className="flex flex-wrap justify-between gap-2 text-sm"><span>{i + 1}. {s.name}</span><span className="tabular-nums">{s.users.toLocaleString('en-US')} ({s.fromFirst.toFixed(1)}%)</span></div>
+                <div className="mt-1 h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]">
+                  <div className="h-full rounded-full bg-[#3a95f5]" style={{ width: Math.max(1, s.fromFirst) + '%' }} />
+                </div>
+              </div>
+            ))}
+            <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each user counts once, at the furthest step they reached. The share is against step 1.</p>
+          </div>
+          <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+            <table className="w-full text-left text-sm">
+              <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <th className="p-3">Step</th><th className="p-3">Users</th><th className="p-3">From previous</th><th className="p-3">From step 1</th><th className="p-3">Dropped</th><th className="p-3">Median from previous</th>
+              </tr></thead>
+              <tbody>
+                {r.stepRows.map((s: any, i: number) => (
+                  <tr key={s.name + i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                    <td className="p-3 font-semibold">{i + 1}. {s.name}</td>
+                    <td className="p-3 tabular-nums">{s.users.toLocaleString('en-US')}</td>
+                    <td className="p-3 tabular-nums">{i === 0 ? '—' : s.fromPrev.toFixed(1) + '%'}</td>
+                    <td className="p-3 tabular-nums">{s.fromFirst.toFixed(1)}%</td>
+                    <td className="p-3 tabular-nums">{i === 0 ? '—' : s.dropped.toLocaleString('en-US')}</td>
+                    <td className="p-3 tabular-nums">{i === 0 ? '—' : fmtDur131(s.medianPrev)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <DlBtn text={tableCsv} filename="funnel-steps.csv" label="Download step table CSV" type="text/csv" />
+            <DlBtn text={usersCsv} filename="users-by-furthest-step.csv" label="Download users by furthest step" type="text/csv" />
+          </div>
+          <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Median times use each user’s attempt that got furthest. The users file lists every user who did step 1, the furthest step they reached and the step they stopped before, ready for a follow-up email list.</p>
+        </>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your events CSV — one row per event: a user, an event name and a timestamp (.gz works too)">
+          <input type="file" accept=".csv,.gz,text/csv" className={inputCls} onChange={(e) => onFile(e.target.files?.[0])} />
+        </Field>
+        <div className="flex items-end gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setCsv(sampleEvents131()); setIsSample(true); setSteps(FUNNEL_DEFAULT_STEPS131); }}>Load sample</button>
+        </div>
+      </div>
+      {fileNote ? <p className="text-sm">{fileNote}</p> : null}
+      <Field label="Or paste CSV text — header first, e.g. user_id,event_name,timestamp">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={5} value={paste} placeholder={'user_id,event_name,timestamp\nu_1001,signed_up,2026-11-02T09:14:00Z'} onChange={(e) => setPaste(e.target.value)} />
+      </Field>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { if (paste.trim()) { setCsv(paste); setIsSample(false); setCols({ user: '', event: '', time: '' }); } }}>Analyse pasted text</button>
+      {r && r.header ? (
+        <div className="grid gap-4 sm:grid-cols-3">
+          {([['user', 'User ID column — who did it'], ['event', 'Event name column — what they did'], ['time', 'Timestamp column — when they did it']] as [string, string][]).map(([k, label]) => (
+            <Field key={k} label={label}>
+              <select className={inputCls} value={(cols as any)[k] || (r.colsUsed ? r.colsUsed[k] : '')} onChange={(e) => setCols({ ...cols, [k]: e.target.value })}>
+                {r.header.map((h: string) => <option key={h} value={h}>{h}</option>)}
+              </select>
+            </Field>
+          ))}
+        </div>
+      ) : null}
+      <div className="space-y-2">
+        <p className="text-sm font-bold">Funnel steps (up to 10)</p>
+        {steps.map((s, i) => (
+          <div key={s + i} className="flex flex-wrap items-center gap-2">
+            <span className="min-w-0 flex-1 text-sm"><strong>{i + 1}. {s}</strong>{r && !r.error ? ' — ' + (r.events.find((e: any) => e.name === s)?.users || 0).toLocaleString('en-US') + ' users did it' : ''}</span>
+            <button type="button" aria-label={'Move ' + s + ' up'} className="btn-secondary min-h-[44px] min-w-[44px]" onClick={() => move(i, -1)}>↑</button>
+            <button type="button" aria-label={'Move ' + s + ' down'} className="btn-secondary min-h-[44px] min-w-[44px]" onClick={() => move(i, 1)}>↓</button>
+            {steps.length > 2 ? <button type="button" aria-label={'Remove ' + s} className="btn-secondary min-h-[44px]" onClick={() => setSteps(steps.filter((_, j) => j !== i))}>Remove</button> : null}
+          </div>
+        ))}
+        {r && !r.error && steps.length < 10 ? (
+          <div className="flex flex-wrap gap-2">
+            <select aria-label="Add a step" className={inputCls + ' max-w-xs'} value={addStep} onChange={(e) => setAddStep(e.target.value)}>
+              <option value="">Add a step — pick an event</option>
+              {r.events.filter((e: any) => !steps.includes(e.name)).map((e: any) => <option key={e.name} value={e.name}>{e.name} ({e.users.toLocaleString('en-US')} users)</option>)}
+            </select>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { if (addStep) { setSteps([...steps, addStep]); setAddStep(''); } }}>Add step</button>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSteps(FUNNEL_DEFAULT_STEPS131)}>Back to the sample steps</button>
+          </div>
+        ) : null}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Conversion window">
+          <select className={inputCls} value={windowH} onChange={(e) => setWindowH(e.target.value)}>
+            <option value="1">1 hour</option><option value="24">1 day</option><option value="168">7 days</option>
+            <option value="336">14 days</option><option value="720">30 days</option><option value="2160">90 days</option><option value="0">No limit</option>
+          </select>
+        </Field>
+        <Field label="Step order">
+          <select className={inputCls} value={order} onChange={(e) => setOrder(e.target.value)}>
+            <option value="strict">In order (strict)</option><option value="any">Any order</option>
+          </select>
+        </Field>
+      </div>
+      {r && !r.error ? (
+        <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Event in the file</th><th className="p-3">Users</th><th className="p-3">Rows</th></tr></thead>
+            <tbody>
+              {r.events.map((e: any) => (
+                <tr key={e.name} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                  <td className="p-3 font-semibold">{e.name}</td><td className="p-3 tabular-nums">{e.users.toLocaleString('en-US')}</td><td className="p-3 tabular-nums">{e.rows.toLocaleString('en-US')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">How it is counted: in order means each step comes after the one before it; other events in between are fine. When a user starts several times, the attempt that got furthest counts. The window starts at step 1 (in any order, all steps must fit inside one window span). ISO dates, common date formats and Unix timestamps in seconds or milliseconds work; times without a zone are read as written. {r && !r.error ? r.valid.toLocaleString('en-US') + ' valid event rows read. ' : ''}Your events are not saved or uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Product Hunt launch kit ---- */
+const PH_ZONES131 = ['Asia/Kolkata', 'Asia/Dhaka', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Kathmandu', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney', 'Europe/London', 'Europe/Berlin', 'Europe/Paris', 'Africa/Lagos', 'Africa/Nairobi', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Sao_Paulo', 'Pacific/Auckland', 'UTC'];
+const PH_MAKER_CHECKS131 = [
+  'Say who you are and why you built it', 'Name the problem in the words your users use',
+  'Say what it does in one sentence', 'Explain what makes it different from what people use today',
+  'Mention a launch offer, if you have one', 'End with a question that invites feedback',
+  'Ask for feedback, never for upvotes', 'Keep it short enough to read in under a minute',
+];
+const PH_PRE_CHECKS131 = [
+  'Use your own Product Hunt account well before launch: comment on and support other products',
+  'Fill in your maker profile with a real photo, a headline and links',
+  'Decide whether to post it yourself or ask someone to hunt it',
+  'Write the name, tagline and description within the limits',
+  'Make a 240 × 240 thumbnail that reads at a small size',
+  'Make gallery images at 1270 × 760: the first one should explain the product on its own',
+  'Record a short demo video (optional)',
+  'Write your first comment and keep it ready to paste',
+  'Add your co-founders and teammates as makers',
+  'Schedule the launch for 12:01 am Pacific on your launch day',
+  'Prepare a launch offer for the community (optional)',
+  'Test sign-up and payment on your site, on a phone too',
+  'List everyone to tell on the day: users, friends, communities, newsletter',
+  'Draft your posts for social, your email and your communities',
+  'Clear your calendar for launch day so you can reply to comments',
+];
+const PH_PLAN131: [number, string, string][] = [
+  [0, 'You are live', 'Open your page, check the links and gallery, and post your first comment as the maker straight away.'],
+  [14, 'Tell your inner circle', 'Send personal messages to friends, early users and everyone who asked to hear about the launch. Ask for honest feedback, not upvotes.'],
+  [59, 'Post on social', 'Share the launch on X, LinkedIn and wherever you post, with the link and one line on what it does.'],
+  [359, 'Email your list', 'Send the launch email to your newsletter or waitlist as the US east coast starts work.'],
+  [539, 'Communities', 'Share in communities where you are already active and launch posts are allowed. Read each one’s rules first.'],
+  [719, 'Midday check', 'Reply to every comment, thank people who shared it, and post an update on what you have learned so far.'],
+  [959, 'Afternoon push', 'Contact anyone you have not reached yet and answer questions on your other channels.'],
+  [1199, 'Evening replies', 'Answer the last comments and messages. Write down feedback and bugs to follow up tomorrow.'],
+  [1438, 'The launch day ends', 'The Product Hunt day ends at 11:59 pm Pacific. Thank everyone who helped, whatever the result.'],
+];
+const PH_EXAMPLE131 = {
+  name: 'Billfold', tagline: 'Invoices that chase late payments for you',
+  desc: 'Billfold sends your invoices and follows up politely until they are paid. Set your reminders once, add a pay-now link and see who owes you what at a glance. Made for freelancers and small studios who would rather work than chase money.',
+  date: '2026-12-15', tz: 'Asia/Kolkata', hour12: true,
+  maker: 'Priya', role: 'co-founder',
+  story: 'I ran a design studio for six years and spent every Friday afternoon chasing late invoices',
+  who: 'freelancers and small studios',
+  diff: 'Reminders go out on a schedule you set, in your own words, and stop the moment the invoice is paid',
+  offer: '3 months of Pro free if you sign up this week',
+  question: 'How do you chase late payments today?',
+  makerChecks: [true, true, true, true, true, true, false, false],
+  preChecks: [true, true, false, true, false, false, false, true, false, false, false, false, false, false, false],
+};
+function tzOffsetMs131(date: Date, tz: string) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(date);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value || 0);
+  const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'));
+  return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+}
+function pacificStart131(dateStr: string) {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  let guess = Date.UTC(y, m - 1, d, 0, 1);
+  for (let i = 0; i < 3; i++) {
+    const off = tzOffsetMs131(new Date(guess), 'America/Los_Angeles');
+    guess = Date.UTC(y, m - 1, d, 0, 1) - off;
+  }
+  return new Date(guess);
+}
+function ProductHuntTool() {
+  const [st, setSt] = useLocal120('zp-product-hunt-131', PH_EXAMPLE131);
+  const [images, setImages] = useState<{ name: string; w: number; h: number }[]>([]);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const limits: [string, string, number][] = [['Name', st.name, 40], ['Tagline', st.tagline, 60], ['Description', st.desc, 260]];
+  const allFit = limits.every(([, v, max]) => String(v || '').length <= max);
+  const start = useMemo(() => pacificStart131(st.date || ''), [st.date]);
+  const fmt = (date: Date, tz: string) => new Intl.DateTimeFormat('en-GB', {
+    timeZone: tz, hour: 'numeric', minute: '2-digit', hour12: !!st.hour12, weekday: 'short', day: 'numeric', month: 'short',
+  }).format(date);
+  const sentence = (s: string) => { const t = String(s || '').trim(); return t ? (/[.!?]$/.test(t) ? t : t + '.') : ''; };
+  const comment = useMemo(() => {
+    const lines: string[] = [];
+    lines.push('Hi Product Hunt! I am ' + (st.maker || 'the maker') + (st.role ? ', ' + st.role : '') + ' of ' + (st.name || 'our product') + '.');
+    if (st.story) lines.push(sentence(st.story));
+    lines.push((st.name || 'It') + ' in one line: ' + sentence(st.tagline) + (st.who ? ' It is built for ' + st.who + '.' : ''));
+    if (st.diff) lines.push('What makes it different: ' + sentence(st.diff));
+    if (st.offer) lines.push('For the Product Hunt community: ' + sentence(st.offer));
+    if (st.question) lines.push(sentence(st.question));
+    lines.push('Thanks for taking a look. I will be here all day to answer questions and read every piece of feedback.');
+    return lines.join('\n\n');
+  }, [st]);
+  const kit = useMemo(() => {
+    const plan = start ? PH_PLAN131.map(([off, title, note]) => {
+      const t = new Date(start.getTime() + off * 60000);
+      return '- ' + fmt(t, st.tz) + ' (' + fmt(t, 'America/Los_Angeles') + ' Pacific) — ' + title + ': ' + note;
+    }).join('\n') : '';
+    return '# Product Hunt launch kit — ' + (st.name || 'Untitled') + '\n\n' +
+      'Name (' + String(st.name || '').length + '/40): ' + st.name + '\n' +
+      'Tagline (' + String(st.tagline || '').length + '/60): ' + st.tagline + '\n' +
+      'Description (' + String(st.desc || '').length + '/260): ' + st.desc + '\n\n' +
+      'Launch date: ' + st.date + ' (Pacific). Starts 12:01 am Pacific' +
+      (start ? ', which is ' + fmt(start, st.tz) + ' in ' + st.tz : '') + '.\n\n' +
+      '## Launch day, hour by hour (' + st.tz + ')\n\n' + plan + '\n\n' +
+      '## First comment\n\n' + comment + '\n\n' +
+      '## Image sizes\n\n- Gallery images: 1270 × 760\n- Thumbnail: 240 × 240\n\n' +
+      '## Pre-launch checklist\n\n' + PH_PRE_CHECKS131.map((c, i) => '- [' + (st.preChecks?.[i] ? 'x' : ' ') + '] ' + c).join('\n') + '\n';
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [st, start, comment]);
+  const onImages = (files: FileList | null) => {
+    if (!files) return;
+    const out: { name: string; w: number; h: number }[] = [];
+    let pending = files.length;
+    Array.from(files).forEach((f) => {
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      img.onload = () => { out.push({ name: f.name, w: img.naturalWidth, h: img.naturalHeight }); URL.revokeObjectURL(url); if (--pending === 0) setImages(out); };
+      img.onerror = () => { out.push({ name: f.name, w: 0, h: 0 }); URL.revokeObjectURL(url); if (--pending === 0) setImages(out); };
+      img.src = url;
+    });
+  };
+  const counter = (label: string, k: string, max: number, note: string, rows = 0) => {
+    const len = String(st[k] || '').length;
+    return (
+      <Field label={label + ' — ' + note + ' (' + len + ' of ' + max + ' characters' + (len <= max ? ', ' + (max - len) + ' left' : ', ' + (len - max) + ' over') + ')'}>
+        {rows
+          ? <textarea className={inputCls} rows={rows} value={st[k]} onChange={(e) => set(k, e.target.value)} />
+          : <input className={inputCls} value={st[k]} onChange={(e) => set(k, e.target.value)} />}
+      </Field>
+    );
+  };
+  const checkList = (title: string, items: string[], key: string) => {
+    const vals: boolean[] = st[key] || [];
+    const done = items.filter((_, i) => vals[i]).length;
+    return (
+      <div className="space-y-2">
+        <p className="text-sm font-bold">{title} — {done} / {items.length}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {items.map((c, i) => (
+            <Check131 key={c} label={c} checked={!!vals[i]} onChange={(v) => set(key, items.map((_, j) => (j === i ? v : !!vals[j])))} />
+          ))}
+        </div>
+      </div>
+    );
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Everything you need for launch day on Product Hunt in one page: character counters, the maker’s first comment, image sizes and an hour-by-hour plan in your time zone.</p>
+      <p className="text-sm" role="status">
+        <strong>{allFit ? 'Fits — name, tagline and description all fit the limits.' : 'Over the limit — trim the fields marked over.'}</strong>{' '}
+        {limits.map(([label, v, max]) => label + ' ' + String(v || '').length + '/' + max).join(', ')}.
+        {start ? ' Your launch starts ' + fmt(start, st.tz) + ' in ' + st.tz.replace(/_/g, ' ') + ', which is 12:01 am Pacific on ' + st.date + '.' : ''}
+      </p>
+      {counter('Name', 'name', 40, 'as people will search for it')}
+      {counter('Tagline', 'tagline', 60, 'what it does, in plain words, not a slogan')}
+      {counter('Description', 'desc', 260, 'who it is for, what it does, and why it is better', 4)}
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Launch date — the Product Hunt day, in Pacific time"><input type="date" className={inputCls} value={st.date} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Your time zone">
+          <select className={inputCls} value={st.tz} onChange={(e) => set('tz', e.target.value)}>
+            {PH_ZONES131.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
+          </select>
+        </Field>
+        <Check131 label="12-hour clock" note="Daylight saving is handled for Pacific time and your zone on that exact date" checked={!!st.hour12} onChange={(v) => set('hour12', v)} />
+      </div>
+      {start ? (
+        <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="p-3">Your time</th><th className="p-3">Pacific</th><th className="p-3">Step</th></tr></thead>
+            <tbody>
+              {PH_PLAN131.map(([off, title, note]) => {
+                const t = new Date(start.getTime() + off * 60000);
+                return (
+                  <tr key={title} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                    <td className="whitespace-nowrap p-3 tabular-nums">{fmt(t, st.tz)}</td>
+                    <td className="whitespace-nowrap p-3 tabular-nums">{fmt(t, 'America/Los_Angeles')}</td>
+                    <td className="p-3"><strong>{title}.</strong> {note}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your first name"><input className={inputCls} value={st.maker} onChange={(e) => set('maker', e.target.value)} /></Field>
+        <Field label="Your role"><input className={inputCls} placeholder="founder" value={st.role} onChange={(e) => set('role', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.who} onChange={(e) => set('who', e.target.value)} /></Field>
+        <Field label="Launch offer (optional)"><input className={inputCls} value={st.offer} onChange={(e) => set('offer', e.target.value)} /></Field>
+      </div>
+      <Field label="Why you built it"><textarea className={inputCls} rows={2} value={st.story} onChange={(e) => set('story', e.target.value)} /></Field>
+      <Field label="What makes it different"><textarea className={inputCls} rows={2} value={st.diff} onChange={(e) => set('diff', e.target.value)} /></Field>
+      <Field label="A question for the community"><input className={inputCls} value={st.question} onChange={(e) => set('question', e.target.value)} /></Field>
+      <Output label="Your first comment — post it as soon as you are live" text={comment} />
+      <div className="flex flex-wrap gap-2"><CopyBtn text={comment} label="Copy comment" /></div>
+      {checkList('Maker comment checklist', PH_MAKER_CHECKS131, 'makerChecks')}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Stat124 label="Gallery images" value="1270 × 760" note="about 5 by 3; make the first one explain the product on its own, with large type for phones" />
+        <Stat124 label="Thumbnail" value="240 × 240" note="square; shown small in lists, so a bold logo mark beats a screenshot" />
+      </div>
+      <Field label="Check your images — drop gallery images or a thumbnail; only their size is read, on your device">
+        <input type="file" accept="image/*" multiple className={inputCls} onChange={(e) => onImages(e.target.files)} />
+      </Field>
+      {images.length ? (
+        <ul className="space-y-1 text-sm">
+          {images.map((im) => {
+            const gallery = im.w >= 1270 && Math.abs(im.w / Math.max(1, im.h) - 1270 / 760) < 0.03;
+            const thumb = im.w === im.h && im.w >= 240;
+            return <li key={im.name}><strong>{im.name}</strong> — {im.w} × {im.h}: {gallery ? 'fits the gallery size' : thumb ? 'fits the thumbnail size' : 'does not match 1270 × 760 or 240 × 240'}</li>;
+          })}
+        </ul>
+      ) : null}
+      {checkList('Pre-launch checklist', PH_PRE_CHECKS131, 'preChecks')}
+      <Output label="The whole kit — Markdown" text={kit} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={kit} label="Copy the kit" />
+        <DlBtn text={kit} filename={(slug125(st.name) || 'product-hunt') + '-launch-kit.md'} label="Download .md" type="text/markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PH_EXAMPLE131)}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Limits, sizes and the 12:01 am Pacific start are correct at the time of writing (December 2026) and may change — check Product Hunt’s own form before you launch. Your texts, dates and ticks are saved in this browser only; checked images are not saved.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -20075,6 +21217,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'posting-time-zone-converter': return <PostingTzTool />;
     case 'prd-template': return <PrdTool />;
     case 'pre-and-post-money-valuation-calculator': return <PrePostMoneyTool />;
+    case 'price-increase-impact-calculator': return <PriceIncreaseTool />;
+    case 'pricing-table-builder': return <PricingTableTool />;
+    case 'privacy-policy-generator': return <PrivacyPolicyTool />;
+    case 'pro-rata-rights-calculator': return <ProRataTool />;
+    case 'product-events-funnel': return <ProductEventsFunnelTool />;
+    case 'product-hunt-launch-kit': return <ProductHuntTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
