@@ -702,6 +702,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Business & Collab",
     "module": "zp-devrel"
   },
+  {
+    "slug": "expense-splitter",
+    "name": "Expense Splitter",
+    "desc": "Who owes whom after a trip or dinner: add who paid for what, split equally, by shares or exact amounts, and get the shortest settlement list in exact cents.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "faq-page-builder",
+    "name": "FAQ Page Builder",
+    "desc": "Write questions and answers once and get an accessible accordion, plain HTML, Markdown and matching FAQPage JSON-LD, with unsafe tags escaped and flagged.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "follower-growth-projector",
+    "name": "Follower Growth Projector",
+    "desc": "When do you hit 10k? Project followers by monthly percentage or weekly gain minus unfollows, with milestone dates and the pace a goal date needs.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "freemium-conversion-calculator",
+    "name": "Freemium Conversion Calculator",
+    "desc": "How many free users your MRR goal takes: paying customers, free users at your conversion rate, months at your signup pace and the value of one signup.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fully-loaded-employee-cost",
+    "name": "Fully Loaded Employee Cost",
+    "desc": "The real cost per hire: salary plus employer taxes, benefits, equipment, software, office and recruiting, per month, per year and per paid hour.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "gdpr-checklist",
+    "name": "GDPR Checklist",
+    "desc": "A 49-step GDPR checklist for small SaaS teams: data mapping, lawful basis, privacy notice, cookies, DPAs, transfers, rights, breaches and accountability.",
+    "category": "Security & Privacy",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
