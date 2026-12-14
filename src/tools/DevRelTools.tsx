@@ -28302,6 +28302,781 @@ function TechDebtTool138() {
   );
 }
 
+/* ---------------- Batch 139 — brokefounder pack part 30 ----------------
+   terms-of-service-generator, testimonial-card-maker, time-tracker,
+   time-zone-meeting-planner, total-comp-calculator,
+   tracking-plan-builder. teleprompter is covered by teleprompter-online,
+   text-diff-checker by text-diff/diff-checker, and text-to-speech,
+   timestamp-converter and type-scale-generator already exist — skipped.
+   All on-device. */
+
+const num139 = (v: any) => { const n = parseFloat(String(v).replace(/[^0-9.\-]/g, '')); return isNaN(n) ? 0 : n; };
+const money139 = (cur: string, n: number) => cur + Math.round(n).toLocaleString('en-US');
+
+/* ---- Terms of Service Generator ---- */
+const TOS_DEFAULT139 = {
+  company: 'Tidyform Ltd', product: 'Tidyform', site: 'https://example.com',
+  email: 'hello@example.com', address: '20 Harbour Road, Bristol, United Kingdom',
+  privacy: 'https://example.com/privacy', updated: '2026-01-01', offer: 'Web app',
+  age: '16', businessOnly: false, paid: true, billing: 'Both', priceNotice: 30,
+  trial: true, trialDays: 14, cardUpfront: false, refunds: 'Full refund within a set time',
+  refundDays: 14,
+  aup: ['break the law, or help anyone else break it', 'send spam or messages people did not ask for',
+    'upload malware or anything that could harm the service or other users',
+    'try to get into accounts or data that are not yours',
+    'test or probe the security of the service without our written permission',
+    'overload the service or scrape it with automated tools',
+    "infringe anyone's intellectual property or privacy",
+    'harass, threaten or abuse anyone', 'resell the service without our written agreement'].join('\n'),
+  userContent: true, feedback: true, exportDays: 30, capMonths: 12, capMin: '£100',
+  indemnity: false, law: 'England and Wales', courts: 'England and Wales', changeNotice: 30,
+};
+function tosSections139(s: any): [string, string[]][] {
+  const p = s.product || 'the product', co = s.company || 'we';
+  const host = String(s.site || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  const date = s.updated ? new Date(s.updated + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const secs: [string, string[]][] = [
+    ['Terms of service', [`Last updated: ${date}`,
+      `These terms are an agreement between you and ${co} ("we", "us") about your use of ${p}${host ? ' at ' + host : ''}. By creating an account or using ${p}, you agree to them. If you use ${p} on behalf of a company, you agree for that company and confirm you are allowed to.`]],
+    ['Your account', [`You must be at least ${s.age} years old to use ${p}. Give accurate details when you sign up and keep your login details safe. You are responsible for what happens in your account, so tell us straight away at ${s.email} if you think someone else has used it.`]],
+    ['Using ' + p, ['You may use it for lawful purposes and in line with these terms. You must not:',
+      ...String(s.aup).split('\n').map((x: string) => x.trim()).filter(Boolean).map((x: string) => '- ' + x),
+      'If you break these rules, we may remove content, limit your access, or suspend or close your account.']],
+  ];
+  if (s.paid) secs.push(['Plans, payment and renewal', [
+    `Paid plans are billed in advance${s.billing === 'Both' ? ', monthly or yearly, depending on the plan you choose' : ' ' + String(s.billing).toLowerCase()}. Your plan renews automatically at the end of each billing period, at the price in effect then, until you cancel. You can cancel at any time from your account settings or by emailing us: your plan stays active until the end of the period you have paid for and then does not renew.`,
+    `Prices do not include taxes unless we say so. We add VAT or sales tax where the law requires it. If we change our prices, we will tell you at least ${s.priceNotice} days before the new price applies to you, so you can cancel first. If a payment fails, we may pause paid features until it goes through.`]]);
+  if (s.trial) secs.push(['Free trial', [
+    `We may offer a free trial of ${s.trialDays} days. ${s.cardUpfront ? 'We ask for payment details up front, and the trial turns into a paid plan unless you cancel before it ends.' : 'You do not need to give payment details. When the trial ends, choose a plan to keep using the paid features, or your account moves to the free plan or is paused.'}`]]);
+  if (s.paid) secs.push(['Refunds', [
+    s.refunds === 'Full refund within a set time'
+      ? `If ${p} is not right for you, email ${s.email} within ${s.refundDays} days of your first payment and we will refund it in full. After that, payments are not refundable, except where the law requires.`
+      : s.refunds === 'Case by case'
+        ? 'Refunds are decided case by case. Email us and explain what went wrong; payments are otherwise not refundable, except where the law requires.'
+        : 'Payments are not refundable, except where the law requires.',
+    ...(s.businessOnly ? [] : ['If you are a consumer, the law where you live may give you extra rights, such as a right to cancel within a set period. Nothing in these terms takes those rights away.'])]]);
+  if (s.userContent) secs.push(['Your content', [
+    `You keep ownership of everything you upload or create in ${p} ("your content"). You give us a worldwide, non-exclusive, royalty-free licence to host, store, copy, process and display your content only as needed to run ${p} for you. This licence ends when you delete the content or your account, except for copies in backups, which are deleted over time.`,
+    'You are responsible for your content and confirm you have the rights to share it. We may remove content that breaks these terms or the law.']]);
+  secs.push(['Our intellectual property', [
+    `${p}, including its software, design and brand, belongs to ${co} and its licensors. While your account is active, we give you a limited, non-exclusive, non-transferable right to use ${p} under these terms. You must not copy, resell or reverse engineer it, except where the law allows.`,
+    ...(s.feedback ? ['If you send us ideas or feedback, we may use them freely, without paying you or owing you anything.'] : [])]]);
+  secs.push(['Other services', [`${p} may link to or work with services run by others. They have their own terms and privacy policies, and we are not responsible for them.`]]);
+  secs.push(['Privacy', [`Our privacy policy${s.privacy ? ' at ' + s.privacy : ''} explains what personal data we collect and how we use it.`]]);
+  secs.push(['Ending these terms', [
+    `You can stop using ${p} and close your account at any time.`,
+    `We may suspend or close your account if you seriously or repeatedly break these terms, if you do not pay, or if the law requires it. Where we reasonably can, we will warn you first and give you a chance to fix the problem. If we decide to shut ${p} down, we will tell you at least ${s.changeNotice} days in advance and refund any fees you paid for the time after it closes.`,
+    `For ${s.exportDays} days after your account closes, you can ask us for a copy of your content. After that we may delete it, except what we must keep by law.`]]);
+  secs.push(['Disclaimers', [
+    `We work hard to keep ${p} running and useful, but we provide it "as is" and "as available". To the extent the law allows, we make no promises beyond those in these terms, including that ${p} will always be available, free of errors or suitable for a particular purpose. Keep your own copies of anything important.`]]);
+  secs.push(['Limitation of liability', [
+    'To the extent the law allows:',
+    '- we are not liable for indirect or consequential losses, such as lost profits, revenue, data or goodwill',
+    `- our total liability for all claims about ${p} is limited to the amount you paid us in the ${s.capMonths} months before the claim${s.capMin ? ', or ' + s.capMin + ', whichever is greater' : ''}`,
+    'Nothing in these terms limits liability that cannot be limited by law, such as liability for fraud, or for death or personal injury caused by negligence.',
+    ...(s.indemnity ? [`You agree to cover claims, losses and reasonable costs that arise from your content or your misuse of ${p}.`] : [])]]);
+  secs.push(['Changes', [
+    `We may update these terms, for example when we add features or when the law changes. If a change is significant, we will tell you at least ${s.changeNotice} days before it takes effect, by email or in ${p}. If you keep using ${p} after that, the new terms apply. If you do not agree, stop using ${p} and cancel before the change takes effect.`,
+    'We may also change or remove features. If we remove something important from a paid plan, we will tell you in advance.']]);
+  secs.push(['Governing law and disputes', [
+    `These terms are governed by the laws of ${s.law}.${s.courts ? ' Disputes will be handled by the courts of ' + s.courts + '.' : ''}${s.businessOnly ? '' : ' If you are a consumer, you also keep the protection of the mandatory laws of the country where you live, and you may be able to bring claims in your local courts.'} Before starting any formal dispute, please contact us: most problems can be solved quickly by email.`]]);
+  secs.push(['General', [
+    `These terms, together with our privacy policy, are the whole agreement between you and us about ${p}. If a court finds part of them unenforceable, the rest still applies. If we do not enforce a right straight away, we can still enforce it later. You may not transfer your rights under these terms without our written agreement. We may transfer ours to a company that takes over ${p}, and we will tell you if that happens.`]]);
+  secs.push(['Contact us', [`${co}${s.address ? ', ' + s.address : ''}. Email: ${s.email}.`]]);
+  return secs;
+}
+function TermsTool139() {
+  const [s, setS] = useLocal120('zp-tos-139', TOS_DEFAULT139);
+  const [view, setView] = useState('Preview');
+  const set = (k: string, v: any) => setS({ ...s, [k]: v });
+  const secs = tosSections139(s);
+  const md = secs.map(([t, body], i) => (i === 0 ? '# ' : '## ') + t + '\n\n' + body.join('\n\n')).join('\n\n') + '\n';
+  const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const html = secs.map(([t, body], i) => `<h${i === 0 ? 1 : 2}>${esc(t)}</h${i === 0 ? 1 : 2}>\n` +
+    body.map((b) => b.startsWith('- ') ? `<ul>\n<li>${esc(b.slice(2))}</li>\n</ul>` : `<p>${esc(b)}</p>`).join('\n')).join('\n') + '\n';
+  const txt = (label: string, k: string, type = 'text') => (
+    <Field label={label}><input type={type} className={inputCls} value={s[k]} onChange={(e) => set(k, (e.target as HTMLInputElement).value)} /></Field>);
+  const num = (label: string, k: string) => (
+    <Field label={label}><input type="number" className={inputCls} value={s[k]} onChange={(e) => set(k, num139((e.target as HTMLInputElement).value))} /></Field>);
+  const chk = (label: string, k: string) => (
+    <label className="flex min-h-[44px] items-center gap-2 text-sm">
+      <input type="checkbox" className="h-5 w-5" checked={!!s[k]} onChange={(e) => set(k, (e.target as HTMLInputElement).checked)} />{label}</label>);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Answer a short questionnaire about your product, plans and rules. Get a plain-language terms of service draft to review and publish next to your privacy policy. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>Terms draft for {s.company || 'your company'} — {secs.length} sections, {md.split(/\s+/).length} words.</strong> A starting point, not legal advice: read every line and ask a lawyer to review it before you rely on it.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {txt('Company or legal name', 'company')}{txt('Product name', 'product')}{txt('Website', 'site')}
+        {txt('Contact email', 'email')}{txt('Postal address (optional)', 'address')}{txt('Privacy policy URL', 'privacy')}
+        {txt('Last updated', 'updated', 'date')}
+        <Field label="What you offer"><select className={inputCls} value={s.offer} onChange={(e) => set('offer', (e.target as HTMLSelectElement).value)} aria-label="What you offer">
+          {['Web app', 'Mobile app', 'Both'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Minimum age"><select className={inputCls} value={s.age} onChange={(e) => set('age', (e.target as HTMLSelectElement).value)} aria-label="Minimum age">
+          {['13', '16', '18'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {chk('Business customers only (drops the consumer wording)', 'businessOnly')}
+        {chk('Paid plans that renew until cancelled', 'paid')}
+        <Field label="Billing"><select className={inputCls} value={s.billing} onChange={(e) => set('billing', (e.target as HTMLSelectElement).value)} aria-label="Billing">
+          {['Monthly', 'Yearly', 'Both'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        {num('Notice before a price change (days)', 'priceNotice')}
+        {chk('Free trial', 'trial')}{num('Trial length (days)', 'trialDays')}
+        {chk('Card required, then billed automatically', 'cardUpfront')}
+        <Field label="Refunds"><select className={inputCls} value={s.refunds} onChange={(e) => set('refunds', (e.target as HTMLSelectElement).value)} aria-label="Refunds">
+          {['Full refund within a set time', 'Case by case', 'No refunds unless the law requires'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        {num('Refund window after the first payment (days)', 'refundDays')}
+      </div>
+      <Field label="Users must not — one rule per line, they become the acceptable use list">
+        <textarea className={inputCls} rows={8} value={s.aup} onChange={(e) => set('aup', (e.target as HTMLTextAreaElement).value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {chk('Users upload or create content (they keep ownership)', 'userContent')}
+        {chk('You may use their feedback freely', 'feedback')}
+        {num('Time to get a copy of content after closing (days)', 'exportDays')}
+        {num('Liability cap: fees paid in the last (months)', 'capMonths')}
+        {txt('Or this amount, if greater (optional)', 'capMin')}
+        {chk('Users cover claims caused by their content or misuse (indemnity)', 'indemnity')}
+        {txt('Governing law', 'law')}{txt('Courts (optional)', 'courts')}
+        {num('Notice before significant changes (days)', 'changeNotice')}
+      </div>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Output format">
+        {['Preview', 'Markdown', 'HTML'].map((v) => (
+          <button key={v} type="button" className={(view === v ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setView(v)}>{v}</button>))}
+      </div>
+      {view === 'Preview' ? (
+        <div className="space-y-3 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          {secs.map(([t, body], i) => (
+            <div key={t}>{i === 0 ? <h2 className="text-xl font-bold">{t}</h2> : <h3 className="font-bold">{t}</h3>}
+              {body.map((b, j) => b.startsWith('- ') ? <p key={j} className="ml-4 text-sm">• {b.slice(2)}</p> : <p key={j} className="text-sm">{b}</p>)}</div>))}
+        </div>
+      ) : <Output label={view} text={view === 'Markdown' ? md : html} />}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="terms-of-service.md" label="Download .md" />
+        <CopyBtn text={html} label="Copy HTML" />
+        <DlBtn text={html} filename="terms-of-service.html" label="Download .html" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setS(TOS_DEFAULT139)}>Reset to the example</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Testimonial Card Maker ---- */
+const TESTI_THEMES139: Record<string, { bg: string; fg: string; sub: string; accent: string }> = {
+  'Sunset card': { bg: '#fff3e6', fg: '#2b1608', sub: '#7a5230', accent: '#e85d26' },
+  Pegboard: { bg: '#f4f1ea', fg: '#1c1a17', sub: '#6b655c', accent: '#2340e0' },
+  'Mint card': { bg: '#e6f7ef', fg: '#0c2b1e', sub: '#3f6b58', accent: '#0e9f6e' },
+  Paper: { bg: '#ffffff', fg: '#14161c', sub: '#5c6068', accent: '#14161c' },
+  Cobalt: { bg: '#2340e0', fg: '#ffffff', sub: '#c3cffb', accent: '#ffd400' },
+  Night: { bg: '#161618', fg: '#f2f2f4', sub: '#a8a8b0', accent: '#3a95f5' },
+};
+const TESTI_SIZES139: Record<string, [number, number]> = {
+  'Square 1080': [1080, 1080], 'X post 1200×675': [1200, 675], 'Portrait 1080×1350': [1080, 1350],
+};
+function drawStar139(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, fill: number, color: string, empty: string) {
+  const path = () => { ctx.beginPath(); for (let i = 0; i < 10; i++) { const rad = i % 2 ? r * 0.45 : r; const a = -Math.PI / 2 + (i * Math.PI) / 5; const x = cx + rad * Math.cos(a), y = cy + rad * Math.sin(a); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); };
+  path(); ctx.fillStyle = empty; ctx.fill();
+  if (fill > 0) { ctx.save(); ctx.beginPath(); ctx.rect(cx - r, cy - r, 2 * r * fill, 2 * r); ctx.clip(); path(); ctx.fillStyle = color; ctx.fill(); ctx.restore(); }
+}
+function TestimonialTool139() {
+  const [s, setS] = useLocal120('zp-testi-139', {
+    quote: 'We used to spend two days a month chasing invoices. Now it takes twenty minutes and we get paid a week sooner. I wish we had found Acme a year earlier.',
+    marks: 'Big mark', stars: 5, name: 'Priya Raman', role: 'Head of operations', company: 'Northwind Studio',
+    initials: true, theme: 'Sunset card', font: 'Archivo', size: 'Square 1080',
+  });
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [photo, setPhoto] = useState<HTMLImageElement | null>(null);
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null);
+  const set = (k: string, v: any) => setS({ ...s, [k]: v });
+  const [W, H] = TESTI_SIZES139[s.size] || [1080, 1080];
+  useEffect(() => {
+    const cv = canvasRef.current; if (!cv) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    const th = TESTI_THEMES139[s.theme] || TESTI_THEMES139.Paper;
+    const fam = s.font === 'Serif' ? 'Georgia, serif' : s.font === 'System sans' ? 'system-ui, sans-serif' : 'Archivo, system-ui, sans-serif';
+    ctx.fillStyle = th.bg; ctx.fillRect(0, 0, W, H);
+    const pad = Math.round(W * 0.09);
+    let y = pad;
+    if (s.marks === 'Big mark') { ctx.fillStyle = th.accent; ctx.font = `700 ${Math.round(W * 0.14)}px ${fam}`; ctx.fillText('“', pad, y + W * 0.1); y += W * 0.13; }
+    if (s.stars > 0) { for (let i = 0; i < 5; i++) drawStar139(ctx, pad + 26 + i * 62, y + 26, 26, Math.max(0, Math.min(1, s.stars - i)), th.accent, th.sub + '55'); y += 84; }
+    const quote = (s.marks === 'Around the text' ? '“' : '') + s.quote + (s.marks === 'Around the text' ? '”' : '');
+    let size = Math.round(W * 0.058);
+    const wrap = (px: number) => {
+      ctx.font = `600 ${px}px ${fam}`;
+      const words = quote.split(/\s+/); const lines: string[] = []; let line = '';
+      for (const w of words) { const t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > W - pad * 2 && line) { lines.push(line); line = w; } else line = t; }
+      if (line) lines.push(line); return lines;
+    };
+    let lines = wrap(size);
+    const maxH = H - y - pad - 170;
+    while (lines.length * size * 1.25 > maxH && size > 24) { size -= 4; lines = wrap(size); }
+    ctx.fillStyle = th.fg; ctx.font = `600 ${size}px ${fam}`;
+    lines.forEach((l, i) => ctx.fillText(l, pad, y + size + i * size * 1.25));
+    const footY = H - pad - 96;
+    const initials = String(s.name || '').split(/\s+/).map((x: string) => x[0]).slice(0, 2).join('').toUpperCase();
+    if (photo) {
+      ctx.save(); ctx.beginPath(); ctx.arc(pad + 48, footY + 48, 48, 0, Math.PI * 2); ctx.clip();
+      const sc = Math.max(96 / photo.width, 96 / photo.height);
+      ctx.drawImage(photo, pad + 48 - (photo.width * sc) / 2, footY + 48 - (photo.height * sc) / 2, photo.width * sc, photo.height * sc);
+      ctx.restore();
+    } else if (s.initials && initials) {
+      ctx.fillStyle = th.accent; ctx.beginPath(); ctx.arc(pad + 48, footY + 48, 48, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = `700 40px ${fam}`; ctx.textAlign = 'center';
+      ctx.fillText(initials, pad + 48, footY + 62); ctx.textAlign = 'left';
+    }
+    const tx = pad + ((photo || (s.initials && initials)) ? 124 : 0);
+    ctx.fillStyle = th.fg; ctx.font = `700 ${Math.round(W * 0.034)}px ${fam}`;
+    ctx.fillText(s.name || '', tx, footY + 42);
+    ctx.fillStyle = th.sub; ctx.font = `400 ${Math.round(W * 0.028)}px ${fam}`;
+    ctx.fillText([s.role, s.company].filter(Boolean).join(', '), tx, footY + 42 + W * 0.042);
+    if (logo) { const sc = Math.min(220 / logo.width, 96 / logo.height); ctx.drawImage(logo, W - pad - logo.width * sc, footY + 48 - (logo.height * sc) / 2, logo.width * sc, logo.height * sc); }
+  }, [s, W, H, photo, logo]);
+  const loadImg = (f: File | undefined, fn: (i: HTMLImageElement) => void) => {
+    if (!f) return; const img = new Image(); img.onload = () => fn(img); img.src = URL.createObjectURL(f);
+  };
+  const chars = String(s.quote).length;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Social proof people actually see. Paste what a customer said, add who said it, and get an image ready for X, LinkedIn or your landing page.</p>
+      <p className="text-sm" role="status"><strong>{chars} characters{chars <= 250 ? '. Under 250 reads best in a feed.' : ' — over 250, the text shrinks to fit and gets hard to read in a feed.'}</strong> Preview {W} × {H}, {s.theme}, {s.stars} of 5 stars.</p>
+      <canvas ref={canvasRef} width={W} height={H} className="w-full max-w-[560px] rounded-xl border border-[#e6e7ea] dark:border-[#323238]" aria-label="Testimonial card preview" />
+      <Field label="What they said — the text wraps and shrinks to fit the card">
+        <textarea className={inputCls} rows={5} value={s.quote} onChange={(e) => set('quote', (e.target as HTMLTextAreaElement).value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Quote marks"><select className={inputCls} value={s.marks} onChange={(e) => set('marks', (e.target as HTMLSelectElement).value)} aria-label="Quote marks">
+          {['Big mark', 'Around the text', 'None'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label={'Star rating — ' + s.stars + ' of 5'}>
+          <input type="range" min={0} max={5} step={0.5} className="min-h-[44px] w-full" value={s.stars} aria-label="Star rating"
+            onChange={(e) => set('stars', parseFloat((e.target as HTMLInputElement).value))} /></Field>
+        <Field label="Name"><input className={inputCls} value={s.name} onChange={(e) => set('name', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Role"><input className={inputCls} value={s.role} onChange={(e) => set('role', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Company"><input className={inputCls} value={s.company} onChange={(e) => set('company', (e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Theme"><select className={inputCls} value={s.theme} onChange={(e) => set('theme', (e.target as HTMLSelectElement).value)} aria-label="Theme">
+          {Object.keys(TESTI_THEMES139).map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Font"><select className={inputCls} value={s.font} onChange={(e) => set('font', (e.target as HTMLSelectElement).value)} aria-label="Font">
+          {['Archivo', 'Serif', 'System sans'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Size"><select className={inputCls} value={s.size} onChange={(e) => set('size', (e.target as HTMLSelectElement).value)} aria-label="Size">
+          {Object.keys(TESTI_SIZES139).map((x) => <option key={x}>{x}</option>)}</select></Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Add a photo (cropped to a circle, never saved)">
+          <input type="file" accept="image/*" aria-label="Add a photo" onChange={(e) => loadImg((e.target as HTMLInputElement).files?.[0], setPhoto)} /></Field>
+        <Field label="Add a logo (right of the footer, never saved)">
+          <input type="file" accept="image/*" aria-label="Add a logo" onChange={(e) => loadImg((e.target as HTMLInputElement).files?.[0], setLogo)} /></Field>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={!!s.initials} onChange={(e) => set('initials', (e.target as HTMLInputElement).checked)} />
+          Show initials when there is no photo</label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => canvasRef.current?.toBlob((b) => { if (b) downloadBlob(b, 'testimonial-card.png'); }, 'image/png')}>Download PNG</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => canvasRef.current?.toBlob(async (b) => {
+          if (b && (navigator as any).clipboard?.write) { try { await (navigator as any).clipboard.write([new (window as any).ClipboardItem({ 'image/png': b })]); } catch { /* blocked */ } }
+        }, 'image/png')}>Copy image</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setPhoto(null); setLogo(null); setS({ quote: '', marks: 'Big mark', stars: 5, name: '', role: '', company: '', initials: true, theme: 'Sunset card', font: 'Archivo', size: 'Square 1080' }); }}>Reset the card</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Ask before sharing a customer's name, photo or company logo. Stars are drawn as shapes, so a 4.5 shows half of the fifth star filled. Text and settings save in this browser only; the photo and logo are never saved.</p>
+    </div>
+  );
+}
+
+/* ---- Time Tracker ---- */
+type Entry139 = { id: number; date: string; from: string; to: string; client: string; project: string; note: string; billable: boolean };
+const TT_SAMPLE139: Entry139[] = [
+  { id: 1, date: '2026-12-14', from: '09:00', to: '11:30', client: 'Bluebird Analytics', project: 'Website redesign', note: 'Homepage wireframes', billable: true },
+  { id: 2, date: '2026-12-14', from: '13:00', to: '14:15', client: 'Bluebird Analytics', project: 'Website redesign', note: 'Client call and notes', billable: true },
+  { id: 3, date: '2026-12-13', from: '10:00', to: '12:00', client: 'Northwind Coffee', project: 'Menu photos', note: 'Shoot and edit', billable: true },
+  { id: 4, date: '2026-12-13', from: '15:00', to: '15:45', client: 'Bluebird Analytics', project: 'Admin', note: 'Invoices and email', billable: false },
+];
+function mins139(from: string, to: string) {
+  const [fh, fm] = from.split(':').map(Number), [th, tm] = to.split(':').map(Number);
+  let d = (th * 60 + tm) - (fh * 60 + fm); if (d <= 0) d += 24 * 60; return d;
+}
+const hm139 = (m: number) => Math.floor(m / 60) + ':' + String(Math.round(m % 60)).padStart(2, '0');
+function TimeTrackerTool139() {
+  const [s, setS] = useLocal120('zp-tt-139', {
+    entries: TT_SAMPLE139, rates: { 'Bluebird Analytics': 95, 'Northwind Coffee': 80 },
+    currency: 'USD', rounding: 0, running: null as null | { startedAt: number; client: string; project: string; note: string; billable: boolean },
+  });
+  const [client, setClient] = useState('Bluebird Analytics');
+  const [project, setProject] = useState('Website redesign');
+  const [note, setNote] = useState('');
+  const [billable, setBillable] = useState(true);
+  const [manual, setManual] = useState({ date: '2026-12-14', from: '09:00', to: '10:00', client: '', project: '', note: '', billable: true });
+  const [now, setNow] = useState(Date.now());
+  const [range, setRange] = useState('All time');
+  useEffect(() => { if (!s.running) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [s.running]);
+  const entries: Entry139[] = Array.isArray(s.entries) ? s.entries : TT_SAMPLE139;
+  const curSym: Record<string, string> = { USD: '$', EUR: '€', GBP: '£', CAD: '$', AUD: '$', NZD: '$', CHF: 'CHF ', SEK: 'kr ', NOK: 'kr ', DKK: 'kr ', INR: '₹', SGD: '$' };
+  const sym = curSym[s.currency] || '$';
+  const rounded = (m: number) => (s.rounding ? Math.ceil(m / s.rounding) * s.rounding : m);
+  const inRange = (d: string) => {
+    if (range === 'All time') return true;
+    const today = new Date(); const dt = new Date(d + 'T00:00:00');
+    const monday = (x: Date) => { const y = new Date(x); y.setDate(y.getDate() - ((y.getDay() + 6) % 7)); y.setHours(0, 0, 0, 0); return y; };
+    if (range === 'This week') return dt >= monday(today);
+    if (range === 'Last week') { const m = monday(today); const prev = new Date(m); prev.setDate(prev.getDate() - 7); return dt >= prev && dt < m; }
+    if (range === 'This month') return dt.getFullYear() === today.getFullYear() && dt.getMonth() === today.getMonth();
+    const lm = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+    return dt.getFullYear() === lm.getFullYear() && dt.getMonth() === lm.getMonth();
+  };
+  const shown = entries.filter((e) => inRange(e.date));
+  const byClient = useMemo(() => {
+    const map = new Map<string, { mins: number; billMins: number; projects: Map<string, number> }>();
+    shown.forEach((e) => {
+      const c = map.get(e.client) || { mins: 0, billMins: 0, projects: new Map() };
+      const m = mins139(e.from, e.to); c.mins += m;
+      if (e.billable) { const r = rounded(m); c.billMins += r; c.projects.set(e.project, (c.projects.get(e.project) || 0) + r); }
+      map.set(e.client, c);
+    });
+    return Array.from(map.entries());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entries, range, s.rounding]);
+  const totalMins = shown.reduce((a, e) => a + mins139(e.from, e.to), 0);
+  const billMins = shown.filter((e) => e.billable).reduce((a, e) => a + rounded(mins139(e.from, e.to)), 0);
+  const amount = byClient.reduce((a, [c, v]) => a + (Math.round((v.billMins / 60) * 100) / 100) * (num139(s.rates?.[c])), 0);
+  const elapsed = s.running ? Math.max(0, Math.floor((now - s.running.startedAt) / 1000)) : 0;
+  const elapsedStr = Math.floor(elapsed / 3600) + ':' + String(Math.floor(elapsed / 60) % 60).padStart(2, '0') + ':' + String(elapsed % 60).padStart(2, '0');
+  const stop = () => {
+    if (!s.running) return;
+    const start = new Date(s.running.startedAt), end = new Date();
+    const fmtT = (d: Date) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    const entry: Entry139 = { id: Date.now(), date: start.toISOString().slice(0, 10), from: fmtT(start), to: fmtT(end) === fmtT(start) ? fmtT(new Date(end.getTime() + 60000)) : fmtT(end), client: s.running.client, project: s.running.project, note: s.running.note, billable: s.running.billable };
+    setS({ ...s, running: null, entries: [entry, ...entries] });
+  };
+  const csv = ['Date,From,To,Client,Project,Note,Billable,Minutes',
+    ...shown.map((e) => [e.date, e.from, e.to, JSON.stringify(e.client), JSON.stringify(e.project), JSON.stringify(e.note), e.billable ? 'yes' : 'no', mins139(e.from, e.to)].join(','))].join('\n');
+  const invoice = byClient.map(([c, v]) => {
+    const rate = num139(s.rates?.[c]);
+    const lines = Array.from(v.projects.entries()).map(([p, m]) => {
+      const h = Math.round((m / 60) * 100) / 100;
+      return `${p}: ${h.toFixed(2)} h x ${sym}${rate} = ${money139(sym, h * rate)}`;
+    });
+    const h = Math.round((v.billMins / 60) * 100) / 100;
+    return [`Invoice summary — ${c}`, ...lines, `Total: ${h.toFixed(2)} billable hours = ${money139(sym, h * rate)}`].join('\n');
+  }).join('\n\n');
+  const clients = Array.from(new Set(entries.map((e) => e.client)));
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Track your hours by client and project without an account. Start a timer or add time by hand, then turn the billable hours into an invoice summary. Everything is saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{hm139(totalMins)} tracked, {hm139(billMins)} billable, {money139(sym, amount)} to invoice</strong> ({range.toLowerCase()}, {shown.length} entries).{s.running ? ` Timer running for ${s.running.client} — ${elapsedStr}.` : ''}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Timer" value={elapsedStr} sub={s.running ? s.running.client : 'not running'} />
+        <Stat120 label="Tracked" value={hm139(totalMins)} sub={range} />
+        <Stat120 label="Billable" value={hm139(billMins)} sub={s.rounding ? 'rounded up to ' + s.rounding + ' min' : 'no rounding'} />
+        <Stat120 label="To invoice" value={money139(sym, amount)} sub={s.currency} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Client"><input className={inputCls} list="tt-clients139" value={client} onChange={(e) => setClient((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="Project"><input className={inputCls} value={project} onChange={(e) => setProject((e.target as HTMLInputElement).value)} /></Field>
+        <Field label="What are you working on?"><input className={inputCls} value={note} onChange={(e) => setNote((e.target as HTMLInputElement).value)} /></Field>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={billable} onChange={(e) => setBillable((e.target as HTMLInputElement).checked)} />Billable</label>
+      </div>
+      <datalist id="tt-clients139">{clients.map((c) => <option key={c} value={c} />)}</datalist>
+      {s.running
+        ? <button type="button" className="btn-primary min-h-[44px]" onClick={stop}>Stop the timer and save the entry</button>
+        : <button type="button" className="btn-primary min-h-[44px]" onClick={() => setS({ ...s, running: { startedAt: Date.now(), client, project, note, billable } })}>Start the timer</button>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">One timer at a time. It keeps running if you close or reload the page, because it stores when it started.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Date"><input type="date" className={inputCls} value={manual.date} onChange={(e) => setManual({ ...manual, date: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="From"><input type="time" className={inputCls} value={manual.from} onChange={(e) => setManual({ ...manual, from: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="To (before the start runs past midnight)"><input type="time" className={inputCls} value={manual.to} onChange={(e) => setManual({ ...manual, to: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="Client"><input className={inputCls} list="tt-clients139" value={manual.client} onChange={(e) => setManual({ ...manual, client: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="Project"><input className={inputCls} value={manual.project} onChange={(e) => setManual({ ...manual, project: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="Task note"><input className={inputCls} value={manual.note} onChange={(e) => setManual({ ...manual, note: (e.target as HTMLInputElement).value })} /></Field>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={manual.billable} onChange={(e) => setManual({ ...manual, billable: (e.target as HTMLInputElement).checked })} />Billable</label>
+        <Field label="Add time by hand"><button type="button" className="btn-primary min-h-[44px]"
+          onClick={() => manual.client && setS({ ...s, entries: [{ id: Date.now(), ...manual }, ...entries] })}>Add entry</button></Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Range"><select className={inputCls} value={range} onChange={(e) => setRange((e.target as HTMLSelectElement).value)} aria-label="Range">
+          {['All time', 'This week', 'Last week', 'This month', 'Last month'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Currency"><select className={inputCls} value={s.currency} onChange={(e) => setS({ ...s, currency: (e.target as HTMLSelectElement).value })} aria-label="Currency">
+          {Object.keys(curSym).map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Round each billable entry up to"><select className={inputCls} value={s.rounding} onChange={(e) => setS({ ...s, rounding: parseInt((e.target as HTMLSelectElement).value, 10) })} aria-label="Rounding">
+          <option value={0}>No rounding</option><option value={6}>6 min</option><option value={15}>15 min</option></select></Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {clients.map((c) => (
+          <Field key={c} label={'Hourly rate — ' + c}>
+            <input type="number" className={inputCls} value={s.rates?.[c] ?? 0}
+              onChange={(e) => setS({ ...s, rates: { ...s.rates, [c]: num139((e.target as HTMLInputElement).value) } })} /></Field>))}
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Date</th><th className={th120}>Time</th><th className={th120}>Client / project</th><th className={th120}>Length</th><th className={th120}>Billable</th><th className={th120}>Actions</th></tr></thead>
+          <tbody>{[...shown].sort((a, b) => b.date.localeCompare(a.date) || b.from.localeCompare(a.from)).map((e) => (
+            <tr key={e.id} className={row120}>
+              <td className={td120}>{e.date}</td><td className={td120}>{e.from}–{e.to}</td>
+              <td className={td120}><strong>{e.client}</strong> — {e.project}{e.note ? '. ' + e.note : ''}</td>
+              <td className={td120}>{hm139(mins139(e.from, e.to))}</td><td className={td120}>{e.billable ? 'Yes' : 'No'}</td>
+              <td className={td120}><button type="button" className="btn-secondary min-h-[44px]"
+                onClick={() => setS({ ...s, entries: entries.filter((x) => x.id !== e.id) })}>Delete</button></td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <Output label="Invoice summary" text={invoice || 'No billable entries in this range.'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={invoice} label="Copy invoice summary" />
+        <DlBtn text={csv} filename="time-entries.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setS({ entries: TT_SAMPLE139, rates: { 'Bluebird Analytics': 95, 'Northwind Coffee': 80 }, currency: 'USD', rounding: 0, running: null })}>Reset and delete all entries</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Amounts are billable hours (rounded to 2 decimals per client, after any per-entry rounding) times the hourly rate, so each invoice line adds up exactly. An entry belongs to the day it started; weeks start on Monday.</p>
+    </div>
+  );
+}
+
+/* ---- Time Zone Meeting Planner ---- */
+const TZ_ZONES139 = ['Europe/London', 'Europe/Berlin', 'Europe/Paris', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Toronto', 'America/Sao_Paulo', 'Africa/Lagos', 'Asia/Dubai', 'Asia/Karachi', 'Asia/Kolkata', 'Asia/Dhaka', 'Asia/Singapore', 'Asia/Shanghai', 'Asia/Tokyo', 'Australia/Sydney', 'Pacific/Auckland', 'UTC'];
+function tzParts139(date: string, utcMins: number, zone: string) {
+  const d = new Date(date + 'T00:00:00Z'); d.setUTCMinutes(utcMins);
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'short', day: 'numeric', month: 'short' }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || '';
+  return { mins: (parseInt(get('hour'), 10) % 24) * 60 + parseInt(get('minute'), 10), label: get('weekday') + ' ' + get('day') + ' ' + get('month') + ', ' + get('hour') + ':' + get('minute') };
+}
+function tzOffset139(date: string, zone: string) {
+  const d = new Date(date + 'T12:00:00Z');
+  const s = new Intl.DateTimeFormat('en-US', { timeZone: zone, timeZoneName: 'longOffset' }).formatToParts(d).find((p) => p.type === 'timeZoneName')?.value || '';
+  return s.replace('GMT', 'UTC') || 'UTC';
+}
+function TimeZonePlannerTool139() {
+  const [s, setS] = useLocal120('zp-tz-139', {
+    date: '2026-12-03',
+    people: [
+      { name: 'London', zone: 'Europe/London', start: '09:00', end: '17:00' },
+      { name: 'Berlin', zone: 'Europe/Berlin', start: '09:00', end: '17:00' },
+      { name: 'New York', zone: 'America/New_York', start: '09:00', end: '17:00' },
+    ],
+  });
+  const [addZone, setAddZone] = useState('Asia/Kolkata');
+  const [picked, setPicked] = useState(-1);
+  const people: any[] = Array.isArray(s.people) ? s.people : [];
+  const toM = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const okAt = (utc: number) => people.every((p) => {
+    const local = tzParts139(s.date, utc, p.zone).mins;
+    const a = toM(p.start), b = toM(p.end);
+    return a <= b ? local >= a && local < b : local >= a || local < b;
+  });
+  const slots: number[] = [];
+  for (let u = 0; u < 1440; u += 30) if (okAt(u)) slots.push(u);
+  const runs: [number, number][] = [];
+  slots.forEach((u) => { const last = runs[runs.length - 1]; if (last && last[1] === u) last[1] = u + 30; else runs.push([u, u + 30]); });
+  const overlapH = slots.length / 2;
+  const sel = picked >= 0 && slots.includes(picked) ? picked : slots[0];
+  const summary = sel === undefined ? 'No overlap on ' + s.date + ' — try widening someone\'s hours.'
+    : 'Meeting on ' + s.date + ':\n' + people.map((p) => p.name + ' (' + p.zone + '): ' + tzParts139(s.date, sel, p.zone).label).join('\n');
+  const setPerson = (i: number, k: string, v: string) => setS({ ...s, people: people.map((p, j) => (j === i ? { ...p, [k]: v } : p)) });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Find the hours when your team, clients and contractors are all at work. Add their cities, pick a date and tap a slot to get the meeting time in every zone. Daylight saving is handled for the date you pick.</p>
+      <p className="text-sm" role="status"><strong>{slots.length ? overlapH + ' hours of overlap on ' + s.date : 'No overlap on ' + s.date}</strong>
+        {runs.length ? ' — ' + runs.map(([a, b]) => hm139(a) + '–' + hm139(b) + ' UTC').join(', ') + '.' : '. Widen someone\'s hours or drop a city.'}</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Date"><input type="date" className={inputCls} value={s.date} onChange={(e) => setS({ ...s, date: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="Add a city / zone"><select className={inputCls} value={addZone} onChange={(e) => setAddZone((e.target as HTMLSelectElement).value)} aria-label="Add a zone">
+          {TZ_ZONES139.map((z) => <option key={z}>{z}</option>)}</select></Field>
+        <Field label="Add"><button type="button" className="btn-primary min-h-[44px]"
+          onClick={() => setS({ ...s, people: [...people, { name: addZone.split('/').pop()?.replace(/_/g, ' '), zone: addZone, start: '09:00', end: '17:00' }] })}>Add person</button></Field>
+      </div>
+      {people.map((p, i) => (
+        <div key={i} className="grid gap-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-5">
+          <Field label={'Name — ' + p.zone + ', ' + tzOffset139(s.date, p.zone) + (i === 0 ? ' (grid follows this one)' : '')}>
+            <input className={inputCls} value={p.name} onChange={(e) => setPerson(i, 'name', (e.target as HTMLInputElement).value)} /></Field>
+          <Field label="Zone"><select className={inputCls} value={p.zone} onChange={(e) => setPerson(i, 'zone', (e.target as HTMLSelectElement).value)} aria-label="Zone">
+            {TZ_ZONES139.map((z) => <option key={z}>{z}</option>)}</select></Field>
+          <Field label="Starts"><input type="time" step={1800} className={inputCls} value={p.start} onChange={(e) => setPerson(i, 'start', (e.target as HTMLInputElement).value)} /></Field>
+          <Field label="Ends"><input type="time" step={1800} className={inputCls} value={p.end} onChange={(e) => setPerson(i, 'end', (e.target as HTMLInputElement).value)} /></Field>
+          <Field label="Remove"><button type="button" className="btn-secondary min-h-[44px]" disabled={people.length <= 1}
+            onClick={() => setS({ ...s, people: people.filter((_, j) => j !== i) })}>Remove</button></Field>
+        </div>))}
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold">Overlap slots (UTC) — tap one</span>
+        <div className="flex flex-wrap gap-2">
+          {slots.length ? slots.map((u) => (
+            <button key={u} type="button" className={(u === sel ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setPicked(u)}>{hm139(u)}</button>
+          )) : <p className="text-sm">None on this date.</p>}
+        </div>
+      </div>
+      {sel !== undefined && (
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Person</th><th className={th120}>Zone</th><th className={th120}>Local time</th><th className={th120}>Working hours</th></tr></thead>
+            <tbody>{people.map((p, i) => (
+              <tr key={i} className={row120}><td className={td120}><strong>{p.name}</strong></td><td className={td120}>{p.zone} ({tzOffset139(s.date, p.zone)})</td>
+                <td className={td120}>{tzParts139(s.date, sel, p.zone).label}</td><td className={td120}>{p.start}–{p.end}</td></tr>))}</tbody>
+          </table>
+        </div>)}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy meeting time" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setS({ date: '2026-12-03', people: [{ name: 'London', zone: 'Europe/London', start: '09:00', end: '17:00' }, { name: 'Berlin', zone: 'Europe/Berlin', start: '09:00', end: '17:00' }, { name: 'New York', zone: 'America/New_York', start: '09:00', end: '17:00' }] })}>Reset to the example</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Total Comp Calculator ---- */
+const TC_DEFAULT139 = {
+  currency: '$', scenario: 'Mid exit',
+  a: { name: 'BigCo', salary: 185000, bonus: 15, signon: 25000, type: 'RSUs or shares', shares: 1200, strike: 0, price: 120, low: 90, mid: 120, high: 150, years: 4, cliff: 12 },
+  b: { name: 'Startup', salary: 155000, bonus: 0, signon: 0, type: 'Stock options', shares: 40000, strike: 1.5, price: 6, low: 0, mid: 8, high: 25, years: 4, cliff: 12 },
+};
+function tcGrant139(o: any, price: number) {
+  const per = o.type === 'Stock options' ? Math.max(0, price - num139(o.strike)) : price;
+  return per * num139(o.shares);
+}
+function tcAvg139(o: any, price: number) {
+  const cash = num139(o.salary) * (1 + num139(o.bonus) / 100);
+  const years = Math.max(1, num139(o.years));
+  return cash + num139(o.signon) / years + tcGrant139(o, price) / years;
+}
+function TotalCompTool139() {
+  const [s, setS] = useLocal120('zp-tc-139', TC_DEFAULT139);
+  const [editing, setEditing] = useState<'a' | 'b'>('a');
+  const cur = s.currency || '$';
+  const priceOf = (o: any) => s.scenario === "Today's price" ? num139(o.price) : s.scenario === 'Low exit' ? num139(o.low) : s.scenario === 'High exit' ? num139(o.high) : num139(o.mid);
+  const avgA = tcAvg139(s.a, priceOf(s.a)), avgB = tcAvg139(s.b, priceOf(s.b));
+  const ahead = avgA >= avgB ? s.a : s.b;
+  const eqShare = (o: any, avg: number) => Math.round((tcGrant139(o, priceOf(o)) / Math.max(1, num139(o.years)) / avg) * 100);
+  const years = Math.max(num139(s.a.years), num139(s.b.years), 1);
+  const yearRow = (o: any, y: number) => {
+    const cash = num139(o.salary) * (1 + num139(o.bonus) / 100) + (y === 1 ? num139(o.signon) : 0);
+    const eq = y <= num139(o.years) ? tcGrant139(o, priceOf(o)) / Math.max(1, num139(o.years)) : 0;
+    return { cash, eq, total: cash + eq };
+  };
+  const o = s[editing];
+  const setO = (k: string, v: any) => setS({ ...s, [editing]: { ...o, [k]: v } });
+  const numF = (label: string, k: string) => (
+    <Field label={label}><input type="number" step="any" className={inputCls} value={o[k]} onChange={(e) => setO(k, num139((e.target as HTMLInputElement).value))} /></Field>);
+  const scenarios: [string, (x: any) => number][] = [["Today's price", (x) => num139(x.price)], ['Low exit', (x) => num139(x.low)], ['Mid exit', (x) => num139(x.mid)], ['High exit', (x) => num139(x.high)]];
+  const report = [
+    `${ahead.name} ahead by ${money139(cur, Math.abs(avgA - avgB))} a year at the ${s.scenario.toLowerCase()}.`,
+    `${s.a.name}: average ${money139(cur, avgA)} a year. ${s.b.name}: average ${money139(cur, avgB)} a year.`,
+    ...scenarios.map(([label, f]) => `${label}: ${s.a.name} grant ${money139(cur, tcGrant139(s.a, f(s.a)))}, ${s.b.name} grant ${money139(cur, tcGrant139(s.b, f(s.b)))}.`),
+  ].join('\n');
+  const csv = ['Year,' + s.a.name + ' cash,' + s.a.name + ' equity,' + s.a.name + ' total,' + s.b.name + ' cash,' + s.b.name + ' equity,' + s.b.name + ' total',
+    ...Array.from({ length: years }, (_, i) => { const ra = yearRow(s.a, i + 1), rb = yearRow(s.b, i + 1); return [i + 1, Math.round(ra.cash), Math.round(ra.eq), Math.round(ra.total), Math.round(rb.cash), Math.round(rb.eq), Math.round(rb.total)].join(','); })].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Compare two offers on what they could really pay. Add salary, bonus and equity, then see yearly total comp at a low, mid and high exit. Example numbers — replace them with yours.</p>
+      <p className="text-sm" role="status"><strong>{ahead.name} ahead — {s.a.name} averages {money139(cur, avgA)} a year, {s.b.name} {money139(cur, avgB)}.</strong>{' '}
+        Valuing the equity at the {s.scenario.toLowerCase()}, {ahead.name} is worth about {money139(cur, Math.abs(avgA - avgB))} more a year on average over {years} years. Equity is {eqShare(s.a, avgA)}% of {s.a.name}'s total and {eqShare(s.b, avgB)}% of {s.b.name}'s.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label={s.a.name + ', year 1'} value={money139(cur, yearRow(s.a, 1).total)} sub={s.a.signon ? 'with the sign-on bonus' : ''} />
+        <Stat120 label={s.b.name + ', year 1'} value={money139(cur, yearRow(s.b, 1).total)} sub={s.b.signon ? 'with the sign-on bonus' : ''} />
+        <Stat120 label={s.a.name + ' equity, full grant'} value={money139(cur, tcGrant139(s.a, priceOf(s.a)))} sub={s.a.type === 'Stock options' ? money139(cur, num139(s.a.strike) * num139(s.a.shares)) + ' to exercise it all' : 'RSUs: nothing to pay to own them'} />
+        <Stat120 label={s.b.name + ' equity, full grant'} value={money139(cur, tcGrant139(s.b, priceOf(s.b)))} sub={s.b.type === 'Stock options' ? money139(cur, num139(s.b.strike) * num139(s.b.shares)) + ' to exercise it all' : 'RSUs: nothing to pay to own them'} />
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Value the equity at"><select className={inputCls} value={s.scenario} onChange={(e) => setS({ ...s, scenario: (e.target as HTMLSelectElement).value })} aria-label="Scenario">
+          {scenarios.map(([label]) => <option key={label}>{label}</option>)}</select></Field>
+        <Field label="Currency"><select className={inputCls} value={cur} onChange={(e) => setS({ ...s, currency: (e.target as HTMLSelectElement).value })} aria-label="Currency">
+          <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option></select></Field>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Average yearly total comp</th><th className={th120}>{s.a.name}</th><th className={th120}>{s.b.name}</th></tr></thead>
+          <tbody>{scenarios.slice(1).map(([label, f]) => (
+            <tr key={label} className={row120}><td className={td120}>{label}</td>
+              <td className={td120}>{money139(cur, tcAvg139(s.a, f(s.a)))}</td><td className={td120}>{money139(cur, tcAvg139(s.b, f(s.b)))}</td></tr>))}</tbody>
+        </table>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Share price</th><th className={th120}>{s.a.name} price</th><th className={th120}>{s.a.name} grant</th><th className={th120}>{s.b.name} price</th><th className={th120}>{s.b.name} grant</th></tr></thead>
+          <tbody>{scenarios.map(([label, f]) => (
+            <tr key={label} className={row120}><td className={td120}>{label}</td>
+              <td className={td120}>{cur}{f(s.a)}</td><td className={td120}>{money139(cur, tcGrant139(s.a, f(s.a)))}</td>
+              <td className={td120}>{cur}{f(s.b)}</td><td className={td120}>{money139(cur, tcGrant139(s.b, f(s.b)))}</td></tr>))}</tbody>
+        </table>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Year</th><th className={th120}>{s.a.name} cash</th><th className={th120}>{s.a.name} equity</th><th className={th120}>{s.a.name} total</th><th className={th120}>{s.b.name} cash</th><th className={th120}>{s.b.name} equity</th><th className={th120}>{s.b.name} total</th></tr></thead>
+          <tbody>
+            {Array.from({ length: years }, (_, i) => { const ra = yearRow(s.a, i + 1), rb = yearRow(s.b, i + 1); return (
+              <tr key={i} className={row120}><td className={td120}>Year {i + 1}</td>
+                <td className={td120}>{money139(cur, ra.cash)}</td><td className={td120}>{money139(cur, ra.eq)}</td><td className={td120}><strong>{money139(cur, ra.total)}</strong></td>
+                <td className={td120}>{money139(cur, rb.cash)}</td><td className={td120}>{money139(cur, rb.eq)}</td><td className={td120}><strong>{money139(cur, rb.total)}</strong></td></tr>); })}
+            <tr className={row120}><td className={td120}>Average</td><td className={td120} colSpan={2}></td>
+              <td className={td120}><strong>{money139(cur, avgA)}</strong></td><td className={td120} colSpan={2}></td>
+              <td className={td120}><strong>{money139(cur, avgB)}</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Cash is salary plus target bonus, with the sign-on bonus in year 1. Equity vests monthly after the cliff and is valued at the price you pick: options at the price minus the strike, RSUs at the full price. No raises, refresher grants or taxes are counted. Private shares usually cannot be sold until an exit, preferred investors are paid first, future rounds dilute you, and vested options often must be exercised within about 90 days of leaving. An estimate, not financial, tax or legal advice.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={(editing === 'a' ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setEditing('a')}>Editing A: {s.a.name}</button>
+        <button type="button" className={(editing === 'b' ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setEditing('b')}>Editing B: {s.b.name}</button>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Company or offer name"><input className={inputCls} value={o.name} onChange={(e) => setO('name', (e.target as HTMLInputElement).value)} /></Field>
+        {numF('Base salary per year', 'salary')}{numF('Target bonus (% of salary, 0 if none)', 'bonus')}
+        {numF('Sign-on bonus (paid once, in year 1)', 'signon')}
+        <Field label="Equity type"><select className={inputCls} value={o.type} onChange={(e) => setO('type', (e.target as HTMLSelectElement).value)} aria-label="Equity type">
+          {['Stock options', 'RSUs or shares'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        {numF('Number of options / RSUs / shares (whole grant)', 'shares')}
+        {o.type === 'Stock options' ? numF('Strike price per share', 'strike') : null}
+        {numF('Price per share today', 'price')}
+        {numF('Exit price — low (0 if it fails)', 'low')}{numF('Exit price — mid', 'mid')}{numF('Exit price — high', 'high')}
+        {numF('Vesting (years)', 'years')}{numF('Cliff (months)', 'cliff')}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy results" />
+        <DlBtn text={csv} filename="total-comp.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setS(TC_DEFAULT139)}>Reset to Big company vs startup</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setS({
+          currency: cur, scenario: 'Mid exit',
+          a: { name: 'Seed startup', salary: 120000, bonus: 0, signon: 0, type: 'Stock options', shares: 80000, strike: 0.4, price: 1.2, low: 0, mid: 4, high: 15, years: 4, cliff: 12 },
+          b: { name: 'Series B', salary: 165000, bonus: 10, signon: 10000, type: 'Stock options', shares: 20000, strike: 2.5, price: 7, low: 3, mid: 10, high: 30, years: 4, cliff: 12 },
+        })}>Try Seed vs Series B</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Tracking Plan Builder ---- */
+type TrackEvent139 = { name: string; when: string; props: string; owner: string; platform: string; status: string };
+const TRACK_SAMPLE139: TrackEvent139[] = [
+  { name: 'Signed Up', when: 'The account is created, after the sign-up form or a social login succeeds', props: 'signup_method:string\nreferrer:string\nutm_source:string', owner: 'Growth', platform: 'All', status: 'Live' },
+  { name: 'Trial Started', when: 'A free trial starts, at sign-up or from the pricing page', props: 'plan:string\ntrialDays:int', owner: 'Growth', platform: 'All', status: 'Live' },
+  { name: 'Onboarding Step Completed', when: 'The user finishes a step of the onboarding checklist', props: 'step_name:string\nstep_number:integer\nskipped:boolean', owner: 'Product', platform: 'Web', status: 'Live' },
+  { name: 'Project Created', when: 'The user creates a project; the first one counts towards activation', props: 'project_id:string\ntemplate:string\nis_first:boolean', owner: 'Product', platform: 'All', status: 'Live' },
+  { name: 'invite_sent', when: 'The user sends an invite to a teammate', props: 'invitee_role:string\ninvite_count:integer', owner: 'Product', platform: 'Web', status: 'In progress' },
+  { name: 'Clicked Upgrade Button', when: 'The user clicks Upgrade on the pricing page or inside the app', props: 'source_page:string\ncurrent_plan:string', owner: 'Growth', platform: 'Web', status: 'Live' },
+  { name: 'Subscription Started', when: 'The first payment succeeds and the paid plan begins', props: 'plan:string\nbilling_interval:string\namount:number\ncurrency:string', owner: 'Growth', platform: 'Server', status: 'Live' },
+  { name: 'Subscription Cancelled', when: 'The user confirms cancelling; access runs to the period end', props: 'plan:string\nreason:string\nmonths_active:integer', owner: 'Growth', platform: 'Server', status: 'Planned' },
+  { name: 'Payment Failed', when: 'A renewal charge is declined by the payment provider', props: 'plan:string\nfailure_code:string\nattempt:integer\namount:number', owner: 'Platform', platform: 'Server', status: 'Planned' },
+  { name: 'Feature Used', when: 'A core feature is used for the first time that day', props: 'feature_name:string\nis_first_use:boolean\nplan:string', owner: 'Product', platform: 'All', status: 'Planned' },
+];
+const TRACK_TYPES139 = ['string', 'number', 'integer', 'boolean', 'date', 'datetime', 'array', 'object'];
+const TRACK_ALIASES139: Record<string, string> = { int: 'integer', float: 'number', double: 'number', bool: 'boolean', str: 'string', text: 'string', timestamp: 'datetime' };
+const titleCase139 = (name: string) => name.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim().split(/\s+/)
+  .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+const snake139 = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[\s-]+/g, '_').toLowerCase();
+const camel139 = (name: string) => { const p = snake139(name).split('_'); return p[0] + p.slice(1).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(''); };
+function trackIssues139(ev: TrackEvent139, evConv: string, propConv: string) {
+  const errors: { msg: string; fix?: string; kind: string }[] = [];
+  const tips: { msg: string; fix?: string }[] = [];
+  const wanted = evConv === 'snake_case' ? snake139(ev.name) : titleCase139(ev.name);
+  if (ev.name.trim() && ev.name !== wanted)
+    errors.push({ msg: evConv === 'snake_case' ? 'Use snake_case with single underscores' : 'Use Title Case words with single spaces', fix: wanted, kind: 'name' });
+  const words = titleCase139(ev.name).split(' ');
+  const verbs = ['Clicked', 'Opened', 'Viewed', 'Submitted', 'Started', 'Completed', 'Created', 'Sent', 'Deleted', 'Updated'];
+  if (words.length > 1 && verbs.includes(words[0]))
+    tips.push({ msg: 'Put the action last: ' + [...words.slice(1), words[0]].join(' '), fix: [...words.slice(1), words[0]].join(' ') });
+  ev.props.split('\n').map((x) => x.trim()).filter(Boolean).forEach((line) => {
+    const [pn, pt] = line.split(':').map((x) => (x || '').trim());
+    if (!pn) return;
+    const wantName = propConv === 'camelCase' ? camel139(pn) : snake139(pn);
+    if (pn !== wantName) errors.push({ msg: pn + ': use ' + propConv + ', ' + wantName, kind: 'props' });
+    if (!pt) errors.push({ msg: pn + ': add a type, like ' + pn + ':string', kind: 'props' });
+    else if (TRACK_ALIASES139[pt.toLowerCase()]) errors.push({ msg: pn + ': write the type as ' + TRACK_ALIASES139[pt.toLowerCase()], kind: 'props' });
+    else if (!TRACK_TYPES139.includes(pt.toLowerCase())) errors.push({ msg: pn + ': "' + pt + '" is not one of ' + TRACK_TYPES139.join(', '), kind: 'props' });
+  });
+  return { errors, tips };
+}
+function fixProps139(props: string, propConv: string) {
+  return props.split('\n').map((line) => {
+    const t = line.trim(); if (!t) return line;
+    const [pn, pt] = t.split(':').map((x) => (x || '').trim());
+    const name = propConv === 'camelCase' ? camel139(pn) : snake139(pn);
+    const type = TRACK_ALIASES139[(pt || 'string').toLowerCase()] || (pt || 'string').toLowerCase();
+    return name + ':' + type;
+  }).join('\n');
+}
+function TrackingPlanTool139() {
+  const [s, setS] = useLocal120('zp-track-139', { title: 'Tracking plan', evConv: 'Title Case', propConv: 'snake_case', events: TRACK_SAMPLE139 });
+  const [filter, setFilter] = useState('All');
+  const events: TrackEvent139[] = Array.isArray(s.events) ? s.events : TRACK_SAMPLE139;
+  const checked = events.map((ev) => ({ ev, ...trackIssues139(ev, s.evConv, s.propConv) }));
+  const errEvents = checked.filter((c) => c.errors.length).length;
+  const tipEvents = checked.filter((c) => !c.errors.length && c.tips.length).length;
+  const propCount = events.reduce((a, ev) => a + ev.props.split('\n').filter((x) => x.trim()).length, 0);
+  const byStatus = (st: string) => events.filter((e) => e.status === st).length;
+  const setEv = (i: number, k: string, v: string) => setS({ ...s, events: events.map((e, j) => (j === i ? { ...e, [k]: v } : e)) });
+  const fixAll = () => setS({
+    ...s, events: events.map((ev) => ({
+      ...ev,
+      name: s.evConv === 'snake_case' ? snake139(ev.name) : titleCase139(ev.name),
+      props: fixProps139(ev.props, s.propConv),
+    })),
+  });
+  const md = ['# ' + (s.title || 'Tracking plan'), '',
+    'Event names: ' + s.evConv + '. Property names: ' + s.propConv + '.', '',
+    '| Event | When it fires | Properties | Owner | Platform | Status |', '|---|---|---|---|---|---|',
+    ...events.map((ev) => `| ${ev.name} | ${ev.when} | ${ev.props.split('\n').filter(Boolean).join(', ')} | ${ev.owner} | ${ev.platform} | ${ev.status} |`)].join('\n');
+  const csv = ['Event,When it fires,Properties,Owner,Platform,Status',
+    ...events.map((ev) => [JSON.stringify(ev.name), JSON.stringify(ev.when), JSON.stringify(ev.props.split('\n').filter(Boolean).join('; ')), JSON.stringify(ev.owner), ev.platform, ev.status].join(','))].join('\n');
+  const propsCsv = ['Event,Property,Type',
+    ...events.flatMap((ev) => ev.props.split('\n').map((x) => x.trim()).filter(Boolean).map((line) => {
+      const [pn, pt] = line.split(':').map((x) => (x || '').trim());
+      return [JSON.stringify(ev.name), pn, pt || ''].join(',');
+    }))].join('\n');
+  const shown = checked.map((c, i) => ({ ...c, i })).filter((c) => filter === 'All' || c.errors.length || c.tips.length);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write down every analytics event before anyone ships it: what it is called, when it fires, its properties and who owns it. The checker flags names that break your convention and offers the fix. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{errEvents ? errEvents + ' to fix' : 'No naming errors'} — {events.length} events with {propCount} properties.</strong>{' '}
+        {errEvents ? errEvents + ' event' + (errEvents === 1 ? '' : 's') + ' need a fix: a name that breaks the convention or a property problem. ' : ''}
+        {tipEvents ? tipEvents + ' has a naming tip. ' : ''}Planned: {byStatus('Planned')}, In progress: {byStatus('In progress')}, Live: {byStatus('Live')}.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Plan name"><input className={inputCls} value={s.title} onChange={(e) => setS({ ...s, title: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="Event names"><select className={inputCls} value={s.evConv} onChange={(e) => setS({ ...s, evConv: (e.target as HTMLSelectElement).value })} aria-label="Event name convention">
+          <option>Title Case</option><option>snake_case</option></select></Field>
+        <Field label="Property names"><select className={inputCls} value={s.propConv} onChange={(e) => setS({ ...s, propConv: (e.target as HTMLSelectElement).value })} aria-label="Property name convention">
+          <option>snake_case</option><option>camelCase</option></select></Field>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Object Action in Title Case (Trial Started): the object first, then what happened to it, in the past tense. Types: {TRACK_TYPES139.join(', ')}. The starter plan has three slips on purpose, so you can see the checker at work.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={fixAll}>Fix all naming errors</button>
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={md} filename="tracking-plan.md" label="Download Markdown" />
+        <DlBtn text={csv} filename="tracking-plan.csv" label="Download CSV" type="text/csv" />
+        <DlBtn text={propsCsv} filename="tracking-properties.csv" label="Properties CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setS({ ...s, events: [...events, { name: 'New Event', when: '', props: '', owner: '', platform: 'All', status: 'Planned' }] })}>Add an event</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setS({ title: 'Tracking plan', evConv: 'Title Case', propConv: 'snake_case', events: TRACK_SAMPLE139 })}>Load the starter SaaS plan</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setS({ ...s, events: [] })}>Start empty</button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className={(filter === 'All' ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setFilter('All')}>All ({events.length})</button>
+        <button type="button" className={(filter !== 'All' ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setFilter('attention')}>Needs attention ({errEvents + tipEvents})</button>
+      </div>
+      {shown.map(({ ev, errors, tips, i }) => (
+        <div key={i} className="space-y-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-bold">{i + 1}</span>
+            <input className={inputCls + ' max-w-md font-mono'} value={ev.name} aria-label={'Event ' + (i + 1) + ' name'}
+              onChange={(e) => setEv(i, 'name', (e.target as HTMLInputElement).value)} />
+            <button type="button" className="btn-secondary min-h-[44px]"
+              onClick={() => setS({ ...s, events: events.filter((_, j) => j !== i) })}>Delete</button>
+          </div>
+          {errors.map((e, j) => (
+            <p key={j} className="text-sm">{e.msg}{e.fix ? <> — <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEv(i, 'name', e.fix!)}>Use {e.fix}</button></> : null}</p>))}
+          {tips.map((t, j) => (
+            <p key={j} className="text-sm">Tip: {t.msg}{t.fix ? <> — <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEv(i, 'name', t.fix!)}>Use {t.fix}</button></> : null}</p>))}
+          {errors.some((e) => e.kind === 'props') && (
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEv(i, 'props', fixProps139(ev.props, s.propConv))}>Fix properties</button>)}
+          <Field label="When it fires">
+            <textarea className={inputCls} rows={2} value={ev.when} onChange={(e) => setEv(i, 'when', (e.target as HTMLTextAreaElement).value)} /></Field>
+          <Field label="Properties (name:type, one per line)">
+            <textarea className={inputCls + ' font-mono'} rows={3} value={ev.props} onChange={(e) => setEv(i, 'props', (e.target as HTMLTextAreaElement).value)} /></Field>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="Owner"><input className={inputCls} value={ev.owner} onChange={(e) => setEv(i, 'owner', (e.target as HTMLInputElement).value)} /></Field>
+            <Field label="Platform"><select className={inputCls} value={ev.platform} onChange={(e) => setEv(i, 'platform', (e.target as HTMLSelectElement).value)} aria-label="Platform">
+              {['Web', 'iOS', 'Android', 'Mobile', 'Server', 'All'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+            <Field label="Status"><select className={inputCls} value={ev.status} onChange={(e) => setEv(i, 'status', (e.target as HTMLSelectElement).value)} aria-label="Status">
+              {['Planned', 'In progress', 'Live', 'Deprecated'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+          </div>
+        </div>))}
+      <Output label="Markdown" text={md} />
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -28510,6 +29285,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'survey-results-analyzer': return <SurveyTool138 />;
     case 'swot-builder': return <SwotTool138 />;
     case 'tech-debt-register': return <TechDebtTool138 />;
+    case 'terms-of-service-generator': return <TermsTool139 />;
+    case 'testimonial-card-maker': return <TestimonialTool139 />;
+    case 'time-tracker': return <TimeTrackerTool139 />;
+    case 'time-zone-meeting-planner': return <TimeZonePlannerTool139 />;
+    case 'total-comp-calculator': return <TotalCompTool139 />;
+    case 'tracking-plan-builder': return <TrackingPlanTool139 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
