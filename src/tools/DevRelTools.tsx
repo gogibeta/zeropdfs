@@ -15902,6 +15902,965 @@ function LeadScoringTool() {
 }
 
 
+/* ================= Batch 123 — brokefounder pack part 17 ================= */
+// lead-value-calculator, lean-canvas-builder, lifetime-deal-calculator,
+// lighthouse-report-viewer, loan-and-venture-debt-calculator, ltv-calculator.
+// Skipped by function: line-tools (sort-lines / remove-duplicate-lines /
+// remove-empty-lines / shuffle-lines / prefix-suffix-lines / line-numbers
+// already cover it — SAME), llms-txt-generator (llms-txt-generator-validator),
+// lorem-ipsum-generator (lorem-ipsum). link-inspector / link-preview-simulator
+// are PARTIAL vs url-cleaner / meta-og-serp-preview — left as open gaps.
+const num123 = (v: any) => {
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+const money123 = (cur: string, n: number) =>
+  (n < 0 ? '-' + cur : cur) + Math.abs(Math.round(n)).toLocaleString('en-US');
+const money2_123 = (cur: string, n: number) =>
+  (n < 0 ? '-' + cur : cur) + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const csv123 = (v: any) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+function Stat123({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+      <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      {note ? <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+    </div>
+  );
+}
+function Cur123({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Field label="Currency">
+      <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+      </select>
+    </Field>
+  );
+}
+
+/* ---- Lead value calculator ---- */
+const LEAD_EXAMPLE123 = {
+  currency: '$', funnel: 'stages', leadMql: '30', mqlSql: '40', sqlCust: '25', closeRate: '3',
+  valueMode: 'lifetime', monthly: '400', churn: '2', directValue: '20000', useDirect: false,
+  margin: '80', targetMode: 'ratio', ratio: '3', roi: '200',
+};
+function LeadValueTool() {
+  const [st, setSt] = useLocal120('zp-lead-value-123', LEAD_EXAMPLE123);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const monthly = num123(st.monthly);
+    const churn = Math.max(0, num123(st.churn)) / 100;
+    const customer = st.useDirect ? num123(st.directValue)
+      : st.valueMode === 'firstyear' ? monthly * 12
+      : churn > 0 ? monthly / churn : 0;
+    const sqlRate = num123(st.sqlCust) / 100;
+    const mqlRate = (num123(st.mqlSql) / 100) * sqlRate;
+    const leadRate = st.funnel === 'stages' ? (num123(st.leadMql) / 100) * mqlRate : num123(st.closeRate) / 100;
+    const margin = num123(st.margin) / 100;
+    const divisor = st.targetMode === 'roi' ? 1 + num123(st.roi) / 100 : Math.max(0.01, num123(st.ratio));
+    const stage = (rate: number) => ({
+      rate, value: customer * rate, gross: customer * rate * margin,
+      maxPay: (customer * rate * margin) / divisor,
+    });
+    return {
+      customer, divisor, lead: stage(leadRate), mql: stage(mqlRate), sql: stage(sqlRate),
+      cust: stage(1), lifetimeMonths: churn > 0 ? 1 / churn : 0,
+    };
+  }, [st]);
+  const cur = st.currency || '$';
+  const rows: [string, any][] = [
+    ['Lead (' + (r.lead.rate * 100).toFixed(r.lead.rate * 100 % 1 ? 1 : 0) + '% become customers)', r.lead],
+    ...(st.funnel === 'stages' ? [['MQL (' + (r.mql.rate * 100).toFixed(0) + '%)', r.mql], ['SQL (' + (r.sql.rate * 100).toFixed(0) + '%)', r.sql]] as [string, any][] : []),
+    ['Customer', r.cust],
+  ];
+  const summary = 'Value of one lead: ' + money123(cur, r.lead.value) + ' (' + money123(cur, r.lead.gross) +
+    ' gross profit). Most you can pay per lead: ' + money123(cur, r.lead.maxPay) +
+    '. Customer value ' + money123(cur, r.customer) + ', most you can pay per customer ' + money123(cur, r.cust.maxPay) + '.';
+  const presets: Record<string, any> = {
+    b2b: { ...LEAD_EXAMPLE123 },
+    agency: { ...LEAD_EXAMPLE123, funnel: 'direct', closeRate: '10', useDirect: true, directValue: '12000', margin: '60', ratio: '3' },
+    home: { ...LEAD_EXAMPLE123, funnel: 'direct', closeRate: '20', useDirect: true, directValue: '2500', margin: '45', ratio: '4' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Find out what one lead is worth — and what an MQL and an SQL are worth further down the funnel — then see the most you can pay for each and still make money.</p>
+      <p className="text-sm" role="status"><strong>Value of one lead {money123(cur, r.lead.value)}</strong> — 1 in {r.lead.rate > 0 ? Math.round(1 / r.lead.rate) : '∞'} leads becomes a customer worth {money123(cur, r.customer)} in {st.valueMode === 'firstyear' && !st.useDirect ? 'first-year' : 'lifetime'} revenue, so each lead is worth {money123(cur, r.lead.value)}, or {money123(cur, r.lead.gross)} in gross profit. To keep a {st.targetMode === 'roi' ? num123(st.roi) + '% ROI' : num123(st.ratio) + ':1 ratio'}, pay at most {money123(cur, r.lead.maxPay)} per lead.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Stat123 label="Gross profit per lead" value={money123(cur, r.lead.gross)} note={'at ' + num123(st.margin) + '% gross margin'} />
+        <Stat123 label="Most you can pay per lead" value={money123(cur, r.lead.maxPay)} note={st.targetMode === 'roi' ? 'at ' + num123(st.roi) + '% ROI' : 'at ' + num123(st.ratio) + ':1'} />
+        {st.funnel === 'stages' ? <Stat123 label="Value of one MQL" value={money123(cur, r.mql.value)} note={'pay up to ' + money123(cur, r.mql.maxPay)} /> : null}
+        {st.funnel === 'stages' ? <Stat123 label="Value of one SQL" value={money123(cur, r.sql.value)} note={'pay up to ' + money123(cur, r.sql.maxPay)} /> : null}
+        <Stat123 label="Customer value" value={money123(cur, r.customer)} note={st.useDirect ? 'entered directly' : money123(cur, num123(st.monthly)) + ' a month' + (st.valueMode === 'lifetime' ? ' / ' + num123(st.churn) + '% churn' : ' × 12')} />
+        <Stat123 label="Most you can pay per customer" value={money123(cur, r.cust.maxPay)} note="your max acquisition cost" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>What each stage is worth</th><th className={thCls}>Value</th><th className={thCls}>Gross profit</th><th className={thCls}>Pay up to</th></tr></thead>
+          <tbody>{rows.map(([label, s]) => (
+            <tr key={label} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}>{label}</td><td className={tdCls}>{money123(cur, s.value)}</td>
+              <td className={tdCls}>{money123(cur, s.gross)}</td><td className={tdCls}>{money123(cur, s.maxPay)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Lead value at other close rates</th><th className={thCls}>Leads per customer</th><th className={thCls}>Value per lead</th><th className={thCls}>Gross profit</th><th className={thCls}>Max per lead</th></tr></thead>
+          <tbody>{[1, 2, 3, 5, 10, 15, 20, 30].map((p) => {
+            const v = r.customer * p / 100; const g = v * num123(st.margin) / 100;
+            const yours = Math.abs(p - r.lead.rate * 100) < 0.05;
+            return (
+              <tr key={p} className={'border-t border-[#e6e7ea] dark:border-[#323238]' + (yours ? ' font-semibold' : '')}>
+                <td className={tdCls}>{p}%{yours ? ' (yours)' : ''}</td><td className={tdCls}>{(100 / p).toFixed(100 / p % 1 ? 1 : 0)}</td>
+                <td className={tdCls}>{money123(cur, v)}</td><td className={tdCls}>{money123(cur, g)}</td><td className={tdCls}>{money123(cur, g / r.divisor)}</td>
+              </tr>);
+          })}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur123 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label="Your funnel">
+          <select className={inputCls} value={st.funnel} onChange={(e) => set('funnel', e.target.value)}>
+            <option value="direct">Lead to customer</option>
+            <option value="stages">Lead to MQL to SQL to customer</option>
+          </select>
+        </Field>
+        {st.funnel === 'direct'
+          ? <Field label="Lead to customer close rate %"><input className={inputCls} inputMode="decimal" value={st.closeRate} onChange={(e) => set('closeRate', e.target.value)} /></Field>
+          : <>
+            <Field label="Lead to MQL % — leads marketing qualifies"><input className={inputCls} inputMode="decimal" value={st.leadMql} onChange={(e) => set('leadMql', e.target.value)} /></Field>
+            <Field label="MQL to SQL % — qualified leads sales accepts"><input className={inputCls} inputMode="decimal" value={st.mqlSql} onChange={(e) => set('mqlSql', e.target.value)} /></Field>
+            <Field label="SQL to customer % — sales win rate"><input className={inputCls} inputMode="decimal" value={st.sqlCust} onChange={(e) => set('sqlCust', e.target.value)} /></Field>
+          </>}
+        <Field label="What a customer is worth">
+          <select className={inputCls} value={st.valueMode} onChange={(e) => set('valueMode', e.target.value)}>
+            <option value="firstyear">First-year revenue</option>
+            <option value="lifetime">Lifetime revenue (LTV)</option>
+          </select>
+        </Field>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={!!st.useDirect} onChange={(e) => set('useDirect', e.target.checked)} />
+          Enter customer value directly
+        </label>
+        {st.useDirect
+          ? <Field label={'Customer value (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.directValue} onChange={(e) => set('directValue', e.target.value)} /></Field>
+          : <>
+            <Field label={'Monthly revenue per account (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.monthly} onChange={(e) => set('monthly', e.target.value)} /></Field>
+            {st.valueMode === 'lifetime'
+              ? <Field label="Monthly churn % — share who cancel each month"><input className={inputCls} inputMode="decimal" value={st.churn} onChange={(e) => set('churn', e.target.value)} /></Field>
+              : null}
+          </>}
+        <Field label="Gross margin % — revenue left after serving cost"><input className={inputCls} inputMode="decimal" value={st.margin} onChange={(e) => set('margin', e.target.value)} /></Field>
+        <Field label="How much you want back">
+          <select className={inputCls} value={st.targetMode} onChange={(e) => set('targetMode', e.target.value)}>
+            <option value="ratio">A value to cost ratio, like 3:1 LTV:CAC</option>
+            <option value="roi">A return on what you spend (ROI)</option>
+          </select>
+        </Field>
+        {st.targetMode === 'ratio'
+          ? <Field label="Target ratio — gross profit per customer to cost (3 is usual)"><input className={inputCls} inputMode="decimal" value={st.ratio} onChange={(e) => set('ratio', e.target.value)} /></Field>
+          : <Field label="Target ROI %"><input className={inputCls} inputMode="decimal" value={st.roi} onChange={(e) => set('roi', e.target.value)} /></Field>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        {([['b2b', 'B2B SaaS funnel'], ['agency', 'Agency'], ['home', 'Home services']] as [string, string][]).map(([k, label]) => (
+          <button key={k} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...presets[k], currency: cur })}>{label}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LEAD_EXAMPLE123)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A lead is worth the chance it becomes a customer times what a customer brings in; with stages, that chance is each stage rate multiplied together. The most you can pay works from gross profit, not revenue. A 3:1 LTV:CAC ratio is a common rule of thumb, not a law. Count everything it takes to win a lead in the cost: ads, tools and sales time. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Lean canvas builder ---- */
+const LEAN_BOXES123: { id: string; n: number; title: string; hint: string }[] = [
+  { id: 'problem', n: 1, title: 'Problem', hint: 'The top 1 to 3 problems. Add the existing alternatives people use today.' },
+  { id: 'customers', n: 2, title: 'Customer segments', hint: 'Who has the problem. Name your early adopters.' },
+  { id: 'uvp', n: 3, title: 'Unique value proposition', hint: 'One clear message that says why you are different and worth a look. Add a high-level concept.' },
+  { id: 'solution', n: 4, title: 'Solution', hint: 'The top 3 features that solve the problems.' },
+  { id: 'channels', n: 5, title: 'Channels', hint: 'Your paths to customers.' },
+  { id: 'revenue', n: 6, title: 'Revenue streams', hint: 'Pricing, revenue model, lifetime value.' },
+  { id: 'costs', n: 7, title: 'Cost structure', hint: 'Acquisition costs, people, hosting, other fixed and variable costs.' },
+  { id: 'metrics', n: 8, title: 'Key metrics', hint: 'The few numbers that tell you it is working.' },
+  { id: 'advantage', n: 9, title: 'Unfair advantage', hint: 'Something that cannot easily be copied or bought.' },
+];
+const LEAN_EXAMPLES123: Record<string, any> = {
+  cafe: {
+    product: 'Rotaly', author: '', date: '',
+    boxes: {
+      problem: 'Owners build next week\'s rota by hand in spreadsheets\nShift swaps happen in group chats and get lost\nNobody sees labour cost until payroll\nExisting alternatives: spreadsheets, WhatsApp groups, paper on the staff room wall',
+      customers: 'Independent cafes and coffee shops with 5 to 25 staff\nSmall bakeries and brunch spots with shift work\nEarly adopters: owner-operators with 2 or 3 sites who still do the rota on Sunday night',
+      uvp: 'Next week\'s rota in 10 minutes, and staff swap shifts without texting you.\nHigh-level concept: a group chat that fills its own shifts',
+      solution: 'Drag-and-drop rota with saved templates\nShift swaps staff agree between themselves, approved in one tap\nLive labour cost as a share of forecast sales',
+      channels: 'Sales reps of coffee roasters, who visit every cafe\nLocal hospitality groups on Facebook and Instagram\nReferrals: one free month per cafe referred',
+      revenue: '$29 a month per site, 14-day free trial\nAnnual plan with 2 months free\n300 sites = $8,700 MRR',
+      costs: 'Two founders, unpaid for the first 12 months\nHosting, SMS and email: about $400 a month\nRoaster partner commission: 20% of first-year revenue\nPaid acquisition target: under $90 per site',
+      metrics: 'Sites that publish a first rota within 7 days\nWeekly active managers\nSwaps settled without the owner\nMonthly churn under 3%',
+      advantage: 'Founder ran three cafes for eight years and knows 200 owners by name\nPilot deal with a regional roaster and its 150 wholesale cafes',
+    },
+  },
+  pet: {
+    product: 'PawStay', author: '', date: '',
+    boxes: {
+      problem: 'Kennels stress pets and book out at holidays\nOwners rely on friends who may cancel\nNo cover if a sitter gets sick\nExisting alternatives: kennels, family, unvetted local ads',
+      customers: 'Dog owners who travel 3+ times a year\nEarly adopters: owners of anxious or elderly dogs in big cities',
+      uvp: 'A vetted local sitter your dog already knows, booked in minutes.\nHigh-level concept: a trusted neighbour network for pets',
+      solution: 'Sitter profiles with verified reviews and home checks\nMeet-and-greet before the first stay\nBackup sitter guarantee and vet cover included',
+      channels: 'Vet clinics and pet shops (referral cards)\nLocal dog-owner groups\nRepeat bookings and word of mouth',
+      revenue: '15% commission on each booking\nAverage stay $240, so $36 per booking\nOptional premium cover add-on',
+      costs: 'Sitter vetting and insurance\nSupport, including out-of-hours cover\nPayment fees and refunds',
+      metrics: 'Repeat booking rate\nSitter response time\nStays completed without an incident',
+      advantage: 'First sitter network in the city with insurance included\nFounder is a former vet nurse with clinic partnerships',
+    },
+  },
+  blank: { product: '', author: '', date: '', boxes: Object.fromEntries(LEAN_BOXES123.map((b) => [b.id, ''])) },
+};
+function leanWrap123(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
+  const out: string[] = [];
+  String(text || '').split('\n').forEach((para) => {
+    const words = para.trim().split(/\s+/).filter(Boolean);
+    if (!words.length) { out.push(''); return; }
+    let line = '';
+    words.forEach((w) => {
+      const trial = line ? line + ' ' + w : w;
+      if (ctx.measureText(trial).width > width && line) { out.push(line); line = w; }
+      else line = trial;
+    });
+    if (line) out.push(line);
+  });
+  return out;
+}
+function leanCanvas123(st: any): HTMLCanvasElement {
+  const W = 1600; const pad = 32; const gap = 12;
+  const colW = (W - pad * 2 - gap * 4) / 5;
+  const probe = document.createElement('canvas').getContext('2d')!;
+  probe.font = '22px system-ui, sans-serif';
+  const wrapped: Record<string, string[]> = {};
+  LEAN_BOXES123.forEach((b) => { wrapped[b.id] = leanWrap123(probe, (st.boxes || {})[b.id] || '', colW - 28); });
+  const boxH = (id: string) => Math.max(120, 52 + wrapped[id].length * 30 + 16);
+  const topH = Math.max(boxH('problem'), boxH('solution') + gap + boxH('metrics'),
+    boxH('uvp'), boxH('advantage') + gap + boxH('channels'), boxH('customers'));
+  const bottomH = Math.max(boxH('costs'), boxH('revenue'));
+  const titleH = 110;
+  const H = titleH + topH + gap + bottomH + pad;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#14161c';
+  ctx.font = 'bold 40px system-ui, sans-serif';
+  ctx.fillText(st.product || 'Lean Canvas', pad, 56);
+  ctx.font = '22px system-ui, sans-serif'; ctx.fillStyle = '#5b606c';
+  const sub = [st.author, st.date].filter(Boolean).join(' · ');
+  if (sub) ctx.fillText(sub, pad, 90);
+  const draw = (id: string, x: number, y: number, w: number, h: number) => {
+    const box = LEAN_BOXES123.find((b) => b.id === id)!;
+    ctx.strokeStyle = '#c9ccd4'; ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#14161c'; ctx.font = 'bold 21px system-ui, sans-serif';
+    ctx.fillText(box.n + '. ' + box.title, x + 14, y + 34);
+    ctx.font = '22px system-ui, sans-serif'; ctx.fillStyle = '#2c2f38';
+    wrapped[id].forEach((line, i) => ctx.fillText(line, x + 14, y + 72 + i * 30));
+  };
+  const x = (c: number) => pad + c * (colW + gap);
+  const y0 = titleH;
+  draw('problem', x(0), y0, colW, topH);
+  const solH = Math.max(boxH('solution'), (topH - gap) / 2);
+  draw('solution', x(1), y0, colW, solH);
+  draw('metrics', x(1), y0 + solH + gap, colW, topH - solH - gap);
+  draw('uvp', x(2), y0, colW, topH);
+  const advH = Math.max(boxH('advantage'), (topH - gap) / 2);
+  draw('advantage', x(3), y0, colW, advH);
+  draw('channels', x(3), y0 + advH + gap, colW, topH - advH - gap);
+  draw('customers', x(4), y0, colW, topH);
+  const halfW = (W - pad * 2 - gap) / 2;
+  draw('costs', pad, y0 + topH + gap, halfW, bottomH);
+  draw('revenue', pad + halfW + gap, y0 + topH + gap, halfW, bottomH);
+  return canvas;
+}
+function leanPdf123(canvas: HTMLCanvasElement): Blob {
+  const jpeg = canvas.toDataURL('image/jpeg', 0.92);
+  const b64 = jpeg.split(',')[1];
+  const bin = atob(b64);
+  const img = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) img[i] = bin.charCodeAt(i);
+  const pw = 1191; const ph = Math.round(pw * canvas.height / canvas.width);
+  const parts: (string | Uint8Array)[] = [];
+  const offsets: number[] = [];
+  let len = 0;
+  const push = (p: string | Uint8Array) => { parts.push(p); len += typeof p === 'string' ? p.length : p.length; };
+  push('%PDF-1.4\n');
+  const obj = (n: number, body: string | Uint8Array) => {
+    offsets[n] = len;
+    push(n + ' 0 obj\n');
+    push(body);
+    push('\nendobj\n');
+  };
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R >>');
+  offsets[4] = len;
+  push('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + canvas.width + ' /Height ' + canvas.height +
+    ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.length + ' >>\nstream\n');
+  push(img);
+  push('\nendstream\nendobj\n');
+  const content = 'q ' + pw + ' 0 0 ' + ph + ' 0 0 cm /Im Do Q';
+  obj(5, '<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream');
+  const xrefAt = len;
+  let xref = 'xref\n0 6\n0000000000 65535 f \n';
+  for (let n = 1; n <= 5; n++) xref += String(offsets[n]).padStart(10, '0') + ' 00000 n \n';
+  push(xref + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xrefAt + '\n%%EOF');
+  return new Blob(parts as BlobPart[], { type: 'application/pdf' });
+}
+function LeanCanvasTool() {
+  const [st, setSt] = useLocal120('zp-lean-canvas-123', LEAN_EXAMPLES123.cafe);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const setBox = (id: string, v: string) => setSt({ ...st, boxes: { ...(st.boxes || {}), [id]: v } });
+  const filled = LEAN_BOXES123.filter((b) => String((st.boxes || {})[b.id] || '').trim()).length;
+  const md = useMemo(() => {
+    const lines = ['# ' + (st.product || 'Lean Canvas')];
+    const sub = [st.author, st.date].filter(Boolean).join(' · ');
+    if (sub) lines.push('', sub);
+    LEAN_BOXES123.forEach((b) => {
+      lines.push('', '## ' + b.n + '. ' + b.title, '', String((st.boxes || {})[b.id] || '').trim() || '_(blank)_');
+    });
+    return lines.join('\n') + '\n';
+  }, [st]);
+  const areaCls: Record<string, string> = {
+    problem: 'lg:row-span-2', customers: 'lg:row-span-2', uvp: 'lg:row-span-2',
+    costs: 'lg:col-span-2', revenue: 'lg:col-span-3',
+  };
+  const order123 = ['problem', 'solution', 'uvp', 'advantage', 'customers', 'metrics', 'channels', 'costs', 'revenue'];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Put your business model on one page. Fill the nine Lean Canvas boxes, then download a clean image or PDF to share with your cofounder or mentor.</p>
+      <p className="text-sm" role="status"><strong>{filled} of 9 boxes filled</strong>{st.product ? ' for ' + st.product : ''}. Fill them in the numbered order: problem and customer segments first, unfair advantage last. One idea per line works best.</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Product name"><input className={inputCls} value={st.product || ''} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Author (optional)"><input className={inputCls} value={st.author || ''} onChange={(e) => set('author', e.target.value)} /></Field>
+        <Field label="Date (optional)"><input className={inputCls} value={st.date || ''} onChange={(e) => set('date', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {([['cafe', 'Cafe scheduling SaaS'], ['pet', 'Pet sitting marketplace'], ['blank', 'Blank canvas']] as [string, string][]).map(([k, label]) => (
+          <button key={k} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JSON.parse(JSON.stringify(LEAN_EXAMPLES123[k])))}>{label}</button>
+        ))}
+      </div>
+      <div className="grid gap-3 lg:grid-cols-5">
+        {order123.map((id) => {
+          const b = LEAN_BOXES123.find((x) => x.id === id)!;
+          return (
+            <div key={id} className={'rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] ' + (areaCls[id] || '')}>
+              <Field label={b.n + '. ' + b.title}>
+                <textarea className="input-field w-full text-sm" rows={b.id === 'costs' || b.id === 'revenue' ? 5 : 7}
+                  value={(st.boxes || {})[id] || ''} onChange={(e) => setBox(id, e.target.value)} />
+              </Field>
+              <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{b.hint}</p>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => {
+          leanCanvas123(st).toBlob((blob) => { if (blob) downloadBlob(blob, 'lean-canvas.png'); }, 'image/png');
+        }}>Download PNG</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => downloadBlob(leanPdf123(leanCanvas123(st)), 'lean-canvas.pdf')}>Download PDF</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="lean-canvas.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JSON.parse(JSON.stringify(LEAN_EXAMPLES123.cafe)))}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The image is 1600 pixels wide and grows taller to fit your text, so nothing gets cut off; the PDF is the same image on a landscape page. On a wide screen the boxes sit in the classic Lean Canvas layout; on a phone they stack. Your canvas is saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Lifetime deal calculator ---- */
+const LTD_EXAMPLE123 = {
+  currency: '$', price: '79', cut: '70', buyers: '1500', subPrice: '15',
+  stayMode: 'months', stayMonths: '10', churn: '10', wouldSub: '20', serveYear: '6', horizon: '3',
+};
+function LifetimeDealTool() {
+  const [st, setSt] = useLocal120('zp-lifetime-deal-123', LTD_EXAMPLE123);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const price = num123(st.price); const cut = num123(st.cut) / 100;
+    const buyers = Math.max(0, num123(st.buyers));
+    const subPrice = num123(st.subPrice);
+    const churn = st.stayMode === 'churn' ? num123(st.churn) / 100
+      : num123(st.stayMonths) > 0 ? 1 / num123(st.stayMonths) : 1;
+    const would = num123(st.wouldSub) / 100;
+    const serveYear = num123(st.serveYear);
+    const cash = buyers * price * (1 - cut);
+    const dealNetAt = (months: number) => cash - buyers * serveYear * months / 12;
+    const subsNetAt = (months: number) => {
+      let total = 0; let active = buyers * would;
+      for (let m = 0; m < months; m++) {
+        total += active * (subPrice - serveYear / 12);
+        active *= (1 - churn);
+      }
+      return total;
+    };
+    let breakEven: number | null = null;
+    for (let m = 1; m <= 600; m++) {
+      if (subsNetAt(m) > dealNetAt(m)) { breakEven = m; break; }
+    }
+    const horizonMonths = num123(st.horizon) * 12;
+    const dealNet = dealNetAt(horizonMonths);
+    const subsNet = subsNetAt(horizonMonths);
+    const matchPrice = buyers > 0 && cut < 1
+      ? (subsNet + buyers * serveYear * horizonMonths / 12) / (buyers * (1 - cut)) : 0;
+    return {
+      cash, churn, dealNet, subsNet, breakEven, matchPrice,
+      supportYear: buyers * serveYear,
+      oneSaleMonths: subPrice > 0 ? price * (1 - cut) / subPrice : 0,
+      avgStay: churn > 0 ? 1 / churn : 0,
+      table: [1, 3, 5].map((y) => ({
+        years: y, deal: dealNetAt(y * 12), support: buyers * serveYear * y, subs: subsNetAt(y * 12),
+      })),
+    };
+  }, [st]);
+  const cur = st.currency || '$';
+  const subsWin = r.subsNet > r.dealNet;
+  const summary = (subsWin ? 'Subscriptions win' : 'The deal wins') + ' over ' + st.horizon + ' years: deal nets ' +
+    money123(cur, r.dealNet) + ' against ' + money123(cur, r.subsNet) + ' from subscriptions. Cash from the deal today ' +
+    money123(cur, r.cash) + '.' + (r.breakEven ? ' Subscriptions overtake the deal in month ' + r.breakEven + '.' : '');
+  const presets: Record<string, any> = {
+    site: { ...LTD_EXAMPLE123 },
+    own: { ...LTD_EXAMPLE123, price: '149', cut: '0', buyers: '400', wouldSub: '10' },
+    cheap: { ...LTD_EXAMPLE123, price: '39', cut: '70', buyers: '3000', serveYear: '18', wouldSub: '15' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Is a lifetime deal worth it? Compare the cash it brings in today with the subscriptions those buyers might have paid, and the cost of serving them forever.</p>
+      <p className="text-sm" role="status"><strong>{subsWin ? 'Subscriptions win' : 'The deal wins'}</strong>
+        {r.breakEven ? ' — subscriptions overtake the deal in month ' + r.breakEven + '.' : ' — subscriptions never overtake the deal within 50 years.'}{' '}
+        {num123(st.buyers).toLocaleString('en-US')} buyers at {money2_123(cur, num123(st.price))} bring in {money123(cur, r.cash)} today after the deal site's {num123(st.cut)}% cut.
+        Over {st.horizon} years the deal nets {money123(cur, r.dealNet)} once every lifetime user has been served, against {money123(cur, r.subsNet)} from the {num123(st.wouldSub)}% who would have subscribed.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat123 label="Cash from the deal today" value={money123(cur, r.cash)} note="after the deal site's cut" />
+        <Stat123 label="Support bill, every year" value={money123(cur, r.supportYear)} note="for lifetime users, and it never stops" />
+        <Stat123 label="One deal sale equals" value={r.oneSaleMonths.toFixed(1) + ' months'} note={'of one subscription; subscribers stay ' + r.avgStay.toFixed(r.avgStay % 1 ? 1 : 0) + ' months on average'} />
+        <Stat123 label="Price to match subscriptions" value={money123(cur, r.matchPrice)} note={'list price that breaks even over ' + st.horizon + ' years'} />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Deal against subscriptions</th><th className={thCls}>Deal net</th><th className={thCls}>Support so far</th><th className={thCls}>Subscriptions net</th><th className={thCls}>Deal minus subs</th></tr></thead>
+          <tbody>{r.table.map((row) => (
+            <tr key={row.years} className={'border-t border-[#e6e7ea] dark:border-[#323238]' + (row.years === num123(st.horizon) ? ' font-semibold' : '')}>
+              <td className={tdCls}>{row.years} year{row.years === 1 ? '' : 's'}</td>
+              <td className={tdCls}>{money123(cur, row.deal)}</td>
+              <td className={tdCls}>{money123(cur, row.support)}</td>
+              <td className={tdCls}>{money123(cur, row.subs)}</td>
+              <td className={tdCls}>{money123(cur, row.deal - row.subs)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur123 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label={'Lifetime deal price (' + cur + ') — what each buyer pays once'}><input className={inputCls} inputMode="decimal" value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label="Deal site's cut % — 0% if you sell it on your own site"><input className={inputCls} inputMode="decimal" value={st.cut} onChange={(e) => set('cut', e.target.value)} /></Field>
+        <Field label="Expected buyers"><input className={inputCls} inputMode="decimal" value={st.buyers} onChange={(e) => set('buyers', e.target.value)} /></Field>
+        <Field label={'Subscription price per month (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.subPrice} onChange={(e) => set('subPrice', e.target.value)} /></Field>
+        <Field label="How long subscribers stay">
+          <select className={inputCls} value={st.stayMode} onChange={(e) => set('stayMode', e.target.value)}>
+            <option value="months">Expected months they stay</option>
+            <option value="churn">Monthly churn rate</option>
+          </select>
+        </Field>
+        {st.stayMode === 'months'
+          ? <Field label="Expected months they would stay, average"><input className={inputCls} inputMode="decimal" value={st.stayMonths} onChange={(e) => set('stayMonths', e.target.value)} /></Field>
+          : <Field label="Monthly churn %"><input className={inputCls} inputMode="decimal" value={st.churn} onChange={(e) => set('churn', e.target.value)} /></Field>}
+        <Field label="Buyers who would have subscribed % — many deal buyers never would"><input className={inputCls} inputMode="decimal" value={st.wouldSub} onChange={(e) => set('wouldSub', e.target.value)} /></Field>
+        <Field label={'Yearly cost to serve each user (' + cur + ') — hosting, support, email'}><input className={inputCls} inputMode="decimal" value={st.serveYear} onChange={(e) => set('serveYear', e.target.value)} /></Field>
+        <Field label="Judge it over">
+          <select className={inputCls} value={st.horizon} onChange={(e) => set('horizon', e.target.value)}>
+            <option value="1">1 year</option><option value="3">3 years</option><option value="5">5 years</option>
+          </select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        {([['site', 'Deal site launch'], ['own', 'Own site, few would subscribe'], ['cheap', 'Cheap deal, heavy support']] as [string, string][]).map(([k, label]) => (
+          <button key={k} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...presets[k], currency: cur })}>{label}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LTD_EXAMPLE123)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Assumes every lifetime user keeps using the product, so their serving cost runs forever; if many go quiet, lower the yearly cost. Subscribers pay at the start of each month and the same share leaves every month. Money later is not discounted, payment fees and tax are left out. An estimate, not financial advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Lighthouse report viewer ---- */
+function lhSample123(): any {
+  const audits: Record<string, any> = {};
+  const add = (id: string, title: string, score: number | null, extra: any = {}) => {
+    audits[id] = { id, title, score, scoreDisplayMode: extra.mode || 'numeric',
+      description: extra.description || '', displayValue: extra.displayValue || '',
+      numericValue: extra.numericValue, details: extra.details };
+  };
+  add('first-contentful-paint', 'First Contentful Paint', 0.65, { displayValue: '2.9 s', numericValue: 2900 });
+  add('largest-contentful-paint', 'Largest Contentful Paint', 0.35, { displayValue: '5.1 s', numericValue: 5100 });
+  add('total-blocking-time', 'Total Blocking Time', 0.55, { displayValue: '480 ms', numericValue: 480 });
+  add('cumulative-layout-shift', 'Cumulative Layout Shift', 0.6, { displayValue: '0.18', numericValue: 0.18 });
+  add('speed-index', 'Speed Index', 0.7, { displayValue: '4.6 s', numericValue: 4600 });
+  add('render-blocking-resources', 'Eliminate render-blocking resources', 0, {
+    displayValue: 'Potential savings of 1,180 ms',
+    description: 'Resources are blocking the first paint of your page. Consider delivering critical JS/CSS inline and deferring all non-critical JS/styles. [Learn how to eliminate render-blocking resources](https://developer.chrome.com/docs/lighthouse/performance/render-blocking-resources/).',
+    details: { overallSavingsMs: 1180, items: [
+      { url: 'https://tidepool-tasks.example/assets/app.8c1e2f.css', wastedMs: 780 },
+      { url: 'https://tidepool-tasks.example/assets/fonts.css', wastedMs: 400 },
+    ] },
+  });
+  add('unused-javascript', 'Reduce unused JavaScript', 0, {
+    displayValue: 'Potential savings of 212 KiB',
+    description: 'Reduce unused JavaScript and defer loading scripts until they are required to decrease bytes consumed by network activity. [Learn how to reduce unused JavaScript](https://developer.chrome.com/docs/lighthouse/performance/unused-javascript/).',
+    details: { overallSavingsMs: 640, overallSavingsBytes: 212 * 1024, items: [
+      { url: 'https://tidepool-tasks.example/assets/vendor.41a9.js', wastedBytes: 155 * 1024 },
+      { url: 'https://chat-widget.example/v2/loader.js', wastedBytes: 57 * 1024 },
+    ] },
+  });
+  add('image-alt', 'Image elements do not have [alt] attributes', 0, {
+    description: 'Informative elements should aim for short, descriptive alternate text. Decorative elements can be ignored with an empty alt attribute.',
+    details: { items: [{ node: { snippet: '<img src="/assets/team.jpg">' } }] },
+  });
+  add('color-contrast', 'Background and foreground colors do not have a sufficient contrast ratio.', 0, {
+    description: 'Low-contrast text is difficult or impossible for many users to read.',
+    details: { items: [
+      { node: { snippet: '<p class="hero-sub">Plan the week in five minutes.</p>' } },
+      { node: { snippet: '<a class="footer-link" href="/terms">Terms</a>' } },
+      { node: { snippet: '<span class="badge">Beta</span>' } },
+    ] },
+  });
+  add('errors-in-console', 'Browser errors were logged to the console', 0, {
+    description: 'Errors logged to the console indicate unresolved problems. They can come from network request failures and other browser concerns.',
+    details: { items: [{ url: 'https://chat-widget.example/v2/loader.js' }] },
+  });
+  add('meta-description', 'Document does not have a meta description', 0, {
+    description: 'Meta descriptions may be included in search results to concisely summarize page content.',
+  });
+  const passedTitles = ['Uses HTTPS', 'Avoids enormous network payloads', 'Document has a title element',
+    'html element has a lang attribute', 'Viewport meta tag is present', 'Links have descriptive text',
+    'Buttons have accessible names', 'Lists contain only list items', 'Heading elements are in order',
+    'No form fields without labels', 'Tap targets are sized appropriately', 'Font sizes are legible',
+    'Avoids document.write()', 'Uses passive listeners', 'Page has the HTML doctype', 'Charset is declared early',
+    'Avoids deprecated APIs', 'No geolocation request on load', 'No notification request on load',
+    'Allows users to paste into password fields', 'Displays images with correct aspect ratio',
+    'Serves images with appropriate resolution', 'Preloads the LCP image'];
+  passedTitles.forEach((t, i) => add('passed-' + i, t, 1));
+  ['uses-rel-preconnect', 'font-display', 'third-party-summary'].forEach((id, i) =>
+    add(id, ['Preconnect to required origins', 'All text remains visible during webfont load', 'Reduce the impact of third-party code'][i], null, { mode: 'notApplicable' }));
+  ['main-thread-tasks', 'network-requests'].forEach((id, i) =>
+    add(id, ['Avoid long main-thread tasks', 'Network requests'][i], null, { mode: 'informative' }));
+  const refs = (ids: [string, number][]) => ids.map(([id, weight]) => ({ id, weight }));
+  return {
+    lighthouseVersion: '12.6.0',
+    finalUrl: 'https://tidepool-tasks.example/',
+    fetchTime: '2026-12-01T09:14:00.000Z',
+    configSettings: { formFactor: 'mobile' },
+    categories: {
+      performance: { id: 'performance', title: 'Performance', score: 0.53, auditRefs: refs([
+        ['first-contentful-paint', 10], ['largest-contentful-paint', 25], ['total-blocking-time', 30],
+        ['cumulative-layout-shift', 25], ['speed-index', 10], ['render-blocking-resources', 0],
+        ['unused-javascript', 0], ['passed-0', 0], ['passed-1', 0], ['passed-12', 0], ['passed-13', 0],
+        ['uses-rel-preconnect', 0], ['main-thread-tasks', 0],
+      ]) },
+      accessibility: { id: 'accessibility', title: 'Accessibility', score: 0.79, auditRefs: refs([
+        ['image-alt', 10], ['color-contrast', 7], ['passed-2', 3], ['passed-3', 3], ['passed-4', 3],
+        ['passed-5', 3], ['passed-6', 3], ['passed-7', 3], ['passed-8', 3], ['passed-9', 3],
+        ['passed-10', 3], ['passed-11', 3], ['font-display', 0],
+      ]) },
+      'best-practices': { id: 'best-practices', title: 'Best Practices', score: 0.93, auditRefs: refs([
+        ['errors-in-console', 1], ['passed-14', 1], ['passed-15', 1], ['passed-16', 1],
+        ['passed-17', 1], ['passed-18', 1], ['passed-19', 1], ['third-party-summary', 0], ['network-requests', 0],
+      ]) },
+      seo: { id: 'seo', title: 'SEO', score: 0.88, auditRefs: refs([
+        ['meta-description', 1], ['passed-20', 1], ['passed-21', 1], ['passed-22', 1],
+      ]) },
+    },
+    audits,
+  };
+}
+function lhParse123(raw: string): any {
+  const data = JSON.parse(raw);
+  const report = data && data.lighthouseResult ? data.lighthouseResult : data;
+  if (!report || !report.categories || !report.audits) {
+    throw new Error('That JSON has no Lighthouse categories and audits. Save the report as JSON from DevTools, or paste a whole PageSpeed Insights API response.');
+  }
+  return report;
+}
+function lhClean123(s: string): string {
+  return String(s || '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
+}
+function LighthouseTool() {
+  const [report, setReport] = useState<any>(() => lhSample123());
+  const [isSample, setIsSample] = useState(true);
+  const [paste, setPaste] = useState('');
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useLocal120('zp-lighthouse-filter-123', 'all');
+  const view = useMemo(() => {
+    const cats = Object.values(report.categories || {}) as any[];
+    const catOf: Record<string, string> = {};
+    const weightOf: Record<string, number> = {};
+    cats.forEach((c) => (c.auditRefs || []).forEach((ref: any) => {
+      if (!(ref.id in catOf)) { catOf[ref.id] = c.title; weightOf[ref.id] = ref.weight || 0; }
+    }));
+    const all = Object.values(report.audits || {}) as any[];
+    const failed = all.filter((a) => typeof a.score === 'number' && a.score < 0.9)
+      .map((a) => ({ ...a, category: catOf[a.id] || 'Other', weight: weightOf[a.id] || 0,
+        savingsMs: a.details && typeof a.details.overallSavingsMs === 'number' ? a.details.overallSavingsMs : 0,
+        savingsBytes: a.details && typeof a.details.overallSavingsBytes === 'number' ? a.details.overallSavingsBytes : 0 }))
+      .sort((a, b) => b.savingsMs - a.savingsMs || a.score - b.score);
+    const passed = all.filter((a) => typeof a.score === 'number' && a.score >= 0.9).length;
+    const na = all.filter((a) => a.scoreDisplayMode === 'notApplicable').length;
+    const informative = all.filter((a) => a.scoreDisplayMode === 'informative' || a.scoreDisplayMode === 'manual').length;
+    const metricIds: [string, string][] = [
+      ['first-contentful-paint', 'First Contentful Paint'],
+      ['largest-contentful-paint', 'Largest Contentful Paint'],
+      ['total-blocking-time', 'Total Blocking Time'],
+      ['cumulative-layout-shift', 'Cumulative Layout Shift'],
+      ['speed-index', 'Speed Index'],
+    ];
+    const metrics = metricIds.filter(([id]) => report.audits[id]).map(([id, label]) => {
+      const a = report.audits[id];
+      const verdict = typeof a.score !== 'number' ? '' : a.score >= 0.9 ? 'Good' : a.score >= 0.5 ? 'Needs improvement' : 'Poor';
+      return { id, label, display: a.displayValue || String(a.numericValue ?? ''), verdict, weight: weightOf[id] || 0 };
+    });
+    return { cats, failed, passed, na, informative, metrics };
+  }, [report]);
+  const shown = filter === 'all' ? view.failed : view.failed.filter((a) => a.category === filter);
+  const perf = view.cats.find((c) => c.id === 'performance');
+  const perfScore = perf && typeof perf.score === 'number' ? Math.round(perf.score * 100) : null;
+  const verdict123 = perfScore === null ? '' : perfScore >= 90 ? 'Good' : perfScore >= 50 ? 'Needs work' : 'Poor';
+  const md = useMemo(() => {
+    const lines = ['# Lighthouse fixes — ' + (report.finalUrl || report.requestedUrl || 'report'), '',
+      'Performance ' + (perfScore ?? '—') + ' · ' + view.failed.length + ' audits to fix · ' + view.passed + ' passed', ''];
+    view.cats.forEach((c) => lines.push('- ' + c.title + ': ' + (typeof c.score === 'number' ? Math.round(c.score * 100) : '—') + ' / 100'));
+    lines.push('', '## Fixes that matter (biggest estimated saving first)', '');
+    view.failed.forEach((a) => {
+      lines.push('- **' + a.title + '** (' + a.category + ', score ' + Math.round(a.score * 100) + ')' +
+        (a.savingsMs ? ' — about ' + (a.savingsMs / 1000).toFixed(2) + ' s faster' : '') +
+        (a.displayValue ? ' — ' + a.displayValue : ''));
+      const desc = lhClean123(a.description);
+      if (desc) lines.push('  ' + desc);
+    });
+    return lines.join('\n') + '\n';
+  }, [report, view, perfScore]);
+  const csv = ['Audit,Category,Score,Savings ms,Savings bytes,Display value',
+    ...view.failed.map((a) => [a.title, a.category, Math.round(a.score * 100), a.savingsMs || '', a.savingsBytes || '', a.displayValue || ''].map(csv123).join(','))].join('\n');
+  const load = (raw: string, sample: boolean) => {
+    try {
+      setReport(sample ? lhSample123() : lhParse123(raw));
+      setIsSample(sample); setError('');
+    } catch (e: any) {
+      setError(e && e.message ? e.message : 'That file could not be read as a Lighthouse JSON report.');
+    }
+  };
+  const itemText = (item: any): string => {
+    if (!item || typeof item !== 'object') return String(item ?? '');
+    const main = item.url || (item.node && item.node.snippet) || item.label || item.source || '';
+    const bits: string[] = [];
+    if (typeof item.wastedMs === 'number') bits.push(Math.round(item.wastedMs).toLocaleString('en-US') + ' ms');
+    if (typeof item.wastedBytes === 'number') bits.push(Math.round(item.wastedBytes / 1024) + ' KiB');
+    if (typeof item.totalBytes === 'number') bits.push(Math.round(item.totalBytes / 1024) + ' KiB');
+    return [main, bits.join(', ')].filter(Boolean).join(' — ');
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Open the JSON from a Lighthouse run and get the scores, the core metrics and a short list of failed audits, with the ones that save the most time first.</p>
+      {isSample ? <p className="text-sm" role="status"><strong>Sample data.</strong> A hand-written mobile report for a made-up task app. Read in this browser: nothing is uploaded and no link in the report is opened.</p> : null}
+      <p className="text-sm" role="status"><strong>{verdict123} — Performance score{report.configSettings && report.configSettings.formFactor ? ', ' + report.configSettings.formFactor : ''}: {perfScore ?? '—'} / 100.</strong>{' '}
+        {view.failed.length} audits to fix, {view.passed} passed.
+        {view.failed.length && view.failed[0].savingsMs ? ' The biggest estimated saving is ' + view.failed[0].title + ', about ' + (view.failed[0].savingsMs / 1000).toFixed(2) + ' s.' : ''}
+        {' '}{(report.finalUrl || report.requestedUrl || '')}
+        {report.fetchTime ? ', tested ' + new Date(report.fetchTime).toUTCString().replace('GMT', 'UTC') : ''}
+        {report.lighthouseVersion ? ' with Lighthouse ' + report.lighthouseVersion : ''}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {view.cats.map((c) => (
+          <Stat123 key={c.id} label={c.title}
+            value={typeof c.score === 'number' ? String(Math.round(c.score * 100)) : '—'}
+            note={typeof c.score !== 'number' ? 'no score' : c.score >= 0.9 ? '90 to 100 — good' : c.score >= 0.5 ? '50 to 89 — needs improvement' : '0 to 49 — poor'} />
+        ))}
+      </div>
+      {view.metrics.length ? (
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm">
+            <thead><tr><th className={thCls}>Core metrics</th><th className={thCls}>Value</th><th className={thCls}>Verdict and weight</th></tr></thead>
+            <tbody>{view.metrics.map((m) => (
+              <tr key={m.id} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+                <td className={tdCls}>{m.label}</td><td className={tdCls}>{m.display}</td>
+                <td className={tdCls}>{m.verdict}{m.weight ? ', weight ' + m.weight + '%' : ''}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      ) : null}
+      <p className="text-sm">To fix <strong>{view.failed.length}</strong> scored under 90 · Passed <strong>{view.passed}</strong> scored 90 or more · Not applicable <strong>{view.na}</strong> · Informative <strong>{view.informative}</strong></p>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold">Fixes that matter</span>
+        {['all', ...Array.from(new Set(view.failed.map((a) => a.category)))].map((c) => (
+          <button key={c} type="button" aria-pressed={filter === c}
+            className={(filter === c ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'}
+            onClick={() => setFilter(c)}>
+            {c === 'all' ? 'All (' + view.failed.length + ')' : c + ' (' + view.failed.filter((a) => a.category === c).length + ')'}
+          </button>
+        ))}
+      </div>
+      <div className="space-y-3">
+        {shown.map((a) => (
+          <div key={a.id} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <p className="text-sm"><strong>{a.title}</strong> · {a.category} · Score {Math.round(a.score * 100)}
+              {a.savingsMs ? ' · ' + (a.savingsMs / 1000).toFixed(2) + ' s faster' : ''}
+              {a.savingsBytes ? ', ' + Math.round(a.savingsBytes / 1024) + ' KiB smaller' : ''}</p>
+            {a.displayValue ? <p className="mt-1 text-sm">{a.displayValue}</p> : null}
+            {lhClean123(a.description) ? <p className="mt-1 text-sm text-[#4b505c] dark:text-[#b4b6be]">{lhClean123(a.description)}</p> : null}
+            {a.details && Array.isArray(a.details.items) && a.details.items.length ? (
+              <div className="mt-2">
+                <p className="text-xs font-semibold">{a.details.items.length} item{a.details.items.length === 1 ? '' : 's'}</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5 font-mono text-xs">
+                  {a.details.items.slice(0, 10).map((item: any, i: number) => <li key={i} className="break-all">{itemText(item)}</li>)}
+                </ul>
+              </div>
+            ) : null}
+          </div>
+        ))}
+        {!shown.length ? <p className="text-sm">No failed audits in this category. </p> : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={csv + '\n'} filename="lighthouse-fixes.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Open your own report — Lighthouse JSON file">
+          <input type="file" accept=".json,application/json" className={inputCls}
+            onChange={(e) => {
+              const f = (e.target as HTMLInputElement).files && (e.target as HTMLInputElement).files![0];
+              if (f) f.text().then((t) => load(t, false));
+            }} />
+        </Field>
+        <div className="flex items-end gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => load('', true)}>Load sample</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setFilter('all')}>Reset the filter</button>
+        </div>
+      </div>
+      <Field label="Or paste the JSON — the whole report, or a PageSpeed Insights API response">
+        <textarea className="input-field w-full font-mono text-xs" rows={6} value={paste}
+          onChange={(e) => setPaste(e.target.value)} placeholder='{"lighthouseVersion": "12.6.0", "categories": { … }, "audits": { … }}' />
+      </Field>
+      <button type="button" className="btn-primary min-h-[44px]" onClick={() => load(paste, false)}>Open pasted report</button>
+      {error ? <p className="text-sm font-semibold" role="alert">{error}</p> : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">How to get the JSON: in Chrome DevTools open the Lighthouse panel, run an audit, then pick Save as JSON from the menu at the top of the report; or run <span className="font-mono">npx lighthouse https://your.site --output json --output-path report.json</span>. Failed means scored under 0.9, the same line Lighthouse uses. Savings overlap, so do not add them up. Audit descriptions are shown as plain text and nothing in the report is fetched. Only the category filter is saved in this browser; the report is never stored.</p>
+    </div>
+  );
+}
+
+/* ---- Loan and venture debt calculator ---- */
+const LOAN_EXAMPLE123 = {
+  currency: '$', amount: '2000000', rate: '12', term: '36', ioMonths: '12',
+  upfront: '1', finalFee: '4', balloon: '0',
+};
+function LoanVentureTool() {
+  const [st, setSt] = useLocal120('zp-loan-venture-123', LOAN_EXAMPLE123);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const amount = Math.max(0, num123(st.amount));
+    const monthlyRate = num123(st.rate) / 100 / 12;
+    const term = Math.max(1, Math.min(600, Math.round(num123(st.term)) || 1));
+    const io = Math.max(0, Math.min(term - 1, Math.round(num123(st.ioMonths)) || 0));
+    const upfrontFee = amount * num123(st.upfront) / 100;
+    const finalFee = amount * num123(st.finalFee) / 100;
+    const balloonAmt = amount * Math.min(100, Math.max(0, num123(st.balloon))) / 100;
+    const amort = term - io;
+    let payment = 0;
+    if (amort > 0) {
+      if (monthlyRate > 0) {
+        const pvBalloon = balloonAmt / Math.pow(1 + monthlyRate, amort);
+        payment = monthlyRate * (amount - pvBalloon) / (1 - Math.pow(1 + monthlyRate, -amort));
+      } else {
+        payment = (amount - balloonAmt) / amort;
+      }
+    }
+    const schedule: { month: number; payment: number; interest: number; principal: number; balance: number }[] = [];
+    let balance = amount;
+    let totalInterest = 0;
+    for (let m = 1; m <= term; m++) {
+      const interest = balance * monthlyRate;
+      totalInterest += interest;
+      let principal = 0; let pay = interest;
+      if (m > io) {
+        if (m === term) { principal = balance; pay = interest + principal; }
+        else { principal = Math.min(balance - balloonAmt, payment - interest); pay = interest + principal; }
+      }
+      if (m === term) pay += finalFee;
+      balance = Math.max(0, balance - principal);
+      schedule.push({ month: m, payment: pay, interest, principal, balance });
+    }
+    const totalRepaid = schedule.reduce((a, s) => a + s.payment, 0);
+    const received = amount - upfrontFee;
+    const npv = (rate: number) => -received + schedule.reduce((a, s) => a + s.payment / Math.pow(1 + rate, s.month), 0);
+    let lo = -0.9; let hi = 1;
+    for (let i = 0; i < 200; i++) {
+      const mid = (lo + hi) / 2;
+      if (npv(mid) > 0) lo = mid; else hi = mid;
+    }
+    const irrMonthly = (lo + hi) / 2;
+    return {
+      amount, term, io, upfrontFee, finalFee, balloonAmt, payment, schedule,
+      ioPayment: amount * monthlyRate, totalInterest, totalRepaid, received,
+      fees: upfrontFee + finalFee,
+      apr: irrMonthly * 12 * 100,
+      effective: (Math.pow(1 + irrMonthly, 12) - 1) * 100,
+    };
+  }, [st]);
+  const cur = st.currency || '$';
+  const summary = 'Monthly payment after ' + r.io + ' interest-only months: ' + money2_123(cur, r.payment) +
+    '. Borrow ' + money123(cur, r.amount) + ', receive ' + money123(cur, r.received) + ', pay back ' +
+    money123(cur, r.totalRepaid) + ' over ' + r.term + ' months. Effective yearly cost ' + r.effective.toFixed(2) + '%.';
+  const csv = ['Month,Payment,Interest,Principal,Balance',
+    ...r.schedule.map((s) => [s.month, s.payment.toFixed(2), s.interest.toFixed(2), s.principal.toFixed(2), s.balance.toFixed(2)].join(','))].join('\n');
+  const snapshots = r.schedule.filter((s) => s.month % 3 === 0 || s.month === r.term);
+  const presets: Record<string, any> = {
+    venture: { ...LOAN_EXAMPLE123 },
+    bank: { ...LOAN_EXAMPLE123, amount: '500000', rate: '8.5', term: '60', ioMonths: '0', upfront: '0.5', finalFee: '0', balloon: '0' },
+    small: { ...LOAN_EXAMPLE123, amount: '75000', rate: '11', term: '36', ioMonths: '0', upfront: '2', finalFee: '0', balloon: '0' },
+    balloon: { ...LOAN_EXAMPLE123, amount: '1000000', rate: '9', term: '48', ioMonths: '6', upfront: '1', finalFee: '1', balloon: '40' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Work out what a loan or venture debt deal really costs. Add interest-only months, fees and a balloon to see every payment and the true yearly rate.</p>
+      <p className="text-sm" role="status"><strong>Monthly payment{r.io ? ' after ' + r.io + ' interest-only months' : ''}: {money2_123(cur, r.payment)}</strong>.{' '}
+        {r.io ? 'The first ' + r.io + ' months are interest only, at ' + money2_123(cur, r.ioPayment) + ' a month. ' : ''}
+        You borrow {money123(cur, r.amount)}, receive {money123(cur, r.received)} after the fee, and pay back {money123(cur, r.totalRepaid)} over {r.term} months.
+        {r.finalFee ? ' The last payment includes ' + money123(cur, r.finalFee) + ' of final fee.' : ''}
+        {r.balloonAmt ? ' A balloon of ' + money123(cur, r.balloonAmt) + ' is repaid at the end.' : ''}
+        {' '}With fees and compounding, it really costs {r.effective.toFixed(2)}% a year.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat123 label="Total interest" value={money123(cur, r.totalInterest)} />
+        <Stat123 label="Cost of borrowing" value={money123(cur, r.totalInterest + r.fees)} note={'interest plus ' + money123(cur, r.fees) + ' of fees'} />
+        <Stat123 label="Effective yearly cost" value={r.effective.toFixed(2) + '%'} note={'APR ' + r.apr.toFixed(2) + '%, stated rate ' + num123(st.rate) + '%'} />
+        <Stat123 label="Total repaid" value={money123(cur, r.totalRepaid)} note="every payment after you draw the money" />
+      </div>
+      <p className="text-sm">Balance still owed: today {money123(cur, r.amount)}
+        {snapshots.map((s) => ' · month ' + s.month + ' ' + money123(cur, s.balance)).join('')}</p>
+      <div className={tableWrapCls + ' max-h-[480px]'}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Repayment schedule — month</th><th className={thCls}>Payment</th><th className={thCls}>Interest</th><th className={thCls}>Principal</th><th className={thCls}>Balance</th></tr></thead>
+          <tbody>{r.schedule.map((s) => (
+            <tr key={s.month} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}>{s.month}</td><td className={tdCls}>{money2_123(cur, s.payment)}</td>
+              <td className={tdCls}>{money2_123(cur, s.interest)}</td><td className={tdCls}>{money2_123(cur, s.principal)}</td>
+              <td className={tdCls}>{money2_123(cur, s.balance)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur123 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label={'Amount borrowed (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.amount} onChange={(e) => set('amount', e.target.value)} /></Field>
+        <Field label="Yearly interest rate % — charged monthly at a twelfth of it"><input className={inputCls} inputMode="decimal" value={st.rate} onChange={(e) => set('rate', e.target.value)} /></Field>
+        <Field label="Term in months (up to 600)"><input className={inputCls} inputMode="decimal" value={st.term} onChange={(e) => set('term', e.target.value)} /></Field>
+        <Field label="Interest-only months — common in venture debt, 0 if none"><input className={inputCls} inputMode="decimal" value={st.ioMonths} onChange={(e) => set('ioMonths', e.target.value)} /></Field>
+        <Field label="Upfront fee % of the amount, taken when you draw it"><input className={inputCls} inputMode="decimal" value={st.upfront} onChange={(e) => set('upfront', e.target.value)} /></Field>
+        <Field label="Final payment fee % of the amount, paid at the end"><input className={inputCls} inputMode="decimal" value={st.finalFee} onChange={(e) => set('finalFee', e.target.value)} /></Field>
+        <Field label="Balloon at the end % — share left to repay in one lump"><input className={inputCls} inputMode="decimal" value={st.balloon} onChange={(e) => set('balloon', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csv + '\n'} filename="repayment-schedule.csv" label="Download schedule CSV" type="text/csv" />
+        {([['venture', 'Venture debt'], ['bank', 'Bank term loan'], ['small', 'Small business loan'], ['balloon', 'Balloon loan']] as [string, string][]).map(([k, label]) => (
+          <button key={k} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...presets[k], currency: cur })}>{label}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LOAN_EXAMPLE123)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Assumes a fixed rate and monthly payments, with interest charged on the balance at the yearly rate divided by 12. The last row's payment includes the final fee and any balloon, so it is more than interest plus principal. The effective yearly cost is the rate at which what you receive equals everything you pay back (an IRR), compounded monthly; APR is the same monthly rate times 12. Warrants that venture lenders often take are not counted. An estimate, not financial advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- LTV calculator ---- */
+const LTV_EXAMPLE123 = { currency: '$', revenue: '99', margin: '80', churn: '2.5', cac: '900', capYears: '0' };
+function LtvTool() {
+  const [st, setSt] = useLocal120('zp-ltv-123', LTV_EXAMPLE123);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const calc = (churnPct: number) => {
+    const revenue = num123(st.revenue);
+    const margin = num123(st.margin) / 100;
+    const churn = churnPct / 100;
+    let lifetime = churn > 0 ? 1 / churn : 0;
+    const cap = num123(st.capYears) * 12;
+    if (cap > 0) lifetime = Math.min(lifetime, cap);
+    const grossMonthly = revenue * margin;
+    const ltv = grossMonthly * lifetime;
+    const cac = num123(st.cac);
+    return {
+      lifetime, grossMonthly, ltv, revenueTotal: revenue * lifetime,
+      ratio: cac > 0 ? ltv / cac : 0,
+      payback: grossMonthly > 0 && cac > 0 ? cac / grossMonthly : 0,
+    };
+  };
+  const r = calc(num123(st.churn));
+  const cur = st.currency || '$';
+  const verdict = r.ratio >= 5 ? 'very high — you may be under-investing in growth'
+    : r.ratio >= 3 ? 'healthy' : r.ratio >= 1 ? 'thin — under the usual 3:1 target' : 'losing money on every customer';
+  const summary = 'Customer lifetime value: ' + money123(cur, r.ltv) + ' (gross profit). Average lifetime ' +
+    Math.round(r.lifetime) + ' months, LTV:CAC ' + r.ratio.toFixed(1) + ' : 1, CAC payback ' + Math.round(r.payback) + ' months.';
+  const presets: Record<string, any> = {
+    b2b: { ...LTV_EXAMPLE123 },
+    consumer: { ...LTV_EXAMPLE123, revenue: '12', margin: '70', churn: '6', cac: '45' },
+    enterprise: { ...LTV_EXAMPLE123, revenue: '2500', margin: '75', churn: '0.8', cac: '30000' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">What is a customer worth to you? Enter monthly revenue per customer, gross margin and churn. Add your acquisition cost to see if the maths works.</p>
+      <p className="text-sm" role="status"><strong>Customer lifetime value {money123(cur, r.ltv)}</strong> — a customer stays about {Math.round(r.lifetime)} months and brings in {money123(cur, r.grossMonthly)} of gross profit a month.
+        {num123(st.cac) > 0 ? ' Each one is worth ' + r.ratio.toFixed(1) + ' times what it costs to win them.' : ''}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat123 label="LTV:CAC" value={num123(st.cac) > 0 ? r.ratio.toFixed(1) + ' : 1' : '—'} note={num123(st.cac) > 0 ? verdict : 'add a CAC to see the ratio'} />
+        <Stat123 label="Average lifetime" value={Math.round(r.lifetime) + ' months'} note={num123(st.capYears) > 0 ? 'capped at ' + num123(st.capYears) + ' years' : '1 divided by monthly churn'} />
+        <Stat123 label="Revenue per customer" value={money123(cur, r.revenueTotal)} note="before costs" />
+        <Stat123 label="CAC payback" value={num123(st.cac) > 0 ? Math.round(r.payback) + ' months' : '—'} note="gross profit covers acquisition cost" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>LTV at other churn rates</th><th className={thCls}>Average lifetime</th><th className={thCls}>LTV (gross profit)</th><th className={thCls}>LTV:CAC</th></tr></thead>
+          <tbody>{[0.5, 1, 2, 2.5, 4, 6, 10].map((c) => {
+            const row = calc(c);
+            const yours = Math.abs(c - num123(st.churn)) < 0.001;
+            return (
+              <tr key={c} className={'border-t border-[#e6e7ea] dark:border-[#323238]' + (yours ? ' font-semibold' : '')}>
+                <td className={tdCls}>{c}% a month{yours ? ' (yours)' : ''}</td>
+                <td className={tdCls}>{Math.round(row.lifetime)} months</td>
+                <td className={tdCls}>{money123(cur, row.ltv)}</td>
+                <td className={tdCls}>{num123(st.cac) > 0 ? row.ratio.toFixed(1) + ' : 1' : '—'}</td>
+              </tr>);
+          })}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur123 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label={'Average revenue per customer, per month (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.revenue} onChange={(e) => set('revenue', e.target.value)} /></Field>
+        <Field label="Gross margin % — revenue left after hosting, support and fees"><input className={inputCls} inputMode="decimal" value={st.margin} onChange={(e) => set('margin', e.target.value)} /></Field>
+        <Field label="Monthly churn %"><input className={inputCls} inputMode="decimal" value={st.churn} onChange={(e) => set('churn', e.target.value)} /></Field>
+        <Field label={'Cost to acquire a customer, CAC (' + cur + ') — optional'}><input className={inputCls} inputMode="decimal" value={st.cac} onChange={(e) => set('cac', e.target.value)} /></Field>
+        <Field label="Cap lifetime at">
+          <select className={inputCls} value={st.capYears} onChange={(e) => set('capYears', e.target.value)}>
+            <option value="0">No cap</option><option value="3">3 years</option><option value="5">5 years</option>
+          </select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        {([['b2b', 'B2B SaaS'], ['consumer', 'Consumer app'], ['enterprise', 'Enterprise']] as [string, string][]).map(([k, label]) => (
+          <button key={k} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...presets[k], currency: cur })}>{label}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LTV_EXAMPLE123)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">LTV here is gross profit, not revenue: average revenue times gross margin, divided by monthly churn. A 3:1 LTV to CAC ratio is the common target; below 1:1 you lose money on every customer, and far above 5:1 can mean under-investing in growth. With very low churn the formula gives huge lifetimes, so many founders cap lifetime at three to five years. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -16032,6 +16991,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'launch-checklist': return <LaunchChecklistTool />;
     case 'launch-day-timeline': return <LaunchTimelineTool />;
     case 'lead-scoring-calculator': return <LeadScoringTool />;
+    case 'lead-value-calculator': return <LeadValueTool />;
+    case 'lean-canvas-builder': return <LeanCanvasTool />;
+    case 'lifetime-deal-calculator': return <LifetimeDealTool />;
+    case 'lighthouse-report-viewer': return <LighthouseTool />;
+    case 'loan-and-venture-debt-calculator': return <LoanVentureTool />;
+    case 'ltv-calculator': return <LtvTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
