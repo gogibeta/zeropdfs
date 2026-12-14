@@ -1907,6 +1907,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "csv-to-xml",
+    "name": "CSV to XML",
+    "desc": "Convert CSV to XML in your browser \u2014 quoted cells, escaped characters and header names cleaned into valid XML tags.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "xml-to-csv",
+    "name": "XML to CSV",
+    "desc": "Convert XML to CSV in your browser \u2014 the repeating record element is found for you and attributes become @columns.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "paragraph-completer",
+    "name": "Paragraph Completer",
+    "desc": "Finish a paragraph you already started \u2014 direct, example-led and short completions built only from your points.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tone-of-voice",
+    "name": "Tone of Voice",
+    "desc": "Measure a draft's tone \u2014 formal, friendly, hedging or neutral \u2014 then shift it towards the register you want.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "content-improver",
+    "name": "Content Improver",
+    "desc": "A clarity pass for your draft \u2014 filler shortened, weak words and repeats removed, long sentences split, every change listed.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sentence-rewriter",
+    "name": "Sentence Rewriter",
+    "desc": "Rewrite one sentence four ways \u2014 concise, formal, friendly and plain words, each measured in words.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
