@@ -1246,3 +1246,7 @@ Mobile clean unresponsive fixed: file bytes cached (no second read), fast JPEG s
 ## Batch 131 (2026-12-14) — brokefounder pack part 22: 6 new tools
 
 price-increase-impact-calculator (MRR after churn, break-even churn), pricing-table-builder (2-4 tiers, monthly/yearly switch, phone/tablet/desktop preview, self-contained HTML export), privacy-policy-generator (GDPR/CCPA questionnaire to Markdown/HTML policy draft), pro-rata-rights-calculator (keep-your-stake amount, skip/partial/super scenarios), product-events-funnel (events CSV to step funnel with windows, strict/any order, median times, CSV exports), product-hunt-launch-kit (40/60/260 counters, DST-exact launch-day plan, first comment, image-size checker, checklists). 1048 tools, sitemap 1194. Production 4a5bfea3, live-verified PASS 6/6. See `muse changes/131st-changes.md`.
+
+## Batch 132 (2026-12-14) — brokefounder pack part 23: 6 new tools
+
+pto-tracker (balances, month calendar, overlap warnings, CSV/JSON backup), raci-matrix-builder (R/A/C/I grid with checks, PNG/CSV/Markdown export), redirect-rules-generator (Nginx/Apache/Netlify/Vercel/Cloudflare/Next.js/Caddy with loop/chain/duplicate checks), referral-program-calculator (viral coefficient K, cycle table, cost per referred user vs paid CAC), refund-policy-generator (window/renewals/trial/EU-UK questionnaire to Markdown/HTML draft), release-checklist (35 steps, progress, semver bump, Markdown export). 1054 tools, sitemap 1200. Production 44d5a51d, live-verified PASS 6/6. See `muse changes/132nd-changes.md`.
