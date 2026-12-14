@@ -34669,6 +34669,379 @@ function TitleTool147() {
 }
 
 
+
+/* ---- Batch 148: tinywow pack part 6 (8-site competitor program) ---- */
+// ai-detector, article-writer, paragraph-writer, post-ideas-generator,
+// shorten-content, youtube-summary-generator.
+// Dedupe by function: ai-humanizer rewrites text, it does not score the
+// signals in it; blog-outline-generator outlines for search and essay-writer
+// builds a thesis scaffold, neither drafts a full article structure with a
+// word budget; paragraph-counter only counts; content-planner makes a dated
+// calendar, it does not brainstorm ideas per pillar; text-summarizer drops
+// whole sentences, shorten-content compresses inside sentences first;
+// text-summarizer has no timestamps, youtube-summary keeps the time each
+// key point was said. startup-name-generator already covers tinywow's
+// business-name-generator (SAME, skipped); nda-generator and
+// privacy-policy-generator already ours; translate needs a real translation
+// model, so it is skipped rather than faked. Tinywow runs these on a server
+// model; ours are honest on-device logic/templates using only user input.
+
+const lines148 = (s: string) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+
+/* ---- AI detector (signal check, never proof) ---- */
+const FORMAL148 = ['furthermore', 'moreover', 'additionally', 'consequently', 'nevertheless', 'in conclusion', 'it is important to note', 'plays a crucial role', 'in today\'s fast-paced world', 'delve', 'leverage', 'utilize', 'comprehensive', 'robust', 'seamless', 'furthermore,', 'overall,', 'ultimately,', 'notably,', 'significantly'];
+const AID_EX148 = {
+  text: 'In today\'s fast-paced world, effective communication plays a crucial role in achieving success. Furthermore, businesses must leverage comprehensive strategies to enhance their overall performance. Additionally, it is important to note that consistent effort leads to significant improvement over time. Moreover, teams that utilize robust planning methods often achieve seamless results. Consequently, organizations should prioritize clear goals and measurable outcomes. Ultimately, a comprehensive approach ensures long-term growth and sustainable success for everyone involved in the process.',
+};
+function AiDetectorTool148() {
+  const [st, setSt] = useLocal120('zp-ai-detector-148', AID_EX148);
+  const r = useMemo(() => {
+    const sents = sentences147(st.text);
+    const ws = words147(st.text);
+    const lens = sents.map((s) => words147(s).length);
+    const avg = lens.length ? lens.reduce((a, b) => a + b, 0) / lens.length : 0;
+    const sd = lens.length ? Math.sqrt(lens.reduce((a, b) => a + (b - avg) * (b - avg), 0) / lens.length) : 0;
+    const cv = avg ? sd / avg : 0;
+    const lower = ' ' + String(st.text || '').toLowerCase() + ' ';
+    const formalHits = FORMAL148.filter((p) => lower.includes(p));
+    const contractions = (String(st.text || '').match(/\b\w+'(t|s|re|ve|ll|d|m)\b/gi) || []).length;
+    const trigrams = new Map<string, number>();
+    for (let i = 0; i + 2 < ws.length; i++) { const g = ws.slice(i, i + 3).join(' '); trigrams.set(g, (trigrams.get(g) || 0) + 1); }
+    const repeated = [...trigrams.entries()].filter((e) => e[1] > 1 && !STOP147.has(e[0].split(' ')[0])).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const uniqueRatio = ws.length ? new Set(ws).size / ws.length : 0;
+    let score = 0;
+    const signals: string[] = [];
+    if (sents.length >= 4 && cv < 0.35) { score += 30; signals.push('Sentence lengths are very even (average ' + avg.toFixed(1) + ' words, variation ' + Math.round(cv * 100) + '% — human drafts usually vary more).'); }
+    else if (sents.length >= 4) signals.push('Sentence lengths vary (average ' + avg.toFixed(1) + ' words, variation ' + Math.round(cv * 100) + '%), which reads more human.');
+    if (formalHits.length >= 3) { score += Math.min(30, formalHits.length * 6); signals.push(formalHits.length + ' stock formal phrases found: ' + formalHits.slice(0, 6).join(', ') + '.'); }
+    else signals.push('Only ' + formalHits.length + ' stock formal phrase' + (formalHits.length === 1 ? '' : 's') + ' found.');
+    if (ws.length > 80 && contractions === 0) { score += 15; signals.push('No contractions in ' + ws.length + ' words — formal or machine-polished text often avoids them.'); }
+    else signals.push(contractions + ' contraction' + (contractions === 1 ? '' : 's') + ' found, a casual human habit.');
+    if (repeated.length) { score += Math.min(15, repeated.length * 5); signals.push('Repeated phrases: ' + repeated.map((e) => '"' + e[0] + '" x' + e[1]).join(', ') + '.'); }
+    if (uniqueRatio > 0 && uniqueRatio < 0.45 && ws.length > 80) { score += 10; signals.push('Vocabulary repeats a lot (' + Math.round(uniqueRatio * 100) + '% unique words).'); }
+    score = Math.min(100, score);
+    const verdict = sents.length < 4 ? 'Too little text to judge — paste at least 4 sentences.' : score >= 60 ? 'Several AI-like signals' : score >= 35 ? 'Some AI-like signals' : 'Few AI-like signals';
+    const text = verdict + ' (signal score ' + score + '/100, ' + sents.length + ' sentences, ' + ws.length + ' words)\n\n' +
+      signals.map((s) => '- ' + s).join('\n') +
+      '\n\nImportant: this counts surface signals only — even sentence lengths, stock phrases, missing contractions, repetition. It cannot prove who or what wrote a text. Formal human writing scores high and edited AI text scores low, so never use this alone to accuse anyone.\n';
+    return { text, score, verdict, n: sents.length, words: ws.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Check a text for AI-like writing signals — even sentence lengths, stock formal phrases, missing contractions and repeated phrases. Signals only, never proof of who wrote it.</p>
+      <p className="text-sm" role="status"><strong>{r.verdict} — signal score {r.score}/100</strong> across {r.n} sentences and {r.words} words.</p>
+      <Field label="Text to check">
+        <textarea className={inputCls} rows={8} value={st.text} onChange={(e) => setSt({ text: e.target.value })} />
+      </Field>
+      <Output label="Signal report — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy report" />
+        <DlBtn text={r.text} filename="ai-signal-report.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(AID_EX148)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device. Formal human writing can score high and edited AI text can score low — treat the score as a prompt to read closely, not a verdict. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Article writer (full scaffold with word budget) ---- */
+const ART_EX148 = {
+  topic: 'How a small bakery cut its morning waste',
+  audience: 'independent cafe and bakery owners',
+  angle: 'the fix was counting, not new equipment',
+  points: 'Count what is left at close | Weigh unsold items for two weeks before changing anything\nBake to the weekday, not the weekend | Monday demand was 40% lower than Saturday\nTurn leftovers into a second product | Day-old loaves became breadcrumbs and croutons\nTell customers what changed | A small sign explained smaller morning batches',
+  cta: 'Start tonight: weigh what is left at close for seven days.',
+  target: '900',
+};
+function ArticleWriterTool148() {
+  const [st, setSt] = useLocal120('zp-article-writer-148', ART_EX148);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const target = Math.max(200, Math.min(5000, parseInt(st.target, 10) || 900));
+    const sections = lines148(st.points).map((l) => { const p = l.split('|').map((x) => x.trim()); return { head: p[0] || '', detail: p[1] || '' }; }).filter((s) => s.head);
+    const introWords = Math.round(target * 0.12);
+    const closeWords = Math.round(target * 0.1);
+    const perSection = sections.length ? Math.round((target - introWords - closeWords) / sections.length) : 0;
+    const missing = sections.filter((s) => !s.detail).length;
+    const body = sections.map((s, i) =>
+      '## ' + (i + 1) + '. ' + s.head + '  (about ' + perSection + ' words)\n' +
+      (s.detail ? cap144(s.detail) + (s.detail.endsWith('.') ? '' : '.') + '\n' : '[Add the detail for this section — what exactly happened?]\n') +
+      '[Your example: one real case, number or quote that proves this point.]\n' +
+      '[So what: one sentence on what the reader should do differently.]\n').join('\n');
+    const text = '# ' + (st.topic || 'Your article title') + '\n\n' +
+      'For: ' + (st.audience || '[your reader]') + '  ·  Angle: ' + (st.angle || '[your angle]') + '  ·  Target: ' + target + ' words\n\n' +
+      'Opening (about ' + introWords + ' words) — pick one hook:\n' +
+      '- The problem: name the exact moment your reader feels this, in their words.\n' +
+      '- The number: open with the most surprising figure you have.\n' +
+      '- The turn: "' + cap144(st.angle || 'the fix was simpler than expected') + '."\n' +
+      'Then promise what the article delivers and who it is for.\n\n' + body +
+      '\n## Closing (about ' + closeWords + ' words)\n' +
+      'Recap the ' + sections.length + ' points in one sentence each, then end on the action:\n' +
+      (st.cta || '[Your call to action — one specific next step.]') + '\n' +
+      (missing ? '\nNote: ' + missing + ' section' + (missing === 1 ? ' has' : 's have') + ' no detail after the | — those are marked in brackets above.\n' : '') +
+      '\nEverything in brackets is yours to write — this scaffold invents no facts, examples or quotes.\n';
+    return { text, sections: sections.length, perSection, target, missing };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn your topic and points into a full article scaffold — opening hooks, one section per point with a word budget, and a closing call to action. Your facts only; the parts only you can write stay in brackets.</p>
+      <p className="text-sm" role="status"><strong>{r.sections} sections at about {r.perSection} words each</strong> for your {r.target}-word target{r.missing ? ', ' + r.missing + ' missing detail' : ''}.</p>
+      <Field label="Article topic / working title"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+      <Field label="Who is it for?"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+      <Field label="Your angle — the one idea the article proves"><input className={inputCls} value={st.angle} onChange={(e) => set('angle', e.target.value)} /></Field>
+      <Field label="Sections — one per line as: Heading | the detail you will cover">
+        <textarea className={inputCls} rows={5} value={st.points} onChange={(e) => set('points', e.target.value)} />
+      </Field>
+      <Field label="Closing call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      <Field label="Target length (words)"><input className={inputCls} inputMode="numeric" value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+      <Output label="Article scaffold — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy scaffold" />
+        <DlBtn text={r.text} filename="article-scaffold.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ART_EX148)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A scaffold, not a finished article — examples and proof have to come from you. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Paragraph writer ---- */
+const PARA_EX148 = {
+  point: 'a weekly planning hour saves more time than any app',
+  support: 'it forces every commitment into one visible list\nconflicts show up on Sunday, not mid-meeting on Wednesday\nsaying no gets easier when the week is already full on paper',
+  example: 'last month I dropped two recurring meetings after seeing them side by side',
+  closing: 'the hour is not overhead, it is where the week gets decided',
+};
+function ParagraphWriterTool148() {
+  const [st, setSt] = useLocal120('zp-paragraph-writer-148', PARA_EX148);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const support = lines148(st.support);
+    const clean = (s: string) => String(s || '').trim().replace(/[.!?]+$/, '');
+    const trans = ['First', 'Second', 'Third', 'Fourth', 'Finally'];
+    const standard = [cap144(clean(st.point)) + '.',
+      ...support.map((s, i) => (trans[Math.min(i, trans.length - 1)]) + ', ' + clean(s) + '.'),
+      st.example ? 'For example, ' + clean(st.example) + '.' : '',
+      st.closing ? 'In short, ' + clean(st.closing) + '.' : ''].filter(Boolean).join(' ');
+    const short = [cap144(clean(st.point)) + '.',
+      support[0] ? cap144(clean(support[0])) + '.' : '',
+      st.closing ? cap144(clean(st.closing)) + '.' : ''].filter(Boolean).join(' ');
+    const formal = ['This paragraph argues that ' + clean(st.point) + '.',
+      ...support.map((s) => 'Evidence for this is that ' + clean(s) + '.'),
+      st.example ? 'A concrete instance: ' + clean(st.example) + '.' : '',
+      st.closing ? 'Therefore, ' + clean(st.closing) + '.' : ''].filter(Boolean).join(' ');
+    const text = 'Standard paragraph (' + words147(standard).length + ' words)\n' + standard +
+      '\n\nShort version (' + words147(short).length + ' words)\n' + short +
+      '\n\nFormal version (' + words147(formal).length + ' words)\n' + formal +
+      '\n\nBuilt only from your point, your supporting points and your example — reword any sentence that does not sound like you.\n';
+    return { text, standard, words: words147(standard).length, n: support.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build one solid paragraph from your main point, supporting points and an example — in standard, short and formal versions, using only what you typed.</p>
+      <p className="text-sm" role="status"><strong>Standard paragraph: {r.words} words</strong> from your point plus {r.n} supporting point{r.n === 1 ? '' : 's'}.</p>
+      <Field label="Main point (the topic sentence)"><input className={inputCls} value={st.point} onChange={(e) => set('point', e.target.value)} /></Field>
+      <Field label="Supporting points — one per line">
+        <textarea className={inputCls} rows={4} value={st.support} onChange={(e) => set('support', e.target.value)} />
+      </Field>
+      <Field label="One example (optional)"><input className={inputCls} value={st.example} onChange={(e) => set('example', e.target.value)} /></Field>
+      <Field label="Closing line (optional)"><input className={inputCls} value={st.closing} onChange={(e) => set('closing', e.target.value)} /></Field>
+      <Output label="Your paragraphs — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.standard} label="Copy standard paragraph" />
+        <DlBtn text={r.text} filename="paragraphs.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PARA_EX148)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your words, joined with plain transitions — nothing added that you did not write. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Post ideas generator ---- */
+const IDEAS_EX148 = {
+  niche: 'home coffee brewing',
+  audience: 'people who just bought their first grinder',
+  pillars: 'grind size\nwater temperature\nfresh beans\ncleaning the machine',
+};
+const ANGLES148: [string, (p: string, n: string) => string][] = [
+  ['The beginner mistake', (p) => 'The ' + p + ' mistake almost every beginner makes (and the 30-second fix)'],
+  ['Checklist', (p) => 'A 5-point ' + p + ' checklist to run before your next brew'],
+  ['Myth vs fact', (p, n) => 'Myth: ' + p + ' does not matter for ' + n + '. Here is what actually happens'],
+  ['Before / after', (p) => 'Before and after fixing my ' + p + ' — same beans, different cup'],
+  ['Answer the question', (p) => 'You asked: how do I get ' + p + ' right without buying more gear?'],
+  ['Teardown', (p) => 'I tested three ' + p + ' settings side by side so you do not have to'],
+  ['Story', (p) => 'The morning my ' + p + ' ruined a whole bag of beans — and what it taught me'],
+  ['Quick win', (p) => 'One ' + p + ' change you can make today that you will taste tomorrow'],
+];
+function PostIdeasTool148() {
+  const [st, setSt] = useLocal120('zp-post-ideas-148', IDEAS_EX148);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const pillars = lines148(st.pillars);
+    const ideas: string[] = [];
+    pillars.forEach((p) => ANGLES148.forEach(([name, make]) => ideas.push('[' + p + ' · ' + name + '] ' + make(p, st.niche || 'your niche'))));
+    const text = 'Post ideas for ' + (st.niche || 'your niche') + ' — for ' + (st.audience || 'your audience') + '\n' +
+      ideas.length + ' ideas: ' + pillars.length + ' pillars x ' + ANGLES148.length + ' angles. Star the ones you can actually make this week.\n\n' +
+      ideas.map((x, i) => (i + 1) + '. ' + x).join('\n') +
+      '\n\nEach idea is a starting hook, not a finished post — the example, photo or story has to be yours.\n';
+    return { text, count: ideas.length, pillars: pillars.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Brainstorm post ideas from your content pillars — every pillar crossed with eight proven angles: mistake, checklist, myth, before/after, question, teardown, story and quick win.</p>
+      <p className="text-sm" role="status"><strong>{r.count} post ideas</strong> from {r.pillars} pillar{r.pillars === 1 ? '' : 's'} x {ANGLES148.length} angles.</p>
+      <Field label="Your niche"><input className={inputCls} value={st.niche} onChange={(e) => set('niche', e.target.value)} /></Field>
+      <Field label="Who the posts are for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+      <Field label="Content pillars — one per line">
+        <textarea className={inputCls} rows={4} value={st.pillars} onChange={(e) => set('pillars', e.target.value)} />
+      </Field>
+      <Output label="Ideas — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy ideas" />
+        <DlBtn text={r.text} filename="post-ideas.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(IDEAS_EX148)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Hooks to start from — pair them with the content planner when you want dates. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Shorten content (compress inside sentences) ---- */
+const CUT148: [string, string][] = [
+  ['due to the fact that', 'because'], ['in order to', 'to'], ['at this point in time', 'now'],
+  ['in the event that', 'if'], ['a large number of', 'many'], ['the majority of', 'most'],
+  ['in spite of the fact that', 'although'], ['with regard to', 'about'], ['in terms of', 'for'],
+  ['has the ability to', 'can'], ['is able to', 'can'], ['are able to', 'can'],
+  ['it is important to note that', 'note that'], ['as a matter of fact', 'in fact'],
+  ['in the near future', 'soon'], ['on a daily basis', 'daily'], ['each and every', 'every'],
+  ['first and foremost', 'first'], ['in my opinion', ''], ['i think that', ''],
+  ['very', ''], ['really', ''], ['just', ''], ['actually', ''], ['basically', ''],
+  ['literally', ''], ['quite', ''], ['rather', ''], ['simply', ''],
+];
+const SHORT_EX148 = {
+  target: '70',
+  text: 'In order to really improve the onboarding process, it is important to note that a large number of new users actually stop at the very first step due to the fact that the form is basically too long. In my opinion, we should simply cut the form in half at this point in time, because the majority of the fields are just not needed on a daily basis. As a matter of fact, each and every field we remove makes the next step quite a bit easier, and users are able to finish in the near future instead of giving up.',
+};
+function ShortenTool148() {
+  const [st, setSt] = useLocal120('zp-shorten-148', SHORT_EX148);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    let out = String(st.text || '');
+    let edits = 0;
+    for (const [from, to] of CUT148) {
+      const re = new RegExp('\\b' + from.replace(/ /g, '\\s+') + '\\b', 'gi');
+      out = out.replace(re, (m) => { edits++; return to && m.charAt(0) === m.charAt(0).toUpperCase() && m.charAt(0) !== m.charAt(0).toLowerCase() ? cap144(to) : to; });
+    }
+    out = out.replace(/\s+([,.!?;:])/g, '$1').replace(/\s{2,}/g, ' ').replace(/(^|[.!?]\s+)([a-z])/g, (_m, a, b) => a + b.toUpperCase()).trim();
+    const targetPct = Math.max(30, Math.min(95, parseInt(st.target, 10) || 70));
+    const inWords = words147(st.text).length;
+    let sents = sentences147(out);
+    let dropped = 0;
+    const goal = Math.round(inWords * targetPct / 100);
+    while (sents.length > 1 && words147(sents.join(' ')).length > goal) {
+      // Drop the sentence whose important words repeat least in the text.
+      const freq = new Map<string, number>();
+      words147(st.text).forEach((w) => { if (!STOP147.has(w) && w.length > 2) freq.set(w, (freq.get(w) || 0) + 1); });
+      let worst = 0; let worstScore = Infinity;
+      sents.forEach((s, i) => {
+        if (i === 0) return;
+        const ws = words147(s).filter((w) => !STOP147.has(w));
+        const score = ws.length ? ws.reduce((a, w) => a + (freq.get(w) || 0), 0) / ws.length : 0;
+        if (score < worstScore) { worstScore = score; worst = i; }
+      });
+      sents = sents.filter((_s, i) => i !== worst);
+      dropped++;
+    }
+    const short = sents.join(' ');
+    const outWords = words147(short).length;
+    const pct = inWords ? Math.round(outWords / inWords * 100) : 0;
+    const text = 'Shortened (' + outWords + ' of ' + inWords + ' words, ' + pct + '% of the original; target ' + targetPct + '%)\n\n' +
+      (short || 'Paste some text and a shorter version will appear here.') +
+      '\n\nWhat was cut: ' + edits + ' filler phrase' + (edits === 1 ? '' : 's') + ' removed or shortened' +
+      (dropped ? ', then ' + dropped + ' lowest-value sentence' + (dropped === 1 ? '' : 's') + ' dropped to reach your target' : ', no sentences dropped') +
+      '. Read it once — cutting filler can occasionally cut meaning.\n';
+    return { text, short, inWords, outWords, pct, edits, dropped };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Make text shorter without losing the point — filler phrases are cut first, and only then are the lowest-value sentences dropped to reach your target length.</p>
+      <p className="text-sm" role="status"><strong>{r.outWords} of {r.inWords} words left ({r.pct}%)</strong> — {r.edits} filler edits{r.dropped ? ', ' + r.dropped + ' sentences dropped' : ', no sentences dropped'}.</p>
+      <Field label="Keep about this share of the words (%)"><input className={inputCls} inputMode="numeric" value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+      <Field label="Your text">
+        <textarea className={inputCls} rows={7} value={st.text} onChange={(e) => set('text', e.target.value)} />
+      </Field>
+      <Output label="Shortened text — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.short} label="Copy shortened text" />
+        <DlBtn text={r.text} filename="shortened.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SHORT_EX148)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your sentences, tightened — nothing rewritten from scratch. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- YouTube summary (from a pasted transcript) ---- */
+const YT_EX148 = {
+  title: 'How sourdough starters actually work',
+  transcript: '0:00 Welcome back. Today we are looking at why your sourdough starter rises, falls, and sometimes smells like nail polish.\n0:42 A starter is just flour and water, but within days wild yeast and bacteria move in and start eating the sugars in the flour.\n1:35 The bubbles you see are carbon dioxide from the yeast. When the starter doubles in four to six hours, the yeast population is strong enough to raise bread.\n2:20 If it smells sharp or like acetone, the starter is hungry. The bacteria keep producing acid even after the yeast slows down.\n3:05 Feeding twice a day at room temperature keeps the acid in check. A fridge starter only needs one feed a week.\n3:48 The float test is unreliable. A spoonful can float or sink depending on how you scoop it, so watch the rise instead.\n4:30 To sum up: feed on a schedule, watch for the double, and do not panic about the smell. Next week we bake with it.',
+};
+function YoutubeSummaryTool148() {
+  const [st, setSt] = useLocal120('zp-youtube-summary-148', YT_EX148);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const segs: { t: string; sec: number; text: string }[] = [];
+    lines148(st.transcript).forEach((l) => {
+      const m = l.match(/^\[?(\d{1,2}):(\d{2})(?::(\d{2}))?\]?\s*[-–—:]?\s*(.*)$/);
+      if (m) {
+        const sec = m[3] !== undefined ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : (+m[1]) * 60 + (+m[2]);
+        const t = m[3] !== undefined ? m[1] + ':' + m[2] + ':' + m[3] : m[1] + ':' + m[2];
+        if (m[4]) segs.push({ t, sec, text: m[4] });
+      } else if (segs.length) segs[segs.length - 1].text += ' ' + l;
+      else segs.push({ t: '0:00', sec: 0, text: l });
+    });
+    const all = segs.map((s) => s.text).join(' ');
+    const freq = new Map<string, number>();
+    words147(all).forEach((w) => { if (!STOP147.has(w) && w.length > 2) freq.set(w, (freq.get(w) || 0) + 1); });
+    const points = segs.map((s) => {
+      const sents = sentences147(s.text);
+      const best = sents.map((x) => {
+        const ws = words147(x).filter((w) => !STOP147.has(w));
+        return { x, score: ws.length ? ws.reduce((a, w) => a + (freq.get(w) || 0), 0) / ws.length : 0 };
+      }).sort((a, b) => b.score - a.score)[0];
+      return { t: s.t, line: best ? best.x : s.text };
+    });
+    const lastSec = segs.length ? segs[segs.length - 1].sec : 0;
+    const totalWords = words147(all).length;
+    const wpm = lastSec > 0 ? Math.round(totalWords / (lastSec / 60)) : 0;
+    const keywords = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map((e) => e[0]);
+    const text = (st.title || 'Video summary') + '\n' + segs.length + ' timestamped sections, ' + totalWords + ' transcript words' +
+      (wpm ? ', about ' + wpm + ' words a minute' : '') + '. Key words: ' + (keywords.join(', ') || '—') + '\n\n' +
+      'Key points, in the order they were said:\n' +
+      points.map((p) => p.t + ' — ' + p.line).join('\n') +
+      '\n\nPaste a transcript with timestamps (YouTube: open the description, tap "...more", then "Open transcript") and each section keeps the time its key point was said. Sentences are the speaker\'s own, picked by repeated key words — nothing is paraphrased.\n';
+    return { text, points: points.length, words: totalWords, wpm };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Summarize a YouTube video from its transcript — paste the timestamped transcript and get the key point of each section, with the time it was said.</p>
+      <p className="text-sm" role="status"><strong>{r.points} key points from {r.words} transcript words</strong>{r.wpm ? ', about ' + r.wpm + ' words a minute' : ''}.</p>
+      <Field label="Video title"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+      <Field label="Transcript with timestamps — one section per line, like 1:35 then the words">
+        <textarea className={inputCls} rows={8} value={st.transcript} onChange={(e) => set('transcript', e.target.value)} />
+      </Field>
+      <Output label="Summary — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy summary" />
+        <DlBtn text={r.text} filename="youtube-summary.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(YT_EX148)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Works from the transcript you paste — no video is fetched or uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -34929,6 +35302,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'story-generator': return <StoryTool147 />;
     case 'essay-writer': return <EssayTool147 />;
     case 'title-rewriter': return <TitleTool147 />;
+    case 'ai-detector': return <AiDetectorTool148 />;
+    case 'article-writer': return <ArticleWriterTool148 />;
+    case 'paragraph-writer': return <ParagraphWriterTool148 />;
+    case 'post-ideas-generator': return <PostIdeasTool148 />;
+    case 'shorten-content': return <ShortenTool148 />;
+    case 'youtube-summary-generator': return <YoutubeSummaryTool148 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
