@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1078 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1084 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1078 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1084 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -296,6 +296,7 @@
 - [Secret Scrubber](https://zeropdf.cv/secret-scrubber/): Paste logs, code or config and mask API keys, tokens, passwords, emails, IPs and internal URLs before sharing — all on your device.
 - [GDPR Checklist](https://zeropdf.cv/gdpr-checklist/): A 49-step GDPR checklist for small SaaS teams: data mapping, lawful basis, privacy notice, cookies, DPAs, transfers, rights, breaches and accountability.
 - [security.txt Generator](https://zeropdf.cv/security-txt-generator/): Build an RFC 9116 security.txt so researchers can report problems to you, with every field checked as you type.
+- [SOC 2 Readiness Checklist](https://zeropdf.cv/soc-2-readiness-checklist/): Everything to have in place before a SOC 2 audit: scope, policies, access reviews, change management, incidents and evidence, with progress per section.
 - [Restrict PDF](https://zeropdf.cv/pdf-restrict/): Apply printing, copying and editing restrictions to a PDF — opens without a password.
 - [Encrypt / Protect PDF](https://zeropdf.cv/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
 - [Remove Password](https://zeropdf.cv/remove-password/): Decrypt password-protected PDFs you own right in your browser.
@@ -579,6 +580,11 @@
 - [Sensitivity Table](https://zeropdf.cv/sensitivity-table/): See which input matters most: pick a runway, LTV, profit, MRR or CAC payback model, or your own formula, and grid two inputs against each other.
 - [Shopify Orders Analyzer](https://zeropdf.cv/shopify-orders-analyzer/): Drop your Shopify orders CSV for average order value, repeat customer rate, revenue by month, best sellers, discount codes and top countries.
 - [SLA Response Time Calculator](https://zeropdf.cv/sla-response-time-calculator/): When is that ticket really due? Business hours, holidays and two time zones turn SLA targets into exact first-response and resolution deadlines.
+- [SPF and DMARC Record Generator](https://zeropdf.cv/spf-and-dmarc-record-generator/): Tick the services that send mail as your domain and copy ready SPF and DMARC TXT records, with lookup counting and a record checker.
+- [Sprint Capacity Planner](https://zeropdf.cv/sprint-capacity-planner/): How much can the team really take on? Days off, meetings and focus per person become the hours and story points available this sprint.
+- [Startup Name Generator](https://zeropdf.cv/startup-name-generator/): Turn a few keywords into brandable name ideas: compounds, prefixes, blends, misspellings and invented words, with a starred shortlist.
+- [Stock Option Value Calculator](https://zeropdf.cv/stock-option-value-calculator/): What could your startup options be worth at low, mid and high exits, after future dilution and investor preferences, before and after tax.
+- [Stripe Export Analyzer](https://zeropdf.cv/stripe-export-analyzer/): Drop a Stripe Subscriptions or Payments CSV for MRR, churn, cohort retention and LTV, or net revenue and top customers. Nothing is uploaded.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
