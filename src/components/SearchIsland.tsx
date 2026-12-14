@@ -39,9 +39,30 @@ export default function SearchIsland({ variant = 'nav' }: { variant?: 'nav' | 'h
   }, [index, variant]);
 
   const q = query.trim().toLowerCase();
+  // Ranked search: exact name/synonym phrase first (so merged tools are
+  // found by every old name, e.g. "exif viewer" -> Metadata Remover),
+  // then name matches, synonym matches, and description matches.
+  const score = (t: SearchEntry) => {
+    if (!q) return 0;
+    const name = t.n.toLowerCase();
+    const syn = (t.a || '').toLowerCase();
+    if (name === q || syn.split(' ').join(' ').includes(q) && syn.split(/\s{2,}/).includes(q)) return 100;
+    if (name.startsWith(q)) return 90;
+    if (name.includes(q)) return 80;
+    if (syn.includes(q)) return 70;
+    if (t.s.replace(/-/g, ' ').includes(q)) return 60;
+    const terms = q.split(/\s+/);
+    const hay = `${name} ${syn} ${t.d.toLowerCase()} ${t.c.toLowerCase()}`;
+    if (terms.every((term) => hay.includes(term))) return 40;
+    if (t.d.toLowerCase().includes(q) || t.c.toLowerCase().includes(q)) return 20;
+    return -1;
+  };
   const matches = (index || [])
-    .filter((t) => !q || t.n.toLowerCase().includes(q) || t.d.toLowerCase().includes(q) || t.c.toLowerCase().includes(q) || t.s.includes(q) || (t.a || '').toLowerCase().includes(q))
-    .slice(0, 18);
+    .map((t) => ({ t, sc: score(t) }))
+    .filter((x) => x.sc >= 0)
+    .sort((a, b) => b.sc - a.sc)
+    .slice(0, 18)
+    .map((x) => x.t);
 
   if (variant === 'hero') {
     return (
