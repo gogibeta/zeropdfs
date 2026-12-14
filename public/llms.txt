@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1016 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1028 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1016 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1028 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -57,6 +57,7 @@
 - [FAQ Page Builder](https://zeropdf.cv/faq-page-builder/): Write questions and answers once and get an accessible accordion, plain HTML, Markdown and matching FAQPage JSON-LD, with unsafe tags escaped and flagged.
 - [hreflang Tag Generator](https://zeropdf.cv/hreflang-tag-generator/): Build hreflang tags for every language version of a page as HTML, sitemap entries or HTTP headers, with checks for en-UK and missing x-default.
 - [JSONL Validator](https://zeropdf.cv/jsonl-validator/): Check every line of a fine-tuning file for OpenAI chat or prompt and completion format, find bad lines and repeats, and download the valid lines only.
+- [Lighthouse Report Viewer](https://zeropdf.cv/lighthouse-report-viewer/): Open a Lighthouse JSON report to see category scores, core metrics like LCP and CLS, and failed audits sorted by estimated savings.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -338,6 +339,7 @@
 - [Headline Analyzer](https://zeropdf.cv/headline-analyzer/): Compare up to 5 headlines with a rule-based score: length, word balance, format, clarity and first/last words — every point explained.
 - [Jargon Finder](https://zeropdf.cv/jargon-finder/): Paste an email, job post or landing page and every buzzword is marked, counted per 100 words and paired with plainer words, plus a plain version.
 - [Keyword Density Checker](https://zeropdf.cv/keyword-density-checker/): Paste copy or a page's HTML to see your top words and 2 and 3 word phrases, and where your target keywords appear: first 100 words, title or headings, last paragraph.
+- [Markdown Table Generator](https://zeropdf.cv/markdown-table-generator/): Edit cells in a grid, paste from a spreadsheet, CSV or Markdown, set alignment, sort or transpose, and copy Markdown or HTML.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -513,6 +515,16 @@
 - [Launch Checklist](https://zeropdf.cv/launch-checklist/): A 40-task launch checklist for SaaS and Product Hunt launches, from two weeks before to the week after, with why each task matters and Markdown export.
 - [Launch Day Timeline](https://zeropdf.cv/launch-day-timeline/): Plan launch day hour by hour across time zones: Product Hunt Pacific time, Europe, the US and your own clock side by side, with a calendar download.
 - [Lead Scoring Calculator](https://zeropdf.cv/lead-scoring-calculator/): Score leads on fit and engagement with your own rules, split them into SQL, MQL and cold, and import or export your list as CSV.
+- [Lead Value Calculator](https://zeropdf.cv/lead-value-calculator/): Use your close rate, or MQL and SQL rates, with customer value to see what a lead is worth and the most you can pay per lead.
+- [Lean Canvas Builder](https://zeropdf.cv/lean-canvas-builder/): Fill the 9 Lean Canvas boxes in the classic layout, start from an example, then export a clean PNG, PDF or Markdown.
+- [Lifetime Deal Calculator](https://zeropdf.cv/lifetime-deal-calculator/): Compare a one-off lifetime deal with the subscriptions you give up, see when subscriptions overtake it and what support keeps costing.
+- [Loan and Venture Debt Calculator](https://zeropdf.cv/loan-and-venture-debt-calculator/): See monthly payments, total interest, fees, balloon and the real yearly cost of a loan or venture debt deal, with a full repayment schedule.
+- [LTV Calculator](https://zeropdf.cv/ltv-calculator/): Work out customer lifetime value from revenue per customer, gross margin and churn, and check your LTV:CAC ratio and payback.
+- [SaaS Magic Number Calculator](https://zeropdf.cv/magic-number-calculator/): Divide net new ARR by last quarter's sales and marketing spend to see sales efficiency, a verdict and the implied CAC payback.
+- [Mail Merge Previewer](https://zeropdf.cv/mail-merge-previewer/): Paste a CSV and a template with column tags and fallbacks, preview every personalized email, spot missing values and export the merged CSV.
+- [Max CPA Calculator](https://zeropdf.cv/max-cpa-calculator/): Find the most you can pay to acquire a customer from revenue, margin and lifetime at your target LTV:CAC, plus your max CPC.
+- [Merge Tag Checker](https://zeropdf.cv/merge-tag-checker/): Paste an email template to catch broken merge tags, missing fallbacks and misspelled fields in any syntax, then preview each recipient.
+- [MRR and ARR Calculator](https://zeropdf.cv/mrr-and-arr-calculator/): Add new, expansion, contraction and churned MRR to get ending MRR, ARR, net new MRR, growth and net revenue retention.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
