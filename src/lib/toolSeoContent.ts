@@ -856,7 +856,134 @@ function buildDescription(tool: ToolDef, profile: DomainProfile, seed: number): 
   return combined.slice(0, 152).replace(/\s+\S*$/, '').trim() + '...';
 }
 
+
+// Batch 129: hand-written top-level SEO guide for the merged metadata tool
+// (replaces remove-metadata / exif-remover / exif-viewer / image-metadata /
+// exif-gps-inspector). One canonical page targeting every query those five
+// pages split between them.
+function metadataRemoverGuide(): ToolSeoGuide {
+  return {
+    title: 'Metadata Remover & EXIF Viewer — Free, No Upload | ZeroPDF',
+    description:
+      'Remove EXIF, GPS, XMP & IPTC metadata from JPEG, PNG, HEIC, WebP, TIFF & PDF — lossless, no size limit, batch, verified clean. Free, 100% in-browser.',
+    schemaCategory: 'UtilitiesApplication',
+    featureList: [
+      'View all EXIF, GPS, XMP, IPTC, ICC and C2PA metadata grouped like ExifTool',
+      'Remove all metadata, or GPS / EXIF / XMP / IPTC / comments only',
+      'Lossless cleaning — image data copied byte-for-byte, never re-encoded',
+      'No file size limit and no upload — everything runs in your browser',
+      'Batch clean many files at once with ZIP download',
+      'Verified-clean proof: every cleaned file is re-read to show what remains',
+      'JPEG, PNG, GIF, WebP, TIFF/DNG/RAW, HEIC/HEIF, AVIF, JPEG XL, BMP, ICO, PSD, SVG, EXR and PDF',
+      'GPS coordinates with map link, searchable fields, JSON export',
+      'Keep-ICC colour profile and keep-orientation options',
+    ],
+    intro: [
+      'Metadata Remover & EXIF Viewer is the free online ExifTool-style tool that shows you everything hidden inside your photos and PDFs — camera make and model, lens, date and time, GPS location, author, copyright, editing history — and then removes exactly what you choose. It replaces our old Remove Metadata, EXIF Remover, EXIF Viewer, Image Metadata and EXIF GPS Inspector pages with one faster, complete tool.',
+      'Unlike most online metadata removers, this tool never re-encodes your image. Cleaning is lossless byte-level surgery: the picture data is copied verbatim and only the metadata segments, chunks and boxes are dropped, so quality is bit-identical and even a 100 MB photo cleans in milliseconds. There is no file size limit, no sign-up, and zero upload — your files never leave this device.',
+      'Drop one file or a whole batch. You first see every metadata field grouped by EXIF, GPS, XMP, IPTC, ICC and C2PA, with GPS coordinates linked to a map. Then clean all metadata at once, or remove only the GPS location, only EXIF, only XMP, only IPTC, or only comments — and download files that are re-read and verified clean before you share them.',
+    ],
+    sections: [
+      {
+        h2: 'How to Remove Metadata from a Photo or PDF',
+        paragraphs: [
+          'Removing EXIF and GPS data takes under a minute and works the same for a single screenshot or a batch of camera RAW files:',
+        ],
+        steps: [
+          'Drop your images or PDFs into the tool — JPEG, PNG, HEIC, WebP, TIFF, RAW, AVIF and PDF are all accepted, any size, as many as you like.',
+          'Review the metadata panel: every EXIF, GPS, XMP, IPTC, ICC and C2PA field found, grouped and searchable, with a red GPS warning and map link when location data is present.',
+          'Choose what to remove — All metadata, GPS location only, EXIF only, XMP only, IPTC only, or Comments only — and optionally keep the ICC colour profile or the orientation tag.',
+          'Click Clean, check the verified-clean badge on each file (the cleaned file is re-read to prove zero metadata remains), then download files individually or as one ZIP.',
+        ],
+      },
+      {
+        h2: 'What Metadata Reveals About You',
+        paragraphs: [
+          'Every photo from a phone or camera carries a hidden diary. EXIF data records the exact device, lens, exposure settings and the second the shutter fired. GPS tags store the precise coordinates where you stood — often your home, office or child\u2019s school. XMP and IPTC fields add your name, headline, keywords and full editing history, Photoshop data can embed thumbnails of earlier versions, and C2PA content credentials attach a signed provenance record. PDFs leak author, company, software and creation dates in their document info and XMP stream.',
+          'Sharing the original file shares all of it. Social platforms strip some fields, but email, messaging apps, marketplaces, forums and direct downloads usually pass the original through untouched. Cleaning metadata before you share is the only reliable way to control what strangers can learn from your files.',
+        ],
+        bullets: [
+          { heading: 'GPS location', body: 'Latitude, longitude and altitude accurate to a few metres, shown here in decimal degrees with a map link so you can see exactly what others would see.' },
+          { heading: 'Device & identity', body: 'Camera make, model, serial numbers, lens, artist, copyright and owner names stored in EXIF, XMP and IPTC fields.' },
+          { heading: 'History & thumbnails', body: 'Edit history, software names, original filenames, embedded thumbnails and C2PA provenance that can reveal cropped-out content and workflow.' },
+        ],
+      },
+      {
+        h2: 'Supported Formats — Every Image Type and PDF',
+        paragraphs: [
+          'One tool for every format, old and new. JPEG, PNG and APNG, GIF, WebP, TIFF and BigTIFF, Adobe DNG and camera RAW (Canon CR2/CR3, Nikon NEF, Sony ARW, Olympus ORF, Panasonic RW2, Pentax PEF, Fujifilm RAF), HEIC and HEIF from iPhones, AVIF, JPEG XL, BMP, ICO/CUR icons, Photoshop PSD, SVG, TGA, QOI, OpenEXR, Radiance HDR, Netpbm (PPM/PGM/PBM/PAM) and PDF documents.',
+          'For each format the engine understands the real container structure — JPEG APP segments, PNG chunks, WebP RIFF chunks, TIFF IFD trees, HEIF meta items, JPEG XL boxes, PDF info dictionaries and XMP streams — the same structures ExifTool reads. That is why it finds fields simpler tools miss, including Photoshop IRB resources, MPF multi-picture data, PNG text chunks, GIF comment extensions and trailing data appended after the image.',
+        ],
+      },
+      {
+        h2: 'Lossless Cleaning vs. Re-Encoding (and vs. ExifTool)',
+        paragraphs: [
+          'Most websites "remove EXIF" by decoding your photo and saving it again as a new JPEG. That destroys quality, changes dimensions and colour, strips animation, and fails completely on HEIC, RAW and TIFF files. This tool works like ExifTool\u2019s -all= delete: it removes the metadata containers and copies the image data byte-for-byte, so the cleaned file is the same picture at the same quality, usually smaller by exactly the metadata removed.',
+          'You get ExifTool-grade reading and deletion — grouped tags, GPS handling, selective group removal, thumbnail and C2PA stripping — without installing Perl or uploading private photos to a server. Where a format uses absolute internal offsets that must not move (HEIC/HEIF items, camera RAW), metadata payloads are overwritten in place so the file stays valid, and the tool tells you when it does this.',
+        ],
+      },
+      {
+        h2: 'Remove GPS Location from Photos Before Sharing',
+        paragraphs: [
+          'If you only care about location privacy, choose "GPS location only": the GPS IFD is rebuilt out of the EXIF block and GPS properties are stripped from XMP, while camera settings, dates and everything else stay intact. It is the right mode for photographers who want to keep their EXIF portfolio data but never publish where a shot was taken, and for anyone posting photos of home, family or valuables for sale.',
+          'The viewer flags every file that contains GPS with a warning in the file list, so in a batch of hundreds you can spot the risky ones instantly, clean them, and verify the coordinates are gone before anything is uploaded anywhere.',
+        ],
+      },
+      {
+        h2: 'Common Issues and Quick Fixes',
+        paragraphs: ['A few things to know for perfect results:'],
+        bullets: [
+          { heading: 'Portrait photo rotated after cleaning', body: 'Orientation lives in EXIF. Tick "Keep orientation tag only" and the tool rebuilds a minimal EXIF block containing just the orientation, so the photo displays correctly with everything else removed.' },
+          { heading: 'Colours look different', body: 'Removing the ICC profile can shift colours in wide-gamut photos. Tick "Keep ICC colour profile" to preserve exact colour while still deleting all personal metadata.' },
+          { heading: 'Password-protected PDF', body: 'Restricted PDFs are decrypted losslessly first. PDFs that need a user password to open must be unlocked first — the tool says so plainly instead of producing a broken file.' },
+        ],
+      },
+    ],
+    faqs: [
+      {
+        q: 'How do I remove EXIF data from a photo online for free?',
+        a: 'Drop the photo into Metadata Remover & EXIF Viewer, review the EXIF fields it finds, keep "All metadata" selected, click Clean, and download the verified-clean file. It is free, unlimited, and nothing is uploaded.',
+      },
+      {
+        q: 'Does removing metadata reduce image quality?',
+        a: 'No. Cleaning is lossless: image data is copied byte-for-byte and only metadata is dropped. Unlike tools that re-encode to JPEG, your pixels, dimensions, animation and colour stay bit-identical.',
+      },
+      {
+        q: 'Which file formats are supported?',
+        a: 'JPEG, PNG/APNG, GIF, WebP, TIFF/BigTIFF, DNG and camera RAW (CR2, CR3, NEF, ARW, ORF, RW2, PEF, RAF), HEIC/HEIF, AVIF, JPEG XL, BMP, ICO, PSD, SVG, TGA, QOI, EXR, HDR, Netpbm and PDF — with no file size limit.',
+      },
+      {
+        q: 'Can I remove only the GPS location and keep other EXIF?',
+        a: 'Yes. Choose "GPS location only" and the GPS block plus XMP GPS properties are removed while camera make, settings and dates remain. The GPS warning and map link show you exactly what was exposed.',
+      },
+      {
+        q: 'Is this an online alternative to ExifTool?',
+        a: 'Yes — it reads and deletes metadata with ExifTool-style grouping (EXIF, GPS, XMP, IPTC, ICC, Photoshop, C2PA) and selective group removal, entirely in your browser with no installation and no upload.',
+      },
+      {
+        q: 'Are my photos uploaded to a server?',
+        a: 'Never. All reading and cleaning happens locally in your browser tab. Zero bytes leave your device, which you can verify in your browser\u2019s network inspector.',
+      },
+      {
+        q: 'Can I clean many photos at once?',
+        a: 'Yes. Drop a whole batch, clean everything in one click, see the verified-clean status and size saved per file, and download them individually or as a single ZIP.',
+      },
+      {
+        q: 'How do I know the metadata is really gone?',
+        a: 'Every cleaned file is automatically re-read with the same engine and the result is shown per file — "Verified clean — 0 metadata fields remain" — along with the list of exactly what was removed.',
+      },
+    ],
+    workflowLinks: [
+      { slug: 'edit-pdf-metadata', name: 'Edit PDF Metadata', reason: 'Edit individual PDF title, author and keyword fields instead of removing them all.' },
+      { slug: 'privacy-scanner', name: 'PDF Privacy Scanner', reason: 'Audit a PDF for hidden metadata, scripts, attachments and revisions, then strip them.' },
+      { slug: 'image-resize', name: 'Image Resize', reason: 'Resize the cleaned photo to exact dimensions or file-size targets for upload forms.' },
+      { slug: 'remove-background', name: 'Remove Background', reason: 'Cut out the subject of your cleaned photo with a transparent background.' },
+    ],
+  };
+}
+
 export function getToolSeoGuide(tool: ToolDef): ToolSeoGuide {
+  if (tool.slug === 'metadata-remover') return metadataRemoverGuide();
   const profile = classifyTool(tool);
   const seed = hashSlug(tool.slug);
   const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
