@@ -15,6 +15,7 @@ import GeminiWatermarkRemover from '../components/GeminiWatermarkRemover';
 import ScreenshotEditor from '../components/ScreenshotEditor';
 import { warmupBgMethod, cutoutInWorker, isBgWorkerAvailable } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
+import MetadataCleaner from './MetadataCleaner';
 
 const SOCIAL_PRESETS: Record<string, [number, number]> = {
   'instagram-post-image': [1080, 1080],
@@ -142,6 +143,11 @@ function RegionOverlay({ img, rects, onRects, single }: {
 
 export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  // Batch 128: ExifTool-style metadata viewer + cleaner (lossless byte
+  // surgery, all image formats + PDF) replaces the old canvas re-encode.
+  if (s === 'remove-metadata' || s === 'exif-remover' || s === 'exif-viewer' || s === 'image-metadata') {
+    return <MetadataCleaner tool={tool} />;
+  }
   // Social preset picker (social-image-maker / social-image-resizer): the
   // dimensions come from the chosen preset, not from the slug.
   const [socialPreset, setSocialPreset] = useState('instagram-post-image');
