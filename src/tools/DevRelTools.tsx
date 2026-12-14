@@ -10377,6 +10377,1208 @@ function GdprChecklistTool() {
   );
 }
 
+
+/* ---------------- Batch 118: brokefounder pack part 12 ---------------- */
+/* Google Ads Preview (responsive search ad) */
+
+const wideLen118 = (s: string) => [...s].reduce((a, ch) => a + (/[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]/.test(ch) ? 2 : 1), 0);
+const csvCell118 = (v: string | number) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+
+interface AdPart118 { text: string; pin: number }
+const ADS_H0: AdPart118[] = [
+  'Invoicing That Chases Itself', 'Get Paid 2x Faster', 'Simple Invoicing Software',
+  'Automatic Payment Reminders', 'Invoicing Software for Teams', 'Card Payments Built In',
+  'Stop Chasing Late Payments', 'Free for 10 Invoices', 'Set Up in 5 Minutes',
+].map((text, i) => ({ text, pin: i === 0 ? 1 : 0 }));
+const ADS_D0: AdPart118[] = [
+  'Send invoices that follow up on their own. Reminders stop the moment a client pays.',
+  'Take card and bank payments on every invoice. See who paid and who is late at a glance.',
+  'Free for your first 10 invoices, then $12 a month. Cancel any time, no card to start.',
+].map((text) => ({ text, pin: 0 }));
+
+function pickCombo118(parts: AdPart118[], slots: number, shuffle: boolean): number[] {
+  const filled = parts.map((p, i) => ({ p, i })).filter((x) => x.p.text.trim());
+  const out: number[] = [];
+  for (let pos = 1; pos <= slots; pos++) {
+    const pinned = filled.filter((x) => x.p.pin === pos && !out.includes(x.i));
+    const pool = pinned.length ? pinned : filled.filter((x) => x.p.pin === 0 && !out.includes(x.i));
+    if (!pool.length) break;
+    out.push(shuffle ? pool[Math.floor(Math.random() * pool.length)].i : pool[0].i);
+  }
+  return out;
+}
+
+function GoogleAdsPreviewTool() {
+  const [finalUrl, setFinalUrl] = useState('https://acme.com/invoicing');
+  const [path1, setPath1] = useState('invoicing');
+  const [path2, setPath2] = useState('freelancers');
+  const [business, setBusiness] = useState('Acme');
+  const [keyword, setKeyword] = useState('invoicing software');
+  const [heads, setHeads] = useState<AdPart118[]>(() => [...ADS_H0, ...Array.from({ length: 6 }, () => ({ text: '', pin: 0 }))]);
+  const [descs, setDescs] = useState<AdPart118[]>(() => [...ADS_D0, { text: '', pin: 0 }]);
+  const [device, setDevice] = useState<'desktop' | 'phone'>('desktop');
+  const [combo, setCombo] = useState(1);
+  const [hPick, setHPick] = useState<number[]>(() => pickCombo118([...ADS_H0, ...Array.from({ length: 6 }, () => ({ text: '', pin: 0 }))], 3, false));
+  const [dPick, setDPick] = useState<number[]>(() => pickCombo118([...ADS_D0, { text: '', pin: 0 }], 2, false));
+
+  const r = useMemo(() => {
+    const h = heads.filter((x) => x.text.trim());
+    const d = descs.filter((x) => x.text.trim());
+    const checks: { level: 'Fix' | 'Check' | 'OK'; text: string }[] = [];
+    const dup = (arr: AdPart118[], label: string) => {
+      const seen = new Map<string, number>();
+      arr.forEach((x) => { const k = x.text.trim().toLowerCase(); if (k) seen.set(k, (seen.get(k) || 0) + 1); });
+      seen.forEach((n, k) => { if (n > 1) checks.push({ level: 'Fix', text: `Duplicate ${label}: "${k}" appears ${n} times. Google rejects duplicate headlines and descriptions.` }); });
+    };
+    dup(heads, 'headline'); dup(descs, 'description');
+    heads.forEach((x, i) => {
+      if (!x.text.trim()) return;
+      if (wideLen118(x.text) > 30) checks.push({ level: 'Fix', text: `Headline ${i + 1} is ${wideLen118(x.text)} of 30 characters — too long to save.` });
+      if (x.text.includes('!')) checks.push({ level: 'Fix', text: `Headline ${i + 1} has an exclamation mark. Google does not allow them in headlines.` });
+    });
+    descs.forEach((x, i) => {
+      if (!x.text.trim()) return;
+      if (wideLen118(x.text) > 90) checks.push({ level: 'Fix', text: `Description ${i + 1} is ${wideLen118(x.text)} of 90 characters — too long to save.` });
+      if ((x.text.match(/!/g) || []).length > 1) checks.push({ level: 'Fix', text: `Description ${i + 1} has more than one exclamation mark. One per description is the limit.` });
+    });
+    [...heads, ...descs].forEach((x) => {
+      const caps = x.text.split(/\s+/).filter((w) => /^[A-Z]{3,}$/.test(w.replace(/[^A-Za-z]/g, '')));
+      if (caps.length) checks.push({ level: 'Check', text: `Capitals for emphasis (${caps.join(', ')}) in "${x.text.trim()}". Google can reject that; use normal case.` });
+      if (/([!?.])\1|(\$)\2/.test(x.text)) checks.push({ level: 'Check', text: `Repeated punctuation in "${x.text.trim()}" — a common rejection reason.` });
+    });
+    if (wideLen118(path1) > 15) checks.push({ level: 'Fix', text: `Path 1 is ${wideLen118(path1)} of 15 characters.` });
+    if (wideLen118(path2) > 15) checks.push({ level: 'Fix', text: `Path 2 is ${wideLen118(path2)} of 15 characters.` });
+    if (!/^https?:\/\/[^\s]+\.[^\s]+/.test(finalUrl.trim())) checks.push({ level: 'Fix', text: 'The final URL does not look like a full web address (it needs https:// and a domain).' });
+    if (h.length < 3) checks.push({ level: 'Fix', text: `Only ${h.length} headline${h.length === 1 ? '' : 's'} — a responsive search ad needs at least 3.` });
+    if (d.length < 2) checks.push({ level: 'Fix', text: `Only ${d.length} description${d.length === 1 ? '' : 's'} — at least 2 are required.` });
+    if (d.length >= 2 && d.length < 4) checks.push({ level: 'Check', text: `${d.length} descriptions. Adding all 4 gives Google more to combine.` });
+    if (h.length >= 3 && h.length < 9) checks.push({ level: 'Check', text: `${h.length} headlines. More headlines (up to 15) give Google more combinations to test.` });
+    const kw = keyword.trim().toLowerCase();
+    if (kw) {
+      const n = h.filter((x) => x.text.toLowerCase().includes(kw)).length;
+      checks.push(n
+        ? { level: 'OK', text: `${n} headline${n === 1 ? '' : 's'} contain "${keyword.trim()}".` }
+        : { level: 'Check', text: `No headline contains your main keyword "${keyword.trim()}". Matching the search tends to lift click rate.` });
+    }
+    const pinned = heads.filter((x) => x.text.trim() && x.pin > 0).length + descs.filter((x) => x.text.trim() && x.pin > 0).length;
+    const pinPerPos = [1, 2, 3].map((pos) => heads.filter((x) => x.text.trim() && x.pin === pos).length);
+    if (pinPerPos.every((n) => n === 1)) checks.push({ level: 'Check', text: 'One headline is pinned to each position, so only one combination can ever show. Pin two or three to a position to keep some rotation.' });
+    else if (pinned >= 4) checks.push({ level: 'Check', text: `${pinned} parts are pinned. Every pin cuts the combinations Google can test — pin only what must always show.` });
+    let domain = finalUrl.trim().replace(/^https?:\/\//, '').split('/')[0];
+    const display = domain + (path1.trim() ? '/' + path1.trim() : '') + (path2.trim() ? '/' + path2.trim() : '');
+    // Desktop third headline: estimate rendered width at 20px Arial.
+    const shownH = hPick.map((i) => heads[i]?.text.trim()).filter(Boolean) as string[];
+    let thirdFits = true;
+    if (typeof document !== 'undefined' && shownH.length === 3) {
+      const cv = document.createElement('canvas'); const ctx = cv.getContext('2d');
+      if (ctx) { ctx.font = '20px Arial, sans-serif'; thirdFits = ctx.measureText(shownH.join(' | ')).width <= 600; }
+    }
+    const visibleH = device === 'desktop' && shownH.length === 3 && !thirdFits ? shownH.slice(0, 2) : shownH;
+    const shownD = dPick.map((i) => descs[i]?.text.trim()).filter(Boolean) as string[];
+    const fixes = checks.filter((c) => c.level === 'Fix').length;
+    return { h, d, checks, pinned, display, shownH, visibleH, shownD, thirdFits, fixes };
+  }, [heads, descs, path1, path2, finalUrl, keyword, hPick, dPick, device]);
+
+  const shuffle = () => { setHPick(pickCombo118(heads, 3, true)); setDPick(pickCombo118(descs, 2, true)); setCombo((c) => c + 1); };
+  const exportRow = useMemo(() => {
+    const cols: string[] = []; const vals: string[] = [];
+    heads.forEach((x, i) => { cols.push(`Headline ${i + 1}`, `Headline ${i + 1} position`); vals.push(x.text.trim(), x.text.trim() && x.pin ? String(x.pin) : ''); });
+    descs.forEach((x, i) => { cols.push(`Description ${i + 1}`, `Description ${i + 1} position`); vals.push(x.text.trim(), x.text.trim() && x.pin ? String(x.pin) : ''); });
+    cols.push('Path 1', 'Path 2', 'Final URL'); vals.push(path1.trim(), path2.trim(), finalUrl.trim());
+    return { csv: cols.map(csvCell118).join(',') + '\n' + vals.map(csvCell118).join(',') + '\n', tsv: cols.join('\t') + '\n' + vals.join('\t') + '\n' };
+  }, [heads, descs, path1, path2, finalUrl]);
+
+  const partRows = (parts: AdPart118[], set: (p: AdPart118[]) => void, label: string, limit: number, maxPin: number) => (
+    <div className="space-y-2">
+      {parts.map((p, i) => (
+        <div key={i} className="flex flex-wrap items-end gap-2">
+          <div className="min-w-[220px] flex-1">
+            <Field label={`${label} ${i + 1} — ${wideLen118(p.text)} / ${limit}`}>
+              <input className={inputCls} value={p.text} aria-label={`${label} ${i + 1}`}
+                onChange={(e) => { const next = [...parts]; next[i] = { ...p, text: e.target.value }; set(next); }} />
+            </Field>
+          </div>
+          <Field label="Pin">
+            <select className={inputCls} value={p.pin} aria-label={`Pin for ${label.toLowerCase()} ${i + 1}`}
+              onChange={(e) => { const next = [...parts]; next[i] = { ...p, pin: parseInt(e.target.value, 10) }; set(next); }}>
+              <option value={0}>No pin</option>
+              {Array.from({ length: maxPin }, (_, k) => <option key={k + 1} value={k + 1}>Pin {k + 1}</option>)}
+            </select>
+          </Field>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write a responsive search ad and see how Google might show it on desktop and phone. Shuffle combinations, catch what gets ads rejected, and export it for Google Ads Editor.</p>
+      <p className="text-sm" role="status"><strong>{r.h.length} headlines, {r.d.length} descriptions.</strong> {r.fixes ? `${r.fixes} thing${r.fixes === 1 ? '' : 's'} to fix before Google will accept this ad.` : 'Nothing likely to be rejected. A few things could make the ad stronger.'}</p>
+      <div className="rounded-xl border border-[#e6e7ea] bg-white p-4 dark:border-[#323238] dark:bg-[#161618]">
+        <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{device === 'desktop' ? 'Desktop' : 'Phone'}, combination {combo} · headlines {hPick.map((i) => i + 1).join(', ')} · descriptions {dPick.map((i) => i + 1).join(', ')}</p>
+        <p className="mt-2 text-xs font-bold">Sponsored</p>
+        <p className="text-sm"><span className="mr-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#e8f0fe] font-bold text-[#1a56db]">{(business.trim()[0] || 'A').toUpperCase()}</span><strong>{business.trim() || 'Your business'}</strong></p>
+        <p className="text-xs text-[#4b505c] dark:text-[#b4b6be]">{r.display}</p>
+        <p className="mt-1 text-lg leading-snug text-[#1a0dab] dark:text-[#8ab4f8]">{r.visibleH.join(' | ') || 'Your headlines will show here'}</p>
+        <p className="text-sm text-[#4b505c] dark:text-[#b4b6be]">{r.shownD.join(' ')}</p>
+        {device === 'desktop' && r.shownH.length === 3 && !r.thirdFits && <p className="mt-1 text-xs">The third headline does not fit the desktop line (about 600 px), so Google would drop it here.</p>}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={shuffle}>Shuffle combination</button>
+        <button type="button" className="btn-secondary min-h-[44px]" aria-pressed={device === 'desktop'} onClick={() => setDevice('desktop')}>Desktop</button>
+        <button type="button" className="btn-secondary min-h-[44px]" aria-pressed={device === 'phone'} onClick={() => setDevice('phone')}>Phone</button>
+        <DlBtn text={exportRow.csv} filename="responsive-search-ad.csv" label="Download CSV for Google Ads Editor" type="text/csv" />
+        <CopyBtn text={exportRow.tsv} label="Copy row for pasting" />
+      </div>
+      <StatCards items={[
+        ['Headlines', `${r.h.length} of 15 — at least 3; more gives Google room`],
+        ['Descriptions', `${r.d.length} of 4 — at least 2`],
+        ['Pinned', `${r.pinned} — fewer pins, more combinations`],
+      ]} />
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Checks</h3>
+        <ul className="space-y-1 text-sm">
+          {r.checks.map((c, i) => <li key={i}><strong>{c.level}:</strong> {c.text}</li>)}
+        </ul>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Final URL"><input className={inputCls} value={finalUrl} onChange={(e) => setFinalUrl(e.target.value)} /></Field>
+        <Field label="Business name (preview only)"><input className={inputCls} value={business} onChange={(e) => setBusiness(e.target.value)} /></Field>
+        <Field label={`Path 1 — ${wideLen118(path1)} / 15`}><input className={inputCls} value={path1} onChange={(e) => setPath1(e.target.value)} /></Field>
+        <Field label={`Path 2 — ${wideLen118(path2)} / 15`}><input className={inputCls} value={path2} onChange={(e) => setPath2(e.target.value)} /></Field>
+        <Field label="Main keyword (checked against your headlines)"><input className={inputCls} value={keyword} onChange={(e) => setKeyword(e.target.value)} /></Field>
+      </div>
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Headlines ({r.h.length} of 15, up to 30 characters each)</h3>
+        {partRows(heads, setHeads, 'Headline', 30, 3)}
+      </div>
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Descriptions ({r.d.length} of 4, up to 90 characters each)</h3>
+        {partRows(descs, setDescs, 'Description', 90, 2)}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Google picks and orders the parts itself, so every search can show a different mix. Pins fix a part to a position — use them only when something must always show there, like a brand name or a disclaimer. Wide characters (Chinese, Japanese, Korean) count as two. The export has Headline 1 to 15, Description 1 to 4, a position column after each, Path 1, Path 2 and Final URL; check the column names in your version of Google Ads Editor and add Campaign and Ad group columns before importing. This preview is a lookalike, not a screenshot: layouts change and extras like sitelinks are left out. Everything runs in your browser.</p>
+    </div>
+  );
+}
+
+/* Google Ads Search Terms Analyzer */
+
+interface TermRow118 { term: string; campaign: string; clicks: number; cost: number; conv: number; value: number; added: boolean }
+const ST_SAMPLE118: TermRow118[] = [
+  // Converting terms (value = conversions x 108 in this sample)
+  ['invoicing software for freelancers', 'Search | Invoicing | US', 84, 302.40, 11, true],
+  ['invoice software small business', 'Search | Invoicing | US', 76, 268.10, 7, true],
+  ['invoice app', 'Search | Invoicing | US', 52, 168.90, 6, false],
+  ['online invoicing', 'Search | Invoicing | US', 44, 152.10, 4, true],
+  ['invoicing software', 'Search | Invoicing | US', 68, 244.40, 4, true],
+  ['freshbooks alternative', 'Search | Competitors', 48, 156.60, 3, true],
+  ['best invoicing software', 'Search | Invoicing | US', 50, 171.60, 3, false],
+  ['freelance invoice tool', 'Search | Invoicing | US', 18, 59.40, 2, false],
+  ['recurring invoice software', 'Search | Invoicing | US', 20, 64.40, 2, false],
+  ['simple invoicing software', 'Search | Invoicing | US', 26, 81.90, 2, false],
+  ['invoice generator', 'Search | Invoicing | US', 46, 158.40, 2, true],
+  ['invoicing app for contractors', 'Search | Invoicing | US', 14, 41.80, 1, false],
+  ['send invoices online', 'Search | Invoicing | US', 16, 52.80, 1, false],
+  ['invoice', 'Search | Invoicing | US', 20, 62.50, 1, false],
+  ['quickbooks alternative for freelancers', 'Search | Competitors', 22, 66.00, 1, false],
+  // Wasted: $35 or more, no conversion
+  ['free invoice generator', 'Search | Invoicing | US', 96, 172.80, 0, false],
+  ['freshbooks login', 'Search | Competitors', 37, 92.50, 0, false],
+  ['free invoicing app', 'Search | Invoicing | US', 31, 89.90, 0, false],
+  ['free invoice software for small business', 'Search | Invoicing | US', 19, 68.40, 0, false],
+  ['quickbooks login', 'Search | Competitors', 24, 64.80, 0, false],
+  ['freshbooks pricing', 'Search | Competitors', 15, 63.00, 0, false],
+  ['invoice template word', 'Search | Invoicing | US', 41, 61.50, 0, false],
+  ['stripe invoicing', 'Search | Invoicing | US', 14, 56.00, 0, false],
+  ['how to write an invoice', 'Search | Invoicing | US', 26, 54.60, 0, false],
+  ['invoice template excel', 'Search | Invoicing | US', 33, 49.50, 0, false],
+  ['invoice factoring companies', 'Search | Invoicing | US', 13, 48.10, 0, false],
+  ['invoice software reviews', 'Search | Invoicing | US', 11, 47.30, 0, false],
+  ['how to invoice as a freelancer', 'Search | Invoicing | US', 18, 46.80, 0, false],
+  ['invoice maker free pdf', 'Search | Invoicing | US', 22, 39.60, 0, false],
+  ['invoicing jobs remote', 'Search | Invoicing | US', 14, 35.00, 0, false],
+  // Under the threshold, still no conversion
+  ['wave invoicing login', 'Search | Competitors', 9, 21.60, 0, false],
+  ['template for invoice', 'Search | Invoicing | US', 12, 34.90, 0, false],
+  ['invoice template google docs', 'Search | Invoicing | US', 11, 30.00, 0, false],
+  ['excel invoice template download', 'Search | Invoicing | US', 8, 13.50, 0, false],
+  ['how to make an invoice in excel', 'Search | Invoicing | US', 10, 19.80, 0, false],
+  ['what is invoice factoring', 'Search | Invoicing | US', 9, 26.40, 0, false],
+  ['what is an invoice', 'Search | Invoicing | US', 12, 21.60, 0, false],
+  ['billing specialist jobs', 'Search | Invoicing | US', 8, 22.40, 0, false],
+  ['accounts receivable jobs near me', 'Search | Invoicing | US', 6, 16.20, 0, false],
+  ['invoice meaning', 'Search | Invoicing | US', 7, 12.30, 0, false],
+  ['proforma invoice meaning', 'Search | Invoicing | US', 7, 12.30, 0, false],
+  ['payroll software trial', 'Search | Invoicing | US', 6, 31.40, 0, false],
+  ['receipt scanner app', 'Search | Invoicing | US', 5, 30.70, 0, false],
+  ['expense tracker tool', 'Search | Invoicing | US', 6, 30.70, 0, false],
+].map(([term, campaign, clicks, cost, conv, added]) => ({
+  term: term as string, campaign: campaign as string, clicks: clicks as number,
+  cost: cost as number, conv: conv as number, value: (conv as number) * 108, added: added as boolean,
+}));
+
+const ST_STOP118 = new Set(['a', 'an', 'the', 'for', 'in', 'of', 'on', 'near', 'me', 'my', 'with', 'at', 'by', 'and', 'or']);
+const stTokens118 = (term: string) => term.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+const stMoney118 = (n: number) => (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function parseTerms118(text: string): { rows: TermRow118[]; error: string } {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return { rows: [], error: 'Nothing to read yet — paste the report or drop the CSV file.' };
+  const splitLine = (line: string, delim: string) => {
+    const out: string[] = []; let cur = ''; let quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (quoted) { if (ch === '"') { if (line[i + 1] === '"') { cur += '"'; i++; } else quoted = false; } else cur += ch; }
+      else if (ch === '"') quoted = true;
+      else if (ch === delim) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out.map((s) => s.trim());
+  };
+  let headerIdx = -1; let cols: string[] = []; let delim = ',';
+  for (let i = 0; i < Math.min(lines.length, 15); i++) {
+    const d = lines[i].includes('\t') ? '\t' : ',';
+    const cells = splitLine(lines[i], d).map((s) => s.toLowerCase());
+    if (cells.some((c) => c.includes('search term')) && cells.some((c) => c === 'cost' || c.startsWith('cost')) && cells.some((c) => c.includes('conversion'))) {
+      headerIdx = i; cols = cells; delim = d; break;
+    }
+  }
+  if (headerIdx < 0) return { rows: [], error: 'No header row found. The report needs Search term, Cost and Conversions columns — download it from Insights and reports, then Search terms, with those columns ticked.' };
+  const find = (...names: string[]) => cols.findIndex((c) => names.some((n) => c === n || c.startsWith(n)));
+  const iTerm = find('search term'); const iCost = find('cost'); const iConv = cols.findIndex((c) => c === 'conversions' || c === 'conv.' || c === 'all conv.');
+  const iClicks = find('clicks'); const iValue = cols.findIndex((c) => c.includes('conv. value') || c.includes('conversion value') || c === 'value');
+  const iCamp = find('campaign'); const iAdded = cols.findIndex((c) => c.includes('added') || c.includes('keyword status') || c === 'status');
+  const num = (s: string | undefined) => { const x = parseFloat(String(s || '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(x) ? x : 0; };
+  const byTerm = new Map<string, TermRow118>();
+  for (let i = headerIdx + 1; i < lines.length; i++) {
+    const cells = splitLine(lines[i], delim);
+    const term = (cells[iTerm] || '').trim();
+    if (!term || /^(total|search terms report|--)/i.test(term)) continue;
+    const key = term.toLowerCase();
+    const prev = byTerm.get(key);
+    const row: TermRow118 = {
+      term, campaign: iCamp >= 0 ? (cells[iCamp] || '') : '',
+      clicks: iClicks >= 0 ? num(cells[iClicks]) : 0,
+      cost: num(cells[iCost]), conv: iConv >= 0 ? num(cells[iConv]) : 0,
+      value: iValue >= 0 ? num(cells[iValue]) : 0,
+      added: iAdded >= 0 ? /added|enabled/i.test(cells[iAdded] || '') : false,
+    };
+    if (prev) { prev.clicks += row.clicks; prev.cost += row.cost; prev.conv += row.conv; prev.value += row.value; prev.added = prev.added || row.added; }
+    else byTerm.set(key, row);
+  }
+  const rows = [...byTerm.values()];
+  return rows.length ? { rows, error: '' } : { rows: [], error: 'The header was found but no search term rows followed it. Check the date range and download again.' };
+}
+
+function SearchTermsTool() {
+  const [rows, setRows] = useState<TermRow118[]>(ST_SAMPLE118);
+  const [source, setSource] = useState('Sample data — a small invoicing app, November 2026. Drop your own report to replace it.');
+  const [paste, setPaste] = useState('');
+  const [error, setError] = useState('');
+  const [threshold, setThreshold] = useState('');
+  const [maxWords, setMaxWords] = useState(2);
+  const [minTerms, setMinTerms] = useState(2);
+  const [matchType, setMatchType] = useState<'phrase' | 'exact' | 'broad'>('phrase');
+  const [addExact, setAddExact] = useState(true);
+  const [unticked, setUnticked] = useState<Set<string>>(new Set());
+
+  const r = useMemo(() => {
+    const spend = rows.reduce((a, x) => a + x.cost, 0);
+    const clicks = rows.reduce((a, x) => a + x.clicks, 0);
+    const conv = rows.reduce((a, x) => a + x.conv, 0);
+    const value = rows.reduce((a, x) => a + x.value, 0);
+    const cpa = conv > 0 ? spend / conv : 0;
+    const thr = threshold.trim() === '' ? Math.ceil(cpa / 2 / 5) * 5 : Math.max(0, parseFloat(threshold) || 0);
+    const leakingRows = rows.filter((x) => x.conv <= 0);
+    const leaking = leakingRows.reduce((a, x) => a + x.cost, 0);
+    const wasted = leakingRows.filter((x) => x.cost >= thr).sort((a, b) => b.cost - a.cost);
+    const wastedSum = wasted.reduce((a, x) => a + x.cost, 0);
+    const converting = rows.filter((x) => x.conv > 0).sort((a, b) => b.conv - a.conv || b.cost - a.cost);
+    const convTokenSets = converting.map((x) => stTokens118(x.term));
+    // Candidate negative phrases: n-grams in non-converting terms, never in a converting term.
+    const convTokens = new Set(convTokenSets.flat());
+    const cand = new Map<string, { phrase: string; terms: TermRow118[]; spend: number }>();
+    for (const row of leakingRows) {
+      const toks = stTokens118(row.term);
+      const seenHere = new Set<string>();
+      for (let n = 1; n <= maxWords; n++) {
+        for (let i = 0; i + n <= toks.length; i++) {
+          const gram = toks.slice(i, i + n);
+          if (ST_STOP118.has(gram[0]) || ST_STOP118.has(gram[gram.length - 1])) continue;
+          const phrase = gram.join(' ');
+          if (seenHere.has(phrase)) continue;
+          seenHere.add(phrase);
+          const inConverting = gram.some((g) => convTokens.has(g));
+          if (inConverting) continue;
+          const entry = cand.get(phrase) || { phrase, terms: [], spend: 0 };
+          entry.terms.push(row); entry.spend += row.cost;
+          cand.set(phrase, entry);
+        }
+      }
+    }
+    const ranked = [...cand.values()]
+      .filter((c) => c.terms.length >= minTerms)
+      .sort((a, b) => b.spend - a.spend || b.phrase.split(' ').length - a.phrase.split(' ').length || a.phrase.localeCompare(b.phrase));
+    const ideas: typeof ranked = [];
+    for (const c of ranked) {
+      const key = c.terms.map((t) => t.term).sort().join('|');
+      if (ideas.some((s) => s.terms.map((t) => t.term).sort().join('|') === key)) continue;
+      if (ideas.some((s) => (' ' + c.phrase + ' ').includes(' ' + s.phrase + ' ') || (' ' + s.phrase + ' ').includes(' ' + c.phrase + ' '))) continue;
+      ideas.push(c);
+    }
+    const selected = ideas.filter((c) => !unticked.has(c.phrase));
+    const coveredBy = (row: TermRow118) => selected.find((c) => (' ' + stTokens118(row.term).join(' ') + ' ').includes(' ' + c.phrase + ' '));
+    const exacts = addExact ? wasted.filter((x) => !coveredBy(x)) : [];
+    const blockedRows = leakingRows.filter((x) => coveredBy(x) || exacts.includes(x));
+    const blocked = blockedRows.reduce((a, x) => a + x.cost, 0);
+    const wrap = (p: string) => (matchType === 'phrase' ? `"${p}"` : matchType === 'exact' ? `[${p}]` : p);
+    const negativeList = [...selected.map((c) => wrap(c.phrase)), ...exacts.map((x) => `[${x.term}]`)].join('\n');
+    return { spend, clicks, conv, value, cpa, thr, leaking, wasted, wastedSum, converting, ideas, selected, exacts, blocked, negativeList, coveredBy };
+  }, [rows, threshold, maxWords, minTerms, matchType, addExact, unticked]);
+
+  const load = (text: string, label: string) => {
+    const parsed = parseTerms118(text);
+    if (parsed.error) { setError(parsed.error); return; }
+    setError(''); setRows(parsed.rows); setSource(label); setUnticked(new Set());
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop the search terms report from Google Ads and see which searches ate your budget without converting, with a ready-to-paste list of negative keywords. The file is read on your device and never uploaded.</p>
+      <p className="text-sm" role="status"><strong>Leaking spend: {stMoney118(r.leaking)} on search terms with zero conversions</strong> — {r.spend > 0 ? Math.round((r.leaking / r.spend) * 100) : 0}% of {stMoney118(r.spend)}. {r.wasted.length} search terms spent {stMoney118(r.thr)} or more without a conversion ({stMoney118(r.wastedSum)} in all). The {r.selected.length + r.exacts.length} negatives below would have blocked {stMoney118(r.blocked)}.</p>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{source}</p>
+      <StatCards items={[
+        ['Spend', `${stMoney118(r.spend)} · ${r.clicks.toLocaleString('en-US')} clicks`],
+        ['Conversions', `${r.conv} · ${r.conv ? stMoney118(r.cpa) + ' each' : 'none yet'}`],
+        ['Search terms', `${rows.length} · ${r.converting.length} converted`],
+        ['Conversion value', `${stMoney118(r.value)}${r.spend > 0 && r.value > 0 ? ` · ROAS ${(r.value / r.spend).toFixed(2)}x` : ''}`],
+        ['Wasted threshold', `${stMoney118(r.thr)}${threshold.trim() === '' ? ' (half your cost per conversion)' : ''}`],
+        ['Would have blocked', stMoney118(r.blocked)],
+      ]} />
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Negative keyword ideas</h3>
+        <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Words and phrases found in several search terms that never converted, and in no term that did — so a negative cannot block sales you already get. Untick any you want to keep.</p>
+        <ul className="space-y-2 text-sm">
+          {r.ideas.map((c) => (
+            <li key={c.phrase}>
+              <label className="flex min-h-[44px] items-start gap-2">
+                <input type="checkbox" className="mt-1" checked={!unticked.has(c.phrase)}
+                  onChange={(e) => { const next = new Set(unticked); if (e.target.checked) next.delete(c.phrase); else next.add(c.phrase); setUnticked(next); }} />
+                <span><strong>{c.phrase}</strong> — {c.terms.length} terms, {stMoney118(c.spend)} with no conversion. For example: {c.terms.slice(0, 3).map((t) => t.term).join(', ')}</span>
+              </label>
+            </li>
+          ))}
+          {!r.ideas.length && <li>No repeated words in non-converting terms. A longer date range gives more to work with.</li>}
+        </ul>
+      </div>
+      <Output label="Negative keywords to paste (one per line into a negative keyword list or a campaign's negative keywords)" text={r.negativeList || 'Nothing selected.'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.negativeList} label="Copy negative keywords" />
+        <DlBtn text={r.negativeList + '\n'} filename="negative-keywords.txt" label="Download negative-keywords.txt" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Quotes make them phrase match; wasted terms no phrase covers are added as exact match in brackets. Check that none of them is a word your buyers use.</p>
+      <div className="overflow-x-auto">
+        <h3 className="mb-2 text-sm font-bold">Wasted search terms ({stMoney118(r.thr)}+ and no conversion)</h3>
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Search term</th><th className="py-2 pr-3">Campaign</th><th className="py-2 pr-3">Clicks</th><th className="py-2 pr-3">Cost</th><th className="py-2">Blocked by</th></tr></thead>
+          <tbody>
+            {r.wasted.map((x) => {
+              const cov = r.coveredBy(x);
+              return (
+                <tr key={x.term} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                  <td className="py-1.5 pr-3">{x.term}</td><td className="py-1.5 pr-3">{x.campaign}</td>
+                  <td className="py-1.5 pr-3 tabular-nums">{x.clicks}</td><td className="py-1.5 pr-3 tabular-nums">{stMoney118(x.cost)}</td>
+                  <td className="py-1.5">{cov ? `"${cov.phrase}"` : r.exacts.includes(x) ? 'exact match' : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <DlBtn text={'Search term,Campaign,Clicks,Cost\n' + r.wasted.map((x) => [x.term, x.campaign, x.clicks, x.cost.toFixed(2)].map(csvCell118).join(',')).join('\n') + '\n'} filename="wasted-search-terms.csv" label="Download wasted terms CSV" type="text/csv" />
+        </div>
+      </div>
+      <div className="overflow-x-auto">
+        <h3 className="mb-2 text-sm font-bold">Top converting search terms</h3>
+        <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Terms that are not keywords yet are worth adding as exact match, with their own ad.</p>
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Search term</th><th className="py-2 pr-3">Conv.</th><th className="py-2 pr-3">Cost</th><th className="py-2 pr-3">Cost / conv.</th><th className="py-2 pr-3">Value</th><th className="py-2">Keyword</th></tr></thead>
+          <tbody>
+            {r.converting.slice(0, 25).map((x) => (
+              <tr key={x.term} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{x.term}</td><td className="py-1.5 pr-3 tabular-nums">{x.conv}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{stMoney118(x.cost)}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{x.conv ? stMoney118(x.cost / x.conv) : '—'}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{stMoney118(x.value)}</td>
+                <td className="py-1.5">{x.added ? 'Added' : 'Not yet'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your report — CSV from Google Ads (title lines and totals are skipped)">
+          <input type="file" accept=".csv,.tsv,.txt" className={inputCls} aria-label="Upload search terms report"
+            onChange={async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) load(await f.text(), `Your report: ${f.name} — read on this device only.`); }} />
+        </Field>
+        <Field label="Wasted when a term spends at least ($) — blank means half your cost per conversion">
+          <input type="number" min={0} step="any" className={inputCls} value={threshold} placeholder={r.cpa ? (r.cpa / 2).toFixed(2) : ''} onChange={(e) => setThreshold(e.target.value)} />
+        </Field>
+        <Field label="Longest negative phrase">
+          <select className={inputCls} value={maxWords} onChange={(e) => setMaxWords(parseInt(e.target.value, 10))}>
+            <option value={1}>1 word</option><option value={2}>2 words</option><option value={3}>3 words</option>
+          </select>
+        </Field>
+        <Field label="Seen in at least">
+          <select className={inputCls} value={minTerms} onChange={(e) => setMinTerms(parseInt(e.target.value, 10))}>
+            <option value={2}>2 terms</option><option value={3}>3 terms</option><option value={5}>5 terms</option>
+          </select>
+        </Field>
+        <Field label="Match type for the list">
+          <select className={inputCls} value={matchType} onChange={(e) => setMatchType(e.target.value as 'phrase' | 'exact' | 'broad')}>
+            <option value="phrase">Phrase "..."</option><option value="exact">Exact [...]</option><option value="broad">Broad</option>
+          </select>
+        </Field>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" checked={addExact} onChange={(e) => setAddExact(e.target.checked)} />
+          Add wasted terms as exact negatives (only ones no phrase already blocks)
+        </label>
+      </div>
+      <Field label="Or paste the report (header row included)">
+        <textarea className="input-field font-mono text-xs" rows={6} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={'Search term,Campaign,Clicks,Cost,Conversions,Conv. value\nfree invoice generator,Search | Invoicing | US,96,172.80,0,0'} />
+      </Field>
+      {error && <p className="text-sm font-semibold" role="alert">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => load(paste, 'Your pasted report — read on this device only.')}>Analyse pasted text</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setRows(ST_SAMPLE118); setSource('Sample data — a small invoicing app, November 2026. Drop your own report to replace it.'); setError(''); setUnticked(new Set()); }}>Load sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">In Google Ads, open Insights and reports, then Search terms. Pick at least 30 days, make sure Cost and Conversions are among the columns, and download as CSV. The plain CSV and the Excel CSV (tab separated) both work, with or without title lines. A term that shows up in several ad groups is added up. Phrase match blocks searches containing the words in that order; exact blocks only that search; a broad negative blocks searches containing all its words in any order. Nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* Gross Margin by Product */
+
+interface Product118 { name: string; revenue: number; units: number; hosting: number; feePct: number; support: number; third: number }
+const GM0: Product118[] = [
+  { name: 'Starter', revenue: 8700, units: 300, hosting: 900, feePct: 3.2, support: 1200, third: 300 },
+  { name: 'Pro', revenue: 23520, units: 240, hosting: 1800, feePct: 2.9, support: 1100, third: 600 },
+  { name: 'Business', revenue: 29850, units: 75, hosting: 2400, feePct: 2.9, support: 1500, third: 1200 },
+  { name: 'Free plan', revenue: 0, units: 2000, hosting: 1400, feePct: 0, support: 400, third: 0 },
+];
+
+function GrossMarginTool() {
+  const [products, setProducts] = useState<Product118[]>(GM0);
+  const [target, setTarget] = useState(70);
+  const [cur, setCur] = useState('$');
+  const [period, setPeriod] = useState('month');
+  const [importError, setImportError] = useState('');
+  const fmt = (n: number) => (n < 0 ? '-' + cur : cur) + Math.abs(Math.round(n)).toLocaleString('en-US');
+  const fmt2 = (n: number) => (n < 0 ? '-' + cur : cur) + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const r = useMemo(() => {
+    const rows = products.map((p) => {
+      const fees = (Math.max(0, p.revenue) * Math.max(0, p.feePct)) / 100;
+      const costs = Math.max(0, p.hosting) + fees + Math.max(0, p.support) + Math.max(0, p.third);
+      const profit = p.revenue - costs;
+      const margin = p.revenue > 0 ? (profit / p.revenue) * 100 : null;
+      return { ...p, fees, costs, profit, margin, perUnit: p.units > 0 ? profit / p.units : null, under: margin === null ? costs > 0 : margin < target };
+    });
+    const revenue = rows.reduce((a, x) => a + x.revenue, 0);
+    const costs = rows.reduce((a, x) => a + x.costs, 0);
+    const profit = revenue - costs;
+    const blended = revenue > 0 ? (profit / revenue) * 100 : 0;
+    const units = rows.reduce((a, x) => a + Math.max(0, x.units), 0);
+    const sorted = [...rows].sort((a, b) => (b.margin ?? -Infinity) - (a.margin ?? -Infinity));
+    const under = rows.filter((x) => x.under);
+    return { rows, sorted, revenue, costs, profit, blended, units, under };
+  }, [products, target]);
+  const lead = r.sorted.find((x) => x.margin !== null);
+  const trail = [...r.sorted].reverse().find((x) => x.margin !== null);
+  const summary = `Blended gross margin ${r.blended.toFixed(1)}% across ${products.length} products this ${period}: ${fmt(r.revenue)} revenue, ${fmt(r.costs)} direct costs, ${fmt(r.profit)} gross profit. ${r.under.length} of ${products.length} under the ${target}% target${r.under.length ? ' (' + r.under.map((x) => x.name).join(', ') + ')' : ''}.`;
+  const csvOut = 'product,revenue,units,hosting or COGS,payment fees %,support,third-party\n'
+    + products.map((p) => [p.name, p.revenue, p.units, p.hosting, p.feePct, p.support, p.third].map(csvCell118).join(',')).join('\n') + '\n';
+  const setP = (i: number, patch: Partial<Product118>) => setProducts(products.map((p, k) => (k === i ? { ...p, ...patch } : p)));
+  const importCsv = (text: string) => {
+    const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+    if (lines.length < 2) { setImportError('That file has no product rows. Download the CSV here, fill it in, and import it back.'); return; }
+    const delim = lines[0].includes('\t') ? '\t' : ',';
+    const head = lines[0].split(delim).map((s) => s.trim().toLowerCase());
+    const col = (...names: string[]) => head.findIndex((h) => names.some((n) => h.includes(n)));
+    const iName = col('product', 'plan', 'name'); const iRev = col('revenue'); const iUnits = col('units', 'customers');
+    const iHost = col('hosting', 'cogs'); const iFee = col('fee'); const iSup = col('support'); const iThird = col('third');
+    if (iName < 0 || iRev < 0) { setImportError('Columns are matched by name: product, revenue, units, hosting or COGS, payment fees %, support, third-party. Product and revenue are required.'); return; }
+    const num = (s: string | undefined) => { const x = parseFloat(String(s || '').replace(/[^0-9.\-]/g, '')); return Number.isFinite(x) ? x : 0; };
+    const next: Product118[] = [];
+    for (const line of lines.slice(1)) {
+      const cells = line.split(delim).map((s) => s.trim().replace(/^"|"$/g, ''));
+      if (!cells[iName]) continue;
+      next.push({
+        name: cells[iName], revenue: num(cells[iRev]), units: iUnits >= 0 ? num(cells[iUnits]) : 0,
+        hosting: iHost >= 0 ? num(cells[iHost]) : 0, feePct: iFee >= 0 ? num(cells[iFee]) : 0,
+        support: iSup >= 0 ? num(cells[iSup]) : 0, third: iThird >= 0 ? num(cells[iThird]) : 0,
+      });
+    }
+    if (!next.length) { setImportError('No product rows could be read from that file.'); return; }
+    setImportError(''); setProducts(next);
+  };
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Which products actually make money? Enter revenue and direct costs for each product or plan to see its gross margin, its contribution per customer, and which ones fall under your target.</p>
+      <p className="text-sm" role="status"><strong>Blended gross margin {r.blended.toFixed(1)}%.</strong> Across {products.length} products, you keep {fmt2((r.blended / 100) * 100)} of every {cur}100 of revenue after direct costs.{lead && trail && lead !== trail ? ` ${lead.name} leads at ${lead.margin!.toFixed(1)}%; ${trail.name} trails at ${trail.margin!.toFixed(1)}%${trail.under ? `, under your ${target}% target` : ''}.` : ''}{r.rows.filter((x) => x.revenue <= 0 && x.costs > 0).map((x) => ` ${x.name} costs ${fmt(x.costs)} with no revenue.`).join('')}</p>
+      <StatCards items={[
+        ['Revenue', `${fmt(r.revenue)} this ${period}`],
+        ['Direct costs', `${fmt(r.costs)}${r.revenue > 0 ? ` · ${((r.costs / r.revenue) * 100).toFixed(1)}% of revenue` : ''}`],
+        ['Gross profit', fmt(r.profit)],
+        ['Under target', `${r.under.length} of ${products.length} below ${target}% gross margin`],
+        ['Blended margin', `${r.blended.toFixed(1)}%`],
+        ['Per unit overall', r.units > 0 ? fmt2(r.profit / r.units) : '—'],
+      ]} />
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Gross margin by product, highest first</h3>
+        <div className="space-y-2">
+          {r.sorted.map((x) => (
+            <div key={x.name} className="text-sm">
+              <div className="flex justify-between gap-2"><span>{x.name}</span><span className="tabular-nums">{x.margin === null ? `no revenue, ${fmt(x.costs)} cost` : x.margin.toFixed(1) + '%'}</span></div>
+              <div className="h-3 overflow-hidden rounded bg-[#e6e7ea] dark:bg-[#323238]" role="img" aria-label={`${x.name} gross margin ${x.margin === null ? 'not applicable' : x.margin.toFixed(1) + '%'}`}>
+                <div className={'h-full ' + (x.under ? 'bg-[#d93025]' : 'bg-[#188038]')} style={{ width: `${Math.max(0, Math.min(100, x.margin ?? 0))}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Red bars are under your {target}% target.</p>
+      </div>
+      <div className="overflow-x-auto">
+        <h3 className="mb-2 text-sm font-bold">Per product, this {period}</h3>
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Revenue</th><th className="py-2 pr-3">Direct costs</th><th className="py-2 pr-3">Gross profit</th><th className="py-2 pr-3">Margin</th><th className="py-2 pr-3">Per unit</th><th className="py-2">Flag</th></tr></thead>
+          <tbody>
+            {r.sorted.map((x) => (
+              <tr key={x.name} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{x.name}</td><td className="py-1.5 pr-3 tabular-nums">{fmt(x.revenue)}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{fmt(x.costs)}</td><td className="py-1.5 pr-3 tabular-nums">{fmt(x.profit)}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{x.margin === null ? 'n/a' : x.margin.toFixed(1) + '%'}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{x.perUnit === null ? '—' : fmt2(x.perUnit)}</td>
+                <td className="py-1.5">{x.under ? 'Under target' : 'OK'}</td>
+              </tr>
+            ))}
+            <tr className="font-bold"><td className="py-1.5 pr-3">Blended</td><td className="py-1.5 pr-3 tabular-nums">{fmt(r.revenue)}</td><td className="py-1.5 pr-3 tabular-nums">{fmt(r.costs)}</td><td className="py-1.5 pr-3 tabular-nums">{fmt(r.profit)}</td><td className="py-1.5 pr-3 tabular-nums">{r.blended.toFixed(1)}%</td><td className="py-1.5 pr-3 tabular-nums">{r.units > 0 ? fmt2(r.profit / r.units) : '—'}</td><td /></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="overflow-x-auto">
+        <h3 className="mb-2 text-sm font-bold">Direct costs as a share of revenue</h3>
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Product</th><th className="py-2 pr-3">Hosting or COGS</th><th className="py-2 pr-3">Payment fees</th><th className="py-2 pr-3">Support</th><th className="py-2 pr-3">Third-party</th><th className="py-2">Total</th></tr></thead>
+          <tbody>
+            {r.sorted.map((x) => {
+              const share = (n: number) => (x.revenue > 0 ? ((n / x.revenue) * 100).toFixed(1) + '%' : 'n/a');
+              return (
+                <tr key={x.name} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                  <td className="py-1.5 pr-3">{x.name}</td><td className="py-1.5 pr-3 tabular-nums">{share(x.hosting)}</td>
+                  <td className="py-1.5 pr-3 tabular-nums">{share(x.fees)}</td><td className="py-1.5 pr-3 tabular-nums">{share(x.support)}</td>
+                  <td className="py-1.5 pr-3 tabular-nums">{share(x.third)}</td><td className="py-1.5 tabular-nums">{share(x.costs)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Currency">
+          <select className={inputCls} value={cur} onChange={(e) => setCur(e.target.value)}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+        <Field label="Numbers for one">
+          <select className={inputCls} value={period} onChange={(e) => setPeriod(e.target.value)}>
+            <option value="month">Month</option><option value="quarter">Quarter</option><option value="year">Year</option>
+          </select>
+        </Field>
+        <Field label="Flag products under this gross margin (%) — 70% is a common bar for software; shops and services run lower">
+          <input type="number" min={0} step="any" className={inputCls} value={target} onChange={(e) => parseNum(e.target.value, setTarget)} />
+        </Field>
+      </div>
+      <div className="space-y-4">
+        {products.map((p, i) => (
+          <fieldset key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <legend className="px-1 text-sm font-bold">Product {i + 1}</legend>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="Name"><input className={inputCls} value={p.name} onChange={(e) => setP(i, { name: e.target.value })} /></Field>
+              <Field label={`Revenue (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={p.revenue} onChange={(e) => parseNum(e.target.value, (n) => setP(i, { revenue: n }))} /></Field>
+              <Field label="Units or customers"><input type="number" min={0} step="any" className={inputCls} value={p.units} onChange={(e) => parseNum(e.target.value, (n) => setP(i, { units: n }))} /></Field>
+              <Field label={`Hosting or COGS (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={p.hosting} onChange={(e) => parseNum(e.target.value, (n) => setP(i, { hosting: n }))} /></Field>
+              <Field label="Payment fees (% of revenue)"><input type="number" min={0} step="any" className={inputCls} value={p.feePct} onChange={(e) => parseNum(e.target.value, (n) => setP(i, { feePct: n }))} /></Field>
+              <Field label={`Support cost (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={p.support} onChange={(e) => parseNum(e.target.value, (n) => setP(i, { support: n }))} /></Field>
+              <Field label={`Third-party costs (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={p.third} onChange={(e) => parseNum(e.target.value, (n) => setP(i, { third: n }))} /></Field>
+            </div>
+            {products.length > 1 && <button type="button" className="btn-secondary mt-3 min-h-[44px]" onClick={() => setProducts(products.filter((_, k) => k !== i))}>Remove {p.name || 'product'}</button>}
+          </fieldset>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Import a CSV (product, revenue, units, hosting or COGS, payment fees %, support, third-party) — stays on your device">
+          <input type="file" accept=".csv,.tsv,.txt" className={inputCls} aria-label="Import products CSV"
+            onChange={async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) importCsv(await f.text()); }} />
+        </Field>
+      </div>
+      {importError && <p className="text-sm font-semibold" role="alert">{importError}</p>}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csvOut} filename="gross-margin-by-product.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setProducts([...products, { name: `Product ${products.length + 1}`, revenue: 0, units: 0, hosting: 0, feePct: 0, support: 0, third: 0 }])}>Add product</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setProducts(GM0); setTarget(70); }}>Example: SaaS plans</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setTarget(40); setProducts([
+          { name: 'Candles', revenue: 18400, units: 920, hosting: 7360, feePct: 2.9, support: 600, third: 1100 },
+          { name: 'Gift sets', revenue: 9600, units: 240, hosting: 4320, feePct: 2.9, support: 350, third: 700 },
+          { name: 'Wholesale', revenue: 12500, units: 25, hosting: 7500, feePct: 1.5, support: 400, third: 300 },
+        ]); }}>Example: online shop</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setTarget(55); setProducts([
+          { name: 'Retainers', revenue: 42000, units: 14, hosting: 16800, feePct: 0, support: 2100, third: 1400 },
+          { name: 'Projects', revenue: 28500, units: 6, hosting: 14250, feePct: 0, support: 900, third: 2600 },
+          { name: 'Audits', revenue: 9000, units: 9, hosting: 2700, feePct: 2.9, support: 300, third: 200 },
+        ]); }}>Example: agency services</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Gross margin counts only the costs of delivering each product: hosting or cost of goods, payment fees, support and third-party costs. Salaries outside support, marketing and rent stay out, so this is not your profit. The blended margin is total gross profit over total revenue, so big products weigh more. Per unit is gross profit divided by units or customers — what each one adds before fixed costs. Software often aims for 70–80% or more; shops selling physical goods usually run 30–50%. Download CSV gives a file in the same format the import reads. An estimate, not financial advice.</p>
+    </div>
+  );
+}
+
+/* Hacker News Title Checker */
+
+const HN_CLICKBAIT118 = ['you won\'t believe', 'you wont believe', 'will blow your mind', 'mind-blowing', 'mind blowing', 'shocking', 'secret trick', 'one weird trick', 'doctors hate', 'what happened next', 'gone wrong', 'incredible', 'unbelievable', 'jaw-dropping', 'game-changer', 'game changer', 'revolutionary', 'disruptive', 'next level', 'hack your', 'supercharge', '10x your', 'crush it', 'ultimate guide'];
+const HN_FILLER118 = ['amazing', 'awesome', 'fantastic', 'incredible', 'revolutionary', 'groundbreaking', 'cutting-edge', 'state-of-the-art', 'world-class', 'best-in-class', 'seamless', 'effortless', 'powerful', 'supercharged', 'blazing-fast', 'lightning-fast', 'stunning', 'beautiful', 'simple', 'easy', 'just', 'really', 'very', 'truly', 'ultimate', 'perfect', 'magical'];
+const HN_SHOW_CHECKS118 = [
+  'I made it, or I am one of the people who made it.',
+  'People can try it right now: a live demo, a download or a repo.',
+  'No signup, email or payment is needed to try it, or there is a demo account.',
+  'It is not a landing page, waitlist, fundraiser, blog post, newsletter or list.',
+  'It is new, or a major overhaul, not a small version update.',
+  'I will post a first comment with the backstory and stay around to answer questions.',
+];
+
+function hnClean118(title: string, domain: string): string {
+  let t = title.trim();
+  const prefixMatch = t.match(/^(show|ask|tell)\s*hn\s*[:\-–]?\s*/i);
+  const prefix = prefixMatch ? prefixMatch[1][0].toUpperCase() + prefixMatch[1].slice(1).toLowerCase() + ' HN: ' : '';
+  if (prefixMatch) t = t.slice(prefixMatch[0].length);
+  t = t.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, ' ');
+  t = t.replace(/!+/g, '');
+  t = t.replace(/\bI (built|made|created|wrote|launched)\b\s*/i, '');
+  if (domain) {
+    const site = domain.replace(/^www\./, '').split('.')[0];
+    if (site) t = t.replace(new RegExp('\\s*[-|–—]\\s*' + site + '(\\.[a-z]+)?\\s*$', 'i'), '');
+  }
+  for (const w of HN_FILLER118) t = t.replace(new RegExp('\\b' + w.replace(/[-]/g, '\\-') + '\\b\\s*', 'gi'), '');
+  t = t.replace(/\b[A-Z]{3,}\b/g, (w) => w[0] + w.slice(1).toLowerCase());
+  t = t.replace(/\s+/g, ' ').replace(/\s+([,.:;])/g, '$1').trim();
+  t = t.replace(/^(a|an|the)\s+/i, (m) => m[0].toUpperCase() + m.slice(1));
+  if (t && !prefix) t = t[0].toUpperCase() + t.slice(1);
+  if (prefix && t && /^[a-z]/.test(t) && !/^(a|an|the)\s/i.test(t)) t = t[0].toUpperCase() + t.slice(1);
+  // "open-source invoicing app" reads better with an article after the prefix.
+  if (prefix && /^[A-Z][a-z]+-/.test(t)) t = 'An ' + t[0].toLowerCase() + t.slice(1);
+  return (prefix + t).trim();
+}
+
+function HnTitleTool() {
+  const [title, setTitle] = useState('Show HN: I built an AMAZING open-source invoicing app for freelancers!');
+  const [url, setUrl] = useState('https://github.com/ana/ledgerly');
+  const [ticked, setTicked] = useState<boolean[]>(HN_SHOW_CHECKS118.map(() => false));
+  const r = useMemo(() => {
+    const checks: { level: 'Fix' | 'Check' | 'OK'; text: string }[] = [];
+    const t = title.trim();
+    let domain = ''; let displayDomain = '';
+    try {
+      const u = new URL(url.trim().startsWith('http') ? url.trim() : 'https://' + url.trim());
+      domain = u.hostname.replace(/^www\./, '');
+      displayDomain = domain;
+      if (['github.com', 'gitlab.com'].includes(domain)) {
+        const seg = u.pathname.split('/').filter(Boolean)[0];
+        if (seg) displayDomain = domain + '/' + seg;
+      }
+    } catch { domain = ''; }
+    const prefix = t.match(/^(show|ask|tell)\s*hn\b\s*[:\-–]?/i);
+    const isShow = !!prefix && prefix[1].toLowerCase() === 'show';
+    if (/^(show|ask|tell)\s*hn\b/i.test(t) && !/^(Show|Ask|Tell) HN:/.test(t)) {
+      checks.push({ level: 'Fix', text: 'Write the prefix as "Show HN:", "Ask HN:" or "Tell HN:" — capitalised, with a colon.' });
+    }
+    if (t.length > 80) checks.push({ level: 'Fix', text: `${t.length} of 80 characters — HN will not accept a title over 80. Cut ${t.length - 80} character${t.length - 80 === 1 ? '' : 's'}.` });
+    const caps = t.split(/\s+/).map((w) => w.replace(/[^A-Za-z]/g, '')).filter((w) => /^[A-Z]{3,}$/.test(w) && !['HN'].includes(w));
+    if (caps.length) checks.push({ level: 'Fix', text: `Capitals for emphasis: ${caps.join(', ')}. Write them in normal case.` });
+    if (t.includes('!')) checks.push({ level: 'Fix', text: 'Remove the exclamation mark. HN asks titles not to use them to stand out.' });
+    const emoji = t.match(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu);
+    if (emoji) checks.push({ level: 'Fix', text: `Emoji in the title (${emoji.join(' ')}). HN titles are plain text; moderators strip them.` });
+    const lower = t.toLowerCase();
+    const bait = HN_CLICKBAIT118.filter((p) => lower.includes(p));
+    if (bait.length) checks.push({ level: 'Check', text: `Clickbait phrasing: "${bait.join('", "')}". Say plainly what the thing is or does.` });
+    const filler = HN_FILLER118.filter((w) => new RegExp('\\b' + w.replace(/-/g, '\\-') + '\\b', 'i').test(t));
+    if (filler.length) checks.push({ level: 'Check', text: `Gratuitous adjectives: ${filler.join(', ')}. Cut them and let the thing speak.` });
+    if (/^\d+\s+(ways|tips|tricks|reasons|things|steps|lessons|mistakes)\b/i.test(t.replace(/^(show|ask|tell) hn:\s*/i, ''))) {
+      checks.push({ level: 'Check', text: 'A number at the start of a list title. The guidelines ask you to crop gratuitous numbers — "10 ways to do X" becomes "How to do X". Keep a number only when it is meaningful.' });
+    }
+    if (domain) {
+      const site = domain.split('.')[0];
+      if (site && new RegExp('[-|–—]\\s*' + site + '(\\.[a-z]+)?\\s*$', 'i').test(t)) {
+        checks.push({ level: 'Check', text: `The site name (${site}) is in the title. HN shows the domain next to the title already, so drop it.` });
+      }
+    }
+    if (isShow && /\bI (built|made|created|wrote|launched)\b/i.test(t)) {
+      checks.push({ level: 'Check', text: 'Show HN already says you made it. Use the space to say what it does.' });
+    }
+    if (isShow) {
+      const rest = t.replace(/^show hn:\s*/i, '');
+      if (rest.split(/\s+/).length <= 2) checks.push({ level: 'Check', text: 'A bare product name tells readers nothing. Add what it does: "Show HN: Ledgerly – open-source invoicing for freelancers".' });
+      if (!url.trim()) checks.push({ level: 'Check', text: 'No URL. Show HN is for things people can try — link the live demo, download or repo.' });
+    }
+    if (prefix && prefix[1].toLowerCase() !== 'show' && url.trim()) {
+      checks.push({ level: 'Check', text: `${prefix[1][0].toUpperCase() + prefix[1].slice(1).toLowerCase()} HN posts are text posts; the URL field is usually left empty.` });
+    }
+    if (t.length <= 80) checks.push({ level: 'OK', text: `${t.length} of 80 characters.` });
+    const cleaned = hnClean118(title, domain);
+    const fixes = checks.filter((c) => c.level === 'Fix').length;
+    const looks = checks.filter((c) => c.level !== 'OK').length;
+    return { checks, cleaned, displayDomain, isShow, fixes, looks };
+  }, [title, url]);
+  const tickedCount = ticked.filter(Boolean).length;
+  const examples: [string, string, string][] = [
+    ['Show HN', 'Show HN: I built an AMAZING open-source invoicing app for freelancers!', 'https://github.com/ana/ledgerly'],
+    ['Ask HN', 'Ask HN: How do you price a tool for freelancers?', ''],
+    ['Blog post', 'Why we rewrote our billing engine in Rust – Ledgerly Blog', 'https://ledgerly.example.com/blog/rust'],
+    ['Clickbait', '10 shocking invoicing tricks you won\'t believe!!', 'https://example.com/invoicing-tricks'],
+  ];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Check your title before you post to Hacker News. It flags what the guidelines ask you to avoid and shows how the post will look in the list. Nothing is posted anywhere.</p>
+      <p className="text-sm" role="status"><strong>{r.looks === 0 ? 'This title follows the HN guidelines.' : r.fixes ? 'Fix the title before posting.' : `${r.looks} thing${r.looks === 1 ? '' : 's'} to look at against the HN guidelines.`}</strong> {title.trim().length} / 80 characters.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={`Title — ${title.trim().length} / 80`}>
+          <input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </Field>
+        <Field label="URL (leave empty for Ask HN and Tell HN)">
+          <input className={inputCls} value={url} placeholder="https://" onChange={(e) => setUrl(e.target.value)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {examples.map(([label, t, u]) => (
+          <button key={label} type="button" className="btn-secondary min-h-[44px]" onClick={() => { setTitle(t); setUrl(u); }}>Example: {label}</button>
+        ))}
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] bg-[#f6f6ef] p-4 text-[#14161c] dark:border-[#323238]">
+        <p className="text-sm"><span className="mr-2 inline-flex h-5 w-5 items-center justify-center bg-[#ff6600] font-bold text-white">Y</span><strong>Hacker News</strong> <span className="text-xs">new | past | comments | ask | show | jobs | submit</span></p>
+        <p className="mt-2 text-sm">1. {title.trim() || 'Your title'} {r.displayDomain && <span className="text-xs text-[#828282]">({r.displayDomain})</span>}</p>
+        <p className="text-xs text-[#828282]">1 point by you 0 minutes ago | hide | discuss</p>
+      </div>
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Checks</h3>
+        <ul className="space-y-1 text-sm">
+          {r.checks.map((c, i) => <li key={i}><strong>{c.level}:</strong> {c.text}</li>)}
+        </ul>
+      </div>
+      <Output label="Cleaned-up title (fixes prefix, capitals, exclamation marks, emoji, site name and filler adjectives — claims and clickbait are yours to rewrite)" text={r.cleaned} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.cleaned} label="Copy cleaned title" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setTitle(r.cleaned)}>Use cleaned title</button>
+      </div>
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Is it a Show HN?</h3>
+        <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Show HN is for things people can try. Tick what is true.</p>
+        <ul className="space-y-1 text-sm">
+          {HN_SHOW_CHECKS118.map((label, i) => (
+            <li key={label}>
+              <label className="flex min-h-[44px] items-start gap-2">
+                <input type="checkbox" className="mt-1" checked={ticked[i]}
+                  onChange={(e) => setTicked(ticked.map((v, k) => (k === i ? e.target.checked : v)))} />
+                <span>{label}</span>
+              </label>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm" role="status">{tickedCount} of 6 ticked. {tickedCount === 6 ? 'That fits Show HN — post it with a first comment.' : 'The unticked ones need sorting out first, or post it as a normal story.'}</p>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">These checks follow the public HN guidelines and Show HN rules: plain titles, no capitals or exclamation marks for emphasis, no clickbait, no site names, and Show HN only for things people can try. Landing pages, waitlists, fundraisers, blog posts, newsletters and lists do not qualify as Show HN. Moderators may still edit any title.</p>
+    </div>
+  );
+}
+
+/* Headcount Plan */
+
+interface Hire118 { role: string; dept: string; start: number; salary: number; employerPct: number; equipment: number; feePct: number }
+const HC0: Hire118[] = [
+  { role: 'Senior backend engineer', dept: 'Engineering', start: 1, salary: 140000, employerPct: 20, equipment: 3000, feePct: 0 },
+  { role: 'Product designer', dept: 'Product', start: 2, salary: 115000, employerPct: 20, equipment: 2500, feePct: 0 },
+  { role: 'Account executive', dept: 'Sales', start: 3, salary: 90000, employerPct: 20, equipment: 2000, feePct: 20 },
+  { role: 'Customer success manager', dept: 'Customer success', start: 5, salary: 75000, employerPct: 20, equipment: 2000, feePct: 0 },
+  { role: 'Frontend engineer', dept: 'Engineering', start: 7, salary: 125000, employerPct: 20, equipment: 3000, feePct: 0 },
+  { role: 'Marketing lead', dept: 'Marketing', start: 9, salary: 120000, employerPct: 20, equipment: 2000, feePct: 20 },
+  { role: 'Data engineer', dept: 'Engineering', start: 13, salary: 130000, employerPct: 20, equipment: 3000, feePct: 0 },
+  { role: 'Second account executive', dept: 'Sales', start: 15, salary: 90000, employerPct: 20, equipment: 2000, feePct: 20 },
+];
+const MONTHS118 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function HeadcountTool() {
+  const [planStart, setPlanStart] = useState('');
+  const [peopleToday, setPeopleToday] = useState(6);
+  const [payrollToday, setPayrollToday] = useState(62000);
+  const [other, setOther] = useState(18000);
+  const [revenue, setRevenue] = useState(15000);
+  const [growth, setGrowth] = useState(0);
+  const [cash, setCash] = useState('1400000');
+  const [cur, setCur] = useState('$');
+  const [hires, setHires] = useState<Hire118[]>(HC0);
+  const fmt = (n: number) => (n < 0 ? '-' + cur : cur) + Math.abs(Math.round(n)).toLocaleString('en-US');
+
+  const r = useMemo(() => {
+    const now = new Date();
+    let startY = now.getFullYear(); let startM = now.getMonth() + 1;
+    if (startM > 11) { startM = 0; startY++; }
+    const m = planStart.trim().match(/^(\d{4})-(\d{1,2})$/);
+    if (m) { startY = parseInt(m[1], 10); startM = Math.min(11, Math.max(0, parseInt(m[2], 10) - 1)); }
+    const label = (i: number) => `${MONTHS118[(startM + i) % 12]} ${startY + Math.floor((startM + i) / 12)}`;
+    const monthly = (h: Hire118) => (Math.max(0, h.salary) / 12) * (1 + Math.max(0, h.employerPct) / 100);
+    const oneOff = (h: Hire118) => Math.max(0, h.equipment) + (Math.max(0, h.salary) * Math.max(0, h.feePct)) / 100;
+    const cashNum = cash.trim() === '' ? null : Math.max(0, parseFloat(cash) || 0);
+    const simulate = (list: Hire118[]) => {
+      const months = [];
+      let balance = cashNum;
+      for (let i = 0; i < 24; i++) {
+        const active = list.filter((h) => h.start <= i);
+        const payroll = Math.max(0, payrollToday) + active.reduce((a, h) => a + monthly(h), 0);
+        const one = list.filter((h) => h.start === i).reduce((a, h) => a + oneOff(h), 0);
+        const rev = Math.max(0, revenue) * Math.pow(1 + growth / 100, i);
+        const total = payroll + Math.max(0, other) + one;
+        const burn = total - rev;
+        if (balance !== null) balance -= burn;
+        months.push({ i, label: label(i), headcount: Math.max(0, peopleToday) + active.length, payroll, one, total, burn, rev, balance });
+      }
+      // Runway: fractional months until cash crosses zero; past month 24 costs stay flat.
+      let runway: number | null = null;
+      if (cashNum !== null) {
+        let bal = cashNum; runway = Infinity;
+        for (let i = 0; i < 24; i++) {
+          const burn = months[i].burn;
+          if (burn > 0 && bal - burn < 0) { runway = i + bal / burn; break; }
+          bal -= burn;
+        }
+        if (runway === Infinity) {
+          const burn24 = months[23].burn;
+          runway = burn24 > 0 ? 24 + bal / burn24 : Infinity;
+        }
+      }
+      return { months, runway };
+    };
+    const withPlan = simulate(hires);
+    const without = simulate([]);
+    const addedMonthly = hires.reduce((a, h) => a + monthly(h), 0);
+    const oneOffTotal = hires.reduce((a, h) => a + oneOff(h), 0);
+    const perHire = hires.map((h, idx) => {
+      const monthsPaid = Math.max(0, 24 - h.start);
+      const cost24 = monthly(h) * monthsPaid + oneOff(h);
+      const withoutThis = simulate(hires.filter((_, k) => k !== idx)).runway;
+      const takes = withPlan.runway !== null && withoutThis !== null && Number.isFinite(withoutThis) && Number.isFinite(withPlan.runway)
+        ? withoutThis - withPlan.runway : null;
+      const startsAfterCash = withPlan.runway !== null && Number.isFinite(withPlan.runway) && h.start >= withPlan.runway;
+      return { ...h, monthly: monthly(h), oneOff: oneOff(h), cost24, takes, startsAfterCash, startLabel: label(h.start) };
+    });
+    const byDept = new Map<string, { monthly: number; count: number }>();
+    perHire.forEach((h) => {
+      const d = byDept.get(h.dept || 'Other') || { monthly: 0, count: 0 };
+      d.monthly += h.monthly; d.count++; byDept.set(h.dept || 'Other', d);
+    });
+    return { label, withPlan, without, addedMonthly, oneOffTotal, perHire, byDept: [...byDept.entries()].sort((a, b) => b[1].monthly - a[1].monthly), cashNum };
+  }, [planStart, peopleToday, payrollToday, other, revenue, growth, cash, hires]);
+
+  const runwayText = (runway: number | null) => {
+    if (runway === null) return 'add cash in the bank to see runway';
+    if (!Number.isFinite(runway)) return 'cash does not run out on these numbers';
+    return `${Math.round(runway)} months, until about ${r.label(Math.floor(runway))}`;
+  };
+  const last = r.withPlan.months[23];
+  const summary = `Headcount plan: ${peopleToday} people today costing ${fmt(payrollToday)} a month, burning ${fmt(r.without.months[0].burn)} a month. ${hires.length} hires add ${fmt(r.addedMonthly)} a month once all have started, plus ${fmt(r.oneOffTotal)} of one-off costs, taking monthly cost to ${fmt(last.payroll + Math.max(0, other))} by ${last.label} with ${last.headcount} people. Runway ${runwayText(r.withPlan.runway)} with the plan, ${runwayText(r.without.runway)} without the hires.`;
+  const csvOut = 'Month,Headcount,Payroll,Other,One-off,Total cost,Net burn,Cash at month end\n'
+    + r.withPlan.months.map((x) => [x.label, x.headcount, Math.round(x.payroll), Math.round(Math.max(0, other)), Math.round(x.one), Math.round(x.total), Math.round(x.burn), x.balance === null ? '' : Math.round(x.balance)].map(csvCell118).join(',')).join('\n') + '\n';
+  const setH = (i: number, patch: Partial<Hire118>) => setHires(hires.map((h, k) => (k === i ? { ...h, ...patch } : h)));
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">List the people you plan to hire and when, and see month by month what the team costs, how much each hire adds to the burn and how long your cash lasts.</p>
+      <p className="text-sm" role="status"><strong>Runway with the plan: {runwayText(r.withPlan.runway)}.</strong> Today {peopleToday} people cost {fmt(payrollToday)} a month and the business burns {fmt(r.without.months[0].burn)} a month. {hires.length} hires add {fmt(r.addedMonthly)} a month in salary and employer costs by {last.label}, plus {fmt(r.oneOffTotal)} of one-off costs, so monthly cost goes from {fmt(r.withPlan.months[0].payroll + Math.max(0, other))} to {fmt(last.payroll + Math.max(0, other))}.{r.cashNum !== null ? ` Cash lasts ${runwayText(r.without.runway)} without the hires and ${runwayText(r.withPlan.runway)} with them.${r.withPlan.runway !== null && Number.isFinite(r.withPlan.runway) && r.withPlan.runway < 24 ? ' That is before the plan ends, so the later hires need new money or more revenue.' : ''}` : ''}</p>
+      <StatCards items={[
+        ['Headcount', `${peopleToday} to ${last.headcount} by ${last.label}`],
+        ['Monthly burn', `${fmt(last.burn)} by ${last.label}, from ${fmt(r.without.months[0].burn)} today`],
+        ['Added payroll', `${fmt(r.addedMonthly)} a month once all ${hires.length} have started`],
+        ['Runway with plan', runwayText(r.withPlan.runway)],
+        ['Runway without hires', runwayText(r.without.runway)],
+        ['One-off hiring costs', fmt(r.oneOffTotal)],
+      ]} />
+      <div className="overflow-x-auto">
+        <h3 className="mb-2 text-sm font-bold">Each hire&apos;s effect on burn</h3>
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Role</th><th className="py-2 pr-3">Starts</th><th className="py-2 pr-3">Adds a month</th><th className="py-2 pr-3">One-off</th><th className="py-2 pr-3">Cost in 24 months</th><th className="py-2">Runway it takes</th></tr></thead>
+          <tbody>
+            {r.perHire.map((h, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{h.role}</td><td className="py-1.5 pr-3">{h.startLabel}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{fmt(h.monthly)}</td><td className="py-1.5 pr-3 tabular-nums">{fmt(h.oneOff)}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{fmt(h.cost24)}</td>
+                <td className="py-1.5">{h.startsAfterCash ? 'starts after cash runs out' : h.takes === null ? '—' : `${h.takes.toFixed(1)} months`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Added monthly cost by department</h3>
+        <ul className="space-y-1 text-sm">
+          {r.byDept.map(([dept, d]) => <li key={dept}><strong>{dept}:</strong> {fmt(d.monthly)} a month, {d.count} hire{d.count === 1 ? '' : 's'}</li>)}
+        </ul>
+      </div>
+      <div className="overflow-x-auto">
+        <h3 className="mb-2 text-sm font-bold">24 months</h3>
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Month</th><th className="py-2 pr-3">Headcount</th><th className="py-2 pr-3">Payroll</th><th className="py-2 pr-3">Other</th><th className="py-2 pr-3">One-off</th><th className="py-2 pr-3">Total cost</th><th className="py-2 pr-3">Net burn</th><th className="py-2">Cash at month end</th></tr></thead>
+          <tbody>
+            {r.withPlan.months.map((x) => (
+              <tr key={x.i} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{x.label}</td><td className="py-1.5 pr-3 tabular-nums">{x.headcount}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{fmt(x.payroll)}</td><td className="py-1.5 pr-3 tabular-nums">{fmt(Math.max(0, other))}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{x.one ? fmt(x.one) : '—'}</td><td className="py-1.5 pr-3 tabular-nums">{fmt(x.total)}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{fmt(x.burn)}</td>
+                <td className="py-1.5 tabular-nums">{x.balance === null ? '—' : fmt(x.balance)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy summary" />
+        <DlBtn text={csvOut} filename="headcount-plan.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Currency">
+          <select className={inputCls} value={cur} onChange={(e) => setCur(e.target.value)}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+        <Field label="Plan starts (YYYY-MM, blank means next month)">
+          <input className={inputCls} value={planStart} placeholder="2027-01" onChange={(e) => setPlanStart(e.target.value)} />
+        </Field>
+        <Field label="People today"><input type="number" min={0} className={inputCls} value={peopleToday} onChange={(e) => parseNum(e.target.value, setPeopleToday)} /></Field>
+        <Field label={`Their monthly cost (${cur}, salaries plus employer costs)`}><input type="number" min={0} step="any" className={inputCls} value={payrollToday} onChange={(e) => parseNum(e.target.value, setPayrollToday)} /></Field>
+        <Field label={`Other monthly costs (${cur} — tools, rent, marketing)`}><input type="number" min={0} step="any" className={inputCls} value={other} onChange={(e) => parseNum(e.target.value, setOther)} /></Field>
+        <Field label={`Monthly revenue (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={revenue} onChange={(e) => parseNum(e.target.value, setRevenue)} /></Field>
+        <Field label="Revenue growth (% per month, 0 keeps it flat)"><input type="number" step="any" className={inputCls} value={growth} onChange={(e) => parseNum(e.target.value, setGrowth)} /></Field>
+        <Field label={`Cash in the bank (${cur}, blank skips runway)`}><input type="number" min={0} step="any" className={inputCls} value={cash} onChange={(e) => setCash(e.target.value)} /></Field>
+      </div>
+      <div className="space-y-4">
+        {hires.map((h, i) => (
+          <fieldset key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <legend className="px-1 text-sm font-bold">Hire {i + 1}</legend>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label="Role"><input className={inputCls} value={h.role} onChange={(e) => setH(i, { role: e.target.value })} /></Field>
+              <Field label="Department"><input className={inputCls} value={h.dept} onChange={(e) => setH(i, { dept: e.target.value })} /></Field>
+              <Field label="Starts">
+                <select className={inputCls} value={h.start} onChange={(e) => setH(i, { start: parseInt(e.target.value, 10) })}>
+                  {Array.from({ length: 24 }, (_, k) => <option key={k} value={k}>{r.label(k)} (M{k + 1})</option>)}
+                </select>
+              </Field>
+              <Field label={`Yearly salary (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={h.salary} onChange={(e) => parseNum(e.target.value, (n) => setH(i, { salary: n }))} /></Field>
+              <Field label="Employer costs (% on top)"><input type="number" min={0} step="any" className={inputCls} value={h.employerPct} onChange={(e) => parseNum(e.target.value, (n) => setH(i, { employerPct: n }))} /></Field>
+              <Field label={`Equipment, one-off (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={h.equipment} onChange={(e) => parseNum(e.target.value, (n) => setH(i, { equipment: n }))} /></Field>
+              <Field label="Recruiting fee (% of salary, 0 for direct)"><input type="number" min={0} step="any" className={inputCls} value={h.feePct} onChange={(e) => parseNum(e.target.value, (n) => setH(i, { feePct: n }))} /></Field>
+            </div>
+            <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Adds {fmt(r.perHire[i]?.monthly || 0)} a month from {r.label(h.start)}, plus {fmt(r.perHire[i]?.oneOff || 0)} once.</p>
+            <button type="button" className="btn-secondary mt-2 min-h-[44px]" onClick={() => setHires(hires.filter((_, k) => k !== i))}>Remove {h.role || 'hire'}</button>
+          </fieldset>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setHires([...hires, { role: `Hire ${hires.length + 1}`, dept: 'Engineering', start: 0, salary: 100000, employerPct: 20, equipment: 2500, feePct: 0 }])}>Add hire</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setHires(HC0)}>Reset example hires</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">How it counts: each hire costs their yearly salary divided by 12, plus the employer costs you enter, every month from the month they start (a full month, even if they join mid-month). Equipment and the recruiting fee are paid once, in the start month. Salaries, other costs and the team today stay flat; revenue grows by the monthly rate you set. Runway counts months from the start of the plan, and after month 24 costs stay at the month 24 level. "Runway it takes" is how much shorter the runway gets because of that one hire. Employer costs depend on the country and the benefits you offer, so use your own figures. Estimate, not financial advice.</p>
+    </div>
+  );
+}
+
+/* Headline Analyzer */
+
+const HL_COMMON118 = new Set(('the a an and or but if then else of at by for with about into through after over between out against during without before under around among to from up down in on off again further once here there when where why how all any both each few more most other some such no nor not only own same so than too very can will just should now i you he she it we they me him her us them my your his its our their this that these those am is are was were be been being have has had do does did would could shall may might must as what which who whom whose first second third new one two three get got make made use using used way ways thing things lot lots many much also even still back well really actually basically literally').split(' '));
+const HL_EMOTIONAL118 = new Set(('painful pain honest surprising surprise shocking fear afraid scared angry anger hate love loved joy happy sad worry worried stress stressful hard difficult struggle struggling fail failure failing mistake mistakes wrong broken lost win winning success successful proud shame guilt regret secret hidden truth lie lies myth myths danger dangerous risk risky safe safety free freedom stuck tired exhausted lonely boring exciting thrilled amazed curious confused doubt trust betrayal revenge jealous envy greedy cheap expensive rich poor broke money cost costs save saving waste wasted').split(' '));
+const HL_POWER118 = new Set(('proven proof simple easy fast quick instant ultimate complete essential critical crucial powerful effective guaranteed exclusive limited bonus secret insider expert professional advanced premium quality best top leading trusted reliable secure accurate precise step-by-step checklist template toolkit blueprint framework system method strategy guide playbook hacks tips tricks shortcuts results growth boost increase double triple maximize optimize unlock discover learn master build create launch grow scale convert sell earn profit revenue customers audience traffic leads sales pricing').split(' '));
+const HL_VAGUE118 = new Set(['stuff', 'thing', 'things', 'something', 'anything', 'everything', 'various', 'etc', 'somehow', 'somewhat', 'maybe', 'perhaps', 'probably', 'generally', 'usually', 'often', 'sometimes', 'many', 'much', 'lot', 'lots', 'really', 'very', 'just', 'actually', 'basically']);
+
+interface HlScore118 {
+  text: string; score: number; chars: number; words: string[];
+  tags: { word: string; kind: 'common' | 'uncommon' | 'emotional' | 'power' }[];
+  shares: { common: number; uncommon: number; emotional: number; power: number };
+  formats: string[]; hasNumber: boolean; vague: string[];
+  parts: { label: string; got: number; max: number; note: string; verdict: string }[];
+  tip: string;
+}
+
+function scoreHeadline118(text: string): HlScore118 {
+  const clean = text.trim();
+  const words = clean.split(/\s+/).filter(Boolean);
+  const tags = words.map((w) => {
+    const bare = w.toLowerCase().replace(/[^a-z0-9\-']/g, '');
+    let kind: HlScore118['tags'][number]['kind'] = 'uncommon';
+    if (/^\d/.test(bare) || HL_COMMON118.has(bare)) kind = 'common';
+    else if (HL_EMOTIONAL118.has(bare)) kind = 'emotional';
+    else if (HL_POWER118.has(bare)) kind = 'power';
+    return { word: w, kind };
+  });
+  const n = Math.max(1, words.length);
+  const count = (k: string) => tags.filter((t) => t.kind === k).length;
+  const shares = {
+    common: Math.round((count('common') / n) * 100),
+    uncommon: Math.round((count('uncommon') / n) * 100),
+    emotional: Math.round((count('emotional') / n) * 100),
+    power: Math.round((count('power') / n) * 100),
+  };
+  const chars = clean.length;
+  const lengthPts = !clean ? 0 : chars >= 40 && chars <= 70 ? 15 : (chars >= 30 && chars < 40) || (chars > 70 && chars <= 80) ? 11 : (chars >= 20 && chars < 30) || (chars > 80 && chars <= 90) ? 6 : 3;
+  const wordPts = !clean ? 0 : words.length >= 6 && words.length <= 12 ? 10 : (words.length >= 4 && words.length < 6) || (words.length > 12 && words.length <= 15) ? 6 : 3;
+  const commonPts = shares.common >= 20 && shares.common <= 40 ? 10 : shares.common > 40 && shares.common <= 50 ? 8 : shares.common > 50 && shares.common <= 60 ? 6 : shares.common > 60 && shares.common <= 70 ? 4 : shares.common < 20 ? 6 : 2;
+  const uncommonPts = shares.uncommon >= 20 ? 8 : shares.uncommon >= 10 ? 5 : shares.uncommon > 0 ? 2 : 0;
+  const emotionalPts = count('emotional') >= 1 ? 6 : 0;
+  const powerPts = count('power') >= 1 ? 6 : 0;
+  const balancePts = clean ? commonPts + uncommonPts + emotionalPts + powerPts : 0;
+  const formats: string[] = [];
+  if (/^how\b/i.test(clean) || /\bhow to\b/i.test(clean)) formats.push('How-to');
+  if (/^\d+\b/.test(clean)) formats.push('List');
+  if (clean.includes('?')) formats.push('Question');
+  if (/^why\b/i.test(clean)) formats.push('Why');
+  if (/\b(guide|tutorial|handbook)\b/i.test(clean)) formats.push('Guide');
+  if (/\b(vs\.?|versus|compared|comparison|better than)\b/i.test(clean)) formats.push('Comparison');
+  const hasNumber = /\d/.test(clean);
+  const formatPts = clean ? Math.min(15, (formats.length ? 10 : 4) + (formats.length > 1 ? 3 : 0) + (hasNumber ? 5 : 0)) : 0;
+  const vague = words.map((w) => w.toLowerCase().replace(/[^a-z]/g, '')).filter((w) => HL_VAGUE118.has(w));
+  const capsWords = words.filter((w) => /^[A-Z]{3,}$/.test(w.replace(/[^A-Za-z]/g, '')));
+  let clarityPts = clean ? 20 : 0;
+  clarityPts -= Math.min(10, vague.length * 4);
+  clarityPts -= capsWords.length ? 4 : 0;
+  clarityPts -= clean.includes('!') ? 4 : 0;
+  clarityPts -= /\(.*\)/.test(clean) ? 3 : 0;
+  clarityPts = Math.max(0, clarityPts);
+  const substantive = (slice: typeof tags) => slice.some((t) => t.kind !== 'common');
+  const endsPts = clean ? (substantive(tags.slice(0, 3)) ? 5 : 0) + (substantive(tags.slice(-3)) ? 5 : 0) : 0;
+  const verdict = (got: number, max: number) => (got >= max * 0.85 ? 'Good' : got >= max * 0.5 ? 'Fair' : 'Weak');
+  const parts = [
+    { label: 'Length', got: lengthPts, max: 15, note: `${chars} characters. 40 to 70 is the target: search results cut titles at roughly 60.`, verdict: verdict(lengthPts, 15) },
+    { label: 'Word count', got: wordPts, max: 10, note: `${words.length} words. 6 to 12 is the target.`, verdict: verdict(wordPts, 10) },
+    { label: 'Word balance', got: balancePts, max: 30, note: `Common ${shares.common}% (target 20 to 40), uncommon ${shares.uncommon}% (20 or more), emotional ${shares.emotional}% (at least one word), power ${shares.power}% (at least one word).`, verdict: verdict(balancePts, 30) },
+    { label: 'Format', got: formatPts, max: 15, note: formats.length ? `Reads as: ${formats.join(', ').toLowerCase()}.${hasNumber ? ' Has a number.' : ' No number — a specific number tends to earn clicks.'}` : `No recognised format (how-to, list, question, why, guide, comparison).${hasNumber ? ' Has a number.' : ''}`, verdict: verdict(formatPts, 15) },
+    { label: 'Clarity', got: clarityPts, max: 20, note: vague.length ? `Vague words: ${[...new Set(vague)].join(', ')}. Swap them for specifics.` : capsWords.length ? `Capitals for emphasis: ${capsWords.join(', ')}.` : clean.includes('!') ? 'An exclamation mark reads as shouting; let the words do the work.' : 'No vague words.', verdict: verdict(clarityPts, 20) },
+    { label: 'First and last 3 words', got: endsPts, max: 10, note: words.length ? `Readers skim the start and end: "${words.slice(0, 3).join(' ')}" ... "${words.slice(-3).join(' ')}".` : 'Nothing to skim yet.', verdict: verdict(endsPts, 10) },
+  ];
+  const tips: string[] = [];
+  if (shares.common > 40) tips.push('Too many glue words: swap some for specific ones.');
+  if (!count('power')) tips.push('Add a power word, like proven, simple or checklist.');
+  if (!count('emotional')) tips.push('Add an emotional word, like painful, honest or surprising.');
+  if (!hasNumber) tips.push('A specific number (a count, a price, a timeframe) makes the promise concrete.');
+  if (chars < 40) tips.push('It is short — say who it is for or what they get.');
+  if (chars > 70) tips.push('It will be cut off in search results — front-load the subject and trim the tail.');
+  return {
+    text: clean, score: parts.reduce((a, p) => a + p.got, 0), chars, words, tags, shares,
+    formats, hasNumber, vague, parts, tip: tips.join(' ') || 'Balanced on every rule — trust your ear from here.',
+  };
+}
+
+function HeadlineTool() {
+  const [headlines, setHeadlines] = useState<string[]>([
+    '7 painful pricing mistakes that cost us our first 100 customers',
+    'How to price your SaaS',
+    'Why most founders underprice their product (and how to fix it)',
+  ]);
+  const [shown, setShown] = useState(0);
+  const scored = useMemo(() => headlines.map(scoreHeadline118), [headlines]);
+  const best = scored.reduce((bi, s, i) => (s.score > scored[bi].score ? i : bi), 0);
+  const cur = scored[Math.min(shown, scored.length - 1)];
+  const band = (score: number) => (score >= 75 ? 'STRONG' : score >= 55 ? 'DECENT' : 'NEEDS WORK');
+  const breakdown = cur ? `Headline ${Math.min(shown, scored.length - 1) + 1}: ${cur.score} / 100 (${band(cur.score)})\n"${cur.text}"\n`
+    + cur.parts.map((p) => `${p.label}: ${p.got} / ${p.max} — ${p.note}`).join('\n')
+    + `\nWord balance: common ${cur.shares.common}%, uncommon ${cur.shares.uncommon}%, emotional ${cur.shares.emotional}%, power ${cur.shares.power}%.\nTip: ${cur.tip}` : '';
+  const examples: [string, string[]][] = [
+    ['Blog post', ['7 painful pricing mistakes that cost us our first 100 customers', 'How to price your SaaS', 'Why most founders underprice their product (and how to fix it)']],
+    ['Landing page', ['Invoicing that chases late payments for you', 'The simple invoicing tool for freelancers', 'Get paid 2x faster with automatic reminders']],
+    ['Launch post', ['Show HN: Ledgerly – open-source invoicing for freelancers', 'I built an invoicing app', 'We launched our amazing new product today!!']],
+  ];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write a few versions of your headline and see which one is strongest. Every point comes from a rule you can read, not a black box.</p>
+      <p className="text-sm" role="status"><strong>Headline {best + 1} scores highest: {scored[best].score} / 100 ({band(scored[best].score)}).</strong> 75 or more is strong, 55 to 74 is decent, under 55 needs work.</p>
+      <div className="space-y-3">
+        {headlines.map((h, i) => (
+          <div key={i}>
+            <Field label={`Headline ${i + 1}${i === shown ? ' (shown)' : ''} — ${scored[i].score} / 100`}>
+              <textarea className="input-field" rows={2} value={h} aria-label={`Headline ${i + 1}`}
+                onChange={(e) => setHeadlines(headlines.map((x, k) => (k === i ? e.target.value : x)))} />
+            </Field>
+            <div className="mt-1 flex flex-wrap gap-2">
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setShown(i)}>Show breakdown {i + 1}</button>
+              {headlines.length > 1 && <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setHeadlines(headlines.filter((_, k) => k !== i)); setShown(0); }}>Remove headline {i + 1}</button>}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {headlines.length < 5 && <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setHeadlines([...headlines, ''])}>Add a headline (up to 5)</button>}
+        {examples.map(([label, hs]) => (
+          <button key={label} type="button" className="btn-secondary min-h-[44px]" onClick={() => { setHeadlines(hs); setShown(0); }}>Example: {label}</button>
+        ))}
+      </div>
+      {cur && (
+        <div className="space-y-3">
+          <p className="text-sm"><strong>{band(cur.score)} — Headline {Math.min(shown, scored.length - 1) + 1} score {cur.score} / 100.</strong> {cur.text}</p>
+          <p className="text-sm" aria-label="Word by word classification">
+            {cur.tags.map((t, i) => <span key={i} className="mr-2 inline-block"><strong>{t.word}</strong> <span className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{t.kind}</span></span>)}
+          </p>
+          <p className="text-sm"><strong>Word balance:</strong> {cur.tip}</p>
+          <div>
+            <h3 className="mb-2 text-sm font-bold">How the score adds up</h3>
+            <ul className="space-y-2 text-sm">
+              {cur.parts.map((p) => (
+                <li key={p.label}><strong>{p.verdict} — {p.label}: {p.got} / {p.max}.</strong> {p.note}</li>
+              ))}
+            </ul>
+          </div>
+          <CopyBtn text={breakdown} label="Copy the breakdown" />
+        </div>
+      )}
+      <div className="overflow-x-auto">
+        <h3 className="mb-2 text-sm font-bold">Side by side</h3>
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Measure</th>{scored.map((_, i) => <th key={i} className="py-2 pr-3">Headline {i + 1}</th>)}</tr></thead>
+          <tbody>
+            {([
+              ['Score', (s: HlScore118) => String(s.score)],
+              ['Characters', (s: HlScore118) => String(s.chars)],
+              ['Words', (s: HlScore118) => String(s.words.length)],
+              ['Common', (s: HlScore118) => s.shares.common + '%'],
+              ['Uncommon', (s: HlScore118) => s.shares.uncommon + '%'],
+              ['Emotional', (s: HlScore118) => s.shares.emotional + '%'],
+              ['Power', (s: HlScore118) => s.shares.power + '%'],
+              ['Format', (s: HlScore118) => s.formats.join(', ') || '—'],
+              ['Number', (s: HlScore118) => (s.hasNumber ? 'Yes' : 'No')],
+              ['Vague words', (s: HlScore118) => String(s.vague.length)],
+            ] as [string, (s: HlScore118) => string][]).map(([label, fn]) => (
+              <tr key={label} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3 font-semibold">{label}</td>
+                {scored.map((s, i) => <td key={i} className={'py-1.5 pr-3 tabular-nums' + (label === 'Score' && i === best ? ' font-bold' : '')}>{fn(s)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Scored with fixed word lists and the rules above, so the same headline always gets the same score. Length is scored in characters (40 to 70) and words (6 to 12); each word is sorted into common, uncommon, emotional or power; formats that tend to get clicks are detected (how-to, list, question, why, guide, comparison) plus any number; vague words, capitals and exclamation marks cost clarity points. No AI and no guessing about your audience: use it to compare versions, then trust your own ear. A clear, specific headline beats one stuffed with power words.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -10477,6 +11679,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'freemium-conversion-calculator': return <FreemiumTool />;
     case 'fully-loaded-employee-cost': return <FullyLoadedTool />;
     case 'gdpr-checklist': return <GdprChecklistTool />;
+    case 'google-ads-preview': return <GoogleAdsPreviewTool />;
+    case 'google-ads-search-terms-analyzer': return <SearchTermsTool />;
+    case 'gross-margin-by-product': return <GrossMarginTool />;
+    case 'hacker-news-title-checker': return <HnTitleTool />;
+    case 'headcount-plan': return <HeadcountTool />;
+    case 'headline-analyzer': return <HeadlineTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
