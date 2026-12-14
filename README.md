@@ -1314,3 +1314,7 @@ text-summarizer (extractive key sentences, keywords, word counts), explain-like-
 ## Batch 148 (2026-12-15) — tinywow pack part 6: 6 new tools
 
 ai-detector (AI-like signal score, never proof), article-writer (full scaffold with per-section word budget), paragraph-writer (standard/short/formal from your points), post-ideas-generator (pillars x 8 angles), shorten-content (filler cut first, sentences only if needed), youtube-summary-generator (key point per timestamped transcript section). business-name-generator = startup-name-generator, translate skipped rather than faked. Honest on-device logic/templates from user inputs; tinywow's server model not faked. 1148 tools, sitemap 1294. Production aa4cbdc5, live-verified PASS 6/6. See `muse changes/148th-changes.md`.
+
+## Batch 149 (2026-12-15) — tinywow pack part 7: 6 new tools
+
+csv-to-xml (quoted cells, escaped XML, valid tags), xml-to-csv (repeating record found, @attribute columns), paragraph-completer (direct/example-led/short completions from your points), tone-of-voice (register measured, then shifted friendly/plain/formal/confident), content-improver (filler/weak/repeated/long-sentence clarity pass, changes listed), sentence-rewriter (concise/formal/friendly/plain variants, measured). Remaining tinywow write tools SAME as existing tools, translate skipped rather than faked. 1154 tools, sitemap 1300. Production ec124b10, live-verified PASS 6/6. See `muse changes/149th-changes.md`.
