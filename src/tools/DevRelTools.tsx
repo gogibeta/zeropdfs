@@ -8701,6 +8701,856 @@ function EmailWarmupTool() {
 }
 
 
+/* ---------------- Batch 116: brokefounder pack part 10 ---------------- */
+/* Employee Turnover Calculator */
+
+function TurnoverTool() {
+  const [months, setMonths] = useState(3);
+  const [start, setStart] = useState(40);
+  const [end, setEnd] = useState(46);
+  const [hires, setHires] = useState(8);
+  const [vol, setVol] = useState(1);
+  const [invol, setInvol] = useState(1);
+  const [joinedLeft, setJoinedLeft] = useState(0);
+  const [salary, setSalary] = useState(95000);
+  const [replacePct, setReplacePct] = useState(33);
+  const [cur, setCur] = useState('$');
+  const r = useMemo(() => {
+    const m = Math.max(0.25, months || 1);
+    const leavers = Math.max(0, vol) + Math.max(0, invol);
+    const avg = Math.max(0, (start + end) / 2);
+    const rate = avg > 0 ? (leavers / avg) * 100 : 0;
+    const annual = rate * (12 / m);
+    const stayed = Math.max(0, start - Math.max(0, leavers - Math.max(0, joinedLeft)));
+    const retention = start > 0 ? (stayed / start) * 100 : 0;
+    const cost = leavers * Math.max(0, salary) * (Math.max(0, replacePct) / 100);
+    const expectedEnd = start + hires - leavers;
+    const band = annual <= 10 ? 'Low' : annual <= 20 ? 'Moderate' : 'High';
+    return { m, leavers, avg, rate, annual, stayed, retention, cost, expectedEnd, band };
+  }, [months, start, end, hires, vol, invol, joinedLeft, salary, replacePct]);
+  const fmtM = (n: number) => cur + Math.round(n).toLocaleString('en-US');
+  const summary = `Employee turnover: ${r.leavers} people left over ${r.m} month${r.m === 1 ? '' : 's'}, ${r.rate.toFixed(1)}% of average headcount (${r.avg}), ${r.annual.toFixed(1)}% annualised (${r.band.toLowerCase()}). Retention ${r.retention.toFixed(0)}% (${r.stayed} of ${start} starters stayed). Estimated replacement cost ${fmtM(r.cost)} (${fmtM(r.cost * (12 / r.m))} a year at this pace).`;
+  const preset = (p: number[]) => { setMonths(p[0]); setStart(p[1]); setEnd(p[2]); setHires(p[3]); setVol(p[4]); setInvol(p[5]); setJoinedLeft(p[6]); setSalary(p[7]); setReplacePct(p[8]); };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">See how fast people are leaving over a month, a quarter, a year or any span, how many of your starting team stayed, and roughly what replacing leavers costs.</p>
+      <p className="text-sm" role="status"><strong>{r.band} — annualised turnover {r.annual.toFixed(1)}%.</strong> {r.leavers} people left over {r.m} month{r.m === 1 ? '' : 's'}, {r.rate.toFixed(1)}% of your average headcount. {r.retention.toFixed(0)}% of the people you started with are still here. Replacing the leavers costs roughly {fmtM(r.cost)}.</p>
+      <StatCards items={[
+        ['Turnover over the period', r.rate.toFixed(1) + '%'],
+        ['Annualised turnover', r.annual.toFixed(1) + '%'],
+        ['Retention', r.retention.toFixed(0) + '%'],
+        ['Voluntary turnover', (r.avg ? (vol / r.avg) * 100 : 0).toFixed(1) + '% (' + (r.avg ? ((vol / r.avg) * 100 * 12 / r.m).toFixed(1) : '0') + '% a year)'],
+        ['Involuntary turnover', (r.avg ? (invol / r.avg) * 100 : 0).toFixed(1) + '% (' + (r.avg ? ((invol / r.avg) * 100 * 12 / r.m).toFixed(1) : '0') + '% a year)'],
+        ['Average headcount', String(r.avg)],
+        ['Estimated cost of turnover', fmtM(r.cost)],
+        ['Cost at this pace, per year', fmtM(r.cost * (12 / r.m))],
+        ['Headcount check', start + ' start + ' + hires + ' hired − ' + r.leavers + ' left = ' + r.expectedEnd + (r.expectedEnd === end ? ' (matches end)' : ' (end says ' + end + ')')],
+      ]} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Period (months)"><input type="number" min={0.25} step="any" className={inputCls} value={months} onChange={(e) => parseNum(e.target.value, setMonths)} /></Field>
+        <Field label="Currency">
+          <select className={inputCls} value={cur} onChange={(e) => setCur(e.target.value)}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+        <Field label="Headcount at the start"><input type="number" min={0} className={inputCls} value={start} onChange={(e) => parseNum(e.target.value, setStart)} /></Field>
+        <Field label="Headcount at the end"><input type="number" min={0} className={inputCls} value={end} onChange={(e) => parseNum(e.target.value, setEnd)} /></Field>
+        <Field label="Hires during the period"><input type="number" min={0} className={inputCls} value={hires} onChange={(e) => parseNum(e.target.value, setHires)} /></Field>
+        <Field label="Voluntary leavers (resigned or retired)"><input type="number" min={0} className={inputCls} value={vol} onChange={(e) => parseNum(e.target.value, setVol)} /></Field>
+        <Field label="Involuntary leavers (let go, laid off, contract ended)"><input type="number" min={0} className={inputCls} value={invol} onChange={(e) => parseNum(e.target.value, setInvol)} /></Field>
+        <Field label="Leavers who joined during the period (optional)"><input type="number" min={0} className={inputCls} value={joinedLeft} onChange={(e) => parseNum(e.target.value, setJoinedLeft)} /></Field>
+        <Field label="Average annual salary"><input type="number" min={0} className={inputCls} value={salary} onChange={(e) => parseNum(e.target.value, setSalary)} /></Field>
+        <Field label="Cost to replace one person (% of salary)"><input type="number" min={0} step="any" className={inputCls} value={replacePct} onChange={(e) => parseNum(e.target.value, setReplacePct)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([3, 40, 46, 8, 1, 1, 0, 95000, 33])}>Example: startup, last quarter</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([12, 200, 215, 45, 22, 8, 4, 72000, 33])}>Example: company, last year</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([1, 60, 58, 5, 6, 1, 2, 34000, 20])}>Example: shop floor, last month</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Turnover is leavers divided by average headcount (start + end, divided by 2). Annualised turnover multiplies by 12 and divides by the months in the period, assuming the same pace all year. Retention follows only the people on the team on day one, so leavers who joined during the period do not count against it. The cost is leavers × average salary × replacement percentage; 33% is a rough industry rule of thumb and senior or specialist roles often cost far more. Bands (up to 10% a year low, up to 20% moderate, above that high) are a rough guide for office and tech teams; retail, hospitality and seasonal work run much higher. Everything stays in this browser.</p>
+    </div>
+  );
+}
+
+/* .env Diff Checker */
+
+interface EnvEntry { key: string; value: string; line: number }
+function parseEnv116(text: string): { entries: EnvEntry[]; invalid: { line: number; text: string }[]; dupes: { key: string; lines: number[] }[] } {
+  const entries: EnvEntry[] = [];
+  const invalid: { line: number; text: string }[] = [];
+  const lines = text.split('\n');
+  let i = 0;
+  while (i < lines.length) {
+    const raw = lines[i];
+    const lineNo = i + 1;
+    i++;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const m = trimmed.match(/^(?:export\s+)?([A-Za-z_][A-Za-z0-9_.-]*)\s*=\s*(.*)$/);
+    if (!m) { invalid.push({ line: lineNo, text: trimmed.slice(0, 80) }); continue; }
+    let v = m[2];
+    const q = v[0];
+    if (q === '"' || q === "'" || q === '`') {
+      let val = v.slice(1);
+      while (!val.includes(q) && i < lines.length) { val += '\n' + lines[i]; i++; }
+      const close = val.indexOf(q);
+      v = close >= 0 ? val.slice(0, close) : val;
+      if (q === '"') v = v.replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t');
+    } else {
+      v = v.replace(/\s+#.*$/, '').trim();
+    }
+    entries.push({ key: m[1], value: v, line: lineNo });
+  }
+  const byKey = new Map<string, number[]>();
+  for (const e of entries) byKey.set(e.key, [...(byKey.get(e.key) || []), e.line]);
+  const dupes = [...byKey.entries()].filter(([, ls]) => ls.length > 1).map(([key, ls]) => ({ key, lines: ls }));
+  return { entries, invalid, dupes };
+}
+function envMap116(entries: EnvEntry[]): Map<string, EnvEntry> {
+  const map = new Map<string, EnvEntry>();
+  for (const e of entries) map.set(e.key, e);
+  return map;
+}
+function looksSecret116(key: string, value: string): string | null {
+  if (!value) return null;
+  const pats: [RegExp, string][] = [
+    [/^sk_(live|test)_/, 'starts with sk_live_/sk_test_, like a real API key'],
+    [/^(ghp|gho|github_pat)_/, 'looks like a GitHub token'],
+    [/^AKIA[0-9A-Z]{16}$/, 'looks like an AWS access key id'],
+    [/^xox[baprs]-/, 'looks like a Slack token'],
+    [/-----BEGIN/, 'contains a private key'],
+    [/^[a-z][a-z0-9+.-]*:\/\/[^/@\s]+:[^/@\s]+@/, 'a connection URL with a password in it'],
+    [/^eyJ[A-Za-z0-9_-]+\./, 'looks like a JWT'],
+  ];
+  for (const [re, why] of pats) if (re.test(value)) return why;
+  if (/(SECRET|TOKEN|PASSWORD|PRIVATE|API_KEY)/i.test(key) && value.length >= 16 && !/^(your|example|change|placeholder|xxx|<)/i.test(value)) return 'a long value on a secret-sounding key';
+  return null;
+}
+function safeToKeep116(value: string): boolean {
+  return /^(\d+(\.\d+)?|true|false|development|production|staging|test|debug|info|warn|error|localhost(:\d+)?|https?:\/\/localhost(:\d+)?(\/\S*)?)$/i.test(value.trim());
+}
+
+const ENV_A_DEFAULT = ['# App', 'NODE_ENV=development', 'PORT=3000', 'APP_URL=http://localhost:3000', '# Database', 'DATABASE_URL=postgres://app:secretpw@db.example.com:5432/app', 'REDIS_URL=', '# Payments', 'STRIPE_SECRET_KEY=sk_test_4eC39HqLyjWDarjtT1zdp7dc', 'STRIPE_WEBHOOK_SECRET=whsec_examplevalue123456', '# Email and errors', 'MAIL_FROM="Penny <hello@example.com>"', 'SENTRY_DSN=https://4f2a9c@errors.example.com/12', 'FEATURE_FLAGS=beta,new-billing # comma separated', 'PORT=4000'].join('\n');
+const ENV_B_DEFAULT = ['NODE_ENV=development', 'PORT=3000', 'APP_URL=http://localhost:3000', 'DATABASE_URL=postgres://app:secretpw@db.example.com:5432/app', 'REDIS_URL=redis://localhost:6379', 'STRIPE_SECRET_KEY=sk_test_4eC39HqLyjWDarjtT1zdp7dc', 'STRIPE_WEBHOOK_SECRET=', 'MAILGUN_API_KEY=', 'FEATURE_FLAGS='].join('\n');
+
+function EnvDiffTool() {
+  const [aText, setAText] = useState(ENV_A_DEFAULT);
+  const [bText, setBText] = useState(ENV_B_DEFAULT);
+  const [bKind, setBKind] = useState('example');
+  const [show, setShow] = useState(false);
+  const [keepSafe, setKeepSafe] = useState(false);
+  const a = useMemo(() => parseEnv116(aText), [aText]);
+  const b = useMemo(() => parseEnv116(bText), [bText]);
+  const aMap = useMemo(() => envMap116(a.entries), [a]);
+  const bMap = useMemo(() => envMap116(b.entries), [b]);
+  const bLabel = bKind === 'example' ? '.env.example' : 'the second .env';
+  const missingFromB = [...aMap.keys()].filter((k) => !bMap.has(k));
+  const missingFromA = [...bMap.keys()].filter((k) => !aMap.has(k));
+  const emptyInA = [...aMap.values()].filter((e) => e.value === '').map((e) => e.key);
+  const allKeys = [...new Set([...aMap.keys(), ...bMap.keys()])];
+  const realInB = bKind === 'example' ? [...bMap.values()].map((e) => {
+    const why = looksSecret116(e.key, e.value);
+    const same = aMap.get(e.key)?.value === e.value && e.value !== '';
+    if (why) return { key: e.key, line: e.line, why: why + (same ? ', and the same as in .env' : '') };
+    if (same && /(SECRET|TOKEN|PASSWORD|KEY)/i.test(e.key)) return { key: e.key, line: e.line, why: 'the same value as in .env on a secret-sounding key' };
+    return null;
+  }).filter(Boolean) as { key: string; line: number; why: string }[] : [];
+  const generated = useMemo(() => aText.split('\n').map((raw) => {
+    const commented = raw.match(/^(\s*#\s*)([A-Za-z_][A-Za-z0-9_.-]*)\s*=.*$/);
+    if (commented) return commented[1] + commented[2] + '=';
+    const m = raw.match(/^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_.-]*)(\s*=\s*)(.*)$/);
+    if (!m) return raw;
+    const parsed = envMap116(parseEnv116(raw).entries).get(m[2]);
+    const value = parsed ? parsed.value : '';
+    const comment = /\s+#/.test(m[4]) && !/^["'`]/.test(m[4].trim()) ? ' #' + m[4].split(/\s+#/)[1] : '';
+    return m[1] + m[2] + '=' + (keepSafe && safeToKeep116(value) ? value : '') + comment;
+  }).join('\n'), [aText, keepSafe]);
+  const statusOf = (k: string) => {
+    const ea = aMap.get(k); const eb = bMap.get(k);
+    if (ea && !eb) return 'Not in ' + bLabel;
+    if (!ea && eb) return 'Missing from .env';
+    if (ea && ea.value === '') return 'Empty in .env';
+    if (ea && eb && ea.value === eb.value) return 'Same value';
+    return 'Set (values differ)';
+  };
+  const cell = (e: EnvEntry | undefined) => !e ? 'missing' : e.value === '' ? 'empty' : show ? e.value : '••••••••';
+  const readFile = (set: (s: string) => void) => (ev: React.ChangeEvent<HTMLInputElement>) => {
+    const f = ev.target.files?.[0];
+    if (f) f.text().then(set).catch(() => undefined);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste your .env and your .env.example to see which keys are missing on each side, which values are empty and which lines are broken, with values hidden until you ask. Nothing is saved or sent; both files stay in this tab and are gone when you close or reload it.</p>
+      <p className="text-sm" role="status">.env has {missingFromB.length} key{missingFromB.length === 1 ? '' : 's'} that {bLabel} does not, and {bLabel} has {missingFromA.length} that .env does not. {emptyInA.length} key{emptyInA.length === 1 ? ' is' : 's are'} empty in .env.</p>
+      <StatCards items={[
+        ['Missing from ' + bLabel, String(missingFromB.length)],
+        ['Missing from .env', String(missingFromA.length)],
+        ['Empty in .env', String(emptyInA.length)],
+        ['Look real in the example', String(realInB.length)],
+        ['Repeated keys', String(a.dupes.length + b.dupes.length)],
+        ['Invalid lines', String(a.invalid.length + b.invalid.length)],
+      ]} />
+      <Field label="The second file is">
+        <select className={inputCls} value={bKind} onChange={(e) => setBKind(e.target.value)}>
+          <option value="example">A .env.example</option>
+          <option value="env">Another .env</option>
+        </select>
+      </Field>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div>
+          <Field label={'.env — your real file, with values (' + aMap.size + ' keys)'}>
+            <textarea className="input-field w-full font-mono text-xs" rows={14} value={aText} onChange={(e) => setAText(e.target.value)} spellCheck={false} />
+          </Field>
+          <label className="btn-secondary mt-2 inline-flex min-h-[44px] cursor-pointer items-center">Open a file<input type="file" className="sr-only" onChange={readFile(setAText)} /></label>
+        </div>
+        <div>
+          <Field label={bLabel + ' (' + bMap.size + ' keys)'}>
+            <textarea className="input-field w-full font-mono text-xs" rows={14} value={bText} onChange={(e) => setBText(e.target.value)} spellCheck={false} />
+          </Field>
+          <label className="btn-secondary mt-2 inline-flex min-h-[44px] cursor-pointer items-center">Open a file<input type="file" className="sr-only" onChange={readFile(setBText)} /></label>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setAText(bText); setBText(aText); }}>Swap the two</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setAText(ENV_A_DEFAULT); setBText(ENV_B_DEFAULT); setBKind('example'); }}>Example: .env vs .env.example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setAText('NODE_ENV=production\nAPP_URL=https://app.example.com\nDATABASE_URL=postgres://app:pw@prod.example.com/app\nFEATURE_FLAGS=beta'); setBText('NODE_ENV=staging\nAPP_URL=https://staging.example.com\nDATABASE_URL=postgres://app:pw@staging.example.com/app\nDEBUG=true'); setBKind('env'); }}>Example: staging vs production</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setAText(''); setBText(''); }}>Clear my files</button>
+      </div>
+      {missingFromB.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm"><strong>In .env, missing from {bLabel} ({missingFromB.length}):</strong> {missingFromB.join(', ')}. Add them to the example with empty values so the next person knows they exist.</p>
+          <CopyBtn text={missingFromB.map((k) => k + '=').join('\n')} label="Copy as KEY= lines" />
+        </div>
+      )}
+      {missingFromA.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-sm"><strong>In {bLabel}, missing from .env ({missingFromA.length}):</strong> {missingFromA.join(', ')}. Your app may expect these; set them in .env, or remove them from the example if they are gone.</p>
+          <CopyBtn text={missingFromA.map((k) => k + '=').join('\n')} label="Copy as KEY= lines" />
+        </div>
+      )}
+      {realInB.length > 0 && (
+        <div className="space-y-1 text-sm">
+          <p><strong>Values in the example that look real:</strong></p>
+          {realInB.map((x) => <p key={x.key}>{x.key} (line {x.line}): {x.why}. Anyone who can read the repo can read the example; replace these with empty values or placeholders, and rotate any key that was ever committed.</p>)}
+        </div>
+      )}
+      {(a.dupes.length > 0 || b.dupes.length > 0 || a.invalid.length > 0 || b.invalid.length > 0) && (
+        <div className="space-y-1 text-sm">
+          <p><strong>Line by line:</strong></p>
+          {a.dupes.map((d) => <p key={'a' + d.key}>.env: {d.key} is set {d.lines.length} times (lines {d.lines.join(', ')}); the last one wins in most loaders.</p>)}
+          {b.dupes.map((d) => <p key={'b' + d.key}>{bLabel}: {d.key} is set {d.lines.length} times (lines {d.lines.join(', ')}); the last one wins in most loaders.</p>)}
+          {a.invalid.map((x) => <p key={'ai' + x.line}>.env line {x.line} is not a KEY=value line: {x.text}</p>)}
+          {b.invalid.map((x) => <p key={'bi' + x.line}>{bLabel} line {x.line} is not a KEY=value line: {x.text}</p>)}
+        </div>
+      )}
+      <div>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm font-semibold">Every key ({allKeys.length})</p>
+          <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show values</label>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Key</th><th className="py-2 pr-3">.env</th><th className="py-2 pr-3">{bLabel}</th><th className="py-2">Status</th></tr></thead>
+            <tbody>
+              {allKeys.map((k) => (
+                <tr key={k} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                  <td className="py-1.5 pr-3 font-mono text-xs">{k}</td>
+                  <td className="max-w-[220px] truncate py-1.5 pr-3 font-mono text-xs">{cell(aMap.get(k))}</td>
+                  <td className="max-w-[220px] truncate py-1.5 pr-3 font-mono text-xs">{cell(bMap.get(k))}</td>
+                  <td className="py-1.5">{statusOf(k)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Values are hidden until you tick Show values, in case someone is looking at your screen. Parsing follows dotenv loaders: comments, export, quotes, multi-line values and inline comments; {'${VARIABLES}'} are compared as written, not expanded.</p>
+      </div>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={keepSafe} onChange={(e) => setKeepSafe(e.target.checked)} /> Keep values that look safe (numbers, true/false, environment names, log levels, localhost URLs)</label>
+      <Output label="A .env.example built from your .env — same order, comments and blank lines, every value emptied" text={generated} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={generated} label="Copy .env.example" />
+        <DlBtn text={generated} filename=".env.example" label="Download .env.example" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Commented-out values are emptied too. Comments are otherwise copied as they are, so read them once before you commit.</p>
+    </div>
+  );
+}
+
+/* Error Budget Calculator */
+
+function fmtDur116(mins: number): string {
+  if (!Number.isFinite(mins)) return '—';
+  const neg = mins < 0;
+  const totalSec = Math.round(Math.abs(mins) * 60);
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const parts = d ? [d + 'd', h + 'h', m + 'min'] : h ? [h + 'h', m + 'min'] : [m + ' min', s + ' sec'];
+  return (neg ? '-' : '') + parts.join(' ');
+}
+
+function ErrorBudgetTool() {
+  const [slo, setSlo] = useState(99.9);
+  const [windowDays, setWindowDays] = useState(30);
+  const [daysIn, setDaysIn] = useState(12);
+  const [mode, setMode] = useState('downtime');
+  const [downtime, setDowntime] = useState(22);
+  const [failed, setFailed] = useState(4200);
+  const [totalReq, setTotalReq] = useState(2400000);
+  const r = useMemo(() => {
+    const allowedShare = Math.max(0, 1 - Math.min(100, Math.max(0, slo)) / 100);
+    const win = Math.max(1, windowDays || 30);
+    const into = Math.min(win, Math.max(0.01, daysIn || win));
+    const allowedMins = allowedShare * win * 1440;
+    let usedShare: number; let badShare: number; let leftMins: number; let usedLabel: string;
+    if (mode === 'requests') {
+      badShare = totalReq > 0 ? Math.max(0, failed) / totalReq : 0;
+      const projectedTotal = totalReq * (win / into);
+      const allowedReq = allowedShare * projectedTotal;
+      usedShare = allowedReq > 0 ? Math.max(0, failed) / allowedReq : 0;
+      leftMins = allowedMins * (1 - usedShare);
+      usedLabel = Math.max(0, failed).toLocaleString('en-US') + ' failed of ' + Math.max(0, totalReq).toLocaleString('en-US') + ' requests';
+    } else {
+      badShare = Math.max(0, downtime) / (into * 1440);
+      usedShare = allowedMins > 0 ? Math.max(0, downtime) / allowedMins : 0;
+      leftMins = allowedMins - Math.max(0, downtime);
+      usedLabel = fmtDur116(Math.max(0, downtime)) + ' of downtime';
+    }
+    const burn = allowedShare > 0 ? badShare / allowedShare : 0;
+    const pacePerDay = usedShare / into;
+    const runsOutIn = pacePerDay > 0 ? Math.max(0, 1 - usedShare) / pacePerDay : Infinity;
+    const stamp = usedShare >= 1 ? 'Budget spent' : burn > 2 ? 'Burning very fast' : burn > 1 ? 'Burning fast' : burn > 0.5 ? 'On track' : 'Comfortable';
+    return { allowedShare, win, into, allowedMins, usedShare, badShare, leftMins, burn, runsOutIn, stamp, usedLabel };
+  }, [slo, windowDays, daysIn, mode, downtime, failed, totalReq]);
+  const summary = `Error budget: ${slo}% SLO over ${r.win} days allows ${fmtDur116(r.allowedMins)} of downtime. After ${r.into} days, ${r.usedLabel} has used ${(r.usedShare * 100).toFixed(0)}% of the budget; burn rate ${r.burn.toFixed(2)}x. ${r.usedShare >= 1 ? 'The budget is spent.' : Number.isFinite(r.runsOutIn) ? 'At this pace it runs out in ' + r.runsOutIn.toFixed(1) + ' days.' : 'Nothing spent yet.'}`;
+  const preset = (s: number, w: number, d: number, m: string, down: number, f: number, t: number) => { setSlo(s); setWindowDays(w); setDaysIn(d); setMode(m); setDowntime(down); setFailed(f); setTotalReq(t); };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How much unreliability can you still afford this window? Enter your SLO and what has gone wrong so far, in minutes of downtime or failed requests.</p>
+      <p className="text-sm" role="status"><strong>{r.stamp} — error budget left {fmtDur116(Math.max(0, r.leftMins))}.</strong> At {slo}% over {r.win} days you can be down {fmtDur116(r.allowedMins)}. After {r.into} days you have used {(r.usedShare * 100).toFixed(0)}% of the budget{Number.isFinite(r.runsOutIn) && r.usedShare < 1 ? `; at this pace it runs out in ${r.runsOutIn.toFixed(1)} days, with ${(r.win - r.into).toFixed(0)} days of the window still to go` : ''}.</p>
+      <StatCards items={[
+        ['Allowed downtime', fmtDur116(r.allowedMins) + ' per ' + r.win + ' days'],
+        ['Budget used', (r.usedShare * 100).toFixed(0) + '%'],
+        ['Window passed', ((r.into / r.win) * 100).toFixed(0) + '% (' + r.into + ' of ' + r.win + ' days)'],
+        ['Burn rate', r.burn.toFixed(2) + 'x'],
+        ['Runs out in', r.usedShare >= 1 ? 'Already spent' : Number.isFinite(r.runsOutIn) ? r.runsOutIn.toFixed(1) + ' days' : '—'],
+        ['Bad share so far', (r.badShare * 100).toFixed(3) + '%'],
+      ]} />
+      <div>
+        <p className="mb-1.5 text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Budget spent against time passed</p>
+        <div className="space-y-2" role="img" aria-label={`Budget used ${(r.usedShare * 100).toFixed(0)} percent, window passed ${((r.into / r.win) * 100).toFixed(0)} percent`}>
+          <div className="flex items-center gap-2 text-sm"><span className="w-32">Budget used</span><div className="h-4 flex-1 rounded bg-[#e6e7ea] dark:bg-[#323238]"><div className="h-4 rounded bg-[#d64545]" style={{ width: Math.min(100, r.usedShare * 100) + '%' }} /></div><span className="tabular-nums">{(r.usedShare * 100).toFixed(0)}%</span></div>
+          <div className="flex items-center gap-2 text-sm"><span className="w-32">Window passed</span><div className="h-4 flex-1 rounded bg-[#e6e7ea] dark:bg-[#323238]"><div className="h-4 rounded bg-[#2b8bf2]" style={{ width: Math.min(100, (r.into / r.win) * 100) + '%' }} /></div><span className="tabular-nums">{((r.into / r.win) * 100).toFixed(0)}%</span></div>
+        </div>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="SLO target (%)"><input type="number" min={0} max={100} step="any" className={inputCls} value={slo} onChange={(e) => parseNum(e.target.value, setSlo)} /></Field>
+        <Field label="SLO window">
+          <select className={inputCls} value={windowDays} onChange={(e) => setWindowDays(parseFloat(e.target.value))}>
+            <option value={7}>7 days</option><option value={28}>28 days (rolling 4 weeks)</option><option value={30}>30 days</option><option value={90}>Quarter (90 days)</option>
+          </select>
+        </Field>
+        <Field label="Days into the window"><input type="number" min={0} step="any" className={inputCls} value={daysIn} onChange={(e) => parseNum(e.target.value, setDaysIn)} /></Field>
+        <Field label="Count bad events as">
+          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)}>
+            <option value="downtime">Minutes of downtime</option>
+            <option value="requests">Failed requests out of total</option>
+          </select>
+        </Field>
+        {mode === 'downtime'
+          ? <Field label="Downtime so far (minutes, all incidents added up)"><input type="number" min={0} step="any" className={inputCls} value={downtime} onChange={(e) => parseNum(e.target.value, setDowntime)} /></Field>
+          : <>
+              <Field label="Failed requests so far"><input type="number" min={0} className={inputCls} value={failed} onChange={(e) => parseNum(e.target.value, setFailed)} /></Field>
+              <Field label="Total requests so far"><input type="number" min={0} className={inputCls} value={totalReq} onChange={(e) => parseNum(e.target.value, setTotalReq)} /></Field>
+            </>}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Burn rate</th><th className="py-2 pr-3">Whole budget gone in</th><th className="py-2 pr-3">Spent per hour</th><th className="py-2">Spent per day</th></tr></thead>
+          <tbody>
+            {[r.burn, 1, 2, 6, 14.4].map((b, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{b.toFixed(2).replace(/\.?0+$/, '')}x{i === 0 ? ' (yours)' : ''}</td>
+                <td className="py-1.5 pr-3">{b > 0 ? (r.win / b).toFixed(1) + ' days' : '—'}</td>
+                <td className="py-1.5 pr-3">{(b / (r.win * 24) * 100).toFixed(2)}%</td>
+                <td className="py-1.5">{(b / r.win * 100).toFixed(1)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(99.9, 30, 12, 'downtime', 22, 4200, 2400000)}>Example: mid-month check</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(99.95, 28, 14, 'requests', 0, 9000, 12000000)}>Example: API requests</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(99.9, 90, 45, 'downtime', 18, 0, 0)}>Example: quiet quarter</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(99.9, 30, 3, 'downtime', 95, 0, 0)}>Example: big outage</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The error budget is 1 minus the SLO. Burn rate is your bad share so far divided by the allowed share: at 1x the budget lasts exactly to the end of the window, at 2x it is gone halfway. Common alerts from Google's SRE workbook: page someone at 14.4x over 1 hour (2% of a 30-day budget) or 6x over 6 hours (5%), and open a ticket at 1x over 3 days (10%). Request counts are projected over the window from the traffic so far. Everything stays in this browser.</p>
+    </div>
+  );
+}
+
+/* ESOP Pool Sizer */
+
+interface EsopRow116 { name: string; hires: number; grant: number; unit: string }
+const ESOP_DEFAULT: EsopRow116[] = [
+  { name: 'Head of engineering', hires: 1, grant: 1, unit: 'pct' },
+  { name: 'Senior engineer', hires: 3, grant: 0.4, unit: 'pct' },
+  { name: 'Engineer', hires: 4, grant: 0.2, unit: 'pct' },
+  { name: 'Designer', hires: 1, grant: 0.25, unit: 'pct' },
+  { name: 'Sales', hires: 2, grant: 0.15, unit: 'pct' },
+];
+
+function EsopTool() {
+  const [fd, setFd] = useState(10000000);
+  const [poolLeft, setPoolLeft] = useState(300000);
+  const [bufferPct, setBufferPct] = useState(20);
+  const [rows, setRows] = useState<EsopRow116[]>(ESOP_DEFAULT);
+  const r = useMemo(() => {
+    const fdSafe = Math.max(1, fd || 1);
+    const calc = rows.map((row) => {
+      const perHire = row.unit === 'pct' ? (Math.max(0, row.grant) / 100) * fdSafe : Math.max(0, row.grant);
+      return { ...row, perHire, options: perHire * Math.max(0, row.hires) };
+    });
+    const planOptions = calc.reduce((a, x) => a + x.options, 0);
+    const buffer = planOptions * (Math.max(0, bufferPct) / 100);
+    const needed = planOptions + buffer;
+    const hires = calc.reduce((a, x) => a + Math.max(0, x.hires), 0);
+    const shortfall = needed - Math.max(0, poolLeft);
+    const poolAfterPct = shortfall > 0
+      ? ((Math.max(0, poolLeft) + shortfall) / (fdSafe + shortfall)) * 100
+      : (Math.max(0, poolLeft) / fdSafe) * 100;
+    return { fdSafe, calc, planOptions, buffer, needed, hires, shortfall, poolAfterPct };
+  }, [fd, poolLeft, bufferPct, rows]);
+  const num = (n: number) => Math.round(n).toLocaleString('en-US');
+  const pct = (n: number) => (n / r.fdSafe * 100).toFixed(2).replace(/\.?0+$/, '') + '%';
+  const csv = ['Level,Hires,Grant each,Unit,Options,% of fully diluted',
+    ...r.calc.map((x) => [x.name, x.hires, x.grant, x.unit === 'pct' ? '%' : 'shares', Math.round(x.options), (x.options / r.fdSafe * 100).toFixed(3)].join(',')),
+    ['Buffer', '', bufferPct, '%', Math.round(r.buffer), (r.buffer / r.fdSafe * 100).toFixed(3)].join(','),
+    ['Total', r.hires, '', '', Math.round(r.needed), (r.needed / r.fdSafe * 100).toFixed(3)].join(',')].join('\n');
+  const summary = `Option pool: ${r.hires} hires need ${num(r.planOptions)} options, ${num(r.needed)} with a ${bufferPct}% buffer (${pct(r.needed)} of today's fully diluted shares). The pool has ${num(poolLeft)} left, so it is ${r.shortfall > 0 ? num(r.shortfall) + ' options short; adding them takes the pool to ' + r.poolAfterPct.toFixed(2) + '% of the company' : num(-r.shortfall) + ' options more than the plan needs'}.`;
+  const setRow = (i: number, patch: Partial<EsopRow116>) => setRows(rows.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Size your employee option pool from the people you actually plan to hire, not from a round number. List each role with its grant, add a buffer, and compare with what is left in the pool.</p>
+      <p className="text-sm" role="status"><strong>{r.shortfall > 0 ? 'Pool is short' : 'Pool covers the plan'} — options the plan needs: {num(r.needed)}.</strong> {r.hires} hires need {num(r.planOptions)} options, {num(r.needed)} with a {bufferPct}% buffer: {pct(r.needed)} of today's fully diluted shares. The pool has {num(poolLeft)} left{r.shortfall > 0 ? `, so it is ${num(r.shortfall)} options short. Adding them takes the pool to ${r.poolAfterPct.toFixed(2)}% of the company.` : `, ${num(-r.shortfall)} more than the plan needs.`}</p>
+      <StatCards items={[
+        ['Pool needed', pct(r.needed) + ' of fully diluted'],
+        ['Left in the pool today', num(poolLeft) + ' (' + pct(Math.max(0, poolLeft)) + ')'],
+        [r.shortfall > 0 ? 'Shortfall' : 'Surplus', num(Math.abs(r.shortfall)) + ' options'],
+        ['Pool after a top-up', r.poolAfterPct.toFixed(2) + '%'],
+        ['Hires in the plan', String(r.hires)],
+        ['Buffer', num(r.buffer) + ' options'],
+      ]} />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Fully diluted shares today"><input type="number" min={1} className={inputCls} value={fd} onChange={(e) => parseNum(e.target.value, setFd)} /></Field>
+        <Field label="Options left in the pool (not yet granted)"><input type="number" min={0} className={inputCls} value={poolLeft} onChange={(e) => parseNum(e.target.value, setPoolLeft)} /></Field>
+        <Field label="Refresh and buffer (% on top of the plan)"><input type="number" min={0} step="any" className={inputCls} value={bufferPct} onChange={(e) => parseNum(e.target.value, setBufferPct)} /></Field>
+      </div>
+      <div className="space-y-3">
+        <p className="text-sm font-semibold">Hiring plan — one row per role or level. A grant in % is a % of today's fully diluted shares.</p>
+        {rows.map((row, i) => (
+          <div key={i} className="grid gap-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+            <Field label="Role or level"><input className={inputCls} value={row.name} onChange={(e) => setRow(i, { name: e.target.value })} /></Field>
+            <Field label="Hires"><input type="number" min={0} className={inputCls} value={row.hires} onChange={(e) => parseNum(e.target.value, (n) => setRow(i, { hires: n }))} /></Field>
+            <Field label="Grant each"><input type="number" min={0} step="any" className={inputCls} value={row.grant} onChange={(e) => parseNum(e.target.value, (n) => setRow(i, { grant: n }))} /></Field>
+            <Field label="Grant unit">
+              <select className={inputCls} value={row.unit} onChange={(e) => setRow(i, { unit: e.target.value })}>
+                <option value="pct">% of fully diluted</option>
+                <option value="shares">Shares</option>
+              </select>
+            </Field>
+            <div className="flex items-end"><button type="button" className="btn-secondary min-h-[44px]" onClick={() => setRows(rows.filter((_, j) => j !== i))} aria-label={'Remove ' + row.name}>Remove</button></div>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setRows([...rows, { name: 'New role', hires: 1, grant: 0.1, unit: 'pct' }])}>Add a role</button>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Level</th><th className="py-2 pr-3">Hires</th><th className="py-2 pr-3">Per hire</th><th className="py-2 pr-3">Per hire %</th><th className="py-2 pr-3">Options</th><th className="py-2">% of fully diluted</th></tr></thead>
+          <tbody>
+            {r.calc.map((x, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{x.name}</td><td className="py-1.5 pr-3">{x.hires}</td>
+                <td className="py-1.5 pr-3">{num(x.perHire)}</td><td className="py-1.5 pr-3">{pct(x.perHire)}</td>
+                <td className="py-1.5 pr-3">{num(x.options)}</td><td className="py-1.5">{pct(x.options)}</td>
+              </tr>
+            ))}
+            <tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className="py-1.5 pr-3">Buffer</td><td className="py-1.5 pr-3">—</td><td className="py-1.5 pr-3">—</td><td className="py-1.5 pr-3">—</td><td className="py-1.5 pr-3">{num(r.buffer)}</td><td className="py-1.5">{pct(r.buffer)}</td></tr>
+            <tr className="font-semibold"><td className="py-1.5 pr-3">Total</td><td className="py-1.5 pr-3">{r.hires}</td><td className="py-1.5 pr-3">—</td><td className="py-1.5 pr-3">—</td><td className="py-1.5 pr-3">{num(r.needed)}</td><td className="py-1.5">{pct(r.needed)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csv} filename="esop-pool-plan.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setFd(10000000); setPoolLeft(300000); setBufferPct(20); setRows(ESOP_DEFAULT); }}>Example: seed hiring plan</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setFd(25000000); setPoolLeft(1200000); setBufferPct(25); setRows([{ name: 'VP Sales', hires: 1, grant: 0.8, unit: 'pct' }, { name: 'Senior engineer', hires: 6, grant: 0.25, unit: 'pct' }, { name: 'Engineer', hires: 10, grant: 0.1, unit: 'pct' }, { name: 'Account executive', hires: 8, grant: 0.06, unit: 'pct' }]); }}>Example: Series A plan</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setFd(8000000); setPoolLeft(500000); setBufferPct(15); setRows([{ name: 'Lead engineer', hires: 2, grant: 60000, unit: 'shares' }, { name: 'Engineer', hires: 5, grant: 20000, unit: 'shares' }, { name: 'Designer', hires: 2, grant: 15000, unit: 'shares' }]); }}>Example: grants in shares</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A pool of 10 to 20% of the company is a common rule of thumb, not a rule: a pool sized to a real hiring plan is easier to defend, and every extra option dilutes someone. Who pays for a new pool depends on when it is created — before a round's money, only existing holders pay. The buffer covers refresh grants, promotions and hires you have not planned yet, and a top-up adds new options to the share count. An estimate, not legal or financial advice. Everything stays in this browser.</p>
+    </div>
+  );
+}
+
+/* EU VAT Number Format Checker */
+
+interface VatRule116 { name: string; pattern: RegExp; shape: string; checkName: string; check?: (body: string) => boolean | null }
+const digs116 = (s: string) => s.split('').map((c) => parseInt(c, 10));
+const wsum116 = (s: string, w: number[]) => digs116(s).reduce((a, c, i) => a + c * (w[i] || 0), 0);
+function iso7064_116(s: string): boolean {
+  let p = 10;
+  for (const c of digs116(s.slice(0, -1))) { let x = (c + p) % 10; if (x === 0) x = 10; p = (2 * x) % 11; }
+  return (11 - p) % 10 === parseInt(s.slice(-1), 10);
+}
+const VAT_RULES: Record<string, VatRule116> = {
+  AT: { name: 'Austria', pattern: /^U\d{8}$/, shape: 'U + 8 digits', checkName: 'format only here' },
+  BE: { name: 'Belgium', pattern: /^[01]\d{9}$/, shape: '10 digits, starting with 0 or 1', checkName: 'mod 97', check: (b) => 97 - (parseInt(b.slice(0, 8), 10) % 97) === parseInt(b.slice(8), 10) },
+  BG: { name: 'Bulgaria', pattern: /^\d{9,10}$/, shape: '9 or 10 digits', checkName: '9-digit numbers only', check: (b) => { if (b.length !== 9) return null; let s = wsum116(b.slice(0, 8), [1, 2, 3, 4, 5, 6, 7, 8]) % 11; if (s === 10) s = wsum116(b.slice(0, 8), [3, 4, 5, 6, 7, 8, 9, 10]) % 11; return s !== 10 && s === parseInt(b[8], 10); } },
+  CY: { name: 'Cyprus', pattern: /^\d{8}[A-Z]$/, shape: '8 digits + 1 letter', checkName: 'format only here' },
+  CZ: { name: 'Czechia', pattern: /^\d{8,10}$/, shape: '8, 9 or 10 digits', checkName: '8-digit numbers only', check: (b) => b.length !== 8 ? null : (11 - (wsum116(b.slice(0, 7), [8, 7, 6, 5, 4, 3, 2]) % 11)) % 10 === parseInt(b[7], 10) },
+  DE: { name: 'Germany', pattern: /^\d{9}$/, shape: '9 digits', checkName: 'ISO 7064 mod 11,10', check: iso7064_116 },
+  DK: { name: 'Denmark', pattern: /^\d{8}$/, shape: '8 digits', checkName: 'mod 11', check: (b) => wsum116(b, [2, 7, 6, 5, 4, 3, 2, 1]) % 11 === 0 },
+  EE: { name: 'Estonia', pattern: /^10\d{7}$/, shape: '9 digits, starting with 10', checkName: 'check digit', check: (b) => (10 - (wsum116(b.slice(0, 8), [3, 7, 1, 3, 7, 1, 3, 7]) % 10)) % 10 === parseInt(b[8], 10) },
+  EL: { name: 'Greece', pattern: /^\d{9}$/, shape: '9 digits', checkName: 'check digit', check: (b) => (wsum116(b.slice(0, 8), [256, 128, 64, 32, 16, 8, 4, 2]) % 11) % 10 === parseInt(b[8], 10) },
+  ES: { name: 'Spain', pattern: /^[A-Z0-9]\d{7}[A-Z0-9]$/, shape: 'a letter or digit, 7 digits, a letter or digit', checkName: 'check character', check: (b) => {
+    const s = digs116(b.slice(1, 8)).reduce((a, c, i) => { const v = c * (i % 2 ? 1 : 2); return a + Math.floor(v / 10) + (v % 10); }, 0);
+    const d = (10 - (s % 10)) % 10;
+    const letter = 'JABCDEFGHI'[d];
+    if ('ABEH'.includes(b[0])) return b[8] === String(d);
+    if ('KLMNPQS'.includes(b[0])) return b[8] === letter;
+    return b[8] === String(d) || b[8] === letter;
+  } },
+  FI: { name: 'Finland', pattern: /^\d{8}$/, shape: '8 digits', checkName: 'mod 11', check: (b) => { const c = 11 - (wsum116(b.slice(0, 7), [7, 9, 10, 5, 8, 4, 2]) % 11); return c !== 10 && c % 11 === parseInt(b[7], 10); } },
+  FR: { name: 'France', pattern: /^[A-Z0-9]{2}\d{9}$/, shape: '2 characters + 9-digit SIREN', checkName: 'numeric keys only', check: (b) => /^\d{2}$/.test(b.slice(0, 2)) ? (12 + 3 * (parseInt(b.slice(2), 10) % 97)) % 97 === parseInt(b.slice(0, 2), 10) : null },
+  HR: { name: 'Croatia', pattern: /^\d{11}$/, shape: '11 digits', checkName: 'ISO 7064 mod 11,10', check: iso7064_116 },
+  HU: { name: 'Hungary', pattern: /^\d{8}$/, shape: '8 digits', checkName: 'check digit', check: (b) => (10 - (wsum116(b.slice(0, 7), [9, 7, 3, 1, 9, 7, 3]) % 10)) % 10 === parseInt(b[7], 10) },
+  IE: { name: 'Ireland', pattern: /^(\d{7}[A-Z]{1,2}|\d[A-Z]\d{5}[A-Z])$/, shape: '7 digits + 1 or 2 letters (or the old style)', checkName: 'check letter', check: (b) => {
+    if (!/^\d{7}/.test(b)) return null;
+    let s = wsum116(b.slice(0, 7), [8, 7, 6, 5, 4, 3, 2]);
+    if (b.length === 9) s += 9 * (b.charCodeAt(8) - 64);
+    const idx = s % 23;
+    return b[7] === (idx === 0 ? 'W' : String.fromCharCode(64 + idx));
+  } },
+  IT: { name: 'Italy', pattern: /^\d{11}$/, shape: '11 digits', checkName: 'Luhn check digit', check: (b) => {
+    let s = 0;
+    digs116(b.slice(0, 10)).forEach((c, i) => { if (i % 2 === 0) s += c; else { const v = c * 2; s += v > 9 ? v - 9 : v; } });
+    return (10 - (s % 10)) % 10 === parseInt(b[10], 10);
+  } },
+  LT: { name: 'Lithuania', pattern: /^(\d{9}|\d{12})$/, shape: '9 or 12 digits', checkName: 'check digit', check: (b) => {
+    if (b.length !== 9) return null;
+    let s = wsum116(b.slice(0, 8), [1, 2, 3, 4, 5, 6, 7, 8]) % 11;
+    if (s === 10) s = wsum116(b.slice(0, 8), [3, 4, 5, 6, 7, 8, 9, 1]) % 11;
+    return (s === 10 ? 0 : s) === parseInt(b[8], 10);
+  } },
+  LU: { name: 'Luxembourg', pattern: /^\d{8}$/, shape: '8 digits', checkName: 'mod 89', check: (b) => parseInt(b.slice(0, 6), 10) % 89 === parseInt(b.slice(6), 10) },
+  LV: { name: 'Latvia', pattern: /^\d{11}$/, shape: '11 digits', checkName: 'format only here' },
+  MT: { name: 'Malta', pattern: /^\d{8}$/, shape: '8 digits', checkName: 'format only here' },
+  NL: { name: 'Netherlands', pattern: /^\d{9}B\d{2}$/, shape: '9 digits, B, 2 digits', checkName: '11-test', check: (b) => (wsum116(b.slice(0, 8), [9, 8, 7, 6, 5, 4, 3, 2]) - parseInt(b[8], 10)) % 11 === 0 },
+  PL: { name: 'Poland', pattern: /^\d{10}$/, shape: '10 digits', checkName: 'check digit', check: (b) => wsum116(b.slice(0, 9), [6, 5, 7, 2, 3, 4, 5, 6, 7]) % 11 === parseInt(b[9], 10) },
+  PT: { name: 'Portugal', pattern: /^\d{9}$/, shape: '9 digits', checkName: 'check digit', check: (b) => { let c = 11 - (wsum116(b.slice(0, 8), [9, 8, 7, 6, 5, 4, 3, 2]) % 11); if (c > 9) c = 0; return c === parseInt(b[8], 10); } },
+  RO: { name: 'Romania', pattern: /^\d{2,10}$/, shape: '2 to 10 digits', checkName: 'format only here' },
+  SE: { name: 'Sweden', pattern: /^\d{10}01$/, shape: '10 digits + 01', checkName: 'Luhn check digit', check: (b) => {
+    let s = 0;
+    digs116(b.slice(0, 9)).forEach((c, i) => { const v = i % 2 === 0 ? c * 2 : c; s += Math.floor(v / 10) + (v % 10); });
+    return (10 - (s % 10)) % 10 === parseInt(b[9], 10);
+  } },
+  SI: { name: 'Slovenia', pattern: /^\d{8}$/, shape: '8 digits', checkName: 'check digit', check: (b) => { const c = 11 - (wsum116(b.slice(0, 7), [8, 7, 6, 5, 4, 3, 2]) % 11); return c !== 10 && c % 11 === parseInt(b[7], 10); } },
+  SK: { name: 'Slovakia', pattern: /^\d{10}$/, shape: '10 digits', checkName: 'divisible by 11', check: (b) => parseInt(b, 10) % 11 === 0 },
+  XI: { name: 'Northern Ireland', pattern: /^\d{9}$/, shape: '9 digits', checkName: 'mod 97', check: (b) => { const s = wsum116(b.slice(0, 7), [8, 7, 6, 5, 4, 3, 2]); const c = parseInt(b.slice(7), 10); return 97 - (s % 97) === c || 97 - ((s + 55) % 97) === c; } },
+};
+const VAT_SAMPLE = ['DE 284 719 353', 'FR27284719352', 'NL827419351B01', 'ESB85742138', 'IT02847130453', 'BE 0471.829.576', 'PL 527-418-39-61', 'IE8274139SA', 'SE556827419401', 'XI827419317', 'FRXK284719352', 'ATU48271534', 'GR804715293', 'DK3172946', 'GB284719352', '284719353'].join('\n');
+
+function checkVat116(raw: string, fallback: string) {
+  const typed = raw.trim();
+  const compact = typed.toUpperCase().replace(/[\s.\-]/g, '');
+  let prefix = compact.slice(0, 2);
+  let body = compact.slice(2);
+  let note = '';
+  if (!/^[A-Z]{2}/.test(compact)) {
+    if (fallback && VAT_RULES[fallback]) { prefix = fallback; body = compact; note = 'No prefix typed; checked as ' + fallback + '.'; }
+    else return { typed, normalized: compact, country: '', status: 'Wrong format', detail: 'No country prefix. Start with the two letters of the country, like DE or FR, or choose a default country.' };
+  }
+  if (prefix === 'GR') { prefix = 'EL'; note = 'Greece uses the prefix EL for VAT, not GR.'; }
+  if (prefix === 'GB') return { typed, normalized: compact, country: 'United Kingdom', status: 'Wrong format', detail: 'GB numbers are UK VAT numbers. They are not in the EU system since 2021 (Northern Ireland traders use XI); HMRC checks them.' };
+  const rule = VAT_RULES[prefix];
+  if (!rule) return { typed, normalized: compact, country: '', status: 'Wrong format', detail: prefix + ' is not an EU VAT prefix.' };
+  if (!rule.pattern.test(body)) return { typed, normalized: prefix + body, country: rule.name, status: 'Wrong format', detail: 'Expected ' + rule.shape + ' after ' + prefix + ', got ' + body + '.' + (note ? ' ' + note : '') };
+  const chk = rule.check ? rule.check(body) : null;
+  if (chk === false) return { typed, normalized: prefix + body, country: rule.name, status: 'Wrong check digit', detail: 'The check digit does not match: a typo, or not a real number.' + (note ? ' ' + note : '') };
+  if (chk === null) return { typed, normalized: prefix + body, country: rule.name, status: 'Format only', detail: 'Format only: this kind of number has no check digit test here.' + (note ? ' ' + note : '') };
+  return { typed, normalized: prefix + body, country: rule.name, status: 'Check digit OK', detail: note };
+}
+
+function VatTool() {
+  const [text, setText] = useState(VAT_SAMPLE);
+  const [fallback, setFallback] = useState('');
+  const results = useMemo(() => text.split('\n').filter((l) => l.trim()).map((l) => checkVat116(l, fallback)), [text, fallback]);
+  const formatOk = results.filter((x) => x.status !== 'Wrong format').length;
+  const checkOk = results.filter((x) => x.status === 'Check digit OK').length;
+  const formatOnly = results.filter((x) => x.status === 'Format only').length;
+  const toFix = results.filter((x) => x.status === 'Wrong format' || x.status === 'Wrong check digit').length;
+  const csv = ['Typed,Normalized,Country,Status,Detail', ...results.map((x) => [x.typed, x.normalized, x.country, x.status, '"' + x.detail.replace(/"/g, '""') + '"'].join(','))].join('\n');
+  const good = results.filter((x) => x.status === 'Check digit OK' || x.status === 'Format only').map((x) => x.normalized).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste a list of EU VAT numbers and see which ones have the right shape for their country and, where the rule is known, a correct check digit. It runs offline: it says whether a number could exist, not whether it is registered.</p>
+      <p className="text-sm" role="status"><strong>{toFix} to fix.</strong> {toFix} of {results.length} numbers have a wrong format, a wrong check digit or no EU prefix. Each one says why below.</p>
+      <StatCards items={[
+        ['Numbers', String(results.length)],
+        ['Format OK', String(formatOk)],
+        ['Check digit OK', String(checkOk) + (formatOnly ? ' (+' + formatOnly + ' format only)' : '')],
+        ['To fix', String(toFix)],
+      ]} />
+      <Field label="VAT numbers — one per line, with or without spaces, dots and dashes">
+        <textarea className="input-field w-full font-mono text-sm" rows={12} value={text} onChange={(e) => setText(e.target.value)} spellCheck={false} />
+      </Field>
+      <Field label="Country when the prefix is missing">
+        <select className={inputCls} value={fallback} onChange={(e) => setFallback(e.target.value)}>
+          <option value="">None: flag numbers without a prefix</option>
+          {Object.entries(VAT_RULES).map(([code, rule]) => <option key={code} value={code}>{code} {rule.name}</option>)}
+        </select>
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText(VAT_SAMPLE)}>Load the sample list</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setText('')}>Clear</button>
+        <CopyBtn text={good} label="Copy the good ones" />
+        <DlBtn text={csv} filename="vat-numbers-checked.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-sm"><strong>A valid format is not a registration.</strong> This page only checks the shape of each number and its check digit. Whether a business is really registered for VAT, and under which name, is answered by the EU's VIES service. This page never contacts it, and no number is sent anywhere.</p>
+      <ol className="space-y-2">
+        {results.map((x, i) => (
+          <li key={i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm"><span className="text-[#7b7f8a]">{i + 1}.</span> <strong className="font-mono">{x.normalized}</strong>{x.country ? ' — ' + x.country : ''} · <strong>{x.status}</strong>{x.typed.replace(/[\s.\-]/g, '').toUpperCase() !== x.normalized ? ' · typed ' + x.typed : ''}</p>
+            {x.detail && <p className="mt-1 text-sm text-[#4b505c] dark:text-[#b4b6be]">{x.detail}</p>}
+          </li>
+        ))}
+      </ol>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Prefix</th><th className="py-2 pr-3">Country</th><th className="py-2 pr-3">After the prefix</th><th className="py-2">Check</th></tr></thead>
+          <tbody>
+            {Object.entries(VAT_RULES).map(([code, rule]) => (
+              <tr key={code} className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className="py-1.5 pr-3 font-mono">{code}</td><td className="py-1.5 pr-3">{rule.name}</td><td className="py-1.5 pr-3">{rule.shape}</td><td className="py-1.5">{rule.checkName}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* Exit Waterfall Calculator */
+
+interface WfClass116 { name: string; shares: number; invested: number; multiple: number; rank: number; kind: string; cap: number }
+const WF_DEFAULT: WfClass116[] = [
+  { name: 'Series B', shares: 3000000, invested: 15000000, multiple: 1, rank: 1, kind: 'nonpart', cap: 0 },
+  { name: 'Series A', shares: 4000000, invested: 6000000, multiple: 1, rank: 2, kind: 'nonpart', cap: 0 },
+];
+
+function waterfall116(exit: number, debt: number, feePct: number, classes: WfClass116[], commonShares: number, options: number, strike: number) {
+  const fees = Math.max(0, exit) * (Math.max(0, feePct) / 100);
+  const net = Math.max(0, exit - fees - Math.max(0, debt));
+  const prefs = classes.map((c) => Math.max(0, c.invested) * Math.max(0, c.multiple));
+  const choosers = classes.map((c, i) => (c.kind === 'nonpart' || (c.kind === 'part' && c.cap > 0) ? i : -1)).filter((i) => i >= 0);
+
+  const payoutFor = (converted: Set<number>) => {
+    const gets = classes.map(() => 0);
+    let remaining = net;
+    const ranks = [...new Set(classes.map((c) => c.rank))].sort((a, b) => a - b);
+    for (const rank of ranks) {
+      const idx = classes.map((c, i) => i).filter((i) => classes[i].rank === rank && !converted.has(i));
+      const owed = idx.reduce((a, i) => a + prefs[i], 0);
+      if (owed <= 0 || remaining <= 0) continue;
+      const pay = Math.min(remaining, owed);
+      for (const i of idx) gets[i] += (prefs[i] / owed) * pay;
+      remaining -= pay;
+    }
+    // Residual shared per share: common + converted + participating (uncapped or capped) + in-money options.
+    let residual = remaining;
+    let commonGet = 0;
+    let optionsGet = 0;
+    let perShare = 0;
+    const partIdx = classes.map((c, i) => i).filter((i) => !converted.has(i) && classes[i].kind === 'part');
+    const convIdx = [...converted];
+    const cappedAt = new Map<number, number>();
+    for (let iter = 0; iter < 12; iter++) {
+      const activePart = partIdx.filter((i) => !cappedAt.has(i));
+      const shareBase = Math.max(0, commonShares)
+        + convIdx.reduce((a, i) => a + Math.max(0, classes[i].shares), 0)
+        + activePart.reduce((a, i) => a + Math.max(0, classes[i].shares), 0);
+      const cappedTotal = [...cappedAt.values()].reduce((a, b) => a + b, 0);
+      const pool = residual - cappedTotal;
+      // Options exercise only if a share is worth more than the strike.
+      let ps = shareBase + Math.max(0, options) > 0 ? (pool + Math.max(0, options) * Math.max(0, strike)) / (shareBase + Math.max(0, options)) : 0;
+      let optIn = options > 0 && ps > strike;
+      if (!optIn) ps = shareBase > 0 ? pool / shareBase : 0;
+      perShare = Math.max(0, ps);
+      let newlyCapped = false;
+      for (const i of activePart) {
+        if (classes[i].cap > 0) {
+          const capTotal = classes[i].cap * Math.max(0, classes[i].invested);
+          const wouldGet = gets[i] + perShare * Math.max(0, classes[i].shares);
+          if (wouldGet > capTotal) { cappedAt.set(i, Math.max(0, capTotal - gets[i])); newlyCapped = true; }
+        }
+      }
+      if (!newlyCapped) {
+        commonGet = perShare * Math.max(0, commonShares);
+        optionsGet = optIn ? (perShare - Math.max(0, strike)) * Math.max(0, options) : 0;
+        for (const i of convIdx) gets[i] = perShare * Math.max(0, classes[i].shares);
+        for (const i of partIdx) gets[i] += cappedAt.has(i) ? cappedAt.get(i)! : perShare * Math.max(0, classes[i].shares);
+        break;
+      }
+    }
+    return { gets, commonGet, optionsGet, perShare };
+  };
+
+  // Solve conversion choices together: a set where no chooser gains by flipping.
+  let best: { converted: Set<number>; out: ReturnType<typeof payoutFor> } | null = null;
+  const subsets = 1 << Math.min(choosers.length, 10);
+  for (let mask = 0; mask < subsets && !best; mask++) {
+    const converted = new Set(choosers.filter((_, j) => (mask >> j) & 1));
+    const out = payoutFor(converted);
+    let stable = true;
+    for (const i of choosers) {
+      const flipped = new Set(converted);
+      if (flipped.has(i)) flipped.delete(i); else flipped.add(i);
+      if (payoutFor(flipped).gets[i] > out.gets[i] + 1) { stable = false; break; }
+    }
+    if (stable) best = { converted, out };
+  }
+  if (!best) {
+    const converted = new Set<number>();
+    best = { converted, out: payoutFor(converted) };
+  }
+  return { fees, net, prefs, converted: best.converted, ...best.out };
+}
+
+function WaterfallTool() {
+  const [exit, setExit] = useState(60000000);
+  const [debt, setDebt] = useState(0);
+  const [feePct, setFeePct] = useState(3);
+  const [classes, setClasses] = useState<WfClass116[]>(WF_DEFAULT);
+  const [commonShares, setCommonShares] = useState(10000000);
+  const [options, setOptions] = useState(2000000);
+  const [strike, setStrike] = useState(0.5);
+  const [cur, setCur] = useState('$');
+  const r = useMemo(() => waterfall116(exit, debt, feePct, classes, commonShares, options, strike), [exit, debt, feePct, classes, commonShares, options, strike]);
+  const totalShares = commonShares + options + classes.reduce((a, c) => a + Math.max(0, c.shares), 0);
+  const prefStack = r.prefs.reduce((a, b) => a + b, 0);
+  const commonZeroBelow = prefStack + Math.max(0, debt) > 0 && feePct < 100 ? (prefStack + Math.max(0, debt)) / (1 - Math.max(0, feePct) / 100) : 0;
+  const fmtM = (n: number) => cur + Math.round(n).toLocaleString('en-US');
+  const short = (n: number) => Math.abs(n) >= 1e6 ? cur + (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : Math.abs(n) >= 1e3 ? cur + (n / 1e3).toFixed(0) + 'K' : fmtM(n);
+  const convertedNames = classes.filter((_, i) => r.converted.has(i)).map((c) => c.name);
+  const scenarios = [0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10].map((m) => {
+    const v = exit * m;
+    return { v, out: waterfall116(v, debt, feePct, classes, commonShares, options, strike) };
+  });
+  const csv = ['Holder,Gets,Per share,Share of exit,Owns,How',
+    ...classes.map((c, i) => [c.name, Math.round(r.gets[i]), c.shares ? (r.gets[i] / c.shares).toFixed(4) : '', exit ? (r.gets[i] / exit * 100).toFixed(1) + '%' : '', totalShares ? (c.shares / totalShares * 100).toFixed(1) + '%' : '', r.converted.has(i) ? 'Converted to common' : c.kind === 'part' ? 'Preference + participating' : 'Preference'].join(',')),
+    ['Common', Math.round(r.commonGet), r.perShare.toFixed(4), exit ? (r.commonGet / exit * 100).toFixed(1) + '%' : '', totalShares ? (commonShares / totalShares * 100).toFixed(1) + '%' : '', 'Common'].join(','),
+    ['Vested options', Math.round(r.optionsGet), options ? (r.optionsGet / options).toFixed(4) : '', exit ? (r.optionsGet / exit * 100).toFixed(1) + '%' : '', totalShares ? (options / totalShares * 100).toFixed(1) + '%' : '', 'Exercised, net of strike'].join(','),
+    ['Fees and debt', Math.round(r.fees + Math.max(0, debt)), '', exit ? ((r.fees + Math.max(0, debt)) / exit * 100).toFixed(1) + '%' : '', '', 'Paid first'].join(',')].join('\n');
+  const summary = `Exit waterfall at ${fmtM(exit)}: net proceeds ${fmtM(r.net)} after ${fmtM(r.fees + Math.max(0, debt))} of fees and debt. ${classes.map((c, i) => c.name + ' gets ' + fmtM(r.gets[i]) + (r.converted.has(i) ? ' (converted)' : ' (preference)')).join('; ')}. Common gets ${fmtM(r.commonGet)} (${cur}${r.perShare.toFixed(2)} a share); vested options ${fmtM(r.optionsGet)}. Common gets nothing below an exit of about ${fmtM(commonZeroBelow)}.`;
+  const setCls = (i: number, patch: Partial<WfClass116>) => setClasses(classes.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A big sale price does not mean a big payout for common shareholders. Enter the exit, the debt, the fees and each share class to see the payout per class, per share, and when each investor converts.</p>
+      <p className="text-sm" role="status"><strong>Common shareholders get {fmtM(r.commonGet)}.</strong> Common gets nothing below an exit of about {fmtM(commonZeroBelow)}. At {fmtM(exit)}{convertedNames.length ? ', ' + convertedNames.join(' and ') + ' convert' + (convertedNames.length === 1 ? 's' : '') + ' to common' : ', nobody converts'}, and common is {cur}{r.perShare.toFixed(2)} a share.</p>
+      <StatCards items={[
+        ['Net proceeds', fmtM(r.net)],
+        ['Common, per share', cur + r.perShare.toFixed(2)],
+        ['Preference stack', fmtM(prefStack)],
+        ['Converted', convertedNames.length ? convertedNames.join(', ') : 'Nobody'],
+        ['Fees and debt', fmtM(r.fees + Math.max(0, debt))],
+        ['Common share of exit', exit ? (r.commonGet / exit * 100).toFixed(0) + '%' : '—'],
+      ]} />
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Holder</th><th className="py-2 pr-3">Gets</th><th className="py-2 pr-3">Per share</th><th className="py-2 pr-3">Share of exit</th><th className="py-2 pr-3">Owns</th><th className="py-2">How</th></tr></thead>
+          <tbody>
+            {classes.map((c, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{c.name}</td><td className="py-1.5 pr-3">{fmtM(r.gets[i])}</td>
+                <td className="py-1.5 pr-3">{c.shares ? cur + (r.gets[i] / c.shares).toFixed(2) : '—'}</td>
+                <td className="py-1.5 pr-3">{exit ? (r.gets[i] / exit * 100).toFixed(1) + '%' : '—'}</td>
+                <td className="py-1.5 pr-3">{totalShares ? (c.shares / totalShares * 100).toFixed(1) + '%' : '—'}</td>
+                <td className="py-1.5">{r.converted.has(i) ? 'Converted to common' : c.kind === 'part' ? 'Preference + participating' + (c.cap > 0 ? ' (cap ' + c.cap + 'x)' : '') : 'Preference'}</td>
+              </tr>
+            ))}
+            <tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className="py-1.5 pr-3">Common</td><td className="py-1.5 pr-3">{fmtM(r.commonGet)}</td><td className="py-1.5 pr-3">{cur}{r.perShare.toFixed(2)}</td><td className="py-1.5 pr-3">{exit ? (r.commonGet / exit * 100).toFixed(1) + '%' : '—'}</td><td className="py-1.5 pr-3">{totalShares ? (commonShares / totalShares * 100).toFixed(1) + '%' : '—'}</td><td className="py-1.5">Common</td></tr>
+            <tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><td className="py-1.5 pr-3">Vested options</td><td className="py-1.5 pr-3">{fmtM(r.optionsGet)}</td><td className="py-1.5 pr-3">{options ? cur + (r.optionsGet / options).toFixed(2) : '—'}</td><td className="py-1.5 pr-3">{exit ? (r.optionsGet / exit * 100).toFixed(1) + '%' : '—'}</td><td className="py-1.5 pr-3">{totalShares ? (options / totalShares * 100).toFixed(1) + '%' : '—'}</td><td className="py-1.5">{r.optionsGet > 0 ? 'Exercised, net of the ' + cur + strike.toFixed(2) + ' strike' : 'Underwater, not exercised'}</td></tr>
+            <tr><td className="py-1.5 pr-3">Fees and debt</td><td className="py-1.5 pr-3">{fmtM(r.fees + Math.max(0, debt))}</td><td className="py-1.5 pr-3">—</td><td className="py-1.5 pr-3">{exit ? ((r.fees + Math.max(0, debt)) / exit * 100).toFixed(1) + '%' : '—'}</td><td className="py-1.5 pr-3">—</td><td className="py-1.5">Paid first</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Exit value (sale price of the company)"><input type="number" min={0} className={inputCls} value={exit} onChange={(e) => parseNum(e.target.value, setExit)} /></Field>
+        <Field label="Currency">
+          <select className={inputCls} value={cur} onChange={(e) => setCur(e.target.value)}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+        <Field label="Debt repaid first"><input type="number" min={0} className={inputCls} value={debt} onChange={(e) => parseNum(e.target.value, setDebt)} /></Field>
+        <Field label="Transaction fees (% of exit)"><input type="number" min={0} step="any" className={inputCls} value={feePct} onChange={(e) => parseNum(e.target.value, setFeePct)} /></Field>
+        <Field label="Common shares (founders, employees)"><input type="number" min={0} className={inputCls} value={commonShares} onChange={(e) => parseNum(e.target.value, setCommonShares)} /></Field>
+        <Field label="Vested options"><input type="number" min={0} className={inputCls} value={options} onChange={(e) => parseNum(e.target.value, setOptions)} /></Field>
+        <Field label="Weighted strike (per option)"><input type="number" min={0} step="any" className={inputCls} value={strike} onChange={(e) => parseNum(e.target.value, setStrike)} /></Field>
+      </div>
+      <div className="space-y-3">
+        <p className="text-sm font-semibold">Preferred share classes — rank 1 is paid first; give two classes the same rank to make them pari passu. Cap is the most a participating class can take, as a multiple of what it invested; 0 for no cap.</p>
+        {classes.map((c, i) => (
+          <div key={i} className="grid gap-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-3">
+            <Field label="Class name"><input className={inputCls} value={c.name} onChange={(e) => setCls(i, { name: e.target.value })} /></Field>
+            <Field label="Shares"><input type="number" min={0} className={inputCls} value={c.shares} onChange={(e) => parseNum(e.target.value, (n) => setCls(i, { shares: n }))} /></Field>
+            <Field label="Invested"><input type="number" min={0} className={inputCls} value={c.invested} onChange={(e) => parseNum(e.target.value, (n) => setCls(i, { invested: n }))} /></Field>
+            <Field label="Preference multiple (x)"><input type="number" min={0} step="any" className={inputCls} value={c.multiple} onChange={(e) => parseNum(e.target.value, (n) => setCls(i, { multiple: n }))} /></Field>
+            <Field label="Seniority rank"><input type="number" min={1} className={inputCls} value={c.rank} onChange={(e) => parseNum(e.target.value, (n) => setCls(i, { rank: Math.max(1, Math.round(n) || 1) }))} /></Field>
+            <Field label="Participation">
+              <select className={inputCls} value={c.kind} onChange={(e) => setCls(i, { kind: e.target.value })}>
+                <option value="nonpart">Non-participating</option>
+                <option value="part">Participating</option>
+              </select>
+            </Field>
+            {c.kind === 'part' && <Field label="Cap (x invested, 0 = no cap)"><input type="number" min={0} step="any" className={inputCls} value={c.cap} onChange={(e) => parseNum(e.target.value, (n) => setCls(i, { cap: n }))} /></Field>}
+            <div className="flex items-end"><button type="button" className="btn-secondary min-h-[44px]" onClick={() => setClasses(classes.filter((_, j) => j !== i))} aria-label={'Remove ' + c.name}>Remove</button></div>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setClasses([...classes, { name: 'Series ' + String.fromCharCode(65 + classes.length), shares: 1000000, invested: 2000000, multiple: 1, rank: classes.length + 1, kind: 'nonpart', cap: 0 }])}>Add share class</button>
+      </div>
+      <div className="overflow-x-auto">
+        <p className="mb-2 text-sm font-semibold">Payouts across exit values</p>
+        <table className="w-full text-left text-sm tabular-nums">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Exit value</th>{classes.map((c, i) => <th key={i} className="py-2 pr-3">{c.name}</th>)}<th className="py-2 pr-3">Common</th><th className="py-2 pr-3">Options</th><th className="py-2 pr-3">Fees and debt</th><th className="py-2">Common per share</th></tr></thead>
+          <tbody>
+            {scenarios.map((s, i) => (
+              <tr key={i} className={'border-b border-[#e6e7ea] dark:border-[#323238]' + (s.v === exit ? ' font-semibold' : '')}>
+                <td className="py-1.5 pr-3">{short(s.v)}{s.v === exit ? ' (your exit)' : ''}</td>
+                {s.out.gets.map((g, j) => <td key={j} className="py-1.5 pr-3">{short(g)}</td>)}
+                <td className="py-1.5 pr-3">{short(s.out.commonGet)}</td>
+                <td className="py-1.5 pr-3">{short(s.out.optionsGet)}</td>
+                <td className="py-1.5 pr-3">{short(s.out.fees + Math.max(0, debt))}</td>
+                <td className="py-1.5">{s.out.perShare ? cur + s.out.perShare.toFixed(4).replace(/0+$/, '').replace(/\.$/, '') : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csv} filename="exit-waterfall.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setExit(60000000); setDebt(0); setFeePct(3); setClasses(WF_DEFAULT); setCommonShares(10000000); setOptions(2000000); setStrike(0.5); }}>Example: stacked Series A and B</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setExit(25000000); setDebt(0); setFeePct(2); setClasses([{ name: 'Seed', shares: 2000000, invested: 3000000, multiple: 1, rank: 1, kind: 'nonpart', cap: 0 }]); setCommonShares(8000000); setOptions(1000000); setStrike(0.2); }}>Example: seed, 1x non-participating</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setExit(80000000); setDebt(2000000); setFeePct(2); setClasses([{ name: 'Series A', shares: 3000000, invested: 10000000, multiple: 1, rank: 1, kind: 'part', cap: 3 }]); setCommonShares(7000000); setOptions(1500000); setStrike(0.4); }}>Example: participating, 3x cap</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Fees come off the exit first, then debt. Preferences are paid by rank, 1 first; classes with the same rank share pari passu, in proportion to their preferences. What is left is shared per share by common, converted classes and participating classes; a capped class stops at its cap (preference included) and the rest goes to the others. Each non-participating or capped class converts only when that pays more, and the choices are solved together, because one class converting changes what the others get. Vested options exercise only when a common share is worth more than the strike; unvested options, warrants, dividends, escrows, earn-outs and management carve-outs are left out. Real deals follow the exact words of your charter, so this is an estimate, not legal, financial or tax advice. Everything stays in this browser.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -8789,6 +9639,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'email-metrics-calculator': return <EmailMetricsTool />;
     case 'email-subject-preview': return <EmailSubjectTool />;
     case 'email-warm-up-planner': return <EmailWarmupTool />;
+    case 'employee-turnover-calculator': return <TurnoverTool />;
+    case 'env-diff-checker': return <EnvDiffTool />;
+    case 'error-budget-calculator': return <ErrorBudgetTool />;
+    case 'esop-pool-sizer': return <EsopTool />;
+    case 'eu-vat-number-format-checker': return <VatTool />;
+    case 'exit-waterfall-calculator': return <WaterfallTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
