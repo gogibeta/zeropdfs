@@ -1207,6 +1207,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "pto-tracker",
+    "name": "PTO Tracker",
+    "desc": "Track who is off and how many leave days each person has left: balances, a month calendar, overlap warnings and CSV or JSON backup, all in your browser.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "raci-matrix-builder",
+    "name": "RACI Matrix Builder",
+    "desc": "Put tasks in rows and people in columns, mark Responsible, Accountable, Consulted and Informed, and get checks for missing owners plus PNG, CSV and Markdown exports.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "redirect-rules-generator",
+    "name": "Redirect Rules Generator",
+    "desc": "Paste old and new URLs once and get redirect rules for Nginx, Apache, Netlify, Vercel, Cloudflare, Next.js or Caddy, with loops, chains and duplicates caught.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "referral-program-calculator",
+    "name": "Referral Program Calculator",
+    "desc": "Work out your viral coefficient K, the users referrals add cycle by cycle, and what each referred user costs next to paid ads.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "refund-policy-generator",
+    "name": "Refund Policy Generator",
+    "desc": "Answer questions about your refund window, renewals, trials and EU/UK consumers, then copy a plain-language refund policy draft in Markdown or HTML.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "release-checklist",
+    "name": "Release Checklist",
+    "desc": "A calm software release checklist: green CI, migrations, rollback plan, staged rollout and smoke tests, with progress, your own steps and Markdown export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
