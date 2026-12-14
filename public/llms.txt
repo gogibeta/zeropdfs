@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1046 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1048 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1046 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1048 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -543,6 +543,12 @@
 - [Posting Time Zone Converter](https://zeropdf.cv/posting-time-zone-converter/): Set posting times where each audience lives and see them all on your own clock, with the week view and clock changes ahead.
 - [PRD Template](https://zeropdf.cv/prd-template/): Fill in a product requirements doc section by section and copy it as Markdown, with numbered requirements your team can cite.
 - [Pre and Post-Money Valuation Calculator](https://zeropdf.cv/pre-and-post-money-valuation-calculator/): See what investors get, the price per share and new shares issued, whether the valuation quoted was pre-money or post-money.
+- [Price Increase Impact Calculator](https://zeropdf.cv/price-increase-impact-calculator/): See how a new price changes your MRR after the customers you expect to lose, and the most churn you can afford.
+- [Pricing Table Builder](https://zeropdf.cv/pricing-table-builder/): Design 2 to 4 pricing tiers with monthly and yearly prices, features and a highlighted plan, preview them, and copy one self-contained HTML file.
+- [Privacy Policy Generator](https://zeropdf.cv/privacy-policy-generator/): Answer a short questionnaire about your data, regions and providers, then copy a plain-language GDPR and CCPA policy draft in Markdown or HTML.
+- [Pro-rata Rights Calculator](https://zeropdf.cv/pro-rata-rights-calculator/): See how much an investor puts into the next round to keep their stake, what they own if they skip it, and the super pro rata amount.
+- [Product Events Funnel](https://zeropdf.cv/product-events-funnel/): Drop an events CSV and build a funnel: users at each step, conversion, drop-off and median time between steps, strict or any order.
+- [Product Hunt Launch Kit](https://zeropdf.cv/product-hunt-launch-kit/): Check your Product Hunt name, tagline and description lengths, write the first comment, get image sizes and a launch-day plan in your time zone.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -601,8 +607,6 @@
 - [EAN Barcode](https://zeropdf.cv/ean-barcode/): 100% browser-based EAN Barcode — instant local processing, zero upload.
 - [Edge Detection](https://zeropdf.cv/edge-detection/): 100% browser-based Edge Detection — instant local processing, zero upload.
 - [Emboss Image](https://zeropdf.cv/emboss-image/): 100% browser-based Emboss Image — instant local processing, zero upload.
-- [EXIF Remover](https://zeropdf.cv/exif-remover/): 100% browser-based EXIF Remover — instant local processing, zero upload.
-- [EXIF Viewer](https://zeropdf.cv/exif-viewer/): 100% browser-based EXIF Viewer — instant local processing, zero upload.
 - [Favicon Generator](https://zeropdf.cv/favicon-generator/): 100% browser-based Favicon Generator — instant local processing, zero upload.
 - [Film Grain](https://zeropdf.cv/film-grain/): 100% browser-based Film Grain — instant local processing, zero upload.
 - [Gamma Correction](https://zeropdf.cv/gamma-correction/): 100% browser-based Gamma Correction — instant local processing, zero upload.
@@ -624,7 +628,6 @@
 - [Image Dimensions](https://zeropdf.cv/image-dimensions/): 100% browser-based Image Dimensions — instant local processing, zero upload.
 - [Image Effects](https://zeropdf.cv/image-effects/): 100% browser-based Image Effects — instant local processing, zero upload.
 - [Image Flip](https://zeropdf.cv/image-flip/): 100% browser-based Image Flip — instant local processing, zero upload.
-- [Image Metadata](https://zeropdf.cv/image-metadata/): 100% browser-based Image Metadata — instant local processing, zero upload.
 - [Image Optimizer](https://zeropdf.cv/image-optimizer/): 100% browser-based Image Optimizer — instant local processing, zero upload.
 - [Image Palette](https://zeropdf.cv/image-palette/): 100% browser-based Image Palette — instant local processing, zero upload.
 - [Image Pixelate](https://zeropdf.cv/image-pixelate/): 100% browser-based Image Pixelate — instant local processing, zero upload.
@@ -661,7 +664,7 @@
 - [QR Generator](https://zeropdf.cv/qr-generator/): Custom QR codes in your browser — Link, Text, Wi-Fi, Email, Phone, SMS, Contact and Location types, error correction, dot and corner styles, colours and gradients, logo upload, frames, live version readout and scan-safety check, PNG + SVG download. 100% local, zero upload.
 - [QR Scanner](https://zeropdf.cv/qr-scanner/): 100% browser-based QR Scanner — instant local processing, zero upload.
 - [Remove Background](https://zeropdf.cv/remove-background/): 100% browser-based Remove Background — instant local processing, zero upload.
-- [Remove Metadata](https://zeropdf.cv/remove-metadata/): 100% browser-based Remove Metadata — instant local processing, zero upload.
+- [Metadata Remover & EXIF Viewer](https://zeropdf.cv/metadata-remover/): View and remove all metadata like ExifTool: EXIF, GPS location, XMP, IPTC, ICC and C2PA from JPEG, PNG, HEIC, WebP, TIFF/RAW, AVIF and PDF. Lossless, no size limit, batch clean with verified-clean proof — free, 100% in your browser, zero upload.
 - [Remove White Background](https://zeropdf.cv/remove-white-background/): 100% browser-based Remove White Background — instant local processing, zero upload.
 - [Rounded Corners](https://zeropdf.cv/rounded-corners/): 100% browser-based Rounded Corners — instant local processing, zero upload.
 - [Screenshot Editor](https://zeropdf.cv/screenshot-editor/): Edit the text inside any screenshot — click a word, type the replacement, drawn back in the matched font, size and color. Find & replace, + Region for missed text, custom font upload, undo/redo, copy and Download PNG. 100% in your browser, free, no watermark.
@@ -691,7 +694,6 @@
 - [X Post Image](https://zeropdf.cv/x-post-image/): 100% browser-based X Post Image — instant local processing, zero upload.
 - [Youtube Banner Image](https://zeropdf.cv/youtube-banner-image/): 100% browser-based Youtube Banner Image — instant local processing, zero upload.
 - [Youtube Thumbnail Image](https://zeropdf.cv/youtube-thumbnail-image/): 100% browser-based Youtube Thumbnail Image — instant local processing, zero upload.
-- [Image Size & EXIF Audit](https://zeropdf.cv/exif-gps-inspector/): Check image dimensions, megapixels, and strip embedded camera metadata.
 - [WebP / Next-Gen Optimizer](https://zeropdf.cv/webp-avif-optimizer/): Batch optimize photos to lightweight AVIF or WebP with a real size target and exact byte-savings badge.
 - [HEIC to JPG Converter](https://zeropdf.cv/heic-to-jpg/): Convert iPhone HEIC/HEIF photos to universal JPG right in your browser with zero upload.
 - [HEIC to PNG Converter](https://zeropdf.cv/heic-to-png/): Convert Apple HEIC images to lossless PNG locally with zero server upload.
