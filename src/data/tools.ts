@@ -785,6 +785,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Compare up to 5 headlines with a rule-based score: length, word balance, format, clarity and first/last words — every point explained.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+   },
+  {
+    "slug": "hiring-funnel-calculator",
+    "name": "Hiring Funnel Calculator",
+    "desc": "Work back from the hires you need to the applicants, final interviews, offers and interview hours, using your pass rate at each stage.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "hook-templates",
+    "name": "Hook Templates",
+    "desc": "63 opening lines for LinkedIn and X posts in 9 styles, with blanks for your topic, audience and result that fill in as you type.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "hreflang-tag-generator",
+    "name": "hreflang Tag Generator",
+    "desc": "Build hreflang tags for every language version of a page as HTML, sitemap entries or HTTP headers, with checks for en-UK and missing x-default.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "icp-builder",
+    "name": "ICP Builder",
+    "desc": "Define your ideal customer profile — company, buyers, pains, triggers and walk-away signs — and get a one-page profile, a who-we-sell-to paragraph and qualifying questions.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "idea-validation-scorecard",
+    "name": "Idea Validation Scorecard",
+    "desc": "Score up to 3 startup ideas on pain, willingness to pay, market, competition and reach, with a verdict out of 100 and what to test next.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "incident-message-templates",
+    "name": "Incident Message Templates",
+    "desc": "Fill in what broke once and get every outage update — investigating to postmortem and maintenance — for your status page, email, X and in-app banner.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
   },
 {
     "slug": "credit-note",
