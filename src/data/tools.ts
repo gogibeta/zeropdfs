@@ -1333,6 +1333,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "safe-conversion-calculator",
+    "name": "SAFE Conversion Calculator",
+    "desc": "See how a post-money SAFE converts at the cap or discount in the next priced round, and what it owns after the new money.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "salary-band-builder",
+    "name": "Salary Band Builder",
+    "desc": "Build pay ranges for every level from one anchor midpoint, with step, spread, overlaps, a compa-ratio check and CSV export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sales-capacity-planner",
+    "name": "Sales Capacity Planner",
+    "desc": "Work out how many reps to hire for an ARR target from quota, attainment, ramp and attrition, and what each month of delay costs.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "scenario-planner",
+    "name": "Scenario Planner",
+    "desc": "Project revenue, burn, cash and runway for base, bull and bear cases over 24 months and see which ones run out of cash.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "screenshot-beautifier",
+    "name": "Screenshot Beautifier",
+    "desc": "Turn a plain screenshot into a polished image with a browser frame, gradient background, padding, rounded corners and shadow.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "search-console-analyzer",
+    "name": "Search Console Analyzer",
+    "desc": "Drop your Google Search Console export to find page-two keywords, low-CTR titles worth rewriting and pages losing clicks.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
