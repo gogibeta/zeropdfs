@@ -1238,3 +1238,7 @@ remove-metadata, exif-remover, exif-viewer, image-metadata and exif-gps-inspecto
 ## Batch 129 (2026-12-14) — Metadata tools merged into one page
 
 remove-metadata, exif-remover, exif-viewer, image-metadata and exif-gps-inspector merged into a single canonical tool: `/metadata-remover/` "Metadata Remover & EXIF Viewer". Old URLs redirect to it (MERGED_SLUG_REDIRECTS in src/lib/slugAliases.ts), home search finds it first by every old name (synonyms + ranked results), hand-written SEO guide with FAQPage schema. 1042 tools, sitemap 1188. Production 6b02c0aa, live-verified PASS. See `muse changes/129th-changes.md`.
+
+## Batch 130 (2026-12-14) — Metadata Remover mobile fix
+
+Mobile clean unresponsive fixed: file bytes cached (no second read), fast JPEG scan, cleaning status with UI yields, prominent result box, single-file auto-download; progressive JPEG truncation bug fixed. Production 65e69ef0, live-verified PASS. See `muse changes/130th-changes.md`.
