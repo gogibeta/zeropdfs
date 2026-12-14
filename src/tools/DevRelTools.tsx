@@ -1457,33 +1457,99 @@ function PrefixSuffixTool() {
   );
 }
 
-function wrapParagraph(text: string, width: number, indent: string): string {
-  const words = text.split(/\s+/).filter(Boolean);
-  if (!words.length) return '';
+const WRAP_NON_ASCII = /[^\x00-\x7F]/;
+
+function wrapParagraph(text: string, room: number, indent: string, segmenter?: Intl.Segmenter): string | null {
   const lines: string[] = [];
   let cur = '';
-  for (const word of words) {
-    const room = width - indent.length;
-    if (cur === '') cur = word;
-    else if (cur.length + 1 + word.length <= room) cur += ' ' + word;
-    else { lines.push(indent + cur); cur = word; }
-    while (cur.length > room && room > 0) {
-      lines.push(indent + cur.slice(0, room));
-      cur = cur.slice(room);
+  const flush = () => {
+    if (cur) lines.push(indent + cur);
+    cur = '';
+  };
+  const append = (word: string, clusters?: string[]) => {
+    if (cur && cur.length + 1 + word.length <= room) {
+      cur += ' ' + word;
+      return true;
+    }
+    flush();
+    if (word.length <= room) {
+      cur = word;
+      return true;
+    }
+    if (!clusters) {
+      // Only the ASCII path can safely use fixed UTF-16 indices.
+      let at = 0;
+      for (; word.length - at > room; at += room) lines.push(indent + word.slice(at, at + room));
+      cur = word.slice(at);
+      return true;
+    }
+    for (const cluster of clusters) {
+      if (cluster.length > room) return false;
+      if (cur.length + cluster.length > room) flush();
+      cur += cluster;
+    }
+    return true;
+  };
+  if (segmenter && WRAP_NON_ASCII.test(text)) {
+    let word = '';
+    let clusters: string[] = [];
+    for (const { segment } of segmenter.segment(text)) {
+      // A space that carries a combining mark is content, not a separator.
+      if (/^\s+$/u.test(segment)) {
+        if (word && !append(word, clusters)) return null;
+        word = '';
+        clusters = [];
+      } else {
+        word += segment;
+        clusters.push(segment);
+      }
+    }
+    if (word && !append(word, clusters)) return null;
+  } else {
+    for (const word of text.split(/\s+/).filter(Boolean)) append(word);
+  }
+  flush();
+  return lines.join('\n');
+}
+
+function wrapTextOutput(text: string, width: number, indent: string): { out: string; error?: string; notice?: string } {
+  const room = width - indent.length;
+  if (!text.trim()) return { out: text.split(/\n\s*\n/).map(() => '').join('\n\n') };
+  if (room <= 0) return { out: '', error: 'The indent uses up the line width. Shorten the indent or increase the width.' };
+
+  let segmenter: Intl.Segmenter | undefined;
+  if (WRAP_NON_ASCII.test(text)) {
+    if (typeof Intl.Segmenter === 'function') segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    else {
+      // Without reliable boundaries, keep already-fitting text exactly as
+      // entered. A code-point fallback could still split a whole character.
+      const lines = text.split('\n');
+      if (lines.some(line => line.length > room)) {
+        return { out: '', error: 'This browser cannot safely rewrap Unicode text. Try a wider line width, shorter indent, or a newer browser.' };
+      }
+      return {
+        out: lines.map(line => line ? indent + line : '').join('\n'),
+        notice: 'This browser kept the existing Unicode lines without rewrapping.',
+      };
     }
   }
-  if (cur) lines.push(indent + cur);
-  return lines.join('\n');
+
+  const paragraphs = [];
+  for (const paragraph of text.split(/\n\s*\n/)) {
+    const wrapped = wrapParagraph(paragraph, room, indent, segmenter);
+    if (wrapped === null) {
+      return { out: '', error: 'A whole character cannot fit in the available line width. Shorten the indent or increase the width.' };
+    }
+    paragraphs.push(wrapped);
+  }
+  return { out: paragraphs.join('\n\n') };
 }
 
 function WrapTextTool() {
   const [text, setText] = useState('The quick brown fox jumps over the lazy dog. Pack my box with five dozen liquor jugs.\n\nHow vexingly quick daft zebras jump! Bright vixens jump; dozy fowl quack.');
   const [width, setWidth] = useState(40);
   const [indent, setIndent] = useState('');
-  const out = useMemo(
-    () => text.split(/\n\s*\n/).map((p) => wrapParagraph(p.replace(/\n/g, ' '), Math.max(10, width), indent)).join('\n\n'),
-    [text, width, indent],
-  );
+  const { out, error, notice } = useMemo(() => wrapTextOutput(text, width, indent), [text, width, indent]);
   const longest = out.split('\n').reduce((a, l) => Math.max(a, l.length), 0);
   return (
     <div className="space-y-4">
@@ -1503,13 +1569,18 @@ function WrapTextTool() {
           <button key={w} type="button" className="btn-secondary min-h-[44px]" onClick={() => setWidth(w)}>{w} chars{w === 72 ? ' (email)' : w === 80 ? ' (terminal)' : ''}</button>
         ))}
       </div>
-      <p className="text-sm" role="status">Wrapped to {out.split('\n').filter(Boolean).length} lines; longest line is {longest} characters.</p>
-      <Output label="Wrapped text" text={out} />
-      <div className="flex flex-wrap gap-2">
-        <CopyBtn text={out} label="Copy wrapped text" />
-        <DlBtn text={out} filename="wrapped.txt" label="Download .txt" />
-      </div>
-      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Words are never split unless a single word is longer than the line width. Handy for plain-text email (72), terminal output (80), commit messages and README files.</p>
+      {error ? <p className="text-sm text-red-700 dark:text-red-300" role="alert">{error}</p> : (
+        <>
+          <p className="text-sm" role="status">{notice ? 'Kept' : 'Wrapped to'} {out.split('\n').filter(Boolean).length} lines; longest line is {longest} characters.</p>
+          {notice && <p className="text-xs text-neutral-600 dark:text-neutral-300">{notice}</p>}
+          <Output label="Wrapped text" text={out} />
+          <div className="flex flex-wrap gap-2">
+            <CopyBtn text={out} label="Copy wrapped text" />
+            <DlBtn text={out} filename="wrapped.txt" label="Download .txt" />
+          </div>
+        </>
+      )}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Width counts UTF-16 units and includes the indent. Long words only break between whole characters, so emoji and accents stay intact.</p>
     </div>
   );
 }

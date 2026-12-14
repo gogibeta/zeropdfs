@@ -1,9 +1,9 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { audioBufferToWav } from '../lib/dataDevEngine';
-import { announceDownload, downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import { announceDownload, clearDownloadIfCurrent, downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { getLazyFFmpeg } from '../lib/lazyWasm';
 import JSZip from 'jszip';
 import {
@@ -64,6 +64,7 @@ const DTMF_TABLE: Record<string, [number, number]> = {
 
 export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  const isSilence = s === 'remove-silence';
   const [files, setFiles] = useState<File[]>([]);
   const [gain, setGain] = useState(1.0);
   const [freq, setFreq] = useState(440);
@@ -86,6 +87,31 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
   const [normalizePeak, setNormalizePeak] = useState(s === 'audio-normalize');
   const [outAudUrl, setOutAudUrl] = useState('');
   const [outAudBlob, setOutAudBlob] = useState<{ blob: Blob; name: string } | null>(null);
+  const silenceJob = useRef<{ version: number; output: { blob: Blob; url: string } | null }>({ version: 0, output: null });
+  const silenceFile = useRef<File | undefined>(undefined);
+  const retireSilenceOutput = () => {
+    const previous = silenceJob.current;
+    const version = previous.version + 1;
+    silenceJob.current = { version, output: null };
+    if (previous.output) {
+      URL.revokeObjectURL(previous.output.url);
+      clearDownloadIfCurrent(previous.output.blob);
+    }
+    return version;
+  };
+  useEffect(() => {
+    if (!isSilence) return;
+    return () => { silenceFile.current = undefined; retireSilenceOutput(); };
+  }, [isSilence]);
+  const resetSilenceOutput = () => {
+    const version = retireSilenceOutput();
+    setOutAudUrl(''); setOutAudBlob(null); setStatus(''); setError('');
+    return version;
+  };
+  const editAudioSetting = (update: () => void) => {
+    if (isSilence) resetSilenceOutput();
+    update();
+  };
   // Batch-4 audio controls
   const [semitones, setSemitones] = useState(0);
   const [lufsTarget, setLufsTarget] = useState<-14 | -16 | -23>(-14);
@@ -995,50 +1021,77 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
 
   // Real Audio Processing (Trim, Speed, Gain, Peak Normalize, Fade In/Out, True Stereo→Mono Mix, Reverse)
   const onSelectAudio = async (fl: File[]) => {
+    if (isSilence) {
+      silenceFile.current = fl[0];
+      retireSilenceOutput();
+    }
+    const stillCurrent = () => !isSilence || silenceFile.current === fl[0];
     setFiles(fl); setError(''); setStatus(''); setOutAudUrl(''); setOutAudBlob(null); setFileInfo(null); setVizUrl('');
     if (!fl[0]) return;
     try {
       const ctx = new AudioContext();
       const buf = await ctx.decodeAudioData(await fl[0].arrayBuffer());
+      if (!stillCurrent()) { await ctx.close(); return; }
       const d = Number(buf.duration.toFixed(2));
       setAudDur(d); setAudStart(0); setAudEnd(d);
       // True file info from the header, not the AudioContext rate (the old
       // inspector reported the device rate, e.g. 48000 Hz, for every file).
-      setFileInfo(await getAudioFileInfo(fl[0], buf));
+      const info = await getAudioFileInfo(fl[0], buf);
+      if (!stillCurrent()) { await ctx.close(); return; }
+      setFileInfo(info);
       const names = fl.map((f) => f.name).join(', ');
       setStatus(`Loaded ${s === 'audio-joiner' ? `${fl.length} file(s): ${names}` : `${fl[0].name} (${d}s, ${buf.sampleRate} Hz, ${buf.numberOfChannels} ch)`}`);
       await ctx.close();
     } catch {
-      setError('This file does not appear to be a valid audio file (MP3, WAV, OGG, M4A).');
+      if (stillCurrent()) setError('This file does not appear to be a valid audio file (MP3, WAV, OGG, M4A).');
     }
   };
 
   const processAudio = async () => {
     if (!files[0]) return;
-    await beginJob(); setError(''); setStatus('Processing audio locally...');
+    const silenceVersion = isSilence ? resetSilenceOutput() : null;
+    const currentJob = () => silenceVersion === null || silenceJob.current.version === silenceVersion;
+    await beginJob();
+    if (!currentJob()) { endJob(); return; }
+    setError(''); setStatus('Processing audio locally...');
     try {
       const ctx = new AudioContext();
       // audio-joiner: the old tool took ONE file and "joined" nothing.
       // Decode every selected file and concatenate them in order.
       const bufs: AudioBuffer[] = [];
       for (const f of files) {
-        bufs.push(await ctx.decodeAudioData(await f.arrayBuffer()));
+        const bytes = await f.arrayBuffer();
+        if (!currentJob()) { await ctx.close().catch(() => {}); endJob(); return; }
+        bufs.push(await ctx.decodeAudioData(bytes));
+        if (!currentJob()) { await ctx.close().catch(() => {}); endJob(); return; }
       }
       const buf = bufs[0];
       const sr = buf.sampleRate;
-      const outCh = s === 'stereo-to-mono' ? 1 : buf.numberOfChannels;
+      const stopWithoutExport = async (message: string) => {
+        setStatus(''); setError(message);
+        await ctx.close().catch(() => {});
+        endJob();
+      };
+      const joinChannels = s === 'audio-joiner'
+        ? bufs.reduce((max, b) => Math.max(max, b.numberOfChannels), 0)
+        : null;
+      if (joinChannels !== null && joinChannels > 2 && bufs.some(b => b.numberOfChannels !== joinChannels)) {
+        await stopWithoutExport('These recordings have different multichannel layouts. Use recordings with the same channel count. No WAV was exported.');
+        return;
+      }
+      const outCh = joinChannels ?? (s === 'stereo-to-mono' ? 1 : buf.numberOfChannels);
 
       // Slice (trim) each channel, or the whole join for the joiner.
       let sliced: Float32Array[];
       if (s === 'audio-joiner') {
+        const total = bufs.reduce((a, b) => a + b.length, 0);
         sliced = Array.from({ length: outCh }, (_, ch) => {
-          const total = bufs.reduce((a, b) => a + b.length, 0);
           const dst = new Float32Array(total);
           let off = 0;
           for (const b of bufs) {
-            const src0 = b.getChannelData(Math.min(ch, b.numberOfChannels - 1));
-            const src1 = outCh === 1 && b.numberOfChannels > 1 ? b.getChannelData(1) : null;
-            for (let i = 0; i < b.length; i++) dst[off + i] = src1 ? (src0[i] + src1[i]) * 0.5 : src0[i];
+            // Keep stereo intact regardless of file order. A mono source goes
+            // to both sides of a stereo join instead of forcing a downmix.
+            dst.set(b.getChannelData(b.numberOfChannels === 1 ? 0 : ch), off);
             off += b.length;
           }
           return dst;
@@ -1076,34 +1129,54 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         });
       }
 
-      // remove-silence: drop runs of near-silence longer than the minimum.
       if (s === 'remove-silence') {
-        const thresh = Math.pow(10, silenceThresholdDb / 20);
-        const win = Math.max(1, Math.floor(sr * 0.01)); // 10 ms windows
-        const minRun = Math.max(1, Math.floor(silenceMinSec / 0.01));
-        const mix = processed[0];
-        const silent = new Array(Math.ceil(mix.length / win)).fill(false);
-        for (let w = 0; w < silent.length; w++) {
-          let e = 0;
-          for (let i = w * win; i < Math.min(mix.length, (w + 1) * win); i++) e += mix[i] * mix[i];
-          silent[w] = Math.sqrt(e / win) < thresh;
-        }
-        const keep = new Array(mix.length).fill(true);
-        let run = 0;
-        for (let w = 0; w < silent.length; w++) {
-          if (silent[w]) { run++; } else {
-            if (run >= minRun) for (let k = w - run; k < w; k++) for (let i = k * win; i < Math.min(mix.length, (k + 1) * win); i++) keep[i] = false;
-            run = 0;
+        const thresholdPower = Math.pow(10, silenceThresholdDb / 10);
+        const windowFrames = Math.max(1, Math.floor(sr * 0.01));
+        const minimumFrames = Math.max(1, Math.ceil(silenceMinSec * sr));
+        const length = processed[0].length;
+        const removed: [number, number][] = [];
+        let quietStart = -1;
+        let kept = length;
+        const closeQuietRun = (end: number) => {
+          if (quietStart >= 0 && end - quietStart >= minimumFrames) {
+            removed.push([quietStart, end]);
+            kept -= end - quietStart;
+          }
+          quietStart = -1;
+        };
+        for (let start = 0; start < length; start += windowFrames) {
+          const end = Math.min(length, start + windowFrames);
+          // Compare energy in each channel, not a mixed waveform. Either
+          // stereo side (or opposite-phase audio) can contain real sound.
+          const allQuiet = processed.every(channel => {
+            let energy = 0;
+            for (let i = start; i < end; i++) energy += channel[i] * channel[i];
+            return energy / (end - start) < thresholdPower;
+          });
+          if (allQuiet) {
+            if (quietStart < 0) quietStart = start;
+          } else {
+            closeQuietRun(start);
           }
         }
-        if (run >= minRun) for (let k = silent.length - run; k < silent.length; k++) for (let i = k * win; i < Math.min(mix.length, (k + 1) * win); i++) keep[i] = false;
-        const keptCount = keep.reduce((a, k) => a + (k ? 1 : 0), 0);
-        processed = processed.map((d) => {
-          const dst = new Float32Array(Math.max(1, keptCount));
-          let o = 0;
-          for (let i = 0; i < d.length; i++) if (keep[i]) dst[o++] = d[i];
-          return dst.slice(0, o);
-        });
+        closeQuietRun(length);
+        if (!kept) {
+          await stopWithoutExport('No audio remains at these silence settings. Lower the threshold or increase the minimum pause. No WAV was exported.');
+          return;
+        }
+        if (removed.length) {
+          processed = processed.map(channel => {
+            const dst = new Float32Array(kept);
+            let from = 0, to = 0;
+            for (const [start, end] of removed) {
+              dst.set(channel.subarray(from, start), to);
+              to += start - from;
+              from = end;
+            }
+            dst.set(channel.subarray(from), to);
+            return dst;
+          });
+        }
       }
 
       const outLen = processed[0].length;
@@ -1155,14 +1228,16 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         setStatus(`Converted to real MP3 (${(outLen / sr).toFixed(2)}s, ${formatBytes(mp3.size)}).${normNote}`);
       } else {
         const wav = audioBufferToWav(outBuf);
-        setOutAudUrl(URL.createObjectURL(wav));
+        const url = URL.createObjectURL(wav);
+        if (isSilence) silenceJob.current.output = { url, blob: wav };
+        setOutAudUrl(url);
         setOutAudBlob({ blob: wav, name: `${stripExt(files[0].name)}_${s}.wav` });
         downloadBlob(wav, `${stripExt(files[0].name)}_${s}.wav`);
         setStatus(`Exported ${(outLen / sr).toFixed(2)}s (${sr} Hz, ${outCh} ch) → ${formatBytes(wav.size)} WAV.${normNote}`);
       }
       await ctx.close();
     } catch (e) {
-      setError((e as Error).message || 'This file does not appear to be a valid audio file (MP3, WAV, OGG, M4A).');
+      if (currentJob()) setError((e as Error).message || 'This file does not appear to be a valid audio file (MP3, WAV, OGG, M4A).');
     }
     endJob();
   };
@@ -1285,11 +1360,11 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
           <div className="space-y-3">
         {audDur > 0 && (
           <>
-            <label>Trim Start ({audStart.toFixed(1)}s)<input type="range" min={0} max={Math.max(0.1, audDur - 0.1)} step={0.1} value={audStart} onChange={(e) => setAudStart(Number(e.currentTarget.value))} className="w-full" /></label>
-            <label>Trim End ({audEnd.toFixed(1)}s)<input type="range" min={0.1} max={audDur} step={0.1} value={audEnd} onChange={(e) => setAudEnd(Number(e.currentTarget.value))} className="w-full" /></label>
+            <label>Trim Start ({audStart.toFixed(1)}s)<input type="range" min={0} max={Math.max(0.1, audDur - 0.1)} step={0.1} value={audStart} onChange={(e) => { const value = Number(e.currentTarget.value); editAudioSetting(() => setAudStart(value)); }} className="w-full" /></label>
+            <label>Trim End ({audEnd.toFixed(1)}s)<input type="range" min={0.1} max={audDur} step={0.1} value={audEnd} onChange={(e) => { const value = Number(e.currentTarget.value); editAudioSetting(() => setAudEnd(value)); }} className="w-full" /></label>
           </>
         )}
-        <label>{s === 'audio-tempo' ? `Tempo (${audSpeed}×, pitch preserved)` : `Speed (${audSpeed}×)`}<input type="range" min={0.5} max={2} step={0.1} value={audSpeed} onChange={(e) => setAudSpeed(Number(e.currentTarget.value))} className="w-full" /></label>
+        <label>{s === 'audio-tempo' ? `Tempo (${audSpeed}×, pitch preserved)` : `Speed (${audSpeed}×)`}<input type="range" min={0.5} max={2} step={0.1} value={audSpeed} onChange={(e) => { const value = Number(e.currentTarget.value); editAudioSetting(() => setAudSpeed(value)); }} className="w-full" /></label>
         {s === 'audio-speed' && <p className="sm:col-span-3 opacity-70">Speed changes pitch too, like a tape. For pitch-preserving tempo, use Audio Tempo.</p>}
         {s === 'audio-pitch' && (
           <label>Pitch shift ({semitones > 0 ? `+${semitones}` : semitones} semitones — duration preserved)<input type="range" min={-12} max={12} step={1} value={semitones} onChange={(e) => setSemitones(Number(e.currentTarget.value))} className="w-full" /></label>
@@ -1306,10 +1381,12 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
             <label className="flex items-center gap-2"><input type="checkbox" checked={peakOnly} onChange={(e) => setPeakOnly(e.target.checked)} /> Peak-only mode (no LUFS measurement)</label>
           </>
         )}
+        {s === 'audio-joiner' && <p className="text-neutral-600 dark:text-neutral-300">Joining mono and stereo makes a stereo WAV. Mono plays on both sides; existing stereo stays separate.</p>}
         {s === 'remove-silence' && (
           <>
-            <label>Silence threshold ({silenceThresholdDb} dB)<input type="range" min={-60} max={-10} step={1} value={silenceThresholdDb} onChange={(e) => setSilenceThresholdDb(Number(e.currentTarget.value))} className="w-full" /></label>
-            <label>Min. silence to remove ({silenceMinSec}s)<input type="range" min={0.1} max={2} step={0.1} value={silenceMinSec} onChange={(e) => setSilenceMinSec(Number(e.currentTarget.value))} className="w-full" /></label>
+            <p className="text-neutral-600 dark:text-neutral-300">A pause is removed only if every channel is below the silence threshold.</p>
+            <label>Silence threshold ({silenceThresholdDb} dB)<input type="range" min={-60} max={-10} step={1} value={silenceThresholdDb} onChange={(e) => { const value = Number(e.currentTarget.value); editAudioSetting(() => setSilenceThresholdDb(value)); }} className="w-full" /></label>
+            <label>Min. silence to remove ({silenceMinSec}s)<input type="range" min={0.1} max={2} step={0.1} value={silenceMinSec} onChange={(e) => { const value = Number(e.currentTarget.value); editAudioSetting(() => setSilenceMinSec(value)); }} className="w-full" /></label>
           </>
         )}
         {s === 'audio-converter' && (
@@ -1320,10 +1397,10 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
             </select>
           </label>
         )}
-        <label>Gain / Volume ({Math.round(gain * 100)}%)<input type="range" min={0.1} max={3} step={0.1} value={gain} onChange={(e) => setGain(Number(e.currentTarget.value))} className="w-full" /></label>
-        <label>Fade In ({fadeIn}s)<input type="range" min={0} max={5} step={0.5} value={fadeIn} onChange={(e) => setFadeIn(Number(e.currentTarget.value))} className="w-full" /></label>
-        <label>Fade Out ({fadeOut}s)<input type="range" min={0} max={5} step={0.5} value={fadeOut} onChange={(e) => setFadeOut(Number(e.currentTarget.value))} className="w-full" /></label>
-        {s !== 'normalize-audio' && <label className="flex items-center gap-2 sm:col-span-3"><input type="checkbox" checked={normalizePeak} onChange={(e) => setNormalizePeak(e.target.checked)} /> Auto Peak Normalize (-0.5 dB)</label>}
+        <label>Gain / Volume ({Math.round(gain * 100)}%)<input type="range" min={0.1} max={3} step={0.1} value={gain} onChange={(e) => { const value = Number(e.currentTarget.value); editAudioSetting(() => setGain(value)); }} className="w-full" /></label>
+        <label>Fade In ({fadeIn}s)<input type="range" min={0} max={5} step={0.5} value={fadeIn} onChange={(e) => { const value = Number(e.currentTarget.value); editAudioSetting(() => setFadeIn(value)); }} className="w-full" /></label>
+        <label>Fade Out ({fadeOut}s)<input type="range" min={0} max={5} step={0.5} value={fadeOut} onChange={(e) => { const value = Number(e.currentTarget.value); editAudioSetting(() => setFadeOut(value)); }} className="w-full" /></label>
+        {s !== 'normalize-audio' && <label className="flex items-center gap-2 sm:col-span-3"><input type="checkbox" checked={normalizePeak} onChange={(e) => { const checked = e.currentTarget.checked; editAudioSetting(() => setNormalizePeak(checked)); }} /> Auto Peak Normalize (-0.5 dB)</label>}
           </div>
           <div className="border-t border-neutral-200 dark:border-neutral-800 pt-3 space-y-2">
             <div className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Export</div>
@@ -1333,7 +1410,9 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
             {outAudBlob && (
               <>
                 <div className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={outAudBlob.name}>{outAudBlob.name}</div>
-                <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(outAudBlob.blob, outAudBlob.name)}>
+                <button type="button" className="btn-primary w-full" onClick={() => {
+                  if (!isSilence || silenceJob.current.output?.blob === outAudBlob.blob) downloadBlob(outAudBlob.blob, outAudBlob.name);
+                }}>
                   Download
                 </button>
               </>
