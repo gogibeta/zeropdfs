@@ -1543,6 +1543,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "traffic-and-capacity-estimator",
+    "name": "Traffic and Capacity Estimator",
+    "desc": "Turn daily users and usage into average and peak requests per second, bandwidth, and storage per month and years ahead.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "unit-economics-dashboard",
+    "name": "Unit Economics Dashboard",
+    "desc": "Enter ARPA, gross margin, churn and CAC to see LTV, LTV:CAC, CAC payback and margin, each rated healthy, watch or problem.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "uptime-and-sla-calculator",
+    "name": "Uptime and SLA Calculator",
+    "desc": "Turn 99.9%, 99.95%, 99.99% or any uptime target into allowed downtime per day, week, month, quarter and year, before you promise it.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "usage-based-pricing-simulator",
+    "name": "Usage-based Pricing Simulator",
+    "desc": "Compare per-seat pricing, graduated and volume tiers, and a flat fee with overage on your own customers: each bill, revenue totals and who pays more.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "user-persona-builder",
+    "name": "User Persona Builder",
+    "desc": "Build user persona cards with goals, frustrations, jobs to be done, tools and buying power. Add initials or a photo, then download a PNG or copy Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "user-story-builder",
+    "name": "User Story Builder",
+    "desc": "Write user stories as As a, I want, so that, with Given, When, Then acceptance criteria, points and priority. Quality hints, Markdown and Jira CSV export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
