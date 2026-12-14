@@ -8,12 +8,15 @@ import { qpdfRewrite, ensureDecrypted, compressPdfLossless } from './qpdfDecrypt
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-export async function loadPdfJs(bytes: Uint8Array, password?: string) {
+export function createPdfJsLoadingTask(bytes: Uint8Array, password?: string) {
   // PDF.js fetches its matching OpenJPEG module only when it encounters a
   // JPEG 2000 image. The absolute, same-origin path also works from its worker.
   const wasmUrl = new URL(`${import.meta.env.BASE_URL}vendor/pdfjs/${pdfjsLib.version}/`, window.location.origin).href;
-  const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), password, wasmUrl });
-  return loadingTask.promise;
+  return pdfjsLib.getDocument({ data: bytes.slice(), password, wasmUrl });
+}
+
+export async function loadPdfJs(bytes: Uint8Array, password?: string) {
+  return createPdfJsLoadingTask(bytes, password).promise;
 }
 
 export class PdfImageDecodeError extends Error {

@@ -7,7 +7,7 @@ import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
-import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { announceDownload, clearDownloadIfCurrent, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import { validateImageCanvasSize, applyPixelOp, fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, extractPalette, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
 import jsQR from 'jsqr';
@@ -194,6 +194,8 @@ function regionPixels(region: ImageRegion, width: number, height: number) {
 
 export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  const isViewer = s === 'image-viewer';
+  const isAvatar = s === 'profile-picture-maker';
   const isRedaction = s === 'image-redact';
   const shapeExport = s === 'circle-crop' || s === 'rounded-corners' || s === 'image-border';
   const fixedPng = s === 'screenshot-stitch-vertical' || s === 'contact-sheet';
@@ -285,14 +287,15 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const [watermarkPos, setWatermarkPos] = useState<'top' | 'center' | 'bottom'>('bottom');
   const [gifFrames, setGifFrames] = useState<{ delay: number }[]>([]);
   const [viewerIdx, setViewerIdx] = useState(0);
-  const [viewerUrls, setViewerUrls] = useState<string[]>([]);
+  const [viewerSources, setViewerSources] = useState<{ file: File; url: string }[]>([]);
+  const shownViewer = viewerSources[viewerIdx]?.file === files[viewerIdx] ? viewerSources[viewerIdx] : undefined;
   useEffect(() => {
-    if (s !== 'image-viewer' || !files.length) { setViewerUrls([]); return; }
-    const urls = files.map((f) => URL.createObjectURL(f));
-    setViewerUrls(urls);
+    if (!isViewer || !files.length) { setViewerSources([]); return; }
+    const sources = files.map((file) => ({ file, url: URL.createObjectURL(file) }));
+    setViewerSources(sources);
     setViewerIdx(0);
-    return () => urls.forEach((u) => URL.revokeObjectURL(u));
-  }, [s, files]);
+    return () => sources.forEach(({ url }) => URL.revokeObjectURL(url));
+  }, [isViewer, files]);
 
   const sampleCornerColor = async (file: File): Promise<[number, number, number]> => {
     const img = await fileToImage(file);
@@ -357,6 +360,26 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // Auto-download from inside an async job is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
   const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  // Use identity, not filename: successive uploads can have the same name.
+  const photoResult = useRef<{ version: number; ready: number; download: Blob | null }>({ version: 0, ready: -1, download: null });
+  const resetPhoto = () => {
+    const last = photoResult.current;
+    const version = last.version + 1;
+    photoResult.current = { version, ready: -1, download: null };
+    if (last.download) clearDownloadIfCurrent(last.download);
+    return version;
+  };
+  useEffect(() => {
+    if (!isViewer && !isAvatar) return;
+    return () => { resetPhoto(); };
+  }, [isViewer, isAvatar]);
+  const beginPhotoSelection = (next: File[]) => {
+    const version = resetPhoto();
+    setFiles(next);
+    setError('');
+    setStatus('');
+    return version;
+  };
   const invalidateRegionResult = () => {
     regionVersion.current++;
     setDl(null);
@@ -409,14 +432,15 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // Copy the current preview to the clipboard (ZeroPDFs Copy
   // image button next to Download; falls back to an error, never a lie).
   const copyPreview = async () => {
-    if (!preview) return;
+    const version = photoResult.current.version;
+    if (isViewer ? (!dl || dl.blob !== files[0] || photoResult.current.ready !== version) : !preview) return;
     try {
-      const res = await fetch(preview);
-      const blob = await res.blob();
+      const blob = isViewer ? dl!.blob : await (await fetch(preview)).blob();
+      if (isViewer && version !== photoResult.current.version) return;
       await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob } as { [key: string]: Blob })]);
-      setStatus('Image copied to the clipboard.');
+      if (!isViewer || version === photoResult.current.version) setStatus('Image copied to the clipboard.');
     } catch {
-      setError('Copying the image is not supported in this browser — download it instead.');
+      if (!isViewer || version === photoResult.current.version) setError('Copying the image is not supported in this browser — download it instead.');
     }
   };
   // Manual eraser: Erase paints transparent, Restore paints the original
@@ -664,7 +688,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // Profile picture maker — real circle avatar with ring presets, zoom and
   // face positioning, transparent outside the circle. (Was: the square
   // social-image maker — headline/subtitle, no circle at all.)
-  if (s === 'profile-picture-maker') {
+  if (isAvatar) {
     const drawPp = (canvas: HTMLCanvasElement, size: number) => {
       const img = ppImg;
       const ctx = canvas.getContext('2d')!;
@@ -699,21 +723,31 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
       }
     };
     const onPpFiles = async (fl: File[]) => {
+      const version = beginPhotoSelection(fl);
+      setPpImg(null);
       if (!fl[0]) return;
-      setFiles(fl);
-      try { setPpImg(await fileToImage(fl[0])); setError(''); } catch { setError('Could not read that image.'); }
+      try {
+        const img = await fileToImage(fl[0]);
+        if (version !== photoResult.current.version) return;
+        photoResult.current.ready = version;
+        setPpImg(img);
+      } catch {
+        if (version === photoResult.current.version) setError('Could not read that image.');
+      }
     };
     const downloadPp = async () => {
-      if (!ppImg) return;
+      const version = photoResult.current.version;
+      if (!ppImg || photoResult.current.ready !== version) return;
       const c = document.createElement('canvas');
       drawPp(c, ppSize);
       await preloadCaptionDrawing(caption);
+      if (version !== photoResult.current.version) return;
       drawCaptionOnCanvas(c.getContext('2d')!, caption, ppSize, ppSize);
       c.toBlob((blob) => {
-        if (!blob) return;
+        if (!blob || version !== photoResult.current.version) return;
         const ext = ppFormat === 'png' ? 'png' : 'webp';
+        photoResult.current.download = blob;
         downloadBlob(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);
-        announceDownload(blob, `profile-picture-${ppSize}x${ppSize}.${ext}`);
         setStatus(`Downloaded ${ppSize}×${ppSize} ${ext.toUpperCase()} profile picture (transparent outside the circle).`);
       }, ppFormat === 'png' ? 'image/png' : 'image/webp', 0.98);
     };
@@ -787,7 +821,9 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
               <CaptionDragChip caption={caption} onChange={setCaption} containerRef={ppWrapRef} />
             </div>
           ) : (
-            <div className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">Upload a photo — the circle avatar preview appears here.</div>
+            <div role={files.length && !error ? 'status' : undefined} className="flex min-h-[120px] items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 dark:border-neutral-700 px-4 py-8 text-center text-neutral-500 dark:text-neutral-400">
+              {files.length && !error ? 'Reading the new photo…' : 'Upload a photo — the circle avatar preview appears here.'}
+            </div>
           )}
         </div>
       </div>
@@ -854,11 +890,13 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const run = async () => {
     if (!files.length) return;
     const editVersion = regionVersion.current;
+    const viewerVersion = photoResult.current.version;
     await beginJob();
-    setError('');
-    setStatus('');
-    setCutoutProgress(null);
     try {
+      if (isViewer && viewerVersion !== photoResult.current.version) return;
+      setError('');
+      setStatus('');
+      setCutoutProgress(null);
       const f0 = files[0];
       const base = stripExt(f0.name);
 
@@ -1051,11 +1089,17 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         reader.readAsDataURL(f0);
       } else if (s === 'image-dimensions' || s === 'image-metadata' || s === 'exif-viewer' || s === 'image-viewer') {
         const img = await fileToImage(f0);
-        setPreview(URL.createObjectURL(f0));
-        // The viewer (and its siblings) must offer a Download button —
-        // the original file is the downloadable output.
-        setDl({ blob: f0, name: f0.name });
+        if (!isViewer) {
+          setPreview(URL.createObjectURL(f0));
+          setDl({ blob: f0, name: f0.name });
+        }
         const tags = parseExif(new Uint8Array(await f0.arrayBuffer()));
+        if (isViewer) {
+          if (viewerVersion !== photoResult.current.version) return;
+          // Publish the original only after the current inspection completed.
+          photoResult.current.ready = viewerVersion;
+          setDl({ blob: f0, name: f0.name });
+        }
         const modified = f0.lastModified ? new Date(f0.lastModified).toLocaleString() : 'unknown';
         const exifLines = tags.length
           ? '\nEXIF (' + tags.length + ' fields):\n' + tags.map((t) => `• ${t.label}: ${t.value}`).join('\n')
@@ -1451,7 +1495,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         }
       }
     } catch (e) {
-      setError((e as Error).message);
+      if (!isViewer || viewerVersion === photoResult.current.version) setError((e as Error).message);
     } finally {
       endJob();
     }
@@ -1459,7 +1503,18 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
 
   return (
     <div className="space-y-4 text-xs">
-      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => { if (isRegionTool) { invalidateRegionResult(); setCropRect(null); setRedactRegions([]); } if (s === 'image-palette' || s === 'color-extractor') { setPalette([]); setStatus(''); setError(''); } setFiles(fs); if (fs[0]) eraseOriginalRef.current = fs[0]; }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
+      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => {
+        if (isViewer) {
+          beginPhotoSelection(fs);
+          setMetaText('');
+          setDl(null);
+          return;
+        }
+        if (isRegionTool) { invalidateRegionResult(); setCropRect(null); setRedactRegions([]); }
+        if (s === 'image-palette' || s === 'color-extractor') { setPalette([]); setStatus(''); setError(''); }
+        setFiles(fs);
+        if (fs[0]) eraseOriginalRef.current = fs[0];
+      }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
 
       {(s === 'image-convert' || s === 'image-compress') && files.length > 0 && (
         <p role="note" className="text-neutral-600 dark:text-neutral-300">
@@ -1823,12 +1878,18 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
               {dl && (
                 <>
                   <div className="truncate font-mono text-[11px] text-neutral-500 dark:text-neutral-400" title={dl.name}>{dl.name}</div>
-                  <button type="button" className="btn-primary w-full" onClick={() => downloadBlob(dl.blob, dl.name)}>
+                  <button type="button" className="btn-primary w-full" onClick={() => {
+                    if (isViewer) {
+                      if (photoResult.current.ready !== photoResult.current.version || dl.blob !== files[0]) return;
+                      photoResult.current.download = dl.blob;
+                    }
+                    downloadBlob(dl.blob, dl.name);
+                  }}>
                     Download
                   </button>
                 </>
               )}
-              {preview && (
+              {(isViewer ? dl : preview) && (
                 <button type="button" className="btn-secondary w-full" onClick={copyPreview}>Copy image</button>
               )}
               {files.length > 0 && s !== 'gif-maker' && (
@@ -1842,7 +1903,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Preview</div>
-            {preview && <span className="rounded-full border px-2 py-0.5 text-[10px] font-mono text-neutral-500">Result</span>}
+            {(isViewer ? dl : preview) && <span className="rounded-full border px-2 py-0.5 text-[10px] font-mono text-neutral-500">Result</span>}
           </div>
           {busy && <LoadingState status={status || 'Working…'} progress={cutoutProgress?.pct ?? null} detail={cutoutProgress?.detail} variant="image" />}
           {isRegionTool && regionSource ? (
@@ -1861,16 +1922,16 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
                 <img src={preview} alt="Result preview" className="checkerboard max-h-[480px] w-full rounded-xl object-contain" />
               </div>}
             </div>
-          ) : s === 'image-viewer' && viewerUrls.length ? (
+          ) : isViewer && shownViewer ? (
             <div className={viewerBg === 'checker' ? 'checkerboard' : viewerBg === 'dark' ? 'bg-neutral-900' : 'bg-white'}>
               <div className="max-h-[480px] overflow-auto rounded-xl border">
-                <img id="zeropdf-viewer-img" src={viewerUrls[viewerIdx]} alt="Viewer" style={{ width: `${viewerZoom}%` }} className="max-w-none object-contain" />
+                <img id="zeropdf-viewer-img" src={shownViewer.url} alt="Viewer" style={{ width: `${viewerZoom}%` }} className="max-w-none object-contain" />
               </div>
-              {viewerUrls.length > 1 && (
+              {viewerSources.length > 1 && (
                 <div className="mt-2 flex items-center justify-between">
                   <button type="button" className="btn-secondary !py-1" disabled={viewerIdx === 0} onClick={() => setViewerIdx(viewerIdx - 1)}>← Prev</button>
-                  <span className="font-mono">{viewerIdx + 1} / {viewerUrls.length} — {files[viewerIdx]?.name}</span>
-                  <button type="button" className="btn-secondary !py-1" disabled={viewerIdx === viewerUrls.length - 1} onClick={() => setViewerIdx(viewerIdx + 1)}>Next →</button>
+                  <span className="font-mono">{viewerIdx + 1} / {viewerSources.length} — {files[viewerIdx]?.name}</span>
+                  <button type="button" className="btn-secondary !py-1" disabled={viewerIdx === viewerSources.length - 1} onClick={() => setViewerIdx(viewerIdx + 1)}>Next →</button>
                 </div>
               )}
             </div>

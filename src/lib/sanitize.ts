@@ -87,17 +87,36 @@ export function formatBytes(bytes: number): string {
 export type DownloadReadyDetail = { blob: Blob; filename: string };
 
 let lastDownload: DownloadReadyDetail | null = null;
-const downloadListeners = new Set<(d: DownloadReadyDetail) => void>();
+const downloadListeners = new Set<(d: DownloadReadyDetail | null) => void>();
 
 export function getLastDownload(): DownloadReadyDetail | null {
   return lastDownload;
 }
 
-export function onDownloadReady(cb: (d: DownloadReadyDetail) => void): () => void {
+export function onDownloadReady(cb: (d: DownloadReadyDetail | null) => void): () => void {
   downloadListeners.add(cb);
   return () => {
     downloadListeners.delete(cb);
   };
+}
+
+function notifyDownloadListeners() {
+  const detail = lastDownload;
+  downloadListeners.forEach((cb) => {
+    try {
+      cb(detail);
+    } catch {
+      /* one bad listener must not break the download */
+    }
+  });
+}
+
+// A tool may revoke its own previous result without dismissing an
+// unrelated download that replaced it in the global bar.
+export function clearDownloadIfCurrent(blob: Blob): void {
+  if (lastDownload?.blob !== blob) return;
+  lastDownload = null;
+  notifyDownloadListeners();
 }
 
 export function announceDownload(blob: Blob, filename: string): void {
@@ -109,13 +128,7 @@ export function announceDownload(blob: Blob, filename: string): void {
   } catch {
     /* non-DOM environment: listeners below still fire */
   }
-  downloadListeners.forEach((cb) => {
-    try {
-      cb(lastDownload as DownloadReadyDetail);
-    } catch {
-      /* one bad listener must not break the download */
-    }
-  });
+  notifyDownloadListeners();
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {

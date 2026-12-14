@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PDFDocument, PDFName, PDFNumber, PDFArray, PDFDict, PDFHexString, PDFRef, PDFString } from 'pdf-lib';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import { loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
+import { createPdfJsLoadingTask, renderPageToCanvas } from '../lib/pdfEngine';
 import { ensureDecrypted } from '../lib/qpdfDecrypt';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 
@@ -23,6 +23,33 @@ function canvasToBlob(canvas: HTMLCanvasElement, mime: 'image/jpeg' | 'image/png
     }, mime, quality);
   });
 }
+
+async function withRasterPdf<T>(
+  file: File, use: (pdf: Awaited<ReturnType<typeof createPdfJsLoadingTask>['promise']>) => Promise<T>,
+): Promise<T> {
+  const bytes = await ensureDecrypted(new Uint8Array(await file.arrayBuffer()));
+  const task = createPdfJsLoadingTask(bytes);
+  try {
+    return await use(await task.promise);
+  } finally {
+    // In the pinned PDF.js release the loading task, not the document
+    // proxy, owns the worker even when opening the document rejects.
+    // Teardown must not mask an open or render outcome.
+    await task.destroy().catch(() => console.warn('Could not release the local PDF reader.'));
+  }
+}
+
+async function appendRasterPage(
+  output: PDFDocument, source: HTMLCanvasElement, width: number, height: number, quality: 'jpeg95' | 'png',
+) {
+  const png = quality === 'png';
+  const blob = await canvasToBlob(source, png ? 'image/png' : 'image/jpeg');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const image = png ? await output.embedPng(bytes) : await output.embedJpg(bytes);
+  output.addPage([width, height]).drawImage(image, { x: 0, y: 0, width, height });
+}
+
+const rasterOutputNotice = 'Exports the visible pages as images at the same page size. Searchable text, links, forms, bookmarks and signatures are not carried over. The original file is not changed.';
 
 function estimateSkewAngle(srcCanvas: HTMLCanvasElement): number {
   const maxDim = 420;
@@ -68,10 +95,13 @@ function estimateSkewAngle(srcCanvas: HTMLCanvasElement): number {
     const rad = (deg * Math.PI) / 180;
     const sinA = Math.sin(rad);
     const cosA = Math.cos(rad);
-    const bins = new Int32Array(h + 64);
-    const offset = Math.floor((h + 64) / 2);
+    // When using a coarser sampling grid, match the projection bin to
+    // that grid. One-pixel bins make every other row empty at zero skew,
+    // artificially inflating the score for leaving a tilted page alone.
+    const bins = new Int32Array(Math.ceil(h / step) + 64);
+    const offset = Math.floor(bins.length / 2);
     for (let i = 0; i < ptsX.length; i++) {
-      const ry = Math.round(ptsX[i] * sinA + ptsY[i] * cosA) + offset;
+      const ry = Math.round((ptsX[i] * sinA + ptsY[i] * cosA) / step) + offset;
       if (ry >= 0 && ry < bins.length) bins[ry]++;
     }
     let sumSq = 0;
@@ -104,15 +134,24 @@ function estimateSkewAngle(srcCanvas: HTMLCanvasElement): number {
 }
 
 function drawRotatedCanvas(src: HTMLCanvasElement, angleDeg: number): HTMLCanvasElement {
+  if (angleDeg === 0) return src;
   const out = document.createElement('canvas');
   out.width = src.width;
   out.height = src.height;
   const ctx = out.getContext('2d')!;
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, out.width, out.height);
+  const radians = (angleDeg * Math.PI) / 180;
+  const sin = Math.abs(Math.sin(radians));
+  const cos = Math.abs(Math.cos(radians));
+  // Fit the rotated corners inside the existing visible page size. Rotating
+  // on a fixed canvas without this would remove content near its edges.
+  const fit = Math.min(1, out.width / (src.width * cos + src.height * sin),
+    out.height / (src.width * sin + src.height * cos));
   ctx.save();
   ctx.translate(out.width / 2, out.height / 2);
-  ctx.rotate((angleDeg * Math.PI) / 180);
+  ctx.rotate(radians);
+  ctx.scale(fit, fit);
   ctx.drawImage(src, -src.width / 2, -src.height / 2);
   ctx.restore();
   return out;
@@ -164,29 +203,36 @@ function DeskewPdfTool() {
   const [error, setError] = useState('');
   const [outBlob, setOutBlob] = useState<{ blob: Blob; name: string; angles: number[] } | null>(null);
   const page1CanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const selection = useRef(0);
 
   const handleFiles = async (list: File[]) => {
-    const f = list[0];
-    if (!f) return;
+    const id = ++selection.current;
+    const f = list[0] ?? null;
     setFile(f);
+    setPageCount(0);
+    setDetectedAngle(null);
+    setPreviewUrl('');
+    page1CanvasRef.current = null;
     setError('');
     setOutBlob(null);
+    setProgress('');
+    if (!f) return;
     setProgress('Analyzing page alignment...');
     try {
-      const raw = new Uint8Array(await f.arrayBuffer());
-      const decrypted = await ensureDecrypted(raw);
-      const pdf = await loadPdfJs(decrypted);
-      setPageCount(pdf.numPages);
-      const c1 = await renderPageToCanvas(pdf, 1, 1.4);
+      const { count, c1 } = await withRasterPdf(f, async (pdf) => ({
+        count: pdf.numPages, c1: await renderPageToCanvas(pdf, 1, 1.4),
+      }));
+      if (selection.current !== id) return;
       page1CanvasRef.current = c1;
       const autoDeg = estimateSkewAngle(c1);
       setDetectedAngle(autoDeg);
       setManualAngle(autoDeg);
       const rotated = drawRotatedCanvas(c1, autoDeg);
       setPreviewUrl(rotated.toDataURL('image/jpeg', 0.9));
-      setProgress(`Loaded ${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'} — detected page 1 skew: ${autoDeg > 0 ? '+' : ''}${autoDeg}°`);
-      await pdf.destroy();
+      setPageCount(count);
+      setProgress(`Loaded ${count} page${count === 1 ? '' : 's'} — detected page 1 skew: ${autoDeg > 0 ? '+' : ''}${autoDeg}°`);
     } catch (e: any) {
+      if (selection.current !== id) return;
       setError(e?.message || 'Could not read this PDF file.');
       setProgress('');
     }
@@ -200,40 +246,37 @@ function DeskewPdfTool() {
   }, [mode, manualAngle, detectedAngle]);
 
   const runDeskew = async () => {
-    if (!file) return;
+    if (!file || pageCount === 0 || busy) return;
+    const id = selection.current;
     setBusy(true);
     setError('');
     setOutBlob(null);
     try {
-      const raw = new Uint8Array(await file.arrayBuffer());
-      const decrypted = await ensureDecrypted(raw);
-      const pdf = await loadPdfJs(decrypted);
-      const outDoc = await PDFDocument.create();
       const angles: number[] = [];
-
-      for (let p = 1; p <= pdf.numPages; p++) {
-        setProgress(`Straightening page ${p} of ${pdf.numPages}...`);
-        const page = await pdf.getPage(p);
-        const vp1 = page.getViewport({ scale: 1 });
-        const hiCanvas = await renderPageToCanvas(pdf, p, 3);
-        const deg = mode === 'auto' ? estimateSkewAngle(hiCanvas) : manualAngle;
-        angles.push(deg);
-        const straight = deg !== 0 ? drawRotatedCanvas(hiCanvas, deg) : hiCanvas;
-        const mime = qualityMode === 'png' ? 'image/png' : 'image/jpeg';
-        const imgBlob = await canvasToBlob(straight, mime, 0.95);
-        const imgBytes = new Uint8Array(await imgBlob.arrayBuffer());
-        const embedded = qualityMode === 'png' ? await outDoc.embedPng(imgBytes) : await outDoc.embedJpg(imgBytes);
-        const newPage = outDoc.addPage([vp1.width, vp1.height]);
-        newPage.drawImage(embedded, { x: 0, y: 0, width: vp1.width, height: vp1.height });
-      }
-      await pdf.destroy();
-      const saved = await outDoc.save();
+      const saved = await withRasterPdf(file, async (pdf) => {
+        const output = await PDFDocument.create();
+        for (let p = 1; p <= pdf.numPages; p++) {
+          if (selection.current !== id) return null;
+          setProgress(`Straightening page ${p} of ${pdf.numPages}...`);
+          const page = await pdf.getPage(p);
+          const { width, height } = page.getViewport({ scale: 1 });
+          const hiCanvas = await renderPageToCanvas(pdf, p, 3);
+          const deg = mode === 'auto' ? estimateSkewAngle(hiCanvas) : manualAngle;
+          angles.push(deg);
+          const straight = deg !== 0 ? drawRotatedCanvas(hiCanvas, deg) : hiCanvas;
+          await appendRasterPage(output, straight, width, height, qualityMode);
+        }
+        return output.save();
+      });
+      if (!saved || selection.current !== id) return;
       const blob = new Blob([saved], { type: 'application/pdf' });
       const outName = `${stripExt(file.name)}-deskewed.pdf`;
       setOutBlob({ blob, name: outName, angles });
       downloadBlob(blob, outName);
       setProgress(`Deskewed ${angles.length} page${angles.length === 1 ? '' : 's'} (${formatBytes(blob.size)})`);
     } catch (e: any) {
+      if (selection.current !== id) return;
+      setProgress('');
       setError(e?.message || 'Failed to deskew PDF.');
     } finally {
       setBusy(false);
@@ -274,9 +317,10 @@ function DeskewPdfTool() {
               <span>Show alignment grid on preview</span>
             </label>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button type="button" disabled={busy} onClick={runDeskew} className="btn-primary min-h-[44px]">{busy ? 'Straightening...' : 'Deskew & Download PDF'}</button>
+              <button type="button" disabled={busy || pageCount === 0} onClick={runDeskew} className="btn-primary min-h-[44px]">{busy ? 'Straightening...' : 'Deskew & Download PDF'}</button>
               {outBlob && <button type="button" onClick={() => downloadBlob(outBlob.blob, outBlob.name)} className="btn-secondary min-h-[44px]">Download Again ({formatBytes(outBlob.blob.size)})</button>}
             </div>
+            <p className="text-xs text-zinc-500">{rasterOutputNotice} Rotated pages are scaled down as needed so no corners are clipped.</p>
             {progress && <p id="react-status-line" className="text-xs text-emerald-500">{progress}</p>}
             {error && <p className="text-xs text-red-500">{error}</p>}
             {outBlob && (
@@ -314,25 +358,31 @@ function GrayscalePdfTool() {
   const [error, setError] = useState('');
   const [outBlob, setOutBlob] = useState<{ blob: Blob; name: string } | null>(null);
   const page1CanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const selection = useRef(0);
 
   const handleFiles = async (list: File[]) => {
-    const f = list[0];
-    if (!f) return;
+    const id = ++selection.current;
+    const f = list[0] ?? null;
     setFile(f);
+    setPageCount(0);
+    setPreviewUrl('');
+    page1CanvasRef.current = null;
     setError('');
     setOutBlob(null);
+    setProgress('');
+    if (!f) return;
     setProgress('Loading page preview...');
     try {
-      const raw = new Uint8Array(await f.arrayBuffer());
-      const decrypted = await ensureDecrypted(raw);
-      const pdf = await loadPdfJs(decrypted);
-      setPageCount(pdf.numPages);
-      const c1 = await renderPageToCanvas(pdf, 1, 1.4);
+      const { count, c1 } = await withRasterPdf(f, async (pdf) => ({
+        count: pdf.numPages, c1: await renderPageToCanvas(pdf, 1, 1.4),
+      }));
+      if (selection.current !== id) return;
       page1CanvasRef.current = c1;
       setPreviewUrl(applyGrayscaleFilter(c1, grayMode, threshold, contrast).toDataURL('image/jpeg', 0.9));
-      setProgress(`Loaded ${pdf.numPages} page${pdf.numPages === 1 ? '' : 's'} — ready to convert`);
-      await pdf.destroy();
+      setPageCount(count);
+      setProgress(`Loaded ${count} page${count === 1 ? '' : 's'} — ready to convert`);
     } catch (e: any) {
+      if (selection.current !== id) return;
       setError(e?.message || 'Could not read this PDF file.');
       setProgress('');
     }
@@ -342,40 +392,37 @@ function GrayscalePdfTool() {
     const c1 = page1CanvasRef.current;
     if (!c1) return;
     setPreviewUrl(applyGrayscaleFilter(c1, grayMode, threshold, contrast).toDataURL('image/jpeg', 0.9));
-  }, [grayMode, threshold, contrast]);
+  }, [grayMode, threshold, contrast, pageCount]);
 
   const runGrayscale = async () => {
-    if (!file) return;
+    if (!file || pageCount === 0 || busy) return;
+    const id = selection.current;
     setBusy(true);
     setError('');
     setOutBlob(null);
     try {
-      const raw = new Uint8Array(await file.arrayBuffer());
-      const decrypted = await ensureDecrypted(raw);
-      const pdf = await loadPdfJs(decrypted);
-      const outDoc = await PDFDocument.create();
-
-      for (let p = 1; p <= pdf.numPages; p++) {
-        setProgress(`Converting page ${p} of ${pdf.numPages} to grayscale...`);
-        const page = await pdf.getPage(p);
-        const vp1 = page.getViewport({ scale: 1 });
-        const hiCanvas = await renderPageToCanvas(pdf, p, 3);
-        const grayCanvas = applyGrayscaleFilter(hiCanvas, grayMode, threshold, contrast);
-        const mime = qualityMode === 'png' ? 'image/png' : 'image/jpeg';
-        const imgBlob = await canvasToBlob(grayCanvas, mime, 0.95);
-        const imgBytes = new Uint8Array(await imgBlob.arrayBuffer());
-        const embedded = qualityMode === 'png' ? await outDoc.embedPng(imgBytes) : await outDoc.embedJpg(imgBytes);
-        const newPage = outDoc.addPage([vp1.width, vp1.height]);
-        newPage.drawImage(embedded, { x: 0, y: 0, width: vp1.width, height: vp1.height });
-      }
-      await pdf.destroy();
-      const saved = await outDoc.save();
+      const saved = await withRasterPdf(file, async (pdf) => {
+        const output = await PDFDocument.create();
+        for (let p = 1; p <= pdf.numPages; p++) {
+          if (selection.current !== id) return null;
+          setProgress(`Converting page ${p} of ${pdf.numPages} to grayscale...`);
+          const page = await pdf.getPage(p);
+          const { width, height } = page.getViewport({ scale: 1 });
+          const hiCanvas = await renderPageToCanvas(pdf, p, 3);
+          const grayCanvas = applyGrayscaleFilter(hiCanvas, grayMode, threshold, contrast);
+          await appendRasterPage(output, grayCanvas, width, height, qualityMode);
+        }
+        return output.save();
+      });
+      if (!saved || selection.current !== id) return;
       const blob = new Blob([saved], { type: 'application/pdf' });
       const outName = `${stripExt(file.name)}-grayscale.pdf`;
       setOutBlob({ blob, name: outName });
       downloadBlob(blob, outName);
       setProgress(`Converted ${pageCount} page${pageCount === 1 ? '' : 's'} to grayscale (${formatBytes(blob.size)})`);
     } catch (e: any) {
+      if (selection.current !== id) return;
+      setProgress('');
       setError(e?.message || 'Failed to convert PDF to grayscale.');
     } finally {
       setBusy(false);
@@ -418,9 +465,10 @@ function GrayscalePdfTool() {
               </select>
             </label>
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <button type="button" disabled={busy} onClick={runGrayscale} className="btn-primary min-h-[44px]">{busy ? 'Converting...' : 'Convert to Grayscale PDF'}</button>
+              <button type="button" disabled={busy || pageCount === 0} onClick={runGrayscale} className="btn-primary min-h-[44px]">{busy ? 'Converting...' : 'Convert to Grayscale PDF'}</button>
               {outBlob && <button type="button" onClick={() => downloadBlob(outBlob.blob, outBlob.name)} className="btn-secondary min-h-[44px]">Download Again ({formatBytes(outBlob.blob.size)})</button>}
             </div>
+            <p className="text-xs text-zinc-500">{rasterOutputNotice}</p>
             {progress && <p id="react-status-line" className="text-xs text-emerald-500">{progress}</p>}
             {error && <p className="text-xs text-red-500">{error}</p>}
           </div>
