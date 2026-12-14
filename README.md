@@ -1226,3 +1226,7 @@ mrr-growth-projector (months to target, 12-month MRR/ARR, growth needed within a
 ## Batch 126 (2026-12-14) — brokefounder pack part 20: 6 new tools
 
 option-pool-shuffle-calculator (effective pre-money, founders three ways), org-chart-maker (edit/paste people, PNG + SVG download), page-seo-audit-paste-html (20 checks on pasted source, Markdown report), passive-voice-checker (passive share + per-sentence rewrite tips), payment-fee-calculator (Stripe/Paddle/Lemon Squeezy comparison + gross-up), pipeline-coverage-calculator (coverage vs win rate, gap, new-opportunity pace). palette-from-image/placeholder-image-generator SAME, password-generator ours, password-strength-checker PARTIAL gap. 1040 tools, sitemap 1186. Production c7ad7a63, live-verified PASS 6/6. See `muse changes/126th-changes.md`.
+
+## Batch 127 (2026-12-14) — brokefounder pack part 21: 6 new tools
+
+poll-results-visualizer (votes/percentages, largest-remainder shares = 100%, bars/donut/stacked, PNG + SVG), positioning-statement-builder (five components, statement + elevator pitch, Markdown export), post-repurposer (thread to LinkedIn post and back, X counting), posting-time-zone-converter (audience times on your clock, week view, clock-change scan), prd-template (sections to Markdown, R1..Rn requirements table), pre-and-post-money-valuation-calculator (investors %, price per share, new shares). 1046 tools, sitemap 1192. Production 60895949, live-verified PASS 6/6 after Intl zone-name fix. See `muse changes/127th-changes.md`.
