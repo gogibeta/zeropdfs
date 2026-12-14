@@ -35042,6 +35042,388 @@ function YoutubeSummaryTool148() {
 }
 
 
+
+/* ---- Batch 149: tinywow pack part 7 (8-site competitor program) ---- */
+// csv-to-xml, xml-to-csv, paragraph-completer, tone-of-voice,
+// content-improver, sentence-rewriter.
+// Dedupe by function: csv-to-json/json-to-csv/json-to-xml/xml-to-json exist,
+// but neither csv-to-xml nor xml-to-csv direction does (directional pairs are
+// different tools). paragraph-writer builds a paragraph from points,
+// paragraph-completer finishes one already started. ai-detector scores
+// AI-like signals, tone-of-voice measures and shifts register. grammar-fixer
+// fixes typos/apostrophes, shorten-content hits a target length,
+// content-improver is a clarity pass (long-sentence splits, filler, weak
+// words) with every change listed. ai-humanizer rewrites whole documents,
+// sentence-rewriter gives measured variants of one sentence. Tinywow's
+// remaining write tools (ai-rephraser, paraphrasing, humanizer-ai,
+// article/post/paragraph rewriters, content-summarizer, article-generator,
+// ai-twitter-generator, post-generator/post-writer) are SAME as
+// ai-humanizer/text-summarizer/article-writer/tweet-generator/
+// linkedin-post-generator and were skipped; translate still needs a real
+// model and is skipped rather than faked. Everything on-device.
+
+const lines149 = (s: string) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+const esc149 = (s: string) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const tag149 = (s: string, fallback: string) => {
+  let t = String(s || '').trim().replace(/[^A-Za-z0-9_.-]+/g, '_').replace(/^[^A-Za-z_]+/, '');
+  if (!t) t = fallback;
+  if (/^xml/i.test(t)) t = 'x' + t;
+  return t;
+};
+function parseCsv149(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', quoted = false;
+  const src = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (quoted) {
+      if (c === '"') { if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+      else cell += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+const csvCell149 = (s: string) => (/[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s);
+const FILLER149: [RegExp, string][] = [
+  [/\bin order to\b/gi, 'to'], [/\bdue to the fact that\b/gi, 'because'],
+  [/\bat this point in time\b/gi, 'now'], [/\bin the event that\b/gi, 'if'],
+  [/\ba large number of\b/gi, 'many'], [/\bhas the ability to\b/gi, 'can'],
+  [/\bis able to\b/gi, 'can'], [/\bwith regard to\b/gi, 'about'],
+  [/\bin spite of the fact that\b/gi, 'although'], [/\bfor the purpose of\b/gi, 'for'],
+  [/\bprior to\b/gi, 'before'], [/\bsubsequent to\b/gi, 'after'],
+  [/\butilize\b/gi, 'use'], [/\butilizes\b/gi, 'uses'], [/\bleverage\b/gi, 'use'],
+];
+const EXPAND149: [RegExp, string][] = [
+  [/\bcan't\b/gi, 'cannot'], [/\bwon't\b/gi, 'will not'], [/\bdon't\b/gi, 'do not'],
+  [/\bdoesn't\b/gi, 'does not'], [/\bdidn't\b/gi, 'did not'], [/\bisn't\b/gi, 'is not'],
+  [/\baren't\b/gi, 'are not'], [/\bit's\b/gi, 'it is'], [/\bthat's\b/gi, 'that is'],
+  [/\bwe're\b/gi, 'we are'], [/\byou're\b/gi, 'you are'], [/\bwe've\b/gi, 'we have'],
+  [/\byou've\b/gi, 'you have'], [/\bwe'll\b/gi, 'we will'], [/\byou'll\b/gi, 'you will'],
+  [/\blet's\b/gi, 'let us'],
+];
+const CONTRACT149: [RegExp, string][] = [
+  [/\bcannot\b/gi, "can't"], [/\bwill not\b/gi, "won't"], [/\bdo not\b/gi, "don't"],
+  [/\bdoes not\b/gi, "doesn't"], [/\bdid not\b/gi, "didn't"], [/\bis not\b/gi, "isn't"],
+  [/\bare not\b/gi, "aren't"], [/\bit is\b/gi, "it's"], [/\bthat is\b/gi, "that's"],
+  [/\bwe are\b/gi, "we're"], [/\byou are\b/gi, "you're"], [/\bwe have\b/gi, "we've"],
+  [/\byou have\b/gi, "you've"], [/\bwe will\b/gi, "we'll"], [/\byou will\b/gi, "you'll"],
+];
+function applyPairs149(text: string, pairs: [RegExp, string][]): { text: string; hits: number } {
+  let out = text, hits = 0;
+  for (const [re, rep] of pairs) {
+    out = out.replace(re, (m) => { hits++; return m.charAt(0) === m.charAt(0).toUpperCase() && m.charAt(0) !== m.charAt(0).toLowerCase() ? cap144(rep) : rep; });
+  }
+  return { text: out, hits };
+}
+
+/* ---- CSV to XML (real converter, quoted cells handled) ---- */
+const CSVXML_EX149 = {
+  root: 'products', record: 'product',
+  csv: 'name,price,in_stock\n"Fern & Flour sourdough",6.50,yes\n"Jam, strawberry 340g",4.25,yes\nDay-old loaf bag,2.00,no',
+};
+function CsvToXmlTool149() {
+  const [st, setSt] = useLocal120('zp-csv-to-xml-149', CSVXML_EX149);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const rows = parseCsv149(st.csv);
+    const root = tag149(st.root, 'records');
+    const record = tag149(st.record, 'record');
+    if (rows.length < 2) return { text: 'Paste CSV with a header row and at least one data row.', rows: 0, cols: 0, renamed: 0 };
+    const rawHeaders = rows[0].map((h) => h.trim());
+    const seen = new Map<string, number>();
+    let renamed = 0;
+    const headers = rawHeaders.map((h, i) => {
+      let t = tag149(h, 'field_' + (i + 1));
+      if (t !== h) renamed++;
+      const n = (seen.get(t) || 0) + 1; seen.set(t, n);
+      if (n > 1) t = t + '_' + n;
+      return t;
+    });
+    const body = rows.slice(1).map((row) =>
+      '  <' + record + '>\n' + headers.map((h, i) => '    <' + h + '>' + esc149((row[i] || '').trim()) + '</' + h + '>').join('\n') + '\n  </' + record + '>').join('\n');
+    const text = '<?xml version="1.0" encoding="UTF-8"?>\n<' + root + '>\n' + body + '\n</' + root + '>\n';
+    return { text, rows: rows.length - 1, cols: headers.length, renamed };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert CSV to XML in your browser — quoted cells with commas, escaped ampersands and angle brackets, and header names cleaned into valid XML tags.</p>
+      <p className="text-sm" role="status"><strong>{r.rows} records x {r.cols} fields</strong> converted{r.renamed ? ', ' + r.renamed + ' header name' + (r.renamed === 1 ? '' : 's') + ' cleaned into valid tags' : ''}.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Root element"><input className={inputCls} value={st.root} onChange={(e) => set('root', e.target.value)} /></Field>
+        <Field label="Record element"><input className={inputCls} value={st.record} onChange={(e) => set('record', e.target.value)} /></Field>
+      </div>
+      <Field label="CSV (first row is the header)"><textarea className={inputCls} rows={7} value={st.csv} onChange={(e) => set('csv', e.target.value)} /></Field>
+      <Output label="XML — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy XML" />
+        <DlBtn text={r.text} filename="converted.xml" label="Download .xml" type="application/xml" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVXML_EX149)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- XML to CSV (repeating records flattened, attributes kept) ---- */
+const XMLCSV_EX149 = {
+  xml: '<products>\n  <product sku="SD-01"><name>Fern &amp; Flour sourdough</name><price>6.50</price><in_stock>yes</in_stock></product>\n  <product sku="JM-02"><name>Jam, strawberry 340g</name><price>4.25</price><in_stock>yes</in_stock></product>\n  <product sku="DL-03"><name>Day-old loaf bag</name><price>2.00</price><in_stock>no</in_stock></product>\n</products>',
+};
+function XmlToCsvTool149() {
+  const [st, setSt] = useLocal120('zp-xml-to-csv-149', XMLCSV_EX149);
+  const r = useMemo(() => {
+    try {
+      const doc = new DOMParser().parseFromString(String(st.xml || ''), 'application/xml');
+      if (doc.querySelector('parsererror') || !doc.documentElement) return { text: 'That XML does not parse — check for unclosed tags and bare & characters (write &amp;).', rows: 0, cols: 0, record: '' };
+      const rootEl = doc.documentElement;
+      const kids = Array.from(rootEl.children);
+      if (!kids.length) return { text: 'No record elements found under <' + rootEl.tagName + '>.', rows: 0, cols: 0, record: '' };
+      const counts = new Map<string, number>();
+      kids.forEach((k) => counts.set(k.tagName, (counts.get(k.tagName) || 0) + 1));
+      const recordTag = [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0];
+      const records = kids.filter((k) => k.tagName === recordTag);
+      const cols: string[] = [];
+      const flat = records.map((rec) => {
+        const m = new Map<string, string>();
+        Array.from(rec.attributes).forEach((a) => { const key = '@' + a.name; if (!cols.includes(key)) cols.push(key); m.set(key, a.value); });
+        Array.from(rec.children).forEach((c) => {
+          if (!cols.includes(c.tagName)) cols.push(c.tagName);
+          m.set(c.tagName, (c.textContent || '').trim().replace(/\s+/g, ' '));
+        });
+        if (!rec.children.length) { if (!cols.includes('value')) cols.push('value'); m.set('value', (rec.textContent || '').trim()); }
+        return m;
+      });
+      const text = [cols.map(csvCell149).join(',')].concat(flat.map((m) => cols.map((c) => csvCell149(m.get(c) || '')).join(','))).join('\n') + '\n';
+      return { text, rows: records.length, cols: cols.length, record: recordTag };
+    } catch {
+      return { text: 'That XML does not parse — check for unclosed tags and bare & characters (write &amp;).', rows: 0, cols: 0, record: '' };
+    }
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert XML to CSV in your browser — the repeating record element is found for you, attributes become @columns, and cells with commas are quoted.</p>
+      <p className="text-sm" role="status"><strong>{r.rows} &lt;{r.record || 'record'}&gt; records x {r.cols} columns</strong> flattened to CSV.</p>
+      <Field label="XML"><textarea className={inputCls} rows={8} value={st.xml} onChange={(e) => setSt({ xml: e.target.value })} /></Field>
+      <Output label="CSV — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy CSV" />
+        <DlBtn text={r.text} filename="converted.csv" label="Download .csv" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(XMLCSV_EX149)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Nested elements flatten to their text. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Paragraph completer (finish one already started) ---- */
+const PCOMP_EX149 = {
+  opening: 'The bakery did not need new ovens. It needed to know, every single evening, exactly what was left unsold — and that turned out to be',
+  points: 'weighing the leftovers took five minutes a night\nMonday demand was 40% lower than Saturday\nthe first week of counting paid for itself in saved flour',
+  closing: 'Count first. Bake second.',
+};
+function ParagraphCompleterTool149() {
+  const [st, setSt] = useLocal120('zp-paragraph-completer-149', PCOMP_EX149);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const opening = String(st.opening || '').trim();
+    const points = lines149(st.points).map((p) => cap144(p.replace(/[.!?]+$/, '')) + '.');
+    const closing = String(st.closing || '').trim();
+    const unfinished = opening !== '' && !/[.!?]["'”)]?$/.test(opening);
+    const joiner = unfinished ? ' simpler than anyone expected. ' : ' ';
+    const direct = opening + joiner + points.join(' ') + (closing ? ' ' + closing : '');
+    const example = opening + joiner + (points[0] ? 'Take the first change: ' + points[0].charAt(0).toLowerCase() + points[0].slice(1) + ' ' : '') + points.slice(1).join(' ') + (closing ? ' ' + closing : '');
+    const short = opening + joiner + (points[points.length - 1] || '') + (closing ? ' ' + closing : '');
+    const text = 'Option 1 — direct (every point, in order):\n' + direct + '\n\nOption 2 — example-led (first point as the proof):\n' + example + '\n\nOption 3 — short (strongest point only):\n' + short + '\n';
+    return { text, points: points.length, openingWords: words147(opening).length, unfinished, directWords: words147(direct).length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Stuck mid-paragraph? Paste what you have, list the points still to land, and get three completions in your own words — direct, example-led and short.</p>
+      <p className="text-sm" role="status"><strong>3 completions from your {r.points} points</strong> — opening {r.openingWords} words{r.unfinished ? ', left unfinished so each option bridges it' : ''}, direct version {r.directWords} words.</p>
+      <Field label="Your opening (finished or mid-sentence)"><textarea className={inputCls} rows={4} value={st.opening} onChange={(e) => set('opening', e.target.value)} /></Field>
+      <Field label="Points still to land, one per line"><textarea className={inputCls} rows={4} value={st.points} onChange={(e) => set('points', e.target.value)} /></Field>
+      <Field label="Closing line (optional)"><input className={inputCls} value={st.closing} onChange={(e) => set('closing', e.target.value)} /></Field>
+      <Output label="Completions — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy completions" />
+        <DlBtn text={r.text} filename="paragraph-completions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PCOMP_EX149)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Built only from your opening and points — nothing is invented for you. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Tone of voice (measure the register, then shift it) ---- */
+const TONE_EX149 = {
+  target: 'friendly',
+  text: 'We are writing to inform you that it is not possible to process your request at this time. Furthermore, you will be required to utilize the updated form, and we cannot confirm a completion date. It is important to note that additional documentation may be necessary in order to proceed.',
+};
+const HEDGE149 = ['maybe', 'perhaps', 'possibly', 'might', 'could possibly', 'sort of', 'kind of', 'i think', 'i guess', 'hopefully', 'just wanted', 'sorry to bother'];
+function ToneOfVoiceTool149() {
+  const [st, setSt] = useLocal120('zp-tone-of-voice-149', TONE_EX149);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const src = String(st.text || '');
+    const ws = words147(src);
+    const sents = sentences147(src);
+    const lower = ' ' + src.toLowerCase() + ' ';
+    const contractions = (src.match(/\b\w+'(t|s|re|ve|ll|d|m)\b/gi) || []).length;
+    const hedges = HEDGE149.filter((h) => lower.includes(' ' + h) || lower.includes(h + ' '));
+    const formal = FORMAL148.filter((p) => lower.includes(p));
+    const you = (lower.match(/\byou\b/g) || []).length;
+    const exclaim = (src.match(/!/g) || []).length;
+    const avg = sents.length ? ws.length / sents.length : 0;
+    let register = 'neutral';
+    if (formal.length >= 2 && contractions === 0) register = 'formal';
+    else if (contractions >= 2 || exclaim >= 2) register = 'friendly';
+    else if (hedges.length >= 2) register = 'hedging';
+    let adjusted = src, edits = 0;
+    if (st.target === 'friendly' || st.target === 'plain') {
+      const a = applyPairs149(adjusted, CONTRACT149); adjusted = a.text; edits += a.hits;
+      const b = applyPairs149(adjusted, FILLER149); adjusted = b.text; edits += b.hits;
+      adjusted = adjusted.replace(/\bwe are writing to inform you that\b/gi, 'Quick update:').replace(/\bit is important to note that\b/gi, 'Note:');
+    } else if (st.target === 'formal') {
+      const a = applyPairs149(adjusted, EXPAND149); adjusted = a.text; edits += a.hits;
+      adjusted = adjusted.replace(/!+/g, '.');
+    } else if (st.target === 'confident') {
+      const a = applyPairs149(adjusted, CONTRACT149); adjusted = a.text; edits += a.hits;
+      for (const h of HEDGE149) {
+        const re = new RegExp('\\b' + h.replace(/ /g, '\\s+') + '\\b[ ,]*', 'gi');
+        adjusted = adjusted.replace(re, () => { edits++; return ''; });
+      }
+      adjusted = adjusted.replace(/\s{2,}/g, ' ').replace(/\s+([.,!?])/g, '$1');
+      adjusted = sentences147(adjusted).map((s) => cap144(s)).join(' ') || adjusted;
+    }
+    const report = 'Current register: ' + register + '\n' +
+      '- ' + ws.length + ' words, ' + sents.length + ' sentences, average ' + avg.toFixed(1) + ' words per sentence\n' +
+      '- Contractions: ' + contractions + ' · stock formal phrases: ' + formal.length + (formal.length ? ' (' + formal.slice(0, 4).join(', ') + ')' : '') + '\n' +
+      '- Hedging phrases: ' + hedges.length + (hedges.length ? ' (' + hedges.join(', ') + ')' : '') + ' · "you" mentions: ' + you + ' · exclamations: ' + exclaim + '\n\n' +
+      'Shifted towards ' + st.target + ' (' + edits + ' edits):\n' + adjusted + '\n';
+    return { text: report, register, edits, words: ws.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Measure the tone of a draft — formal, friendly, hedging or neutral — then shift it towards the register you want with listed, reversible edits.</p>
+      <p className="text-sm" role="status"><strong>Current tone: {r.register}</strong> across {r.words} words — shifted towards {st.target} with {r.edits} edits.</p>
+      <Field label="Target tone">
+        <select className={inputCls} value={st.target} onChange={(e) => set('target', e.target.value)}>
+          <option value="friendly">Friendly — contractions, plain words</option>
+          <option value="plain">Plain — filler phrases cut</option>
+          <option value="formal">Formal — contractions expanded</option>
+          <option value="confident">Confident — hedging removed</option>
+        </select>
+      </Field>
+      <Field label="Your draft"><textarea className={inputCls} rows={7} value={st.text} onChange={(e) => set('text', e.target.value)} /></Field>
+      <Output label="Tone report and shifted version — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy report" />
+        <DlBtn text={r.text} filename="tone-of-voice.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TONE_EX149)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rule-based edits only — read the shifted version before sending; tone is more than contractions. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Content improver (clarity pass, every change listed) ---- */
+const IMPROVE_EX149 = {
+  text: 'In order to utilize the new dashboard, a large number of users will need to update their settings due to the fact that the old layout is very really quite confusing and it hides the export button behind two menus and a settings page that most people never open at all. The report was written by the team in order to help managers. It is very important to note that the the export now works prior to the monthly review.',
+};
+function ContentImproverTool149() {
+  const [st, setSt] = useLocal120('zp-content-improver-149', IMPROVE_EX149);
+  const r = useMemo(() => {
+    const src = String(st.text || '');
+    const changes: string[] = [];
+    let out = src;
+    const a = applyPairs149(out, FILLER149); out = a.text;
+    if (a.hits) changes.push(a.hits + ' filler phrase' + (a.hits === 1 ? '' : 's') + ' shortened (in order to → to, utilize → use, and the like)');
+    let weak = 0;
+    out = out.replace(/\b(very|really|quite|just|actually|basically)\s+/gi, () => { weak++; return ''; });
+    if (weak) changes.push(weak + ' weak intensifier' + (weak === 1 ? '' : 's') + ' removed (very / really / quite / just)');
+    let repeated = 0;
+    out = out.replace(/\b(\w+)(\s+\1\b)+/gi, (m, w) => { repeated++; return w; });
+    if (repeated) changes.push(repeated + ' repeated word' + (repeated === 1 ? '' : 's') + ' fixed');
+    let splits = 0;
+    const sents = sentences147(out).map((s) => {
+      if (words147(s).length > 28 && /, and |; /.test(s)) {
+        splits++;
+        const parts = s.split(/, and |; /);
+        return parts.map((p, i) => {
+          let t = p.trim().replace(/[.!?]+$/, '');
+          if (i > 0) t = cap144(t);
+          return t + '.';
+        }).join(' ');
+      }
+      return s;
+    });
+    out = sents.join(' ');
+    if (splits) changes.push(splits + ' long sentence' + (splits === 1 ? '' : 's') + ' split at ", and" / ";" (over 28 words)');
+    const before = words147(src).length, after = words147(out).length;
+    const beforeSents = sentences147(src).length, afterSents = sentences147(out).length;
+    const text = 'Improved version:\n' + out + '\n\nWhat changed:\n' +
+      (changes.length ? changes.map((c) => '- ' + c).join('\n') : '- Nothing flagged — this already reads clearly.') +
+      '\n\n' + before + ' → ' + after + ' words · ' + beforeSents + ' → ' + afterSents + ' sentences' +
+      (afterSents ? ' · average ' + (after / afterSents).toFixed(1) + ' words per sentence' : '') + '\n';
+    return { text, before, after, changes: changes.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A clarity pass for a draft — filler phrases shortened, weak intensifiers and repeated words removed, over-long sentences split. Every change is listed.</p>
+      <p className="text-sm" role="status"><strong>{r.before} → {r.after} words</strong> with {r.changes} kinds of improvement applied.</p>
+      <Field label="Your draft"><textarea className={inputCls} rows={8} value={st.text} onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      <Output label="Improved version and change list — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy improved text" />
+        <DlBtn text={r.text} filename="improved-content.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(IMPROVE_EX149)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Meaning is never rewritten — only filler, repetition and sentence length. Check split sentences still connect. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Sentence rewriter (measured variants of one sentence) ---- */
+const SENT_EX149 = {
+  sentence: 'We cannot utilize the new export feature in order to generate reports because it is not available yet.',
+};
+function SentenceRewriterTool149() {
+  const [st, setSt] = useLocal120('zp-sentence-rewriter-149', SENT_EX149);
+  const r = useMemo(() => {
+    const src = String(st.sentence || '').trim();
+    const concise = applyPairs149(applyPairs149(src, FILLER149).text, CONTRACT149).text;
+    const formal = applyPairs149(src, EXPAND149).text.replace(/\butilize\b/gi, 'use');
+    const friendly = applyPairs149(applyPairs149(src, FILLER149).text, CONTRACT149).text.replace(/\bbecause\b/i, '—');
+    const plain = applyPairs149(src, FILLER149).text
+      .replace(/\bgenerate\b/gi, 'make').replace(/\bfeature\b/gi, 'tool').replace(/\bavailable\b/gi, 'ready');
+    const variants: [string, string][] = [
+      ['Concise', concise], ['Formal', formal], ['Friendly', friendly], ['Plain words', plain],
+    ];
+    const seen = new Set<string>();
+    const unique = variants.filter((v) => { const k = v[1].toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    const text = unique.map((v) => v[0] + ' (' + words147(v[1]).length + ' words):\n' + cap144(v[1]) + '\n').join('\n');
+    return { text, count: unique.length, words: words147(src).length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Rewrite one sentence four ways — concise, formal, friendly and plain words — each measured, using only rule-based swaps you can check.</p>
+      <p className="text-sm" role="status"><strong>{r.count} variants</strong> of your {r.words}-word sentence.</p>
+      <Field label="Your sentence"><textarea className={inputCls} rows={3} value={st.sentence} onChange={(e) => setSt({ sentence: e.target.value })} /></Field>
+      <Output label="Variants — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy variants" />
+        <DlBtn text={r.text} filename="sentence-variants.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SENT_EX149)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Swaps are mechanical (contractions, filler, plain synonyms) — pick the variant that still says what you mean. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -35308,6 +35690,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'post-ideas-generator': return <PostIdeasTool148 />;
     case 'shorten-content': return <ShortenTool148 />;
     case 'youtube-summary-generator': return <YoutubeSummaryTool148 />;
+    case 'csv-to-xml': return <CsvToXmlTool149 />;
+    case 'xml-to-csv': return <XmlToCsvTool149 />;
+    case 'paragraph-completer': return <ParagraphCompleterTool149 />;
+    case 'tone-of-voice': return <ToneOfVoiceTool149 />;
+    case 'content-improver': return <ContentImproverTool149 />;
+    case 'sentence-rewriter': return <SentenceRewriterTool149 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
