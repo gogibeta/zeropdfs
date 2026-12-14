@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1066 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1072 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1066 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1072 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -567,6 +567,12 @@
 - [Rule of 40 Calculator](https://zeropdf.cv/rule-of-40-calculator/): Add revenue growth and profit margin to check the SaaS rule of 40, and see the growth or margin needed to reach 40%.
 - [Runway Calculator](https://zeropdf.cv/runway-calculator/): See how many months of cash you have left from your balance, expenses and revenue, with growth, a zero-cash date and when to start raising.
 - [SaaS Quick Ratio](https://zeropdf.cv/saas-quick-ratio/): Divide MRR added by MRR lost to get your SaaS quick ratio, with net new MRR and what it takes to reach a ratio of 4.
+- [SAFE Conversion Calculator](https://zeropdf.cv/safe-conversion-calculator/): See how a post-money SAFE converts at the cap or discount in the next priced round, and what it owns after the new money.
+- [Salary Band Builder](https://zeropdf.cv/salary-band-builder/): Build pay ranges for every level from one anchor midpoint, with step, spread, overlaps, a compa-ratio check and CSV export.
+- [Sales Capacity Planner](https://zeropdf.cv/sales-capacity-planner/): Work out how many reps to hire for an ARR target from quota, attainment, ramp and attrition, and what each month of delay costs.
+- [Scenario Planner](https://zeropdf.cv/scenario-planner/): Project revenue, burn, cash and runway for base, bull and bear cases over 24 months and see which ones run out of cash.
+- [Screenshot Beautifier](https://zeropdf.cv/screenshot-beautifier/): Turn a plain screenshot into a polished image with a browser frame, gradient background, padding, rounded corners and shadow.
+- [Search Console Analyzer](https://zeropdf.cv/search-console-analyzer/): Drop your Google Search Console export to find page-two keywords, low-CTR titles worth rewriting and pages losing clicks.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
