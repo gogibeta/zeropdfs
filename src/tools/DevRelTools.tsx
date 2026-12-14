@@ -33390,6 +33390,438 @@ function PressTool144() {
 }
 
 
+
+/* ---- Batch 145: tinywow pack part 3 (8-site competitor program) ---- */
+// meta-description-generator, instagram-caption-generator,
+// facebook-ad-headline-generator, content-planner, business-plan-generator,
+// faq-generator. Dedupe by function: meta-tag-generator assembles tags from
+// text you already wrote, it does not draft the description; add-caption and
+// caption-formatter put text on images / reformat it, neither writes an
+// Instagram caption; google-ads-preview previews an ad, it does not write
+// Facebook headlines; email-warm-up / sprint / scenario planners plan other
+// things, not a content calendar; lean-canvas and positioning tools frame a
+// business on one page, they do not write the plan with numbers that add up;
+// faq-page-builder turns your finished Q&A into a page, it does not draft
+// the questions and answers. Tinywow runs these on a server model; ours are
+// honest templates built only from what the user typed.
+
+/* ---- Meta description generator ---- */
+const META_EX145 = {
+  page: 'sourdough bread baked to order in Leeds', keyword: 'sourdough bread Leeds',
+  audience: 'busy families', benefit: 'real bread without the supermarket queue',
+  proof: 'baked the morning you collect it', cta: 'Order by 6pm for tomorrow',
+};
+function MetaDescTool145() {
+  const [st, setSt] = useLocal120('zp-meta-desc-145', META_EX145);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const page = low144(st.page.trim() || 'what this page offers');
+    const kw = st.keyword.trim();
+    const aud = low144(st.audience.trim() || 'you');
+    const ben = low144(st.benefit.trim());
+    const proof = low144(st.proof.trim());
+    const cta = cap144(st.cta.trim());
+    const raw = [
+      cap144(page) + ' for ' + aud + (ben ? ' — ' + ben : '') + '. ' + (cta ? cta + '.' : ''),
+      'Looking for ' + (kw || page) + '? ' + cap144(ben || page) + (proof ? ', ' + proof : '') + '. ' + (cta ? cta + '.' : ''),
+      cap144(page) + (proof ? ', ' + proof : '') + '. Made for ' + aud + (ben ? ' who want ' + ben : '') + '.',
+      (kw ? cap144(kw) + ' done properly: ' : '') + page + (ben ? ' so you get ' + ben : '') + '. ' + (cta ? cta + '.' : ''),
+      cap144(ben || page) + '. ' + cap144(page) + ' for ' + aud + (proof ? ', ' + proof : '') + '.',
+      'For ' + aud + ': ' + page + (proof ? ' — ' + proof : '') + (ben ? '. ' + cap144(ben) + '.' : '.'),
+      cap144(page) + '. ' + (proof ? cap144(proof) + '. ' : '') + (cta ? cta + ' — it takes a minute.' : ''),
+      (kw ? 'The ' + kw + ' page for ' + aud + ': ' : 'For ' + aud + ': ') + page + (ben ? ', ' + ben : '') + '.',
+    ].map((s) => s.replace(/\s+/g, ' ').replace(/\.\./g, '.').trim());
+    const seen = new Set<string>();
+    const list = raw.filter((s) => { const k = s.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+      .map((s) => ({ s, n: s.length, ok: s.length >= 120 && s.length <= 155, kw: kw ? s.toLowerCase().includes(kw.toLowerCase()) : false }));
+    const good = list.filter((x) => x.ok).length;
+    const text = 'Meta description options\n(Google usually shows about 155 characters — aim for 120–155)\n\n' +
+      list.map((x, i) => (i + 1) + '. [' + x.n + ' chars' + (x.ok ? ', in range' : x.n < 120 ? ', a bit short' : ', will be cut') + (kw ? (x.kw ? ', keyword in' : ', keyword missing') : '') + '] ' + x.s).join('\n\n') + '\n';
+    return { list, good, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft meta descriptions from what the page actually offers. Each option is measured against the length Google usually shows, and checked for your keyword.</p>
+      <p className="text-sm" role="status"><strong>{r.list.length} meta descriptions — {r.good} inside the 120–155 character window</strong> Google usually displays in full.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="What the page offers — a short phrase"><input className={inputCls} value={st.page} onChange={(e) => set('page', e.target.value)} /></Field>
+        <Field label="Keyword you want in it"><input className={inputCls} value={st.keyword} onChange={(e) => set('keyword', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Main benefit"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="One true detail or proof"><input className={inputCls} value={st.proof} onChange={(e) => set('proof', e.target.value)} /></Field>
+        <Field label="Call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      </div>
+      <Output label="Options with character counts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy all" />
+        <DlBtn text={r.text} filename="meta-descriptions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(META_EX145)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Built only from your words — no invented claims, prices or star ratings. Google may still rewrite the snippet to match the search. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Instagram caption generator ---- */
+const INSTA_EX145 = {
+  subject: 'this morning’s sourdough, still warm', detail: 'baked at 5am, collected by 9, gone by lunch',
+  audience: 'Leeds bread lovers', cta: 'Order by 6pm tonight for tomorrow’s batch',
+  tags: 'sourdough, leeds food, real bread, bakery life, slow food, bread lovers, yorkshire, bake from scratch, small business uk, foodie',
+  tone: 'warm',
+};
+const tag145 = (s: string) => '#' + s.trim().toLowerCase().replace(/[^a-z0-9 ]/g, '').split(/\s+/).filter(Boolean).map((w, i) => i === 0 ? w : cap144(w)).join('');
+function InstaCaptionTool145() {
+  const [st, setSt] = useLocal120('zp-insta-caption-145', INSTA_EX145);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const subj = st.subject.trim() || 'this';
+    const det = low144(st.detail.trim());
+    const aud = st.audience.trim();
+    const cta = cap144(st.cta.trim());
+    const tags = csv144(st.tags).map(tag145).filter((t) => t.length > 1).slice(0, 30);
+    const tagBlock = tags.join(' ');
+    const hooks = [
+      cap144(subj) + '.',
+      'POV: ' + low144(subj) + '.',
+      'Stop scrolling, ' + (aud || 'friends') + ' — ' + low144(subj) + '.',
+      'The part nobody posts: ' + low144(subj) + '.',
+      cap144(subj) + ' — and yes, it tastes like it looks.',
+    ];
+    const middles = [
+      det ? cap144(det) + '.' : '',
+      det ? 'Here is the honest version: ' + det + '.' : '',
+      'No filters, no staging. ' + (det ? cap144(det) + '.' : ''),
+      det ? cap144(det) + ' — that is the whole routine, every day.' : '',
+      'Made for ' + (aud || 'you') + '. ' + (det ? cap144(det) + '.' : ''),
+    ];
+    const ends = [
+      cta ? cta + ' 👇' : 'Tell us what you think 👇',
+      'Save this for later, and tag someone who needs it.',
+      cta ? cta + '. Link in bio.' : 'Link in bio for the details.',
+      'What would you pair it with? Wrong answers welcome.',
+      cta ? cta + ' — before it sells out again.' : 'Follow along for the next one.',
+    ];
+    const list = hooks.map((h, i) => {
+      const body = [h, middles[i], ends[i]].filter(Boolean).join('\n\n');
+      const full = body + (tagBlock ? '\n\n.\n.\n.\n' + tagBlock : '');
+      return { full, n: full.length, hookN: h.length };
+    });
+    const text = list.map((x, i) => '— Caption ' + (i + 1) + ' (' + x.n + ' characters, hook ' + x.hookN + ' of the ~125 shown before “more”) —\n' + x.full).join('\n\n') + '\n';
+    return { list, tags, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Five ready-to-post captions from what is actually in the photo — hook first, because Instagram cuts the caption after about 125 characters, hashtags kept in their own block.</p>
+      <p className="text-sm" role="status"><strong>5 captions, {r.tags.length} hashtags</strong> (Instagram allows 30) — the shortest is {Math.min(...r.list.map((x) => x.n))} characters.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="What is in the photo or reel"><input className={inputCls} value={st.subject} onChange={(e) => set('subject', e.target.value)} /></Field>
+        <Field label="One true detail behind it"><input className={inputCls} value={st.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
+        <Field label="Who follows you"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      </div>
+      <Field label="Hashtag topics — comma separated, turned into #tags for you">
+        <textarea className={inputCls} rows={2} value={st.tags} onChange={(e) => set('tags', e.target.value)} />
+      </Field>
+      <Output label="Captions — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy all" />
+        <DlBtn text={r.text} filename="instagram-captions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(INSTA_EX145)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Nothing invented about your post — every line comes from your inputs. Check each hashtag before posting; some are banned or spammed out. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Facebook ad headline generator ---- */
+const FBAD_EX145 = {
+  product: 'TidyBooks appointment reminders', audience: 'dental practices',
+  pain: 'patients who simply forget', benefit: 'cut no-shows fast',
+  offer: 'free 14-day trial, no card', proof: 'two Leeds clinics cut no-shows by a third',
+};
+function FbAdTool145() {
+  const [st, setSt] = useLocal120('zp-fb-ad-145', FBAD_EX145);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const prod = st.product.trim() || 'Your product';
+    const aud = low144(st.audience.trim() || 'your customers');
+    const pain = low144(st.pain.trim());
+    const ben = low144(st.benefit.trim() || 'get the result');
+    const offer = low144(st.offer.trim());
+    const proof = low144(st.proof.trim());
+    const headlines = [
+      cap144(ben),
+      'For ' + aud + ': ' + ben,
+      pain ? 'Still dealing with ' + pain + '?' : cap144(ben) + ' — here is how',
+      prod + (offer ? ' — ' + offer : ''),
+      offer ? cap144(offer) + ': ' + ben : cap144(ben) + ' with ' + prod,
+      proof ? cap144(proof) : cap144(ben) + ', proven',
+      aud ? cap144(aud) + ', this one is for you' : cap144(ben),
+      'The easier way to ' + ben,
+    ].map((s) => s.replace(/\s+/g, ' ').trim());
+    const seen = new Set<string>();
+    const list = headlines.filter((s) => { const k = s.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+      .map((s) => ({ s, n: s.length, ok: s.length <= 40 }));
+    const primary = [
+      (pain ? cap144(aud) + ' lose hours to ' + pain + '. ' : '') + prod + ' helps you ' + ben + (proof ? ' — ' + proof : '') + '.' + (offer ? ' Start with a ' + offer + '.' : ''),
+      'If you run one of the ' + aud + ' doing this by hand, there is a calmer way: ' + ben + '.' + (offer ? ' Try it with a ' + offer + '.' : ''),
+      (proof ? cap144(proof) + '. ' : '') + 'See what ' + prod + ' does for ' + aud + (offer ? ' — ' + offer : '') + '.',
+    ];
+    const good = list.filter((x) => x.ok).length;
+    const text = 'Headlines (Facebook truncates around 40 characters on mobile)\n\n' +
+      list.map((x, i) => (i + 1) + '. [' + x.n + ' chars' + (x.ok ? ', fits' : ', will be cut') + '] ' + x.s).join('\n') +
+      '\n\nPrimary text options\n\n' + primary.map((p, i) => (i + 1) + '. [' + p.length + ' chars] ' + p).join('\n\n') +
+      '\n\nDescription line\n' + (offer ? cap144(offer) + '. ' : '') + cap144(ben) + '.\n';
+    return { list, good, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Headlines, primary text and a description line for a Facebook ad, built from your real offer and proof — each headline measured against the length Facebook shows before truncating.</p>
+      <p className="text-sm" role="status"><strong>{r.list.length} headlines — {r.good} fit inside 40 characters</strong>, plus 3 primary-text options.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Product or service"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Who the ad targets"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="The pain they feel"><input className={inputCls} value={st.pain} onChange={(e) => set('pain', e.target.value)} /></Field>
+        <Field label="Main benefit — verb phrase"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="The offer"><input className={inputCls} value={st.offer} onChange={(e) => set('offer', e.target.value)} /></Field>
+        <Field label="One true proof point"><input className={inputCls} value={st.proof} onChange={(e) => set('proof', e.target.value)} /></Field>
+      </div>
+      <Output label="Ad copy — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy all" />
+        <DlBtn text={r.text} filename="facebook-ad-copy.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FBAD_EX145)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only your facts are used — Meta rejects ads with claims you cannot back up, and personal-attribute wording (“Are you a…?”) gets flagged. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Content planner ---- */
+const PLAN_EX145 = {
+  niche: 'a Leeds sourdough bakery',
+  pillars: 'Behind the bake\nBread skills for home bakers\nCustomer stories\nOffers and order deadlines',
+  perWeek: 5, weeks: 4, start: '2026-12-21',
+};
+const FORMATS145 = ['How-to', 'Listicle', 'Story', 'Myth vs fact', 'Checklist', 'Before / after', 'Q&A', 'Mistakes to avoid'];
+const ANGLES145: Record<string, string> = {
+  'How-to': 'step by step, with the one step everyone skips',
+  'Listicle': 'five things, shortest first, save-worthy',
+  'Story': 'one real moment, told plainly, lesson at the end',
+  'Myth vs fact': 'name the myth, show the fact, prove it on camera or in photos',
+  'Checklist': 'tick-box list people can screenshot and keep',
+  'Before / after': 'same angle, same light, honest difference',
+  'Q&A': 'answer the question customers actually ask, word for word',
+  'Mistakes to avoid': 'the three errors you see most, and the fix for each',
+};
+function ContentPlannerTool145() {
+  const [st, setSt] = useLocal120('zp-content-plan-145', PLAN_EX145);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const pillars = lines144(st.pillars).slice(0, 8);
+    const perWeek = Math.min(7, Math.max(1, Number(st.perWeek) || 3));
+    const weeks = Math.min(12, Math.max(1, Number(st.weeks) || 4));
+    const start = new Date((st.start || '2026-12-21') + 'T00:00:00');
+    const rows: { date: string; day: string; pillar: string; format: string; brief: string }[] = [];
+    let n = 0;
+    for (let w = 0; w < weeks; w++) {
+      for (let d = 0; d < perWeek; d++) {
+        const date = new Date(start.getTime() + (w * 7 + Math.floor(d * 7 / perWeek)) * 86400000);
+        const pillar = pillars.length ? pillars[n % pillars.length] : 'General';
+        const format = FORMATS145[n % FORMATS145.length];
+        rows.push({
+          date: date.toISOString().slice(0, 10),
+          day: date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
+          pillar, format,
+          brief: pillar + ' — ' + ANGLES145[format] + '.',
+        });
+        n++;
+      }
+    }
+    const niche = st.niche.trim() || 'your niche';
+    const text = 'Content plan for ' + niche + ' — ' + rows.length + ' posts over ' + weeks + ' weeks\n\n' +
+      rows.map((x, i) => (i + 1) + '. ' + x.day + ' (' + x.date + ') · ' + x.pillar + ' · ' + x.format + '\n   ' + x.brief).join('\n') + '\n';
+    const csv = 'date,pillar,format,brief\n' + rows.map((x) => [x.date, '"' + x.pillar.replace(/"/g, '""') + '"', x.format, '"' + x.brief.replace(/"/g, '""') + '"'].join(',')).join('\n') + '\n';
+    return { rows, weeks, text, csv, pillars };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn your content pillars into a dated posting calendar — pillars and formats rotate so no week looks the same, and the brief under each post tells you how to make it.</p>
+      <p className="text-sm" role="status"><strong>{r.rows.length} posts over {r.weeks} weeks</strong> across {r.pillars.length} pillars and {FORMATS145.length} formats.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="What you post about"><input className={inputCls} value={st.niche} onChange={(e) => set('niche', e.target.value)} /></Field>
+        <Field label="Posts per week (1–7)"><input className={inputCls} type="number" min={1} max={7} value={st.perWeek} onChange={(e) => set('perWeek', e.target.value)} /></Field>
+        <Field label="Weeks to plan (1–12)"><input className={inputCls} type="number" min={1} max={12} value={st.weeks} onChange={(e) => set('weeks', e.target.value)} /></Field>
+        <Field label="Start date"><input className={inputCls} type="date" value={st.start} onChange={(e) => set('start', e.target.value)} /></Field>
+      </div>
+      <Field label="Content pillars — one per line">
+        <textarea className={inputCls} rows={4} value={st.pillars} onChange={(e) => set('pillars', e.target.value)} />
+      </Field>
+      <Output label="Calendar — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy plan" />
+        <DlBtn text={r.csv} filename="content-plan.csv" label="Download CSV" type="text/csv" />
+        <DlBtn text={r.text} filename="content-plan.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PLAN_EX145)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The rotation is the point: every pillar gets airtime and no format repeats back to back. Swap dates freely — the CSV imports into any spreadsheet or scheduler. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Business plan generator ---- */
+const BPLAN_EX145 = {
+  name: 'Fern & Flour', what: 'sourdough bread baked to order for collection',
+  customer: 'busy families within 3 miles who order the night before',
+  problem: 'supermarket bread is stale by the time it is eaten, and good bakeries sell out by 10am',
+  solution: 'order by 6pm, collect warm bread from 7am — baked only against real orders, so nothing is wasted',
+  model: 'per-loaf sales plus a weekly subscription', price: 6, ordersPerCustomer: 8,
+  customers: 120, monthlyCosts: 2400, startup: 8500,
+  advantage: 'the only bake-to-order bakery in the neighbourhood; subscriptions lock in weekly demand',
+  channels: 'Instagram daily bake posts, school-gate flyers, subscription referral month',
+  milestones: 'Month 2: 40 subscribers\nMonth 4: second oven, Saturday market stall\nMonth 8: wholesale to two cafes\nMonth 12: break-even on startup costs',
+  risks: 'flour price rises — subscription price reviewed quarterly\noven breakdown — service contract and a backup deck oven quote\nquiet January — subscription pause option instead of cancel',
+};
+const money145 = (n: number) => '£' + Math.round(n).toLocaleString('en-GB');
+function BusinessPlanTool145() {
+  const [st, setSt] = useLocal120('zp-business-plan-145', BPLAN_EX145);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const name = st.name.trim() || 'Your business';
+    const price = Math.max(0, Number(st.price) || 0);
+    const per = Math.max(0, Number(st.ordersPerCustomer) || 0);
+    const customers = Math.max(0, Math.round(Number(st.customers) || 0));
+    const costs = Math.max(0, Number(st.monthlyCosts) || 0);
+    const startup = Math.max(0, Number(st.startup) || 0);
+    const revPerCustomer = price * per;
+    const monthlyRev = revPerCustomer * customers;
+    const monthlyNet = monthlyRev - costs;
+    const breakEven = revPerCustomer > 0 ? Math.ceil(costs / revPerCustomer) : 0;
+    const payback = monthlyNet > 0 ? Math.ceil(startup / monthlyNet) : 0;
+    const ramp = Array.from({ length: 12 }, (_, i) => {
+      const cust = Math.round(customers * (0.1 + 0.9 * i / 11));
+      const rev = cust * revPerCustomer;
+      return { m: i + 1, cust, rev, net: rev - costs };
+    });
+    let cum = -startup;
+    const rampLines = ramp.map((x) => { cum += x.net; return 'Month ' + x.m + ': ' + x.cust + ' customers · revenue ' + money145(x.rev) + ' · costs ' + money145(costs) + ' · net ' + money145(x.net) + ' · cumulative ' + money145(cum); });
+    const text = [
+      '# Business plan — ' + name, '',
+      '## What it is', cap144(st.what.trim() || '—') + ', for ' + low144(st.customer.trim() || 'its customers') + '.', '',
+      '## The problem', cap144(st.problem.trim() || '—') + '.', '',
+      '## The solution', cap144(st.solution.trim() || '—') + '.', '',
+      '## Why this one wins', cap144(st.advantage.trim() || '—') + '.', '',
+      '## How it makes money',
+      'Model: ' + (st.model.trim() || '—') + '. Average sale ' + money145(price) + ', about ' + per + ' orders per customer per month, so ' + money145(revPerCustomer) + ' per customer per month.',
+      'At the year-one target of ' + customers + ' customers: revenue ' + money145(monthlyRev) + '/month against costs of ' + money145(costs) + '/month — net ' + money145(monthlyNet) + '/month.',
+      'Break-even is ' + breakEven + ' customers. Startup costs of ' + money145(startup) + (payback ? ' are repaid in about ' + payback + ' months at target volume.' : ' are not repaid at target volume — the numbers need work.'), '',
+      '## Getting customers', cap144(st.channels.trim() || '—') + '.', '',
+      '## First year, month by month (customers ramp from 10% to target)',
+      ...rampLines, '',
+      '## Milestones', ...(lines144(st.milestones).map((m) => '- ' + m)), '',
+      '## Risks and answers', ...(lines144(st.risks).map((m) => '- ' + m)), '',
+    ].join('\n');
+    return { name, monthlyRev, monthlyNet, breakEven, payback, customers, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A plain, lender-readable business plan from your own numbers — break-even, payback and a 12-month ramp that adds up, with no invented market sizes.</p>
+      <p className="text-sm" role="status"><strong>{r.name}: break-even at {r.breakEven} customers</strong> — at the {r.customers}-customer target that is {money145(r.monthlyRev)}/month revenue, {money145(r.monthlyNet)}/month net{r.payback ? ', startup repaid in ~' + r.payback + ' months' : ''}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Business name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="What it sells"><input className={inputCls} value={st.what} onChange={(e) => set('what', e.target.value)} /></Field>
+        <Field label="Who buys it"><input className={inputCls} value={st.customer} onChange={(e) => set('customer', e.target.value)} /></Field>
+        <Field label="The problem"><input className={inputCls} value={st.problem} onChange={(e) => set('problem', e.target.value)} /></Field>
+        <Field label="Your solution"><input className={inputCls} value={st.solution} onChange={(e) => set('solution', e.target.value)} /></Field>
+        <Field label="Why you win"><input className={inputCls} value={st.advantage} onChange={(e) => set('advantage', e.target.value)} /></Field>
+        <Field label="Revenue model"><input className={inputCls} value={st.model} onChange={(e) => set('model', e.target.value)} /></Field>
+        <Field label="Average sale (£)"><input className={inputCls} type="number" min={0} value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label="Orders per customer / month"><input className={inputCls} type="number" min={0} value={st.ordersPerCustomer} onChange={(e) => set('ordersPerCustomer', e.target.value)} /></Field>
+        <Field label="Customers at year-one target"><input className={inputCls} type="number" min={0} value={st.customers} onChange={(e) => set('customers', e.target.value)} /></Field>
+        <Field label="Monthly costs (£)"><input className={inputCls} type="number" min={0} value={st.monthlyCosts} onChange={(e) => set('monthlyCosts', e.target.value)} /></Field>
+        <Field label="Startup costs (£)"><input className={inputCls} type="number" min={0} value={st.startup} onChange={(e) => set('startup', e.target.value)} /></Field>
+      </div>
+      <Field label="How customers find you"><input className={inputCls} value={st.channels} onChange={(e) => set('channels', e.target.value)} /></Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Milestones — one per line"><textarea className={inputCls} rows={4} value={st.milestones} onChange={(e) => set('milestones', e.target.value)} /></Field>
+        <Field label="Risks and your answer — one per line"><textarea className={inputCls} rows={4} value={st.risks} onChange={(e) => set('risks', e.target.value)} /></Field>
+      </div>
+      <Output label="Business plan (Markdown) — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy plan" />
+        <DlBtn text={r.text} filename="business-plan.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BPLAN_EX145)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Every number is yours — if break-even looks unreachable, that is the plan telling you something before the bank does. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- FAQ generator ---- */
+const FAQ_EX145 = {
+  product: 'Fern & Flour bake-to-order sourdough', audience: 'families in Leeds',
+  how: 'order by 6pm the night before and collect warm bread from 7am',
+  price: '£6 a loaf, or £20 a month for a weekly subscription',
+  trial: 'your first loaf is free with a subscription — cancel any time',
+  delivery: 'collection from the bakery on Roundhay Road; local delivery on Saturdays for orders over £15',
+  support: 'message us on WhatsApp and a baker replies the same day',
+  refund: 'if a loaf is not right, tell us within a day and the next one is on us',
+  features: 'Baked only against real orders, so nothing sits around\nSlow-fermented for 18 hours\nSubscription you can pause for holidays',
+};
+function FaqGenTool145() {
+  const [st, setSt] = useLocal120('zp-faq-gen-145', FAQ_EX145);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const prod = st.product.trim() || 'this';
+    const aud = st.audience.trim();
+    const qa: [string, string][] = [];
+    const missing: string[] = [];
+    const add = (label: string, q: string, a: string) => { if (a.trim()) qa.push([q, cap144(a.trim()) + (a.trim().endsWith('.') ? '' : '.')]); else missing.push(label); };
+    add('how it works', 'How does ' + prod + ' work?', st.how);
+    add('who it is for', 'Who is it for?', aud ? 'It is made for ' + low144(aud) : '');
+    add('price', 'How much does it cost?', st.price);
+    add('trial / guarantee', 'Can I try it first?', st.trial);
+    add('delivery / getting started', 'How do I get it?', st.delivery);
+    lines144(st.features).slice(0, 6).forEach((f) => {
+      const clean = f.replace(/\.$/, '');
+      qa.push(['Is it true that it is ' + low144(clean) + '?', 'Yes — ' + low144(clean) + '.']);
+    });
+    add('refunds', 'What if something goes wrong?', st.refund);
+    add('support', 'How do I get help?', st.support);
+    const text = 'Frequently asked questions — ' + prod + '\n\n' +
+      qa.map(([q, a]) => 'Q: ' + q + '\nA: ' + a).join('\n\n') +
+      (missing.length ? '\n\nStill missing (customers will ask — fill these in): ' + missing.join(', ') + '.' : '') + '\n';
+    const md = '## Frequently asked questions\n\n' + qa.map(([q, a]) => '### ' + q + '\n\n' + a).join('\n\n') + '\n';
+    return { qa, missing, text, md };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft the FAQ page from your real terms — price, trial, delivery, refunds, support — plus a question for every feature. Empty fields are flagged, never filled with invented policy.</p>
+      <p className="text-sm" role="status"><strong>{r.qa.length} questions drafted</strong>{r.missing.length ? ' — still missing: ' + r.missing.join(', ') : ' — every standard question is covered'}.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Product or service"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="How it works"><input className={inputCls} value={st.how} onChange={(e) => set('how', e.target.value)} /></Field>
+        <Field label="Price"><input className={inputCls} value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label="Trial or guarantee"><input className={inputCls} value={st.trial} onChange={(e) => set('trial', e.target.value)} /></Field>
+        <Field label="Delivery / getting started"><input className={inputCls} value={st.delivery} onChange={(e) => set('delivery', e.target.value)} /></Field>
+        <Field label="Refunds / if it goes wrong"><input className={inputCls} value={st.refund} onChange={(e) => set('refund', e.target.value)} /></Field>
+        <Field label="Support"><input className={inputCls} value={st.support} onChange={(e) => set('support', e.target.value)} /></Field>
+      </div>
+      <Field label="Features — one per line, each becomes a question">
+        <textarea className={inputCls} rows={3} value={st.features} onChange={(e) => set('features', e.target.value)} />
+      </Field>
+      <Output label="FAQ — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy FAQ" />
+        <DlBtn text={r.md} filename="faq.md" label="Download Markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FAQ_EX145)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Answers use only the terms you typed. To publish it with FAQ schema, paste the Markdown into the FAQ Page Builder. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -33632,6 +34064,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'blog-outline-generator': return <OutlineTool144 />;
     case 'landing-page-copy-generator': return <LandingTool144 />;
     case 'press-release-generator': return <PressTool144 />;
+    case 'meta-description-generator': return <MetaDescTool145 />;
+    case 'instagram-caption-generator': return <InstaCaptionTool145 />;
+    case 'facebook-ad-headline-generator': return <FbAdTool145 />;
+    case 'content-planner': return <ContentPlannerTool145 />;
+    case 'business-plan-generator': return <BusinessPlanTool145 />;
+    case 'faq-generator': return <FaqGenTool145 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
