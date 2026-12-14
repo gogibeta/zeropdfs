@@ -828,6 +828,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Business & Collab",
     "module": "zp-devrel"
   },
+  {
+    "slug": "incident-postmortem-template",
+    "name": "Incident Postmortem Template",
+    "desc": "Write a blameless outage postmortem — severity, key times, timeline, 5 whys, lessons and owned action items — and copy it as Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "influencer-campaign-roi",
+    "name": "Influencer Campaign ROI",
+    "desc": "See which creators paid for themselves: CPM, cost per click and sale, ROAS, profit after margin and the sales each one needed to break even.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "interview-scorecard",
+    "name": "Interview Scorecard",
+    "desc": "Score candidates 1–4 against a weighted rubric with written levels, verdict thresholds and a knockout rule, then compare everyone best-first.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "investor-pipeline-tracker",
+    "name": "Investor Pipeline Tracker",
+    "desc": "A small fundraising CRM on your device: stages from to-contact to committed, follow-ups due, committed money against your round target, CSV and JSON backup.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "investor-update-generator",
+    "name": "Investor Update Generator",
+    "desc": "Write your monthly investor update in ten minutes: metrics with the change worked out, highlights, lowlights and specific asks, as a clean email.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "jargon-finder",
+    "name": "Jargon Finder",
+    "desc": "Paste an email, job post or landing page and every buzzword is marked, counted per 100 words and paired with plainer words, plus a plain version.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
