@@ -886,7 +886,14 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
 
   // Statistics / Average / StdDev
   if (['average-calculator', 'statistics-calculator', 'standard-deviation', 'percentile-calculator', 'weighted-average'].includes(s)) {
-    const nums = textVal.split(/[\s,]+/).map(Number).filter((n) => !Number.isNaN(n)).sort((x, y) => x - y);
+    const stdDev = s === 'standard-deviation';
+    const values = textVal.split(/[\s,]+/);
+    const tokens = stdDev ? values.filter(Boolean) : values;
+    const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+    const stdInvalid = stdDev && tokens.some((value) => !decimal.test(value) || !Number.isFinite(Number(value)));
+    const nums = stdInvalid ? [] : tokens.map(Number).filter((n) => !Number.isNaN(n)).sort((x, y) => x - y);
+    const stdMessage = stdInvalid ? 'Enter only finite numbers, separated by commas or spaces.' :
+      stdDev && !nums.length ? 'Enter at least one number.' : '';
     const sum = nums.reduce((acc, x) => acc + x, 0);
     const mean = nums.length ? sum / nums.length : 0;
     const median = nums.length ? (nums.length % 2 ? nums[Math.floor(nums.length / 2)] : (nums[nums.length / 2 - 1] + nums[nums.length / 2]) / 2) : 0;
@@ -903,20 +910,24 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     }
     return (
       <div className="space-y-3 text-xs">
-        <label>Numbers (comma-separated) <input value={textVal} onChange={(e) => setTextVal(e.target.value)} className="input-field font-mono mt-1" placeholder="Comma-separated numbers..." /></label>
+        <label>Numbers (comma-separated) <input value={textVal} onChange={(e) => setTextVal(e.target.value)} aria-invalid={stdInvalid || undefined} aria-describedby={stdMessage ? "stddev-input-message" : undefined} className="input-field font-mono mt-1" placeholder="Comma-separated numbers..." /></label>
         {s === 'weighted-average' && (
           <label>Weights (same count, comma-separated — e.g. 3, 1 for 80×3 + 90×1) <input value={weights} onChange={(e) => setWeights(e.target.value)} className="input-field font-mono mt-1" placeholder="3, 1" /></label>
         )}
         {s === 'percentile-calculator' && (
           <NumField label="Percentile (0–100)" value={pct} onChange={setPct} />
         )}
-        <div className="grid gap-2 sm:grid-cols-5 rounded-xl border p-4 font-mono">
-          <div>Count: <strong>{nums.length}</strong></div>
-          <div>Sum: <strong>{sum.toFixed(2)}</strong></div>
-          <div>Mean: <strong>{mean.toFixed(4)}</strong></div>
-          <div>Median: <strong>{median.toFixed(2)}</strong></div>
-          <div>Std Dev: <strong>{Math.sqrt(variance).toFixed(4)}</strong></div>
-        </div>
+        {stdMessage ? (
+          <p id="stddev-input-message" role={stdInvalid ? 'alert' : 'status'} className={stdInvalid ? 'text-red-700 dark:text-red-300' : 'text-neutral-600 dark:text-neutral-300'}>{stdMessage}</p>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-5 rounded-xl border p-4 font-mono">
+            <div>Count: <strong>{nums.length}</strong></div>
+            <div>Sum: <strong>{sum.toFixed(2)}</strong></div>
+            <div>Mean: <strong>{mean.toFixed(4)}</strong></div>
+            <div>Median: <strong>{median.toFixed(2)}</strong></div>
+            <div>Std Dev: <strong>{Math.sqrt(variance).toFixed(4)}</strong></div>
+          </div>
+        )}
         {s === 'weighted-average' && (
           <div className="rounded-xl border p-4 font-mono text-sm font-semibold">
             {weightedErr ? <span className="text-red-600">{weightedErr} — {nums.length} values, {wts.length} weights.</span> : <>Weighted Mean: <strong>{weighted}</strong> (plain mean would be {mean.toFixed(4)})</>}
