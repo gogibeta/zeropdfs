@@ -3,6 +3,18 @@ import path from 'node:path';
 
 const SITE = 'https://zeropdf.cv';
 const PUB = path.resolve('public');
+const pdfjsVersion = JSON.parse(fs.readFileSync('package-lock.json', 'utf8')).packages['node_modules/pdfjs-dist'].version;
+const pdfjsAssetPath = `/vendor/pdfjs/${pdfjsVersion}`;
+const jpeg2000Codecs = ['openjpeg.wasm', 'openjpeg_nowasm_fallback.js'];
+for (const name of [...jpeg2000Codecs, 'LICENSE_OPENJPEG', 'LICENSE_PDFJS_OPENJPEG']) {
+  // Keep the versioned public files (which can be cached immutably) byte-for-byte
+  // identical to the lockfile package. Failing here catches partial upgrades.
+  const shipped = path.join(PUB, pdfjsAssetPath, name);
+  const upstream = path.join('node_modules', 'pdfjs-dist', 'wasm', name);
+  if (!fs.existsSync(shipped) || !fs.readFileSync(shipped).equals(fs.readFileSync(upstream))) {
+    throw new Error(`Public PDF.js ${pdfjsVersion} asset must match the locked package: ${name}`);
+  }
+}
 // Omit lastmod until a meaningful per-page change date is available.
 // The build date is not the date every page was revised.
 
@@ -175,6 +187,9 @@ fs.writeFileSync(
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
 
+${pdfjsAssetPath}/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /search-index.json
   Cache-Control: public, max-age=3600, s-maxage=86400
 
@@ -192,6 +207,7 @@ fs.writeFileSync(
   `const STATIC_CACHE = 'zeropdf-astro-v3';
 const RUNTIME_CACHE = 'zeropdf-astro-rt-v3';
 const AI_CACHE = 'zeropdf-ai-models-v1';
+const PDF_CODECS = new Set(${JSON.stringify(jpeg2000Codecs.map((name) => `${pdfjsAssetPath}/${name}`))});
 const AI_PREFIXES = [
   'https://huggingface.co/edgetools/u2netp/resolve/main/',
   'https://huggingface.co/Xenova/modnet/resolve/main/onnx/',
@@ -202,6 +218,23 @@ self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) =
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  // Never precache optional decoders. Keep a versioned same-origin copy only
+  // after the browser actually asks for it, so a loaded tool can reuse it offline.
+  if (u.origin === self.location.origin && PDF_CODECS.has(u.pathname) && !u.search) {
+    e.respondWith((async () => {
+      const cache = await caches.open(RUNTIME_CACHE).catch(() => null);
+      const hit = cache && await cache.match(e.request).catch(() => undefined);
+      if (hit) return hit;
+      const r = await fetch(e.request);
+      const mime = (r.headers.get('content-type') || '').split(';')[0].trim();
+      const compatible = u.pathname.endsWith('.wasm')
+        ? mime === 'application/wasm'
+        : mime === 'application/javascript' || mime === 'text/javascript';
+      if (cache && r.ok && !r.redirected && compatible) await cache.put(e.request, r.clone()).catch(() => {});
+      return r;
+    })());
+    return;
+  }
   if (AI_PREFIXES.some((p) => e.request.url.startsWith(p))) {
     e.respondWith(
       caches.open(AI_CACHE).then((cache) =>

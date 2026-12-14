@@ -1,7 +1,7 @@
 import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
 import JSZip from 'jszip';
 import { marked } from 'marked';
-import { loadPdfJs, renderPageToCanvas, extractAllPagesText } from './pdfEngine';
+import { loadPdfJs, renderPageToCanvas, extractAllPagesText, PdfImageDecodeError } from './pdfEngine';
 import { escapeHtml, sanitizeHtml, csvCellSafe, stripExt } from './sanitize';
 import { decodeTiffPages, decodeGifFrames, rgbaToCanvas, isTiffFile, isGifFile } from './audioWork';
 
@@ -632,7 +632,8 @@ export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
       children.push(new Paragraph({
         children: [new ImageRun({ type: 'png', data: raw, transformation: { width: Math.round(canvas.width * scale), height: Math.round(canvas.height * scale) } })],
       }));
-    } catch {
+    } catch (err) {
+      if (err instanceof PdfImageDecodeError) throw err;
       // A page that cannot render still keeps its extracted text above.
     }
   }

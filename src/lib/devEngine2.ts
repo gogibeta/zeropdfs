@@ -510,11 +510,25 @@ export function validateXml(xml: string): string {
   const countEls = (el: Element): number => 1 + Array.from(el.children).reduce((a, c) => a + countEls(c), 0);
   return `VALID XML. Root element: <${doc.documentElement.tagName}>, ${countEls(doc.documentElement)} element(s), ${doc.documentElement.attributes.length} attribute(s) on root.`;
 }
+/** A document array needs one outer element, including when it is empty.
+ * Nested arrays in document-array entries use the same ordered item mapping. */
+function xmlDocumentArray(values: readonly unknown[], tag: string, indent: number): string {
+  const pad = '  '.repeat(indent);
+  if (!values.length) return `${pad}<${tag}/>`;
+  const children = values.map(value => Array.isArray(value)
+    ? xmlDocumentArray(value, 'item', indent + 1)
+    : jsonToXml(value, 'item', indent + 1)).join('\n');
+  return `${pad}<${tag}>\n${children}\n${pad}</${tag}>`;
+}
+
 export function jsonToXml(value: unknown, root = 'root', indent = 0): string {
   const pad = '  '.repeat(indent);
   const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   if (value === null || value === undefined) return `${pad}<${root}/>`;
-  if (Array.isArray(value)) return value.map((v) => jsonToXml(v, root, indent)).join('\n');
+  if (Array.isArray(value)) {
+    if (indent === 0) return xmlDocumentArray(value, root, indent);
+    return value.map((v) => jsonToXml(v, root, indent)).join('\n');
+  }
   if (typeof value === 'object') {
     const kids = Object.entries(value as Record<string, unknown>).map(([k, v]) => jsonToXml(v, k.replace(/[^A-Za-z0-9_.-]/g, '_') || 'item', indent + 1)).join('\n');
     return `${pad}<${root}>\n${kids}\n${pad}</${root}>`;

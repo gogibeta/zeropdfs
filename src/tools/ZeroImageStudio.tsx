@@ -8,7 +8,7 @@ import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import { validateImageCanvasSize, applyPixelOp, fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
+import { validateImageCanvasSize, applyPixelOp, fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, extractPalette, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
 import jsQR from 'jsqr';
 import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './ZeroImageSpecial';
@@ -1041,8 +1041,10 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         setPreview(URL.createObjectURL(f0));
         setStatus(`Real .ico built with 16/32/48/256 px PNG entries (${formatBytes(ico.length)}).`);
       } else if (s === 'color-extractor' || s === 'image-palette') {
-        setPalette(await extractPalette(f0, 8));
-        setStatus('Extracted dominant color palette.');
+        setPalette([]);
+        const colors = await extractPalette(f0, 8);
+        setPalette(colors);
+        setStatus(colors.length ? 'Extracted dominant color palette.' : 'No visible colors to extract. Try an image with opaque pixels.');
       } else if (s === 'image-to-base64') {
         const reader = new FileReader();
         reader.onload = () => { setMetaText(String(reader.result || '')); setStatus('Encoded Base64 Data URI.'); };
@@ -1457,7 +1459,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
 
   return (
     <div className="space-y-4 text-xs">
-      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => { if (isRegionTool) { invalidateRegionResult(); setCropRect(null); setRedactRegions([]); } setFiles(fs); if (fs[0]) eraseOriginalRef.current = fs[0]; }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
+      <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => { if (isRegionTool) { invalidateRegionResult(); setCropRect(null); setRedactRegions([]); } if (s === 'image-palette' || s === 'color-extractor') { setPalette([]); setStatus(''); setError(''); } setFiles(fs); if (fs[0]) eraseOriginalRef.current = fs[0]; }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
 
       {(s === 'image-convert' || s === 'image-compress') && files.length > 0 && (
         <p role="note" className="text-neutral-600 dark:text-neutral-300">

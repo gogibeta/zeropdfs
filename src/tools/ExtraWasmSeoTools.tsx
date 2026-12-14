@@ -884,6 +884,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   // Generic fast action runner for all remaining Dev/Crypto/SEO/Validator tools
   const run = async () => {
     setError('');
+    if (s === 'json-to-xml') setOutput('');
     try {
       if (s === 'robots-txt-generator') {
         setOutput(`User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nUser-agent: OAI-SearchBot\nUser-agent: ClaudeBot\nUser-agent: PerplexityBot\nAllow: /\n\nSitemap: ${urlVal.replace(/\/$/, '')}/sitemap.xml`);
@@ -1113,6 +1114,7 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
           {pemDer && <span className="text-neutral-500">DER file loaded — click Run to inspect it.</span>}
         </label>
       )}
+      {s === 'json-to-xml' && <p>A top-level array becomes one <code>&lt;root&gt;</code> with ordered <code>&lt;item&gt;</code> children.</p>}
       <textarea rows={6} value={input} onChange={(e) => setInput(e.currentTarget.value)} className="input-field font-mono" />
       <div className="flex gap-2">
         <button type="button" className="btn-primary" onClick={run}>Run {tool.name}</button>

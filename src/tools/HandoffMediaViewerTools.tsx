@@ -12,7 +12,7 @@ import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
 import { downloadBlob } from '../lib/sanitize';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
-import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGif, encodeGifFramesToMp4, rgbaToCanvas } from '../lib/audioWork';
+import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGifFramesToMp4 } from '../lib/audioWork';
 import { epubToPdf } from '../lib/convertEngine';
 import { CaptionOverlay, CaptionControls, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 type Props = { tool: ToolDef };
@@ -387,6 +387,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   const [mediaFile2, setMediaFile2] = useState<File | null>(null);
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [targetMb, setTargetMb] = useState(slug === 'compress-video-for-discord' ? 8 : 20);
+  const [allowGifResize, setAllowGifResize] = useState(false);
   const [upscaleFactor, setUpscaleFactor] = useState<2 | 4>(2);
   const [sharpenAmt, setSharpenAmt] = useState(0.4);
   const [pdfaFile, setPdfaFile] = useState<File | null>(null);
@@ -1212,6 +1213,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   }
 
   if (['video-joiner', 'gif-to-mp4', 'webp-to-gif', 'gif-compressor', 'compress-video-for-discord', 'compress-video-for-email', 'add-audio-to-video'].includes(slug)) {
+    const imageAnimation = slug === 'gif-compressor' || slug === 'webp-to-gif';
     const loadVideo = async (f: File): Promise<HTMLVideoElement> => {
       const video = document.createElement('video');
       video.muted = true;
@@ -1265,43 +1267,27 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           endJob();
           return;
         }
-        if (slug === 'webp-to-gif' && isImageInput(files[0])) {
-          const img = new Image();
-          img.src = URL.createObjectURL(files[0]);
-          await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error(`Could not decode "${files[0].name}" as an image.`)); });
-          const c = document.createElement('canvas');
-          c.width = img.naturalWidth; c.height = img.naturalHeight;
-          c.getContext('2d')!.drawImage(img, 0, 0);
-          const gifBlob = await encodeGif([{ canvas: c, delayMs: 100 }], { quality: 10 });
-          dlBlob(gifBlob, `${files[0].name.replace(/\.[^.]+$/, '')}.gif`);
-          setStatus(`Converted ${files[0].name} to GIF (${(gifBlob.size / 1024).toFixed(0)} KB).`);
+        if (slug === 'webp-to-gif') {
+          const { convertWebpToGif } = await import('../lib/animationExport');
+          const result = await convertWebpToGif(files[0]);
+          dlBlob(result.blob, files[0].name.replace(/\.[^.]+$/, '') + '.gif');
+          setStatus('Converted ' + result.frames + ' frame' + (result.frames === 1 ? '' : 's') + ' to GIF (' + result.width + '×' + result.height + ', ' + result.blob.size.toLocaleString() + ' bytes).');
           endJob();
           return;
         }
-        if (slug === 'gif-compressor' && isImageInput(files[0])) {
-          const frames = await decodeGifFrames(await files[0].arrayBuffer());
-          const origSize = files[0].size;
-          let scale = 1;
-          let gifBlob: Blob | null = null;
-          // Re-encode at shrinking scales until the output is smaller than
-          // the input (or we hit the floor) — the old tool hung, and a
-          // "compressor" must never return a bigger file without saying so.
-          for (const s of [1, 0.75, 0.5, 0.35]) {
-            scale = s;
-            const encFrames = frames.map((fr) => {
-              const src = rgbaToCanvas(fr.width, fr.height, fr.rgba);
-              const c = document.createElement('canvas');
-              c.width = Math.max(2, Math.round(fr.width * s));
-              c.height = Math.max(2, Math.round(fr.height * s));
-              c.getContext('2d')!.drawImage(src, 0, 0, c.width, c.height);
-              return { canvas: c, delayMs: fr.delayMs };
-            });
-            gifBlob = await encodeGif(encFrames, { quality: 12 });
-            if (gifBlob.size < origSize || s === 0.35) break;
+        if (slug === 'gif-compressor') {
+          const { compressAnimatedGif } = await import('../lib/animationExport');
+          const result = await compressAnimatedGif(files[0], allowGifResize);
+          const dimensions = result.width + '×' + result.height;
+          if (result.kept) {
+            dlBlob(result.blob, files[0].name);
+            setStatus(result.reason + ' Downloaded the original (' + dimensions + ', ' + result.blob.size.toLocaleString() + ' bytes).');
+          } else {
+            dlBlob(result.blob, files[0].name.replace(/\.[^.]+$/, '') + '_compressed.gif');
+            setStatus('Compressed GIF: ' + files[0].size.toLocaleString() + ' → ' + result.blob.size.toLocaleString() +
+              ' bytes (' + dimensions + ', ' + result.frames + ' frame' + (result.frames === 1 ? '' : 's') +
+              (result.resized ? ', resized to reduce size' : ', dimensions kept') + ').');
           }
-          if (!gifBlob) throw new Error('GIF re-encoding produced no output.');
-          dlBlob(gifBlob, `${files[0].name.replace(/\.[^.]+$/, '')}_compressed.gif`);
-          setStatus(`Compressed GIF: ${(origSize / 1024).toFixed(0)} KB → ${(gifBlob.size / 1024).toFixed(0)} KB (${Math.round((1 - gifBlob.size / origSize) * 100)}% smaller, scale ${scale}x).`);
           endJob();
           return;
         }
@@ -1363,10 +1349,26 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
     };
     return (
       <div className="space-y-4">
-        <input type="file" accept="video/*,image/gif,image/webp" multiple={slug === 'video-joiner'} onChange={(e) => {
+        <input type="file"
+          accept={slug === 'gif-compressor' ? 'image/gif,.gif' : slug === 'webp-to-gif' ? 'image/webp,.webp' : 'video/*,image/gif,image/webp'}
+          aria-label={slug === 'gif-compressor' ? 'Choose a GIF file' : slug === 'webp-to-gif' ? 'Choose a WebP file' : undefined}
+          multiple={slug === 'video-joiner'} onChange={(e) => {
           const list = Array.from(e.currentTarget.files || []);
           setMediaFiles(list); setMediaFile(list[0] || null);
+          if (imageAnimation) setStatus('');
         }} className="input-field w-full text-xs" />
+        {slug === 'gif-compressor' && (
+          <>
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" checked={allowGifResize} onChange={(e) => setAllowGifResize(e.currentTarget.checked)} />
+              Allow smaller dimensions if needed
+            </label>
+            <p className="text-xs text-neutral-600 dark:text-neutral-300">Keeps dimensions by default. If safe compression can't reduce the size, you get the original GIF.</p>
+          </>
+        )}
+        {slug === 'webp-to-gif' && (
+          <p className="text-xs text-neutral-600 dark:text-neutral-300">GIF reduces the color palette, makes transparency solid or clear, and rounds frame timing to 10 ms. Animated files will only export if this browser can decode every frame.</p>
+        )}
         {slug === 'add-audio-to-video' && (
           <input type="file" accept="audio/*" onChange={(e) => setMediaFile2(e.currentTarget.files?.[0] || null)} className="input-field w-full text-xs" />
         )}
@@ -1378,8 +1380,8 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
           </div>
         )}
         <button className="btn-primary text-xs" disabled={busy} onClick={runVideo}>{busy ? 'Encoding...' : `Process ${name}`}</button>
-        {busy && <LoadingState status={status || 'Encoding video…'} variant="image" />}
-        {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
+        {busy && <LoadingState status={status || (imageAnimation ? 'Encoding image…' : 'Encoding video…')} variant="image" />}
+        {status && <p role={imageAnimation ? 'status' : undefined} className={imageAnimation && status.startsWith('Error:') ? 'text-xs text-red-600 dark:text-red-400' : 'text-xs text-emerald-600 dark:text-emerald-400'}>{status}</p>}
       </div>
     );
   }

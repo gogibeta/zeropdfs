@@ -9,8 +9,37 @@ import { qpdfRewrite, ensureDecrypted, compressPdfLossless } from './qpdfDecrypt
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 export async function loadPdfJs(bytes: Uint8Array, password?: string) {
-  const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), password });
+  // PDF.js fetches its matching OpenJPEG module only when it encounters a
+  // JPEG 2000 image. The absolute, same-origin path also works from its worker.
+  const wasmUrl = new URL(`${import.meta.env.BASE_URL}vendor/pdfjs/${pdfjsLib.version}/`, window.location.origin).href;
+  const loadingTask = pdfjsLib.getDocument({ data: bytes.slice(), password, wasmUrl });
   return loadingTask.promise;
+}
+
+export class PdfImageDecodeError extends Error {
+  constructor(pageNum: number) {
+    super(`Could not decode an image on page ${pageNum}; no incomplete file was exported. If you’re offline, reconnect and retry. If the error persists, re-save the PDF in a reader that can open it.`);
+    this.name = 'PdfImageDecodeError';
+  }
+}
+
+async function assertRasterImagesDecoded(page: pdfjsLib.PDFPageProxy) {
+  // In the pinned PDF.js version a failed image XObject resolves to null,
+  // even with stopAtErrors, and the render promise can still succeed.
+  for (const [, data] of page.objs) {
+    if (data === null) throw new PdfImageDecodeError(page.pageNumber);
+  }
+  const failedSharedImages = new Set<string>();
+  for (const [id, data] of page.commonObjs) {
+    if (data === null && /(?:^|_)img_/.test(id)) failedSharedImages.add(id);
+  }
+  if (failedSharedImages.size === 0) return;
+  // Common objects are document-wide. Look up dependencies only on the
+  // exceptional path so an unrelated page and ordinary renders stay fast.
+  const { fnArray, argsArray } = await page.getOperatorList();
+  if (fnArray.some((op, i) => op === pdfjsLib.OPS.dependency && argsArray[i]?.some((id) => failedSharedImages.has(id)))) {
+    throw new PdfImageDecodeError(page.pageNumber);
+  }
 }
 
 export async function renderPageToCanvas(
@@ -27,6 +56,7 @@ export async function renderPageToCanvas(
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   await page.render({ canvasContext: ctx, viewport }).promise;
+  await assertRasterImagesDecoded(page);
   return canvas;
 }
 

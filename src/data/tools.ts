@@ -7338,15 +7338,15 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "webp-to-gif",
     "name": "WebP to GIF",
-    "desc": "Convert a WebP picture into a GIF and check the reduced color palette.",
+    "desc": "Convert still or animated WebP to GIF. If your browser cannot decode every animation frame, no partial GIF is exported.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
   },
   {
     "slug": "gif-compressor",
-    "name": "GIF Compressor (target size)",
-    "desc": "Reduce GIF size by re-encoding the animation at a smaller scale.",
+    "name": "GIF Compressor",
+    "desc": "Try to shrink a GIF, keeping its dimensions by default. If a smaller copy cannot be made safely, download the original.",
     "category": "Audio & Video",
     "module": "zp-hmedia",
     "icon": "Film"
