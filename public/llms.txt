@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1118 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1124 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1118 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1124 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -358,6 +358,8 @@
 - [Trivia Generator](https://zeropdf.cv/trivia-generator/): Build a multiple-choice or open-answer trivia quiz from a built-in bank across seven categories, with a separate answer key.
 - [Poll Generator](https://zeropdf.cv/poll-generator/): Write a poll and check option counts and character limits for X, LinkedIn, Instagram, Discord and WhatsApp before you post it.
 - [Grammar Fixer](https://zeropdf.cv/grammar-fixer/): Fix common typos, missing apostrophes, capitalisation, spacing, repeated words and a/an — every change listed, text stays in your browser.
+- [Content Brief Generator](https://zeropdf.cv/content-brief-generator/): Write a writer-ready content brief: keyword, audience, search intent, structure with a word budget, title options and meta copy.
+- [Blog Outline Generator](https://zeropdf.cv/blog-outline-generator/): Turn a topic into a heading-by-heading blog outline — how-to, listicle, guide, comparison or mistakes — with words per section.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -616,6 +618,10 @@
 - [Bill of Sale Generator](https://zeropdf.cv/bill-of-sale-generator/): Write a bill of sale for a car, bike or anything sold privately — price in figures and words, as-is and lien-free clauses, PDF to sign.
 - [Purchase Agreement Generator](https://zeropdf.cv/purchase-agreement-generator/): Draft a purchase agreement with price, deposit, completion date and inspection, financing and clear-title conditions, balance worked out.
 - [Real Estate Description Generator](https://zeropdf.cv/real-estate-description-generator/): Turn beds, baths, area, price and true features into a listing headline, full description and short social version in four tones.
+- [Business Slogan Generator](https://zeropdf.cv/business-slogan-generator/): Turn what your business does, who it is for and the words you want to own into 24 slogan ideas in four tones, ready to shortlist.
+- [Cold Email Generator](https://zeropdf.cv/cold-email-generator/): Draft a short cold email from the pain, one piece of proof and one small ask — five subject lines, a follow-up and a spam-word check.
+- [Landing Page Copy Generator](https://zeropdf.cv/landing-page-copy-generator/): Draft a full landing page from your facts: five hero headlines, subheadline, feature blocks, objection FAQ and closing section.
+- [Press Release Generator](https://zeropdf.cv/press-release-generator/): Write a press release in the format journalists expect — headline, dateline lead, quote, boilerplate and media contact, PDF included.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
