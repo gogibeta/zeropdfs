@@ -21057,6 +21057,1205 @@ function ProductHuntTool() {
   );
 }
 
+
+/* ---- Batch 132: brokefounder pack part 23 ---- */
+
+/* ---- PTO tracker ---- */
+type PtoPerson132 = { name: string; allowance: string };
+type PtoEntry132 = { person: number; type: string; start: string; end: string; half: string; note: string };
+const ptoSample132 = () => {
+  const y = new Date().getFullYear();
+  const d = (m: number, day: number, yr = y) => yr + '-' + String(m).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  return {
+    people: [
+      { name: 'Ana', allowance: '25' }, { name: 'Kofi', allowance: '25' }, { name: 'Mei', allowance: '25' },
+      { name: 'Jonas', allowance: '25' }, { name: 'Ravi', allowance: '20' },
+    ] as PtoPerson132[],
+    entries: [
+      { person: 0, type: 'vacation', start: d(7, 13), end: d(7, 17), half: '', note: 'Summer break' },
+      { person: 1, type: 'vacation', start: d(8, 24), end: d(9, 4), half: '', note: 'Two weeks away' },
+      { person: 3, type: 'vacation', start: d(9, 21), end: d(9, 25), half: '', note: '' },
+      { person: 2, type: 'other', start: d(10, 8), end: d(10, 8), half: 'start', note: 'Moving house' },
+      { person: 1, type: 'sick', start: d(11, 6), end: d(11, 6), half: '', note: '' },
+      { person: 4, type: 'other', start: d(12, 9), end: d(12, 9), half: 'start', note: 'Dentist' },
+      { person: 0, type: 'vacation', start: d(12, 21), end: d(1, 1, y + 1), half: '', note: 'Christmas with family' },
+      { person: 3, type: 'vacation', start: d(12, 21), end: d(12, 23), half: '', note: '' },
+      { person: 2, type: 'vacation', start: d(12, 22), end: d(12, 25), half: '', note: '' },
+      { person: 1, type: 'vacation', start: d(12, 23), end: d(12, 24), half: 'end', note: '' },
+    ] as PtoEntry132[],
+    yearStartMonth: '1', warnOver: '2', sickFromAllowance: false,
+    holidays: y + '-12-25 Christmas Day\n' + y + '-12-28 Boxing Day (substitute day)\n' + (y + 1) + "-01-01 New Year's Day",
+  };
+};
+const ptoParse132 = (s: string) => {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+};
+const ptoIso132 = (d: Date) => d.toISOString().slice(0, 10);
+const ptoFmt132 = (s: string) => {
+  const d = ptoParse132(s);
+  return d ? d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : s;
+};
+function ptoDays132(e: PtoEntry132, holidaySet: Set<string>, from?: string, to?: string) {
+  const a = ptoParse132(e.start); const b = ptoParse132(e.end);
+  if (!a || !b || b < a) return 0;
+  let total = 0;
+  for (let t = a.getTime(); t <= b.getTime(); t += 86400000) {
+    const d = new Date(t); const iso = ptoIso132(d); const dow = d.getUTCDay();
+    if (dow === 0 || dow === 6 || holidaySet.has(iso)) continue;
+    if (from && iso < from) continue;
+    if (to && iso > to) continue;
+    let v = 1;
+    if (iso === e.start && (e.half === 'start')) v = 0.5;
+    if (iso === e.end && e.half === 'end' && e.end !== e.start) v = 0.5;
+    total += v;
+  }
+  return total;
+}
+function PtoTrackerTool() {
+  const [st, setSt] = useLocal120('zp-pto-132', ptoSample132());
+  const [today, setToday] = useState('');
+  const [month, setMonth] = useState('');
+  const [yearOffset, setYearOffset] = useState(0);
+  const [filter, setFilter] = useState('all');
+  const [form, setForm] = useState<PtoEntry132>({ person: 0, type: 'vacation', start: '', end: '', half: '', note: '' });
+  const [editIdx, setEditIdx] = useState(-1);
+  const [note, setNote] = useState('');
+  useEffect(() => {
+    const now = new Date();
+    const iso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+    setToday(iso); setMonth(iso.slice(0, 7));
+    setForm((f) => ({ ...f, start: iso, end: iso }));
+  }, []);
+  const people = (st.people || []) as PtoPerson132[];
+  const entries = (st.entries || []) as PtoEntry132[];
+  const holidayMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const line of lines127(st.holidays || '')) {
+      const m = line.match(/^(\d{4}-\d{2}-\d{2})\s*(.*)$/);
+      if (m) map.set(m[1], m[2] || 'Public holiday');
+    }
+    return map;
+  }, [st.holidays]);
+  const holidaySet = useMemo(() => new Set(holidayMap.keys()), [holidayMap]);
+  const startMonth = Math.min(12, Math.max(1, parseInt(st.yearStartMonth, 10) || 1));
+  const leaveYear = useMemo(() => {
+    if (!today) return { label: '', from: '', to: '' };
+    const y = +today.slice(0, 4); const m = +today.slice(5, 7);
+    const baseYear = (m >= startMonth ? y : y - 1) + yearOffset;
+    const from = baseYear + '-' + String(startMonth).padStart(2, '0') + '-01';
+    const endD = new Date(Date.UTC(baseYear + 1, startMonth - 1, 0));
+    return { label: startMonth === 1 ? String(baseYear) : baseYear + '/' + String(baseYear + 1).slice(2), from, to: ptoIso132(endD) };
+  }, [today, startMonth, yearOffset]);
+  const balances = useMemo(() => people.map((p, i) => {
+    let taken = 0; let booked = 0; let sick = 0; let other = 0;
+    for (const e of entries) {
+      if (e.person !== i) continue;
+      const inYear = ptoDays132(e, holidaySet, leaveYear.from, leaveYear.to);
+      if (e.type === 'sick') sick += inYear;
+      else if (e.type === 'other') other += inYear;
+      if (e.type === 'vacation' || (st.sickFromAllowance && e.type === 'sick')) {
+        taken += ptoDays132(e, holidaySet, leaveYear.from, today && today < leaveYear.to ? today : leaveYear.to);
+        booked += today ? ptoDays132(e, holidaySet, today > leaveYear.from ? ptoIso132(new Date(ptoParse132(today)!.getTime() + 86400000)) : leaveYear.from, leaveYear.to) : 0;
+      }
+    }
+    const allowance = Math.max(0, num124(p.allowance));
+    return { name: p.name, allowance, taken, booked, sick, other, left: allowance - taken - booked };
+  }), [people, entries, holidaySet, leaveYear, today, st.sickFromAllowance]);
+  const warnOver = Math.max(1, parseInt(st.warnOver, 10) || 2);
+  const overlaps = useMemo(() => {
+    if (!today || !leaveYear.from) return [] as { date: string; names: string[] }[];
+    const byDay = new Map<string, Set<string>>();
+    for (const e of entries) {
+      const a = ptoParse132(e.start); const b = ptoParse132(e.end);
+      if (!a || !b) continue;
+      for (let t = Math.max(a.getTime(), ptoParse132(leaveYear.from)!.getTime()); t <= Math.min(b.getTime(), ptoParse132(leaveYear.to)!.getTime()); t += 86400000) {
+        const d = new Date(t); const iso = ptoIso132(d); const dow = d.getUTCDay();
+        if (dow === 0 || dow === 6 || holidaySet.has(iso) || iso <= today) continue;
+        if (!byDay.has(iso)) byDay.set(iso, new Set());
+        byDay.get(iso)!.add(people[e.person]?.name || 'Someone');
+      }
+    }
+    return [...byDay.entries()].filter(([, s]) => s.size > warnOver).sort().map(([date, s]) => ({ date, names: [...s] }));
+  }, [entries, people, holidaySet, leaveYear, today, warnOver]);
+  const offToday = today ? entries.filter((e) => e.start <= today && e.end >= today).map((e) => (people[e.person]?.name || 'Someone') + ' (' + e.type + ')') : [];
+  const totalLeft = balances.reduce((s, b) => s + b.left, 0);
+  const totalAllow = balances.reduce((s, b) => s + b.allowance, 0);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const saveEntry = () => {
+    if (!form.start || !form.end || form.end < form.start) { setNote('Pick a start and end date, with the end on or after the start.'); return; }
+    const next = editIdx >= 0 ? entries.map((e, i) => (i === editIdx ? form : e)) : [...entries, form];
+    set('entries', next); setEditIdx(-1); setNote(editIdx >= 0 ? 'Leave updated.' : 'Leave added: ' + ptoDays132(form, holidaySet) + ' working days.');
+  };
+  const csv = ['Person,Type,Start,End,Half day,Working days,Note',
+    ...entries.map((e) => [people[e.person]?.name || '', e.type, e.start, e.end, e.half, ptoDays132(e, holidaySet), e.note].map(csvEsc124).join(','))].join('\n');
+  const balancesCsv = ['Person,Allowance,Taken,Booked,Left,Sick,Other',
+    ...balances.map((b) => [b.name, b.allowance, b.taken, b.booked, b.left, b.sick, b.other].map(csvEsc124).join(','))].join('\n');
+  const monthDays = useMemo(() => {
+    const m = month.match(/^(\d{4})-(\d{2})$/);
+    if (!m) return [] as string[];
+    const count = new Date(Date.UTC(+m[1], +m[2], 0)).getUTCDate();
+    return Array.from({ length: count }, (_, i) => month + '-' + String(i + 1).padStart(2, '0'));
+  }, [month]);
+  const cellFor = (pi: number, iso: string) => {
+    const e = entries.find((x) => x.person === pi && x.start <= iso && x.end >= iso);
+    if (!e) return '';
+    const letter = e.type === 'vacation' ? 'V' : e.type === 'sick' ? 'S' : 'O';
+    const half = (iso === e.start && e.half === 'start') || (iso === e.end && e.half === 'end') ? '½' : '';
+    return letter + half;
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Keep track of who is off and how many days each person has left, without a spreadsheet or an HR system. Weekdays only, public holidays skipped, everything stays in your browser.</p>
+      <p className="text-sm" role="status"><strong>{today ? (offToday.length ? 'Off today: ' + offToday.join(', ') : 'Nobody is off today') : 'Checking today\'s date…'}</strong>. {totalLeft} of {totalAllow} allowance days left across the team in {leaveYear.label || 'this leave year'}.{overlaps.length ? ' ' + overlaps.length + ' upcoming day' + (overlaps.length === 1 ? '' : 's') + ' with more than ' + warnOver + ' people off, first ' + ptoFmt132(overlaps[0].date) + ' (' + overlaps[0].names.join(', ') + ').' : ''}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Taken" value={String(balances.reduce((s, b) => s + b.taken, 0))} note="days, team total" />
+        <Stat124 label="Booked" value={String(balances.reduce((s, b) => s + b.booked, 0))} note="days still to come" />
+        <Stat124 label="Left" value={String(totalLeft)} note={'of ' + totalAllow + ' allowed'} />
+        <Stat124 label="Overlap days" value={String(overlaps.length)} note={'over ' + warnOver + ' off, still to come'} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm font-semibold">Balances {leaveYear.label} ({leaveYear.from} to {leaveYear.to})</span>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setYearOffset(yearOffset - 1)}>Previous year</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setYearOffset(0)}>This year</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setYearOffset(yearOffset + 1)}>Next year</button>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Person</th><th className={th120}>Allowance</th><th className={th120}>Taken</th><th className={th120}>Booked</th><th className={th120}>Left</th><th className={th120}>Sick</th><th className={th120}>Other</th></tr></thead>
+          <tbody>{balances.map((b, i) => (
+            <tr key={i} className={row120}><td className={td120}>{b.name}</td><td className={td120}>{b.allowance}</td><td className={td120}>{b.taken}</td><td className={td120}>{b.booked}</td><td className={td120}><strong>{b.left}</strong></td><td className={td120}>{b.sick}</td><td className={td120}>{b.other}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Taken is up to and including today, booked is after today. {st.sickFromAllowance ? 'Vacation and sick days come out of the allowance (one PTO bank).' : 'Only vacation days come out of the allowance; sick and other are counted for the record.'}</p>
+      <Field label="Calendar month"><input type="month" className={inputCls} value={month} onChange={(e) => setMonth(e.target.value)} /></Field>
+      <div className={tableWrap120}>
+        <table className="text-center text-xs">
+          <thead><tr className={row120}><th className="p-2 text-left font-semibold">Person</th>{monthDays.map((iso) => {
+            const d = ptoParse132(iso)!; const dow = d.getUTCDay();
+            return <th key={iso} title={holidayMap.get(iso) || iso} className={'p-1 font-semibold ' + (dow === 0 || dow === 6 || holidayMap.has(iso) ? 'opacity-50' : '')}>{'SMTWTFS'[dow]}<br />{+iso.slice(8)}</th>;
+          })}</tr></thead>
+          <tbody>
+            {people.map((p, pi) => (
+              <tr key={pi} className={row120}><td className="p-2 text-left font-semibold">{p.name}</td>{monthDays.map((iso) => {
+                const c = cellFor(pi, iso);
+                return <td key={iso} title={c ? p.name + ': ' + iso : iso} className={'p-1 ' + (c ? 'font-bold' : '')}>{c}</td>;
+              })}</tr>
+            ))}
+            <tr><td className="p-2 text-left font-semibold">Off</td>{monthDays.map((iso) => {
+              const n = people.filter((_, pi) => cellFor(pi, iso)).length;
+              return <td key={iso} className={'p-1 ' + (n > warnOver ? 'font-bold text-red-600 dark:text-red-400' : '')}>{n || ''}</td>;
+            })}</tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">V vacation, S sick, O other, ½ half day. Scroll sideways on a phone. A half day counts as off in the Off row.</p>
+      {overlaps.length ? (
+        <div>
+          <p className="mb-1 text-sm font-semibold">Days in {leaveYear.label} with more than {warnOver} off</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">{overlaps.map((o) => <li key={o.date}>{ptoFmt132(o.date)}: {o.names.length} off ({o.names.join(', ')})</li>)}</ul>
+        </div>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Show leave for">
+          <select className={inputCls} value={filter} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">Everyone</option>
+            {people.map((p, i) => <option key={i} value={String(i)}>{p.name}</option>)}
+          </select>
+        </Field>
+      </div>
+      <ul className="space-y-2">
+        {entries.map((e, i) => (filter === 'all' || +filter === e.person) ? (
+          <li key={i} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e6e7ea] p-3 text-sm dark:border-[#323238]">
+            <span><strong>{people[e.person]?.name || 'Someone'}</strong> {e.type}, {ptoDays132(e, holidaySet)} days, {ptoFmt132(e.start)}{e.end !== e.start ? ' to ' + ptoFmt132(e.end) : ''}{e.half ? ', half ' + (e.half === 'end' && e.end !== e.start ? 'last day' : 'day') : ''}{e.note ? '. ' + e.note : ''}</span>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setForm(e); setEditIdx(i); }}>Edit</button>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setMonth(e.start.slice(0, 7))}>Show on calendar</button>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('entries', entries.filter((_, j) => j !== i))}>Delete</button>
+          </li>
+        ) : null)}
+      </ul>
+      <p className="text-sm font-semibold">{editIdx >= 0 ? 'Edit leave' : 'Add leave'}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Person"><select className={inputCls} value={form.person} onChange={(e) => setForm({ ...form, person: +e.target.value })}>{people.map((p, i) => <option key={i} value={i}>{p.name}</option>)}</select></Field>
+        <Field label="Type"><select className={inputCls} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}><option value="vacation">Vacation</option><option value="sick">Sick</option><option value="other">Other</option></select></Field>
+        <Field label="Half day"><select className={inputCls} value={form.half} onChange={(e) => setForm({ ...form, half: e.target.value })}><option value="">No half day</option><option value="start">Half first day</option><option value="end">Half last day</option></select></Field>
+        <Field label="Start"><input type="date" className={inputCls} value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} /></Field>
+        <Field label="End"><input type="date" className={inputCls} value={form.end} onChange={(e) => setForm({ ...form, end: e.target.value })} /></Field>
+        <Field label="Note (optional)"><input className={inputCls} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={saveEntry}>{editIdx >= 0 ? 'Save changes' : 'Add leave'}</button>
+        {editIdx >= 0 ? <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEditIdx(-1)}>Cancel edit</button> : null}
+      </div>
+      {note ? <p className="text-sm" role="status">{note}</p> : null}
+      <p className="text-sm font-semibold">Team</p>
+      <div className="space-y-2">
+        {people.map((p, i) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-[1fr_160px_auto]">
+            <Field label={'Name ' + (i + 1)}><input className={inputCls} value={p.name} onChange={(e) => set('people', people.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} /></Field>
+            <Field label="Days a year"><input className={inputCls} inputMode="decimal" value={p.allowance} onChange={(e) => set('people', people.map((x, j) => (j === i ? { ...x, allowance: e.target.value } : x)))} /></Field>
+            <button type="button" className="btn-secondary min-h-[44px] self-end" onClick={() => { set('people', people.filter((_, j) => j !== i)); set('entries', entries.filter((e) => e.person !== i).map((e) => (e.person > i ? { ...e, person: e.person - 1 } : e))); }}>Remove</button>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('people', [...people, { name: 'New person', allowance: '25' }])}>Add a person</button>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The allowance is in working days per leave year. Removing a person deletes their leave too.</p>
+      <p className="text-sm font-semibold">Rules</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Leave year starts in">
+          <select className={inputCls} value={st.yearStartMonth} onChange={(e) => set('yearStartMonth', e.target.value)}>
+            {['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'].map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
+          </select>
+        </Field>
+        <Field label="Warn when more than this many people are off"><input className={inputCls} inputMode="numeric" value={st.warnOver} onChange={(e) => set('warnOver', e.target.value)} /></Field>
+      </div>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={!!st.sickFromAllowance} onChange={(e) => set('sickFromAllowance', e.target.checked)} />
+        One PTO bank: sick days also come out of the allowance
+      </label>
+      <Field label="Public holidays — one per line: a YYYY-MM-DD date, then a name. Not counted as leave">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={4} value={st.holidays} onChange={(e) => set('holidays', e.target.value)} />
+      </Field>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{holidayMap.size} holidays listed. Add your own country's dates; the tool does not know them.</p>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={csv + '\n'} filename="pto-leave.csv" label="Download CSV" type="text/csv" />
+        <CopyBtn text={csv} label="Copy CSV" />
+        <DlBtn text={balancesCsv + '\n'} filename="pto-balances.csv" label="Download balances CSV" type="text/csv" />
+        <DlBtn text={JSON.stringify(st, null, 2)} filename="pto-backup.json" label="Download backup (.json)" type="application/json" />
+        <label className="btn-secondary flex min-h-[44px] cursor-pointer items-center px-4">
+          Restore a backup
+          <input type="file" accept=".json,application/json" className="sr-only" onChange={async (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            try {
+              const data = JSON.parse(await f.text());
+              if (!Array.isArray(data.people) || !Array.isArray(data.entries)) throw new Error('bad');
+              if (window.confirm('Restoring replaces what is saved here. Continue?')) { setSt(data); setNote('Backup restored.'); }
+            } catch { setNote('That file is not a PTO backup from this tool.'); }
+          }} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(ptoSample132()); setYearOffset(0); }}>Reset to the sample team</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only, nothing sent anywhere. Clearing your browser data erases it, so download a backup now and then. A leave entry that crosses the leave-year boundary is split between the two years by date.</p>
+    </div>
+  );
+}
+
+/* ---- RACI matrix builder ---- */
+const RACI_TEMPLATES132: Record<string, any> = {
+  launch: {
+    project: 'Product launch',
+    people: ['Founder', 'Product lead', 'Engineer', 'Designer', 'Marketing', 'Support'],
+    tasks: ['Set launch goals and date', 'Final feature list', 'Build and ship the release', 'QA on web and mobile', 'Landing page and screenshots', 'Launch post and emails', 'Press and community outreach', 'Help docs and support replies', 'Launch day monitoring', 'Post-launch review'],
+    cells: {
+      '0-0': 'A', '0-1': 'R', '0-2': 'C', '0-3': 'C', '0-4': 'C', '0-5': 'I',
+      '1-0': 'C', '1-1': 'A', '1-2': 'R', '1-3': 'C', '1-4': 'I', '1-5': 'I',
+      '2-0': 'I', '2-1': 'A', '2-2': 'R', '2-3': 'C', '2-5': 'I',
+      '3-1': 'A', '3-2': 'R', '3-3': 'C', '3-5': 'C',
+      '4-0': 'C', '4-1': 'C', '4-3': 'R', '4-4': 'A', '4-5': 'I',
+      '5-0': 'A', '5-1': 'C', '5-2': 'I', '5-3': 'R', '5-4': 'A', '5-5': 'I',
+      '6-0': 'A', '6-1': 'I', '6-3': 'C', '6-4': 'R',
+      '7-0': 'C', '7-1': 'C', '7-2': 'R', '7-3': 'I', '7-5': 'A',
+      '8-0': 'I', '8-1': 'A', '8-2': 'R', '8-3': 'I', '8-5': 'R',
+      '9-0': 'A', '9-1': 'R', '9-2': 'C', '9-3': 'C', '9-4': 'C', '9-5': 'C',
+    },
+  },
+  hiring: {
+    project: 'Hiring a role',
+    people: ['Hiring manager', 'Recruiter', 'Team lead', 'HR', 'Founder'],
+    tasks: ['Write the job description', 'Source candidates', 'Screen applications', 'Interview loop', 'Work sample review', 'Offer and negotiation', 'Onboarding plan'],
+    cells: {
+      '0-0': 'RA', '0-1': 'C', '0-2': 'C', '0-3': 'I',
+      '1-0': 'A', '1-1': 'R', '1-3': 'I',
+      '2-0': 'A', '2-1': 'R', '2-2': 'C',
+      '3-0': 'A', '3-1': 'R', '3-2': 'R', '3-3': 'C', '3-4': 'I',
+      '4-0': 'A', '4-2': 'R', '4-1': 'I',
+      '5-0': 'C', '5-1': 'R', '5-3': 'A', '5-4': 'C',
+      '6-0': 'A', '6-2': 'R', '6-3': 'C', '6-1': 'I',
+    },
+  },
+  blank: { project: '', people: ['Person 1', 'Person 2', 'Person 3'], tasks: ['First task', 'Second task', 'Third task'], cells: {} },
+};
+const raciNext132 = (v: string) => ({ '': 'R', R: 'A', A: 'RA', RA: 'C', C: 'I', I: '' } as Record<string, string>)[v] ?? '';
+function RaciTool() {
+  const [st, setSt] = useLocal120('zp-raci-132', { ...RACI_TEMPLATES132.launch, fillMode: 'tap', rLimit: '4', aAlsoWorks: false });
+  const people = (st.people || []) as string[];
+  const tasks = (st.tasks || []) as string[];
+  const cells = (st.cells || {}) as Record<string, string>;
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cell = (t: number, p: number) => cells[t + '-' + p] || '';
+  const setCell = (t: number, p: number, v: string) => set('cells', { ...cells, [t + '-' + p]: v });
+  const rLimit = Math.max(1, parseInt(st.rLimit, 10) || 4);
+  const checks = useMemo(() => {
+    const fixes: string[] = []; const warns: string[] = [];
+    tasks.forEach((task, t) => {
+      const as = people.filter((_, p) => cell(t, p).includes('A'));
+      const rs = people.filter((_, p) => cell(t, p).includes('R'));
+      if (as.length === 0) fixes.push('"' + task + '" has no A. Name one person who owns the outcome.');
+      if (as.length > 1) fixes.push('"' + task + '" has ' + as.length + ' As (' + as.join(' and ') + '). Keep exactly one, so it is clear who decides.');
+      if (rs.length === 0 && !(st.aAlsoWorks && as.length)) fixes.push('"' + task + '" has no R. Name who does the work.');
+      if (!people.some((_, p) => cell(t, p).includes('C'))) warns.push('"' + task + '" consults nobody. Fine if it is simple; risky if others hold context.');
+      if (!people.some((_, p) => cell(t, p).includes('I'))) warns.push('"' + task + '" informs nobody. Check nobody needs to hear about the result.');
+    });
+    people.forEach((person, p) => {
+      const rCount = tasks.filter((_, t) => cell(t, p).includes('R')).length;
+      if (rCount > rLimit) warns.push(person + ' is R on ' + rCount + ' tasks, over your limit of ' + rLimit + '. Spread the work or check the timing.');
+      if (!tasks.some((_, t) => cell(t, p))) warns.push(person + ' has no role on any task. Remove the column or give them a part.');
+    });
+    const clear = tasks.filter((_, t) => {
+      const as = people.filter((_, p) => cell(t, p).includes('A')).length;
+      const rs = people.filter((_, p) => cell(t, p).includes('R')).length;
+      return as === 1 && (rs >= 1 || st.aAlsoWorks);
+    }).length;
+    return { fixes, warns, clear };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [st]);
+  const load = people.map((person, p) => ({
+    person,
+    R: tasks.filter((_, t) => cell(t, p).includes('R')).length,
+    A: tasks.filter((_, t) => cell(t, p).includes('A')).length,
+    C: tasks.filter((_, t) => cell(t, p).includes('C')).length,
+    I: tasks.filter((_, t) => cell(t, p).includes('I')).length,
+  }));
+  const md = ['# RACI: ' + (st.project || 'Untitled'), '', '| Task | ' + people.join(' | ') + ' |', '| --- | ' + people.map(() => '---').join(' | ') + ' |',
+    ...tasks.map((task, t) => '| ' + task + ' | ' + people.map((_, p) => cell(t, p)).join(' | ') + ' |'), '',
+    'R does the work, A owns the outcome (one per task), C is consulted before, I is informed after.'].join('\n');
+  const csv = [['Task', ...people].map(csvEsc124).join(','), ...tasks.map((task, t) => [task, ...people.map((_, p) => cell(t, p))].map(csvEsc124).join(','))].join('\n');
+  const downloadPng = () => {
+    const colW = 150; const taskW = 420; const rowH = 44; const headH = 90;
+    const width = 1600; const height = headH + rowH * (tasks.length + 1) + 120 + checks.fixes.length * 28;
+    const scale = width / (taskW + colW * people.length);
+    const canvas = document.createElement('canvas'); canvas.width = width; canvas.height = Math.round(height * scale);
+    const ctx = canvas.getContext('2d'); if (!ctx) return;
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, taskW + colW * people.length, height);
+    ctx.fillStyle = '#14161c'; ctx.font = 'bold 26px system-ui, sans-serif';
+    ctx.fillText('RACI: ' + (st.project || 'Untitled'), 16, 36);
+    ctx.font = '16px system-ui, sans-serif'; ctx.fillStyle = '#5a6073';
+    ctx.fillText('R does the work · A owns it (one per task) · C consulted before · I informed after', 16, 62);
+    const colors: Record<string, string> = { R: '#dbeafe', A: '#fde68a', RA: '#fcd34d', C: '#dcfce7', I: '#f3f4f6' };
+    ctx.font = 'bold 15px system-ui, sans-serif'; ctx.fillStyle = '#14161c';
+    people.forEach((person, p) => ctx.fillText(person.slice(0, 18), taskW + p * colW + 10, headH + 28));
+    tasks.forEach((task, t) => {
+      const y = headH + rowH * (t + 1);
+      ctx.fillStyle = '#14161c'; ctx.font = '15px system-ui, sans-serif';
+      ctx.fillText(task.slice(0, 48), 16, y + 28);
+      people.forEach((_, p) => {
+        const v = cell(t, p); const x = taskW + p * colW;
+        ctx.strokeStyle = '#e2e5ef'; ctx.strokeRect(x, y, colW, rowH);
+        if (v) { ctx.fillStyle = colors[v] || '#f3f4f6'; ctx.fillRect(x + 1, y + 1, colW - 2, rowH - 2); ctx.fillStyle = '#14161c'; ctx.font = 'bold 17px system-ui, sans-serif'; ctx.fillText(v, x + colW / 2 - 8, y + 28); }
+      });
+    });
+    let y = headH + rowH * (tasks.length + 1) + 36;
+    ctx.font = '15px system-ui, sans-serif'; ctx.fillStyle = '#b91c1c';
+    checks.fixes.forEach((f) => { ctx.fillText('Fix: ' + f.slice(0, 110), 16, y); y += 28; });
+    canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'raci-matrix.png'); });
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Put tasks in rows and people or roles in columns, then mark who is Responsible, Accountable, Consulted and Informed. The checks catch the gaps before the project does.</p>
+      <p className="text-sm" role="status"><strong>{checks.fixes.length ? checks.fixes.length + ' to fix' : 'All clear'}</strong>. {checks.clear} of {tasks.length} tasks are clear.{checks.fixes.length ? ' ' + checks.fixes.length + ' thing' + (checks.fixes.length === 1 ? '' : 's') + ' need a look below.' : ''}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Project or process"><input className={inputCls} value={st.project} onChange={(e) => set('project', e.target.value)} /></Field>
+        <Field label="Start from">
+          <select className={inputCls} value="" onChange={(e) => { if (e.target.value) setSt({ ...st, ...RACI_TEMPLATES132[e.target.value] }); }}>
+            <option value="">Pick a template…</option><option value="launch">Product launch</option><option value="hiring">Hiring a role</option><option value="blank">Blank</option>
+          </select>
+        </Field>
+        <Field label="Fill cells by">
+          <select className={inputCls} value={st.fillMode} onChange={(e) => set('fillMode', e.target.value)}>
+            <option value="tap">Tapping to cycle</option><option value="dropdown">Dropdowns</option>
+          </select>
+        </Field>
+        <Field label="Flag anyone R on more than this many tasks"><input className={inputCls} inputMode="numeric" value={st.rLimit} onChange={(e) => set('rLimit', e.target.value)} /></Field>
+      </div>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={!!st.aAlsoWorks} onChange={(e) => set('aAlsoWorks', e.target.checked)} />
+        The A can also do the work — then a task with an A and no R passes
+      </label>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Tap a cell to cycle empty, R, A, RA (both), C, I. With the keyboard, focus a cell and press R, A, C or I, and Delete to clear it. Scroll sideways on a small screen.</p>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Task</th>{people.map((person, p) => (
+            <th key={p} className={th120}>
+              <input aria-label={'Person or role ' + (p + 1)} className="input-field min-h-[44px] w-32" value={person} onChange={(e) => set('people', people.map((x, j) => (j === p ? e.target.value : x)))} />
+              <button type="button" className="btn-secondary mt-1 min-h-[44px]" aria-label={'Remove ' + person} onClick={() => {
+                const next: Record<string, string> = {};
+                Object.entries(cells).forEach(([k, v]) => { const [t, pp] = k.split('-').map(Number); if (pp !== p) next[t + '-' + (pp > p ? pp - 1 : pp)] = v; });
+                setSt({ ...st, people: people.filter((_, j) => j !== p), cells: next });
+              }}>Remove</button>
+            </th>
+          ))}<th className={th120}>Check</th></tr></thead>
+          <tbody>{tasks.map((task, t) => {
+            const as = people.filter((_, p) => cell(t, p).includes('A')).length;
+            const rs = people.filter((_, p) => cell(t, p).includes('R')).length;
+            const ok = as === 1 && (rs >= 1 || st.aAlsoWorks);
+            return (
+              <tr key={t} className={row120}>
+                <td className={td120}>
+                  <input aria-label={'Task ' + (t + 1)} className="input-field min-h-[44px] w-56" value={task} onChange={(e) => set('tasks', tasks.map((x, j) => (j === t ? e.target.value : x)))} />
+                  <button type="button" className="btn-secondary ml-1 min-h-[44px]" aria-label={'Remove task ' + task} onClick={() => {
+                    const next: Record<string, string> = {};
+                    Object.entries(cells).forEach(([k, v]) => { const [tt, pp] = k.split('-').map(Number); if (tt !== t) next[(tt > t ? tt - 1 : tt) + '-' + pp] = v; });
+                    setSt({ ...st, tasks: tasks.filter((_, j) => j !== t), cells: next });
+                  }}>Remove</button>
+                </td>
+                {people.map((person, p) => (
+                  <td key={p} className={td120}>
+                    {st.fillMode === 'dropdown' ? (
+                      <select aria-label={task + ' — ' + person} className="input-field min-h-[44px] w-20" value={cell(t, p)} onChange={(e) => setCell(t, p, e.target.value)}>
+                        <option value="">—</option><option value="R">R</option><option value="A">A</option><option value="RA">RA</option><option value="C">C</option><option value="I">I</option>
+                      </select>
+                    ) : (
+                      <button type="button" aria-label={task + ' — ' + person + ': ' + (cell(t, p) || 'empty')}
+                        className="min-h-[44px] w-14 rounded-lg border border-[#e6e7ea] font-bold dark:border-[#323238]"
+                        onClick={() => setCell(t, p, raciNext132(cell(t, p)))}
+                        onKeyDown={(e) => {
+                          const k = e.key.toUpperCase();
+                          if (['R', 'A', 'C', 'I'].includes(k)) { e.preventDefault(); setCell(t, p, k); }
+                          if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); setCell(t, p, ''); }
+                        }}>{cell(t, p) || '+'}</button>
+                    )}
+                  </td>
+                ))}
+                <td className={td120}>{ok ? 'OK' : as === 0 ? 'No A' : as > 1 ? as + ' As' : 'No R'}</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('tasks', [...tasks, 'New task'])}>Add a task</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('people', [...people, 'Person ' + (people.length + 1)])}>Add a person or role</button>
+      </div>
+      <ul className="space-y-1 text-sm">
+        <li><strong>R</strong> Responsible: does the work.</li>
+        <li><strong>A</strong> Accountable: owns the outcome and signs it off, one per task.</li>
+        <li><strong>C</strong> Consulted: asked for input before, two-way.</li>
+        <li><strong>I</strong> Informed: told about it after, one-way.</li>
+      </ul>
+      <p className="text-sm font-semibold">Checks</p>
+      {checks.fixes.length || checks.warns.length ? (
+        <ul className="list-disc space-y-1 pl-5 text-sm">
+          {checks.fixes.map((f, i) => <li key={'f' + i}><strong>Fix:</strong> {f}</li>)}
+          {checks.warns.map((w, i) => <li key={'w' + i}><strong>Check:</strong> {w}</li>)}
+        </ul>
+      ) : <p className="text-sm">Nothing to fix. Every task has exactly one A and someone doing the work.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">An A who is not also R or C is fine: owning the outcome does not mean doing the work.</p>
+      <p className="text-sm font-semibold">Load per person</p>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Person or role</th><th className={th120}>R</th><th className={th120}>A</th><th className={th120}>C</th><th className={th120}>I</th></tr></thead>
+          <tbody>{load.map((l, i) => (
+            <tr key={i} className={row120}><td className={td120}>{l.person}</td><td className={td120}>{l.R}{l.R > rLimit ? ' (over ' + rLimit + ')' : ''}</td><td className={td120}>{l.A}</td><td className={td120}>{l.C}</td><td className={td120}>{l.I}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download PNG</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md + '\n'} filename="raci-matrix.md" label="Download .md" />
+        <DlBtn text={csv + '\n'} filename="raci-matrix.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...RACI_TEMPLATES132.launch, fillMode: 'tap', rLimit: '4', aAlsoWorks: false })}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The image is 1600 pixels wide with the coloured grid, a legend and anything left to fix. The CSV opens in Excel or Google Sheets; Markdown gives a table for a doc or wiki. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Redirect rules generator ---- */
+type Redirect132 = { source: string; target: string; status: number; line: number; wildcard: boolean };
+const REDIRECT_EXAMPLE132 = [
+  '# source  target  status (301 if left out)',
+  '/pricing-2023 /pricing 301',
+  '/blog/* /news/:splat 301',
+  '/features/integrations /integrations',
+  '/team /about 302',
+  '/old-docs/* https://docs.example.com/:splat 308',
+  '/careers /jobs',
+  '/jobs /company/jobs',
+  'old-landing /pricing',
+].join('\n');
+function parseRedirects132(text: string, defaultStatus: number, flatten: boolean) {
+  const notes: { kind: string; text: string }[] = [];
+  const rules: Redirect132[] = [];
+  text.split('\n').forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line || line.startsWith('#')) return;
+    const parts = line.split(/[\s,\t]+/).filter(Boolean);
+    if (parts.length < 2) { notes.push({ kind: 'Fix', text: 'Line ' + (i + 1) + ': needs a source and a target, so it was skipped.' }); return; }
+    let [source, target] = parts;
+    let status = defaultStatus;
+    if (parts[2] && /^(301|302|307|308)$/.test(parts[2])) status = +parts[2];
+    else if (parts[2]) notes.push({ kind: 'Check', text: 'Line ' + (i + 1) + ': status "' + parts[2] + '" is not 301, 302, 307 or 308, so ' + defaultStatus + ' is used.' });
+    if (!source.startsWith('/') && !/^https?:\/\//i.test(source)) {
+      notes.push({ kind: 'Check', text: 'Line ' + (i + 1) + ': the source ' + source + ' had no leading slash, so /' + source + ' is used.' });
+      source = '/' + source;
+    }
+    const wildcard = source.endsWith('/*');
+    if (wildcard && !target.includes(':splat')) notes.push({ kind: 'Check', text: 'Line ' + (i + 1) + ': ' + source + ' is a wildcard but the target has no :splat, so everything below it lands on ' + target + '.' });
+    if (!wildcard && target.includes(':splat')) notes.push({ kind: 'Fix', text: 'Line ' + (i + 1) + ': the target uses :splat but the source is not a wildcard (end it with /*).' });
+    if (source === target) notes.push({ kind: 'Fix', text: 'Line ' + (i + 1) + ': ' + source + ' redirects to itself.' });
+    rules.push({ source, target, status, line: i + 1, wildcard });
+  });
+  const seen = new Map<string, number>();
+  for (const r of rules) {
+    if (seen.has(r.source)) notes.push({ kind: 'Fix', text: 'Line ' + r.line + ': ' + r.source + ' already has a rule on line ' + seen.get(r.source) + '. On most platforms the first match wins, so this one never runs.' });
+    else seen.set(r.source, r.line);
+  }
+  const bySource = new Map(rules.filter((r) => !r.wildcard).map((r) => [r.source, r]));
+  let chains = 0;
+  const resolve = (target: string, depth: number, trail: string[]): string => {
+    const next = bySource.get(target);
+    if (!next || depth > 20) return target;
+    if (trail.includes(target)) return target;
+    return resolve(next.target, depth + 1, [...trail, target]);
+  };
+  for (const r of rules) {
+    if (r.wildcard) continue;
+    const visited = [r.source];
+    let cur = r.target;
+    while (bySource.has(cur) && !visited.includes(cur)) { visited.push(cur); cur = bySource.get(cur)!.target; }
+    if (visited.includes(cur) && cur !== r.target) {
+      notes.push({ kind: 'Fix', text: 'Line ' + r.line + ': loop detected — ' + [...visited, cur].join(' to ') + ' never ends.' });
+    } else if (bySource.has(r.target) && r.target !== r.source) {
+      chains++;
+      const final = resolve(r.target, 0, [r.source]);
+      notes.push({ kind: 'Check', text: 'Line ' + r.line + ' is a chain: ' + r.source + ' to ' + r.target + ' to ' + final + '. Every hop is slower and loses a little SEO value.' + (flatten ? ' Flattened to point straight at ' + final + '.' : ' Turn on flatten chains to point it straight at ' + final + '.') });
+      if (flatten) r.target = final;
+    }
+  }
+  return { rules, notes, chains };
+}
+function redirectOutput132(platform: string, rules: Redirect132[], domain: string) {
+  const host = domain.replace(/^https?:\/\//i, '').replace(/\/.*$/, '') || 'example.com';
+  const notes: string[] = [];
+  const splat = (t: string, rep: string) => t.split(':splat').join(rep);
+  let text = ''; let filename = 'redirects.txt';
+  if (platform === 'nginx') {
+    filename = 'redirects.conf';
+    text = '# Inside the server block of your site\n' + rules.map((r) => r.wildcard
+      ? 'location ~ ^' + r.source.slice(0, -1) + '(.*)$ { return ' + r.status + ' ' + splat(r.target, '$1') + '$is_args$args; }'
+      : 'location = ' + r.source + ' { return ' + r.status + ' ' + r.target + '$is_args$args; }').join('\n') + '\n';
+    notes.push('Test the config with nginx -t, then reload Nginx. Query strings are passed on to the target.');
+  } else if (platform === 'apache') {
+    filename = '.htaccess';
+    text = 'RewriteEngine On\n' + rules.map((r) => r.wildcard
+      ? 'RewriteRule ^' + r.source.slice(1, -1) + '(.*)$ ' + splat(r.target, '$1') + ' [R=' + r.status + ',L,QSA]'
+      : 'RewriteRule ^' + r.source.slice(1).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$ ' + r.target + ' [R=' + r.status + ',L,QSA]').join('\n') + '\n';
+    notes.push('Put this in .htaccess in your web root (mod_rewrite must be enabled). QSA keeps the query string.');
+  } else if (platform === 'netlify' || platform === 'cloudflare-pages') {
+    filename = '_redirects';
+    text = rules.map((r) => {
+      let status = r.status;
+      if (platform === 'netlify' && status === 307) status = 302;
+      if (platform === 'netlify' && status === 308) status = 301;
+      const target = r.wildcard ? splat(r.target, ':splat') : r.target;
+      return r.source + ' ' + target + ' ' + status;
+    }).join('\n') + '\n';
+    notes.push(platform === 'netlify'
+      ? 'Netlify supports 301 and 302 here, so 307 became 302 and 308 became 301. Put _redirects in your publish directory.'
+      : 'Put _redirects in your Pages output directory. A Pages _redirects file cannot redirect a whole domain — use Bulk Redirects for that.');
+  } else if (platform === 'vercel') {
+    filename = 'vercel.json';
+    const arr = rules.map((r) => ({
+      source: r.wildcard ? r.source.slice(0, -1) + ':path*' : r.source,
+      destination: r.wildcard ? splat(r.target, ':path*') : r.target,
+      statusCode: r.status,
+    }));
+    text = JSON.stringify({ redirects: arr }, null, 2) + '\n';
+    notes.push('Merge this redirects array into vercel.json. Wildcards use :path* on Vercel.');
+  } else if (platform === 'cloudflare-bulk') {
+    filename = 'bulk-redirects.csv';
+    const rows = ['source_url,target_url,status_code,preserve_query_string,include_subdomains,subpath_matching,preserve_path_suffix'];
+    for (const r of rules) {
+      if (r.wildcard && !r.target.endsWith(':splat')) { notes.push('Left out ' + r.source + ': Bulk Redirects can keep the rest of a path only at the end of the target.'); continue; }
+      const source = /^https?:\/\//i.test(r.source) ? r.source : 'https://' + host + (r.wildcard ? r.source.slice(0, -2) : r.source);
+      const target = /^https?:\/\//i.test(r.target) ? splat(r.target, '') : 'https://' + host + splat(r.target, '');
+      rows.push([source, target, r.status, 'true', 'false', r.wildcard ? 'true' : 'false', r.wildcard ? 'true' : 'false'].join(','));
+    }
+    text = rows.join('\n') + '\n';
+    notes.push('Import this CSV under Rules → Bulk Redirects in Cloudflare. Sources are made absolute with your domain (' + host + ').');
+  } else if (platform === 'nextjs') {
+    filename = 'next-redirects.js';
+    const arr = rules.map((r) => '    { source: \'' + (r.wildcard ? r.source.slice(0, -1) + ':path*' : r.source) + '\', destination: \'' + (r.wildcard ? splat(r.target, ':path*') : r.target) + '\', statusCode: ' + r.status + ' },');
+    text = '// In next.config.js\nmodule.exports = {\n  async redirects() {\n    return [\n' + arr.join('\n') + '\n    ];\n  },\n};\n';
+    notes.push('Next.js matches :path* for wildcards. Restart or redeploy after editing next.config.js.');
+  } else {
+    filename = 'Caddyfile-redirects';
+    text = rules.map((r) => {
+      const source = r.wildcard ? r.source.slice(0, -1) + '*' : r.source;
+      const target = r.wildcard ? splat(r.target, '{path}') : r.target;
+      return 'redir ' + source + ' ' + target + ' ' + r.status;
+    }).join('\n') + '\n';
+    notes.push('Put these redir lines inside your site block in the Caddyfile, then reload Caddy. For a wildcard the full original path is available as {path}; check the target reads the way you want.');
+  }
+  return { text, filename, notes };
+}
+const REDIRECT_PLATFORMS132: [string, string][] = [
+  ['nginx', 'Nginx'], ['apache', 'Apache'], ['netlify', 'Netlify'], ['vercel', 'Vercel'],
+  ['cloudflare-pages', 'Cloudflare Pages'], ['cloudflare-bulk', 'Cloudflare Bulk'], ['nextjs', 'Next.js'], ['caddy', 'Caddy'],
+];
+function RedirectRulesTool() {
+  const [st, setSt] = useLocal120('zp-redirects-132', { text: REDIRECT_EXAMPLE132, domain: 'example.com', defaultStatus: '301', flatten: false, platform: 'nginx' });
+  const [add, setAdd] = useState({ from: '', to: '', status: '301' });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const parsed = useMemo(() => parseRedirects132(st.text || '', +st.defaultStatus || 301, !!st.flatten), [st.text, st.defaultStatus, st.flatten]);
+  const out = useMemo(() => redirectOutput132(st.platform || 'nginx', parsed.rules, st.domain || ''), [st.platform, parsed, st.domain]);
+  const statusHelp: Record<string, string> = {
+    '301': 'Permanent. Search engines move to the new URL.',
+    '302': 'Temporary. Search engines keep the old URL.',
+    '307': 'Temporary, and a POST stays a POST.',
+    '308': 'Permanent, and a POST stays a POST.',
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste your old and new URLs once and get redirect rules for your server or host, with wildcards where the platform supports them. Loops, chains and duplicates are caught before they reach production.</p>
+      <p className="text-sm" role="status"><strong>{parsed.rules.length} rules</strong>, {parsed.chains} chain{parsed.chains === 1 ? '' : 's'}{st.flatten && parsed.chains ? ' (flattened)' : ''}, {parsed.notes.length} check{parsed.notes.length === 1 ? '' : 's'} to read.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('text', REDIRECT_EXAMPLE132)}>Site redesign example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('text', '# Whole domain move\n/* https://new.example.com/:splat 301\n/old-page https://new.example.com/new-page 301')}>Domain change example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('text', 'source,target,status\n/pricing-2023,/pricing,301\n/team,/about,302')}>Pasted CSV example</button>
+      </div>
+      <Field label="One redirect per line — source, target and an optional status, separated by spaces, tabs or commas. A source ending in /* matches everything below it; put :splat in the target where the rest goes">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={10} value={st.text} onChange={(e) => set('text', e.target.value)} />
+      </Field>
+      <p className="text-sm font-semibold">Add one</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="From"><input className={inputCls} placeholder="/old-page" value={add.from} onChange={(e) => setAdd({ ...add, from: e.target.value })} /></Field>
+        <Field label="To"><input className={inputCls} placeholder="/new-page" value={add.to} onChange={(e) => setAdd({ ...add, to: e.target.value })} /></Field>
+        <Field label="Status">
+          <select className={inputCls} value={add.status} onChange={(e) => setAdd({ ...add, status: e.target.value })}>
+            {Object.keys(statusHelp).map((s) => <option key={s} value={s}>{s}: {statusHelp[s]}</option>)}
+          </select>
+        </Field>
+      </div>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+        if (!add.from.trim() || !add.to.trim()) return;
+        set('text', (st.text.replace(/\n*$/, '') + '\n' + add.from.trim() + ' ' + add.to.trim() + ' ' + add.status));
+        setAdd({ from: '', to: '', status: add.status });
+      }}>Add to the list</button>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your domain — used for Cloudflare Bulk Redirects and to spot full URLs that point at your own site">
+          <input className={inputCls} value={st.domain} onChange={(e) => set('domain', e.target.value)} />
+        </Field>
+        <Field label="Status when a line has none">
+          <select className={inputCls} value={st.defaultStatus} onChange={(e) => set('defaultStatus', e.target.value)}>
+            {Object.keys(statusHelp).map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </Field>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{statusHelp[st.defaultStatus] || ''}</p>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={!!st.flatten} onChange={(e) => set('flatten', e.target.checked)} />
+        Flatten chains — when A goes to B and B goes to C, send A straight to C
+      </label>
+      {parsed.notes.length ? (
+        <div>
+          <p className="mb-1 text-sm font-semibold">Check it</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {parsed.notes.map((n, i) => <li key={i}><strong>{n.kind}:</strong> {n.text}</li>)}
+          </ul>
+        </div>
+      ) : <p className="text-sm">No problems found: no duplicates, loops, chains or missing slashes.</p>}
+      <Field label="Write them for">
+        <select className={inputCls} value={st.platform} onChange={(e) => set('platform', e.target.value)}>
+          {REDIRECT_PLATFORMS132.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+        </select>
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        {REDIRECT_PLATFORMS132.map(([v, label]) => (
+          <button key={v} type="button" aria-pressed={st.platform === v} className={(st.platform === v ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => set('platform', v)}>{label}</button>
+        ))}
+      </div>
+      <Output label={out.filename} text={out.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out.text} label="Copy" />
+        <DlBtn text={out.text} filename={out.filename} label={'Download ' + out.filename} />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: REDIRECT_EXAMPLE132, domain: 'example.com', defaultStatus: '301', flatten: false, platform: 'nginx' })}>Reset to the example</button>
+      </div>
+      {out.notes.map((n, i) => <p key={i} className="text-sm">{n}</p>)}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rules run top to bottom on most platforms and the first match wins, so put specific paths before wildcards. Test a few old URLs after you deploy, and keep the redirects for at least a year. Your list and settings are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Referral program calculator ---- */
+const REFERRAL_EXAMPLE132 = { currency: '$', users: '10000', referPct: '20', invites: '2', convPct: '50', cycleDays: '14', cycles: '8', rewardGiver: '5', rewardReceiver: '5', programMonthly: '0', paidCac: '30' };
+function ReferralTool() {
+  const [st, setSt] = useLocal120('zp-referral-132', REFERRAL_EXAMPLE132);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const users = Math.max(0, num124(st.users));
+    const K = (Math.min(100, Math.max(0, num124(st.referPct))) / 100) * Math.max(0, num124(st.invites)) * (Math.min(100, Math.max(0, num124(st.convPct))) / 100);
+    const cycles = Math.min(40, Math.max(1, Math.round(num124(st.cycles)) || 1));
+    const cycleDays = Math.max(1, num124(st.cycleDays) || 1);
+    const rewardEach = Math.max(0, num124(st.rewardGiver)) + Math.max(0, num124(st.rewardReceiver));
+    const rows: { cycle: number; day: number; added: number; total: number; rewards: number }[] = [];
+    let total = users; let addedPrev = users; let referred = 0;
+    for (let c = 1; c <= cycles; c++) {
+      const added = addedPrev * K;
+      referred += added; total += added; addedPrev = added;
+      rows.push({ cycle: c, day: Math.round(c * cycleDays), added, total, rewards: referred * rewardEach });
+    }
+    const months = (cycles * cycleDays) / 30.44;
+    const programCost = Math.max(0, num124(st.programMonthly)) * months;
+    const totalCost = referred * rewardEach + programCost;
+    const costPerReferred = referred > 0 ? totalCost / referred : 0;
+    const paidCac = Math.max(0, num124(st.paidCac));
+    const versusPaid = referred * paidCac - totalCost;
+    const blendedCac = paidCac > 0 ? (paidCac + K * costPerReferred) / (1 + K) : 0;
+    const settle = K < 1 ? users / (1 - K) : Infinity;
+    const band = K >= 1 ? 'Too good to last' : K >= 0.5 ? 'Strong loop' : K >= 0.15 ? 'Helpful loop' : 'Weak loop';
+    return { users, K, cycles, cycleDays, rows, referred, total, totalCost, costPerReferred, paidCac, versusPaid, blendedCac, settle, band, months };
+  }, [st]);
+  const fmtN = (n: number) => Math.round(n).toLocaleString('en-US');
+  const summary = r.band + ': K = ' + r.K.toFixed(2) + '. Each user brings in ' + r.K.toFixed(2) + ' new users on average. After ' + r.cycles + ' cycles (about ' + (r.months).toFixed(1) + ' months), ' + fmtN(r.users) + ' users become about ' + fmtN(r.total) + ': ' + fmtN(r.referred) + ' from referrals. Cost per referred user ' + money2_124(cur, r.costPerReferred) + ', total cost ' + money124(cur, r.totalCost) + '.';
+  const preset = (patch: Partial<typeof REFERRAL_EXAMPLE132>) => setSt({ ...st, ...patch });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How much growth does your referral program really add? Enter how many users refer, how many invites they send and how many convert. See your viral coefficient, the users it adds cycle by cycle and what each referred user costs next to paid ads.</p>
+      <p className="text-sm" role="status"><strong>{r.band} — viral coefficient (K) {r.K.toFixed(2)}</strong>. Each user brings in {r.K.toFixed(2)} new users on average. After {r.cycles} cycles (about {r.months.toFixed(1)} months), {fmtN(r.users)} users become about {fmtN(r.total)}: {fmtN(r.referred)} from referrals{r.users ? ', ' + Math.round((r.referred / r.users) * 100) + '% more' : ''}.{Number.isFinite(r.settle) ? ' If it ran forever it would settle near ' + fmtN(r.settle) + ' users.' : ' At K of 1 or more it compounds without end on paper — plan with a lower number.'}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label={'Users after ' + r.cycles + ' cycles'} value={fmtN(r.total)} note={'+' + fmtN(r.referred) + ' referred'} />
+        <Stat124 label="Cost per referred user" value={money2_124(cur, r.costPerReferred)} note="rewards plus program cost spread out" />
+        <Stat124 label="Versus paid ads" value={r.paidCac ? (r.versusPaid >= 0 ? 'Saves ' : 'Costs ') + money124(cur, Math.abs(r.versusPaid)) : '—'} note={r.paidCac ? 'buying ' + fmtN(r.referred) + ' users at ' + money124(cur, r.paidCac) : 'add a paid CAC to compare'} />
+        <Stat124 label="Total cost" value={money124(cur, r.totalCost)} note={'over ' + r.cycles + ' cycles'} />
+        <Stat124 label="Blended CAC with referrals" value={r.paidCac ? money2_124(cur, r.blendedCac) : '—'} note="one paid user plus the users they bring" />
+        <Stat124 label="Viral coefficient (K)" value={r.K.toFixed(2)} note={r.band.toLowerCase()} />
+      </div>
+      <p className="text-sm font-semibold">New users from referrals, by cycle</p>
+      <ul className="space-y-1 text-sm">
+        {r.rows.map((row) => (
+          <li key={row.cycle} className="flex items-center gap-2">
+            <span className="w-20">Cycle {row.cycle}</span>
+            <span className="inline-block h-4 rounded bg-[#3a95f5]" style={{ width: Math.max(2, Math.min(320, (row.added / Math.max(1, r.rows[0].added)) * 320)) + 'px' }} />
+            <span>{fmtN(row.added)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Cycle</th><th className={th120}>Day</th><th className={th120}>New from referrals</th><th className={th120}>Total users</th><th className={th120}>Rewards so far</th></tr></thead>
+          <tbody>
+            <tr className={row120}><td className={td120}>Start</td><td className={td120}>0</td><td className={td120}>—</td><td className={td120}>{fmtN(r.users)}</td><td className={td120}>{money124(cur, 0)}</td></tr>
+            {r.rows.map((row) => (
+              <tr key={row.cycle} className={row120}><td className={td120}>Cycle {row.cycle}</td><td className={td120}>{row.day}</td><td className={td120}>{fmtN(row.added)}</td><td className={td120}>{fmtN(row.total)}</td><td className={td120}>{money124(cur, row.rewards)}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm font-semibold">Your referral numbers</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label="Active users today"><input className={inputCls} inputMode="decimal" value={st.users} onChange={(e) => set('users', e.target.value)} /></Field>
+        <Field label="Users who refer someone — share who send at least one invite (%)"><input className={inputCls} inputMode="decimal" value={st.referPct} onChange={(e) => set('referPct', e.target.value)} /></Field>
+        <Field label="Invites per referrer — average invites each of them sends"><input className={inputCls} inputMode="decimal" value={st.invites} onChange={(e) => set('invites', e.target.value)} /></Field>
+        <Field label="Invites that become users (%)"><input className={inputCls} inputMode="decimal" value={st.convPct} onChange={(e) => set('convPct', e.target.value)} /></Field>
+        <Field label="Referral cycle — from a user joining to the people they invite joining (days)"><input className={inputCls} inputMode="decimal" value={st.cycleDays} onChange={(e) => set('cycleDays', e.target.value)} /></Field>
+        <Field label="Cycles to project"><input className={inputCls} inputMode="numeric" value={st.cycles} onChange={(e) => set('cycles', e.target.value)} /></Field>
+        <Field label={'Reward to the referrer, per successful referral (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.rewardGiver} onChange={(e) => set('rewardGiver', e.target.value)} /></Field>
+        <Field label={'Reward to the new user, per successful referral, 0 if one-sided (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.rewardReceiver} onChange={(e) => set('rewardReceiver', e.target.value)} /></Field>
+        <Field label={'Program cost per month — optional, referral software and admin (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.programMonthly} onChange={(e) => set('programMonthly', e.target.value)} /></Field>
+        <Field label={'Paid CAC to compare — optional, what a customer costs through ads (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.paidCac} onChange={(e) => set('paidCac', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({ users: '50000', referPct: '15', invites: '3', convPct: '25', cycleDays: '7', rewardGiver: '0', rewardReceiver: '0', paidCac: '8' })}>Try: consumer app</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({ users: '2000', referPct: '10', invites: '2', convPct: '20', cycleDays: '30', rewardGiver: '50', rewardReceiver: '50', paidCac: '400' })}>Try: B2B SaaS</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({ users: '20000', referPct: '30', invites: '4', convPct: '30', cycleDays: '10', rewardGiver: '10', rewardReceiver: '10', paidCac: '45' })}>Try: two-sided marketplace</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({ referPct: '40', invites: '5', convPct: '60' })}>Try: K above 1</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(REFERRAL_EXAMPLE132)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">K = share who refer × invites each × invite conversion. Each new group of users refers once, in the cycle after it joins, at the same rates, so the users added shrink by K every cycle (a geometric series). Bands are rough, not benchmarks: under 0.15 weak, 0.15 to 0.5 helpful, 0.5 to 1 strong, 1 or more too good to last. Rewards are counted once per successful referral; if you only pay on paid conversions, enter the invite conversion to paid. An estimate to compare options, not a forecast. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Refund policy generator ---- */
+const REFUND_EXAMPLE132 = {
+  company: 'Brightpane Ltd', product: 'Brightpane', website: 'example.com', email: 'refunds@example.com',
+  address: '1 Quay Street, Bristol, United Kingdom', updated: '2026-01-01', sells: 'both',
+  window: '14', customWindow: '21', firstOnly: true, monthlyNoRefund: true, accessToEnd: true,
+  yearlyProrated: true, trial: 'no-card', trialDays: '14', setupFees: false, usage: false,
+  askHow: 'email', processDays: '5', chargebackFirst: true, appStores: false, abuse: true,
+  euUk: true, cancellationForm: true, format: 'markdown',
+};
+function refundPolicy132(st: any) {
+  const product = st.product || 'our product';
+  const company = st.company || 'We';
+  const email = st.email || 'our support email';
+  const windowDays = st.window === 'custom' ? Math.max(1, parseInt(st.customWindow, 10) || 14) : parseInt(st.window, 10);
+  const hasWindow = windowDays > 0;
+  const updated = st.updated ? new Date(st.updated + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : '';
+  const sections: [string, string[]][] = [];
+  const short: string[] = [];
+  if (hasWindow) short.push('You can ask for a full refund within ' + windowDays + ' days of your ' + (st.firstOnly ? 'first payment' : 'payment') + '.');
+  else short.push('Payments are not refundable except where this policy or the law says otherwise.');
+  if (st.sells !== 'digital') short.push('You can cancel at any time. Cancelling stops future payments; it is not the same as a refund.');
+  short.push('Ask ' + (st.askHow === 'form' ? 'with our refund form' : 'by email to ' + email) + '.');
+  short.push('We process approved refunds within ' + (st.processDays || '5') + ' business days, back to the way you paid.');
+  if (st.euUk) short.push('Consumers in the EU and UK also have a 14-day right to cancel, explained below.');
+  sections.push(['In short', short]);
+  const windowParas: string[] = [];
+  if (hasWindow) {
+    windowParas.push('If you are not happy with ' + product + ', you can ask for a full refund within ' + windowDays + ' days of ' + (st.firstOnly ? 'the first payment for a new subscription or purchase' : 'your payment') + '. You do not need to give a reason, although it helps us improve.');
+    if (st.firstOnly) windowParas.push('This applies to your first payment only. Renewals are covered by the subscription rules below.');
+    windowParas.push('After the refund window, payments are not refunded, except as described in this policy or where the law requires it.');
+  } else {
+    windowParas.push('Because ' + product + ' gives immediate access to digital content and services, payments are not refundable once access has started, except as described in this policy or where the law requires it.');
+  }
+  sections.push(['Refund window', windowParas]);
+  if (st.sells !== 'digital') {
+    const subs: string[] = [];
+    if (st.monthlyNoRefund) subs.push('Monthly renewals are not refunded.' + (st.accessToEnd ? ' When you cancel a monthly plan, you keep access until the end of the month you have paid for.' : ''));
+    else subs.push('If you cancel a monthly plan, we refund the unused part of the current month.');
+    if (st.yearlyProrated) subs.push('If you cancel a yearly plan' + (hasWindow ? ' after the refund window' : '') + ', we refund the full months left in your billing year, counted from the date you cancel.');
+    else subs.push('Yearly plans are not refunded part way through the year' + (st.accessToEnd ? '; you keep access until the end of the year you have paid for.' : '.'));
+    sections.push(['Subscriptions', subs]);
+  }
+  if (st.sells !== 'subscription') {
+    sections.push(['Digital products', [
+      'Downloads, templates and course access cannot be returned once you have them' + (hasWindow ? ', so the ' + windowDays + '-day window above is the time to decide' : '') + '. If a file is faulty, will not open or is not what we described, tell us: we will fix it, replace it or refund you.',
+    ]]);
+  }
+  const fees: string[] = ['If we charged you by mistake, for example twice for the same period, we refund the mistaken charge in full, whenever you notice it.'];
+  if (st.setupFees) fees.push('Setup and onboarding fees pay for work we do up front, so they are not refunded once that work has started. If we have not started, we refund them in full.');
+  if (st.usage) fees.push('Usage charges (overage, credits or pay as you go) are not refunded once the usage has happened. Unused prepaid credits are refunded if you close your account within the refund window.');
+  sections.push(['Fees and charges', fees]);
+  if (st.trial !== 'none') {
+    sections.push(['Free trials', [
+      st.trial === 'no-card'
+        ? 'Our free trial lasts ' + (st.trialDays || '14') + ' days and does not need a card, so you are never charged for it. At the end of the trial you choose whether to pay.'
+        : 'Our free trial lasts ' + (st.trialDays || '14') + ' days. We ask for a card up front and charge it when the trial ends unless you cancel first. We remind you before the first charge, and the refund window above runs from that first payment.',
+    ]]);
+  }
+  if (st.sells !== 'digital') {
+    sections.push(['Cancelling is not the same as a refund', [
+      'You can cancel your subscription at any time from your account settings or by emailing us at ' + email + '. Cancelling stops future renewals' + (st.accessToEnd ? ': you keep access until the end of the period you have paid for, and we take no further payments' : ' and takes effect at the end of the current period') + '. Cancelling does not refund past payments by itself. To ask for a refund, follow the steps below.',
+    ]]);
+  }
+  sections.push(['How to ask for a refund', [
+    st.askHow === 'form'
+      ? 'Use the refund form on our website, or email us at ' + email + ' if the form is not available. Please include:'
+      : 'Email us at ' + email + ', ideally from the email address on your account. Please include:',
+    '- the email address you used to pay or sign up\n- the date of the payment, or the order or invoice number\n- why you are asking, if you are happy to tell us (it is optional)',
+    'We reply to every request and tell you whether the refund is approved.',
+  ]]);
+  sections.push(['How refunds are paid', [
+    'We process approved refunds within ' + (st.processDays || '5') + ' business days. The money goes back to the card or account you paid with, in the same currency. Your bank or card issuer can take a few more business days to show it.' + (st.sells !== 'digital' ? ' When a subscription is refunded, access to the paid features ends.' : ''),
+  ]]);
+  if (st.appStores) {
+    sections.push(['App Store and Google Play purchases', [
+      'If you bought through the Apple App Store or Google Play, that store handles your payment and its refund process applies. Ask the store for a refund there; we cannot refund store purchases directly, but tell us if you get stuck and we will help where we can.',
+    ]]);
+  }
+  if (st.abuse) {
+    sections.push(['Abuse', [
+      'We may refuse a refund, and close an account, in clear cases of abuse — for example buying, downloading everything and refunding repeatedly, or refunding after heavy use that the refund window was not meant to cover. This does not affect your legal rights.',
+    ]]);
+  }
+  if (st.chargebackFirst) {
+    sections.push(['Chargebacks', [
+      'If something looks wrong with a charge, please contact us before you dispute it with your bank. We can usually sort it out faster. If a chargeback is opened, we may pause the account while the dispute is open. This does not limit your right to dispute a charge with your bank.',
+    ]]);
+  }
+  if (st.euUk) {
+    const eu: string[] = [
+      'If you are a consumer (buying for yourself, not for a business) in the European Union or the United Kingdom, you usually have the right to cancel within 14 days of buying, without giving a reason. This right is in addition to our refund window.',
+    ];
+    if (st.sells !== 'digital') eu.push('If you ask us to give you access to ' + product + ' straight away, during the 14 days, and then cancel, we may keep an amount for the days you used before you told us. You get the rest back.');
+    if (st.sells !== 'subscription') eu.push('For digital content you download or stream, such as templates or course videos, we ask at checkout whether you want it straight away. If you agree and confirm you understand you will lose the right to cancel, the right ends once the download or streaming starts. We confirm this in your order email.');
+    eu.push('To cancel, tell us clearly within the 14 days, for example by email to ' + email + '. We refund within 14 days of hearing from you, to the way you paid, at no cost to you.');
+    eu.push('Business customers do not have this right.');
+    sections.push(['Your right to cancel in the EU and UK', eu]);
+    if (st.cancellationForm) {
+      sections.push(['Cancellation form (optional)', [
+        'You do not have to use this form, but you can copy it into an email to ' + email + ':',
+        '> To ' + company + ': I cancel my contract for ' + product + ', ordered on [date]. Name: [your name]. Email used to buy: [your email]. Date: [today].',
+      ]]);
+    }
+  }
+  sections.push(['Your legal rights', ['Nothing in this policy limits rights you have under the consumer laws where you live. If those laws give you more, they apply.']]);
+  sections.push(['Changes to this policy', ['We may update this policy. The version on this page when you paid applies to that payment. The date at the top shows when it last changed.']]);
+  const contact = [company, st.address, 'Email: ' + email, st.website ? 'Website: ' + st.website : ''].filter(Boolean).join('\n');
+  sections.push(['Contact', [contact]]);
+  const intro = 'This policy explains when and how you can get a refund for ' + product + (st.website ? ' (' + st.website + ')' : '') + ', sold by ' + company + ' ("we", "us"). We want refunds to be simple: if something is not right, tell us.';
+  const md = ['# Refund policy', '', 'Last updated: ' + updated, '', intro, '',
+    ...sections.flatMap(([h, paras]) => ['## ' + h, '', ...paras.flatMap((p) => [p, ''])]),
+  ].join('\n').trim() + '\n';
+  const esc = (s: string) => esc131(s);
+  const htmlParas = (paras: string[]) => paras.map((p) => {
+    if (p.startsWith('- ')) return '<ul>' + p.split('\n').map((l) => '<li>' + esc(l.replace(/^- /, '')) + '</li>').join('') + '</ul>';
+    if (p.startsWith('> ')) return '<blockquote>' + esc(p.slice(2)) + '</blockquote>';
+    return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>';
+  }).join('\n');
+  const html = '<h1>Refund policy</h1>\n<p>Last updated: ' + esc(updated) + '</p>\n<p>' + esc(intro) + '</p>\n' +
+    sections.map(([h, paras]) => '<h2>' + esc(h) + '</h2>\n' + htmlParas(paras)).join('\n') + '\n';
+  const warnings: string[] = [];
+  if (st.euUk && st.sells !== 'subscription') warnings.push('For digital content, the right to cancel only ends once the download or streaming starts if the buyer agreed to immediate access and confirmed they lose the right. Add both to your checkout and repeat them in the order confirmation.');
+  if (st.euUk && st.sells !== 'digital') warnings.push('For subscriptions, ask EU and UK consumers at checkout whether they want access straight away during the 14 days. Only then can you keep an amount for the days they used.');
+  if (!hasWindow && st.euUk) warnings.push('You picked no refunds, but EU and UK consumers usually still have 14 days to cancel online purchases, so the policy explains how that works with immediate access.');
+  if (!st.email) warnings.push('Add an email for refunds — customers need a working way to ask.');
+  return { md, html, warnings, windowDays };
+}
+function RefundPolicyTool() {
+  const [st, setSt] = useLocal120('zp-refund-policy-132', REFUND_EXAMPLE132);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => refundPolicy132(st), [st]);
+  const check = (label: string, key: string) => (
+    <label className="flex min-h-[44px] items-center gap-2 text-sm">
+      <input type="checkbox" className="h-5 w-5" checked={!!st[key]} onChange={(e) => set(key, e.target.checked)} /> {label}
+    </label>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Answer a few questions about how you handle refunds and get a clear refund policy for your SaaS or digital product, ready to review and publish.</p>
+      <p className="text-sm" role="status"><strong>{r.windowDays > 0 ? 'Full refund within ' + r.windowDays + ' days' : 'No-refund policy'}</strong>{st.euUk ? ', with the EU/UK 14-day right to cancel' : ''}. {r.warnings.length} thing{r.warnings.length === 1 ? '' : 's'} worth a look below.</p>
+      <p className="text-sm font-semibold">About you</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Company or legal name"><input className={inputCls} value={st.company} onChange={(e) => set('company', e.target.value)} /></Field>
+        <Field label="Product name"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Website"><input className={inputCls} value={st.website} onChange={(e) => set('website', e.target.value)} /></Field>
+        <Field label="Email for refunds"><input className={inputCls} value={st.email} onChange={(e) => set('email', e.target.value)} /></Field>
+        <Field label="Postal address (optional)"><input className={inputCls} value={st.address} onChange={(e) => set('address', e.target.value)} /></Field>
+        <Field label="Last updated"><input type="date" className={inputCls} value={st.updated} onChange={(e) => set('updated', e.target.value)} /></Field>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="What you sell">
+          <select className={inputCls} value={st.sells} onChange={(e) => set('sells', e.target.value)}>
+            <option value="subscription">Subscription</option>
+            <option value="digital">Digital product</option>
+            <option value="both">Both — subscriptions and one-off digital products</option>
+          </select>
+        </Field>
+        <Field label="Refund window — full refund within">
+          <select className={inputCls} value={st.window} onChange={(e) => set('window', e.target.value)}>
+            <option value="0">No refunds</option><option value="7">7 days</option><option value="14">14 days</option>
+            <option value="30">30 days</option><option value="custom">Custom</option>
+          </select>
+        </Field>
+        {st.window === 'custom' ? <Field label="Custom window (days)"><input className={inputCls} inputMode="numeric" value={st.customWindow} onChange={(e) => set('customWindow', e.target.value)} /></Field> : null}
+      </div>
+      {check('First payment only — renewals are not covered by the window', 'firstOnly')}
+      {st.sells !== 'digital' ? (
+        <div>
+          <p className="text-sm font-semibold">Subscriptions</p>
+          {check('Monthly renewals are not refunded', 'monthlyNoRefund')}
+          {check('Access continues to the end of the paid period', 'accessToEnd')}
+          {check('Yearly plans: refund the unused months (prorated)', 'yearlyProrated')}
+        </div>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Free trial">
+          <select className={inputCls} value={st.trial} onChange={(e) => set('trial', e.target.value)}>
+            <option value="none">None</option><option value="no-card">No card needed</option><option value="card">Card, then billed</option>
+          </select>
+        </Field>
+        {st.trial !== 'none' ? <Field label="Trial length (days)"><input className={inputCls} inputMode="numeric" value={st.trialDays} onChange={(e) => set('trialDays', e.target.value)} /></Field> : null}
+      </div>
+      <p className="text-sm font-semibold">Fees and charges</p>
+      {check('You charge setup or onboarding fees', 'setupFees')}
+      {check('You charge for usage (overage, credits or pay as you go)', 'usage')}
+      <p className="text-sm font-semibold">Asking for a refund</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="How people ask">
+          <select className={inputCls} value={st.askHow} onChange={(e) => set('askHow', e.target.value)}>
+            <option value="email">By email</option><option value="form">With a form</option>
+          </select>
+        </Field>
+        <Field label="Time to process an approved refund (business days)"><input className={inputCls} inputMode="numeric" value={st.processDays} onChange={(e) => set('processDays', e.target.value)} /></Field>
+      </div>
+      {check('Ask people to contact you before a chargeback', 'chargebackFirst')}
+      {check('Some sales go through the App Store or Google Play', 'appStores')}
+      {check('You may refuse refunds in clear cases of abuse', 'abuse')}
+      <p className="text-sm font-semibold">Consumers in the EU and UK</p>
+      {check('You sell to consumers in the EU or UK (adds the 14-day right to cancel)', 'euUk')}
+      {st.euUk ? check('Add a cancellation form people can send (optional for them)', 'cancellationForm') : null}
+      <p className="text-sm"><strong>A starting point, not legal advice.</strong> Consumer rules differ by country and change, so read every line, make it match how you really handle refunds, and ask a lawyer to check it before you rely on it.</p>
+      {r.warnings.length ? (
+        <div>
+          <p className="mb-1 text-sm font-semibold">Worth a look</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">{r.warnings.map((w, i) => <li key={i}><strong>Check:</strong> {w}</li>)}</ul>
+        </div>
+      ) : null}
+      <Field label="Preview format">
+        <select className={inputCls} value={st.format} onChange={(e) => set('format', e.target.value)}>
+          <option value="markdown">Markdown</option><option value="html">HTML</option>
+        </select>
+      </Field>
+      <Output label="Refund policy" text={st.format === 'html' ? r.html : r.md} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={st.format === 'html' ? r.html : r.md} label={st.format === 'html' ? 'Copy HTML' : 'Copy Markdown'} />
+        <DlBtn text={r.md} filename="refund-policy.md" label="Download .md" />
+        <DlBtn text={r.html} filename="refund-policy.html" label="Download .html" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(REFUND_EXAMPLE132)}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your answers are saved in this browser only, nothing is sent anywhere.</p>
+    </div>
+  );
+}
+
+/* ---- Release checklist ---- */
+type ReleaseStep132 = { text: string; why: string; state: string };
+const RELEASE_SECTIONS132: [string, [string, string][]][] = [
+  ['Before: code and tests', [
+    ['All tests pass and CI is green on the exact commit you will ship', 'Ship the commit CI tested, not a later one with a quick fix on top.'],
+    ['Freeze the scope: list every change going out in this release', 'When something breaks, a short list of what changed is the fastest way to find the cause.'],
+    ['Every change reviewed by someone other than its author', 'A second pair of eyes catches the risky line and the missing test.'],
+    ['Tested on staging with production-like config and data', 'Many bugs hide in settings, data volumes and third-party keys that differ between staging and production.'],
+    ['Production environment variables, secrets and config are set', 'A missing variable is a classic reason a release that worked on staging fails in production.'],
+    ['Check the speed of the pages and endpoints you changed', 'A query that is fast on test data can be slow on the real tables.'],
+    ['Bump the version number and tag the release commit', 'A tag ties the release to one commit, so bug reports and rollbacks point at the same code.'],
+  ]],
+  ['Before: data and safety nets', [
+    ['Database migrations reviewed: they work with the old code still running', 'During a deploy old and new code run side by side; a migration that breaks the old code causes downtime.'],
+    ['Take a fresh database backup and know how to restore it', 'A backup you have never restored is a hope, not a backup.'],
+    ['New features ship behind feature flags, off by default', 'A flag lets you switch a feature off in seconds, without a new deploy.'],
+    ['Write the rollback plan: who decides, how to roll back, what happens to migrations', 'Planning a rollback during an outage is slow and stressful.'],
+    ['Agree the stop conditions that trigger a rollback', 'Deciding in advance stops the team arguing while users wait.'],
+    ['Dashboards and alerts ready for what changed: errors, latency, key events', 'You need the numbers from before the release to tell whether anything moved.'],
+    ['Pick a release window when the people who can fix things are around', 'Problems often show up in the hours after a release.'],
+  ]],
+  ['Before: people and docs', [
+    ['Write the changelog and release notes', 'Users, support and future you need to know what changed and why.'],
+    ['Update the docs and help articles for anything that behaves differently', 'Outdated docs turn a working feature into support tickets.'],
+    ['Brief support: what changes, known issues, how to escalate', 'Support hears about problems first.'],
+    ['Warn customers ahead of time about breaking changes or downtime', 'Surprise breaking changes cost more trust than the change itself.'],
+    ['Name the release owner and who is on call for the hours after', 'When something goes wrong, one person deciding is faster than a group chat.'],
+  ]],
+  ['During the release', [
+    ['Announce the start of the release in the team channel', 'Anyone who sees something odd knows who to tell.'],
+    ['Run the migrations and check they finished', 'A migration that failed halfway leaves the database in a state neither version expects.'],
+    ['Roll out in stages: a small share of users or servers first, then widen', 'A problem that hits a few percent of users is an incident; the same problem hitting everyone is an outage.'],
+    ['Watch error rates, latency and logs at each stage', 'Compare against the numbers from before, and pause the moment they drift.'],
+    ['Smoke test production: sign in, the core flow, a payment if you take them', 'Five minutes through the main flow catches what monitoring misses.'],
+    ['Turn feature flags on step by step', 'Switching flags separately from the deploy means you know which one caused a problem.'],
+    ['Roll back without debate if a stop condition is hit', 'Rolling back early is cheap; debugging live while users are affected is not.'],
+    ['Announce the end of the release and the version that went out', 'Everyone knows the risky window is over and which version to mention in bug reports.'],
+  ]],
+  ['After the release', [
+    ['Keep watching dashboards and alerts for the next few hours and the next busy period', 'Some problems only show up under real load.'],
+    ['Check support tickets and user feedback for anything related', 'Users often report a broken edge case before any alert fires.'],
+    ['Confirm background jobs, scheduled tasks and emails still run', 'Queues and scheduled jobs fail quietly.'],
+    ['Turn off or clean up feature flags that are now permanent', 'Old flags become dead code paths nobody dares to touch.'],
+    ['Close the loop on anything deferred during the release', 'Follow-ups written down get done; follow-ups remembered do not.'],
+    ['Note what surprised you and what to change next release', 'A five-minute review is how releases get calmer over time.'],
+    ['Thank the people who helped and share the result', 'Releases are team work; saying so keeps them that way.'],
+    ['Archive the release notes where the team can find them', 'The next person debugging at 2am will thank you.'],
+  ]],
+];
+const releaseSample132 = () => ({
+  name: '', version: '2.4.0', date: new Date().toISOString().slice(0, 10), owner: '',
+  showWhy: true, hideDone: false,
+  sections: RELEASE_SECTIONS132.map(([title, steps]) => ({
+    title, steps: steps.map(([text, why]) => ({ text, why, state: 'todo' } as ReleaseStep132)),
+  })),
+});
+function ReleaseChecklistTool() {
+  const [st, setSt] = useLocal120('zp-release-check-132', releaseSample132());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const sections = (st.sections || []) as { title: string; steps: ReleaseStep132[] }[];
+  const all = sections.flatMap((s) => s.steps);
+  const counted = all.filter((s) => s.state !== 'na');
+  const done = counted.filter((s) => s.state === 'done').length;
+  const pct = counted.length ? Math.round((done / counted.length) * 100) : 0;
+  const nextUp = sections.flatMap((s) => s.steps.map((step) => ({ section: s.title, step }))).find((x) => x.step.state === 'todo');
+  const beforeOpen = sections.slice(0, 3).flatMap((s) => s.steps).filter((s) => s.state === 'todo').length;
+  const patchStep = (si: number, i: number, patch: Partial<ReleaseStep132>) =>
+    set('sections', sections.map((s, j) => (j === si ? { ...s, steps: s.steps.map((step, k) => (k === i ? { ...step, ...patch } : step)) } : s)));
+  const bump = (kind: string) => {
+    const m = String(st.version || '').match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return;
+    const [a, b, c] = [+m[1], +m[2], +m[3]];
+    set('version', kind === 'major' ? (a + 1) + '.0.0' : kind === 'minor' ? a + '.' + (b + 1) + '.0' : a + '.' + b + '.' + (c + 1));
+  };
+  const bumped = (kind: string) => {
+    const m = String(st.version || '').match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (!m) return '';
+    const [a, b, c] = [+m[1], +m[2], +m[3]];
+    return kind === 'major' ? (a + 1) + '.0.0' : kind === 'minor' ? a + '.' + (b + 1) + '.0' : a + '.' + b + '.' + (c + 1);
+  };
+  const md = ['# Release checklist' + (st.name ? ': ' + st.name : '') + (st.version ? ' (' + st.version + ')' : ''), '',
+    (st.date ? 'Date: ' + st.date : ''), (st.owner ? 'Owner: ' + st.owner : ''), 'Progress: ' + done + ' of ' + counted.length + ' steps done.', '',
+    ...sections.flatMap((s) => ['## ' + s.title, '', ...s.steps.map((step) => '- [' + (step.state === 'done' ? 'x' : ' ') + '] ' + step.text + (step.state === 'na' ? ' (not needed)' : '')), '']),
+  ].filter((l, i, arr) => l !== '' || arr[i - 1] !== '').join('\n').trim() + '\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Every step a calm software release needs, from green CI, migrations and a rollback plan to a staged rollout, a smoke test in production and the review afterwards. Tick as you go.</p>
+      <p className="text-sm" role="status"><strong>{beforeOpen ? 'Not yet — ' + beforeOpen + ' steps before the release still open' : 'Ready to ship'}</strong>. {pct}% done, {done} of {counted.length} steps.{nextUp ? ' Next up: ' + nextUp.step.text : ''}</p>
+      <div className="h-4 overflow-hidden rounded-full border border-[#e6e7ea] dark:border-[#323238]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Release progress">
+        <div className="h-full bg-[#3a95f5]" style={{ width: pct + '%' }} />
+      </div>
+      <p className="text-sm font-semibold">Your release</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Release name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Version — semantic versions like 2.4.0 can be bumped below"><input className={inputCls} value={st.version} onChange={(e) => set('version', e.target.value)} /></Field>
+        <Field label="Release date"><input type="date" className={inputCls} value={st.date} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Release owner — optional, the one person who decides go, stop or roll back"><input className={inputCls} value={st.owner} onChange={(e) => set('owner', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => bump('patch')}>Patch{bumped('patch') ? ' ' + bumped('patch') : ''}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => bump('minor')}>Minor{bumped('minor') ? ' ' + bumped('minor') : ''}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => bump('major')}>Major{bumped('major') ? ' ' + bumped('major') : ''}</button>
+      </div>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={!!st.showWhy} onChange={(e) => set('showWhy', e.target.checked)} /> Show why each step matters
+      </label>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={!!st.hideDone} onChange={(e) => set('hideDone', e.target.checked)} /> Hide steps that are done or not needed
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        {sections.map((s, si) => {
+          const c = s.steps.filter((x) => x.state !== 'na');
+          return <Stat124 key={si} label={s.title} value={c.filter((x) => x.state === 'done').length + ' of ' + c.length} />;
+        })}
+      </div>
+      {sections.map((s, si) => (
+        <div key={si} className="space-y-2">
+          <p className="text-sm font-semibold">{s.title} — {s.steps.filter((x) => x.state === 'done').length}/{s.steps.filter((x) => x.state !== 'na').length}</p>
+          <ul className="space-y-2">
+            {s.steps.map((step, i) => {
+              if (st.hideDone && step.state !== 'todo') return null;
+              return (
+                <li key={i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+                  <label className="flex min-h-[44px] items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-1 h-5 w-5" checked={step.state === 'done'} disabled={step.state === 'na'}
+                      onChange={(e) => patchStep(si, i, { state: e.target.checked ? 'done' : 'todo' })} />
+                    <span className={step.state === 'done' ? 'line-through opacity-70' : step.state === 'na' ? 'opacity-50' : ''}>{step.text}{step.state === 'na' ? ' (not needed)' : ''}</span>
+                  </label>
+                  {st.showWhy && step.why ? <p className="ml-7 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{step.why}</p> : null}
+                  <div className="ml-7 mt-1 flex flex-wrap gap-2">
+                    <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+                      const text = window.prompt('Step text', step.text);
+                      if (text) patchStep(si, i, { text });
+                    }}>Edit</button>
+                    <button type="button" className="btn-secondary min-h-[44px]" onClick={() => patchStep(si, i, { state: step.state === 'na' ? 'todo' : 'na' })}>{step.state === 'na' ? 'Needed after all' : 'Not needed'}</button>
+                    <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('sections', sections.map((x, j) => (j === si ? { ...x, steps: x.steps.filter((_, k) => k !== i) } : x)))}>Delete</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+            const text = window.prompt('New step for "' + s.title + '"');
+            if (text) set('sections', sections.map((x, j) => (j === si ? { ...x, steps: [...x.steps, { text, why: '', state: 'todo' }] } : x)));
+          }}>Add a step</button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={md} filename="release-checklist.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('sections', sections.map((s) => ({ ...s, steps: s.steps.map((step) => ({ ...step, state: step.state === 'na' ? 'na' : 'todo' })) })))}>Untick everything for the next release</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(releaseSample132())}>Reset to the starter checklist</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Mark a step Not needed when it does not apply, such as migrations in a release with no schema change: it leaves the total. Your ticks, edits and own steps are saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -21223,6 +22422,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'pro-rata-rights-calculator': return <ProRataTool />;
     case 'product-events-funnel': return <ProductEventsFunnelTool />;
     case 'product-hunt-launch-kit': return <ProductHuntTool />;
+    case 'pto-tracker': return <PtoTrackerTool />;
+    case 'raci-matrix-builder': return <RaciTool />;
+    case 'redirect-rules-generator': return <RedirectRulesTool />;
+    case 'referral-program-calculator': return <ReferralTool />;
+    case 'refund-policy-generator': return <RefundPolicyTool />;
+    case 'release-checklist': return <ReleaseChecklistTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
