@@ -1249,6 +1249,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "renewal-forecast",
+    "name": "Renewal Forecast",
+    "desc": "Drop a contracts CSV to see 12 months of renewals, ARR or MRR at risk, expected renewals and the next 90 days by owner \u2014 read on your device, never uploaded.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "revenue-based-financing-calculator",
+    "name": "Revenue-Based Financing Calculator",
+    "desc": "Enter the advance, repayment cap, revenue share and growth to see months to repay, total cost and the real APR of revenue-based financing.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "revenue-chart-beautifier",
+    "name": "Revenue Chart Beautifier",
+    "desc": "Paste monthly revenue and get a clean bar, line or area chart with a tidy axis and growth note \u2014 download a sharp PNG or an SVG.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "revenue-milestone-tracker",
+    "name": "Revenue Milestone Tracker",
+    "desc": "See when you hit $1k, $10k, $100k and $1M MRR at your growth rate or net new MRR, and the pace needed to hit a milestone by a date.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "revenue-recognition-schedule",
+    "name": "Revenue Recognition Schedule",
+    "desc": "Spread annual and multi-year SaaS contracts into monthly recognised revenue, with billings and deferred revenue by month and CSV export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rice-prioritization",
+    "name": "RICE Prioritization",
+    "desc": "Score features by reach, impact, confidence and effort, see them ranked with bars, then copy a Markdown table or download CSV.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
