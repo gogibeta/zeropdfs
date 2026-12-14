@@ -1123,6 +1123,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
 {
+    "slug": "poll-results-visualizer",
+    "name": "Poll Results Visualizer",
+    "desc": "Turn poll votes or percentages into a shareable chart image with shares that add up to exactly 100%, sized for X, LinkedIn or Instagram.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "positioning-statement-builder",
+    "name": "Positioning Statement Builder",
+    "desc": "Work through the five components of positioning and get a classic statement plus an elevator pitch, updated as you type.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "post-repurposer",
+    "name": "Post Repurposer",
+    "desc": "Turn an X thread into a LinkedIn post, or split a LinkedIn post into a numbered thread that fits 280 characters a tweet.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "posting-time-zone-converter",
+    "name": "Posting Time Zone Converter",
+    "desc": "Set posting times where each audience lives and see them all on your own clock, with the week view and clock changes ahead.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "prd-template",
+    "name": "PRD Template",
+    "desc": "Fill in a product requirements doc section by section and copy it as Markdown, with numbered requirements your team can cite.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
+    "slug": "pre-and-post-money-valuation-calculator",
+    "name": "Pre and Post-Money Valuation Calculator",
+    "desc": "See what investors get, the price per share and new shares issued, whether the valuation quoted was pre-money or post-money.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+{
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice \u2014 reverses the tax liability, with CGST/SGST or IGST shown as credit.",
