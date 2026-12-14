@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1102 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1108 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1102 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1108 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -66,6 +66,8 @@
 - [Tracking Plan Builder](https://zeropdf.cv/tracking-plan-builder/): Plan analytics events with when they fire, properties, owner and status; the checker flags names that break your convention and offers the fix.
 - [Traffic and Capacity Estimator](https://zeropdf.cv/traffic-and-capacity-estimator/): Turn daily users and usage into average and peak requests per second, bandwidth, and storage per month and years ahead.
 - [Uptime and SLA Calculator](https://zeropdf.cv/uptime-and-sla-calculator/): Turn 99.9%, 99.95%, 99.99% or any uptime target into allowed downtime per day, week, month, quarter and year, before you promise it.
+- [Web App Manifest Generator](https://zeropdf.cv/web-app-manifest-generator/): Fill in your app name, colours, URLs and icons and get a checked manifest.webmanifest, head tags and PNG icons drawn from your logo.
+- [Webhook Signature Checker](https://zeropdf.cv/webhook-signature-checker/): Paste a webhook raw body, signature header and signing secret to check Stripe, GitHub, Shopify, Slack, Svix, Paddle and Lemon Squeezy signatures.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -601,6 +603,10 @@
 - [Usage-based Pricing Simulator](https://zeropdf.cv/usage-based-pricing-simulator/): Compare per-seat pricing, graduated and volume tiers, and a flat fee with overage on your own customers: each bill, revenue totals and who pays more.
 - [User Persona Builder](https://zeropdf.cv/user-persona-builder/): Build user persona cards with goals, frustrations, jobs to be done, tools and buying power. Add initials or a photo, then download a PNG or copy Markdown.
 - [User Story Builder](https://zeropdf.cv/user-story-builder/): Write user stories as As a, I want, so that, with Given, When, Then acceptance criteria, points and priority. Quality hints, Markdown and Jira CSV export.
+- [Value Proposition Canvas](https://zeropdf.cv/value-proposition-canvas/): Map customer jobs, pains and gains against your products, pain relievers and gain creators. Link each one, see the gaps, export PNG or Markdown.
+- [Van Westendorp Price Analyzer](https://zeropdf.cv/van-westendorp-price-analyzer/): Paste the four Van Westendorp survey answers and get the price sensitivity curves, PMC, OPP, IPP, PME and the acceptable price range.
+- [Vesting Schedule Visualizer](https://zeropdf.cv/vesting-schedule-visualizer/): Enter your grant, start date, cliff and schedule to see every vest date, what is vested today and what you would keep if you left.
+- [Win Rate and Sales Cycle Calculator](https://zeropdf.cv/win-rate-and-sales-cycle-calculator/): Work out win rate, sales cycle and sales velocity from four totals or a deals export, and see what 10% better on each lever does.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
