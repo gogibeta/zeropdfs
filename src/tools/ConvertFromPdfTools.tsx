@@ -1,5 +1,5 @@
 import { PDF_FROM_ALIAS } from '../lib/slugAliases';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
@@ -15,11 +15,12 @@ import {
   textToHandwritingPdf,
   textToPdf,
 } from '../lib/convertEngine';
-import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { clearDownloadIfCurrent, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 
 export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_FROM_ALIAS[tool.slug] || tool.slug;
   const rawSlug = tool.slug;
+  const tabularExport = slug === 'pdf-to-excel' || slug === 'pdf-to-csv';
 
   const [files, setFiles] = useState<File[]>([]);
   const [dpi, setDpi] = useState(200);
@@ -35,18 +36,41 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   // Auto-download from inside this async run is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
   const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
-  const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
+  const tabularSelection = useRef(0);
+  const tabularReady = useRef<Blob | null>(null);
+  const clearTabularReady = () => {
+    if (tabularReady.current) clearDownloadIfCurrent(tabularReady.current);
+    tabularReady.current = null;
+  };
+  const chooseFiles = (selected: File[]) => {
+    if (tabularExport) {
+      tabularSelection.current++;
+      clearTabularReady();
+      setError('');
+      setStatus('');
+      setDl(null);
+    }
+    setFiles(selected);
+  };
+  const saveBlob = (blob: Blob, name: string) => {
+    if (tabularExport) tabularReady.current = blob;
+    setDl({ blob, name });
+    downloadBlob(blob, name);
+  };
   const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
     setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
     downloadBytes(bytes, name, mime);
   };
 
   const run = async () => {
+    const selection = tabularSelection.current;
     await beginJob();
-    setError('');
-    setStatus('');
-    setDl(null);
     try {
+      if (selection !== tabularSelection.current) return;
+      if (tabularExport) clearTabularReady();
+      setError('');
+      setStatus('');
+      setDl(null);
       if (slug === 'text-to-handwriting') {
         if (!hwText.trim()) throw new Error('Enter text first.');
         const out = await textToHandwritingPdf(hwText, { inkColor, ruled, marginLine: true, fontSize: 28 });
@@ -92,10 +116,12 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Exported lossless page images at ${dpi} DPI (${formatBytes(zip.size)}).`);
       } else if (slug === 'pdf-to-excel') {
         const blob = await pdfToExcelOrCsv(bytes0, 'xlsx');
+        if (selection !== tabularSelection.current) return;
         saveBlob(blob, `${base}.xlsx`);
         setStatus(`Exported Excel workbook (${formatBytes(blob.size)}).`);
       } else if (slug === 'pdf-to-csv') {
         const blob = await pdfToExcelOrCsv(bytes0, 'csv');
+        if (selection !== tabularSelection.current) return;
         saveBlob(blob, `${base}.csv`);
         setStatus(`Exported formula-safe CSV (${formatBytes(blob.size)}).`);
       } else if (slug === 'pdf-to-pptx') {
@@ -171,6 +197,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Converted handwriting to typed PDF (OCR confidence ${Math.round(res.data.confidence || 0)}%).`);
       }
     } catch (e) {
+      if (selection !== tabularSelection.current) return;
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg || 'Conversion failed — no detail was returned by the engine.');
     } finally {
@@ -184,7 +211,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         <DropZone
           accept={slug === 'handwriting-to-pdf' ? 'image/*,.pdf' : '.pdf,application/pdf'}
           files={files}
-          onFiles={setFiles}
+          onFiles={chooseFiles}
         />
       )}
       {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
@@ -195,7 +222,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
               <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
             ))}
           </div>
-          <button type="button" onClick={() => setFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+          <button type="button" onClick={() => chooseFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
         </div>
       )}
 
@@ -242,7 +269,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
             Download {dl.name}
           </button>
         )}
-        {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
+        {error && <span role={tabularExport ? 'alert' : undefined} className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
 
       {busy && <LoadingState status={status || 'Converting…'} variant="document" />}

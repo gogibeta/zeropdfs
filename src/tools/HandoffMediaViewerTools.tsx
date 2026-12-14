@@ -10,12 +10,20 @@ import { Document as DocxDocument, Packer, Paragraph, HeadingLevel, TextRun } fr
 import type { ToolDef } from '../data/tools';
 import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
-import { downloadBlob } from '../lib/sanitize';
+import { clearDownloadIfCurrent, downloadBlob } from '../lib/sanitize';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { encodeMp3, computeChroma, estimateKey, decodeGifFrames, encodeGifFramesToMp4 } from '../lib/audioWork';
 import { epubToPdf } from '../lib/convertEngine';
 import { CaptionOverlay, CaptionControls, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 type Props = { tool: ToolDef };
+
+const COLLAGE_LAYOUTS = [
+  { id: '2x2', label: '2×2', capacity: 4 },
+  { id: '3x1', label: '3×1', capacity: 3 },
+  { id: '1+2', label: '1+2', capacity: 3 },
+  { id: '3x3', label: '3×3', capacity: 9 },
+] as const;
+type CollageLayout = (typeof COLLAGE_LAYOUTS)[number]['id'];
 
 /** Download + announce to the global DownloadBar (the old local helper only
  *  anchor-clicked, so the bar never appeared and tools looked broken). */
@@ -396,9 +404,27 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   const [traceColors, setTraceColors] = useState(12);
   const [svgOut, setSvgOut] = useState('');
   const [bpmResult, setBpmResult] = useState<{ bpm: number; key: string; duration: string } | null>(null);
-  const [collageLayout, setCollageLayout] = useState<'2x2' | '3x1' | '1+2' | '3x3'>('2x2');
+  const [collageLayout, setCollageLayout] = useState<CollageLayout>('2x2');
   const [collageGap, setCollageGap] = useState(12);
   const [collageBg, setCollageBg] = useState('#ffffff');
+  const [collageBusy, setCollageBusy] = useState(false);
+  const collageJob = useRef<{ version: number; working: boolean; output: { blob: Blob; url: string } | null }>({
+    version: 0, working: false, output: null,
+  });
+  const retireCollage = () => {
+    const previous = collageJob.current;
+    const version = previous.version + 1;
+    collageJob.current = { version, working: false, output: null };
+    if (previous.output) {
+      URL.revokeObjectURL(previous.output.url);
+      clearDownloadIfCurrent(previous.output.blob);
+    }
+    return version;
+  };
+  useEffect(() => {
+    if (slug !== 'photo-collage-maker') return;
+    return () => { retireCollage(); };
+  }, [slug]);
   const [previewUrl, setPreviewUrl] = useState('');
   const [vocalWet, setVocalWet] = useState(1.0);
   const [noiseCutoff, setNoiseCutoff] = useState(140);
@@ -1161,53 +1187,119 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
   }
 
   if (slug === 'photo-collage-maker') {
+    const layout = COLLAGE_LAYOUTS.find(({ id }) => id === collageLayout)!;
+    const count = mediaFiles.length;
+    const overflowing = count > layout.capacity;
+    const selectedCount = count + (count === 1 ? ' photo' : ' photos');
+    const capacityNote = overflowing
+      ? selectedCount + ' selected. The ' + layout.label + ' grid fits ' + layout.capacity + '. ' +
+        (count <= 9 ? 'Choose the 3×3 grid to include every photo, or choose fewer photos.' : 'Choose at most 9 photos; no grid can fit more.')
+      : (count ? selectedCount + ' selected. ' : 'Choose photos. ') + 'The ' + layout.label + ' grid fits up to ' + layout.capacity + ' photos.';
+
+    const invalidateCollage = () => {
+      retireCollage();
+      setCollageBusy(false);
+      setPreviewUrl('');
+      setStatus('');
+    };
+    const readPhoto = (file: File) => new Promise<HTMLImageElement>((resolve, reject) => {
+      const source = URL.createObjectURL(file);
+      const image = new Image();
+      image.onload = () => { URL.revokeObjectURL(source); resolve(image); };
+      image.onerror = () => { URL.revokeObjectURL(source); reject(new Error('Could not open "' + file.name + '" as an image. No collage was exported.')); };
+      image.src = source;
+    });
     const buildCollage = async () => {
-      if (!mediaFiles.length) return setStatus('Upload 2 to 9 photos first.');
-      const imgs = await Promise.all(mediaFiles.map((f) => new Promise<HTMLImageElement>((res) => { const im = new Image(); im.src = URL.createObjectURL(f); im.onload = () => res(im); })));
-      const W = 1600, H = collageLayout === '3x1' ? 600 : 1600;
-      const c = document.createElement('canvas'); c.width = W; c.height = H;
-      const ctx = c.getContext('2d')!;
-      ctx.fillStyle = collageBg; ctx.fillRect(0, 0, W, H);
-      const drawCover = (im: HTMLImageElement, x: number, y: number, w: number, h: number) => {
-        const s = Math.max(w / im.width, h / im.height);
-        const sw = w / s, sh = h / s;
-        ctx.drawImage(im, (im.width - sw) / 2, (im.height - sh) / 2, sw, sh, x, y, w, h);
-      };
-      const g = collageGap;
-      if (collageLayout === '2x2') {
-        const cw = (W - g * 3) / 2, ch = (H - g * 3) / 2;
-        imgs.slice(0, 4).forEach((im, i) => drawCover(im, g + (i % 2) * (cw + g), g + Math.floor(i / 2) * (ch + g), cw, ch));
-      } else if (collageLayout === '3x1') {
-        const cw = (W - g * 4) / 3, ch = H - g * 2;
-        imgs.slice(0, 3).forEach((im, i) => drawCover(im, g + i * (cw + g), g, cw, ch));
-      } else if (collageLayout === '1+2') {
-        const leftW = (W - g * 3) * 0.58, rightW = W - g * 3 - leftW, rightH = (H - g * 3) / 2;
-        if (imgs[0]) drawCover(imgs[0], g, g, leftW, H - g * 2);
-        if (imgs[1]) drawCover(imgs[1], leftW + g * 2, g, rightW, rightH);
-        if (imgs[2]) drawCover(imgs[2], leftW + g * 2, rightH + g * 2, rightW, rightH);
-      } else {
-        const cw = (W - g * 4) / 3, ch = (H - g * 4) / 3;
-        imgs.slice(0, 9).forEach((im, i) => drawCover(im, g + (i % 3) * (cw + g), g + Math.floor(i / 3) * (ch + g), cw, ch));
+      // The UI rejects overflowing input too; never rely on a disabled button
+      // to ensure the renderer has room for every selected file.
+      if (!count || overflowing || collageJob.current.working) return;
+      const version = retireCollage();
+      collageJob.current.working = true;
+      setCollageBusy(true);
+      setPreviewUrl('');
+      setStatus('');
+      try {
+        const imgs = await Promise.all(mediaFiles.map(readPhoto));
+        if (version !== collageJob.current.version) return;
+        const W = 1600, H = collageLayout === '3x1' ? 600 : 1600;
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const ctx = c.getContext('2d');
+        if (!ctx) throw new Error('Could not open a canvas for the collage.');
+        ctx.fillStyle = collageBg; ctx.fillRect(0, 0, W, H);
+        const drawCover = (im: HTMLImageElement, x: number, y: number, w: number, h: number) => {
+          const iw = im.naturalWidth, ih = im.naturalHeight;
+          const scale = Math.max(w / iw, h / ih);
+          const sw = w / scale, sh = h / scale;
+          ctx.drawImage(im, (iw - sw) / 2, (ih - sh) / 2, sw, sh, x, y, w, h);
+        };
+        const g = collageGap;
+        if (collageLayout === '1+2') {
+          const leftW = (W - g * 3) * 0.58, rightW = W - g * 3 - leftW, rightH = (H - g * 3) / 2;
+          const tiles = [[g, g, leftW, H - g * 2], [leftW + g * 2, g, rightW, rightH], [leftW + g * 2, rightH + g * 2, rightW, rightH]];
+          imgs.forEach((im, i) => {
+            const [x, y, w, h] = tiles[i];
+            drawCover(im, x, y, w, h);
+          });
+        } else {
+          const cols = collageLayout === '2x2' ? 2 : 3;
+          const rows = collageLayout === '2x2' ? 2 : collageLayout === '3x1' ? 1 : 3;
+          const cw = (W - g * (cols + 1)) / cols, ch = (H - g * (rows + 1)) / rows;
+          imgs.forEach((im, i) => drawCover(im, g + (i % cols) * (cw + g), g + Math.floor(i / cols) * (ch + g), cw, ch));
+        }
+        await preloadCaptionDrawing(caption);
+        if (version !== collageJob.current.version) return;
+        drawCaptionOnCanvas(ctx, caption, W, H);
+        const blob = await new Promise<Blob>((resolve, reject) => c.toBlob((b) => {
+          if (b) resolve(b);
+          else reject(new Error('Could not encode the collage PNG.'));
+        }, 'image/png'));
+        if (version !== collageJob.current.version) return;
+        const url = URL.createObjectURL(blob);
+        collageJob.current.output = { blob, url };
+        setPreviewUrl(url);
+        dlBlob(blob, 'collage-' + collageLayout + '.png');
+        setStatus('Exported ' + selectedCount + ' as a ' + W + '×' + H + ' PNG.');
+      } catch (error) {
+        if (version === collageJob.current.version) setStatus('Error: ' + (error as Error).message);
+      } finally {
+        if (version === collageJob.current.version) {
+          collageJob.current.working = false;
+          setCollageBusy(false);
+        }
       }
-      // Burn the caption/signature into the collage export.
-      await preloadCaptionDrawing(caption);
-      drawCaptionOnCanvas(ctx, caption, W, H);
-      c.toBlob((b) => { if (b) { setPreviewUrl(URL.createObjectURL(b)); dlBlob(b, `collage-${collageLayout}.png`); setStatus('Collage exported!'); } }, 'image/png');
     };
     return (
       <div className="space-y-4">
-        <input type="file" accept="image/*" multiple onChange={(e) => setMediaFiles(Array.from(e.currentTarget.files || []))} className="input-field w-full text-xs" />
-        <div className="flex flex-wrap gap-2 items-center text-xs">
-          {(['2x2', '3x1', '1+2', '3x3'] as const).map((l) => (
-            <button key={l} className={collageLayout === l ? 'btn-primary text-xs' : 'btn-secondary text-xs'} onClick={() => setCollageLayout(l)}>{l} Grid</button>
+        <label className="block text-xs font-medium">Photos
+          <input type="file" accept="image/*" multiple aria-describedby="collage-capacity" onChange={(e) => {
+            invalidateCollage();
+            setMediaFiles(Array.from(e.currentTarget.files || []));
+          }} className="input-field mt-1 w-full text-xs" />
+        </label>
+        <div className="flex flex-wrap gap-2 text-xs" role="group" aria-label="Collage layout">
+          {COLLAGE_LAYOUTS.map(({ id, label, capacity }) => (
+            <button key={id} type="button" aria-pressed={collageLayout === id}
+              className={collageLayout === id ? 'btn-primary text-xs' : 'btn-secondary text-xs'}
+              onClick={() => { if (id !== collageLayout) { invalidateCollage(); setCollageLayout(id); } }}>
+              {label} Grid (max {capacity})
+            </button>
           ))}
-          <label>Gap: {collageGap}px <input type="range" min={0} max={40} value={collageGap} onInput={(e) => setCollageGap(Number(e.currentTarget.value))} /></label>
-          <input type="color" value={collageBg} onInput={(e) => setCollageBg(e.currentTarget.value)} className="h-7 w-10 rounded" />
-          <button className="btn-primary text-xs" onClick={buildCollage}>Create & Download Collage ({mediaFiles.length} photos)</button>
         </div>
-        {mediaFiles.length > 0 && <CaptionControls caption={caption} onChange={setCaption} />}
+        <p id="collage-capacity" role="status" className={overflowing ? 'text-xs text-red-600 dark:text-red-400' : 'text-xs text-neutral-600 dark:text-neutral-300'}>{capacityNote}</p>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <label>Gap: {collageGap}px <input type="range" min={0} max={40} value={collageGap} onInput={(e) => {
+            invalidateCollage(); setCollageGap(Number(e.currentTarget.value));
+          }} /></label>
+          <input type="color" aria-label="Collage background" value={collageBg} onInput={(e) => {
+            invalidateCollage(); setCollageBg(e.currentTarget.value);
+          }} className="h-7 w-10 rounded" />
+          <button type="button" className="btn-primary text-xs" aria-describedby="collage-capacity" disabled={!count || overflowing || collageBusy} onClick={buildCollage}>
+            {collageBusy ? 'Building collage…' : 'Create & Download Collage (' + selectedCount + ')'}
+          </button>
+        </div>
+        {count > 0 && <CaptionControls caption={caption} onChange={setCaption} />}
         {previewUrl && <CaptionOverlay src={previewUrl} alt="Collage" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-hidden" />}
-        {status && <p className="text-xs text-emerald-600 dark:text-emerald-400">{status}</p>}
+        {status && <p role={status.startsWith('Error:') ? 'alert' : 'status'} className={status.startsWith('Error:') ? 'text-xs text-red-600 dark:text-red-400' : 'text-xs text-emerald-600 dark:text-emerald-400'}>{status}</p>}
       </div>
     );
   }

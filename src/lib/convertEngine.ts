@@ -644,19 +644,30 @@ export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
 export async function pdfToExcelOrCsv(bytes: Uint8Array, format: 'xlsx' | 'csv'): Promise<Blob> {
   const pages = await extractAllPagesText(bytes);
   const rows: string[][] = [];
+  const missingPages: number[] = [];
   pages.forEach((p, idx) => {
+    const start = rows.length;
     p.split('\n').forEach((line) => {
       const cells = line.split(/\s{2,}|\t/).map((s) => s.trim()).filter(Boolean);
       if (cells.length) rows.push([`P${idx + 1}`, ...cells]);
     });
+    if (rows.length === start) missingPages.push(idx + 1);
   });
+  if (!rows.length || missingPages.length) {
+    const shown = missingPages.slice(0, 8).join(', ');
+    const more = missingPages.length > 8 ? ` and ${missingPages.length - 8} more` : '';
+    const location = missingPages.length
+      ? `page${missingPages.length === 1 ? '' : 's'} ${shown}${more}`
+      : 'this PDF';
+    throw new Error(`No selectable text could be extracted from ${location}. No file was exported. If those pages are scanned, try OCR PDF first. If they are intentionally blank, remove them before retrying.`);
+  }
   if (format === 'csv') {
     const csv = rows.map((r) => r.map((c) => csvCellSafe(c)).join(',')).join('\n');
     return new Blob([csv], { type: 'text/csv;charset=utf-8' });
   }
   const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.aoa_to_sheet(rows.length ? rows : [['Page', 'Content'], ['P1', '(No text layer found)']]);
+  const ws = XLSX.utils.aoa_to_sheet(rows);
   XLSX.utils.book_append_sheet(wb, ws, 'Extracted');
   const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
   return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
