@@ -12,7 +12,6 @@ import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
 import { CaptionOverlay, CaptionControls, burnCaptionIntoBlob, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
-import MetadataCleaner from './MetadataCleaner';
 import {
   formatGraphql, inspectOpenApi, jsonToXml, xmlToJson,
   cronExplain, cronNextRuns, parseCsv, rowsToCsv, emailSignatureHtml,
@@ -191,10 +190,6 @@ function domainToUnicode(domain: string): string {
 
 export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
-  // Batch 128: GPS/EXIF audit rebuilt on the ExifTool-style engine.
-  if (s === 'exif-gps-inspector') {
-    return <MetadataCleaner tool={tool} />;
-  }
   const [files, setFiles] = useState<File[]>([]);
   const [input, setInput] = useState(
     s === 'mermaid-diagram-editor' ? 'graph TD\n  A[Upload File] --> B[Browser WASM]\n  B --> C[Instant Download]'
@@ -720,61 +715,6 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
             </div>
           </div>
         </div>
-      </div>
-    );
-  }
-
-  // EXIF + GPS inspector — real EXIF tags and GPS coordinates (was:
-  // silently optimizing the image to WebP and showing nothing).
-  if (s === 'exif-gps-inspector') {
-    return (
-      <div className="space-y-4 text-xs">
-        <DropZone
-          accept="image/*"
-          files={files}
-          onFiles={async (fs) => {
-            setFiles(fs);
-            setExifTags(null);
-            setStatus(''); setError('');
-            if (!fs[0]) return;
-            try {
-              const tags = parseExif(new Uint8Array(await fs[0].arrayBuffer()));
-              setExifTags(tags);
-              setStatus(tags.length ? `Found ${tags.length} EXIF tag(s).` : 'No EXIF data in this file — the image was probably stripped or never had any.');
-            } catch (e) { setError((e as Error).message); }
-          }}
-        />
-        {exifTags && exifTags.length > 0 && (
-          <div className="rounded-xl border bg-white dark:bg-[#0c0c10] p-4 space-y-1">
-            {exifTags.map((t, i) => (
-              <div key={i} className="flex gap-3 border-b border-neutral-100 dark:border-neutral-900 pb-1 last:border-0">
-                <span className="w-40 shrink-0 text-neutral-500">{t.label}</span>
-                <span className="font-mono break-all">{t.value}</span>
-              </div>
-            ))}
-            {(() => {
-              const lat = exifTags.find((t) => t.label === 'GPS latitude')?.value || '';
-              const lon = exifTags.find((t) => t.label === 'GPS longitude')?.value || '';
-              if (!lat || !lon) return <p className="text-neutral-500 pt-2">No GPS coordinates in this photo.</p>;
-              const latNum = parseFloat(lat), lonNum = parseFloat(lon);
-              if (Number.isNaN(latNum) || Number.isNaN(lonNum)) return null;
-              const gmaps = `https://www.google.com/maps/search/?api=1&query=${latNum},${lonNum}`;
-              const osm = `https://www.openstreetmap.org/?mlat=${latNum}&mlon=${lonNum}#map=15/${latNum}/${lonNum}`;
-              return (
-                <div className="pt-2 space-y-1">
-                  <div><strong>Location:</strong> <span className="font-mono">{latNum.toFixed(6)}, {lonNum.toFixed(6)}</span></div>
-                  <div className="flex gap-2">
-                    <a href={gmaps} target="_blank" rel="noreferrer" className="btn-secondary">Open in Google Maps</a>
-                    <a href={osm} target="_blank" rel="noreferrer" className="btn-secondary">Open in OpenStreetMap</a>
-                  </div>
-                </div>
-              );
-            })()}
-          </div>
-        )}
-        {exifTags && exifTags.length === 0 && <p className="text-neutral-500">No EXIF tags found — try a photo straight from a camera or phone (edited/exported images often have EXIF stripped).</p>}
-        {status && <div className="text-emerald-600">{status}</div>}
-        {error && <div className="text-red-600">{error}</div>}
       </div>
     );
   }
