@@ -4,7 +4,7 @@ import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { createPdfJsLoadingTask, renderPageToCanvas } from '../lib/pdfEngine';
 import { ensureDecrypted } from '../lib/qpdfDecrypt';
-import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import { clearDownloadIfCurrent, downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 
 export const STUDENT_PDF_BATCH_SLUGS = new Set([
   'deskew-pdf',
@@ -486,15 +486,24 @@ function GrayscalePdfTool() {
   );
 }
 
+type NamedBookmarkToken = PDFName | PDFString | PDFHexString;
+type NamedBookmarkTarget = { token: NamedBookmarkToken; page: number };
+
 interface BookmarkEntry {
   id: string;
   title: string;
   page: number;
   level: 0 | 1 | 2;
+  namedTarget?: NamedBookmarkTarget;
 }
 
-function readExistingOutlines(pdfDoc: PDFDocument): BookmarkEntry[] {
+class UnresolvedNamedBookmark extends Error {
+  constructor() { super('Could not resolve a named bookmark destination. No PDF was created.'); }
+}
+
+async function readExistingOutlines(pdfDoc: PDFDocument, bytes: Uint8Array): Promise<BookmarkEntry[]> {
   const result: BookmarkEntry[] = [];
+  let namedTask: ReturnType<typeof createPdfJsLoadingTask> | undefined;
   try {
     const context = pdfDoc.context;
     const pages = pdfDoc.getPages();
@@ -504,20 +513,38 @@ function readExistingOutlines(pdfDoc: PDFDocument): BookmarkEntry[] {
     const outlinesObj = pdfDoc.catalog.lookup(PDFName.of('Outlines'));
     if (!(outlinesObj instanceof PDFDict)) return result;
 
-    const resolveDestPage = (item: PDFDict): number => {
+    const resolveDestPage = async (item: PDFDict): Promise<Pick<BookmarkEntry, 'page' | 'namedTarget'>> => {
       let dest = item.lookup(PDFName.of('Dest'));
+      let local = true;
       if (!dest) {
         const action = item.lookup(PDFName.of('A'));
-        if (action instanceof PDFDict) dest = action.lookup(PDFName.of('D'));
+        if (action instanceof PDFDict) {
+          dest = action.lookup(PDFName.of('D'));
+          const kind = action.lookup(PDFName.of('S'));
+          local = kind instanceof PDFName && kind.decodeText() === 'GoTo';
+        }
+      }
+      if (local && (dest instanceof PDFName || dest instanceof PDFString || dest instanceof PDFHexString)) {
+        try {
+          namedTask ??= createPdfJsLoadingTask(bytes);
+          const pdf = await namedTask.promise;
+          const named = await pdf.getDestination(dest.decodeText());
+          const first = named?.[0];
+          const index = typeof first === 'number' ? first : first ? await pdf.getPageIndex(first) : -1;
+          if (!Number.isInteger(index) || index < 0 || index >= pages.length) throw new UnresolvedNamedBookmark();
+          // Keep the name, not just its page number. The existing catalog entry
+          // also carries its view mode, coordinates and zoom.
+          return { page: index + 1, namedTarget: { token: dest, page: index + 1 } };
+        } catch { throw new UnresolvedNamedBookmark(); }
       }
       if (dest instanceof PDFArray && dest.size() > 0) {
         const first = dest.get(0);
-        if (first instanceof PDFRef) return pageRefMap.get(first.toString()) || 1;
+        if (first instanceof PDFRef) return { page: pageRefMap.get(first.toString()) || 1 };
       }
-      return 1;
+      return { page: 1 };
     };
 
-    const walk = (firstRef: any, level: number) => {
+    const walk = async (firstRef: any, level: number) => {
       let cur = firstRef;
       let guard = 0;
       while (cur && guard < 400) {
@@ -530,18 +557,22 @@ function readExistingOutlines(pdfDoc: PDFDocument): BookmarkEntry[] {
         result.push({
           id: `bm_${result.length}_${Math.random().toString(36).slice(2, 6)}`,
           title,
-          page: resolveDestPage(dict),
+          ...await resolveDestPage(dict),
           level: Math.min(2, Math.max(0, level)) as 0 | 1 | 2,
         });
         const child = dict.get(PDFName.of('First'));
-        if (child) walk(child, level + 1);
+        if (child) await walk(child, level + 1);
         cur = dict.get(PDFName.of('Next'));
       }
     };
 
     const first = outlinesObj.get(PDFName.of('First'));
-    if (first) walk(first, 0);
-  } catch {}
+    if (first) await walk(first, 0);
+  } catch (e) {
+    if (e instanceof UnresolvedNamedBookmark) throw e;
+  } finally {
+    if (namedTask) await namedTask.destroy().catch(() => undefined);
+  }
   return result;
 }
 
@@ -552,12 +583,12 @@ function writeOutlinesToPdf(pdfDoc: PDFDocument, entries: BookmarkEntry[]): void
     pdfDoc.catalog.delete(PDFName.of('Outlines'));
     return;
   }
-  interface TreeNode { title: string; page: number; children: TreeNode[]; }
+  interface TreeNode { title: string; page: number; namedTarget?: NamedBookmarkTarget; children: TreeNode[]; }
   const roots: TreeNode[] = [];
   const stack: Array<{ level: number; node: TreeNode }> = [];
   for (const e of entries) {
     const cleanPage = Math.max(1, Math.min(pages.length, Math.round(e.page || 1)));
-    const node: TreeNode = { title: e.title.trim() || `Page ${cleanPage}`, page: cleanPage, children: [] };
+    const node: TreeNode = { title: e.title.trim() || `Page ${cleanPage}`, page: cleanPage, namedTarget: e.namedTarget, children: [] };
     while (stack.length && stack[stack.length - 1].level >= e.level) stack.pop();
     if (stack.length === 0) roots.push(node);
     else stack[stack.length - 1].node.children.push(node);
@@ -572,7 +603,7 @@ function writeOutlinesToPdf(pdfDoc: PDFDocument, entries: BookmarkEntry[]): void
     const refs: PDFRef[] = [];
     for (const n of nodes) {
       const pageRef = pages[n.page - 1].ref;
-      const dest = context.obj([pageRef, PDFName.of('Fit')]);
+      const dest = n.namedTarget?.page === n.page ? n.namedTarget.token : context.obj([pageRef, PDFName.of('Fit')]);
       const d = context.obj({ Title: PDFHexString.fromText(n.title), Parent: parentRef, Dest: dest }) as PDFDict;
       const r = context.register(d);
       dicts.push(d);
@@ -614,21 +645,38 @@ function PdfBookmarksCreatorTool() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [outBlob, setOutBlob] = useState<{ blob: Blob; name: string } | null>(null);
+  const selection = useRef(0);
+  const renderedSelection = selection.current;
+  const ownDownload = useRef<Blob | null>(null);
+  useEffect(() => () => {
+    selection.current++;
+    if (ownDownload.current) clearDownloadIfCurrent(ownDownload.current);
+  }, []);
 
   const handleFiles = async (list: File[]) => {
-    const f = list[0];
-    if (!f) return;
+    const generation = ++selection.current;
+    const f = list[0] ?? null;
     setFile(f);
     setError('');
+    setStatus(f ? 'Reading bookmarks…' : '');
+    setPdfBytes(null);
+    setPageCount(0);
+    setBookmarks([]);
+    setNewPage(1);
+    if (ownDownload.current) clearDownloadIfCurrent(ownDownload.current);
+    ownDownload.current = null;
     setOutBlob(null);
+    if (!f) return;
     try {
       const raw = new Uint8Array(await f.arrayBuffer());
       const decrypted = await ensureDecrypted(raw);
       const doc = await PDFDocument.load(decrypted, { ignoreEncryption: true });
       const count = doc.getPageCount();
+      if (generation !== selection.current) return;
+      const existing = await readExistingOutlines(doc, decrypted);
+      if (generation !== selection.current) return;
       setPdfBytes(decrypted);
       setPageCount(count);
-      const existing = readExistingOutlines(doc);
       if (existing.length > 0) {
         setBookmarks(existing);
         setStatus(`Loaded ${count} pages and ${existing.length} existing bookmarks.`);
@@ -640,6 +688,8 @@ function PdfBookmarksCreatorTool() {
         setStatus(`Loaded ${count} pages (no existing bookmarks found — starter entries added).`);
       }
     } catch (e: any) {
+      if (generation !== selection.current) return;
+      setStatus('');
       setError(e?.message || 'Could not load PDF file.');
     }
   };
@@ -684,18 +734,22 @@ function PdfBookmarksCreatorTool() {
   };
 
   const saveBookmarkedPdf = async () => {
-    if (!pdfBytes || !file) return;
+    if (!pdfBytes || !file || renderedSelection !== selection.current) return;
+    const generation = selection.current;
     setError('');
     try {
       const doc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
       writeOutlinesToPdf(doc, bookmarks);
       const saved = await doc.save();
+      if (generation !== selection.current) return;
       const blob = new Blob([saved], { type: 'application/pdf' });
       const outName = `${stripExt(file.name)}-bookmarked.pdf`;
+      ownDownload.current = blob;
       setOutBlob({ blob, name: outName });
       downloadBlob(blob, outName);
       setStatus(`Saved ${bookmarks.length} lossless bookmarks into ${outName} (${formatBytes(blob.size)})`);
     } catch (e: any) {
+      if (generation !== selection.current) return;
       setError(e?.message || 'Could not write bookmarks to PDF.');
     }
   };
@@ -730,7 +784,7 @@ function PdfBookmarksCreatorTool() {
             ) : bookmarks.map((b, i) => (
               <div key={b.id} className="flex flex-wrap items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-800 p-2" style={{ marginLeft: `${b.level * 20}px` }}>
                 <input value={b.title} onChange={(e) => { const val = e.currentTarget.value; setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, title: val } : x))); }} className="input-field flex-1 min-w-[160px]" aria-label={`Bookmark ${i + 1} title`} />
-                <label className="flex items-center gap-1 text-xs"><span>Pg</span><input type="number" min={1} max={pageCount} value={b.page} onChange={(e) => { const val = Math.max(1, Math.min(pageCount, Number(e.currentTarget.value) || 1)); setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, page: val } : x))); }} className="input-field w-16" /></label>
+                <label className="flex items-center gap-1 text-xs"><span>Pg</span><input type="number" min={1} max={pageCount} value={b.page} onChange={(e) => { const val = Math.max(1, Math.min(pageCount, Number(e.currentTarget.value) || 1)); setBookmarks((prev) => prev.map((x) => (x.id === b.id && val !== x.page ? { ...x, page: val, namedTarget: undefined } : x))); }} className="input-field w-16" /></label>
                 <button type="button" title="Outdent" onClick={() => setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, level: Math.max(0, x.level - 1) as 0 | 1 | 2 } : x)))} className="btn-secondary px-2 py-1 text-xs">←</button>
                 <button type="button" title="Indent" onClick={() => setBookmarks((prev) => prev.map((x) => (x.id === b.id ? { ...x, level: Math.min(2, x.level + 1) as 0 | 1 | 2 } : x)))} className="btn-secondary px-2 py-1 text-xs">→</button>
                 <button type="button" title="Move up" onClick={() => moveItem(i, -1)} className="btn-secondary px-2 py-1 text-xs">↑</button>
@@ -740,8 +794,8 @@ function PdfBookmarksCreatorTool() {
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-2 pt-2">
-            <button type="button" onClick={saveBookmarkedPdf} className="btn-primary min-h-[44px]">Save Bookmarks & Download PDF</button>
-            {outBlob && <button type="button" onClick={() => downloadBlob(outBlob.blob, outBlob.name)} className="btn-secondary min-h-[44px]">Download Again ({formatBytes(outBlob.blob.size)})</button>}
+            <button type="button" disabled={!pdfBytes} onClick={saveBookmarkedPdf} className="btn-primary min-h-[44px]">Save Bookmarks & Download PDF</button>
+            {outBlob && <button type="button" onClick={() => { if (ownDownload.current === outBlob.blob) downloadBlob(outBlob.blob, outBlob.name); }} className="btn-secondary min-h-[44px]">Download Again ({formatBytes(outBlob.blob.size)})</button>}
           </div>
           {status && <p id="react-status-line" className="text-xs text-emerald-500">{status}</p>}
           {error && <p className="text-xs text-red-500">{error}</p>}

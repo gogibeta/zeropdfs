@@ -1292,7 +1292,9 @@ function WordFreqTool() {
   const [dropStop, setDropStop] = useState(false);
   const [minLen, setMinLen] = useState(1);
   const { rows, total, unique } = useMemo(() => {
-    const words = (text.toLowerCase().match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) || [])
+    // Count canonically equivalent spellings together without changing the entered text.
+    const normalized = text.normalize('NFC').toLowerCase().normalize('NFC');
+    const words = (normalized.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:['’]\p{L}[\p{L}\p{M}]*)?/gu) || [])
       .filter((w) => w.length >= minLen && (!dropStop || !STOP_WORDS.has(w)));
     const counts = new Map<string, number>();
     for (const w of words) counts.set(w, (counts.get(w) || 0) + 1);
