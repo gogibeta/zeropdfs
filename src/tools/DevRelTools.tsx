@@ -17418,6 +17418,1020 @@ function MrrArrTool() {
 }
 
 
+
+/* ================= Batch 125 — brokefounder pack part 19 ================= */
+// mrr-growth-projector, nda-generator, negative-keyword-list-builder,
+// okr-builder, on-call-schedule-builder, onboarding-checklist-builder.
+// Skipped by function: nps-calculator (Net Promoter, already ours; pension
+// is nps-pension-calculator) and npv-and-irr-calculator already ours;
+// og-image-generator is PARTIAL vs og-image-maker (templates + meta tags
+// missing) — left as an open gap, not duplicated.
+
+const MONTHS125 = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const DAYS125 = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const pad125 = (n: number) => String(n).padStart(2, '0');
+const iso125 = (d: Date) => d.getFullYear() + '-' + pad125(d.getMonth() + 1) + '-' + pad125(d.getDate());
+const parseDate125 = (s: string) => {
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+};
+const addDays125 = (d: Date, n: number) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const fmtDate125 = (d: Date) => d.getDate() + ' ' + MONTHS125[d.getMonth()].slice(0, 3) + ' ' + d.getFullYear();
+const slug125 = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'export';
+
+/* ---- MRR growth projector ---- */
+const MRRG_EXAMPLE125 = { currency: '$', mrr: '4000', growth: '12', target: '10000' };
+function MrrGrowthTool() {
+  const [st, setSt] = useLocal120('zp-mrr-growth-125', MRRG_EXAMPLE125);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const mrr = num124(st.mrr), g = num124(st.growth) / 100, target = num124(st.target);
+    const rows: { label: string; mrr: number }[] = [{ label: 'Today', mrr }];
+    const now = new Date();
+    for (let i = 1; i <= 12; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+      rows.push({ label: MONTHS125[d.getMonth()] + ' ' + d.getFullYear(), mrr: mrr * Math.pow(1 + g, i) });
+    }
+    let months: number | null = null;
+    if (mrr >= target && target > 0) months = 0;
+    else if (mrr > 0 && g > 0 && target > mrr) months = Math.ceil(Math.log(target / mrr) / Math.log(1 + g));
+    const hit = months !== null && months > 0 ? new Date(now.getFullYear(), now.getMonth() + months, 1) : null;
+    const in12 = mrr * Math.pow(1 + g, 12);
+    const needed = mrr > 0 && target > 0 ? (Math.pow(target / mrr, 1 / 12) - 1) * 100 : 0;
+    const yearly = (Math.pow(1 + g, 12) - 1) * 100;
+    return { mrr, g, target, rows, months, hit, in12, needed, yearly };
+  }, [st]);
+  const headline = r.months === null
+    ? 'At ' + num124(st.growth) + '% a month this never reaches ' + money124(cur, r.target) + ' — growth has to be above zero, and the target above today.'
+    : r.months === 0
+      ? 'Already there: ' + money124(cur, r.mrr) + ' MRR is at or past the ' + money124(cur, r.target) + ' target.'
+      : 'At ' + num124(st.growth) + '% a month you reach ' + money124(cur, r.target) + ' MRR in ' + (r.hit ? MONTHS125[r.hit.getMonth()] + ' ' + r.hit.getFullYear() : '') + ' — ' + r.months + ' month' + (r.months === 1 ? '' : 's') + ' from now.';
+  const summary = headline + ' MRR in 12 months ' + money124(cur, r.in12) + ' (ARR ' + money124(cur, r.in12 * 12) +
+    '); growth needed to hit the target within a year is ' + r.needed.toFixed(1) + '% a month; yearly growth compounded is ' + Math.round(r.yearly) + '%.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">When do you hit your MRR target? Enter today's MRR and your net monthly growth — churn already taken out — and see the month you get there.</p>
+      <p className="text-sm" role="status"><strong>{r.months === null ? 'No arrival date' : r.months === 0 ? 'Target already reached' : 'Time to ' + money124(cur, r.target) + ' MRR: ' + r.months + ' months'}</strong> — {headline}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label={'Time to ' + money124(cur, r.target) + ' MRR'} value={r.months === null ? 'Never' : r.months + ' months'} note={r.hit ? MONTHS125[r.hit.getMonth()] + ' ' + r.hit.getFullYear() : 'at the current growth rate'} />
+        <Stat124 label="MRR in 12 months" value={money124(cur, r.in12)} note={'ARR ' + money124(cur, r.in12 * 12)} />
+        <Stat124 label="Growth to hit it in a year" value={r.needed.toFixed(1) + '%'} note="per month, every month" />
+        <Stat124 label="Yearly growth" value={Math.round(r.yearly) + '%'} note="compounded" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Month</th><th className={thCls}>MRR</th><th className={thCls}>ARR</th></tr></thead>
+          <tbody>{r.rows.map((row, i) => (
+            <tr key={row.label} className={'border-t border-[#e6e7ea] dark:border-[#323238]' + (r.months === i && i > 0 ? ' font-semibold' : '')}>
+              <td className={tdCls}>{row.label}{r.months === i && i > 0 ? ' — target reached' : ''}</td>
+              <td className={tdCls}>{money124(cur, row.mrr)}</td><td className={tdCls}>{money124(cur, row.mrr * 12)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label={'MRR today (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.mrr} onChange={(e) => set('mrr', e.target.value)} /></Field>
+        <Field label="Net growth per month % — your average over the last few months"><input className={inputCls} inputMode="decimal" value={st.growth} onChange={(e) => set('growth', e.target.value)} /></Field>
+        <Field label={'Target MRR (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MRRG_EXAMPLE125)}>Early SaaS example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, mrr: '25000', growth: '10', target: '100000' })}>Road to $100k example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, mrr: '800', growth: '8', target: '5000' })}>Indie maker example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MRRG_EXAMPLE125)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Growth compounds at the same rate every month, so long projections are optimistic — rates usually slow as you get bigger. Use net growth (new minus churned); if you only know gross new MRR, subtract churn first. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- NDA generator ---- */
+const NDA_EXAMPLE125 = {
+  type: 'mutual', effective: '', purpose: 'evaluating a possible partnership to integrate their products',
+  lasts: '2', secret: '3', law: 'England and Wales', courts: '',
+  p1: 'Larkspur Labs Ltd', p1addr: '18 Harbour Street\nBristol BS1 4XE\nUnited Kingdom', p1by: 'Sam Rivera', p1title: 'Chief executive officer',
+  p2: 'Bluebird Analytics Inc.', p2addr: '500 Market Street, Suite 12\nSan Francisco, CA 94105\nUnited States', p2by: 'Jordan Lee', p2title: 'Head of partnerships',
+  exclusions: true, ret: true, licence: true, remedies: true, paper: 'A4', datefmt: 'uk',
+};
+const numWord125 = (n: number) => ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][n] || String(n);
+function buildNda125(st: any) {
+  const mutual = st.type !== 'oneway';
+  const eff = parseDate125(st.effective) || new Date();
+  const dateStr = st.datefmt === 'us'
+    ? MONTHS125[eff.getMonth()] + ' ' + eff.getDate() + ', ' + eff.getFullYear()
+    : eff.getDate() + ' ' + MONTHS125[eff.getMonth()] + ' ' + eff.getFullYear();
+  const p1 = st.p1.trim() || '[First party]', p2 = st.p2.trim() || '[Second party]';
+  const addr = (a: string) => a.trim() ? ', of ' + a.trim().replace(/\n+/g, ', ') : '';
+  const lasts = num124(st.lasts), secret = num124(st.secret);
+  const clauses: [string, string][] = [];
+  clauses.push(['Purpose', (mutual
+    ? 'The Parties expect to share confidential information with each other for the purpose of '
+    : p1 + ' expects to share confidential information with ' + p2 + ' for the purpose of ') +
+    (st.purpose.trim() || '[describe the purpose]') + ' (the "Purpose").']);
+  clauses.push(['Confidential information', '"Confidential Information" is information that ' +
+    (mutual ? 'one Party (the "Disclosing Party") shares with the other (the "Receiving Party")'
+      : p1 + ' (the "Disclosing Party") shares with ' + p2 + ' (the "Receiving Party")') +
+    ', whether before or after the Effective Date, in writing, in conversation, electronically or by showing it, where it is marked confidential or a reasonable person would treat it as confidential from its nature and the circumstances. It covers plans, finances, customer and supplier details, designs, software and source code, know-how and trade secrets, and any notes or copies that contain them.']);
+  if (st.exclusions) clauses.push(['Exclusions', 'Confidential Information does not include information the Receiving Party can show: (a) is or becomes public without any breach of this Agreement; (b) it already lawfully knew, with no duty to keep it secret; (c) it lawfully receives from someone else who was free to share it; or (d) it develops on its own, without using or referring to the Confidential Information.']);
+  clauses.push(['What the Receiving Party must do', 'The Receiving Party must: (a) use the Confidential Information only for the Purpose; (b) keep it secret and protect it with at least the care it gives its own confidential information, and never less than reasonable care; (c) share it only with its staff, officers, professional advisers and contractors who need it for the Purpose and who are bound to keep it secret on terms at least as protective as these, and it is responsible for what they do; and (d) tell the Disclosing Party promptly in writing if it learns of any unauthorised use or disclosure.']);
+  clauses.push(['Disclosure required by law', 'The Receiving Party may disclose Confidential Information where the law, a regulator or a court requires it. Where it is allowed to, it must first give the Disclosing Party prompt written notice so it can seek protection, and it must disclose only the part that is required.']);
+  if (st.ret) clauses.push(['Return or destruction', 'When this Agreement ends, or sooner if the Disclosing Party asks in writing, the Receiving Party must promptly return or destroy the Confidential Information and its copies, and confirm that in writing if asked. It may keep copies the law requires it to keep, and copies held in routine electronic backups; those stay covered by this Agreement for as long as they are kept.']);
+  if (st.licence) clauses.push(['No licence', 'The Confidential Information stays the property of the Disclosing Party. Nothing here gives the Receiving Party any licence or right in it, or under any patent, copyright, trade mark or other intellectual property, beyond using it for the Purpose. It is provided "as is", with no warranty that it is accurate or complete.']);
+  clauses.push(['Term', 'This Agreement starts on the Effective Date and ' +
+    (lasts > 0 ? 'runs for ' + numWord125(lasts) + ' (' + lasts + ') year' + (lasts === 1 ? '' : 's') + ', unless either Party ends it sooner with at least 30 days\' written notice.'
+      : 'continues until either Party ends it with at least 30 days\' written notice.') +
+    (secret > 0 ? ' The duties in this Agreement continue for ' + numWord125(secret) + ' (' + secret + ') year' + (secret === 1 ? '' : 's') + ' after it ends, and for trade secrets, for as long as they remain trade secrets under the applicable law.'
+      : ' The duties in this Agreement continue after it ends for as long as the information remains confidential, and for trade secrets, for as long as they remain trade secrets under the applicable law.') +
+    ' Ending this Agreement does not affect rights or duties that arose before it ended.']);
+  if (st.remedies) clauses.push(['Remedies', 'The Receiving Party accepts that unauthorised use or disclosure may cause harm that money alone cannot put right, so the Disclosing Party may ask a court for an injunction, specific performance or other equitable relief, as well as any other remedy available to it.']);
+  clauses.push(['General', '(a) This is the entire agreement between the Parties about its subject matter and replaces any earlier understanding about it. (b) It can only be changed in writing, signed by both Parties. (c) Neither Party may assign or transfer it without the other Party\'s written consent. (d) Nothing here obliges either Party to share any particular information, or to enter into any further agreement or transaction. (e) If any part of it is unenforceable, the rest stays in effect. (f) It may be signed in counterparts and electronically, and each signed copy counts as an original.']);
+  const law = st.law.trim() || '[governing law]';
+  const courts = st.courts.trim() || ('the courts of ' + law);
+  clauses.push(['Governing law', 'This Agreement, and any dispute arising from it, are governed by the laws of ' + law + '. ' +
+    courts.charAt(0).toUpperCase() + courts.slice(1) + ' have exclusive jurisdiction over any such dispute.']);
+  const title = mutual ? 'Mutual non-disclosure agreement' : 'Non-disclosure agreement';
+  const intro = 'This ' + (mutual ? 'mutual ' : '') + 'non-disclosure agreement (the "Agreement") is made on ' + dateStr +
+    ' (the "Effective Date") between:\n(1) ' + p1 + addr(st.p1addr) + '; and\n(2) ' + p2 + addr(st.p2addr) + ',\n' +
+    (mutual ? 'each a "Party" and together the "Parties".' : 'together the "Parties".');
+  const sig = (name: string, by: string, ttl: string) =>
+    'Signed for and on behalf of ' + name + '\n\nSignature: ___________________________\nName: ' + (by.trim() || '___________________________') +
+    '\nTitle: ' + (ttl.trim() || '___________________________') + '\nDate: ___________________________';
+  const text = title + '\n\n' + intro + '\n\n' +
+    clauses.map(([h, b], i) => (i + 1) + '. ' + h + '\n' + b).join('\n\n') +
+    '\n\nSigned by the authorised representatives of the Parties on the dates below.\n\n' +
+    sig(p1, st.p1by, st.p1title) + '\n\n' + sig(p2, st.p2by, st.p2title) + '\n';
+  const md = '# ' + title + '\n\n' + intro.replace(/\n/g, '  \n') + '\n\n' +
+    clauses.map(([h, b], i) => '## ' + (i + 1) + '. ' + h + '\n\n' + b).join('\n\n') +
+    '\n\nSigned by the authorised representatives of the Parties on the dates below.\n\n' +
+    sig(p1, st.p1by, st.p1title).replace(/\n/g, '  \n') + '\n\n' + sig(p2, st.p2by, st.p2title).replace(/\n/g, '  \n') + '\n';
+  const file = (mutual ? 'mutual-nda-' : 'nda-') + slug125(p2) + '.pdf';
+  return { mutual, title, intro, clauses, text, md, file, dateStr };
+}
+function NdaTool() {
+  const [st, setSt] = useLocal120('zp-nda-125', NDA_EXAMPLE125);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => buildNda125(st), [st]);
+  const [pdfNote, setPdfNote] = useState('');
+  const downloadPdf = async () => {
+    try {
+      const { PDFDocument, StandardFonts } = await import('pdf-lib');
+      const doc = await PDFDocument.create();
+      const font = await doc.embedFont(StandardFonts.TimesRoman);
+      const bold = await doc.embedFont(StandardFonts.TimesRomanBold);
+      const size: [number, number] = st.paper === 'Letter' ? [612, 792] : [595.28, 841.89];
+      const margin = 64, width = size[0] - margin * 2;
+      let page = doc.addPage(size); let y = size[1] - margin;
+      const clean = (s: string) => s.replace(/[^\x20-\x7E\n]/g, (c) => ({ '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-' } as any)[c] || '?');
+      const draw = (s: string, f: any, fs: number, gap: number) => {
+        for (const para of clean(s).split('\n')) {
+          const words = para.split(/\s+/).filter(Boolean);
+          let line = '';
+          const flush = () => {
+            if (y < margin + fs) { page = doc.addPage(size); y = size[1] - margin; }
+            page.drawText(line, { x: margin, y, size: fs, font: f });
+            y -= fs * 1.45;
+          };
+          if (!words.length) { y -= fs * 0.8; continue; }
+          for (const w of words) {
+            if (f.widthOfTextAtSize((line + ' ' + w).trim(), fs) > width && line) { flush(); line = w; }
+            else line = (line + ' ' + w).trim();
+          }
+          if (line) flush();
+        }
+        y -= gap;
+      };
+      draw(r.title, bold, 17, 10);
+      draw(r.intro, font, 11, 8);
+      r.clauses.forEach(([h, b], i) => { draw((i + 1) + '. ' + h, bold, 11.5, 2); draw(b, font, 11, 8); });
+      draw('Signed by the authorised representatives of the Parties on the dates below.', font, 11, 14);
+      const sigPdf = (name: string, by: string, ttl: string) => {
+        draw('Signed for and on behalf of ' + name, bold, 11, 22);
+        draw('Signature: ___________________________', font, 11, 4);
+        draw('Name: ' + (by.trim() || '___________________________'), font, 11, 4);
+        draw('Title: ' + (ttl.trim() || '___________________________'), font, 11, 4);
+        draw('Date: ___________________________', font, 11, 18);
+      };
+      sigPdf(st.p1.trim() || '[First party]', st.p1by, st.p1title);
+      sigPdf(st.p2.trim() || '[Second party]', st.p2by, st.p2title);
+      const bytes = await doc.save();
+      downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }), r.file);
+      setPdfNote('Downloaded ' + r.file + ' (' + st.paper + ').');
+    } catch (e: any) {
+      setPdfNote('PDF failed in this browser (' + (e && e.message ? e.message : 'unknown error') + ') — copy the text instead.');
+    }
+  };
+  const check = (k: string, label: string, note: string) => (
+    <label className="flex min-h-[44px] cursor-pointer items-start gap-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+      <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={!!st[k]} onChange={(e) => set(k, e.target.checked)} />
+      <span className="text-sm"><strong>{label}</strong><span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</span></span>
+    </label>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Fill in a mutual or one-way non-disclosure agreement in plain English, watch it update as you type, and download it as a PDF to sign.</p>
+      <p className="text-sm" role="status"><strong>{r.mutual ? 'Mutual NDA' : 'One-way NDA'}, {r.clauses.length} clauses</strong> — effective {r.dateStr}, between {st.p1.trim() || 'first party'} and {st.p2.trim() || 'second party'}. A template, not legal advice: have a lawyer read it before you rely on it for anything that matters.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Type">
+          <select className={inputCls} value={st.type} onChange={(e) => set('type', e.target.value)}>
+            <option value="mutual">Mutual: both share</option>
+            <option value="oneway">One-way: first party shares</option>
+          </select>
+        </Field>
+        <Field label="Effective date — leave empty for today"><input type="date" className={inputCls} value={st.effective} onChange={(e) => set('effective', e.target.value)} /></Field>
+        <Field label="Purpose — finishes “for the purpose of…”"><input className={inputCls} value={st.purpose} onChange={(e) => set('purpose', e.target.value)} /></Field>
+        <Field label="Agreement lasts (years) — empty: until ended"><input className={inputCls} inputMode="decimal" value={st.lasts} onChange={(e) => set('lasts', e.target.value)} /></Field>
+        <Field label="Kept secret for (years after it ends)"><input className={inputCls} inputMode="decimal" value={st.secret} onChange={(e) => set('secret', e.target.value)} /></Field>
+        <Field label="Governing law — e.g. England and Wales, the State of Delaware"><input className={inputCls} value={st.law} onChange={(e) => set('law', e.target.value)} /></Field>
+        <Field label="Courts for disputes — empty uses the governing law's courts"><input className={inputCls} value={st.courts} onChange={(e) => set('courts', e.target.value)} /></Field>
+        <Field label="Paper">
+          <select className={inputCls} value={st.paper} onChange={(e) => set('paper', e.target.value)}>
+            <option value="A4">A4</option><option value="Letter">US Letter</option>
+          </select>
+        </Field>
+        <Field label="Date format">
+          <select className={inputCls} value={st.datefmt} onChange={(e) => set('datefmt', e.target.value)}>
+            <option value="uk">3 December 2026</option><option value="us">December 3, 2026</option>
+          </select>
+        </Field>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {([['p1', 'First party'], ['p2', 'Second party']] as [string, string][]).map(([k, label]) => (
+          <div key={k} className="space-y-4 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <p className="text-sm font-semibold">{label}</p>
+            <Field label="Legal name — the company or person signing, as registered"><input className={inputCls} value={st[k]} onChange={(e) => set(k, e.target.value)} /></Field>
+            <Field label="Address"><textarea className={inputCls} rows={3} value={st[k + 'addr']} onChange={(e) => set(k + 'addr', e.target.value)} /></Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Signed by"><input className={inputCls} value={st[k + 'by']} onChange={(e) => set(k + 'by', e.target.value)} /></Field>
+              <Field label="Their title"><input className={inputCls} value={st[k + 'title']} onChange={(e) => set(k + 'title', e.target.value)} /></Field>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {check('exclusions', 'Standard exclusions', 'Public information, what they already knew, received from others or developed on their own')}
+        {check('ret', 'Return or destruction', 'Hand back or delete the information when asked or when the agreement ends')}
+        {check('licence', 'No licence', 'Sharing information gives no rights to it or to any intellectual property')}
+        {check('remedies', 'Remedies', 'The discloser can ask a court to stop a breach, not only claim damages')}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPdf}>Download {r.file}</button>
+        <CopyBtn text={r.text} label="Copy as text" />
+        <CopyBtn text={r.md} label="Copy as Markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(NDA_EXAMPLE125)}>Reset and forget my answers</button>
+      </div>
+      {pdfNote ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]" role="status">{pdfNote}</p> : null}
+      <Output label="The agreement" text={r.text} />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Trade secrets stay protected for as long as they are secret. Two to five years of secrecy after the agreement ends is common for business information. Your answers are saved in this browser only; the PDF is made on your device and uses a standard font, so unusual characters are replaced.</p>
+    </div>
+  );
+}
+
+/* ---- Negative keyword list builder ---- */
+const NEG_THEMES125: { id: string; name: string; note: string; words: string[] }[] = [
+  { id: 'jobs', name: 'Jobs and careers', note: 'People looking for work, not for what you sell.', words: ['job', 'jobs', 'career', 'careers', 'hiring', 'salary', 'salaries', 'vacancy', 'vacancies', 'internship', 'internships', 'recruiter', 'recruiters', 'recruitment', 'resume', 'cv', 'interview questions', 'apprenticeship', 'employment'] },
+  { id: 'free', name: 'Free and cheap', note: 'Bargain hunters. If you offer a free plan or trial, untick free or protect free trial below.', words: ['free', 'freeware', 'cheap', 'cheapest', 'cheaper', 'bargain', 'coupon', 'coupons', 'coupon code', 'promo code', 'discount code', 'voucher', 'voucher code', 'low cost', 'giveaway'] },
+  { id: 'learn', name: 'Learning and DIY', note: 'People who want to learn it or do it themselves.', words: ['how to', 'tutorial', 'tutorials', 'course', 'courses', 'training', 'certification', 'class', 'classes', 'diy', 'do it yourself', 'guide', 'ebook', 'pdf', 'book', 'books', 'learn', 'lesson', 'lessons', 'homework', 'school', 'university', 'college', 'degree', 'template', 'templates', 'example', 'examples'] },
+  { id: 'research', name: 'Research and definitions', note: 'Looking up what something means, far from buying.', words: ['what is', 'what are', 'definition', 'define', 'meaning', 'meaning of', 'wiki', 'wikipedia', 'history of', 'statistics', 'facts', 'thesis', 'dissertation', 'essay', 'research paper', 'journal'] },
+  { id: 'piracy', name: 'Downloads and piracy', note: 'Looking for something to download for nothing.', words: ['download', 'free download', 'crack', 'cracked', 'keygen', 'serial key', 'license key', 'activation code', 'torrent', 'torrents', 'pirate', 'pirated', 'nulled', 'warez', 'apk', 'mod apk'] },
+  { id: 'reviews', name: 'Reviews and complaints', note: 'Unhappy customers and legal trouble. Plain review searches stay in on purpose: people comparing products search for reviews.', words: ['complaint', 'complaints', 'scam', 'scams', 'fraud', 'lawsuit', 'class action', 'sue', 'rip off', 'ripoff', 'bad reviews', 'negative reviews', 'worst'] },
+  { id: 'logins', name: 'Logins and support', note: 'Existing customers looking for the login page or help, who would click your ad anyway.', words: ['login', 'log in', 'sign in', 'signin', 'my account', 'customer service', 'customer support', 'support number', 'phone number', 'contact number', 'cancel subscription', 'unsubscribe', 'refund', 'forgot password', 'password reset'] },
+  { id: 'used', name: 'Used and second hand', note: 'Buyers of used goods, when you only sell new.', words: ['used', 'second hand', 'secondhand', 'pre owned', 'preowned', 'refurbished', 'ex display', 'ex demo', 'for parts', 'spares'] },
+  { id: 'wholesale', name: 'Wholesale', note: 'Bulk and trade buyers, when you sell to end customers.', words: ['wholesale', 'wholesaler', 'wholesalers', 'bulk', 'bulk buy', 'distributor', 'distributors', 'supplier', 'suppliers', 'manufacturer', 'manufacturers', 'factory', 'oem', 'white label', 'private label', 'dropship', 'dropshipping', 'trade price'] },
+];
+const NEG_PRESETS125: Record<string, string[]> = {
+  saas: ['jobs', 'free', 'learn', 'research', 'piracy', 'reviews', 'logins'],
+  ecommerce: ['jobs', 'free', 'learn', 'reviews', 'logins', 'used', 'wholesale'],
+  local: ['jobs', 'free', 'learn', 'research', 'reviews', 'wholesale'],
+  b2b: ['jobs', 'learn', 'research', 'piracy', 'reviews', 'logins'],
+};
+const NEG_EXAMPLE125 = {
+  preset: 'saas', on: NEG_PRESETS125.saas, excluded: [] as string[], locations: '',
+  own: 'excel\ngoogle sheets\nprintable\nJobs\nfree   download',
+  protect: 'free trial\ninvoice template', match: 'broad', sort: false, minus: false,
+};
+const normKw125 = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
+function NegativeKeywordsTool() {
+  const [st, setSt] = useLocal120('zp-negative-keywords-125', NEG_EXAMPLE125);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const protect = String(st.protect || '').split(/[\n,]+/).map(normKw125).filter(Boolean);
+    const blocks = (neg: string) => {
+      const nw = neg.split(' ');
+      for (const p of protect) {
+        const pw = p.split(' ');
+        if (nw.every((w) => pw.includes(w))) return p;
+        if (pw.every((w) => nw.includes(w))) return p;
+      }
+      return '';
+    };
+    const seen = new Map<string, string>();
+    const kept: { kw: string; from: string }[] = [];
+    const dropped: { kw: string; from: string; why: string }[] = [];
+    const dupes: { kw: string; from: string; already: string }[] = [];
+    const add = (raw: string, from: string) => {
+      const kw = normKw125(raw.replace(/^-\s*/, '').replace(/^["[]|["\]]$/g, ''));
+      if (!kw) return;
+      if (seen.has(kw)) { dupes.push({ kw, from, already: seen.get(kw) || '' }); return; }
+      seen.set(kw, from);
+      const hit = blocks(kw);
+      if (hit) dropped.push({ kw, from, why: 'Would block "' + hit + '"' });
+      else kept.push({ kw, from });
+    };
+    const perTheme: { name: string; count: number }[] = [];
+    for (const t of NEG_THEMES125) {
+      if (!st.on.includes(t.id)) continue;
+      const before = kept.length;
+      t.words.forEach((w) => { if (!st.excluded.includes(t.id + ':' + w)) add(w, t.name); });
+      perTheme.push({ name: t.name, count: kept.length - before });
+    }
+    const locs = String(st.locations || '').split(/[\n,]+/).map((s: string) => s.trim()).filter(Boolean);
+    if (locs.length) {
+      const before = kept.length;
+      locs.forEach((w: string) => add(w, 'Locations you do not serve'));
+      perTheme.push({ name: 'Locations you do not serve', count: kept.length - before });
+    }
+    const ownBefore = kept.length;
+    String(st.own || '').split(/[\n,]+/).forEach((w: string) => add(w, 'Your words'));
+    perTheme.push({ name: 'Your words', count: kept.length - ownBefore });
+    const ordered = st.sort ? [...kept].sort((a, b) => a.kw.localeCompare(b.kw)) : kept;
+    const fmt = (kw: string) => (st.minus ? '-' : '') + (st.match === 'phrase' ? '"' + kw + '"' : st.match === 'exact' ? '[' + kw + ']' : kw);
+    return { kept, ordered, dropped, dupes, perTheme, text: ordered.map((k) => fmt(k.kw)).join('\n') };
+  }, [st]);
+  const toggleTheme = (id: string) => set('on', st.on.includes(id) ? st.on.filter((x: string) => x !== id) : [...st.on, id]);
+  const toggleWord = (key: string) => set('excluded', st.excluded.includes(key) ? st.excluded.filter((x: string) => x !== key) : [...st.excluded, key]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Stop paying for clicks from job seekers, students and bargain hunters. Start from themes picked for your industry, add your own words, and protect the terms you sell on.</p>
+      <p className="text-sm" role="status"><strong>{r.kept.length} negative keywords</strong>, {st.match} match, one per line, ready to paste into Google Ads or Google Ads Editor. {r.dupes.length} duplicate{r.dupes.length === 1 ? '' : 's'} removed. {r.dropped.length} negative{r.dropped.length === 1 ? '' : 's'} dropped to protect your terms.</p>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy list" />
+        <DlBtn text={r.text + '\n'} filename="negative-keywords.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(NEG_EXAMPLE125)}>Reset and forget my inputs</button>
+      </div>
+      <Output label={'The list — ' + r.kept.length + ' negatives, ' + st.match + ' match'} text={r.text} />
+      {r.dropped.length ? (
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm">
+            <thead><tr><th className={thCls}>Dropped to protect your terms</th><th className={thCls}>From</th><th className={thCls}>Why</th></tr></thead>
+            <tbody>{r.dropped.map((d) => (
+              <tr key={d.kw} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+                <td className={tdCls}>{d.kw}</td><td className={tdCls}>{d.from}</td><td className={tdCls}>{d.why}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      ) : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Where the list comes from: {r.perTheme.map((t) => t.name + ' ' + t.count).join(' · ')}.
+        {r.dupes.length ? ' Duplicates removed: ' + r.dupes.map((d) => d.kw + ' (' + d.from + ', already in ' + d.already + ')').join('; ') + ' — compared ignoring case and extra spaces, the first one stays.' : ''}
+        {' '}Negatives do not match close variants: jobs does not block job, so the themes list both. Broad negatives block a search containing all their words in any order, phrase negatives need the words together in that order, exact negatives block only that search.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Start from — picking an industry ticks its themes; your own words stay">
+          <select className={inputCls} value={st.preset} onChange={(e) => setSt({ ...st, preset: e.target.value, on: NEG_PRESETS125[e.target.value] || st.on })}>
+            <option value="saas">SaaS — software sold online</option>
+            <option value="ecommerce">E-commerce</option>
+            <option value="local">Local services</option>
+            <option value="b2b">B2B services</option>
+          </select>
+        </Field>
+        <Field label="Match type">
+          <select className={inputCls} value={st.match} onChange={(e) => set('match', e.target.value)}>
+            <option value="broad">Broad</option>
+            <option value="phrase">&quot;Phrase&quot;</option>
+            <option value="exact">[Exact]</option>
+          </select>
+        </Field>
+        <div className="space-y-2">
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.sort} onChange={(e) => set('sort', e.target.checked)} /> Sort A to Z (otherwise grouped by theme, your words last)</label>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.minus} onChange={(e) => set('minus', e.target.checked)} /> Put a minus sign in front</label>
+        </div>
+      </div>
+      <div className="space-y-3">
+        <p className="text-sm font-semibold">Themes — {st.on.length} on. Tap a word to leave it out.</p>
+        {NEG_THEMES125.map((t) => (
+          <div key={t.id} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <label className="flex min-h-[44px] cursor-pointer items-start gap-2">
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={st.on.includes(t.id)} onChange={() => toggleTheme(t.id)} />
+              <span className="text-sm"><strong>{t.name} ({t.words.length})</strong><span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{t.note}</span></span>
+            </label>
+            {st.on.includes(t.id) ? (
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {t.words.map((w) => {
+                  const off = st.excluded.includes(t.id + ':' + w);
+                  return (
+                    <button key={w} type="button" aria-pressed={!off} onClick={() => toggleWord(t.id + ':' + w)}
+                      className={'min-h-[36px] rounded-full border px-3 text-xs ' + (off ? 'border-[#e6e7ea] text-[#7b7f8a] line-through dark:border-[#323238]' : 'border-[#3a95f5] font-semibold')}>
+                      {w}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <Field label="Locations you do not serve — towns, regions or countries, one per line">
+          <textarea className={inputCls} rows={5} value={st.locations} onChange={(e) => set('locations', e.target.value)} placeholder={'e.g.\nScotland\nTexas'} />
+        </Field>
+        <Field label="Your own negatives — one per line or comma separated; -word, “phrase” and [exact] marks are removed, then the match type is applied">
+          <textarea className={inputCls + ' font-mono text-xs'} rows={5} value={st.own} onChange={(e) => set('own', e.target.value)} />
+        </Field>
+        <Field label="Never negate — your product, brand and service terms; any negative that would block them is dropped and listed">
+          <textarea className={inputCls + ' font-mono text-xs'} rows={5} value={st.protect} onChange={(e) => set('protect', e.target.value)} />
+        </Field>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your themes and words are saved in this browser only — nothing is sent to Google or anywhere else.</p>
+    </div>
+  );
+}
+
+/* ---- OKR builder ---- */
+const OKR_EXAMPLE125 = {
+  quarter: 'Q1', year: String(new Date().getFullYear() + (new Date().getMonth() >= 9 ? 1 : 0)), team: '',
+  objectives: [
+    { text: 'Find a repeatable way to win customers', krs: [
+      { text: 'Weekly signups from organic search', start: '120', target: '400', current: '210', conf: '6' },
+      { text: 'Trial-to-paid conversion %', start: '8', target: '15', current: '10.4', conf: '5' },
+      { text: 'Partnership-sourced trials per month', start: '10', target: '80', current: '30', conf: '5' },
+    ] },
+    { text: 'Make new accounts successful in their first week', krs: [
+      { text: 'New accounts finishing setup on day one %', start: '35', target: '75', current: '55', conf: '7' },
+      { text: 'Median hours to first invoice sent', start: '72', target: '24', current: '46', conf: '6' },
+    ] },
+    { text: 'Keep the customers we already have', krs: [
+      { text: 'Monthly logo churn %', start: '6', target: '3', current: '5.1', conf: '4' },
+      { text: 'Accounts with a second seat %', start: '18', target: '45', current: '27', conf: '4' },
+    ] },
+  ],
+};
+const krPct125 = (kr: any) => {
+  const s = num124(kr.start), t = num124(kr.target), c = num124(kr.current);
+  if (t === s) return 0;
+  return Math.max(0, Math.min(100, ((c - s) / (t - s)) * 100));
+};
+function OkrTool() {
+  const [st, setSt] = useLocal120('zp-okr-125', OKR_EXAMPLE125);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const objs = st.objectives.map((o: any) => {
+      const pcts = o.krs.map(krPct125);
+      const pct = pcts.length ? Math.round(pcts.reduce((a: number, b: number) => a + b, 0) / pcts.length) : 0;
+      return { ...o, pcts, pct };
+    });
+    const overall = objs.length ? Math.round(objs.reduce((a: number, o: any) => a + o.pct, 0) / objs.length) : 0;
+    const allKrs = st.objectives.flatMap((o: any) => o.krs);
+    const conf = allKrs.length ? allKrs.reduce((a: number, k: any) => a + num124(k.conf), 0) / allKrs.length : 0;
+    const stamp = conf >= 7 ? 'On track' : conf >= 4 ? 'At risk' : 'Off track';
+    const checks: string[] = [];
+    st.objectives.forEach((o: any, i: number) => {
+      if (!o.text.trim()) checks.push('Objective ' + (i + 1) + ' is empty — write where you want to be, in words.');
+      else if (/\d/.test(o.text)) checks.push('Objective ' + (i + 1) + ' contains a number — objectives are goals in words; the numbers belong in key results.');
+      if (o.krs.length < 2) checks.push('Objective ' + (i + 1) + ' has ' + o.krs.length + ' key result' + (o.krs.length === 1 ? '' : 's') + ' — two to five measures it from more than one angle.');
+      if (o.krs.length > 5) checks.push('Objective ' + (i + 1) + ' has ' + o.krs.length + ' key results — more than five spreads the team thin.');
+      o.krs.forEach((k: any, j: number) => {
+        if (!k.text.trim()) checks.push('Objective ' + (i + 1) + ', key result ' + (j + 1) + ' has no name.');
+        if (num124(k.start) === num124(k.target)) checks.push('Objective ' + (i + 1) + ', key result ' + (j + 1) + ' has the same start and target — there is nothing to measure.');
+        const c = num124(k.conf);
+        if (c < 1 || c > 10) checks.push('Objective ' + (i + 1) + ', key result ' + (j + 1) + ' confidence should be from 1 to 10.');
+      });
+    });
+    const md = '# OKRs — ' + st.quarter + ' ' + st.year + (st.team.trim() ? ' (' + st.team.trim() + ')' : '') + '\n\n' +
+      'Overall progress ' + overall + '% · ' + stamp + ' · average confidence ' + conf.toFixed(1) + '/10\n\n' +
+      objs.map((o: any, i: number) => '## ' + (i + 1) + '. ' + o.text + ' — ' + o.pct + '%\n\n' +
+        o.krs.map((k: any, j: number) => '- ' + k.text + ': ' + k.start + ' → ' + k.target + ' (now ' + k.current + ', ' +
+          Math.round(o.pcts[j]) + '% of the way, confidence ' + k.conf + '/10)').join('\n')).join('\n\n') + '\n';
+    return { objs, overall, conf, stamp, checks, md, krCount: allKrs.length };
+  }, [st]);
+  const setObj = (i: number, patch: any) => set('objectives', st.objectives.map((o: any, x: number) => x === i ? { ...o, ...patch } : o));
+  const setKr = (i: number, j: number, patch: any) =>
+    setObj(i, { krs: st.objectives[i].krs.map((k: any, x: number) => x === j ? { ...k, ...patch } : k) });
+  const bar = (pct: number) => (
+    <div className="h-2.5 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}>
+      <div className="h-full rounded-full bg-[#3a95f5]" style={{ width: Math.max(0, Math.min(100, pct)) + '%' }} />
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write your quarter's objectives and key results, update the numbers as you go, and see progress per key result, per objective and overall — with checks for the usual OKR mistakes.</p>
+      <p className="text-sm" role="status"><strong>{r.stamp} — overall progress {r.overall}%</strong> for {st.quarter} {st.year}: {st.objectives.length} objectives, {r.krCount} key results. Average confidence {r.conf.toFixed(1)} out of 10.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label={'Overall progress, ' + st.quarter + ' ' + st.year} value={r.overall + '%'} note={r.stamp + ' by average confidence'} />
+        <Stat124 label="Objectives" value={String(st.objectives.length)} note={r.krCount + ' key results'} />
+        <Stat124 label="Average confidence" value={r.conf.toFixed(1) + ' / 10'} note="7+ on track · 4–7 at risk · under 4 off track" />
+        <Stat124 label="Checks" value={r.checks.length ? String(r.checks.length) + ' to fix' : 'All clear'} note={r.checks.length ? 'see the list below' : 'objectives read as goals, 2–5 key results each'} />
+      </div>
+      <div className="space-y-2">
+        {r.objs.map((o: any, i: number) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="mb-1.5 flex flex-wrap justify-between gap-2 text-sm"><span>{i + 1}. {o.text || '(no objective yet)'}</span><strong className="tabular-nums">{o.pct}%</strong></p>
+            {bar(o.pct)}
+          </div>
+        ))}
+      </div>
+      {r.checks.length ? (
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <p className="mb-2 text-sm font-semibold">Checks</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">{r.checks.map((c) => <li key={c}>{c}</li>)}</ul>
+        </div>
+      ) : <p className="text-sm">Checks: all clear — every objective reads as a goal, not a metric, and each has 2 to 5 key results with a start and a target that differ.</p>}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.md} label="Copy as Markdown" />
+        <DlBtn text={r.md} filename={'okrs-' + st.quarter.toLowerCase() + '-' + st.year + '.md'} label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(OKR_EXAMPLE125)}>Seed-stage SaaS example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...OKR_EXAMPLE125, team: '', objectives: [{ text: '', krs: [{ text: '', start: '0', target: '100', current: '0', conf: '5' }, { text: '', start: '0', target: '100', current: '0', conf: '5' }] }] })}>Start blank</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Quarter">
+          <select className={inputCls} value={st.quarter} onChange={(e) => set('quarter', e.target.value)}>
+            <option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option>
+          </select>
+        </Field>
+        <Field label="Year"><input className={inputCls} inputMode="numeric" value={st.year} onChange={(e) => set('year', e.target.value)} /></Field>
+        <Field label="Team or company — optional, used in the export title"><input className={inputCls} value={st.team} onChange={(e) => set('team', e.target.value)} /></Field>
+      </div>
+      {st.objectives.map((o: any, i: number) => (
+        <div key={i} className="space-y-3 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <p className="flex flex-wrap justify-between gap-2 text-sm font-semibold"><span>Objective {i + 1}</span><span className="tabular-nums">{r.objs[i] ? r.objs[i].pct : 0}%</span></p>
+          <Field label="Objective — where you want to be, in words; the numbers go in the key results">
+            <input className={inputCls} value={o.text} onChange={(e) => setObj(i, { text: e.target.value })} />
+          </Field>
+          {o.krs.map((k: any, j: number) => (
+            <div key={j} className="space-y-2 rounded-xl bg-[#f8f9fb] p-3 dark:bg-[#161618]">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                <div className="sm:col-span-2"><Field label={'Key result ' + (j + 1)}><input className={inputCls} value={k.text} onChange={(e) => setKr(i, j, { text: e.target.value })} /></Field></div>
+                <Field label="Start"><input className={inputCls} inputMode="decimal" value={k.start} onChange={(e) => setKr(i, j, { start: e.target.value })} /></Field>
+                <Field label="Target"><input className={inputCls} inputMode="decimal" value={k.target} onChange={(e) => setKr(i, j, { target: e.target.value })} /></Field>
+                <Field label="Current"><input className={inputCls} inputMode="decimal" value={k.current} onChange={(e) => setKr(i, j, { current: e.target.value })} /></Field>
+                <Field label="Confidence /10"><input className={inputCls} inputMode="decimal" value={k.conf} onChange={(e) => setKr(i, j, { conf: e.target.value })} /></Field>
+              </div>
+              <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">
+                {Math.round(krPct125(k))}% of the way{num124(k.target) < num124(k.start) ? ' · lower is better' : ''} · confidence {k.conf}/10
+              </p>
+              {bar(krPct125(k))}
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setObj(i, { krs: o.krs.filter((_: any, x: number) => x !== j) })}>Remove key result</button>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setObj(i, { krs: [...o.krs, { text: '', start: '0', target: '100', current: '0', conf: '5' }] })}>Add a key result</button>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('objectives', st.objectives.filter((_: any, x: number) => x !== i))}>Remove this objective</button>
+          </div>
+        </div>
+      ))}
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('objectives', [...st.objectives, { text: '', krs: [{ text: '', start: '0', target: '100', current: '0', conf: '5' }, { text: '', start: '0', target: '100', current: '0', conf: '5' }] }])}>Add an objective</button>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Progress is how far each key result has moved from its start to its target, so a target below the start — churn going down — works too; it stops at 0% and 100%. An objective is the average of its key results, overall the average of the objectives. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- On-call schedule builder ---- */
+const ONCALL_EXAMPLE125 = {
+  name: 'Support rota',
+  people: [
+    { name: 'Ana', away: '' }, { name: 'Ben', away: '' },
+    { name: 'Chloe', away: '2026-12-21 to 2026-12-24' }, { name: 'Dev', away: '' },
+  ],
+  shift: 'week', customDays: '3', handoffDay: '1', handoffTime: '09:00', tz: 'Europe/London',
+  start: '2026-12-07', weeks: '8', backup: true, holidays: '2026-12-25\n2026-12-26\n2027-01-01', clock12: false,
+};
+const TZ125 = ['Africa/Cairo', 'Africa/Johannesburg', 'Africa/Lagos', 'Africa/Nairobi', 'America/Anchorage', 'America/Argentina/Buenos Aires', 'America/Bogota', 'America/Chicago', 'America/Denver', 'America/Lima', 'America/Los_Angeles', 'America/Mexico_City', 'America/New_York', 'America/Phoenix', 'America/Santiago', 'America/Sao_Paulo', 'America/Toronto', 'America/Vancouver', 'Asia/Bangkok', 'Asia/Dhaka', 'Asia/Dubai', 'Asia/Ho_Chi_Minh', 'Asia/Hong_Kong', 'Asia/Jakarta', 'Asia/Jerusalem', 'Asia/Karachi', 'Asia/Kathmandu', 'Asia/Kolkata', 'Asia/Kuala_Lumpur', 'Asia/Manila', 'Asia/Riyadh', 'Asia/Seoul', 'Asia/Shanghai', 'Asia/Singapore', 'Asia/Taipei', 'Asia/Tehran', 'Asia/Tokyo', 'Australia/Adelaide', 'Australia/Brisbane', 'Australia/Melbourne', 'Australia/Perth', 'Australia/Sydney', 'Europe/Amsterdam', 'Europe/Athens', 'Europe/Berlin', 'Europe/Brussels', 'Europe/Copenhagen', 'Europe/Dublin', 'Europe/Helsinki', 'Europe/Istanbul', 'Europe/Kyiv', 'Europe/Lisbon', 'Europe/London', 'Europe/Madrid', 'Europe/Oslo', 'Europe/Paris', 'Europe/Prague', 'Europe/Rome', 'Europe/Stockholm', 'Europe/Vienna', 'Europe/Warsaw', 'Europe/Zurich', 'Pacific/Auckland', 'Pacific/Honolulu', 'UTC'];
+function zonedToUtc125(date: Date, time: string, tz: string): Date {
+  const [hh, mm] = time.split(':').map(Number);
+  let utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), hh || 0, mm || 0);
+  for (let i = 0; i < 3; i++) {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(utc));
+    const get = (t: string) => +(parts.find((p) => p.type === t) || { value: '0' }).value;
+    const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'));
+    const want = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), hh || 0, mm || 0);
+    const diff = want - asUtc;
+    if (!diff) break;
+    utc += diff;
+  }
+  return new Date(utc);
+}
+function parseAway125(text: string): { from: Date; to: Date }[] {
+  const out: { from: Date; to: Date }[] = [];
+  for (const part of String(text || '').split(/[\n,;]+/)) {
+    const m = part.trim().match(/(\d{4}-\d{2}-\d{2})(?:\s*(?:to|–|—|-)\s*(\d{4}-\d{2}-\d{2}))?/);
+    if (!m) continue;
+    const from = parseDate125(m[1]); const to = m[2] ? parseDate125(m[2]) : from;
+    if (from && to) out.push({ from, to });
+  }
+  return out;
+}
+function buildRota125(st: any) {
+  const people = st.people.map((p: any) => ({ name: p.name.trim() || 'Unnamed', away: parseAway125(p.away) }));
+  const shiftDays = st.shift === 'day' ? 1 : st.shift === 'custom' ? Math.max(1, Math.round(num124(st.customDays)) || 1) : 7;
+  const weeks = Math.max(1, Math.round(num124(st.weeks)) || 1);
+  const start0 = parseDate125(st.start) || new Date();
+  let first = new Date(start0);
+  if (st.shift === 'week') {
+    const want = +st.handoffDay;
+    while (first.getDay() !== want) first = addDays125(first, 1);
+  }
+  const shiftCount = Math.max(1, Math.ceil((weeks * 7) / shiftDays));
+  const holidays = new Set(String(st.holidays || '').split(/[\n,]+/).map((s: string) => s.trim()).filter((s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s)));
+  const isAway = (pi: number, from: Date, to: Date) =>
+    people[pi].away.some((a) => a.from < to && addDays125(a.to, 1) > from);
+  const share = people.map(() => 0), actual = people.map(() => 0);
+  const bShare = people.map(() => 0), bActual = people.map(() => 0);
+  const lastPrimary = people.map(() => -99);
+  let prevPrimary = -1, prevBackup = -1;
+  const shifts: any[] = [];
+  for (let s = 0; s < shiftCount; s++) {
+    const from = addDays125(first, s * shiftDays);
+    const to = addDays125(from, shiftDays);
+    const free = people.map((_: any, i: number) => i).filter((i: number) => !isAway(i, from, to));
+    const pool = free.length ? free : people.map((_: any, i: number) => i);
+    pool.forEach((i: number) => { share[i] += shiftDays / pool.length; });
+    let candidates = pool.filter((i: number) => i !== prevPrimary);
+    if (!candidates.length) candidates = pool;
+    const primary = [...candidates].sort((a, b) =>
+      (share[b] - actual[b]) - (share[a] - actual[a]) || lastPrimary[a] - lastPrimary[b] || a - b)[0];
+    actual[primary] += shiftDays; lastPrimary[primary] = s;
+    let backup = -1;
+    if (st.backup) {
+      const bPool = pool.filter((i: number) => i !== primary);
+      if (bPool.length) {
+        bPool.forEach((i: number) => { bShare[i] += 1 / bPool.length; });
+        let bCand = bPool.filter((i: number) => i !== prevBackup);
+        if (!bCand.length) bCand = bPool;
+        backup = [...bCand].sort((a, b) => (bShare[b] - bActual[b]) - (bShare[a] - bActual[a]) || a - b)[0];
+        bActual[backup] += 1;
+      }
+    }
+    let weekend = 0, hols = 0;
+    for (let d = 0; d < shiftDays; d++) {
+      const day = addDays125(from, d);
+      if (day.getDay() === 0 || day.getDay() === 6) weekend++;
+      if (holidays.has(iso125(day))) hols++;
+    }
+    shifts.push({ n: s + 1, from, to, primary, backup, weekend, hols, uncovered: free.length === 0 });
+    prevPrimary = primary; prevBackup = backup;
+  }
+  const end = addDays125(first, shiftCount * shiftDays);
+  const totals = people.map((p: any, i: number) => ({
+    name: p.name,
+    shifts: shifts.filter((s) => s.primary === i).length,
+    days: actual[i],
+    weekend: shifts.filter((s) => s.primary === i).reduce((a, s) => a + s.weekend, 0),
+    holidays: shifts.filter((s) => s.primary === i).reduce((a, s) => a + s.hols, 0),
+    backup: shifts.filter((s) => s.backup === i).length,
+    awayDays: p.away.reduce((a: number, r: any) => {
+      let n = 0;
+      for (let d = new Date(r.from); d <= r.to; d = addDays125(d, 1)) if (d >= first && d < end) n++;
+      return a + n;
+    }, 0),
+    deficit: share[i] - actual[i],
+  }));
+  const fair = totals.every((t) => Math.abs(t.deficit) <= shiftDays);
+  return { people, shiftDays, weeks, first, end, shifts, totals, fair };
+}
+function ics125(st: any, rota: any, onlyPerson: number) {
+  const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const utc = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const fold = (line: string) => {
+    const out: string[] = [];
+    let rest = line;
+    while (rest.length > 73) { out.push(rest.slice(0, 73)); rest = ' ' + rest.slice(73); }
+    out.push(rest);
+    return out.join('\r\n');
+  };
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ZeroPDF//On-call Schedule Builder//EN',
+    'X-WR-CALNAME:' + esc((st.name || 'On-call rota') + (onlyPerson >= 0 ? ' — ' + rota.people[onlyPerson].name : ''))];
+  for (const s of rota.shifts) {
+    if (onlyPerson >= 0 && s.primary !== onlyPerson && s.backup !== onlyPerson) continue;
+    const role = s.primary === onlyPerson ? 'Primary' : s.backup === onlyPerson ? 'Backup' : '';
+    const start = zonedToUtc125(s.from, st.handoffTime, st.tz);
+    const finish = zonedToUtc125(s.to, st.handoffTime, st.tz);
+    lines.push('BEGIN:VEVENT',
+      'UID:' + slug125(st.name || 'rota') + '-shift-' + s.n + '-' + iso125(s.from) + '@zeropdf.cv',
+      'DTSTAMP:' + utc(new Date()),
+      'DTSTART:' + utc(start), 'DTEND:' + utc(finish),
+      'SUMMARY:' + esc((st.name || 'On-call') + ': ' + rota.people[s.primary].name + (role ? ' (' + role.toLowerCase() + ')' : '') + (s.backup >= 0 ? ', backup ' + rota.people[s.backup].name : '')),
+      'DESCRIPTION:' + esc('Primary ' + rota.people[s.primary].name + (s.backup >= 0 ? '; backup ' + rota.people[s.backup].name : '') + '. Handoff ' + st.handoffTime + ' ' + st.tz + '.'),
+      'TRANSP:TRANSPARENT', 'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(fold).join('\r\n') + '\r\n';
+}
+function OnCallTool() {
+  const [st, setSt] = useLocal120('zp-oncall-125', ONCALL_EXAMPLE125);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const rota = useMemo(() => buildRota125(st), [st]);
+  const fmtWhen = (d: Date) => {
+    let t = st.handoffTime;
+    if (st.clock12) {
+      const [hh, mm] = t.split(':').map(Number);
+      t = ((hh + 11) % 12 + 1) + ':' + pad125(mm) + ' ' + (hh >= 12 ? 'PM' : 'AM');
+    }
+    return DAYS125[d.getDay()].slice(0, 3) + ' ' + d.getDate() + ' ' + MONTHS125[d.getMonth()].slice(0, 3) + ', ' + t;
+  };
+  const setPerson = (i: number, patch: any) => set('people', st.people.map((p: any, x: number) => x === i ? { ...p, ...patch } : p));
+  const text = (st.name || 'On-call rota') + ' — ' + rota.shifts.length + ' shifts, handoff ' +
+    DAYS125[rota.first.getDay()] + ' ' + st.handoffTime + ' ' + st.tz + '\n' +
+    rota.shifts.map((s) => s.n + '. ' + fmtWhen(s.from) + ' → ' + fmtWhen(s.to) + '  ' + rota.people[s.primary].name +
+      (s.backup >= 0 ? ' (backup ' + rota.people[s.backup].name + ')' : '')).join('\n') + '\n';
+  const wknd = rota.totals.map((t) => t.weekend);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a fair on-call rotation in a minute. Add the team and their time off, pick the handoff, and download calendar files for the whole rota or each person.</p>
+      <p className="text-sm" role="status"><strong>{rota.fair ? 'Fair' : 'Check the totals'} — {rota.shifts.length} {rota.shiftDays === 7 ? 'weekly' : rota.shiftDays === 1 ? 'daily' : rota.shiftDays + '-day'} shifts</strong> from {fmtWhen(rota.first)} to {fmtWhen(rota.end)}, handoff {DAYS125[rota.first.getDay()]} {st.handoffTime} {st.tz} time.
+        {rota.fair ? ' Everyone is within one shift of their fair share of the days they were available.' : ' Someone is more than one shift from their fair share — usually because leave leaves too few people free.'}
+        {rota.totals.filter((t) => t.awayDays > 0).map((t) => ' ' + t.name + ' is away ' + t.awayDays + ' days: their turns go to whoever is furthest behind, and they take a later turn back.').join('')}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Shifts" value={String(rota.shifts.length)} note={(rota.shiftDays === 7 ? 'weekly' : rota.shiftDays + '-day') + ', ' + rota.weeks + ' weeks'} />
+        <Stat124 label="People" value={String(rota.people.length)} note={st.backup ? 'with a backup' : 'no backup'} />
+        <Stat124 label="Weekend days" value={'most ' + Math.max(...wknd, 0)} note={'fewest ' + Math.min(...wknd, 0)} />
+        <Stat124 label="Holidays covered" value={String(rota.shifts.reduce((a, s) => a + s.hols, 0))} note="by the primary" />
+      </div>
+      <p className="text-sm">Days on call per person: {rota.totals.map((t) => t.name + ' ' + t.days + ' days, ' + t.weekend + ' weekend').join(' · ')}.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => downloadBlob(new Blob([ics125(st, rota, -1)], { type: 'text/calendar' }), slug125(st.name || 'on-call-rota') + '.ics')}>Download the whole rota (.ics)</button>
+        <CopyBtn text={text} label="Copy as text" />
+        {rota.people.map((p: any, i: number) => (
+          <button key={i} type="button" className="btn-secondary min-h-[44px]" onClick={() => downloadBlob(new Blob([ics125(st, rota, i)], { type: 'text/calendar' }), slug125(st.name || 'rota') + '-' + slug125(p.name) + '.ics')}>{p.name} .ics</button>
+        ))}
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Person</th><th className={thCls}>Shifts</th><th className={thCls}>Days</th><th className={thCls}>Weekend days</th><th className={thCls}>Holidays</th><th className={thCls}>Backup shifts</th><th className={thCls}>Away days</th></tr></thead>
+          <tbody>{rota.totals.map((t) => (
+            <tr key={t.name} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}>{t.name}</td><td className={tdCls}>{t.shifts}</td><td className={tdCls}>{t.days}</td>
+              <td className={tdCls}>{t.weekend}</td><td className={tdCls}>{t.holidays}</td><td className={tdCls}>{t.backup}</td><td className={tdCls}>{t.awayDays}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>#</th><th className={thCls}>Starts</th><th className={thCls}>Ends</th><th className={thCls}>Primary</th><th className={thCls}>Backup</th><th className={thCls}>Weekend</th><th className={thCls}>Holidays</th></tr></thead>
+          <tbody>{rota.shifts.map((s) => (
+            <tr key={s.n} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}>{s.n}</td><td className={tdCls}>{fmtWhen(s.from)}</td><td className={tdCls}>{fmtWhen(s.to)}</td>
+              <td className={tdCls}>{rota.people[s.primary].name}{s.uncovered ? ' (everyone away)' : ''}</td>
+              <td className={tdCls}>{s.backup >= 0 ? rota.people[s.backup].name : '—'}</td>
+              <td className={tdCls}>{s.weekend}</td><td className={tdCls}>{s.hols}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Rota name — used for the calendar name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+      </div>
+      <div className="space-y-3">
+        <p className="text-sm font-semibold">The team — the rota goes round in this order. Away dates take a person out of any shift that touches them; ranges like 2026-12-24 to 2026-12-28 work.</p>
+        {st.people.map((p: any, i: number) => (
+          <div key={i} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
+            <Field label={'Person ' + (i + 1) + ' name'}><input className={inputCls} value={p.name} onChange={(e) => setPerson(i, { name: e.target.value })} /></Field>
+            <Field label="Away — dates or ranges, one per line"><input className={inputCls} value={p.away} onChange={(e) => setPerson(i, { away: e.target.value })} placeholder="2026-12-24 to 2026-12-28" /></Field>
+            <button type="button" className="btn-secondary min-h-[44px] self-end" onClick={() => set('people', st.people.filter((_: any, x: number) => x !== i))}>Remove</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('people', [...st.people, { name: '', away: '' }])}>Add a person</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Each shift lasts">
+          <select className={inputCls} value={st.shift} onChange={(e) => set('shift', e.target.value)}>
+            <option value="day">A day</option><option value="week">A week</option><option value="custom">Custom</option>
+          </select>
+        </Field>
+        {st.shift === 'custom' ? <Field label="Custom shift length (days)"><input className={inputCls} inputMode="numeric" value={st.customDays} onChange={(e) => set('customDays', e.target.value)} /></Field> : null}
+        {st.shift === 'week' ? (
+          <Field label="Handoff day">
+            <select className={inputCls} value={st.handoffDay} onChange={(e) => set('handoffDay', e.target.value)}>
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => <option key={d} value={d}>{DAYS125[d]}</option>)}
+            </select>
+          </Field>
+        ) : null}
+        <Field label="Handoff time">
+          <select className={inputCls} value={st.handoffTime} onChange={(e) => set('handoffTime', e.target.value)}>
+            {Array.from({ length: 48 }, (_, i) => pad125(Math.floor(i / 2)) + ':' + (i % 2 ? '30' : '00')).map((t) => <option key={t} value={t}>{t}</option>)}
+          </select>
+        </Field>
+        <Field label="Time zone of the handoff">
+          <select className={inputCls} value={st.tz} onChange={(e) => set('tz', e.target.value)}>
+            {TZ125.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
+          </select>
+        </Field>
+        <Field label={'Start from — the first shift starts on the first ' + (st.shift === 'week' ? DAYS125[+st.handoffDay] : 'day') + ' from that date'}>
+          <input type="date" className={inputCls} value={st.start} onChange={(e) => set('start', e.target.value)} />
+        </Field>
+        <Field label="Weeks to plan"><input className={inputCls} inputMode="numeric" value={st.weeks} onChange={(e) => set('weeks', e.target.value)} /></Field>
+        <Field label="Holidays — counted in the totals so holiday cover is shared fairly, one date per line">
+          <textarea className={inputCls + ' font-mono text-xs'} rows={3} value={st.holidays} onChange={(e) => set('holidays', e.target.value)} />
+        </Field>
+        <div className="space-y-2">
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.backup} onChange={(e) => set('backup', e.target.checked)} /> Add a secondary (backup) on call — picked fairly from the people who are free, never the primary</label>
+          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.clock12} onChange={(e) => set('clock12', e.target.checked)} /> 12-hour clock</label>
+        </div>
+      </div>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ONCALL_EXAMPLE125)}>Reset to the example</button>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">How it stays fair: each shift's days are shared, on paper, among the people free for it, and whoever is furthest behind that share goes next (ties go to whoever was on call longest ago, then list order). Nobody gets two shifts in a row while someone else is free, and people are not asked to make up time they were away. Weekend days and holidays count the dates a shift covers. Shift times follow {st.tz.replace(/_/g, ' ')} time, so a shift over a daylight saving change is an hour shorter or longer; the .ics files carry UTC times, stable event IDs and free-time status for Google Calendar, Outlook and Apple Calendar. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Onboarding checklist builder ---- */
+type OnbTask125 = { text: string; owner: string; done: boolean };
+const ONB_PHASES125 = ['Before day one', 'Day one', 'Week one', 'First 30 days', '60 days', '90 days'];
+const ONB_OWNERS125: Record<string, string> = { manager: 'Manager', buddy: 'Buddy', hire: 'New hire', ops: 'Ops' };
+const onbT125 = (text: string, owner: string): OnbTask125 => ({ text, owner, done: false });
+function onbTemplate125(kind: string): OnbTask125[][] {
+  const shared: OnbTask125[][] = [
+    [onbT125('Send the contract, payroll and tax forms to sign', 'ops'),
+     onbT125('Order the laptop and any equipment so it arrives before day one', 'ops'),
+     onbT125('Create email, chat and calendar accounts', 'ops'),
+     onbT125('Send a welcome email with the start time, first-day plan and who to ask for', 'manager'),
+     onbT125('Pick a buddy and brief them on the first weeks', 'manager'),
+     onbT125('Block time in your calendar for day one and the first 1:1s', 'manager')],
+    [onbT125('Welcome them and walk through the plan for the first week', 'manager'),
+     onbT125('Introduce them to the team, in person or in the team channel', 'manager'),
+     onbT125('Set up the laptop, password manager and two-factor authentication', 'hire'),
+     onbT125('Check every account works and share the handbook and key policies', 'ops'),
+     onbT125('Have lunch or a virtual coffee together', 'buddy')],
+    [onbT125('Hold the first 1:1 and set a weekly 1:1 slot', 'manager'),
+     onbT125('Explain the role and what success looks like at 30, 60 and 90 days', 'manager'),
+     onbT125('Give them a first small task they can finish this week', 'manager'),
+     onbT125('Check in briefly every day of the first week', 'buddy'),
+     onbT125('Meet the people you will work with most, one short call each', 'hire'),
+     onbT125('Keep a list of questions and anything the docs get wrong', 'hire')],
+    [onbT125('30-day check-in: what is going well, what is unclear, what to change', 'manager'),
+     onbT125('Finish a first real piece of work', 'hire'),
+     onbT125('Share feedback on onboarding: what was missing or confusing', 'hire'),
+     onbT125('Move from daily to weekly check-ins', 'buddy'),
+     onbT125('Confirm the first payroll ran and benefits are active', 'ops')],
+    [onbT125('60-day review against the goals set in week one', 'manager'),
+     onbT125('Own a project or area from start to finish', 'hire'),
+     onbT125('Suggest one improvement to how the team works', 'hire')],
+    [onbT125('90-day review: written feedback both ways and goals for next quarter', 'manager'),
+     onbT125('Confirm the end of probation, if the contract has one', 'manager'),
+     onbT125('Update the onboarding docs for the next person', 'hire')],
+  ];
+  const extra: Record<string, OnbTask125[][]> = {
+    engineer: [
+      [onbT125('Grant access to the code host, issue tracker and team docs', 'ops')],
+      [onbT125('Get the app running locally together', 'buddy')],
+      [onbT125('Walk through the architecture and how deploys work', 'buddy'),
+       onbT125('Ship a first small change to production', 'hire')],
+      [onbT125("Review other people's pull requests", 'hire'),
+       onbT125('Shadow an on-call shift, if the team has a rotation', 'hire')],
+      [onbT125('Lead a small feature from spec to release', 'hire')],
+      [onbT125('Take a full on-call shift or own a part of the codebase', 'hire')],
+    ],
+    sales: [
+      [onbT125('Create CRM, dialler and call-recording accounts', 'ops')],
+      [onbT125('Listen to three recorded calls from top performers', 'hire')],
+      [onbT125('Learn the pricing, discount rules and approval limits', 'manager'),
+       onbT125('Shadow a discovery call and a demo', 'buddy')],
+      [onbT125('Run a first discovery call with the buddy listening in', 'hire'),
+       onbT125('Build a first target-account list with the manager', 'hire')],
+      [onbT125('Own a small pipeline segment end to end', 'hire')],
+      [onbT125('Carry a full quota for the territory', 'hire')],
+    ],
+    any: [[], [], [], [], [], []],
+  };
+  const add = extra[kind] || extra.any;
+  return shared.map((phase, i) => [...phase, ...(add[i] || [])]);
+}
+function nextMonday125() {
+  const d = new Date();
+  do { d.setDate(d.getDate() + 1); } while (d.getDay() !== 1);
+  return iso125(d);
+}
+const ONB_EXAMPLE125 = () => ({
+  name: 'Jordan Lee', role: 'Software Engineer', start: nextMonday125(),
+  manager: 'Sam Ortiz', buddy: 'Riya Patel', template: 'engineer',
+  filter: 'everyone', hideDone: false, phases: onbTemplate125('engineer'),
+});
+function OnboardingTool() {
+  const [st, setSt] = useLocal120('zp-onboarding-125', ONB_EXAMPLE125());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const start = parseDate125(st.start) || parseDate125(nextMonday125())!;
+  const dueFor = (phase: number) => {
+    let d: Date;
+    if (phase === 0) {
+      d = addDays125(start, -1);
+      while (d.getDay() === 0 || d.getDay() === 6) d = addDays125(d, -1);
+      return d;
+    }
+    if (phase === 1) d = new Date(start);
+    else if (phase === 2) {
+      d = new Date(start); let added = 0;
+      while (added < 4) { d = addDays125(d, 1); if (d.getDay() !== 0 && d.getDay() !== 6) added++; }
+      return d;
+    } else d = addDays125(start, phase === 3 ? 30 : phase === 4 ? 60 : 90);
+    while (d.getDay() === 0 || d.getDay() === 6) d = addDays125(d, 1);
+    return d;
+  };
+  const phaseNote = ['Due the last weekday before the start', 'Due on the start date', 'Due at the end of the first five weekdays',
+    'Due 30 days after the start', 'Due 60 days after the start', 'Due 90 days after the start'];
+  const all = st.phases.flat();
+  const doneCount = all.filter((t: OnbTask125) => t.done).length;
+  const pct = all.length ? Math.round((doneCount / all.length) * 100) : 0;
+  const ownerName = (o: string) => o === 'manager' ? (st.manager.trim() || 'Manager') + ', manager'
+    : o === 'buddy' ? (st.buddy.trim() || 'Buddy') + ', buddy'
+    : o === 'hire' ? (st.name.trim() || 'New hire') + ', new hire' : 'Ops';
+  const nextUp = (() => {
+    for (let p = 0; p < st.phases.length; p++) {
+      const t = st.phases[p].find((x: OnbTask125) => !x.done);
+      if (t) return { t, phase: ONB_PHASES125[p] };
+    }
+    return null;
+  })();
+  const md = '# Onboarding plan — ' + (st.name.trim() || 'New hire') + (st.role.trim() ? ' (' + st.role.trim() + ')' : '') + '\n\n' +
+    'Start date: ' + fmtDate125(start) + ' · Manager: ' + (st.manager.trim() || '—') + ' · Buddy: ' + (st.buddy.trim() || '—') +
+    ' · ' + doneCount + ' of ' + all.length + ' tasks done (' + pct + '%)\n' +
+    st.phases.map((phase: OnbTask125[], p: number) => {
+      const rows = phase.filter((t) => st.filter === 'everyone' || t.owner === st.filter);
+      if (!rows.length) return '';
+      return '\n## ' + ONB_PHASES125[p] + ' — due ' + fmtDate125(dueFor(p)) + '\n\n' +
+        rows.map((t) => '- [' + (t.done ? 'x' : ' ') + '] ' + t.text + ' (' + ownerName(t.owner) + ')').join('\n') + '\n';
+    }).join('');
+  const setTask = (p: number, i: number, patch: any) =>
+    set('phases', st.phases.map((phase: OnbTask125[], x: number) => x === p ? phase.map((t, y) => y === i ? { ...t, ...patch } : t) : phase));
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a new hire's plan from before day one to the 90-day review, with an owner and a due date on every task. Start from an engineer, sales or any-role template.</p>
+      <p className="text-sm" role="status"><strong>Onboarding {pct}% done — {doneCount} of {all.length} tasks.</strong>
+        {nextUp ? ' Next up: ' + nextUp.t.text + ' (' + ownerName(nextUp.t.owner) + ', ' + nextUp.phase.toLowerCase() + ').' : ' Every task is ticked off.'}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Onboarding done" value={pct + '%'} note={doneCount + ' of ' + all.length + ' tasks'} />
+        {Object.keys(ONB_OWNERS125).slice(0, 3).map((o) => {
+          const mine = all.filter((t: OnbTask125) => t.owner === o);
+          return <Stat124 key={o} label={ONB_OWNERS125[o]} value={mine.filter((t: OnbTask125) => t.done).length + ' of ' + mine.length}
+            note={o === 'manager' ? st.manager : o === 'buddy' ? st.buddy : st.name} />;
+        })}
+      </div>
+      <p className="text-sm">{Object.keys(ONB_OWNERS125).map((o) => {
+        const mine = all.filter((t: OnbTask125) => t.owner === o);
+        return ONB_OWNERS125[o] + ' ' + mine.filter((t: OnbTask125) => t.done).length + ' of ' + mine.length;
+      }).join(' · ')} — {st.phases.map((phase: OnbTask125[], p: number) =>
+        ONB_PHASES125[p] + ' ' + phase.filter((t) => t.done).length + ' of ' + phase.length).join(' · ')}.</p>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={md} filename={'onboarding-' + slug125(st.name || 'new-hire') + '.md'} label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('phases', st.phases.map((phase: OnbTask125[]) => phase.map((t) => ({ ...t, done: false }))))}>Untick everything</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ONB_EXAMPLE125())}>Reset to the example</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="New hire name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Role"><input className={inputCls} value={st.role} onChange={(e) => set('role', e.target.value)} /></Field>
+        <Field label="Start date — due dates are worked out from it and always land on a weekday">
+          <input type="date" className={inputCls} value={st.start} onChange={(e) => set('start', e.target.value)} />
+        </Field>
+        <Field label="Manager"><input className={inputCls} value={st.manager} onChange={(e) => set('manager', e.target.value)} /></Field>
+        <Field label="Buddy — a peer who answers the small questions"><input className={inputCls} value={st.buddy} onChange={(e) => set('buddy', e.target.value)} /></Field>
+        <Field label="Template — switching replaces the task list">
+          <select className={inputCls} value={st.template} onChange={(e) => setSt({ ...st, template: e.target.value, phases: onbTemplate125(e.target.value) })}>
+            <option value="engineer">Engineer</option>
+            <option value="sales">Sales</option>
+            <option value="any">Any role</option>
+          </select>
+        </Field>
+        <Field label="Show tasks for">
+          <select className={inputCls} value={st.filter} onChange={(e) => set('filter', e.target.value)}>
+            <option value="everyone">Everyone</option>
+            {Object.keys(ONB_OWNERS125).map((o) => <option key={o} value={o}>{ONB_OWNERS125[o]}</option>)}
+          </select>
+        </Field>
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 self-end text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={!!st.hideDone} onChange={(e) => set('hideDone', e.target.checked)} /> Hide tasks that are done
+        </label>
+      </div>
+      {st.phases.map((phase: OnbTask125[], p: number) => {
+        const visible = phase.map((t, i) => ({ t, i })).filter(({ t }) =>
+          (st.filter === 'everyone' || t.owner === st.filter) && !(st.hideDone && t.done));
+        return (
+          <div key={p} className="space-y-2 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <p className="flex flex-wrap justify-between gap-2 text-sm font-semibold">
+              <span>{ONB_PHASES125[p]} <span className="font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">— {phaseNote[p].toLowerCase()}, {DAYS125[dueFor(p).getDay()]} {fmtDate125(dueFor(p))}</span></span>
+              <span className="tabular-nums">{phase.filter((t) => t.done).length} / {phase.length}</span>
+            </p>
+            {visible.map(({ t, i }) => (
+              <div key={i} className="flex flex-wrap items-center gap-2">
+                <label className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2 text-sm">
+                  <input type="checkbox" className="h-5 w-5 shrink-0" checked={t.done} onChange={(e) => setTask(p, i, { done: e.target.checked })} />
+                  <span className={t.done ? 'line-through opacity-60' : ''}>{t.text} <span className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">({ownerName(t.owner)})</span></span>
+                </label>
+                <input aria-label={'Edit task: ' + t.text} className={inputCls + ' max-w-[220px]'} value={t.text} onChange={(e) => setTask(p, i, { text: e.target.value })} />
+                <select aria-label={'Owner for: ' + t.text} className={inputCls + ' max-w-[150px]'} value={t.owner} onChange={(e) => setTask(p, i, { owner: e.target.value })}>
+                  {Object.keys(ONB_OWNERS125).map((o) => <option key={o} value={o}>{ONB_OWNERS125[o]}</option>)}
+                </select>
+                <button type="button" className="btn-secondary min-h-[44px]" onClick={() =>
+                  set('phases', st.phases.map((ph: OnbTask125[], x: number) => x === p ? ph.filter((_, y) => y !== i) : ph))}>Delete</button>
+              </div>
+            ))}
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() =>
+              set('phases', st.phases.map((ph: OnbTask125[], x: number) => x === p ? [...ph, onbT125('New task', 'manager')] : ph))}>Add a task</button>
+          </div>
+        );
+      })}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each template has the shared tasks every hire needs, plus the role's own. Copy or download the Markdown for the whole team, or filter by owner first to send one person their list. The plan is saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -17560,6 +18574,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'max-cpa-calculator': return <MaxCpaTool />;
     case 'merge-tag-checker': return <MergeTagTool />;
     case 'mrr-and-arr-calculator': return <MrrArrTool />;
+    case 'mrr-growth-projector': return <MrrGrowthTool />;
+    case 'nda-generator': return <NdaTool />;
+    case 'negative-keyword-list-builder': return <NegativeKeywordsTool />;
+    case 'okr-builder': return <OkrTool />;
+    case 'on-call-schedule-builder': return <OnCallTool />;
+    case 'onboarding-checklist-builder': return <OnboardingTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
