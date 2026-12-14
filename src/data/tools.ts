@@ -1865,6 +1865,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "ai-detector",
+    "name": "AI Detector",
+    "desc": "Check text for AI-like writing signals \u2014 even sentence lengths, stock formal phrases, missing contractions and repetition. Signals only, never proof.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "article-writer",
+    "name": "Article Writer",
+    "desc": "Turn your topic and points into a full article scaffold \u2014 opening hooks, a section per point with a word budget, and a closing call to action.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "paragraph-writer",
+    "name": "Paragraph Writer",
+    "desc": "Build one solid paragraph from your main point, supporting points and an example \u2014 standard, short and formal versions in your own words.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "post-ideas-generator",
+    "name": "Post Ideas Generator",
+    "desc": "Brainstorm post ideas from your content pillars \u2014 every pillar crossed with eight angles: mistake, checklist, myth, before/after, question, teardown, story, quick win.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "shorten-content",
+    "name": "Shorten Content",
+    "desc": "Make text shorter without losing the point \u2014 filler phrases cut first, then the lowest-value sentences dropped to reach your target length.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "youtube-summary-generator",
+    "name": "YouTube Summary Generator",
+    "desc": "Summarize a YouTube video from its transcript \u2014 the key point of each timestamped section, with the time it was said.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
