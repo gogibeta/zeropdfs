@@ -1,3 +1,4 @@
+import { csvRecords, detectDelimiter, jsonTable, readDelimited, writeDelimited } from '../lib/delimitedData';
 import React, { useState, useEffect, useRef } from 'react';
 import JSZip from 'jszip';
 import { diffLines } from 'diff';
@@ -899,6 +900,7 @@ Online: ${navigator.onLine}`}
   const runAction = async () => {
     setError('');
     setChartSvg('');
+    if (['csv-to-json', 'csv-delimiter-converter', 'json-to-csv', 'json-formatter'].includes(s)) setOutput('');
     try {
       if (s === 'jwt-decoder' || s === 'jwt-inspect') {
         const dec = decodeJwt(input);
@@ -918,10 +920,11 @@ Online: ${navigator.onLine}`}
           setOutput(`${type}: ${input.trim()}\n\n(Guessed type "${type}" — start with feat:, fix:, docs:, refactor: … for an exact parse.)`);
         }
       } else if (s === 'csv-delimiter-converter') {
-        const rows = parseCsv(input);
-        const delim = input.includes(';') && !input.includes(',') ? ';' : ',';
-        const target = input2 || ';';
-        setOutput(rows.map((r) => r.map((v) => /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v).join(target)).join('\n') + `\n\n(Converted delimiter ${delim} → ${target} — ${rows.length} rows.)`);
+        const rows = readDelimited(input, detectDelimiter(input));
+        const target = input2 === '\\t' ? '\t' : input2 || ';';
+        setOutput(writeDelimited(rows, target, input.startsWith('\uFEFF')));
+      } else if (s === 'csv-to-json') {
+        setOutput(JSON.stringify(csvRecords(input), null, 2));
       } else if (s === 'jwt-generator') {
         setOutput(await jwtSign(input, secret));
       } else if (s.startsWith('json')) {
@@ -961,9 +964,7 @@ Online: ${navigator.onLine}`}
           const entries = Object.entries(parsed as Record<string, unknown>).map(([k, v]) => `  ${k}: ${Array.isArray(v) ? 'unknown[]' : typeof v};`).join('\n');
           setOutput(`export interface GeneratedType {\n${entries}\n}`);
         } else if (s === 'json-to-csv') {
-          const arr = Array.isArray(parsed) ? parsed : [parsed];
-          const keys = Object.keys(arr[0] || {});
-          setOutput([keys.join(','), ...arr.map((r: Record<string, unknown>) => keys.map((k) => JSON.stringify(r[k] ?? '')).join(','))].join('\n'));
+          setOutput(writeDelimited(jsonTable(parsed)));
         } else setOutput(JSON.stringify(parsed, null, 2));
       } else if (s.startsWith('csv') || s === 'tsv-to-csv') {
         const rows = parseCsv(input);
@@ -974,9 +975,7 @@ Online: ${navigator.onLine}`}
         else if (s === 'csv-duplicates' || s === 'csv-cleaner') setOutput(rowsToCsv([headers, ...Array.from(new Map(data.map((r) => [r.join('\u0001'), r])).values())]));
         else if (s === 'csv-to-tsv') setOutput(rows.map((r) => r.join('\t')).join('\n'));
         else if (s === 'tsv-to-csv') setOutput(input.split(/\r?\n/).map((l) => l.split('\t').map(csvEscape).join(',')).join('\n'));
-        else if (s === 'csv-to-json') {
-          setOutput(JSON.stringify(data.map((r) => Object.fromEntries(headers.map((k, i) => [k.trim(), (r[i] || '').trim()]))), null, 2));
-        } else if (s === 'csv-formatter') setOutput(rowsToCsv(rows));
+        else if (s === 'csv-formatter') setOutput(rowsToCsv(rows));
         else if (s === 'csv-analyzer') setOutput(csvAnalyze(input));
         else if (s === 'csv-validator') setOutput(csvValidate(input));
         else if (s === 'csv-missing') {

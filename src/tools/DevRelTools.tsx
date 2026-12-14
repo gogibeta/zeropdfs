@@ -1,3 +1,4 @@
+import { detectDelimiter, readDelimited, writeDelimited } from '../lib/delimitedData';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
@@ -5083,7 +5084,11 @@ function CsvSplitterTool() {
   const [previewIdx, setPreviewIdx] = useState(0);
   const [nextIdx, setNextIdx] = useState(0);
 
-  const { rows, delim } = useMemo(() => parseDelimited(text), [text]);
+  const { rows, delim, issue } = useMemo(() => {
+    const delim = detectDelimiter(text);
+    try { return { rows: readDelimited(text, delim), delim, issue: '' }; }
+    catch (err) { return { rows: [] as string[][], delim, issue: (err as Error).message }; }
+  }, [text]);
   const headers = rows[0] || [];
   const body = rows.slice(1);
   const colIdx = Math.max(0, headers.indexOf(byCol));
@@ -5095,12 +5100,17 @@ function CsvSplitterTool() {
     if (mode === 'value') {
       const groups = new Map<string, string[][]>();
       for (const r of body) {
-        const key = (r[colIdx] || '').trim();
+        const key = r[colIdx] || '';
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key)!.push(r);
       }
+      const names = new Map<string, number>();
       for (const [key, rs] of [...groups.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
-        parts.push({ name: baseName + '-' + slugifyName(key) + '.' + ext, rows: rs, range: key || '(blank)' });
+        const stem = baseName + '-' + slugifyName(key);
+        const ordinal = (names.get(stem) || 0) + 1;
+        names.set(stem, ordinal);
+        const unique = stem + (ordinal > 1 ? '_' + ordinal : '');
+        parts.push({ name: unique + '.' + ext, rows: rs, range: key || '(blank)' });
       }
     } else {
       const size = mode === 'files'
@@ -5119,7 +5129,7 @@ function CsvSplitterTool() {
       });
     }
   }
-  const partText = (p: { rows: string[][] }) => toDelimited(repeatHeader ? [headers, ...p.rows] : p.rows, effDelim);
+  const partText = (p: { rows: string[][] }) => writeDelimited(repeatHeader ? [headers, ...p.rows] : p.rows, effDelim, text.startsWith('\uFEFF'));
   const preview = parts[Math.min(previewIdx, Math.max(0, parts.length - 1))];
   const biggest = parts.reduce((m, p) => Math.max(m, p.rows.length), 0);
   const smallest = parts.length ? parts.reduce((m, p) => Math.min(m, p.rows.length), Infinity) : 0;
@@ -5138,9 +5148,10 @@ function CsvSplitterTool() {
         Load a CSV file
         <input type="file" accept=".csv,.tsv,text/csv" className="hidden" onChange={async (e) => {
           const f = e.target.files?.[0];
-          if (f) { setText(await f.text()); setBaseName(f.name.replace(/\.[^.]+$/, '') || 'data'); setPreviewIdx(0); setNextIdx(0); }
+          if (f) { setText(new TextDecoder('utf-8', { ignoreBOM: true }).decode(await f.arrayBuffer())); setBaseName(f.name.replace(/\.[^.]+$/, '') || 'data'); setPreviewIdx(0); setNextIdx(0); }
         }} />
       </label>
+      {issue && <p role="alert" className="text-sm text-red-600">{issue}</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="How to split">
           <select className={inputCls} value={mode} onChange={(e) => { setMode(e.target.value); setPreviewIdx(0); setNextIdx(0); }}>
@@ -29495,17 +29506,36 @@ const VEST_EX141: Record<string, any> = {
   'Advisor: 2 years, no cliff': { grant: '10000', kind: 'options', start: '', total: '24', cliff: '0', freq: '1', split: 'even', custom: '50,50', leave: '' },
   'Yearly over 3 years': { grant: '30000', kind: 'shares', start: '', total: '36', cliff: '0', freq: '12', split: 'even', custom: '33,33,34', leave: '' },
 };
-function vestDate141(start: string, months: number): Date | null {
+// Calendar dates, not instants: keep all calculation and formatting in
+// UTC fields. Convert the browser's local "today" only at the boundary.
+function civilDate141(year: number, month: number, day: number): Date {
+  const date = new Date(0);
+  date.setUTCFullYear(year, month, day);
+  return date;
+}
+function civilInput141(value: unknown): Date | null {
+  const parts = /^(\d{4,6})-(\d{2})-(\d{2})$/.exec(String(value ?? ''));
+  if (!parts) return null;
+  const year = Number(parts[1]), month = Number(parts[2]) - 1, day = Number(parts[3]);
+  const date = civilDate141(year, month, day);
+  return year > 0 && date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month && date.getUTCDate() === day ? date : null;
+}
+function civilLabel141(date: Date): string {
+  return String(date.getUTCFullYear()).padStart(4, '0') + '-' +
+    String(date.getUTCMonth() + 1).padStart(2, '0') + '-' + String(date.getUTCDate()).padStart(2, '0');
+}
+function vestDate141(start: Date | null, months: number): Date | null {
   if (!start) return null;
-  const [y, m, d] = start.split('-').map(Number);
-  if (!y || !m || !d) return null;
-  const target = new Date(y, m - 1 + months, 1);
-  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
-  return new Date(target.getFullYear(), target.getMonth(), Math.min(d, lastDay));
+  const targetMonth = start.getUTCMonth() + months;
+  const year = start.getUTCFullYear();
+  const lastDay = civilDate141(year, targetMonth + 1, 0).getUTCDate();
+  return civilDate141(year, targetMonth, Math.min(start.getUTCDate(), lastDay));
 }
 function VestingTool141() {
   const [st, setSt] = useLocal120('zp-vesting-141', VEST_EX141['4 years, 1-year cliff']);
   const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const startDate = civilInput141(st.start), leaveDate = civilInput141(st.leave);
   const grant = Math.max(0, Math.floor(num120(st.grant)));
   const totalMonths = Math.min(240, Math.max(1, Math.round(num120(st.total, 48)) || 48));
   const cliff = Math.min(totalMonths, Math.max(0, Math.round(num120(st.cliff))));
@@ -29535,28 +29565,28 @@ function VestingTool141() {
     const cum = m >= totalMonths ? grant : Math.floor(grant * cumFraction(m));
     const amount = Math.max(0, cum - vestedSoFar);
     vestedSoFar = cum;
-    return { month: m, amount, cum, date: vestDate141(st.start, m) };
+    return { month: m, amount, cum, date: vestDate141(startDate, m) };
   }).filter((e) => e.amount > 0 || e.month === totalMonths);
   const cumAtMonth = (m: number) => {
     let cum = 0;
     for (const e of events) if (e.month <= m) cum = e.cum;
     return cum;
   };
-  const today = new Date(); today.setHours(0, 0, 0, 0);
-  const vestedBy = (dateStr: string) => {
-    if (!st.start || !dateStr) return null;
-    const [y, m, d] = dateStr.split('-').map(Number);
-    if (!y) return null;
-    const when = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = civilDate141(now.getFullYear(), now.getMonth(), now.getDate());
+  const vestedBy = (when: Date | null) => {
+    if (!startDate || !when) return null;
     let cum = 0;
     for (const e of events) if (e.date && e.date <= when) cum = e.cum;
     return cum;
   };
-  const vestedToday = st.start ? vestedBy(today.toISOString().slice(0, 10)) : null;
-  const nextVest = st.start ? events.find((e) => e.date && e.date > today) : null;
+  const vestedToday = vestedBy(today);
+  const nextVest = startDate ? events.find((e) => e.date && e.date > today) : null;
   const cliffEvent = cliff > 0 ? events.find((e) => e.month === cliff) : null;
-  const leaveVested = vestedBy(st.leave);
-  const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const leaveVested = vestedBy(leaveDate);
+  const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  }) : '');
   const int = (n: number) => Math.round(n).toLocaleString('en-US');
   const summary = (cliff > 0 && cliffEvent
     ? 'Cliff Month ' + cliff + ': ' + int(cliffEvent.amount) + ' ' + kind + ' vest at once. '
@@ -29571,8 +29601,8 @@ function VestingTool141() {
     const m = i + 1;
     const ev = events.find((e) => e.month === m);
     const cum = cumAtMonth(m);
-    const d = vestDate141(st.start, m);
-    return [m, d ? d.toISOString().slice(0, 10) : '', ev ? ev.amount : 0, cum, grant ? (cum / grant * 100).toFixed(1) : '0'].join(',');
+    const d = vestDate141(startDate, m);
+    return [m, d ? civilLabel141(d) : '', ev ? ev.amount : 0, cum, grant ? (cum / grant * 100).toFixed(1) : '0'].join(',');
   }).join('\n') + '\n';
   const W = 720, H = 240, padL = 56, padR = 14, padT = 14, padB = 30;
   const X = (m: number) => padL + (m / totalMonths) * (W - padL - padR);
@@ -29595,7 +29625,7 @@ function VestingTool141() {
         <Stat120 label="Fully vested" value={'Month ' + totalMonths} sub={events.length + ' vest dates'} />
       </div>
       {leaveVested != null && (
-        <p className="text-sm">If you left on {fmtDate(vestDate141(st.leave, 0))} you would keep <strong>{int(leaveVested)} {kind}</strong> ({grant ? (leaveVested / grant * 100).toFixed(1) : '0'}%) and give back {int(grant - leaveVested)} unvested.</p>
+        <p className="text-sm">If you left on {fmtDate(leaveDate)} you would keep <strong>{int(leaveVested)} {kind}</strong> ({grant ? (leaveVested / grant * 100).toFixed(1) : '0'}%) and give back {int(grant - leaveVested)} unvested.</p>
       )}
       <div>
         <h3 className="text-sm font-bold">Vested {kind} over time</h3>
@@ -29622,7 +29652,7 @@ function VestingTool141() {
             return (
               <tr key={m} className={row120}>
                 <td className={td120}>{m}</td>
-                {st.start ? <td className={td120}>{fmtDate(vestDate141(st.start, m))}</td> : null}
+                {st.start ? <td className={td120}>{fmtDate(vestDate141(startDate, m))}</td> : null}
                 <td className={td120}>{ev && ev.amount ? int(ev.amount) : '-'}</td>
                 <td className={td120}>{int(cum)}</td>
                 <td className={td120}>{grant ? (cum / grant * 100).toFixed(1).replace(/\.0$/, '') : '0'}%</td>
@@ -30345,12 +30375,12 @@ function WinRateTool141() {
       </div>
       <div className="space-y-2" aria-label="Velocity a month compared">
         {[['Today', velocityMonth], ...levers.map(([n, , , v]) => [n, v] as [string, number]), ['All four together', allFour] as [string, number]].map(([name, v]) => (
-          <div key={name as string} className="flex items-center gap-3 text-sm">
-            <span className="w-44 shrink-0 font-semibold">{name}</span>
-            <div className="h-5 flex-1 rounded bg-[#eef0f3] dark:bg-[#232329]">
+          <div key={name as string} className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,auto)] items-center gap-x-2 gap-y-1 text-sm sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)_minmax(0,8rem)]">
+            <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{name}</span>
+            <div className="col-span-2 row-start-2 h-5 min-w-0 rounded bg-[#eef0f3] dark:bg-[#232329] sm:col-span-1 sm:col-start-2 sm:row-start-1">
               <div className="h-5 rounded bg-[#2340e0]" style={{ width: Math.max(1, ((v as number) / maxBar) * 100) + '%' }} />
             </div>
-            <span className="w-24 shrink-0 text-right tabular-nums">{money(v as number)}</span>
+            <span className="col-start-2 row-start-1 max-w-[8rem] text-right tabular-nums [overflow-wrap:anywhere] sm:col-start-3">{money(v as number)}</span>
           </div>
         ))}
       </div>

@@ -746,11 +746,14 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
       )}
 
       {slug === 'split-pdf-in-half' && (
-        <select value={halfMode} onChange={(e) => setHalfMode(e.target.value as typeof halfMode)} className="input-field max-w-md">
-          <option value="slice-vertical">Slice each page vertically (book spreads → single pages)</option>
-          <option value="slice-horizontal">Slice each page horizontally (top/bottom)</option>
-          <option value="document">Split document into 2 halves (ZIP)</option>
-        </select>
+        <div className="space-y-2">
+          <select value={halfMode} onChange={(e) => setHalfMode(e.target.value as typeof halfMode)} className="input-field max-w-md">
+            <option value="slice-vertical">Slice each page vertically (left/right as displayed)</option>
+            <option value="slice-horizontal">Slice each page horizontally (top/bottom as displayed)</option>
+            <option value="document">Split document into 2 halves (ZIP)</option>
+          </select>
+          {halfMode !== 'document' && <p className="text-xs text-neutral-600 dark:text-neutral-400">Slicing changes the visible page bounds. It does not securely remove hidden content.</p>}
+        </div>
       )}
 
       {slug === 'split-pdf-by-bookmarks' && files[0] && (

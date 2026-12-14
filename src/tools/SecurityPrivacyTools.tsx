@@ -1,5 +1,5 @@
 import { PDF_SECURITY_ALIAS } from '../lib/slugAliases';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { PDFDocument, PDFName, PDFRef } from 'pdf-lib';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
@@ -40,6 +40,7 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   const isRestrict = tool.slug === 'pdf-restrict';
   const [hashes, setHashes] = useState<{ sha256: string; sha1: string; md5: string } | null>(null);
   const [piiResults, setPiiResults] = useState<Array<{ page: number; type: string; value: string }>>([]);
+  const piiFile = useRef<File | null>(null);
   const [privacyReport, setPrivacyReport] = useState<Awaited<ReturnType<typeof privacyScanPdf>> | null>(null);
   const [sigReport, setSigReport] = useState<PdfSignatureReport | null>(null);
   const [meta, setMeta] = useState({ title: '', author: '', subject: '', keywords: '', creator: '', producer: '' });
@@ -157,6 +158,10 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
 
   const onFiles = async (selected: File[]) => {
     setFiles(selected);
+    if (slug === 'auto-redact-pii') {
+      piiFile.current = selected[0] ?? null;
+      setDl(null);
+    }
     setHashes(null);
     setPiiResults([]);
     setPrivacyReport(null);
@@ -304,13 +309,16 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
         setHashes({ sha256, sha1, md5 });
         setStatus('Cryptographic fingerprints computed locally.');
       } else if (slug === 'auto-redact-pii') {
+        setDl(null);
+        setPiiResults([]);
         const res = await scanPiiAndRedact(bytes0, true);
+        if (piiFile.current !== f0) return;
         setPiiResults(res.findings);
         if (res.redactedBytes) {
           saveBytes(res.redactedBytes, `${base}_pii_redacted.pdf`);
-          setStatus(`Found & destructively redacted ${res.findings.length} PII match(es).`);
+          setStatus(`Masked ${res.findings.length} detected match(es). Review the downloaded pages before sharing.`);
         } else {
-          setStatus('No Aadhaar, PAN, card, email, or phone patterns detected in text layer.');
+          setStatus('No supported patterns were found in selectable text. No PDF was saved.');
         }
       } else if (slug === 'privacy-scanner' || slug === 'redaction-checker') {
         const rep = await privacyScanPdf(bytes0);
@@ -492,6 +500,11 @@ export default function SecurityPrivacyTools({ tool }: { tool: ToolDef }) {
   return (
     <div className="space-y-5">
       <DropZone files={files} onFiles={onFiles} multiple={isUnlockSlug} accept=".pdf,application/pdf" label={isUnlockSlug ? 'Drop PDF files here or click to browse — batch unlock supported' : 'Drop a PDF file here or click to browse'} />
+      {slug === 'auto-redact-pii' && (
+        <p className="text-xs text-neutral-600 dark:text-neutral-400">
+          Checks known patterns in selectable text, not scanned images or text divided across runs. Pages with masks become images and lose selectable text and links. This is not a check of everything sensitive in the document.
+        </p>
+      )}
       {slug === 'pdf-signature-checker' && (
         <p className="text-xs text-neutral-500 dark:text-neutral-400">
           Adobe says “Validity Unknown” on your e-Aadhaar, ITR-V or e-District certificate?{' '}

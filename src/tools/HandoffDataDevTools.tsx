@@ -1,3 +1,4 @@
+import { csvRecords, jsonTable, parseJsonLines, writeDelimited } from '../lib/delimitedData';
 import React, { useState } from 'react';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
@@ -356,6 +357,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   // Unified runner for all remaining §2 & §4 tools
   const run = async () => {
     setError('');
+    if (s === 'csv-to-jsonl' || s === 'jsonl-to-csv') setOutput('');
     try {
       if (s.startsWith('json-to-') && s !== 'json-to-jsonl') {
         setOutput(generateCodeFromJson(input, s));
@@ -366,15 +368,14 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         const rows = input.split(/\r?\n/).filter((l) => l.trim()).map((l, i) => { try { return JSON.parse(l); } catch { throw new Error(`Invalid JSON on line ${i + 1}`); } });
         setOutput(JSON.stringify(rows, null, 2));
       } else if (s === 'jsonl-to-csv') {
-        const rows = input.split(/\r?\n/).filter((l) => l.trim()).map((l) => JSON.parse(l));
-        const keys = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
-        setOutput([keys.join(','), ...rows.map((r) => keys.map((k) => JSON.stringify(r[k] ?? '')).join(','))].join('\n'));
-      } else if (s === 'csv-to-jsonl' || s === 'csv-to-vcf' || s === 'csv-to-geojson') {
+        setOutput(writeDelimited(jsonTable(parseJsonLines(input))));
+      } else if (s === 'csv-to-jsonl') {
+        setOutput(csvRecords(input).map(row => JSON.stringify(row)).join('\n'));
+      } else if (s === 'csv-to-vcf' || s === 'csv-to-geojson') {
         const lines = input.replace(/\\n/g, '\n').trim().split(/\r?\n/).filter(Boolean);
         const h = lines[0].split(',').map((x) => x.trim());
         const objs = lines.slice(1).map((l) => Object.fromEntries(h.map((k, i) => [k, (l.split(',')[i] || '').trim()])));
-        if (s === 'csv-to-jsonl') setOutput(objs.map((o) => JSON.stringify(o)).join('\n'));
-        else if (s === 'csv-to-vcf') setOutput(objs.map((o) => `BEGIN:VCARD\nVERSION:3.0\nFN:${o.name || ''}\nEMAIL:${o.email || ''}\nTEL:${o.phone || ''}\nEND:VCARD`).join('\n'));
+        if (s === 'csv-to-vcf') setOutput(objs.map((o) => `BEGIN:VCARD\nVERSION:3.0\nFN:${o.name || ''}\nEMAIL:${o.email || ''}\nTEL:${o.phone || ''}\nEND:VCARD`).join('\n'));
         else setOutput(JSON.stringify({ type: 'FeatureCollection', features: objs.map((o) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [Number(o.lon || 0), Number(o.lat || 0)] }, properties: o })) }, null, 2));
       } else if (s === 'openai-fine-tune-validator' || s === 'anthropic-fine-tune-validator') {
         const lines = input.split(/\r?\n/).filter((l) => l.trim());

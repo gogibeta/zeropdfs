@@ -10,6 +10,11 @@ export function cleanWords(text: string): string[] {
     .filter(Boolean);
 }
 
+/** Uppercase the first letter of each whitespace-delimited word, including Unicode letters. */
+export function toTitleCase(text: string): string {
+  return text.replace(/[\p{L}\p{N}_]\S*/gu, word => word.toLowerCase().replace(/^./u, c => c.toUpperCase()));
+}
+
 export function toSnake(text: string): string {
   return cleanWords(text).map((w) => w.toLowerCase()).join('_');
 }

@@ -5,7 +5,7 @@ import type { ToolDef } from '../data/tools';
 import { analyzeText } from '../lib/dataDevEngine';
 import { sanitizeHtml, downloadBlob } from '../lib/sanitize';
 import {
-  toSnake, toConstant, toDot, toPath, toKebab, findDuplicateWords, findRepeatedPhrases,
+  toTitleCase, toSnake, toConstant, toDot, toPath, toKebab, findDuplicateWords, findRepeatedPhrases,
   formatLineBreaks, formatCaption, toSmallCaps, cleanText, DEFAULT_CLEAN, type CleanOptions,
   QUOTES, randomQuote, loremIpsum, extractMentions, extractPhones, FANCY_STYLES, fancyText,
   htmlToMarkdown, formatMarkdown, markdownToc, analyzeTextDeep, countParagraphs, redactText,
@@ -27,7 +27,7 @@ function transformBySlug(slug: string, text: string, findStr = '', repStr = '', 
   switch (slug) {
     case 'uppercase': return text.toUpperCase();
     case 'lowercase': return text.toLowerCase();
-    case 'title-case': return text.replace(/\w\S*/g, (w) => w[0].toUpperCase() + w.slice(1).toLowerCase());
+    case 'title-case': return toTitleCase(text);
     case 'sentence-case': return text.toLowerCase().replace(/(^\s*\w|[.!?]\s+\w)/g, (c) => c.toUpperCase());
     case 'camel-case': return words.map((w, i) => i === 0 ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()).join('');
     case 'pascal-case': return words.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join('');
@@ -79,7 +79,16 @@ function transformBySlug(slug: string, text: string, findStr = '', repStr = '', 
     case 'lorem-ipsum': return loremIpsum(3, 50);
     case 'html-to-markdown': return htmlToMarkdown(text);
     case 'markdown-toc': return markdownToc(text);
-    case 'markdown-link-extractor': return Array.from(text.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)).map((m) => `${m[1]}: ${m[2]}`).join('\n');
+    case 'markdown-link-extractor': {
+      const found: string[] = [];
+      marked.walkTokens(marked.lexer(text), token => {
+        // Only explicit inline links: exclude reference links, autolinks, code and images.
+        if (token.type === 'link' && token.raw.startsWith('[') && token.raw.endsWith(')')) {
+          found.push(`${token.text}: ${token.href}`);
+        }
+      });
+      return found.join('\n');
+    }
     default: return text;
   }
 }

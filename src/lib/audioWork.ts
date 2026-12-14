@@ -586,9 +586,12 @@ export interface TiffPage {
   width: number;
   height: number;
   rgba: Uint8Array;
+  orientation?: number;
 }
 
-export async function decodeTiffPages(ab: ArrayBuffer): Promise<TiffPage[]> {
+type TiffDecodeOptions = { requireEveryPage?: boolean };
+
+export async function decodeTiffPages(ab: ArrayBuffer, options: TiffDecodeOptions = {}): Promise<TiffPage[]> {
   // Bundled pako + UTIF (MIT, zero CDN); expose pako on globalThis for DEFLATE strips.
   const pakoMod: any = await import('pako');
   (globalThis as any).pako = pakoMod.default ?? pakoMod;
@@ -598,11 +601,57 @@ export async function decodeTiffPages(ab: ArrayBuffer): Promise<TiffPage[]> {
   const ifds = UTIF.decode(ab);
   if (!ifds?.length) throw new Error('Could not read this TIFF — no image directories found.');
   const pages: TiffPage[] = [];
-  for (const ifd of ifds) {
-    UTIF.decodeImage(ab, ifd);
-    const rgba = UTIF.toRGBA8(ifd) as Uint8Array;
-    if (!rgba?.length) continue;
-    pages.push({ width: ifd.width, height: ifd.height, rgba });
+  let totalPixels = 0;
+  // UTIF can return empty or blank RGBA data for unsupported codecs/layouts.
+  // The dedicated TIFF export must refuse any unsupported page instead.
+  const supportedCompression = new Set([1, 3, 4, 5, 6, 7, 8, 32773, 32809]);
+  for (let n = 0; n < ifds.length; n++) {
+    const ifd = ifds[n];
+    if (!options.requireEveryPage) {
+      // Preserve the previously shipped behavior of other callers.
+      UTIF.decodeImage(ab, ifd);
+      const rgba = UTIF.toRGBA8(ifd) as Uint8Array;
+      if (rgba?.length) pages.push({ width: ifd.width, height: ifd.height, rgba });
+      continue;
+    }
+    try {
+      const w = Number(ifd.t256?.[0]);
+      const h = Number(ifd.t257?.[0]);
+      const compression = ifd.t259?.[0] ?? 1;
+      const orientation = ifd.t274?.[0] ?? 1;
+      if (!Number.isSafeInteger(w) || !Number.isSafeInteger(h) || w < 1 || h < 1 || w > 32_767 || h > 32_767) {
+        throw new Error('Invalid or unsupported page dimensions.');
+      }
+      totalPixels += w * h;
+      if (totalPixels > 64_000_000) throw new Error('The combined pages exceed 64 megapixels. Split the TIFF into smaller files before retrying.');
+      if (!supportedCompression.has(compression)) throw new Error('This TIFF compression is not supported.');
+      if (ifd.t284?.[0] === 2) throw new Error('TIFF with separate color planes is not supported.');
+      if (!Number.isInteger(orientation) || orientation < 1 || orientation > 8) throw new Error('Unsupported page orientation.');
+      if (ifd.t322) {
+        const tw = Number(ifd.t322[0]), th = Number(ifd.t323?.[0]);
+        if (!Number.isSafeInteger(tw) || !Number.isSafeInteger(th) || tw < 1 || th < 1 || tw * th > 64_000_000) {
+          throw new Error('Unsupported TIFF tile dimensions.');
+        }
+      }
+      UTIF.decodeImage(ab, ifd, ifds);
+      const color = ifd.t262?.[0] ?? 2;
+      const bits = ifd.t258?.[0] ?? 1;
+      const channels = ifd.t258?.length ?? 3;
+      const supportedColor = color === 0 ? [1, 4, 8].includes(bits)
+        : color === 1 ? [1, 2, 8, 16].includes(bits)
+        : color === 2 ? [8, 16].includes(bits) && [3, 4].includes(channels)
+        : color === 3 ? bits === 8 && ifd.t320?.length === 768
+        : color === 5 ? bits === 8 && [4, 5].includes(channels)
+        : false;
+      if (!supportedColor) throw new Error('This TIFF color layout is not supported.');
+      const rgba = UTIF.toRGBA8(ifd) as Uint8Array;
+      if (!rgba || rgba.length !== w * h * 4) throw new Error('Decoded page dimensions do not match.');
+      delete ifd.data;
+      pages.push({ width: w, height: h, rgba, orientation });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : 'Cannot decode the page.';
+      throw new Error('TIFF page ' + (n + 1) + ' of ' + ifds.length + ': ' + detail + ' No files exported.');
+    }
   }
   if (!pages.length) throw new Error('This TIFF has no decodable pages (it may use a compression UTIF.js cannot read).');
   return pages;

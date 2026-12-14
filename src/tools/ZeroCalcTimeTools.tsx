@@ -604,7 +604,7 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     let err = '';
     try {
       const r = convertTimezone(tzDate, tzTime, tzFrom, tzTo);
-      out = `${tzTime} on ${tzDate} in ${tzFrom} = ${r.out} (${r.offset})`;
+      out = `${tzTime} on ${tzDate} in ${tzFrom} = ${r.out}${r.offset ? ` (${r.offset})` : ''}`;
     } catch (e: any) { err = e.message; }
     return (
       <div className="space-y-4 text-xs">
@@ -622,8 +622,8 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
             </select>
           </label>
         </div>
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
-          {err ? <span className="text-red-600">{err}</span> : out}
+        <div role="status" className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+          {err ? <span className="text-red-600 dark:text-red-400">{err}</span> : out}
         </div>
       </div>
     );

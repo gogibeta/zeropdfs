@@ -155,8 +155,15 @@ export async function splitPdfBySize(bytes: Uint8Array, maxBytes: number, baseNa
 }
 
 export async function splitPdfInHalf(bytes: Uint8Array, mode: 'document' | 'slice-vertical' | 'slice-horizontal'): Promise<Uint8Array | Blob> {
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const total = src.getPageCount();
+  let src: PDFDocument;
+  let total: number;
+  try {
+    src = await PDFDocument.load(bytes);
+    total = src.getPageCount();
+  } catch {
+    throw new Error('This PDF could not be opened. Choose a readable PDF. No file was saved.');
+  }
+  if (total < 1) throw new Error('This PDF has no pages. No file was saved.');
   if (mode === 'document') {
     const mid = Math.ceil(total / 2);
     const zip = new JSZip();
@@ -169,25 +176,34 @@ export async function splitPdfInHalf(bytes: Uint8Array, mode: 'document' | 'slic
     }
     return zip.generateAsync({ type: 'blob' });
   }
-  const out = await PDFDocument.create();
-  for (let i = 0; i < total; i++) {
-    const [p1, p2] = await out.copyPages(src, [i, i]);
-    const { width, height } = p1.getSize();
-    if (mode === 'slice-vertical') {
-      p1.setCropBox(0, 0, width / 2, height);
-      p1.setMediaBox(0, 0, width / 2, height);
-      p2.setCropBox(width / 2, 0, width / 2, height);
-      p2.setMediaBox(width / 2, 0, width / 2, height);
-    } else {
-      p1.setCropBox(0, height / 2, width, height / 2);
-      p1.setMediaBox(0, height / 2, width, height / 2);
-      p2.setCropBox(0, 0, width, height / 2);
-      p2.setMediaBox(0, 0, width, height / 2);
+  const pdf = await loadPdfJs(bytes);
+  try {
+    const out = await PDFDocument.create();
+    for (let i = 0; i < total; i++) {
+      // Slice the actual viewport, not an unrotated MediaBox starting at
+      // (0,0). Use PDF coordinates only after placing the two cut regions.
+      const display = (await pdf.getPage(i + 1)).getViewport({ scale: 1 });
+      const { width, height } = display;
+      if (!(width > 0 && height > 0)) throw new Error(`Page ${i + 1} has invalid dimensions.`);
+      const halves = mode === 'slice-vertical'
+        ? [[0, 0, width / 2, height], [width / 2, 0, width, height]]
+        : [[0, 0, width, height / 2], [0, height / 2, width, height]];
+      const copies = await out.copyPages(src, [i, i]);
+      halves.forEach(([left, top, right, bottom], index) => {
+        const [x0, y0] = display.convertToPdfPoint(left, top);
+        const [x1, y1] = display.convertToPdfPoint(right, bottom);
+        const x = Math.min(x0, x1), y = Math.min(y0, y1);
+        const w = Math.abs(x1 - x0), h = Math.abs(y1 - y0);
+        const part = copies[index];
+        part.setMediaBox(x, y, w, h);
+        part.setCropBox(x, y, w, h);
+        out.addPage(part);
+      });
     }
-    out.addPage(p1);
-    out.addPage(p2);
+    return await out.save({ useObjectStreams: true });
+  } finally {
+    await pdf.loadingTask.destroy();
   }
-  return out.save({ useObjectStreams: true });
 }
 
 export async function splitPdfByText(bytes: Uint8Array, baseName: string, phrase = ''): Promise<{ zip: Blob; partCount: number }> {
@@ -665,33 +681,25 @@ export async function scanPiiAndRedact(bytes: Uint8Array, applyRedact: boolean) 
   ];
   const findings: Array<{ page: number; type: string; value: string }> = [];
   const boxes: RedactBox[] = [];
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const vp = page.getViewport({ scale: 1 });
-    const tc = await page.getTextContent();
-    for (const item of tc.items as Array<{ str?: string; transform?: number[]; width?: number; height?: number }>) {
-      if (!item.str) continue;
-      for (const pat of patterns) {
-        pat.regex.lastIndex = 0;
-        const m = item.str.match(pat.regex);
-        if (m) {
-          m.forEach((v) => findings.push({ page: i, type: pat.label, value: v }));
-          if (item.transform) {
-            const x = item.transform[4];
-            const y = item.transform[5];
-            const w = Math.max(40, item.width || 60);
-            const h = Math.max(12, Math.abs(item.transform[3]) || 14);
-            boxes.push({
-              page: i,
-              xPct: Math.max(0, (x - 2) / vp.width),
-              yPct: Math.max(0, (vp.height - y - h - 2) / vp.height),
-              wPct: Math.min(1, (w + 4) / vp.width),
-              hPct: Math.min(1, (h + 6) / vp.height),
-            });
-          }
+  try {
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const tc = await page.getTextContent();
+      for (const item of tc.items) {
+        if (!('str' in item) || !item.str) continue;
+        let hasMatch = false;
+        for (const pat of patterns) {
+          pat.regex.lastIndex = 0;
+          const matched = item.str.match(pat.regex);
+          if (!matched) continue;
+          matched.forEach(value => findings.push({ page: i, type: pat.label, value }));
+          hasMatch = true;
         }
+        if (hasMatch) boxes.push(textRunRedactionBox(page, item, tc.styles[item.fontName]));
       }
     }
+  } finally {
+    await pdf.loadingTask.destroy();
   }
   const redactedBytes = applyRedact && boxes.length ? await applyDestructiveRedaction(bytes, boxes) : null;
   return { findings, boxes, redactedBytes };

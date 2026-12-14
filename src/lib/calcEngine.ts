@@ -236,21 +236,47 @@ export function relativePhrase(fromISO: string, toISO: string): string {
   return days > 0 ? `in ${unit}` : `${unit} ago`;
 }
 export function convertTimezone(dateISO: string, timeHHMM: string, fromTz: string, toTz: string): { out: string; offset: string } {
-  const [y, mo, d] = dateISO.split('-').map(Number);
-  const [hh, mm] = timeHHMM.split(':').map(Number);
-  // Build the instant: interpret the wall time in fromTz by round-tripping through Intl.
-  const guess = new Date(Date.UTC(y, mo - 1, d, hh, mm));
-  const fmtFrom = new Intl.DateTimeFormat('en-US', { timeZone: fromTz, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-  const parts = (dt: Date) => {
-    const p: Record<string, string> = {};
-    for (const x of fmtFrom.formatToParts(dt)) p[x.type] = x.value;
-    return Date.UTC(Number(p.year), Number(p.month) - 1, Number(p.day), Number(p.hour) % 24, Number(p.minute));
+  if (!/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(dateISO) || !/^\d{2}:\d{2}$/.test(timeHHMM)) {
+    throw new RangeError('Enter a valid date and time.');
+  }
+  const wallLabel = dateISO + 'T' + timeHHMM;
+  const wall = new Date(wallLabel + ':00Z');
+  if (Number.isNaN(wall.getTime()) || wall.toISOString().slice(0, 16) !== wallLabel) {
+    throw new RangeError('Enter a valid date and time.');
+  }
+  const wallMs = wall.getTime();
+  const clock: Intl.DateTimeFormatOptions = {
+    calendar: 'gregory', numberingSystem: 'latn', hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   };
-  const shift = guess.getTime() - parts(guess);
-  const instant = new Date(guess.getTime() + shift);
-  const fmtTo = new Intl.DateTimeFormat('en-US', { timeZone: toTz, hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZoneName: 'shortOffset' });
-  const out = fmtTo.format(instant);
-  const off = (fmtTo.formatToParts(instant).find((x) => x.type === 'timeZoneName')?.value || '');
-  return { out, offset: off };
+  const source = new Intl.DateTimeFormat('en-US', { ...clock, timeZone: fromTz, second: '2-digit', era: 'short' });
+  const offsetAt = (instant: number) => {
+    const p = Object.fromEntries(source.formatToParts(instant).map(({ type, value }) => [type, value]));
+    const day = new Date(0);
+    // setUTCFullYear preserves years 1–99, and the offset can cross an era boundary.
+    day.setUTCFullYear(p.era === 'BC' ? 1 - Number(p.year) : Number(p.year), Number(p.month) - 1, Number(p.day));
+    day.setUTCHours(Number(p.hour), Number(p.minute), Number(p.second), 0);
+    return day.getTime() - instant;
+  };
+
+  // Sample on both sides of any offset change near the wall time. For each
+  // possible offset, verify that the candidate instant actually shows that
+  // wall time in the source zone. Guessing a single offset is wrong around DST.
+  const offsets = new Set([-36, -24, -12, 0, 12, 24, 36].map(h => offsetAt(wallMs + h * 3_600_000)));
+  const candidates = [...offsets].map(offset => wallMs - offset)
+    .filter(instant => instant + offsetAt(instant) === wallMs);
+  if (candidates.length === 0) {
+    throw new RangeError('This local time does not exist in the source time zone because the clock jumps forward. Choose a time before or after the jump.');
+  }
+  if (candidates.length > 1) {
+    throw new RangeError('This local time occurs twice in the source time zone because the clock moves backward. Choose a time outside the repeated hour, or use UTC if you know the intended offset.');
+  }
+
+  const target = new Intl.DateTimeFormat('en-US', { ...clock, timeZone: toTz, timeZoneName: 'shortOffset' });
+  const parts = target.formatToParts(candidates[0]);
+  const offset = parts.find(p => p.type === 'timeZoneName')?.value || '';
+  const out = parts.filter(p => p.type !== 'timeZoneName').map(p => p.value).join('').trim();
+  return { out, offset };
 }
+
 export const TIMEZONES = ['UTC', 'Asia/Kolkata', 'Asia/Dubai', 'Asia/Singapore', 'Asia/Tokyo', 'Australia/Sydney', 'Europe/London', 'Europe/Paris', 'Europe/Berlin', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'America/Sao_Paulo', 'Africa/Cairo', 'Pacific/Auckland'];

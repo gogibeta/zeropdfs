@@ -4,7 +4,8 @@ import QRCode from 'qrcode';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { fitJpeg, jpegAt300Dpi } from '../lib/imageExports';
-import { decodeHeicFrames, detectImageFormat, fileToImage, processImageCanvas, removeFastBackground } from '../lib/imageEngine';
+import { decodeHeicFrames, detectImageFormat, fileToImage, processImageCanvas, removeFastBackground, validateImageCanvasSize } from '../lib/imageEngine';
+import { decodeTiffPages, rgbaToCanvas, type TiffPage } from '../lib/audioWork';
 import { cutoutInWorker, detectFaceMainThread, type FaceDetection } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, captionHasContent, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
@@ -14,6 +15,34 @@ import SchemaGenerator from './SchemaGenerator';
 import ProseForgeTools from './ProseForgeTools';
 import DiscordTimestamp from './DiscordTimestamp';
 import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
+
+function encodeStill(canvas: HTMLCanvasElement, format: 'image/png' | 'image/jpeg'): Promise<Blob> {
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => {
+    if (!blob || !blob.size || blob.type !== format) {
+      reject(new Error('Could not encode the image at this size. No files exported.'));
+    } else resolve(blob);
+  }, format, 0.98));
+}
+
+function tiffPageCanvas(page: TiffPage): HTMLCanvasElement {
+  const { width: w, height: h, orientation = 1 } = page;
+  const original = rgbaToCanvas(w, h, page.rgba);
+  if (orientation === 1) return original;
+  const canvas = document.createElement('canvas');
+  canvas.width = orientation >= 5 ? h : w;
+  canvas.height = orientation >= 5 ? w : h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not create a canvas for the oriented TIFF page.');
+  const transforms: Record<number, [number, number, number, number, number, number]> = {
+    2: [-1, 0, 0, 1, w, 0], 3: [-1, 0, 0, -1, w, h], 4: [1, 0, 0, -1, 0, h],
+    5: [0, 1, 1, 0, 0, 0], 6: [0, 1, -1, 0, h, 0], 7: [0, -1, -1, 0, h, w], 8: [0, -1, 1, 0, 0, w],
+  };
+  ctx.setTransform(...transforms[orientation]);
+  ctx.drawImage(original, 0, 0);
+  ctx.resetTransform();
+  original.width = original.height = 0;
+  return canvas;
+}
 
 // Official passport sizes @300 DPI (research 2026-12-06: idphotokit specs).
 const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = {
@@ -678,9 +707,50 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       let srcFile = files[0];
       const base = stripExt(srcFile.name);
 
+      const inputFormat = await detectImageFormat(srcFile);
+      if (s === 'tiff-to-jpg' || s === 'tiff-to-png') {
+        if (inputFormat !== 'tiff') throw new Error('Choose a standard TIFF image (.tif or .tiff).');
+        setStatus('Decoding every TIFF page locally…');
+        const pages = await decodeTiffPages(await srcFile.arrayBuffer(), { requireEveryPage: true });
+        const format = s === 'tiff-to-jpg' ? 'image/jpeg' : 'image/png';
+        const ext = format === 'image/jpeg' ? 'jpeg' : 'png';
+        const zip = pages.length > 1 ? new JSZip() : null;
+        let first: Blob | undefined;
+        for (let i = 0; i < pages.length; i++) {
+          const canvas = tiffPageCanvas(pages[i]);
+          const w = canvas.width, h = canvas.height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) throw new Error('Could not create a canvas for TIFF page ' + (i + 1) + '.');
+          if (format === 'image/jpeg') {
+            // JPEG cannot store transparency. Fill behind the image in place.
+            ctx.globalCompositeOperation = 'destination-over';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.globalCompositeOperation = 'source-over';
+          }
+          try {
+            const blob = await encodeStill(canvas, format);
+            first ??= blob;
+            zip?.file(base + '_page_' + String(i + 1).padStart(String(pages.length).length, '0') + '.' + ext, blob);
+          } finally {
+            canvas.width = canvas.height = 0;
+          }
+        }
+        if (!first) throw new Error('Nothing was exported from this TIFF.');
+        if (zip) {
+          downloadBlob(await zip.generateAsync({ type: 'blob' }), base + '_' + ext + '_pages.zip');
+          setStatus('Exported all ' + pages.length + ' TIFF pages in a ZIP. Preview shows page 1.');
+        } else {
+          downloadBlob(first, base + '.' + ext);
+          setStatus('Converted the TIFF page to ' + (ext === 'jpeg' ? 'JPEG' : 'PNG') + '.');
+        }
+        setPreview(URL.createObjectURL(first));
+        return;
+      }
+
       // Decode HEIC once, using a lossless intermediate. A dedicated HEIC
       // conversion exports every decodable picture, not silently frame zero.
-      const isHeic = await detectImageFormat(srcFile) === 'heic';
+      const isHeic = inputFormat === 'heic';
       if (s.startsWith('heic-') && !isHeic) throw new Error('Choose a HEIC or HEIF photo.');
       if (isHeic) {
         setStatus('Decoding HEIC locally…');
@@ -821,19 +891,33 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         return;
       } else if (s === 'instagram-grid-splitter') {
         const img = await fileToImage(srcFile);
+        const { naturalWidth: w, naturalHeight: h } = img;
+        if (w < 3 || h < 3) throw new Error('Use an image at least 3 × 3 pixels to make nine tiles. No files exported.');
+        const cw = Math.ceil(w / 3), ch = Math.ceil(h / 3);
+        validateImageCanvasSize(cw, ch);
+        const extraX = 3 * cw - w, extraY = 3 * ch - h;
+        const left = Math.floor(extraX / 2), top = Math.floor(extraY / 2);
         const zip = new JSZip();
-        const cw = Math.floor(img.naturalWidth / 3), ch = Math.floor(img.naturalHeight / 3);
+        const canvas = document.createElement('canvas');
+        canvas.width = cw; canvas.height = ch;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Could not create a grid tile. Try a smaller image.');
         let n = 1;
         for (let r = 0; r < 3; r++) {
           for (let c = 0; c < 3; c++) {
-            const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
-            cv.getContext('2d')!.drawImage(img, c * cw, r * ch, cw, ch, 0, 0, cw, ch);
-            const blob = await new Promise<Blob>((res) => cv.toBlob((b) => res(b!), 'image/png'));
-            zip.file(`grid_${n++}.png`, blob);
+            const x = c * cw - left, y = r * ch - top;
+            const sx = Math.max(0, x), sy = Math.max(0, y);
+            const sw = Math.min(w, x + cw) - sx, sh = Math.min(h, y + ch) - sy;
+            ctx.clearRect(0, 0, cw, ch);
+            ctx.drawImage(img, sx, sy, sw, sh, sx - x, sy - y, sw, sh);
+            zip.file('grid_' + n++ + '.png', await encodeStill(canvas, 'image/png'));
           }
         }
-        downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_ig_3x3_grid.zip`);
-        setStatus('Exported 9-tile 3×3 Instagram grid ZIP!');
+        downloadBlob(await zip.generateAsync({ type: 'blob' }), base + '_ig_3x3_grid.zip');
+        const padding = extraX || extraY
+          ? ' Added transparent padding: left ' + left + ', right ' + (extraX - left) + ', top ' + top + ', bottom ' + (extraY - top) + ' px. No source pixels were cropped.'
+          : '';
+        setStatus('Exported 9 PNG tiles (' + cw + '×' + ch + ' each).' + padding);
       } else if (s.startsWith('compress-image-to-')) {
         if (!Number.isSafeInteger(targetKB) || targetKB < 10) throw new Error('Enter a whole number of KB, at least 10.');
         const img = await fileToImage(srcFile);
@@ -863,6 +947,16 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         if (!imageBusy) setFiles(next);
         else setError('Finish the current export before changing the image.');
       }} label={`Drop one image for ${tool.name}`} />
+      {(s === 'tiff-to-jpg' || s === 'tiff-to-png') && (
+        <p className="text-neutral-600 dark:text-neutral-300">
+          A single-page TIFF saves as one image. Multi-page TIFFs save every page in a numbered ZIP; if a page cannot be converted, no partial ZIP is downloaded.
+        </p>
+      )}
+      {s === 'instagram-grid-splitter' && (
+        <p className="text-neutral-600 dark:text-neutral-300">
+          Exports nine equal-size PNGs from an image at least 3 × 3 pixels. Adds transparent edge padding when necessary instead of cropping.
+        </p>
+      )}
       {s === 'passport-photo-maker' && (
         <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
           <label className="flex items-center gap-2">

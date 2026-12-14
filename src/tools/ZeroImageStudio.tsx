@@ -189,7 +189,11 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   // Social preset picker (social-image-maker / social-image-resizer): the
   // dimensions come from the chosen preset, not from the slug.
   const [socialPreset, setSocialPreset] = useState('instagram-post-image');
-  const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? SOCIAL_PRESETS[socialPreset] : undefined);
+  // Profile Picture Maker keeps its own editing flow; expose only its
+  // dimensions as a preset inside Social Image Maker.
+  const makerDim: [number, number] = socialPreset === 'profile-picture-maker'
+    ? [800, 800] : SOCIAL_PRESETS[socialPreset];
+  const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? makerDim : undefined);
   const [files, setFiles] = useState<File[]>([]);
   const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>(FORMAT_MAP[s] || 'image/png');
   const isCompression = s === 'image-compress' || s === 'batch-compress';
@@ -1590,7 +1594,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         {socialDim && (
           <>
             {s === 'social-image-maker' && (
-              <label>Preset size — {SOCIAL_PRESETS[socialPreset][0]}×{SOCIAL_PRESETS[socialPreset][1]}
+              <label>Preset size — {makerDim[0]}×{makerDim[1]}
                 <select value={socialPreset} onChange={(e) => setSocialPreset(e.target.value)} className="input-field mt-1">
                   <option value="instagram-post-image">Instagram post — 1080×1080</option>
                   <option value="instagram-story-image">Instagram story — 1080×1920</option>

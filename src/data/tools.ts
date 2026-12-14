@@ -1973,7 +1973,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "auto-redact-pii",
     "name": "Auto-Redact PII",
-    "desc": "Auto-detect Aadhaar, PAN, cards, emails & phones and permanently redact.",
+    "desc": "Mask supported patterns in selectable text, including emails and phone numbers. Review the saved pages before sharing.",
     "category": "Security & Privacy",
     "module": "security"
   },
@@ -7634,7 +7634,7 @@ export const TOOLS: ToolDef[] = [
   {
     "slug": "pdf-to-pdfa",
     "name": "PDF to PDF/A",
-    "desc": "Add archival metadata to a PDF. Verify the result with a PDF/A validator before submission.",
+    "desc": "Prepare a PDF for archival review without claiming PDF/A conversion. Use a dedicated converter and validator when PDF/A is required.",
     "category": "Convert from PDF",
     "module": "zp-hmedia",
     "icon": "FileCode"
