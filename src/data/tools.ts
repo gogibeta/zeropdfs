@@ -1739,6 +1739,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "meta-description-generator",
+    "name": "Meta Description Generator",
+    "desc": "Draft meta descriptions from what the page offers, each measured against the 120\u2013155 characters Google usually shows and checked for your keyword.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "instagram-caption-generator",
+    "name": "Instagram Caption Generator",
+    "desc": "Five ready-to-post Instagram captions from what is in the photo \u2014 hook first, call to action, and a hashtag block built from your topics.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "facebook-ad-headline-generator",
+    "name": "Facebook Ad Headline Generator",
+    "desc": "Facebook ad headlines, primary text and a description line from your real offer and proof, each headline checked against the 40-character truncation point.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "content-planner",
+    "name": "Content Planner",
+    "desc": "Turn content pillars into a dated posting calendar with rotating formats and a brief for every post, downloadable as CSV for any scheduler.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "business-plan-generator",
+    "name": "Business Plan Generator",
+    "desc": "A lender-readable business plan from your own numbers \u2014 break-even customers, startup payback and a 12-month ramp that adds up.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "faq-generator",
+    "name": "FAQ Generator",
+    "desc": "Draft an FAQ page from your real price, trial, delivery, refund and support terms, with a question per feature and missing answers flagged.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
