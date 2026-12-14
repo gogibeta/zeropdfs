@@ -1375,6 +1375,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "secondary-sale-calculator",
+    "name": "Secondary Sale Calculator",
+    "desc": "Selling some founder shares? See the proceeds before and after a placeholder tax, and the stake you keep, at a discount to the last round or a set price.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "security-txt-generator",
+    "name": "security.txt Generator",
+    "desc": "Build an RFC 9116 security.txt so researchers can report problems to you, with every field checked as you type.",
+    "category": "Security & Privacy",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sensitivity-table",
+    "name": "Sensitivity Table",
+    "desc": "See which input matters most: pick a runway, LTV, profit, MRR or CAC payback model, or your own formula, and grid two inputs against each other.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "server-log-analyzer",
+    "name": "Server Log Analyzer",
+    "desc": "Drop an Nginx or Apache access log to see traffic by hour, status codes, top pages, broken links, referrers and bot share — nothing uploaded.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "shopify-orders-analyzer",
+    "name": "Shopify Orders Analyzer",
+    "desc": "Drop your Shopify orders CSV for average order value, repeat customer rate, revenue by month, best sellers, discount codes and top countries.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sla-response-time-calculator",
+    "name": "SLA Response Time Calculator",
+    "desc": "When is that ticket really due? Business hours, holidays and two time zones turn SLA targets into exact first-response and resolution deadlines.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
