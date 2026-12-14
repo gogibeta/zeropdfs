@@ -1417,6 +1417,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "soc-2-readiness-checklist",
+    "name": "SOC 2 Readiness Checklist",
+    "desc": "Everything to have in place before a SOC 2 audit: scope, policies, access reviews, change management, incidents and evidence, with progress per section.",
+    "category": "Security & Privacy",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "spf-and-dmarc-record-generator",
+    "name": "SPF and DMARC Record Generator",
+    "desc": "Tick the services that send mail as your domain and copy ready SPF and DMARC TXT records, with lookup counting and a record checker.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sprint-capacity-planner",
+    "name": "Sprint Capacity Planner",
+    "desc": "How much can the team really take on? Days off, meetings and focus per person become the hours and story points available this sprint.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "startup-name-generator",
+    "name": "Startup Name Generator",
+    "desc": "Turn a few keywords into brandable name ideas: compounds, prefixes, blends, misspellings and invented words, with a starred shortlist.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "stock-option-value-calculator",
+    "name": "Stock Option Value Calculator",
+    "desc": "What could your startup options be worth at low, mid and high exits, after future dilution and investor preferences, before and after tax.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "stripe-export-analyzer",
+    "name": "Stripe Export Analyzer",
+    "desc": "Drop a Stripe Subscriptions or Payments CSV for MRR, churn, cohort retention and LTV, or net revenue and top customers. Nothing is uploaded.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
