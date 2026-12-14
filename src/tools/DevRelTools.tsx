@@ -11579,6 +11579,859 @@ function HeadlineTool() {
   );
 }
 
+/* ---------------- Batch 119: brokefounder pack part 13 ---------------- */
+/* Dedupe: hidden-character-finder PARTIAL vs invisible-characters,
+   hourly-rate-calculator PARTIAL vs freelance-rate-calculator,
+   http-status-code-reference PARTIAL vs http-status — skipped, not
+   duplicated. Six genuinely missing tools below. */
+
+const num119 = (v: string, fallback = 0) => {
+  const n = parseFloat(String(v).replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : fallback;
+};
+const lines119 = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean);
+const joinList119 = (items: string[]) =>
+  items.length <= 1 ? (items[0] || '') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+const lowerFirst119 = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
+/* ---- Hiring funnel calculator ---- */
+function HiringFunnelTool() {
+  const [hires, setHires] = useState('2');
+  const [screen, setScreen] = useState('15');
+  const [finalRate, setFinalRate] = useState('30');
+  const [offerRate, setOfferRate] = useState('35');
+  const [acceptRate, setAcceptRate] = useState('75');
+  const [hoursEach, setHoursEach] = useState('6');
+  const h = Math.max(0, num119(hires));
+  const rate = (v: string) => Math.min(100, Math.max(0.1, num119(v, 0.1))) / 100;
+  const offers = h / rate(acceptRate);
+  const finals = offers / rate(offerRate);
+  const screened = finals / rate(finalRate);
+  const applicants = screened / rate(screen);
+  const interviewHours = finals * Math.max(0, num119(hoursEach));
+  const stages: [string, number][] = [
+    ['Applicants', applicants], ['Pass screening', screened], ['Final interviews', finals],
+    ['Offers', offers], ['Hires', h],
+  ];
+  const summary = `To make ${Math.round(h)} hire${Math.round(h) === 1 ? '' : 's'} you need about ${Math.ceil(applicants)} applicants, ${Math.ceil(finals)} final interviews and ${Math.ceil(offers)} offers.`;
+  const copyText = [
+    summary,
+    `Applicants per hire: ${h > 0 ? Math.round(applicants / h) : 0}`,
+    `Interview hours (final rounds): ${Math.round(interviewHours)}`,
+    `Applicant-to-hire conversion: ${applicants > 0 ? ((h / applicants) * 100).toFixed(2) : '0.00'}%`,
+    ...stages.map(([label, n]) => `${label}: ${Math.ceil(n)}`),
+  ].join('\n');
+  const rateField = (label: string, value: string, set: (v: string) => void) => (
+    <Field label={label}>
+      <div className="flex items-center gap-2">
+        <input type="range" min={1} max={100} value={Math.min(100, Math.max(1, num119(value, 1)))} aria-label={label}
+          className="min-h-[44px] flex-1" onChange={(e) => set((e.target as HTMLInputElement).value)} />
+        <input inputMode="decimal" aria-label={label + ' percent'} className="input-field min-h-[44px] w-20 text-right tabular-nums"
+          value={value} onChange={(e) => set((e.target as HTMLInputElement).value)} />
+        <span className="text-xs font-semibold">%</span>
+      </div>
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" role="status">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Applicants you need</p>
+        <p className="text-4xl font-bold tabular-nums">{Math.ceil(applicants)}</p>
+        <p className="mt-1 text-sm">{summary}</p>
+        <div className="mt-3 grid grid-cols-3 gap-3 text-center">
+          <div><p className="text-lg font-bold tabular-nums">{h > 0 ? Math.round(applicants / h) : 0}</p><p className="text-xs">Applicants per hire</p></div>
+          <div><p className="text-lg font-bold tabular-nums">{Math.round(interviewHours)}</p><p className="text-xs">Interview hours, final rounds</p></div>
+          <div><p className="text-lg font-bold tabular-nums">{applicants > 0 ? ((h / applicants) * 100).toFixed(2) : '0.00'}%</p><p className="text-xs">Applicant to hire</p></div>
+        </div>
+      </div>
+      <div className="space-y-2" aria-label="Your funnel">
+        {stages.map(([label, n]) => (
+          <div key={label} className="flex items-center gap-3">
+            <span className="w-36 shrink-0 text-xs font-semibold">{label}</span>
+            <div className="h-6 flex-1 rounded bg-[#eef0f3] dark:bg-[#232329]">
+              <div className="h-6 rounded bg-blue-600" style={{ width: `${applicants > 0 ? Math.max(2, (n / applicants) * 100) : 0}%` }} />
+            </div>
+            <span className="w-14 text-right text-sm font-bold tabular-nums">{Math.ceil(n)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="People to hire">
+          <input inputMode="decimal" className="input-field min-h-[44px] tabular-nums" value={hires} onChange={(e) => setHires((e.target as HTMLInputElement).value)} />
+        </Field>
+        <Field label="Interview hours per final candidate (whole panel)">
+          <input inputMode="decimal" className="input-field min-h-[44px] tabular-nums" value={hoursEach} onChange={(e) => setHoursEach((e.target as HTMLInputElement).value)} />
+        </Field>
+        {rateField('Applicants who pass screening', screen, setScreen)}
+        {rateField('Screened who reach final interviews', finalRate, setFinalRate)}
+        {rateField('Final interviews that get an offer', offerRate, setOfferRate)}
+        {rateField('Offers accepted', acceptRate, setAcceptRate)}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={copyText} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setHires('2'); setScreen('15'); setFinalRate('30'); setOfferRate('35'); setAcceptRate('75'); setHoursEach('6'); }}>Engineer example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setHires('3'); setScreen('25'); setFinalRate('40'); setOfferRate('40'); setAcceptRate('80'); setHoursEach('4'); }}>Sales rep example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Worked backwards: offers are hires divided by the acceptance rate, and each earlier stage divides by its pass rate. For engineering roles, often 10–20% of applicants pass screening, about a third of those reach final rounds, a third of finalists get offers and 70–85% of offers are accepted. Referrals and targeted outreach convert far better than job boards, and a clear salary range filters out poor fits early.</p>
+    </div>
+  );
+}
+
+/* ---- Hook templates ---- */
+const HOOK_STYLES119 = ['Contrarian', 'Story', 'Numbers', 'How-to', 'Mistake', 'Question', 'List', 'Before and after', 'Behind the scenes'] as const;
+const HOOKS119: Record<string, string[]> = {
+  Contrarian: [
+    'Most {audience} do {topic} backwards. Here is the order that actually works.',
+    'You do not need {tool} to get {result}. You need a tighter offer.',
+    'The standard advice on {topic} is fine for big teams. It breaks for everyone else.',
+    'I stopped chasing {goal} and started fixing one boring step in {topic}.',
+    'Nobody wants more {topic}. They want {result} with less effort.',
+    'Hot take: {mistake} is not a discipline problem, it is a system problem.',
+    'If {topic} feels hard, you are probably measuring the wrong thing.',
+  ],
+  Story: [
+    '{timeframe} ago I knew nothing about {topic}. Then one small test changed it.',
+    'A customer said one sentence about {topic} that I still think about weekly.',
+    'My first attempt at {topic} flopped. The second one brought {result}.',
+    'I almost gave up on {goal}. One change to {topic} turned it around.',
+    'The week we got {result}, I wrote down exactly what we had done differently.',
+    'I used to think {topic} was only for big companies. A tiny team proved me wrong.',
+    'Here is the conversation that changed how I approach {topic}.',
+  ],
+  Numbers: [
+    '{number} lessons from {timeframe} of doing {topic} in public.',
+    'We reached {result} in {timeframe}. Here is the breakdown, line by line.',
+    'I tracked every hour spent on {topic} for {timeframe}. The total surprised me.',
+    '{number} {audience} told me the same thing about {topic}.',
+    'It took {number} attempts to get {result}. Most of them failed quietly.',
+    'The {number} numbers I check every week before touching {topic}.',
+    '{result} in {timeframe} cost less than {tool}. Here is what we spent instead.',
+  ],
+  'How-to': [
+    'How to get {result} without {mistake}.',
+    'How I would learn {topic} from zero if I started again today.',
+    'A plain way to reach {goal} in {timeframe}, one step at a time.',
+    'How to explain {topic} to {audience} in a single sentence.',
+    'The {number}-step process behind our {topic}, start to finish.',
+    'How to tell whether {topic} is working before it is too late to fix.',
+    'If you want {goal}, start with this one habit in {topic}.',
+  ],
+  Mistake: [
+    'The {topic} mistake I see {audience} make most: {mistake}.',
+    'I wasted {timeframe} {mistake}. Learn from that instead of repeating it.',
+    'Stop {mistake}. Do this instead and watch {topic} get easier.',
+    '{number} {topic} mistakes I made so you do not have to.',
+    'If {topic} is not working, check for {mistake} first.',
+    'One quiet mistake was costing us {result}: {mistake}.',
+    'Most {audience} are {mistake} without noticing. Here is the fix.',
+  ],
+  Question: [
+    'Why do so many {audience} struggle with {topic}?',
+    'What if {topic} took half the time it takes you now?',
+    'Be honest: are you {mistake}?',
+    'What is the one thing standing between you and {goal}?',
+    'Have you ever wondered why some {audience} get {result} and others do not?',
+    'Would you still do {topic} the same way if you started over today?',
+    'Is {tool} really the best answer for {topic}?',
+  ],
+  List: [
+    '{number} things I wish I had known before starting {topic}:',
+    '{number} free ways to improve {topic} this week:',
+    '{number} signs your {topic} needs fixing:',
+    '{number} questions to ask before spending money on {topic}:',
+    '{number} ways to reach {goal} this quarter:',
+    'My {topic} checklist, in {number} lines:',
+    '{number} {topic} ideas you can borrow this week:',
+  ],
+  'Before and after': [
+    'Before: {mistake}. After: {result}. Here is what changed.',
+    '{timeframe} ago: no system for {topic}. Today: {result}.',
+    'What our {topic} looked like before and after one small change.',
+    'Old way: {tool}. New way: something simpler. Result: {result}.',
+    'Same product, same price, different {topic}. The difference was {result}.',
+    'We used to spend hours on {topic}. Now it takes minutes.',
+    'The before and after of our {topic}, with the real numbers.',
+  ],
+  'Behind the scenes': [
+    'What {topic} really looks like behind the scenes:',
+    'A look inside how we plan {topic} each week:',
+    'The unglamorous spreadsheet behind {result}:',
+    'What I check every morning before working on {topic}:',
+    'Inside the messy first draft of our {topic}:',
+    'The tools, notes and false starts behind {result}:',
+    'How a small team actually runs {topic}, day to day:',
+  ],
+};
+const HOOK_BLANKS119: [string, string, string][] = [
+  ['topic', 'Your topic', 'cold email'], ['audience', 'Audience (plural)', 'B2B founders'],
+  ['number', 'Number', '5'], ['result', 'Result', '12 sales calls'],
+  ['mistake', 'Mistake (-ing phrase)', 'sending the same email to everyone'],
+  ['timeframe', 'Timeframe', '30 days'], ['goal', 'Goal', 'your first 10 customers'],
+  ['tool', 'Tool or old way', 'a paid outreach tool'],
+];
+function HookTemplatesTool() {
+  const defaults = Object.fromEntries(HOOK_BLANKS119.map(([k, , v]) => [k, v])) as Record<string, string>;
+  const [blanks, setBlanks] = useState<Record<string, string>>(defaults);
+  const [style, setStyle] = useState<string>('All');
+  const [query, setQuery] = useState('');
+  const [favs, setFavs] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem('zp-hook-favs') || '[]'); } catch { return []; }
+  });
+  const fill = (tpl: string) => tpl.replace(/\{(\w+)\}/g, (_, k) => blanks[k]?.trim() || `[${k}]`);
+  const toggleFav = (id: string) => {
+    const next = favs.includes(id) ? favs.filter((f) => f !== id) : [...favs, id];
+    setFavs(next);
+    try { localStorage.setItem('zp-hook-favs', JSON.stringify(next)); } catch { /* storage may be blocked */ }
+  };
+  const all = HOOK_STYLES119.flatMap((s) => HOOKS119[s].map((tpl, i) => ({ id: `${s}-${i}`, style: s, text: fill(tpl) })));
+  const shown = all.filter((h) =>
+    (style === 'All' || (style === 'Favourites' ? favs.includes(h.id) : h.style === style)) &&
+    (!query.trim() || h.text.toLowerCase().includes(query.trim().toLowerCase())));
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {HOOK_BLANKS119.map(([k, label]) => (
+          <Field key={k} label={label}>
+            <input className="input-field min-h-[44px]" value={blanks[k] || ''} aria-label={label}
+              onChange={(e) => setBlanks({ ...blanks, [k]: (e.target as HTMLInputElement).value })} />
+          </Field>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setBlanks(defaults)}>Example words</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setBlanks(Object.fromEntries(HOOK_BLANKS119.map(([k]) => [k, ''])))}>Clear all blanks</button>
+        <CopyBtn text={shown.map((h) => h.text).join('\n')} label={`Copy all ${shown.length} shown`} />
+      </div>
+      <Field label="Search hooks">
+        <input className="input-field min-h-[44px]" value={query} placeholder="Search the filled-in lines" onChange={(e) => setQuery((e.target as HTMLInputElement).value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Hook style">
+        {['All', ...HOOK_STYLES119, 'Favourites'].map((s) => {
+          const count = s === 'All' ? all.length : s === 'Favourites' ? favs.length : HOOKS119[s].length;
+          return (
+            <button key={s} type="button" aria-pressed={style === s}
+              className={`${style === s ? 'btn-primary' : 'btn-secondary'} min-h-[44px]`} onClick={() => setStyle(s)}>
+              {s} {count}
+            </button>
+          );
+        })}
+      </div>
+      <p className="text-sm" role="status">{shown.length} hooks shown. Favourites ({favs.length} saved) are kept in this browser only and fill in with your words when copied.</p>
+      <div className="space-y-2">
+        {shown.map((h) => (
+          <div key={h.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <span className="text-xs font-bold">{h.style}</span>
+            <p className="min-w-[220px] flex-1 text-sm">{h.text}</p>
+            <button type="button" aria-pressed={favs.includes(h.id)} className="btn-secondary min-h-[44px]" onClick={() => toggleFav(h.id)}>
+              {favs.includes(h.id) ? 'Saved' : 'Save'}
+            </button>
+            <CopyBtn text={h.text} label="Copy" />
+          </div>
+        ))}
+        {shown.length === 0 && <p className="text-sm">No hooks match. Clear the search or pick another style.</p>}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">63 opening lines in 9 styles for LinkedIn and X posts. Leave a blank empty to keep its [placeholder]. Pick one, make it sound like you, then write the rest — a hook earns the next line, it does not replace the post.</p>
+    </div>
+  );
+}
+
+/* ---- hreflang tag generator + checker ---- */
+const LANGS119 = new Set(('aa ab ae af ak am an ar as av ay az ba be bg bh bi bm bn bo br bs ca ce ch co cr cs cu cv cy da de dv dz ee el en eo es et eu fa ff fi fj fo fr fy ga gd gl gn gu gv ha he hi ho hr ht hu hy ia id ie ig ii ik io is it iu ja jv ka kg ki kj kk kl km kn ko kr ks ku kv kw ky la lb lg li ln lo lt lu lv mg mh mi mk ml mn mr ms mt my na nb nd ne ng nl nn no nr nv ny oc oj om or os pa pi pl ps pt qu rm rn ro ru rw sa sc sd se sg si sk sl sm sn so sq sr ss st su sv sw ta te tg th ti tk tl tn to tr ts tt tw ty ug uk ur uz ve vi vo wa wo xh yi yo za zh zu').split(' '));
+const SCRIPTS119 = new Set(('Latn Cyrl Arab Hans Hant Armn Beng Deva Ethi Geor Grek Gujr Guru Hang Hebr Jpan Kana Khmr Knda Laoo Mlym Mong Mymr Orya Sinh Taml Telu Thai Tibt').split(' '));
+interface HlVersion119 { code: string; url: string }
+interface HlSet119 { name: string; versions: HlVersion119[] }
+function hlCodeProblem119(code: string): string | null {
+  const c = code.trim();
+  if (!c) return 'empty code';
+  if (c.toLowerCase() === 'x-default') return null;
+  const parts = c.split('-');
+  if (!LANGS119.has(parts[0].toLowerCase())) return `"${parts[0]}" is not an ISO 639-1 language code`;
+  let i = 1;
+  if (parts[i] && /^[A-Za-z]{4}$/.test(parts[i])) {
+    if (!SCRIPTS119.has(parts[i][0].toUpperCase() + parts[i].slice(1).toLowerCase())) return `"${parts[i]}" is not a known script code`;
+    i++;
+  }
+  if (parts[i]) {
+    const region = parts[i].toUpperCase();
+    if (['UK', 'EU', 'UN'].includes(region)) return `${region} is not an assigned country code (the United Kingdom is GB)`;
+    if (!/^[A-Z]{2}$/.test(region) && !/^\d{3}$/.test(region)) return `"${parts[i]}" is not an ISO 3166-1 country code`;
+    i++;
+  }
+  if (parts[i]) return 'too many parts — use language, optional script, optional country';
+  return null;
+}
+const HL_DEFAULT119: HlSet119[] = [
+  { name: 'Home', versions: [
+    { code: 'en-US', url: 'https://example.com/' }, { code: 'en-GB', url: 'https://example.com/uk/' },
+    { code: 'de-DE', url: 'https://example.com/de/' }, { code: 'fr-FR', url: 'https://example.com/fr/' },
+    { code: 'x-default', url: 'https://example.com/' }] },
+  { name: 'Pricing', versions: [
+    { code: 'en-US', url: 'https://example.com/pricing' }, { code: 'en-GB', url: 'https://example.com/uk/pricing' },
+    { code: 'de-DE', url: 'https://example.com/de/preise' }, { code: 'fr-FR', url: 'https://example.com/fr/tarifs' },
+    { code: 'x-default', url: 'https://example.com/pricing' }] },
+];
+function HreflangTool() {
+  const [sets, setSets] = useState<HlSet119[]>(() => JSON.parse(JSON.stringify(HL_DEFAULT119)));
+  const [format, setFormat] = useState<'html' | 'sitemap' | 'headers'>('html');
+  const [checkUrl, setCheckUrl] = useState('https://example.com/de/');
+  const [checkTags, setCheckTags] = useState('<link rel="alternate" hreflang="en" href="https://example.com/" />\n<link rel="alternate" hreflang="de" href="https://example.com/de/" />\n<link rel="alternate" hreflang="fr" href="https://example.com/fr/" />');
+  const [paste, setPaste] = useState('');
+  const setSet = (i: number, next: HlSet119) => setSets(sets.map((s, j) => (j === i ? next : s)));
+  const problems: string[] = [];
+  let versionCount = 0;
+  sets.forEach((s) => {
+    const codes = new Set<string>();
+    let hasDefault = false;
+    s.versions.forEach((v) => {
+      versionCount++;
+      const p = hlCodeProblem119(v.code);
+      if (p) problems.push(`${s.name || 'Set'}: ${v.code || '(blank)'} — ${p}.`);
+      const key = v.code.trim().toLowerCase();
+      if (key && codes.has(key)) problems.push(`${s.name}: code ${v.code} is used twice.`);
+      codes.add(key);
+      if (key === 'x-default') hasDefault = true;
+      if (!/^https:\/\//i.test(v.url.trim())) problems.push(`${s.name}: ${v.code} URL must be a full https:// address.`);
+    });
+    if (!hasDefault) problems.push(`${s.name}: no x-default for visitors whose language you do not cover.`);
+  });
+  const renderSet = (s: HlSet119) => {
+    if (format === 'html') return s.versions.map((v) => `<link rel="alternate" hreflang="${v.code.trim()}" href="${v.url.trim()}" />`).join('\n');
+    if (format === 'headers') return s.versions.map((v) => `Link: <${v.url.trim()}>; rel="alternate"; hreflang="${v.code.trim()}"`).join('\n');
+    return s.versions.map((v) => `<url>\n  <loc>${v.url.trim()}</loc>\n${s.versions.map((w) => `  <xhtml:link rel="alternate" hreflang="${w.code.trim()}" href="${w.url.trim()}"/>`).join('\n')}\n</url>`).join('\n');
+  };
+  const checked = useMemo(() => {
+    const tags = [...checkTags.matchAll(/hreflang=["']([^"']+)["'][^>]*href=["']([^"']+)["']|href=["']([^"']+)["'][^>]*hreflang=["']([^"']+)["']/gi)]
+      .map((m) => ({ code: m[1] || m[4], url: m[2] || m[3] }));
+    const notes: string[] = [];
+    if (!tags.length) notes.push('No hreflang tags found in the pasted text.');
+    tags.forEach((t) => { const p = hlCodeProblem119(t.code); if (p) notes.push(`${t.code}: ${p}.`); });
+    if (tags.length && !tags.some((t) => t.code.toLowerCase() === 'x-default')) notes.push('No x-default. Add one for visitors whose language you do not cover.');
+    if (tags.length && checkUrl.trim() && !tags.some((t) => t.url === checkUrl.trim())) notes.push('The page does not list itself — every version must include its own tag.');
+    const seen = new Set<string>();
+    tags.forEach((t) => { const k = t.code.toLowerCase(); if (seen.has(k)) notes.push(`Code ${t.code} appears more than once.`); seen.add(k); });
+    return { tags, notes };
+  }, [checkTags, checkUrl]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm" role="status">
+        {problems.length === 0
+          ? `Valid: ${sets.length} page sets, ${versionCount} versions, 0 problems. Every code and URL is valid, and each set has an x-default.`
+          : `${problems.length} problem${problems.length === 1 ? '' : 's'} to fix across ${sets.length} page sets (${versionCount} versions).`}
+      </p>
+      {problems.length > 0 && (
+        <ul className="list-disc space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-4 pl-8 text-sm dark:border-amber-800 dark:bg-amber-950">
+          {problems.map((p, i) => <li key={i}>{p}</li>)}
+        </ul>
+      )}
+      {sets.map((s, si) => (
+        <div key={si} className="space-y-3 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="min-w-[200px] flex-1">
+              <Field label={`Page set ${si + 1} — which page (same page in every language)`}>
+                <input className="input-field min-h-[44px]" value={s.name} onChange={(e) => setSet(si, { ...s, name: (e.target as HTMLInputElement).value })} />
+              </Field>
+            </div>
+            {sets.length > 1 && (
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSets(sets.filter((_, j) => j !== si))}>Remove set</button>
+            )}
+          </div>
+          {s.versions.map((v, vi) => (
+            <div key={vi} className="grid gap-2 sm:grid-cols-[160px_1fr_auto]">
+              <input aria-label={`Version ${vi + 1} language code`} className="input-field min-h-[44px] font-mono" value={v.code} placeholder="en-GB or x-default"
+                onChange={(e) => setSet(si, { ...s, versions: s.versions.map((w, j) => (j === vi ? { ...w, code: (e.target as HTMLInputElement).value } : w)) })} />
+              <input aria-label={`Version ${vi + 1} URL`} className="input-field min-h-[44px] font-mono" value={v.url} placeholder="https://example.com/de/"
+                onChange={(e) => setSet(si, { ...s, versions: s.versions.map((w, j) => (j === vi ? { ...w, url: (e.target as HTMLInputElement).value } : w)) })} />
+              <button type="button" aria-label={`Remove version ${vi + 1}`} className="btn-secondary min-h-[44px]"
+                onClick={() => setSet(si, { ...s, versions: s.versions.filter((_, j) => j !== vi) })}>Remove</button>
+            </div>
+          ))}
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => setSet(si, { ...s, versions: [...s.versions, { code: '', url: 'https://' }] })}>Add a version</button>
+        </div>
+      ))}
+      <Field label="Paste rows into the last set (one per line: code, URL — comma, tab or space separated)">
+        <textarea className="input-field font-mono text-xs" rows={3} value={paste} placeholder={'es-ES, https://example.com/es/\nit-IT https://example.com/it/'}
+          onChange={(e) => setPaste((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+          const rows = lines119(paste).map((line) => {
+            const m = line.split(/[\s,;\t]+/).filter(Boolean);
+            return { code: m[0] || '', url: m[1] || '' };
+          }).filter((r) => r.code);
+          if (rows.length) { const last = sets[sets.length - 1]; setSet(sets.length - 1, { ...last, versions: [...last.versions, ...rows] }); setPaste(''); }
+        }}>Add pasted rows</button>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSets([...sets, { name: 'New page', versions: [{ code: 'en', url: 'https://example.com/new' }, { code: 'x-default', url: 'https://example.com/new' }] }])}>Add another page</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSets(JSON.parse(JSON.stringify(HL_DEFAULT119)))}>Reset to the example</button>
+      </div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Output format">
+        {([['html', 'HTML head'], ['sitemap', 'XML sitemap'], ['headers', 'HTTP headers']] as const).map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={format === k} className={`${format === k ? 'btn-primary' : 'btn-secondary'} min-h-[44px]`} onClick={() => setFormat(k)}>{label}</button>
+        ))}
+      </div>
+      {sets.map((s, si) => (
+        <div key={si} className="space-y-2">
+          <Output label={`${s.name || `Set ${si + 1}`}: the same tags on all ${s.versions.filter((v) => v.code.trim().toLowerCase() !== 'x-default').length} pages`} text={renderSet(s)} />
+          <div className="flex flex-wrap gap-2">
+            <CopyBtn text={renderSet(s)} label={`Copy ${s.name || 'set'} tags`} />
+            <DlBtn text={renderSet(s)} filename={`hreflang-${si + 1}.${format === 'sitemap' ? 'xml' : format === 'headers' ? 'txt' : 'html'}`} label={`Download hreflang-${si + 1}`} />
+          </div>
+        </div>
+      ))}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Every version lists every version, itself included, and the links must go both ways or the pair is ignored. Codes are a language (ISO 639-1), optionally a script and a country: en, en-GB, zh-Hant-TW. en-UK is wrong — the United Kingdom is GB. Use one method per page set.</p>
+      <div className="space-y-3 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <p className="text-sm font-bold">Check a live page</p>
+        <Field label="The page's own URL">
+          <input className="input-field min-h-[44px] font-mono" value={checkUrl} onChange={(e) => setCheckUrl((e.target as HTMLInputElement).value)} />
+        </Field>
+        <Field label="Its hreflang tags (paste the link tags from the page source)">
+          <textarea className="input-field font-mono text-xs" rows={4} value={checkTags} onChange={(e) => setCheckTags((e.target as HTMLTextAreaElement).value)} />
+        </Field>
+        <p className="text-sm" role="status">
+          {checked.tags.length} hreflang tag{checked.tags.length === 1 ? '' : 's'} found{checked.tags.length ? `: ${checked.tags.map((t) => t.code).join(', ')}` : ''}.
+          {checked.notes.length ? ' ' + checked.notes.join(' ') : ' No problems found.'}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* ---- ICP builder ---- */
+interface Icp119 { product: string; industry: string; size: string; region: string; revenue: string; stack: string; buyer: string; user: string; champion: string; pains: string; triggers: string; gather: string; must: string; objections: string; walkaway: string }
+const ICP_DEFAULT119: Icp119 = {
+  product: 'Automatic invoice reminders', industry: 'B2B wholesale and distribution', size: '20 to 200',
+  region: 'the UK and Ireland', revenue: '£2M to £25M', stack: 'Xero\nQuickBooks Online\nHubSpot',
+  buyer: 'Finance director', user: 'Accounts receivable team', champion: 'Credit controller',
+  pains: 'Chasing late payments by hand\nNo clear view of who owes what\nCash flow surprises at month end',
+  triggers: 'A large customer paying 60 days late\nA new finance director joining\nA bank asking about debtor days',
+  gather: 'Accounting software user groups\nCredit management association events\nNewsletters for finance leaders',
+  must: 'Two-way sync with Xero or QuickBooks\nReminders that can be edited before they go out\nA monthly plan with no annual lock-in',
+  objections: 'Will automatic reminders annoy our best customers?\nWe already have a credit controller\nAnother tool to log in to',
+  walkaway: 'Fewer than 50 invoices a month\nBusinesses paid upfront by card\nAn in-house ERP with no API',
+};
+const ICP_SAAS119: Icp119 = {
+  product: 'Usage analytics for SaaS teams', industry: 'B2B software', size: '10 to 100', region: 'North America and Europe',
+  revenue: '$1M to $10M ARR', stack: 'Segment\nSlack\nHubSpot', buyer: 'Head of Product', user: 'Product managers',
+  champion: 'Growth lead', pains: 'No idea which features drive retention\nDashboards nobody opens\nRoadmap arguments settled by opinion',
+  triggers: 'Churn ticking up two quarters in a row\nA new head of product joining\nA pricing change that needs evidence',
+  gather: 'Product management communities\nSaaS founder groups\nGrowth newsletters',
+  must: 'Installs in under an hour\nCohorts without SQL\nSlack alerts for key accounts',
+  objections: 'We already have a BI tool\nEngineering has no time to instrument events\nAnother dashboard to maintain',
+  walkaway: 'Pre-revenue with under 100 users\nNo web product\nNeeds on-premise hosting',
+};
+const ICP_SERVICE119: Icp119 = {
+  product: 'Bookkeeping for trades businesses', industry: 'Construction and trades', size: '5 to 40', region: 'the South East',
+  revenue: '£500k to £5M', stack: 'Xero\nDext\nWhatsApp', buyer: 'Owner', user: 'Office manager', champion: 'Site foreman',
+  pains: 'Receipts in van glove boxes\nVAT returns done at midnight\nNo idea which jobs make money',
+  triggers: 'A tax investigation letter\nHiring a second crew\nThe current bookkeeper retiring',
+  gather: 'Trade association breakfasts\nBuilders merchant counters\nLocal business Facebook groups',
+  must: 'Fixed monthly fee\nPhoto receipts from a phone\nJob-by-job profit reports',
+  objections: 'My partner does the books\nAccountants are all the same\nToo small to need help',
+  walkaway: 'Cash-only with no records\nUnder £100k turnover\nWants help hiding income',
+};
+function IcpTool() {
+  const [f, setF] = useState<Icp119>(ICP_DEFAULT119);
+  const set = (k: keyof Icp119) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setF({ ...f, [k]: (e.target as HTMLInputElement).value });
+  const answered = (Object.keys(f) as (keyof Icp119)[]).filter((k) => f[k].trim()).length;
+  const stack = lines119(f.stack.replace(/,/g, '\n'));
+  const pains = lines119(f.pains); const triggers = lines119(f.triggers); const gather = lines119(f.gather);
+  const must = lines119(f.must); const objections = lines119(f.objections); const walkaway = lines119(f.walkaway);
+  const paragraph = [
+    `We sell ${lowerFirst119(f.product) || '[what you sell]'} to teams in ${f.industry || '[industry]'}, with ${f.size || '[size]'} employees, based in ${f.region || '[region]'}, with ${f.revenue || '[revenue]'} in annual revenue${stack.length ? `, usually already using ${joinList119(stack)}` : ''}.`,
+    f.buyer && `Sign-off comes from the ${lowerFirst119(f.buyer)}.`,
+    f.user && `Day-to-day use sits with the ${lowerFirst119(f.user)}.`,
+    f.champion && `The push from inside comes from the ${lowerFirst119(f.champion)}.`,
+    pains.length && `Their biggest pains are ${joinList119(pains.map(lowerFirst119))}.`,
+    triggers.length && `They usually start looking after ${joinList119(triggers.map(lowerFirst119))}.`,
+    gather.length && `You find them in ${joinList119(gather.map(lowerFirst119))}.`,
+    must.length && `To buy, they need ${joinList119(must.map(lowerFirst119))}.`,
+    walkaway.length && `Not a fit: ${walkaway.map(lowerFirst119).join('; ')}.`,
+  ].filter(Boolean).join(' ');
+  const questions: [string, string][] = [
+    ['What do you sell, and who do you sell it to?', f.industry],
+    ['How many people work at the company today?', f.size ? `${f.size} employees` : ''],
+    ['Where are you and most of your customers based?', f.region],
+    ['Roughly what is your annual revenue?', f.revenue],
+    [`Which tools do you use today?${stack.length ? ` Is ${joinList119(stack)} among them?` : ''}`, stack.length ? `Uses ${joinList119(stack)}` : ''],
+    ...pains.map((p): [string, string] => [`Does "${lowerFirst119(p)}" sound familiar? How do you handle it today?`, 'A problem they feel, with a cost they can name']),
+    ...triggers.map((t): [string, string] => [`Has anything like ${lowerFirst119(t)} happened recently?`, 'Yes, recently: the timing is right']),
+    ['Who signs off on a purchase like this, and who else needs to agree?', f.buyer ? `The ${lowerFirst119(f.buyer)} signs off` : ''],
+    ['Who would use it every day?', f.user ? `The ${lowerFirst119(f.user)}` : ''],
+    ['Who on the team feels this problem most?', f.champion ? `The ${lowerFirst119(f.champion)}, ready to push for it` : ''],
+    ...must.map((m): [string, string] => [`Before you could buy, would you need ${lowerFirst119(m)}?`, 'Something you can offer']),
+    ['Is fixing this a priority this quarter? What happens if nothing changes?', 'A date or a cost of waiting'],
+  ];
+  const md = [
+    `# Ideal customer profile: ${f.product || 'Untitled'}`, '',
+    '## Company', `- Industry: ${f.industry}`, `- Company size (employees): ${f.size}`, `- Region: ${f.region}`,
+    `- Revenue range: ${f.revenue}`, `- Tech stack: ${stack.join(', ')}`, '',
+    '## People', `- Economic buyer: ${f.buyer}`, `- User: ${f.user}`, `- Champion: ${f.champion}`, '',
+    '## Pains', ...pains.map((x) => `- ${x}`), '',
+    '## Triggers that start a search', ...triggers.map((x) => `- ${x}`), '',
+    '## Where they gather', ...gather.map((x) => `- ${x}`), '',
+    '## Must-haves to buy', ...must.map((x) => `- ${x}`), '',
+    '## Objections', ...objections.map((x) => `- ${x}`), '',
+    '## Walk away if', ...walkaway.map((x) => `- ${x}`), '',
+    '## Who we sell to', paragraph, '',
+    '## Qualifying questions', ...questions.map(([q, good]) => `- ${q}${good ? ` (Good sign: ${good})` : ''}`), '',
+  ].join('\n');
+  const textField = (label: string, k: keyof Icp119) => (
+    <Field label={label}><input className="input-field min-h-[44px]" value={f[k]} onChange={set(k)} /></Field>
+  );
+  const listField = (label: string, k: keyof Icp119) => (
+    <Field label={label}><textarea className="input-field text-xs" rows={3} value={f[k]} onChange={set(k)} /></Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm" role="status">Ideal customer profile — {answered} of 15 answered. Edit the answers and the profile, paragraph and questions rebuild as you type.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setF(ICP_DEFAULT119)}>Example profile</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setF(ICP_SAAS119)}>B2B SaaS example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setF(ICP_SERVICE119)}>Service business example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setF(Object.fromEntries(Object.keys(f).map((k) => [k, ''])) as unknown as Icp119)}>Blank</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {textField('What you sell (product or service)', 'product')}
+        {textField('Industry', 'industry')}
+        {textField('Company size (employees)', 'size')}
+        {textField('Region', 'region')}
+        {textField('Revenue range (annual)', 'revenue')}
+        {textField('Economic buyer (signs off, owns the budget)', 'buyer')}
+        {textField('User (uses it every day)', 'user')}
+        {textField('Champion (pushes for it inside)', 'champion')}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {listField('Tech stack — one per line', 'stack')}
+        {listField('Pains — one per line, short phrases', 'pains')}
+        {listField('Triggers that start a search — one per line', 'triggers')}
+        {listField('Where they gather — one per line', 'gather')}
+        {listField('Must-haves to buy — one per line', 'must')}
+        {listField('Objections — one per line', 'objections')}
+        {listField('Walk away if — one per line', 'walkaway')}
+      </div>
+      <Output label="Who we sell to" text={paragraph} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={paragraph} label="Copy paragraph" />
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={md} filename="icp.md" label="Download .md" />
+        <CopyBtn text={questions.map(([q, good]) => `${q}${good ? `\n  Good sign: ${good}` : ''}`).join('\n')} label="Copy qualifying questions" />
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <p className="text-sm font-bold">Qualifying questions</p>
+        <p className="mb-2 text-xs">Built from your answers, for a first call. Each comes with what a good answer sounds like.</p>
+        <ol className="list-decimal space-y-1.5 pl-5 text-sm">
+          {questions.map(([q, good], i) => (
+            <li key={i}>{q}{good && <span className="block text-xs text-[#4b505c] dark:text-[#b4b6be]">Good sign: {good}</span>}</li>
+          ))}
+        </ol>
+      </div>
+      <Output label="One-page profile (Markdown)" text={md} />
+    </div>
+  );
+}
+
+/* ---- Idea validation scorecard ---- */
+const IDEA_CRITERIA119: [string, string, string, string][] = [
+  ['Pain severity', 'a mild annoyance people shrug off', 'a costly, urgent problem they already try to fix', 'Interview 5 people who have it and ask what it cost them last month.'],
+  ['Frequency', 'it comes up once a year or less', 'it comes up every day or week', 'Ask how often it happens and what they do each time.'],
+  ['Willingness to pay', 'nobody spends money on it today', 'people already pay for a worse fix', 'Ask for a pre-order, a deposit or a paid pilot, not a compliment.'],
+  ['Market size', 'too few buyers to build a business on', 'plenty of buyers at your price to reach your goal', 'Count reachable buyers bottom-up: channels x audience x realistic conversion.'],
+  ['Competition', 'crowded with strong products people love', 'only weak options or spreadsheet workarounds', 'List every alternative and read their bad reviews for the gap you would fill.'],
+  ['Ability to reach buyers', 'no idea where to find them', 'you could get them on calls this week', 'Try to book 10 calls through one channel in one week.'],
+  ['Founder fit', 'a new field, no contacts, no edge', 'you lived the problem and know the buyers', 'Write down your unfair edge in one sentence; if you cannot, borrow one via a partner.'],
+  ['Build effort', 'years of work or deep tech before launch', 'a first version in a few weeks', 'Cut scope until a testable version fits in two weeks, then re-score.'],
+];
+function IdeaScoreTool() {
+  const [names, setNames] = useState<string[]>(['Invoice chasing for freelancers', 'AI pitch deck reviewer', 'Marketplace for used lab gear']);
+  const [weights, setWeights] = useState<number[]>([20, 10, 20, 10, 10, 15, 10, 5]);
+  const [scores, setScores] = useState<number[][]>([
+    [5, 4, 4, 4, 3, 4, 4, 5], [3, 2, 2, 3, 1, 3, 3, 4], [4, 2, 4, 3, 4, 2, 2, 3],
+  ]);
+  const totalWeight = weights.reduce((a, b) => a + b, 0) || 1;
+  const totals = scores.map((row) => Math.round(row.reduce((a, s, i) => a + ((s - 1) / 4) * (weights[i] / totalWeight) * 100, 0)));
+  const verdict = (i: number) => {
+    const t = totals[i];
+    if (t >= 70 && !scores[i].includes(1)) return 'Build it';
+    if (t >= 50 || (t >= 70 && scores[i].includes(1))) return 'Test more';
+    return 'Park it';
+  };
+  const ranked = names.map((_, i) => i).sort((a, b) => totals[b] - totals[a]);
+  const testNext = (i: number) => IDEA_CRITERIA119
+    .map(([name, , , advice], ci) => ({ name, advice, score: scores[i][ci], cost: weights[ci] * (5 - scores[i][ci]) }))
+    .filter((c) => c.score <= 3).sort((a, b) => b.cost - a.cost).slice(0, 2);
+  const best = ranked[0];
+  const summary = names.length > 1
+    ? `${names[best]} scores ${totals[best]} out of 100, ${totals[best] - totals[ranked[1]]} points ahead of ${names[ranked[1]]}.${testNext(best)[0] ? ` Test ${lowerFirst119(testNext(best)[0].name)} next.` : ''}`
+    : `${names[best]} scores ${totals[best]} out of 100.`;
+  const csv = [
+    ['Criterion', 'Weight', ...names].join(','),
+    ...IDEA_CRITERIA119.map(([name], ci) => [name, weights[ci], ...scores.map((row) => row[ci])].join(',')),
+    ['Total out of 100', totalWeight, ...totals].join(','),
+  ].join('\n');
+  const copyText = [summary, ...ranked.map((i, r) => `${String.fromCharCode(65 + i)}. ${names[i]} — ${totals[i]}/100, rank ${r + 1} of ${names.length}, ${verdict(i)}`)].join('\n');
+  return (
+    <div className="space-y-4">
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" role="status">
+        <p className="text-xs font-semibold">{verdict(best)} — best bet</p>
+        <p className="text-2xl font-bold">{names[best]}</p>
+        <p className="text-sm">{summary}</p>
+      </div>
+      <div className="grid gap-3 md:grid-cols-3">
+        {ranked.map((i, r) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <p className="text-xs font-bold">{String.fromCharCode(65 + i)} · Rank {r + 1} of {names.length}</p>
+            <p className="font-bold">{names[i]}</p>
+            <p className="text-3xl font-bold tabular-nums">{totals[i]} <span className="text-sm font-semibold">/ 100</span></p>
+            <p className="text-sm font-semibold">{verdict(i)}</p>
+            {testNext(i).map((c) => (
+              <p key={c.name} className="mt-1 text-xs">What to test next — {c.name} ({c.score}/5): {c.advice}</p>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        {names.map((name, i) => (
+          <div key={i} className="flex items-end gap-2">
+            <div className="flex-1">
+              <Field label={`Idea ${String.fromCharCode(65 + i)}`}>
+                <input className="input-field min-h-[44px]" value={name}
+                  onChange={(e) => setNames(names.map((n, j) => (j === i ? (e.target as HTMLInputElement).value : n)))} />
+              </Field>
+            </div>
+            {names.length > 1 && (
+              <button type="button" className="btn-secondary min-h-[44px]" aria-label={`Remove idea ${String.fromCharCode(65 + i)}`}
+                onClick={() => { setNames(names.filter((_, j) => j !== i)); setScores(scores.filter((_, j) => j !== i)); }}>Remove</button>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {names.length < 3 && (
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => { setNames([...names, 'New idea']); setScores([...scores, Array(8).fill(3)]); }}>Add an idea</button>
+        )}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setWeights([20, 10, 20, 10, 10, 15, 10, 5])}>Balanced weights</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setWeights([25, 10, 25, 5, 10, 15, 5, 5])}>Bootstrapped weights</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setWeights([15, 10, 15, 30, 5, 10, 10, 5])}>Venture-scale weights</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+          setNames(['Invoice chasing for freelancers', 'AI pitch deck reviewer', 'Marketplace for used lab gear']);
+          setWeights([20, 10, 20, 10, 10, 15, 10, 5]);
+          setScores([[5, 4, 4, 4, 3, 4, 4, 5], [3, 2, 2, 3, 1, 3, 3, 4], [4, 2, 4, 3, 4, 2, 2, 3]]);
+        }}>Reset to the example</button>
+      </div>
+      <p className="text-xs">Weights add up to {totalWeight}. Each counts as its share of the total; edit any weight below.</p>
+      <div className="space-y-3">
+        {IDEA_CRITERIA119.map(([name, low, high], ci) => (
+          <div key={name} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex-1 text-sm font-bold">{name}</p>
+              <label className="flex items-center gap-1 text-xs font-semibold">Weight
+                <input inputMode="numeric" aria-label={`${name} weight`} className="input-field min-h-[44px] w-16 text-right tabular-nums" value={weights[ci]}
+                  onChange={(e) => setWeights(weights.map((w, j) => (j === ci ? Math.max(0, num119((e.target as HTMLInputElement).value)) : w)))} />
+              </label>
+            </div>
+            <p className="text-xs">1 = {low}. 5 = {high}.</p>
+            {names.map((idea, ii) => (
+              <div key={ii} className="mt-1 flex flex-wrap items-center gap-1">
+                <span className="min-w-[180px] flex-1 text-xs font-semibold">{String.fromCharCode(65 + ii)} {idea}</span>
+                {[1, 2, 3, 4, 5].map((v) => (
+                  <button key={v} type="button" aria-pressed={scores[ii][ci] === v} aria-label={`${idea} ${name} score ${v}`}
+                    className={`${scores[ii][ci] === v ? 'btn-primary' : 'btn-secondary'} min-h-[44px] min-w-[44px]`}
+                    onClick={() => setScores(scores.map((row, j) => (j === ii ? row.map((s, k) => (k === ci ? v : s)) : row)))}>{v}</button>
+                ))}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+        <table className="w-full text-left text-xs">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className="p-3">Criterion</th><th className="p-3">Weight</th>
+            {names.map((n, i) => <th key={i} className="p-3">{String.fromCharCode(65 + i)}</th>)}
+          </tr></thead>
+          <tbody>
+            {IDEA_CRITERIA119.map(([name], ci) => (
+              <tr key={name} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="p-3 font-semibold">{name}</td><td className="p-3 tabular-nums">{weights[ci]}</td>
+                {scores.map((row, i) => <td key={i} className="p-3 tabular-nums">{row[ci]}</td>)}
+              </tr>
+            ))}
+            <tr><td className="p-3 font-bold">Total out of 100</td><td className="p-3 tabular-nums">{totalWeight}</td>
+              {totals.map((t, i) => <td key={i} className="p-3 font-bold tabular-nums">{t}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={copyText} label="Copy results" />
+        <DlBtn text={csv} filename="idea-scorecard.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Total is the weighted average of the scores, mapped so a 1 counts as 0 and a 5 as 100. 70 or more is build it, 50 to 69 is test more and under 50 is park it, and a 1 on any criterion holds an idea at test more. What to test next is the criteria scored 3 or lower that cost the most points (weight x (5 - score)). Score what you have evidence for, not what you hope.</p>
+    </div>
+  );
+}
+
+/* ---- Incident message templates ---- */
+function fmtWhen119(dt: string, tz: string): string {
+  if (!dt) return '[time]';
+  const [date, time] = dt.split('T');
+  if (!time) return dt;
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const [, m, d] = date.split('-').map(Number);
+  return `${time.slice(0, 5)} ${tz} on ${months[(m || 1) - 1]} ${d}`;
+}
+function fmtDur119(mins: number): string {
+  if (!Number.isFinite(mins) || mins < 0) return '';
+  const h = Math.floor(mins / 60); const m = Math.round(mins % 60);
+  if (h && m) return `${h} hour${h === 1 ? '' : 's'} ${m} minute${m === 1 ? '' : 's'}`;
+  if (h) return `${h} hour${h === 1 ? '' : 's'}`;
+  return `${m} minute${m === 1 ? '' : 's'}`;
+}
+function IncidentTool() {
+  const [service, setService] = useState('Quillbase');
+  const [affected, setAffected] = useState('card payments at checkout');
+  const [impact, setImpact] = useState('Partial outage');
+  const [tz, setTz] = useState('UTC');
+  const [started, setStarted] = useState('2026-12-03T14:02');
+  const [nextUpdate, setNextUpdate] = useState('14:45');
+  const [workaround, setWorkaround] = useState('You can still pay by bank transfer from the invoice page.');
+  const [action, setAction] = useState('We are rolling back a database change made earlier today.');
+  const [resolved, setResolved] = useState('2026-12-03T15:47');
+  const [cause, setCause] = useState('A database change locked the payments table, so card payments timed out instead of going through.');
+  const [promisePostmortem, setPromisePostmortem] = useState(true);
+  const [postmortemLink, setPostmortemLink] = useState('');
+  const [maintStart, setMaintStart] = useState('2026-12-12T02:00');
+  const [maintEnd, setMaintEnd] = useState('2026-12-12T03:30');
+  const [channel, setChannel] = useState<'status' | 'email' | 'x' | 'banner'>('status');
+  const [tone, setTone] = useState<'short' | 'detailed'>('detailed');
+  const duration = fmtDur119((new Date(resolved).getTime() - new Date(started).getTime()) / 60000);
+  const maintDur = fmtDur119((new Date(maintEnd).getTime() - new Date(maintStart).getTime()) / 60000);
+  const capAffected = affected ? affected.charAt(0).toUpperCase() + affected.slice(1) : 'The service';
+  const impactLine = impact === 'Major outage' ? 'The service is unavailable for most customers.'
+    : impact === 'Degraded performance' ? 'Some customers are seeing slowness.' : 'Some customers are seeing errors.';
+  const nextLine = nextUpdate ? `We will post the next update by ${nextUpdate} ${tz}.` : '';
+  const stages: { title: string; status: string; body: string }[] = [
+    { title: `Issues with ${affected}`, status: 'Investigating', body: [
+      `We are investigating issues with ${affected} on ${service}, starting at ${fmtWhen119(started, tz)}.`,
+      impactLine, workaround && `Workaround: ${workaround}`, nextLine].filter(Boolean).join(' ') },
+    { title: `Issues with ${affected}`, status: 'Identified', body: [
+      `We have found the cause of the issues with ${affected} that started at ${fmtWhen119(started, tz)}.`,
+      action, 'Some customers are still seeing errors.', workaround && `Workaround: ${workaround}`,
+      nextUpdate && `Next update by ${nextUpdate} ${tz}.`].filter(Boolean).join(' ') },
+    { title: `Issues with ${affected}`, status: 'Monitoring', body: [
+      `We have put a fix in place for the issues with ${affected} and are monitoring the results.`,
+      `${capAffected} should be back to normal now. If you still see problems, please contact support.`,
+      nextUpdate && `Next update by ${nextUpdate} ${tz}.`].filter(Boolean).join(' ') },
+    { title: `Issues with ${affected}`, status: 'Resolved', body: [
+      `This incident has been resolved as of ${fmtWhen119(resolved, tz)}, and ${affected} should be working normally.`,
+      duration && `It lasted ${duration} (from ${started.slice(11, 16)} to ${resolved.slice(11, 16)} ${tz}).`,
+      cause && `What happened: ${cause}`,
+      'We are sorry for the trouble this caused.',
+      promisePostmortem && 'We will publish a postmortem with the details and what we are changing so it does not happen again.'].filter(Boolean).join(' ') },
+    { title: `Postmortem: issues with ${affected}`, status: 'Postmortem', body: [
+      `We have published the postmortem for the incident on ${fmtWhen119(started, tz).split(' on ')[1] || ''} that affected ${affected}${duration ? ` for ${duration}` : ''}.`,
+      'It explains what happened, why, and what we are changing so it does not happen again.',
+      cause && `In short: ${cause}`,
+      `Read it here: ${postmortemLink || '[link to the postmortem]'}`].filter(Boolean).join(' ') },
+    { title: `Scheduled maintenance: ${affected}`, status: 'Scheduled', body: [
+      `We will carry out scheduled maintenance on ${service} from ${maintStart.slice(11, 16)} to ${maintEnd.slice(11, 16)} ${tz} on ${fmtWhen119(maintStart, tz).split(' on ')[1] || ''}${maintDur ? ` (about ${maintDur})` : ''}.`,
+      `${capAffected} may be briefly unavailable during this window.`,
+      workaround && `Workaround: ${workaround}`,
+      'There is nothing you need to do. We will post an update here when the work is complete.'].filter(Boolean).join(' ') },
+  ];
+  const renderStage = (s: { title: string; status: string; body: string }, ch: typeof channel) => {
+    if (ch === 'email') return `Subject: [${s.status}] ${s.title} — ${service}\n\nHi there,\n\n${s.body}\n\nThanks for your patience,\nThe ${service} team`;
+    if (ch === 'banner') {
+      const first = s.body.split('. ')[0] + '.';
+      return `${s.status}: ${first}`;
+    }
+    if (ch === 'x') {
+      const text = `${s.status}: ${s.body}`;
+      return text.length <= 280 ? text : text.slice(0, 277).trimEnd() + '…';
+    }
+    return tone === 'short' ? s.body.split('. ').slice(0, 2).join('. ') + '.' : s.body;
+  };
+  const channelLabel = { status: 'status page', email: 'email', x: 'X post', banner: 'in-app banner' }[channel];
+  const allMd = (['status', 'email', 'x', 'banner'] as const).map((ch) =>
+    `## ${{ status: 'Status page', email: 'Email', x: 'X post', banner: 'In-app banner' }[ch]}\n\n` +
+    stages.map((s, i) => `### ${i + 1}. ${s.status} — ${s.title}\n\n${renderStage(s, ch)}`).join('\n\n')).join('\n\n');
+  const field = (label: string, value: string, set: (v: string) => void, type = 'text') => (
+    <Field label={label}>
+      <input type={type} className="input-field min-h-[44px]" value={value} onChange={(e) => set((e.target as HTMLInputElement).value)} />
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {field('Service or product', service, setService)}
+        {field('What is affected (lower case, mid-sentence)', affected, setAffected)}
+        <Field label="Impact">
+          <select className="input-field min-h-[44px]" value={impact} onChange={(e) => setImpact((e.target as HTMLSelectElement).value)}>
+            {['Degraded performance', 'Partial outage', 'Major outage'].map((o) => <option key={o} value={o}>{o}</option>)}
+          </select>
+        </Field>
+        {field('Time zone (every time below is in this zone)', tz, setTz)}
+        {field('Started at', started, setStarted, 'datetime-local')}
+        {field('Next update by (optional, HH:MM)', nextUpdate, setNextUpdate)}
+        {field('Resolved at', resolved, setResolved, 'datetime-local')}
+        {field('Postmortem link (optional)', postmortemLink, setPostmortemLink)}
+        {field('Maintenance starts', maintStart, setMaintStart, 'datetime-local')}
+        {field('Maintenance ends', maintEnd, setMaintEnd, 'datetime-local')}
+      </div>
+      <p className="text-sm" role="status">{duration ? `The incident lasted ${duration}.` : 'Set a resolved time after the start to see the duration.'}</p>
+      <Field label="Workaround (optional, shown from the first message)">
+        <textarea className="input-field text-xs" rows={2} value={workaround} onChange={(e) => setWorkaround((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <Field label="What you are doing about it (for the identified stage)">
+        <textarea className="input-field text-xs" rows={2} value={action} onChange={(e) => setAction((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <Field label="Root cause (plain sentences for customers, no internal names)">
+        <textarea className="input-field text-xs" rows={2} value={cause} onChange={(e) => setCause((e.target as HTMLTextAreaElement).value)} />
+      </Field>
+      <label className="flex min-h-[44px] items-center gap-2 text-xs font-semibold">
+        <input type="checkbox" checked={promisePostmortem} onChange={(e) => setPromisePostmortem((e.target as HTMLInputElement).checked)} />
+        Promise a postmortem in the resolved message
+      </label>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Channel">
+        {([['status', 'Status page'], ['email', 'Email'], ['x', 'X post'], ['banner', 'In-app banner']] as const).map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={channel === k} className={`${channel === k ? 'btn-primary' : 'btn-secondary'} min-h-[44px]`} onClick={() => setChannel(k)}>{label}</button>
+        ))}
+        {([['short', 'Short'], ['detailed', 'Detailed']] as const).map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={tone === k} className={`${tone === k ? 'btn-primary' : 'btn-secondary'} min-h-[44px]`} onClick={() => setTone(k)}>{label}</button>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={stages.map((s, i) => `${i + 1}. ${s.status} — ${s.title}\n${renderStage(s, channel)}`).join('\n\n')} label={`Copy all ${channelLabel} messages`} />
+        <DlBtn text={allMd} filename="incident-messages.md" label="Download every channel (.md)" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+          setService(''); setAffected(''); setWorkaround(''); setAction(''); setCause(''); setPostmortemLink(''); setNextUpdate('');
+        }}>Blank</button>
+      </div>
+      <div className="space-y-3">
+        {stages.map((s, i) => {
+          const msg = renderStage(s, channel);
+          return (
+            <div key={s.status} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+              <p className="text-sm font-bold">{i + 1} {s.status}</p>
+              <p className="text-xs">Incident title: {s.title}</p>
+              <p className="mt-2 whitespace-pre-wrap text-sm">{msg}</p>
+              <p className="mt-1 text-xs">{msg.length} characters</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <CopyBtn text={msg} label="Copy message" />
+                <CopyBtn text={s.title} label="Copy incident title" />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Words in square brackets are fields still empty: fill them in above or edit them after pasting. Times are written exactly as you enter them, in the zone you name. Posting a next-update time and keeping to it calms people down more than any wording trick.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -11685,6 +12538,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'hacker-news-title-checker': return <HnTitleTool />;
     case 'headcount-plan': return <HeadcountTool />;
     case 'headline-analyzer': return <HeadlineTool />;
+    case 'hiring-funnel-calculator': return <HiringFunnelTool />;
+    case 'hook-templates': return <HookTemplatesTool />;
+    case 'hreflang-tag-generator': return <HreflangTool />;
+    case 'icp-builder': return <IcpTool />;
+    case 'idea-validation-scorecard': return <IdeaScoreTool />;
+    case 'incident-message-templates': return <IncidentTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
