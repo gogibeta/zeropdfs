@@ -1306,3 +1306,7 @@ meta-description-generator (8 options measured against 120–155 chars, keyword 
 ## Batch 146 (2026-12-15) — tinywow pack part 4: 6 new tools
 
 instagram-story-ideas (2/day rotating 7 sticker formats, on-screen text + shooting notes), linkedin-post-generator (3 drafts, hooks vs ~210-char see-more cutoff), tiktok-script-generator (timed beats, on-screen text, spoken-word estimate vs target, caption), youtube-script-generator (promise-first hook, timed sections, chapters, word budget), podcast-script-generator (cold open, timed segments, guest/solo, show notes), listicle-generator (title counts match items, Markdown, missing explanations flagged). Honest templates from user inputs; tinywow's server model not faked. 1136 tools, sitemap 1282. Production 2160bbd8, live-verified PASS 6/6. See `muse changes/146th-changes.md`.
+
+## Batch 147 (2026-12-15) — tinywow pack part 5: 6 new tools
+
+text-summarizer (extractive key sentences, keywords, word counts), explain-like-im-five (plain-word swaps, long-sentence splitting, long words flagged), tweet-generator (5 drafts vs 280 chars + thread), story-generator (8 scenes, 3 acts), essay-writer (thesis/argument/counterargument scaffold, missing evidence flagged), title-rewriter (10 variants vs 60 chars, keyword check). ai-humanizer already covers paraphrase/humanize/rephrase — skipped as SAME. Honest on-device logic/templates from user inputs; tinywow's server model not faked. 1142 tools, sitemap 1288. Production f7efddae, live-verified PASS 6/6 + fix re-check. See `muse changes/147th-changes.md`.
