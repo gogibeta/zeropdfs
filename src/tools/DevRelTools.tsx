@@ -30104,6 +30104,1407 @@ function StoryTool140() {
   );
 }
 
+
+/* ---- Batch 141: brokefounder pack part 32 ---- */
+
+/* ---- Value proposition canvas ---- */
+const VPC_EX141: Record<string, any> = {
+  'Contracts for freelancers': {
+    product: 'Contracts for freelancers', segment: 'Freelance designers and developers',
+    jobs: ['Agree scope and price with a new client', 'Get paid in full and on time', 'Look professional to bigger clients', 'Avoid legal trouble without hiring a lawyer'],
+    pains: [
+      { id: 'p1', text: 'Scope creep with no clause to point to', top: false },
+      { id: 'p2', text: 'Late payments and awkward chasing', top: false },
+      { id: 'p3', text: 'Legal wording they do not understand', top: false },
+      { id: 'p4', text: 'Lawyers cost more than a small project earns', top: false },
+    ],
+    gains: [
+      { id: 'g1', text: 'A contract ready to send in minutes', essential: false },
+      { id: 'g2', text: 'Feel confident signing with a new client', essential: false },
+      { id: 'g3', text: 'Clients take them more seriously', essential: false },
+      { id: 'g4', text: 'Payment terms clients actually follow', essential: false },
+    ],
+    products: ['Contract templates for creative work', 'Plain-language clause checker', 'E-signature and payment reminders'],
+    relievers: [
+      { text: 'Scope and change-request clauses in every template', links: ['p1'] },
+      { text: 'Automatic reminders before and after the due date', links: ['p2'] },
+      { text: 'Every clause explained in one plain sentence', links: ['p3'] },
+    ],
+    creators: [
+      { text: 'Pick a template, fill five fields, send', links: ['g1'] },
+      { text: 'Branded contract and signing page', links: ['g3'] },
+      { text: 'Deposit and late fee options built in', links: ['g4'] },
+    ],
+  },
+  'Office snack delivery': {
+    product: 'Office snack delivery', segment: 'Office managers at 20-100 person companies',
+    jobs: ['Keep the kitchen stocked without thinking about it', 'Make the team feel looked after', 'Stay inside the monthly budget'],
+    pains: [
+      { id: 'p1', text: 'Running out of coffee and snacks mid-week', top: true },
+      { id: 'p2', text: 'Supermarket trips eating an afternoon', top: false },
+      { id: 'p3', text: 'Receipts and expenses to reconcile', top: false },
+    ],
+    gains: [
+      { id: 'g1', text: 'Snacks people actually ask for by name', essential: false },
+      { id: 'g2', text: 'One predictable monthly invoice', essential: true },
+      { id: 'g3', text: 'Healthy options without a lecture', essential: false },
+    ],
+    products: ['Weekly snack and coffee boxes', 'Team preference survey', 'Monthly consolidated billing'],
+    relievers: [
+      { text: 'Automatic weekly restock based on what ran out', links: ['p1', 'p2'] },
+      { text: 'One invoice, no receipts to chase', links: ['p3'] },
+    ],
+    creators: [
+      { text: 'Vote-based box contents each month', links: ['g1', 'g3'] },
+      { text: 'Fixed per-person price, pause any time', links: ['g2'] },
+    ],
+  },
+  Blank: {
+    product: '', segment: '', jobs: [''],
+    pains: [{ id: 'p1', text: '', top: false }],
+    gains: [{ id: 'g1', text: '', essential: false }],
+    products: [''], relievers: [{ text: '', links: [] }], creators: [{ text: '', links: [] }],
+  },
+};
+function ValuePropTool141() {
+  const [st, setSt] = useLocal120('zp-value-prop-141', VPC_EX141['Contracts for freelancers']);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const pains = (st.pains || []).filter((p: any) => p.text.trim());
+  const gains = (st.gains || []).filter((g: any) => g.text.trim());
+  const relieved = new Set<string>(); (st.relievers || []).forEach((r: any) => (r.links || []).forEach((id: string) => relieved.add(id)));
+  const created = new Set<string>(); (st.creators || []).forEach((r: any) => (r.links || []).forEach((id: string) => created.add(id)));
+  const painsHit = pains.filter((p: any) => relieved.has(p.id)).length;
+  const gainsHit = gains.filter((g: any) => created.has(g.id)).length;
+  const total = pains.length + gains.length, hit = painsHit + gainsHit;
+  const gapPains = pains.filter((p: any) => !relieved.has(p.id));
+  const gapGains = gains.filter((g: any) => !created.has(g.id));
+  const unlinked = [...(st.relievers || []), ...(st.creators || [])].filter((r: any) => r.text.trim() && !(r.links || []).length).length;
+  const priorityGap = gapPains.some((p: any) => p.top) || gapGains.some((g: any) => g.essential);
+  const gapNote = total === 0 ? 'Add pains and gains to see the fit.'
+    : hit === total ? 'Everything on the canvas is addressed. Now check it with real customers.'
+    : priorityGap ? 'A top pain or essential gain has nothing addressing it — that is the gap to fix first.'
+    : 'The gaps are all lower-priority ones.';
+  const summary = 'Your pain relievers address ' + painsHit + ' of ' + pains.length + ' pains and your gain creators ' +
+    gainsHit + ' of ' + gains.length + ' gains. ' + gapNote;
+  const painLabel = (id: string) => 'P' + ((st.pains || []).findIndex((p: any) => p.id === id) + 1);
+  const gainLabel = (id: string) => 'G' + ((st.gains || []).findIndex((g: any) => g.id === id) + 1);
+  const nextId = (prefix: string, list: any[]) => prefix + (list.reduce((m: number, x: any) => Math.max(m, parseInt(String(x.id).slice(1)) || 0), 0) + 1);
+  const md = [
+    '# Value proposition canvas' + (st.product ? ' — ' + st.product : ''),
+    st.segment ? 'Customer segment: ' + st.segment : '',
+    '', 'Fit: ' + hit + '/' + total + ' addressed. ' + summary, '',
+    '## Customer jobs', ...(st.jobs || []).filter((j: string) => j.trim()).map((j: string) => '- ' + j),
+    '', '## Pains', ...(st.pains || []).map((p: any, i: number) => '- P' + (i + 1) + (p.top ? ' (top pain)' : '') + ': ' + p.text + (relieved.has(p.id) ? '' : ' — nothing relieves it')),
+    '', '## Gains', ...(st.gains || []).map((g: any, i: number) => '- G' + (i + 1) + (g.essential ? ' (essential)' : '') + ': ' + g.text + (created.has(g.id) ? '' : ' — nothing creates it')),
+    '', '## Products and services', ...(st.products || []).filter((j: string) => j.trim()).map((j: string) => '- ' + j),
+    '', '## Pain relievers', ...(st.relievers || []).map((r: any) => '- ' + r.text + ((r.links || []).length ? ' (' + r.links.map(painLabel).join(', ') + ')' : ' (unlinked)')),
+    '', '## Gain creators', ...(st.creators || []).map((r: any) => '- ' + r.text + ((r.links || []).length ? ' (' + r.links.map(gainLabel).join(', ') + ')' : ' (unlinked)')),
+  ].filter((l) => l !== undefined).join('\n') + '\n';
+  const downloadPng141 = () => {
+    const sections: [string, string[]][] = [
+      ['Products and services', (st.products || []).filter((x: string) => x.trim())],
+      ['Pain relievers', (st.relievers || []).map((r: any) => r.text + ((r.links || []).length ? ' (' + r.links.map(painLabel).join(', ') + ')' : ''))],
+      ['Gain creators', (st.creators || []).map((r: any) => r.text + ((r.links || []).length ? ' (' + r.links.map(gainLabel).join(', ') + ')' : ''))],
+      ['Customer jobs', (st.jobs || []).filter((x: string) => x.trim())],
+      ['Pains', (st.pains || []).map((p: any, i: number) => 'P' + (i + 1) + ' ' + p.text)],
+      ['Gains', (st.gains || []).map((g: any, i: number) => 'G' + (i + 1) + ' ' + g.text)],
+    ];
+    const W = 1600, colW = 740, lineH = 34;
+    const wrap = (ctx: any, text: string, max: number) => {
+      const words = text.split(' '); const out: string[] = []; let cur = '';
+      for (const w of words) { if ((cur + ' ' + w).trim().length > 0 && ctx.measureText((cur + ' ' + w).trim()).width > max && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+      if (cur) out.push(cur); return out;
+    };
+    const measure = document.createElement('canvas').getContext('2d')!;
+    measure.font = '24px system-ui, sans-serif';
+    const colLines = [sections.slice(0, 3), sections.slice(3)].map((col) =>
+      col.reduce((n, [, items]) => n + 2 + items.reduce((m, t) => m + wrap(measure, '• ' + t, colW - 60).length, 0), 0));
+    const H = 190 + Math.max(...colLines) * lineH + 90;
+    const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#14161c'; ctx.font = 'bold 40px system-ui, sans-serif';
+    ctx.fillText('Value proposition canvas' + (st.product ? ' — ' + st.product : ''), 50, 70);
+    ctx.font = '26px system-ui, sans-serif'; ctx.fillStyle = '#4b505c';
+    ctx.fillText((st.segment ? st.segment + ' · ' : '') + hit + '/' + total + ' addressed', 50, 115);
+    [sections.slice(0, 3), sections.slice(3)].forEach((col, ci) => {
+      let y = 180; const x = 50 + ci * (colW + 60);
+      ctx.strokeStyle = '#d8dade'; ctx.strokeRect(x - 20, 150, colW + 20, H - 260);
+      ctx.fillStyle = '#14161c'; ctx.font = 'bold 28px system-ui, sans-serif';
+      ctx.fillText(ci === 0 ? 'Value map' : 'Customer profile', x, y); y += lineH + 10;
+      for (const [title, items] of col) {
+        ctx.font = 'bold 24px system-ui, sans-serif'; ctx.fillStyle = '#2340e0';
+        ctx.fillText(title, x, y); y += lineH;
+        ctx.font = '24px system-ui, sans-serif'; ctx.fillStyle = '#14161c';
+        for (const item of items) for (const line of wrap(ctx, '• ' + item, colW - 60)) { ctx.fillText(line, x, y); y += lineH; }
+        y += 12;
+      }
+    });
+    ctx.font = '24px system-ui, sans-serif'; ctx.fillStyle = '#4b505c';
+    ctx.fillText(summary.slice(0, 110), 50, H - 45);
+    canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'value-proposition-canvas.png'); }, 'image/png');
+  };
+  const simpleList = (title: string, hint: string, key: string, placeholder: string) => (
+    <div>
+      <h3 className="text-sm font-bold">{title}</h3>
+      <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</p>
+      <div className="space-y-2">
+        {(st[key] || []).map((v: string, i: number) => (
+          <div key={i} className="flex gap-2">
+            <input className={inputCls} value={v} placeholder={placeholder} aria-label={title + ' ' + (i + 1)}
+              onChange={(e) => { const list = [...st[key]]; list[i] = e.target.value; set(key, list); }} />
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove ' + title + ' ' + (i + 1)}
+              onClick={() => set(key, st[key].filter((_: any, j: number) => j !== i))}>Remove</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set(key, [...(st[key] || []), ''])}>Add</button>
+      </div>
+    </div>
+  );
+  const marker = (ok: boolean, priority: boolean) => (
+    <span aria-hidden="true" className={'inline-block h-3 w-3 shrink-0 rounded-full ' + (ok ? 'bg-green-600' : priority ? 'bg-red-600' : 'bg-amber-500')} />
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Map what your customer is trying to do against what you offer. Link each pain reliever to the pains it relieves and each gain creator to its gains, and see where the fit is missing.</p>
+      <p className="text-sm" role="status"><strong>{hit}/{total} addressed.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Pains relieved" value={painsHit + ' of ' + pains.length} />
+        <Stat120 label="Gains created" value={gainsHit + ' of ' + gains.length} />
+        <Stat120 label="Unlinked relievers and creators" value={String(unlinked)} />
+        <Stat120 label="Gaps" value={String(gapPains.length + gapGains.length)} sub={priorityGap ? 'includes a priority gap' : 'lower priority'} />
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <h3 className="mb-2 text-sm font-bold">Value map{st.product ? ' — ' + st.product : ''}</h3>
+          <p className="text-xs font-semibold">Products and services</p>
+          <ul className="mb-3 list-disc pl-5 text-sm">{(st.products || []).filter((x: string) => x.trim()).map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
+          <p className="text-xs font-semibold">Pain relievers</p>
+          <ul className="mb-3 list-disc pl-5 text-sm">{(st.relievers || []).filter((r: any) => r.text.trim()).map((r: any, i: number) => <li key={i}>{r.text}{(r.links || []).length ? ' (' + r.links.map(painLabel).join(', ') + ')' : ' (unlinked)'}</li>)}</ul>
+          <p className="text-xs font-semibold">Gain creators</p>
+          <ul className="list-disc pl-5 text-sm">{(st.creators || []).filter((r: any) => r.text.trim()).map((r: any, i: number) => <li key={i}>{r.text}{(r.links || []).length ? ' (' + r.links.map(gainLabel).join(', ') + ')' : ' (unlinked)'}</li>)}</ul>
+        </div>
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <h3 className="mb-2 text-sm font-bold">Customer profile{st.segment ? ' — ' + st.segment : ''}</h3>
+          <p className="text-xs font-semibold">Customer jobs</p>
+          <ul className="mb-3 list-disc pl-5 text-sm">{(st.jobs || []).filter((x: string) => x.trim()).map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
+          <p className="text-xs font-semibold">Pains</p>
+          <ul className="mb-3 space-y-1 text-sm">{pains.map((p: any) => (
+            <li key={p.id} className="flex items-center gap-2">{marker(relieved.has(p.id), p.top)}<span><strong>{painLabel(p.id)}</strong> {p.text}{p.top ? ' (top pain)' : ''}</span></li>))}</ul>
+          <p className="text-xs font-semibold">Gains</p>
+          <ul className="space-y-1 text-sm">{gains.map((g: any) => (
+            <li key={g.id} className="flex items-center gap-2">{marker(created.has(g.id), g.essential)}<span><strong>{gainLabel(g.id)}</strong> {g.text}{g.essential ? ' (essential)' : ''}</span></li>))}</ul>
+        </div>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Coloured markers show the fit: green is addressed, red is a top pain or essential gain with nothing addressing it, amber is any other gap. Fit on paper is a guess about what customers care about — check the top pains and essential gains with real customers before you build.</p>
+      {(gapPains.length > 0 || gapGains.length > 0 || unlinked > 0) && (
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <h3 className="mb-2 text-sm font-bold">Fit check</h3>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {gapPains.map((p: any) => <li key={p.id}>Pain with nothing relieving it: “{p.text}”{p.top ? ' (top pain)' : ''}.</li>)}
+            {gapGains.map((g: any) => <li key={g.id}>Gain with nothing creating it: “{g.text}”{g.essential ? ' (essential)' : ''}.</li>)}
+            {unlinked > 0 && <li>{unlinked} reliever{unlinked === 1 ? '' : 's'} or creator{unlinked === 1 ? '' : 's'} linked to nothing — a feature looking for a problem.</li>}
+          </ul>
+        </div>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Product or offer"><input className={inputCls} value={st.product || ''} placeholder="Your product" onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Customer segment (one segment per canvas)"><input className={inputCls} value={st.segment || ''} placeholder="Who is this for?" onChange={(e) => set('segment', e.target.value)} /></Field>
+      </div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          {simpleList('Customer jobs', 'What are they trying to get done: tasks, problems to solve, needs to meet? Include how they want to feel and be seen.', 'jobs', 'Like: Send invoices that get paid on time')}
+          <div>
+            <h3 className="text-sm font-bold">Pains</h3>
+            <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">What annoys them, costs them, worries them or stops them before, during and after the job?</p>
+            <div className="space-y-2">
+              {(st.pains || []).map((p: any, i: number) => (
+                <div key={p.id} className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold">P{i + 1}</span>
+                  <input className={inputCls + ' min-w-[180px] flex-1'} value={p.text} placeholder="Like: Chasing late payers takes hours every month" aria-label={'Pain ' + (i + 1)}
+                    onChange={(e) => { const list = [...st.pains]; list[i] = { ...p, text: e.target.value }; set('pains', list); }} />
+                  <label className="flex min-h-[44px] items-center gap-1 text-xs font-semibold">
+                    <input type="checkbox" checked={!!p.top} onChange={(e) => { const list = [...st.pains]; list[i] = { ...p, top: e.target.checked }; set('pains', list); }} /> Top pain
+                  </label>
+                  <span className="text-xs">{relieved.has(p.id) ? 'Relieved' : 'Nothing relieves it'}</span>
+                  <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove pain ' + (i + 1)}
+                    onClick={() => setSt({ ...st, pains: st.pains.filter((_: any, j: number) => j !== i), relievers: (st.relievers || []).map((r: any) => ({ ...r, links: (r.links || []).filter((id: string) => id !== p.id) })) })}>Remove</button>
+                </div>
+              ))}
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('pains', [...(st.pains || []), { id: nextId('p', st.pains || []), text: '', top: false }])}>Add a pain</button>
+            </div>
+          </div>
+          <div>
+            <h3 className="text-sm font-bold">Gains</h3>
+            <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">What outcomes and benefits do they want, need or would be delighted by?</p>
+            <div className="space-y-2">
+              {(st.gains || []).map((g: any, i: number) => (
+                <div key={g.id} className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold">G{i + 1}</span>
+                  <input className={inputCls + ' min-w-[180px] flex-1'} value={g.text} placeholder="Like: Know which clients pay late before signing" aria-label={'Gain ' + (i + 1)}
+                    onChange={(e) => { const list = [...st.gains]; list[i] = { ...g, text: e.target.value }; set('gains', list); }} />
+                  <label className="flex min-h-[44px] items-center gap-1 text-xs font-semibold">
+                    <input type="checkbox" checked={!!g.essential} onChange={(e) => { const list = [...st.gains]; list[i] = { ...g, essential: e.target.checked }; set('gains', list); }} /> Essential
+                  </label>
+                  <span className="text-xs">{created.has(g.id) ? 'Created' : 'Nothing creates it'}</span>
+                  <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove gain ' + (i + 1)}
+                    onClick={() => setSt({ ...st, gains: st.gains.filter((_: any, j: number) => j !== i), creators: (st.creators || []).map((r: any) => ({ ...r, links: (r.links || []).filter((id: string) => id !== g.id) })) })}>Remove</button>
+                </div>
+              ))}
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('gains', [...(st.gains || []), { id: nextId('g', st.gains || []), text: '', essential: false }])}>Add a gain</button>
+            </div>
+          </div>
+        </div>
+        <div className="space-y-6">
+          {simpleList('Products and services', 'What you offer: products, services, features, support. The things they would buy or use.', 'products', 'Like: Contract templates for freelancers')}
+          {([['Pain relievers', 'How does your offer remove or reduce a pain? Link each one to the pains it relieves.', 'relievers', st.pains || [], 'P', 'Like: Automatic payment reminders'],
+             ['Gain creators', 'How does your offer produce a gain the customer wants? Link each one to its gains.', 'creators', st.gains || [], 'G', 'Like: Client payment history at a glance']] as any[]).map(([title, hint, key, targets, prefix, placeholder]: any) => (
+            <div key={key}>
+              <h3 className="text-sm font-bold">{title}</h3>
+              <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</p>
+              <div className="space-y-3">
+                {(st[key] || []).map((r: any, i: number) => (
+                  <div key={i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+                    <div className="flex gap-2">
+                      <input className={inputCls} value={r.text} placeholder={placeholder} aria-label={title + ' ' + (i + 1)}
+                        onChange={(e) => { const list = [...st[key]]; list[i] = { ...r, text: e.target.value }; set(key, list); }} />
+                      <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove ' + title + ' ' + (i + 1)}
+                        onClick={() => set(key, st[key].filter((_: any, j: number) => j !== i))}>Remove</button>
+                    </div>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <span className="text-xs font-semibold">{key === 'relievers' ? 'Relieves' : 'Creates'}:</span>
+                      {targets.filter((t: any) => t.text.trim()).map((t: any) => {
+                        const idx = targets.findIndex((x: any) => x.id === t.id);
+                        const on = (r.links || []).includes(t.id);
+                        return (
+                          <button key={t.id} type="button" aria-pressed={on} title={t.text}
+                            className={(on ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'}
+                            onClick={() => { const list = [...st[key]]; list[i] = { ...r, links: on ? r.links.filter((id: string) => id !== t.id) : [...(r.links || []), t.id] }; set(key, list); }}>
+                            {prefix}{idx + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+                <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set(key, [...(st[key] || []), { text: '', links: [] }])}>Add</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <Output label="Markdown" text={md} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng141}>Download PNG</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="value-proposition-canvas.md" label="Download .md" />
+        {Object.keys(VPC_EX141).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(VPC_EX141[name])}>{name}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(VPC_EX141['Contracts for freelancers'])}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only. The Value Proposition Canvas was created by Alexander Osterwalder at Strategyzer; this is an independent tool to fill it in. The PNG is 1600 pixels wide with every list, then the gaps.</p>
+    </div>
+  );
+}
+
+/* ---- Van Westendorp price analyzer ---- */
+const VW_QUESTIONS141 = [
+  ['Too cheap', 'At what price would you consider the product to be priced so low that you would feel the quality could not be very good?'],
+  ['Cheap (a bargain)', 'At what price would you consider the product to be a bargain, a great buy for the money?'],
+  ['Expensive (getting expensive)', 'At what price would you consider the product starting to get expensive, so that it is not out of the question, but you would have to give some thought to buying it?'],
+  ['Too expensive', 'At what price would you consider the product to be so expensive that you would not consider buying it?'],
+];
+const VW_SAMPLE141 = 'Respondent,Too cheap,Bargain,Getting expensive,Too expensive\nR001,12,18,30,40\nR002,14,20,39,50\nR003,9,14,25,39\nR004,14,20,40,60\nR005,15,24,39,69\nR006,9,15,25,35\nR007,12,24,45,69\nR008,9,14,24,35\nR009,9,18,29,40\nR010,15,24,45,60\nR011,12,24,39,59\nR012,14,20,35,49\nR013,8,14,25,35\nR014,15,24,45,59\nR015,10,18,29,45\nR016,10,20,35,59\nR017,9,18,30,40\nR061,10,,35,50\nR018,10,15,25,40\nR019,8,15,25,35\nR020,9,14,25,35\nR021,14,20,40,59\nR022,14,20,35,50\nR023,10,19,35,40\nR024,12,20,35,50\nR025,8,14,25,35\nR026,14,24,35,59\nR027,14,24,35,59\nR028,7,14,20,30\nR029,10,18,25,35\nR030,10,18,29,45\nR031,10,18,30,45\nR032,9,15,25,35\nR062,40,20,30,25\nR033,12,19,35,45\nR034,12,19,30,50\nR035,18,30,50,69\nR036,10,15,29,39\nR037,15,24,39,59\nR038,15,30,45,69\nR039,14,24,39,59\nR040,10,18,25,39\nR041,14,24,35,59\nR042,14,20,40,50\nR043,14,24,39,60\nR044,12,18,29,45\nR045,9,18,29,45\nR046,7,12,20,30\nR063,9,15,29,\nR047,18,35,60,89\nR048,15,24,40,60\nR049,10,18,30,39\nR050,14,24,35,49\nR051,15,24,40,59\nR052,19,30,50,69\nR064,5,30,12,45\nR053,9,14,24,30\nR054,9,14,24,40\nR055,10,18,30,49\nR056,12,20,30,49\nR057,9,15,25,35\nR058,7,12,20,29\nR059,12,18,30,39\nR060,10,19,35,45';
+function vwCross141(prices: number[], a: number[], b: number[]): number | null {
+  const diff = prices.map((_, i) => a[i] - b[i]);
+  for (let i = 0; i < prices.length; i++) {
+    if (diff[i] === 0) {
+      let j = i;
+      while (j + 1 < prices.length && diff[j + 1] === 0) j++;
+      const before = i > 0 ? diff[i - 1] : 0;
+      const after = j + 1 < prices.length ? diff[j + 1] : 0;
+      if ((before > 0 && after < 0) || (before < 0 && after > 0)) return (prices[i] + prices[j]) / 2;
+      if (before !== 0 && after === 0 && j === prices.length - 1) return prices[i];
+      i = j;
+      continue;
+    }
+    if (i + 1 < prices.length && diff[i] * diff[i + 1] < 0) {
+      const t = diff[i] / (diff[i] - diff[i + 1]);
+      return prices[i] + t * (prices[i + 1] - prices[i]);
+    }
+  }
+  return null;
+}
+function VanWestendorpTool141() {
+  const [csv, setCsv] = useState(VW_SAMPLE141);
+  const [yourPrice, setYourPrice] = useLocal120('zp-vw-price-141', '');
+  const [currency, setCurrency] = useLocal120('zp-vw-cur-141', '');
+  const [strict, setStrict] = useLocal120('zp-vw-strict-141', false);
+  const [showNot, setShowNot] = useState(false);
+  const [cols, setCols] = useState<number[]>([-1, -1, -1, -1]);
+  const rawRows = useMemo(() => csv.split('\n').map((l) => l.trim()).filter(Boolean)
+    .map((l) => l.split(/[,;\t]/).map((c) => c.trim())), [csv]);
+  const hasHeader = rawRows.length > 0 && rawRows[0].some((c) => /[a-z]/i.test(c) && Number.isNaN(parseFloat(c)));
+  const header = hasHeader ? rawRows[0] : (rawRows[0] || []).map((_, i) => 'Column ' + (i + 1));
+  const dataRows = hasHeader ? rawRows.slice(1) : rawRows;
+  const autoCols = useMemo(() => {
+    if (hasHeader) {
+      const find = (re: RegExp, fallback: number) => { const i = header.findIndex((h) => re.test(h)); return i >= 0 ? i : fallback; };
+      return [find(/too cheap/i, 1), find(/bargain|^cheap/i, 2), find(/getting expensive|^expensive/i, 3), find(/too expensive/i, 4)];
+    }
+    return header.length >= 5 ? [1, 2, 3, 4] : [0, 1, 2, 3];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [csv]);
+  const useCols = cols.map((c, i) => (c >= 0 && c < header.length ? c : autoCols[i]));
+  let blank = 0, unordered = 0;
+  const kept: number[][] = [];
+  for (const row of dataRows) {
+    const vals = useCols.map((c) => parseFloat(String(row[c] ?? '').replace(/[^0-9.\-]/g, '')));
+    if (vals.some((v) => !Number.isFinite(v))) { blank++; continue; }
+    const rising = strict ? (vals[0] < vals[1] && vals[1] < vals[2] && vals[2] < vals[3])
+      : (vals[0] <= vals[1] && vals[1] <= vals[2] && vals[2] <= vals[3]);
+    if (!rising) { unordered++; continue; }
+    kept.push(vals);
+  }
+  const prices = [...new Set(kept.flat())].sort((a, b) => a - b);
+  const curve = (col: number, ge: boolean) => prices.map((p) =>
+    kept.length ? kept.filter((r) => (ge ? r[col] >= p : r[col] <= p)).length / kept.length : 0);
+  const tc = curve(0, true), ch = curve(1, true), ex = curve(2, false), te = curve(3, false);
+  const nc = ch.map((v) => 1 - v), ne = ex.map((v) => 1 - v);
+  const pmc = vwCross141(prices, tc, nc), opp = vwCross141(prices, tc, te);
+  const ipp = vwCross141(prices, ch, ex), pme = vwCross141(prices, te, ne);
+  const fmt = (n: number | null) => (n == null ? 'n/a' : currency + n.toFixed(2));
+  const yp = parseFloat(String(yourPrice).replace(/[^0-9.\-]/g, ''));
+  const ypNote = Number.isFinite(yp) && pmc != null && pme != null
+    ? ' Your price ' + fmt(yp) + (yp < pmc ? ' is below the range — it may look too cheap to trust.'
+      : yp > pme ? ' is above the range — too many people would find it too expensive.'
+      : ' falls inside the acceptable range.')
+    : '';
+  const summary = pmc != null && pme != null
+    ? 'Below ' + fmt(pmc) + ', too many people find it too cheap to trust; above ' + fmt(pme) +
+      ', too many find it too expensive. The optimal price point is ' + fmt(opp) +
+      ' and the indifference price point is ' + fmt(ipp) + '.' + ypNote
+    : 'Not enough usable answers to find a range yet. Paste one row per respondent with the four prices.';
+  const points: [string, number | null, string][] = [
+    ['Point of marginal cheapness (PMC)', pmc, 'Too cheap = Not cheap'],
+    ['Optimal price point (OPP)', opp, 'Too cheap = Too expensive'],
+    ['Indifference price point (IPP)', ipp, 'Cheap = Expensive'],
+    ['Point of marginal expensiveness (PME)', pme, 'Too expensive = Not expensive'],
+  ];
+  const copyText = 'Van Westendorp acceptable price range (PMC to PME): ' + fmt(pmc) + ' to ' + fmt(pme) + '\n' +
+    points.map(([n, v, w]) => n + ': ' + fmt(v) + ' (' + w + ')').join('\n') +
+    '\n' + kept.length + ' answers kept of ' + dataRows.length + '.\n' + summary;
+  const curvesCsv = 'price,too_cheap,cheap,expensive,too_expensive,not_cheap,not_expensive\n' +
+    prices.map((p, i) => [p, tc[i], ch[i], ex[i], te[i], nc[i], ne[i]].map((v) => typeof v === 'number' ? v.toFixed(4) : v).join(',')).join('\n') + '\n';
+  const W = 720, H = 300, padL = 44, padR = 14, padT = 14, padB = 34;
+  const minP = prices.length ? prices[0] : 0, maxP = prices.length ? prices[prices.length - 1] : 1;
+  const X = (p: number) => padL + ((p - minP) / Math.max(1e-9, maxP - minP)) * (W - padL - padR);
+  const Y = (v: number) => padT + (1 - v) * (H - padT - padB);
+  const line = (vals: number[]) => prices.map((p, i) => (i === 0 ? 'M' : 'L') + X(p).toFixed(1) + ' ' + Y(vals[i]).toFixed(1)).join(' ');
+  const series: [string, number[], string][] = [
+    ['Too cheap', tc, '#b45309'], ['Cheap', ch, '#15803d'], ['Expensive', ex, '#2340e0'], ['Too expensive', te, '#b91c1c'],
+    ...(showNot ? [['Not cheap', nc, '#65a30d'], ['Not expensive', ne, '#7c3aed']] as [string, number[], string][] : []),
+  ];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste or drop the answers to the four Van Westendorp questions (too cheap, a bargain, getting expensive, too expensive) and get the price sensitivity curves, the four price points and the range of prices people will accept.</p>
+      <p className="text-sm" role="status"><strong>Acceptable price range (PMC to PME) {fmt(pmc)} to {fmt(pme)}.</strong> {summary}</p>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Sample data: 64 made-up answers about the monthly price of a small software tool, {kept.length} answers kept of {dataRows.length}. Use your own answers below — they are read on your device, never uploaded or saved.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {points.map(([n, v, w]) => <Stat120 key={n} label={n} value={fmt(v)} sub={w} />)}
+      </div>
+      {prices.length > 1 && (
+        <div>
+          <h3 className="text-sm font-bold">Price sensitivity curves</h3>
+          <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Too cheap and cheap: share of people whose answer is at or above the price. Expensive and too expensive: share whose answer is at or below it. The green band is the acceptable range.</p>
+          <svg viewBox={'0 0 ' + W + ' ' + H} className="w-full rounded-xl border border-[#e6e7ea] dark:border-[#323238]" role="img" aria-label="Van Westendorp price sensitivity curves">
+            {pmc != null && pme != null && <rect x={X(pmc)} y={padT} width={Math.max(0, X(pme) - X(pmc))} height={H - padT - padB} fill="#15803d" opacity="0.12" />}
+            {[0, 0.25, 0.5, 0.75, 1].map((v) => (
+              <g key={v}>
+                <line x1={padL} x2={W - padR} y1={Y(v)} y2={Y(v)} stroke="currentColor" opacity="0.15" />
+                <text x={padL - 6} y={Y(v) + 4} textAnchor="end" fontSize="11" fill="currentColor">{Math.round(v * 100)}%</text>
+              </g>
+            ))}
+            {series.map(([n, vals, color]) => <path key={n} d={line(vals)} fill="none" stroke={color} strokeWidth="2.5" />)}
+            {points.map(([n, v]) => v != null ? (
+              <g key={n}>
+                <line x1={X(v)} x2={X(v)} y1={padT} y2={H - padB} stroke="currentColor" opacity="0.35" strokeDasharray="4 4" />
+                <text x={X(v)} y={H - 12} textAnchor="middle" fontSize="11" fill="currentColor">{v.toFixed(2)}</text>
+              </g>
+            ) : null)}
+          </svg>
+          <div className="mt-2 flex flex-wrap gap-3 text-xs font-semibold">
+            {series.map(([n, , color]) => <span key={n}><span aria-hidden="true" className="mr-1 inline-block h-3 w-3 rounded-full" style={{ background: color }} />{n}</span>)}
+          </div>
+          <label className="mt-2 flex min-h-[44px] items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={showNot} onChange={(e) => setShowNot(e.target.checked)} />
+            Show Not cheap and Not expensive (1 minus Cheap and 1 minus Expensive, the curves behind PMC and PME)
+          </label>
+        </div>
+      )}
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>The four price points</th><th className={th120}>Price</th><th className={th120}>Where</th></tr></thead>
+          <tbody>{points.map(([n, v, w]) => (
+            <tr key={n} className={row120}><td className={td120}><strong>{n}</strong></td><td className={td120}>{fmt(v)}</td><td className={td120}>{w}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Crossings are read off straight lines drawn between the prices people gave; where two curves touch along a stretch, the middle of it is used. {kept.length} answers kept out of {dataRows.length}. {blank} row{blank === 1 ? '' : 's'} with a blank or unreadable price left out. {unordered} row{unordered === 1 ? '' : 's'} not in rising order (too cheap, cheap, expensive, too expensive) left out. The method shows what people say about prices, not what they would pay: use it as one input among others.</p>
+      <Field label="Your survey answers — paste CSV, one row per respondent with the four prices">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={10} value={csv} onChange={(e) => { setCsv(e.target.value); setCols([-1, -1, -1, -1]); }} />
+      </Field>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="btn-secondary flex min-h-[44px] cursor-pointer items-center px-4">
+          Drop your survey CSV
+          <input type="file" accept=".csv,text/csv,text/plain" className="sr-only" aria-label="Drop your survey CSV"
+            onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setCsv(await f.text()); setCols([-1, -1, -1, -1]); } }} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setCsv(VW_SAMPLE141); setCols([-1, -1, -1, -1]); }}>Load sample</button>
+        <CopyBtn text={copyText} label="Copy the results" />
+        <DlBtn text={curvesCsv} filename="van-westendorp-curves.csv" label="Download the curves" type="text/csv" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {VW_QUESTIONS141.map(([label], i) => (
+          <Field key={label} label={'Column: ' + label}>
+            <select className={inputCls} value={useCols[i]} aria-label={'Column for ' + label}
+              onChange={(e) => { const next = [...useCols]; next[i] = parseInt(e.target.value); setCols(next); }}>
+              {header.map((h, j) => <option key={j} value={j}>{h}{dataRows[0] ? ' (' + (dataRows[0][j] ?? '') + ')' : ''}</option>)}
+            </select>
+          </Field>
+        ))}
+        <Field label="Your price (optional) — shows whether it falls inside the range">
+          <input className={inputCls} inputMode="decimal" value={yourPrice} placeholder="29" onChange={(e) => setYourPrice(e.target.value)} />
+        </Field>
+        <Field label="Currency sign (optional) — put in front of every price, like $ or €">
+          <input className={inputCls} value={currency} placeholder="$" onChange={(e) => setCurrency(e.target.value)} />
+        </Field>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm font-semibold">
+          <input type="checkbox" checked={!!strict} onChange={(e) => setStrict(e.target.checked)} />
+          Require strictly rising answers (also drop people who gave the same price to two questions)
+        </label>
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <h3 className="mb-2 text-sm font-bold">The four questions to ask</h3>
+        <ol className="list-decimal space-y-2 pl-5 text-sm">
+          {VW_QUESTIONS141.map(([label, q]) => <li key={label}><strong>{label}.</strong> {q}</li>)}
+        </ol>
+        <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Ask them in this order, with open number answers, after describing the product. Each person answers all four.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <CopyBtn text={VW_QUESTIONS141.map(([l, q], i) => (i + 1) + '. ' + l + ': ' + q).join('\n')} label="Copy the questions" />
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setYourPrice(''); setCurrency(''); setStrict(false); setCols([-1, -1, -1, -1]); }}>Reset the settings</button>
+        </div>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your price, the settings and the column choices are saved in this browser; the answers are not.</p>
+    </div>
+  );
+}
+
+/* ---- Vesting schedule visualizer ---- */
+const VEST_EX141: Record<string, any> = {
+  '4 years, 1-year cliff': { grant: '40000', kind: 'options', start: '', total: '48', cliff: '12', freq: '1', split: 'even', custom: '5,15,40,40', leave: '' },
+  'Back-loaded 5/15/40/40': { grant: '40000', kind: 'options', start: '', total: '48', cliff: '12', freq: '1', split: '5/15/40/40', custom: '5,15,40,40', leave: '' },
+  'Advisor: 2 years, no cliff': { grant: '10000', kind: 'options', start: '', total: '24', cliff: '0', freq: '1', split: 'even', custom: '50,50', leave: '' },
+  'Yearly over 3 years': { grant: '30000', kind: 'shares', start: '', total: '36', cliff: '0', freq: '12', split: 'even', custom: '33,33,34', leave: '' },
+};
+function vestDate141(start: string, months: number): Date | null {
+  if (!start) return null;
+  const [y, m, d] = start.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const target = new Date(y, m - 1 + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return new Date(target.getFullYear(), target.getMonth(), Math.min(d, lastDay));
+}
+function VestingTool141() {
+  const [st, setSt] = useLocal120('zp-vesting-141', VEST_EX141['4 years, 1-year cliff']);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const grant = Math.max(0, Math.floor(num120(st.grant)));
+  const totalMonths = Math.min(240, Math.max(1, Math.round(num120(st.total, 48)) || 48));
+  const cliff = Math.min(totalMonths, Math.max(0, Math.round(num120(st.cliff))));
+  const freq = Math.max(1, Math.round(num120(st.freq, 1)) || 1);
+  const kind = st.kind === 'shares' ? 'shares' : 'options';
+  const splitRaw = st.split === 'custom' ? String(st.custom || '') : st.split === 'even' ? '' : String(st.split || '');
+  const splitParts = splitRaw.split(/[,/ ]+/).map((x) => parseFloat(x)).filter((x) => Number.isFinite(x) && x >= 0);
+  const cumFraction = (month: number) => {
+    if (month <= 0) return 0;
+    if (month >= totalMonths) return 1;
+    if (!splitParts.length) return month / totalMonths;
+    const years = Math.ceil(totalMonths / 12);
+    const parts = Array.from({ length: years }, (_, i) => splitParts[Math.min(i, splitParts.length - 1)] || 0);
+    const sum = parts.reduce((a, b) => a + b, 0) || 1;
+    const yearIdx = Math.floor((month - 1) / 12);
+    const before = parts.slice(0, yearIdx).reduce((a, b) => a + b, 0) / sum;
+    const inYear = ((month - yearIdx * 12) / Math.min(12, totalMonths - yearIdx * 12)) * (parts[yearIdx] / sum);
+    return Math.min(1, before + inYear);
+  };
+  const vestMonths = new Set<number>();
+  if (cliff > 0) vestMonths.add(cliff);
+  for (let m = freq; m <= totalMonths; m += freq) if (m >= cliff) vestMonths.add(m);
+  vestMonths.add(totalMonths);
+  const sortedVest = [...vestMonths].sort((a, b) => a - b);
+  let vestedSoFar = 0;
+  const events = sortedVest.map((m) => {
+    const cum = m >= totalMonths ? grant : Math.floor(grant * cumFraction(m));
+    const amount = Math.max(0, cum - vestedSoFar);
+    vestedSoFar = cum;
+    return { month: m, amount, cum, date: vestDate141(st.start, m) };
+  }).filter((e) => e.amount > 0 || e.month === totalMonths);
+  const cumAtMonth = (m: number) => {
+    let cum = 0;
+    for (const e of events) if (e.month <= m) cum = e.cum;
+    return cum;
+  };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const vestedBy = (dateStr: string) => {
+    if (!st.start || !dateStr) return null;
+    const [y, m, d] = dateStr.split('-').map(Number);
+    if (!y) return null;
+    const when = new Date(y, m - 1, d);
+    let cum = 0;
+    for (const e of events) if (e.date && e.date <= when) cum = e.cum;
+    return cum;
+  };
+  const vestedToday = st.start ? vestedBy(today.toISOString().slice(0, 10)) : null;
+  const nextVest = st.start ? events.find((e) => e.date && e.date > today) : null;
+  const cliffEvent = cliff > 0 ? events.find((e) => e.month === cliff) : null;
+  const leaveVested = vestedBy(st.leave);
+  const fmtDate = (d: Date | null) => (d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+  const int = (n: number) => Math.round(n).toLocaleString('en-US');
+  const summary = (cliff > 0 && cliffEvent
+    ? 'Cliff Month ' + cliff + ': ' + int(cliffEvent.amount) + ' ' + kind + ' vest at once. '
+    : 'No cliff: vesting starts at the first vest date. ') +
+    'Fully vested Month ' + totalMonths + ', ' + events.length + ' vest dates.' +
+    (vestedToday == null ? ' Pick a start date to see what is vested today.' : '');
+  const copyText = 'Vesting: ' + int(grant) + ' ' + kind + ' over ' + totalMonths + ' months' +
+    (cliff ? ', ' + cliff + '-month cliff' : ', no cliff') + '\n' + summary +
+    (vestedToday != null ? '\nVested today: ' + int(vestedToday) + ' of ' + int(grant) + ' (' + (grant ? (vestedToday / grant * 100).toFixed(1) : '0') + '%)' : '') +
+    (leaveVested != null ? '\nIf you left on ' + st.leave + ' you would keep ' + int(leaveVested) + ' ' + kind + '.' : '');
+  const csvText = 'month,date,vests,total_vested,percent\n' + Array.from({ length: totalMonths }, (_, i) => {
+    const m = i + 1;
+    const ev = events.find((e) => e.month === m);
+    const cum = cumAtMonth(m);
+    const d = vestDate141(st.start, m);
+    return [m, d ? d.toISOString().slice(0, 10) : '', ev ? ev.amount : 0, cum, grant ? (cum / grant * 100).toFixed(1) : '0'].join(',');
+  }).join('\n') + '\n';
+  const W = 720, H = 240, padL = 56, padR = 14, padT = 14, padB = 30;
+  const X = (m: number) => padL + (m / totalMonths) * (W - padL - padR);
+  const Y = (v: number) => padT + (1 - (grant ? v / grant : 0)) * (H - padT - padB);
+  const stepPath = 'M' + X(0) + ' ' + Y(0) + events.map((e) => ' L' + X(e.month) + ' ' + Y(e.cum - e.amount) + ' L' + X(e.month) + ' ' + Y(e.cum)).join('') + ' L' + X(totalMonths) + ' ' + Y(grant);
+  const numField = (label: string, key: string, hint?: string) => (
+    <Field label={label}>
+      <input className={inputCls} inputMode="numeric" value={st[key] ?? ''} aria-label={label} onChange={(e) => set(key, e.target.value)} />
+      {hint ? <span className="mt-1 block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</span> : null}
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How much of your equity is actually yours? Enter your grant, start date, cliff and schedule to see every vest date, what is vested today and what you would keep if you left.</p>
+      <p className="text-sm" role="status"><strong>Vested today, of {int(grant)} {kind}: {vestedToday == null ? 'n/a' : int(vestedToday)}.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Vested today" value={vestedToday == null ? 'n/a' : int(vestedToday)} sub={vestedToday == null ? 'pick a start date' : (grant ? (vestedToday / grant * 100).toFixed(1) + '% of the grant' : '')} />
+        <Stat120 label="Next vest" value={nextVest ? int(nextVest.amount) : 'n/a'} sub={nextVest ? fmtDate(nextVest.date) + ' (month ' + nextVest.month + ')' : st.start ? 'fully vested' : 'pick a start date'} />
+        <Stat120 label="Cliff" value={cliff > 0 ? 'Month ' + cliff : 'None'} sub={cliffEvent ? int(cliffEvent.amount) + ' ' + kind + ' vest at once' : 'vesting from the first date'} />
+        <Stat120 label="Fully vested" value={'Month ' + totalMonths} sub={events.length + ' vest dates'} />
+      </div>
+      {leaveVested != null && (
+        <p className="text-sm">If you left on {fmtDate(vestDate141(st.leave, 0))} you would keep <strong>{int(leaveVested)} {kind}</strong> ({grant ? (leaveVested / grant * 100).toFixed(1) : '0'}%) and give back {int(grant - leaveVested)} unvested.</p>
+      )}
+      <div>
+        <h3 className="text-sm font-bold">Vested {kind} over time</h3>
+        <svg viewBox={'0 0 ' + W + ' ' + H} className="w-full rounded-xl border border-[#e6e7ea] dark:border-[#323238]" role="img" aria-label="Vested amount over time">
+          {[0, 0.5, 1].map((f) => (
+            <g key={f}>
+              <line x1={padL} x2={W - padR} y1={Y(grant * f)} y2={Y(grant * f)} stroke="currentColor" opacity="0.15" />
+              <text x={padL - 6} y={Y(grant * f) + 4} textAnchor="end" fontSize="11" fill="currentColor">{int(grant * f)}</text>
+            </g>
+          ))}
+          {cliff > 0 && <line x1={X(cliff)} x2={X(cliff)} y1={padT} y2={H - padB} stroke="#b91c1c" strokeDasharray="4 4" />}
+          {cliff > 0 && <text x={X(cliff) + 4} y={padT + 12} fontSize="11" fill="#b91c1c">Cliff</text>}
+          <path d={stepPath} fill="none" stroke="#2340e0" strokeWidth="2.5" />
+          <text x={X(0)} y={H - 8} fontSize="11" fill="currentColor">Start</text>
+          <text x={X(totalMonths)} y={H - 8} textAnchor="end" fontSize="11" fill="currentColor">Month {totalMonths}</text>
+        </svg>
+      </div>
+      <div className={tableWrap120 + ' max-h-[420px]'}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Month by month</th>{st.start ? <th className={th120}>Date</th> : null}<th className={th120}>Vests</th><th className={th120}>Total vested</th><th className={th120}>Vested</th></tr></thead>
+          <tbody>{Array.from({ length: totalMonths }, (_, i) => i + 1).map((m) => {
+            const ev = events.find((e) => e.month === m);
+            const cum = cumAtMonth(m);
+            return (
+              <tr key={m} className={row120}>
+                <td className={td120}>{m}</td>
+                {st.start ? <td className={td120}>{fmtDate(vestDate141(st.start, m))}</td> : null}
+                <td className={td120}>{ev && ev.amount ? int(ev.amount) : '-'}</td>
+                <td className={td120}>{int(cum)}</td>
+                <td className={td120}>{grant ? (cum / grant * 100).toFixed(1).replace(/\.0$/, '') : '0'}%</td>
+              </tr>
+            );
+          })}</tbody>
+        </table>
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 text-sm dark:border-[#323238]">
+        <h3 className="mb-2 font-bold">Acceleration, in plain words</h3>
+        <p><strong>Single trigger:</strong> some or all unvested {kind} vest as soon as the company is sold. Investors dislike it because the buyer then has to give new equity to keep the team.</p>
+        <p className="mt-2"><strong>Double trigger:</strong> unvested {kind} vest only if the company is sold and you lose your job without cause (or quit for good reason) within a set window, often 12 months. It is the more common kind, especially for founders and executives. Your grant agreement says which one you have, if any.</p>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each vest is rounded down to whole {kind} and the leftovers vest on the last date. A vest date falls on the start date's day of the month, or on the last day of a shorter month. Yearly percentages vest evenly within each year. Real plans can differ in the details, so treat this as an estimate, not legal or tax advice.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {numField('Grant — how many, as a whole number', 'grant')}
+        <Field label="It is">
+          <select className={inputCls} value={kind} aria-label="Grant type" onChange={(e) => set('kind', e.target.value)}>
+            <option value="options">Stock options</option><option value="shares">Shares</option>
+          </select>
+        </Field>
+        <Field label="Vesting start date — often your first day, or the grant date">
+          <input type="date" className={inputCls} value={st.start || ''} onChange={(e) => set('start', e.target.value)} />
+        </Field>
+        {numField('Total months', 'total')}
+        {numField('Cliff months (0 for none)', 'cliff')}
+        <Field label="Vests every">
+          <select className={inputCls} value={String(freq)} aria-label="Vesting frequency" onChange={(e) => set('freq', e.target.value)}>
+            <option value="1">Month</option><option value="3">Quarter</option><option value="12">Year</option>
+          </select>
+        </Field>
+        <Field label="Yearly split">
+          <select className={inputCls} value={st.split || 'even'} aria-label="Yearly split" onChange={(e) => set('split', e.target.value)}>
+            <option value="even">Even</option><option value="5/15/40/40">5/15/40/40</option>
+            <option value="10/20/30/40">10/20/30/40</option><option value="custom">Custom</option>
+          </select>
+        </Field>
+        {st.split === 'custom' && (
+          <Field label="Custom yearly percentages, comma separated">
+            <input className={inputCls} value={st.custom || ''} placeholder="5,15,40,40" onChange={(e) => set('custom', e.target.value)} />
+          </Field>
+        )}
+        <Field label="If I leave on — any date: see what you would keep">
+          <input type="date" className={inputCls} value={st.leave || ''} onChange={(e) => set('leave', e.target.value)} />
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={copyText} label="Copy results" />
+        <DlBtn text={csvText} filename="vesting-schedule.csv" label="Download CSV" type="text/csv" />
+        {Object.keys(VEST_EX141).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...VEST_EX141[name], start: st.start, leave: st.leave })}>{name}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(VEST_EX141['4 years, 1-year cliff'])}>Reset and forget my grant</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Example grant shown — replace it with yours. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Web app manifest generator ---- */
+const MANIFEST_CATS141 = ['books', 'business', 'education', 'entertainment', 'finance', 'fitness', 'food', 'games', 'government', 'health', 'kids', 'lifestyle', 'magazines', 'medical', 'music', 'navigation', 'news', 'personalization', 'photo', 'politics', 'productivity', 'security', 'shopping', 'social', 'sports', 'travel', 'utilities', 'weather'];
+const MANIFEST_EX141: Record<string, any> = {
+  'Notes app': {
+    name: 'Acme Notes', short: 'Notes', desc: 'Write, search and share notes, even offline.', lang: 'en', dir: '',
+    cats: ['productivity', 'utilities'], display: 'standalone', orientation: '', theme: '#2340e0', background: '#ffffff',
+    start: '/?source=pwa', scope: '/', id: '/', manifestPath: '/manifest.webmanifest', appleIcon: '/icons/apple-touch-icon.png',
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    shortcuts: [
+      { name: 'New note', short: 'New', desc: 'Start a blank note', url: '/new?source=shortcut', icon: '' },
+      { name: 'Search notes', short: 'Search', desc: 'Search your notes', url: '/search?source=shortcut', icon: '' },
+    ],
+    screenshots: [
+      { src: '/screenshots/desktop.png', sizes: '1280x720', label: 'Notes on a laptop', form: 'wide' },
+      { src: '/screenshots/phone.png', sizes: '720x1280', label: 'Notes on a phone', form: 'narrow' },
+    ],
+    padding: '8', fillBg: true, iconBg: '#2340e0', folder: '/icons/',
+  },
+  'Online shop': {
+    name: 'Acme Shop', short: 'Shop', desc: 'Browse and buy, with your basket saved offline.', lang: 'en', dir: '',
+    cats: ['shopping', 'business'], display: 'standalone', orientation: '', theme: '#0f766e', background: '#ffffff',
+    start: '/?source=pwa', scope: '/', id: '/', manifestPath: '/manifest.webmanifest', appleIcon: '/icons/apple-touch-icon.png',
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    shortcuts: [{ name: 'Basket', short: 'Basket', desc: 'Open your basket', url: '/basket?source=shortcut', icon: '' }],
+    screenshots: [], padding: '8', fillBg: true, iconBg: '#0f766e', folder: '/icons/',
+  },
+  Game: {
+    name: 'Acme Racer', short: 'Racer', desc: 'A tiny racing game that works offline.', lang: 'en', dir: '',
+    cats: ['games', 'entertainment'], display: 'fullscreen', orientation: 'landscape', theme: '#111827', background: '#111827',
+    start: '/?source=pwa', scope: '/', id: '/', manifestPath: '/manifest.webmanifest', appleIcon: '/icons/apple-touch-icon.png',
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+    shortcuts: [], screenshots: [], padding: '8', fillBg: true, iconBg: '#111827', folder: '/icons/',
+  },
+};
+function ManifestTool141() {
+  const [st, setSt] = useLocal120('zp-manifest-141', MANIFEST_EX141['Notes app']);
+  const [logoUrl, setLogoUrl] = useState('');
+  const [iconFiles, setIconFiles] = useState<{ name: string; url: string; size: number }[]>([]);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const icons = (st.icons || []).filter((i: any) => i.src.trim());
+  const problems: string[] = [], warnings: string[] = [];
+  if (!String(st.name || '').trim()) problems.push('Name is empty — install dialogs need one.');
+  if (!String(st.start || '').trim()) problems.push('Start URL is empty.');
+  if (String(st.short || '').length > 12) warnings.push('Short name is ' + String(st.short).length + ' characters — home screens show about 12.');
+  if (st.display === 'browser') warnings.push('Display is browser — Chrome and Edge will not offer install.');
+  const hasSize = (n: number) => icons.some((i: any) => String(i.sizes).split(/\s+/).some((s: string) => s === n + 'x' + n));
+  if (!hasSize(192)) problems.push('No 192x192 icon — Chrome and Edge need one to offer install.');
+  if (!hasSize(512)) problems.push('No 512x512 icon — Chrome and Edge need one to offer install.');
+  if (!icons.some((i: any) => i.purpose === 'maskable')) warnings.push('No maskable icon — Android may letterbox your icon.');
+  for (const [label, v] of [['Theme colour', st.theme], ['Background colour', st.background]] as any[]) {
+    if (v && !/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(String(v).trim())) problems.push(label + ' is not a hex colour like #2340e0.');
+  }
+  if (st.lang && !/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i.test(String(st.lang).trim())) warnings.push('Language does not look like a tag like en or pt-BR.');
+  if (st.scope && st.start && !String(st.start).startsWith(String(st.scope))) warnings.push('Start URL is outside the scope — the app may open in the browser instead.');
+  icons.forEach((i: any, idx: number) => {
+    if (i.sizes && !/^(\d+x\d+)(\s+\d+x\d+)*$/.test(String(i.sizes).trim())) problems.push('Icon ' + (idx + 1) + ' sizes should look like 192x192.');
+  });
+  const manifest: any = {};
+  if (st.name) manifest.name = st.name;
+  if (st.short) manifest.short_name = st.short;
+  if (st.desc) manifest.description = st.desc;
+  if (st.id) manifest.id = st.id;
+  if (st.start) manifest.start_url = st.start;
+  if (st.scope) manifest.scope = st.scope;
+  if (st.display) manifest.display = st.display;
+  if (st.orientation) manifest.orientation = st.orientation;
+  if (st.theme) manifest.theme_color = st.theme;
+  if (st.background) manifest.background_color = st.background;
+  if (st.lang) manifest.lang = st.lang;
+  if (st.dir) manifest.dir = st.dir;
+  if ((st.cats || []).length) manifest.categories = st.cats;
+  if (icons.length) manifest.icons = icons.map((i: any) => {
+    const o: any = { src: i.src };
+    if (i.sizes) o.sizes = i.sizes;
+    if (i.type) o.type = i.type;
+    if (i.purpose && i.purpose !== 'any') o.purpose = i.purpose;
+    return o;
+  });
+  const shots = (st.screenshots || []).filter((s: any) => s.src.trim());
+  if (shots.length) manifest.screenshots = shots.map((s: any) => {
+    const o: any = { src: s.src };
+    if (s.sizes) o.sizes = s.sizes;
+    o.type = 'image/png';
+    if (s.form) o.form_factor = s.form;
+    if (s.label) o.label = s.label;
+    return o;
+  });
+  const cuts = (st.shortcuts || []).filter((s: any) => s.name.trim() && s.url.trim());
+  if (cuts.length) manifest.shortcuts = cuts.map((s: any) => {
+    const o: any = { name: s.name };
+    if (s.short) o.short_name = s.short;
+    if (s.desc) o.description = s.desc;
+    o.url = s.url;
+    if (s.icon) o.icons = [{ src: s.icon, sizes: '96x96', type: 'image/png' }];
+    return o;
+  });
+  const manifestText = JSON.stringify(manifest, null, 2) + '\n';
+  const headTags = '<link rel="manifest" href="' + (st.manifestPath || '/manifest.webmanifest') + '">\n' +
+    (st.theme ? '<meta name="theme-color" content="' + st.theme + '">\n' : '') +
+    (st.appleIcon ? '<link rel="apple-touch-icon" href="' + st.appleIcon + '">\n' : '');
+  const ready = problems.length === 0;
+  const summary = ready && warnings.length === 0
+    ? 'Names, URLs, colours and icons all pass the checks.'
+    : [...problems, ...warnings].join(' ');
+  const makeIcons141 = async (src: string) => {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error('image')); img.src = src; });
+    const pad = Math.min(40, Math.max(0, num120(st.padding, 8))) / 100;
+    const folder = String(st.folder || '/icons/').replace(/\/?$/, '/');
+    const specs: [string, number, number, boolean][] = [
+      ['icon-192.png', 192, pad, !!st.fillBg],
+      ['icon-512.png', 512, pad, !!st.fillBg],
+      ['icon-maskable-512.png', 512, 0.2, true],
+      ['apple-touch-icon.png', 180, pad, true],
+    ];
+    const files: { name: string; url: string; size: number }[] = [];
+    for (const [name, size, p, fill] of specs) {
+      const canvas = document.createElement('canvas'); canvas.width = size; canvas.height = size;
+      const ctx = canvas.getContext('2d')!;
+      if (fill) { ctx.fillStyle = st.iconBg || '#2340e0'; ctx.fillRect(0, 0, size, size); }
+      const inner = size * (1 - p * 2);
+      const scale = Math.min(inner / img.width, inner / img.height);
+      const w = img.width * scale, h = img.height * scale;
+      ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+      const url = await new Promise<string>((resolve) => canvas.toBlob((b) => resolve(b ? URL.createObjectURL(b) : ''), 'image/png'));
+      if (url) files.push({ name, url, size });
+    }
+    setIconFiles(files);
+    setSt({
+      ...st,
+      appleIcon: folder + 'apple-touch-icon.png',
+      icons: [
+        { src: folder + 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: folder + 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: folder + 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+    });
+  };
+  const sampleLogo141 = () => {
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 512;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = st.iconBg || '#2340e0'; ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 300px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(String(st.short || st.name || 'A').trim().charAt(0).toUpperCase() || 'A', 256, 266);
+    const url = canvas.toDataURL('image/png');
+    setLogoUrl(url);
+    void makeIcons141(url);
+  };
+  const listEditor = (title: string, hint: string, key: string, fields: [string, string][], blank: any, addLabel: string) => (
+    <div>
+      <h3 className="text-sm font-bold">{title}</h3>
+      <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</p>
+      <div className="space-y-3">
+        {(st[key] || []).map((item: any, i: number) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="grid gap-3 sm:grid-cols-2">
+              {fields.map(([f, label]) => (
+                <Field key={f} label={label}>
+                  <input className={inputCls} value={item[f] ?? ''} aria-label={label + ' ' + (i + 1)}
+                    onChange={(e) => { const list = [...st[key]]; list[i] = { ...item, [f]: e.target.value }; set(key, list); }} />
+                </Field>
+              ))}
+            </div>
+            <button type="button" className="btn-secondary mt-2 min-h-[44px]" aria-label={'Remove ' + title + ' ' + (i + 1)}
+              onClick={() => set(key, st[key].filter((_: any, j: number) => j !== i))}>Remove</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set(key, [...(st[key] || []), { ...blank }])}>{addLabel}</button>
+      </div>
+    </div>
+  );
+  const textField = (label: string, key: string, hint?: string, placeholder?: string) => (
+    <Field label={label}>
+      <input className={inputCls} value={st[key] ?? ''} placeholder={placeholder} aria-label={label} onChange={(e) => set(key, e.target.value)} />
+      {hint ? <span className="mt-1 block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</span> : null}
+    </Field>
+  );
+  const initial = String(st.short || st.name || 'A').trim().charAt(0).toUpperCase() || 'A';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Fill in your app's name, colours, URLs and icons and get a manifest.webmanifest plus the tags for your {'<head>'}, checked as you type. Drop a logo to draw the PNG icons, a maskable one included.</p>
+      <p className="text-sm" role="status"><strong>{ready ? 'Ready' : 'Not ready yet'} — {problems.length} problem{problems.length === 1 ? '' : 's'}, {warnings.length} warning{warnings.length === 1 ? '' : 's'}.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Icons" value={String(icons.length)} sub={hasSize(192) && hasSize(512) ? '192 and 512 present' : 'needs 192 and 512'} />
+        <Stat120 label="Problems" value={String(problems.length)} />
+        <Stat120 label="Warnings" value={String(warnings.length)} />
+        <Stat120 label="Short name" value={String(st.short || '').length + ' chars'} sub="about 12 fit" />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-[#e6e7ea] p-4 text-center dark:border-[#323238]" style={{ background: st.background || '#ffffff' }}>
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl text-2xl font-bold text-white" style={{ background: st.theme || '#2340e0' }}>{initial}</div>
+          <p className="mt-2 text-sm font-bold" style={{ color: '#14161c' }}>{st.name || 'Your app'}</p>
+          <p className="text-xs" style={{ color: '#4b505c' }}>Splash screen</p>
+        </div>
+        <div className="rounded-xl border border-[#e6e7ea] p-4 text-center dark:border-[#323238]">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl text-2xl font-bold text-white" style={{ background: st.theme || '#2340e0' }}>{initial}</div>
+          <p className="mt-2 text-sm font-bold">{st.short || st.name || 'App'}</p>
+          <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Home screen</p>
+        </div>
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <div className="rounded-t-lg px-3 py-2 text-sm font-bold text-white" style={{ background: st.theme || '#2340e0' }}>{st.name || 'Your app'}</div>
+          <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Desktop window, {st.display || 'standalone'}</p>
+        </div>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Installability rules differ between browsers. Chrome and Edge offer install when the manifest has a name, a start URL, a display other than browser and 192 and 512 icons, and the site is served over HTTPS. Safari adds the site to the home screen or the Dock from its Share menu and reads the apple-touch-icon tag. Some browsers do not install web apps at all.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {textField('Name — the full name, in install dialogs and app lists', 'name')}
+        {textField('Short name — under the icon on a home screen', 'short', String(st.short || '').length + ' of about 12 characters')}
+        {textField('Description (optional)', 'desc', 'Shown in some install dialogs and app stores')}
+        {textField('Language', 'lang', 'Like en or pt-BR')}
+        <Field label="Direction">
+          <select className={inputCls} value={st.dir || ''} aria-label="Direction" onChange={(e) => set('dir', e.target.value)}>
+            <option value="">Not set</option><option value="ltr">Left to right</option>
+            <option value="rtl">Right to left</option><option value="auto">Auto</option>
+          </select>
+        </Field>
+        <Field label="Display">
+          <select className={inputCls} value={st.display || 'standalone'} aria-label="Display" onChange={(e) => set('display', e.target.value)}>
+            <option value="standalone">standalone — its own window, like a native app</option>
+            <option value="fullscreen">fullscreen — the whole screen (games, kiosks)</option>
+            <option value="minimal-ui">minimal-ui — its own window with back and reload</option>
+            <option value="browser">browser — a normal browser tab</option>
+          </select>
+        </Field>
+        <Field label="Orientation — leave unset unless the app only works one way">
+          <select className={inputCls} value={st.orientation || ''} aria-label="Orientation" onChange={(e) => set('orientation', e.target.value)}>
+            <option value="">Not set</option>
+            {['any', 'natural', 'portrait', 'portrait-primary', 'portrait-secondary', 'landscape', 'landscape-primary', 'landscape-secondary'].map((o) => <option key={o}>{o}</option>)}
+          </select>
+        </Field>
+        <Field label="Theme colour — tints the title bar and browser toolbar">
+          <div className="flex gap-2">
+            <input type="color" className="h-[44px] w-14 shrink-0" value={/^#[0-9a-f]{6}$/i.test(st.theme || '') ? st.theme : '#2340e0'} aria-label="Theme colour picker" onChange={(e) => set('theme', e.target.value)} />
+            <input className={inputCls} value={st.theme ?? ''} aria-label="Theme colour" onChange={(e) => set('theme', e.target.value)} />
+          </div>
+        </Field>
+        <Field label="Background colour — fills the splash screen while the app starts">
+          <div className="flex gap-2">
+            <input type="color" className="h-[44px] w-14 shrink-0" value={/^#[0-9a-f]{6}$/i.test(st.background || '') ? st.background : '#ffffff'} aria-label="Background colour picker" onChange={(e) => set('background', e.target.value)} />
+            <input className={inputCls} value={st.background ?? ''} aria-label="Background colour" onChange={(e) => set('background', e.target.value)} />
+          </div>
+        </Field>
+        {textField('Start URL', 'start', 'The page the app opens on. A ?source=pwa tag lets analytics count app launches.')}
+        {textField('Scope', 'scope', 'Pages under this path stay in the app window; others open in the browser')}
+        {textField('App id', 'id', 'Keeps the app the same app if the start URL changes later. / is fine.')}
+        {textField('Manifest file', 'manifestPath', 'Where you will put the file, for the link tag')}
+        {textField('Apple touch icon', 'appleIcon', 'iPhones and iPads read their home screen icon from this tag. Leave empty to skip it.')}
+      </div>
+      <div>
+        <h3 className="text-sm font-bold">Categories (optional)</h3>
+        <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Hints for app stores and catalogues. Browsers ignore them. Selected: {(st.cats || []).join(', ') || 'none'}.</p>
+        <div className="flex flex-wrap gap-2">
+          {MANIFEST_CATS141.map((c) => {
+            const on = (st.cats || []).includes(c);
+            return (
+              <button key={c} type="button" aria-pressed={on} className={(on ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'}
+                onClick={() => set('cats', on ? st.cats.filter((x: string) => x !== c) : [...(st.cats || []), c])}>{c}</button>
+            );
+          })}
+        </div>
+      </div>
+      {listEditor('Icons', 'Each icon file with its sizes, type and purpose. Chrome and Edge want 192 and 512; Android likes a maskable one.', 'icons',
+        [['src', 'Icon file'], ['sizes', 'Sizes'], ['type', 'Type'], ['purpose', 'Purpose (any, maskable, monochrome)']],
+        { src: '', sizes: '', type: 'image/png', purpose: 'any' }, 'Add an icon')}
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <h3 className="text-sm font-bold">Icon maker — make the icons from a logo</h3>
+        <p className="mb-3 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Drop a square logo (PNG, JPG, WebP or SVG, 512 px or more). It stays on your device and is never saved or sent. The maskable icon always keeps the logo inside the safe zone; the Apple icon has a solid background because iPhones show transparent areas as black.</p>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="btn-secondary flex min-h-[44px] cursor-pointer items-center justify-center px-4">
+            Choose a logo
+            <input type="file" accept="image/*" className="sr-only" aria-label="Choose a logo"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (!f) return;
+                const reader = new FileReader();
+                reader.onload = () => { const url = String(reader.result); setLogoUrl(url); void makeIcons141(url); };
+                reader.readAsDataURL(f);
+              }} />
+          </label>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={sampleLogo141}>Use the sample logo</button>
+          {textField('Padding (%) for the ordinary icons', 'padding')}
+          {textField('Folder on your site', 'folder', 'Where you will put the icons')}
+          <Field label="Icon background">
+            <div className="flex gap-2">
+              <input type="color" className="h-[44px] w-14 shrink-0" value={/^#[0-9a-f]{6}$/i.test(st.iconBg || '') ? st.iconBg : '#2340e0'} aria-label="Icon background picker" onChange={(e) => set('iconBg', e.target.value)} />
+              <input className={inputCls} value={st.iconBg ?? ''} aria-label="Icon background" onChange={(e) => set('iconBg', e.target.value)} />
+            </div>
+          </Field>
+          <label className="flex min-h-[44px] items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={!!st.fillBg} onChange={(e) => set('fillBg', e.target.checked)} />
+            Fill the background of the ordinary icons
+          </label>
+          {logoUrl && <button type="button" className="btn-secondary min-h-[44px]" onClick={() => void makeIcons141(logoUrl)}>Redraw icons</button>}
+        </div>
+        {iconFiles.length > 0 ? (
+          <div className="mt-3 flex flex-wrap gap-4">
+            {iconFiles.map((f) => (
+              <div key={f.name} className="text-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={f.url} alt={f.name} width={72} height={72} className="mx-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]" />
+                <p className="mt-1 text-xs font-semibold">{f.name} ({f.size}px)</p>
+                <a className="btn-secondary mt-1 inline-flex min-h-[44px] items-center px-3" href={f.url} download={f.name}>Download</a>
+              </div>
+            ))}
+          </div>
+        ) : <p className="mt-3 text-sm">Drop a logo to draw the icons. Each file downloads on its own, and the manifest above points at them.</p>}
+      </div>
+      {listEditor('Shortcuts (optional)', 'Long-press or right-click the app icon to jump straight to these pages.', 'shortcuts',
+        [['name', 'Shortcut name'], ['url', 'URL'], ['short', 'Short name'], ['icon', 'Icon, 96 px'], ['desc', 'Description']],
+        { name: '', url: '', short: '', icon: '', desc: '' }, 'Add a shortcut')}
+      {listEditor('Screenshots (optional)', 'Chrome shows them in a richer install dialog: wide ones on desktop, narrow ones on phones. Form factor: wide, narrow, or blank.', 'screenshots',
+        [['src', 'Screenshot file'], ['sizes', 'Sizes'], ['label', 'Label'], ['form', 'Form factor (wide / narrow)']],
+        { src: '', sizes: '', label: '', form: '' }, 'Add a screenshot')}
+      <Output label="manifest.webmanifest" text={manifestText} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={manifestText} label="Copy manifest" />
+        <DlBtn text={manifestText} filename="manifest.webmanifest" label="Download manifest.webmanifest" type="application/manifest+json" />
+      </div>
+      <Output label={'Paste into the <head> of every page'} text={headTags} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={headTags} label="Copy head tags" />
+        <DlBtn text={headTags} filename="manifest-tags.html" label="Download manifest-tags.html" type="text/html" />
+        {Object.keys(MANIFEST_EX141).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MANIFEST_EX141[name])}>{name}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MANIFEST_EX141['Notes app'])}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Serve the file with the type application/manifest+json. A .webmanifest or .json name both work. Your manifest and icon settings are saved in this browser only; your logo is never saved or sent.</p>
+    </div>
+  );
+}
+
+/* ---- Webhook signature checker ---- */
+const WEBHOOK_BODY141 = '{"id":"evt_1QExample","object":"event","type":"checkout.session.completed","data":{"object":{"id":"cs_test_a1b2c3","amount_total":4900,"currency":"usd","customer_email":"ada@example.com"}}}';
+const WEBHOOK_EX141: Record<string, any> = {
+  Stripe: { body: WEBHOOK_BODY141, header: 't=1735689600,v1=15e37e7ff1195b48b98520b46f4944f248e077349efb26f0ff927a6f02d0b3ed', secret: 'whsec_example_secret_not_real_1234', extraId: '', extraTs: '' },
+  GitHub: { body: WEBHOOK_BODY141, header: 'sha256=6273be2052275bd8f5eb4a284c306329d5681e8b059cc661d9365e560d1d0911', secret: 'example-github-secret', extraId: '', extraTs: '' },
+  Shopify: { body: WEBHOOK_BODY141, header: 'Lu0ht5D4gwQ/jujvqaCwx3Mm2zb76Ay9aOrGG9Z6mrQ=', secret: 'example-shopify-secret', extraId: '', extraTs: '' },
+  Slack: { body: 'token=example&team_id=T0001&channel_id=C0001&user_id=U0001&command=%2Fdeploy&text=production', header: 'v0=ce3aa2d815163096959f2ba480ab0e668f176b18e77c0e8976a7e90d1d2158c8', secret: 'example-slack-signing-secret', extraId: '', extraTs: '1735689600' },
+  'Standard Webhooks / Svix': { body: WEBHOOK_BODY141, header: 'v1,ql6zmvWTO2Ug69QM7jzyl1wln+5S7CxnhxLauZh/P7U=', secret: 'whsec_ZXhhbXBsZS1zdGFuZGFyZC13ZWJob29rcy1rZXktMzJi', extraId: 'msg_example123', extraTs: '1735689600' },
+  'Paddle Billing': { body: WEBHOOK_BODY141, header: 'ts=1735689600;h1=2a10e1104f44221d1c8149cf141d9f548763f004530eb736f70b8e8d1a4e6d0c', secret: 'pdl_ntfset_example_secret', extraId: '', extraTs: '' },
+  'Lemon Squeezy': { body: WEBHOOK_BODY141, header: '0258f8571fdad0645364dcfa27626c2caa17729ecdbd22991053b79936c1e9a7', secret: 'example-lemon-secret', extraId: '', extraTs: '' },
+  'Other HMAC': { body: WEBHOOK_BODY141, header: '863d89f285215528a66b56591acce222c7329a2e06cb8bba6f0a18c6c4ea602c', secret: 'example-hmac-secret', extraId: '', extraTs: '' },
+};
+const WEBHOOK_HOW141: Record<string, string> = {
+  Stripe: 'HMAC-SHA256 of the t= timestamp, a dot and the raw body, keyed with the whole whsec_ secret, written as hex in v1=.',
+  GitHub: 'HMAC-SHA256 of the raw body, keyed with your webhook secret, written as hex after sha256= in X-Hub-Signature-256.',
+  Shopify: 'HMAC-SHA256 of the raw body, keyed with your app secret, written as Base64 in X-Shopify-Hmac-Sha256.',
+  Slack: 'HMAC-SHA256 of v0, the X-Slack-Request-Timestamp and the raw body joined with colons, keyed with the signing secret, written as hex after v0=.',
+  'Standard Webhooks / Svix': 'HMAC-SHA256 of the webhook-id, webhook-timestamp and raw body joined with dots, keyed with the Base64 decoded from after whsec_, written as Base64 after v1, in webhook-signature.',
+  'Paddle Billing': 'HMAC-SHA256 of the ts= timestamp, a colon and the raw body, keyed with the notification secret, written as hex in h1=.',
+  'Lemon Squeezy': 'HMAC-SHA256 of the raw body, keyed with your signing secret, written as hex in X-Signature.',
+  'Other HMAC': 'HMAC of the raw body with the algorithm and encoding you pick below.',
+};
+async function hmac141(keyBytes: Uint8Array, message: string, algo: string): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey('raw', keyBytes as BufferSource, { name: 'HMAC', hash: algo }, false, ['sign']);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message));
+  return new Uint8Array(sig);
+}
+const hex141 = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+const b64enc141 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
+function WebhookTool141() {
+  const [provider, setProvider] = useState('Stripe');
+  const [body, setBody] = useState(WEBHOOK_EX141.Stripe.body);
+  const [header, setHeader] = useState(WEBHOOK_EX141.Stripe.header);
+  const [secret, setSecret] = useState(WEBHOOK_EX141.Stripe.secret);
+  const [extraId, setExtraId] = useState('');
+  const [extraTs, setExtraTs] = useState('');
+  const [showSecret, setShowSecret] = useState(false);
+  const [algo, setAlgo] = useState('SHA-256');
+  const [encoding, setEncoding] = useState('hex');
+  const [result, setResult] = useState<{ status: string; expected: string; given: string; note: string }>({ status: 'Checking in your browser...', expected: '', given: '', note: '' });
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const cleanHeader = header.trim().replace(/^[a-z0-9-]+:\s*/i, '');
+        let given = cleanHeader, message = body, timestamp = '';
+        let keyBytes: Uint8Array = new TextEncoder().encode(secret);
+        let enc = 'hex', useAlgo = 'SHA-256';
+        if (provider === 'Stripe') {
+          const t = cleanHeader.match(/(?:^|,)t=(\d+)/), v1 = cleanHeader.match(/v1=([0-9a-f]+)/i);
+          timestamp = t ? t[1] : ''; given = v1 ? v1[1] : cleanHeader;
+          message = timestamp + '.' + body;
+        } else if (provider === 'GitHub') {
+          given = cleanHeader.replace(/^sha256=/i, '');
+        } else if (provider === 'Shopify' || provider === 'Lemon Squeezy') {
+          enc = provider === 'Shopify' ? 'base64' : 'hex';
+        } else if (provider === 'Slack') {
+          given = cleanHeader.replace(/^v0=/i, '');
+          timestamp = extraTs.trim();
+          message = 'v0:' + timestamp + ':' + body;
+        } else if (provider === 'Standard Webhooks / Svix') {
+          enc = 'base64';
+          const m = cleanHeader.match(/v1,([A-Za-z0-9+/=]+)/);
+          given = m ? m[1] : cleanHeader;
+          timestamp = extraTs.trim();
+          message = extraId.trim() + '.' + timestamp + '.' + body;
+          const raw = secret.trim().replace(/^whsec_/, '');
+          try { keyBytes = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)); } catch { keyBytes = new TextEncoder().encode(secret); }
+        } else if (provider === 'Paddle Billing') {
+          const ts = cleanHeader.match(/ts=(\d+)/), h1 = cleanHeader.match(/h1=([0-9a-f]+)/i);
+          timestamp = ts ? ts[1] : ''; given = h1 ? h1[1] : cleanHeader;
+          message = timestamp + ':' + body;
+        } else {
+          useAlgo = algo; enc = encoding;
+          given = cleanHeader.replace(/^(sha1|sha256|sha512)=/i, '');
+        }
+        const compute = async (msg: string) => {
+          const bytes = await hmac141(keyBytes, msg, useAlgo);
+          return enc === 'base64' ? b64enc141(bytes) : hex141(bytes);
+        };
+        const expected = await compute(message);
+        const match = given.toLowerCase() === expected.toLowerCase();
+        let note = '';
+        if (!match) {
+          const variants: [string, string][] = [
+            ['the body with surrounding whitespace trimmed', message.replace(body, body.trim())],
+            ['the body with a trailing newline added', message.replace(body, body + '\n')],
+            ['the body with a trailing newline removed', message.replace(body, body.replace(/\n$/, ''))],
+          ];
+          try {
+            const pretty = JSON.stringify(JSON.parse(body), null, 2);
+            if (pretty !== body) variants.push(['the JSON parsed and re-printed with 2-space indent', message.replace(body, pretty)]);
+            const compact = JSON.stringify(JSON.parse(body));
+            if (compact !== body) variants.push(['the JSON parsed and re-printed compactly', message.replace(body, compact)]);
+          } catch { /* body is not JSON */ }
+          for (const [label, msg] of variants) {
+            if (msg === message) continue;
+            if ((await compute(msg)).toLowerCase() === given.toLowerCase()) {
+              note = 'It does match if you sign ' + label + ' — that is the bug: verify the raw bytes exactly as they arrived.';
+              break;
+            }
+          }
+          if (!note) note = 'No match, and the usual body-mangling variants do not match either. Check the secret (test vs live, this endpoint vs another) and that the header value is complete.';
+        }
+        if (timestamp) {
+          const ageSec = Math.floor(Date.now() / 1000) - parseInt(timestamp);
+          if (Number.isFinite(ageSec) && Math.abs(ageSec) > 300) {
+            const ageText = ageSec > 172800 ? 'about ' + Math.round(ageSec / 86400) + ' days old'
+              : ageSec > 7200 ? 'about ' + Math.round(ageSec / 3600) + ' hours old'
+              : 'about ' + Math.round(ageSec / 60) + ' minutes old';
+            note += (note ? ' ' : '') + 'The timestamp is ' + (ageSec > 0 ? ageText : 'in the future') +
+              ' — a real server should reject old timestamps to stop replays (Stripe suggests 5 minutes).';
+          }
+        }
+        if (!cancelled) setResult({
+          status: match ? 'Signature matches' : 'Signature does not match',
+          expected, given, note: note || 'The signature is exactly what this secret and raw body produce.',
+        });
+      } catch (err) {
+        if (!cancelled) setResult({ status: 'Could not check', expected: '', given: '', note: 'Web Crypto could not compute the HMAC in this browser: ' + String(err) });
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [provider, body, header, secret, extraId, extraTs, algo, encoding]);
+  const loadExample = (name: string) => {
+    const ex = WEBHOOK_EX141[name];
+    setProvider(name); setBody(ex.body); setHeader(ex.header); setSecret(ex.secret);
+    setExtraId(ex.extraId); setExtraTs(ex.extraTs);
+  };
+  const copyText = provider + ' webhook signature: ' + result.status + '\nExpected: ' + result.expected + '\nGiven: ' + result.given + '\n' + result.note;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste a webhook's raw body, its signature header and your signing secret to see whether the signature matches, what it should have been, and why it did not.</p>
+      <p className="text-sm" role="status"><strong>{result.status}.</strong> {result.note}</p>
+      {result.expected && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Output label="Expected signature" text={result.expected} />
+          <Output label="Signature you pasted" text={result.given} />
+        </div>
+      )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Provider">
+          <select className={inputCls} value={provider} aria-label="Provider" onChange={(e) => loadExample(e.target.value)}>
+            {Object.keys(WEBHOOK_EX141).map((n) => <option key={n}>{n}</option>)}
+          </select>
+          <span className="mt-1 block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{WEBHOOK_HOW141[provider]}</span>
+        </Field>
+        {provider === 'Other HMAC' && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Algorithm">
+              <select className={inputCls} value={algo} aria-label="Algorithm" onChange={(e) => setAlgo(e.target.value)}>
+                <option>SHA-1</option><option>SHA-256</option><option>SHA-512</option>
+              </select>
+            </Field>
+            <Field label="Encoding">
+              <select className={inputCls} value={encoding} aria-label="Encoding" onChange={(e) => setEncoding(e.target.value)}>
+                <option value="hex">hex</option><option value="base64">Base64</option>
+              </select>
+            </Field>
+          </div>
+        )}
+        {(provider === 'Slack' || provider === 'Standard Webhooks / Svix') && (
+          <Field label={provider === 'Slack' ? 'X-Slack-Request-Timestamp header' : 'webhook-timestamp header'}>
+            <input className={inputCls} value={extraTs} inputMode="numeric" onChange={(e) => setExtraTs(e.target.value)} />
+          </Field>
+        )}
+        {provider === 'Standard Webhooks / Svix' && (
+          <Field label="webhook-id header">
+            <input className={inputCls} value={extraId} onChange={(e) => setExtraId(e.target.value)} />
+          </Field>
+        )}
+      </div>
+      <Field label="Raw body — exactly as it arrived, byte for byte: not a parsed and re-printed object">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={6} value={body} onChange={(e) => setBody(e.target.value)} />
+      </Field>
+      <Field label="Signature header — the value, or the whole line with its name">
+        <input className={inputCls + ' font-mono text-xs'} value={header} onChange={(e) => setHeader(e.target.value)} />
+      </Field>
+      <Field label="Signing secret — kept in this tab only, never saved">
+        <input className={inputCls + ' font-mono text-xs'} type={showSecret ? 'text' : 'password'} value={secret}
+          autoComplete="off" onChange={(e) => setSecret(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" aria-pressed={showSecret} onClick={() => setShowSecret(!showSecret)}>
+          {showSecret ? 'Hide the secret' : 'Show the secret'}
+        </button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => loadExample(provider)}>Load the {provider} example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setBody(''); setHeader(''); setSecret(''); setExtraId(''); setExtraTs(''); }}>Reset</button>
+        <CopyBtn text={copyText} label="Copy the result" />
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <h3 className="mb-2 text-sm font-bold">Common mistakes</h3>
+        <ul className="list-disc space-y-2 pl-5 text-sm">
+          <li>Parsing the JSON and printing it again. Express with express.json(), and most frameworks, hand you an object: JSON.stringify of it changes spacing, key order or escapes. Verify the raw bytes first, with express.raw() or await request.text().</li>
+          <li>A line break added or lost at the end when the body was copied from a log, a terminal or a file.</li>
+          <li>The wrong secret: test and live mode have different ones, each Stripe endpoint and the Stripe CLI have their own, and a Standard Webhooks key is the Base64 after whsec_.</li>
+          <li>Comparing hex with Base64, or the full header (with sha256= or v0=) with the bare signature.</li>
+          <li>On your server, compare with a constant-time function (crypto.timingSafeEqual in Node, hmac.compare_digest in Python) and reject old timestamps to stop replays.</li>
+        </ul>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Checked with your browser's Web Crypto. Nothing you paste is sent anywhere, and the body, headers and secret are never saved. The examples use made-up secrets.</p>
+    </div>
+  );
+}
+
+/* ---- Win rate and sales cycle calculator ---- */
+const WINRATE_EX141: Record<string, any> = {
+  'Seed SaaS': { cur: 'USD', mode: 'totals', won: '18', lost: '42', open: '40', avg: '15000', cycle: '30', csv: '' },
+  Enterprise: { cur: 'USD', mode: 'totals', won: '9', lost: '21', open: '25', avg: '120000', cycle: '120', csv: '' },
+  'SMB team': { cur: 'USD', mode: 'totals', won: '140', lost: '260', open: '300', avg: '2400', cycle: '14', csv: '' },
+};
+const WINRATE_CSV141 = [
+  'Deal,Stage,Amount,Cycle days',
+  'Acme,Won,18000,28', 'Globex,Won,12000,35', 'Initech,Won,15000,22', 'Umbrella,Won,21000,41',
+  'Hooli,Lost,9000,30', 'Stark,Lost,14000,26', 'Wayne,Lost,11000,33', 'Cyberdyne,Open,16000,',
+  'Aperture,Open,13000,', 'Tyrell,Open,19000,',
+].join('\n');
+function WinRateTool141() {
+  const [st, setSt] = useLocal120('zp-win-rate-141', WINRATE_EX141['Seed SaaS']);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const cur = CUR140[st.cur] || '$';
+  let won = Math.max(0, num120(st.won)), lost = Math.max(0, num120(st.lost));
+  let open = Math.max(0, num120(st.open)), avg = Math.max(0, num120(st.avg));
+  let cycle = Math.max(0, num120(st.cycle));
+  let csvNote = '';
+  if (st.mode === 'csv') {
+    const rows = String(st.csv || WINRATE_CSV141).split('\n').map((l) => l.trim()).filter(Boolean)
+      .map((l) => l.split(/[,;\t]/).map((c) => c.trim()));
+    const header = rows.length && rows[0].some((c) => /[a-z]/i.test(c) && Number.isNaN(parseFloat(c))) ? rows[0] : null;
+    const data = header ? rows.slice(1) : rows;
+    const findCol = (re: RegExp, fallback: number) => {
+      if (!header) return fallback;
+      const i = header.findIndex((h) => re.test(h));
+      return i >= 0 ? i : fallback;
+    };
+    const stageCol = findCol(/stage|status|outcome|result/i, 1);
+    const amountCol = findCol(/amount|value|deal size|revenue/i, 2);
+    const cycleCol = findCol(/cycle|days|duration/i, 3);
+    let w = 0, l = 0, o = 0, wonSum = 0, cycleSum = 0, cycleCount = 0, skipped = 0;
+    for (const row of data) {
+      const stage = String(row[stageCol] || '').toLowerCase();
+      const amount = parseFloat(String(row[amountCol] || '').replace(/[^0-9.\-]/g, ''));
+      const days = parseFloat(String(row[cycleCol] || '').replace(/[^0-9.\-]/g, ''));
+      if (/won|closed.?won|win/.test(stage)) { w++; if (Number.isFinite(amount)) wonSum += amount; }
+      else if (/lost|closed.?lost|lose/.test(stage)) l++;
+      else if (/open|pipeline|qualif|proposal|negotiat|discovery/.test(stage)) o++;
+      else { skipped++; continue; }
+      if ((/won|lost/.test(stage)) && Number.isFinite(days) && days > 0) { cycleSum += days; cycleCount++; }
+    }
+    won = w; lost = l; open = o;
+    avg = w > 0 ? wonSum / w : 0;
+    cycle = cycleCount > 0 ? cycleSum / cycleCount : 0;
+    csvNote = 'From your export: ' + w + ' won, ' + l + ' lost, ' + o + ' open' +
+      (skipped ? ', ' + skipped + ' rows with an unreadable stage skipped' : '') +
+      '. Average won deal and average cycle are worked out from the closed deals.';
+  }
+  const closed = won + lost;
+  const winRate = closed > 0 ? won / closed : 0;
+  const velocityDay = cycle > 0 ? (open * winRate * avg) / cycle : 0;
+  const velocityMonth = velocityDay * (365 / 12);
+  const winsMonth = avg > 0 ? velocityMonth / avg : 0;
+  const expected = open * winRate * avg;
+  const money = (n: number) => money120(cur, n);
+  const levers: [string, string, string, number][] = [
+    ['10% more opportunities', String(Math.round(open)), String(Math.round(open * 1.1)), velocityMonth * 1.1],
+    ['10% higher win rate', (winRate * 100).toFixed(0) + '%', (Math.min(1, winRate * 1.1) * 100).toFixed(0) + '%', velocityMonth * (winRate > 0 ? Math.min(1, winRate * 1.1) / winRate : 1)],
+    ['10% bigger deals', money(avg), money(avg * 1.1), velocityMonth * 1.1],
+    ['10% shorter cycle', Math.round(cycle) + ' days', Math.round(cycle * 0.9) + ' days', cycle > 0 ? velocityMonth / 0.9 : 0],
+  ];
+  const allFour = velocityMonth * 1.1 * (winRate > 0 ? Math.min(1, winRate * 1.1) / winRate : 1) * 1.1 / 0.9;
+  const summary = 'Your pipeline turns into about ' + money(velocityDay) + ' of revenue a day: ' +
+    Math.round(open) + ' opportunities x ' + (winRate * 100).toFixed(winRate * 100 % 1 === 0 ? 0 : 1) +
+    '% win rate x ' + money(avg) + ' average deal / ' + Math.round(cycle) + ' days.';
+  const copyText = 'Sales velocity: ' + money(velocityMonth) + ' / month (' + money(velocityDay) + ' a day)\n' +
+    'Win rate ' + (winRate * 100).toFixed(1) + '% (' + Math.round(won) + ' won of ' + Math.round(closed) + ' closed), ' +
+    Math.round(open) + ' open opportunities, ' + money(avg) + ' average deal, ' + Math.round(cycle) + '-day cycle.\n' +
+    'Expected from today\'s pipeline: ' + money(expected) + ' over about ' + Math.round(cycle) + ' days.\n' + summary;
+  const numField = (label: string, key: string, hint?: string) => (
+    <Field label={label}>
+      <input className={inputCls} inputMode="decimal" value={st[key] ?? ''} aria-label={label} onChange={(e) => set(key, e.target.value)} />
+      {hint ? <span className="mt-1 block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</span> : null}
+    </Field>
+  );
+  const maxBar = Math.max(velocityMonth, allFour, 1);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Work out your win rate, sales cycle and sales velocity, the revenue your pipeline produces each day, from four totals or straight from a deals export.</p>
+      <p className="text-sm" role="status"><strong>Sales velocity {money(velocityMonth)} / month.</strong> {summary}</p>
+      {csvNote && <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{csvNote}</p>}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Win rate" value={(winRate * 100).toFixed(winRate * 100 % 1 === 0 ? 0 : 1) + '%'} sub={Math.round(won) + ' won of ' + Math.round(closed) + ' closed'} />
+        <Stat120 label="Velocity per day" value={money(velocityDay)} />
+        <Stat120 label="Wins a month" value={winsMonth.toFixed(1)} sub={'at ' + money(avg) + ' each'} />
+        <Stat120 label="Expected from today's pipeline" value={money(expected)} sub={'over about ' + Math.round(cycle) + ' days'} />
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>What 10% better on each lever does</th><th className={th120}>From</th><th className={th120}>To</th><th className={th120}>Velocity a month</th><th className={th120}>Change</th></tr></thead>
+          <tbody>
+            {levers.map(([name, from, to, v]) => (
+              <tr key={name} className={row120}>
+                <td className={td120}><strong>{name}</strong></td><td className={td120}>{from}</td><td className={td120}>{to}</td>
+                <td className={td120}>{money(v)}</td>
+                <td className={td120}>{velocityMonth > 0 ? '+' + ((v / velocityMonth - 1) * 100).toFixed(1).replace(/\.0$/, '') + '%' : '—'}</td>
+              </tr>
+            ))}
+            <tr className={row120}>
+              <td className={td120}><strong>All four together</strong></td><td className={td120} colSpan={2}>every lever 10% better</td>
+              <td className={td120}>{money(allFour)}</td>
+              <td className={td120}>{velocityMonth > 0 ? '+' + ((allFour / velocityMonth - 1) * 100).toFixed(1) + '%' : '—'}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="space-y-2" aria-label="Velocity a month compared">
+        {[['Today', velocityMonth], ...levers.map(([n, , , v]) => [n, v] as [string, number]), ['All four together', allFour] as [string, number]].map(([name, v]) => (
+          <div key={name as string} className="flex items-center gap-3 text-sm">
+            <span className="w-44 shrink-0 font-semibold">{name}</span>
+            <div className="h-5 flex-1 rounded bg-[#eef0f3] dark:bg-[#232329]">
+              <div className="h-5 rounded bg-[#2340e0]" style={{ width: Math.max(1, ((v as number) / maxBar) * 100) + '%' }} />
+            </div>
+            <span className="w-24 shrink-0 text-right tabular-nums">{money(v as number)}</span>
+          </div>
+        ))}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Win rate is won deals divided by closed deals (won plus lost); open deals are left out until they close. Sales velocity is opportunities times win rate times average deal size, divided by the sales cycle in days, and a month here is 365 / 12 days. It assumes today's pipeline is typical and keeps being refilled at the same pace. A 10% higher win rate is relative (30% becomes 33%). A 10% shorter cycle lifts velocity by 11%, because the cycle divides the rest.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Currency">
+          <select className={inputCls} value={st.cur} aria-label="Currency" onChange={(e) => set('cur', e.target.value)}>
+            <option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option>
+          </select>
+        </Field>
+        <Field label="Work from">
+          <select className={inputCls} value={st.mode} aria-label="Work from" onChange={(e) => set('mode', e.target.value)}>
+            <option value="totals">Totals</option><option value="csv">A deals export (CSV)</option>
+          </select>
+        </Field>
+      </div>
+      {st.mode === 'csv' ? (
+        <Field label="Deals export — columns for stage, amount and cycle days are found automatically; read on your device">
+          <textarea className={inputCls + ' font-mono text-xs'} rows={10} value={st.csv || WINRATE_CSV141}
+            onChange={(e) => set('csv', e.target.value)} />
+        </Field>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {numField('Deals won', 'won', 'Over a recent period, say the last 6 or 12 months')}
+          {numField('Deals lost', 'lost', 'Same period. Open deals are left out of the win rate.')}
+          {numField('Open opportunities in the pipeline', 'open')}
+          {numField('Average deal size (' + cur + ')', 'avg', 'Average won deal')}
+          {numField('Average sales cycle (days)', 'cycle', 'Days from new opportunity to signed deal')}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={copyText} label="Copy results" />
+        {Object.keys(WINRATE_EX141).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WINRATE_EX141[name])}>{name}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...WINRATE_EX141['Seed SaaS'], mode: 'csv', csv: WINRATE_CSV141 })}>Try a deals export</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WINRATE_EX141['Seed SaaS'])}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Example numbers shown — replace them with yours. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -30324,6 +31725,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'usage-based-pricing-simulator': return <UsagePricingTool140 />;
     case 'user-persona-builder': return <PersonaTool140 />;
     case 'user-story-builder': return <StoryTool140 />;
+    case 'value-proposition-canvas': return <ValuePropTool141 />;
+    case 'van-westendorp-price-analyzer': return <VanWestendorpTool141 />;
+    case 'vesting-schedule-visualizer': return <VestingTool141 />;
+    case 'web-app-manifest-generator': return <ManifestTool141 />;
+    case 'webhook-signature-checker': return <WebhookTool141 />;
+    case 'win-rate-and-sales-cycle-calculator': return <WinRateTool141 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
