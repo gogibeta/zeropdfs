@@ -1250,3 +1250,7 @@ price-increase-impact-calculator (MRR after churn, break-even churn), pricing-ta
 ## Batch 132 (2026-12-14) — brokefounder pack part 23: 6 new tools
 
 pto-tracker (balances, month calendar, overlap warnings, CSV/JSON backup), raci-matrix-builder (R/A/C/I grid with checks, PNG/CSV/Markdown export), redirect-rules-generator (Nginx/Apache/Netlify/Vercel/Cloudflare/Next.js/Caddy with loop/chain/duplicate checks), referral-program-calculator (viral coefficient K, cycle table, cost per referred user vs paid CAC), refund-policy-generator (window/renewals/trial/EU-UK questionnaire to Markdown/HTML draft), release-checklist (35 steps, progress, semver bump, Markdown export). 1054 tools, sitemap 1200. Production 44d5a51d, live-verified PASS 6/6. See `muse changes/132nd-changes.md`.
+
+## Batch 133 (2026-12-14) — brokefounder pack part 24: 6 new tools
+
+renewal-forecast (contracts CSV, health bands and renewal odds, 12-month and by-owner tables, CSV exports), revenue-based-financing-calculator (cap, revenue share, schedule, real APR via IRR), revenue-chart-beautifier (bars/line/area, themes, growth note, PNG at 2x, SVG, copy image), revenue-milestone-tracker (growth or net-new pace, hit-by-a-date maths, month table), revenue-recognition-schedule (ratable monthly revenue, billings, deferred by month/year/contract, CSV), rice-prioritization (reach/impact/confidence/effort ranking with bars, Markdown and CSV export). 1060 tools, sitemap 1206. Production 342a474e, live-verified PASS 6/6 after a chart hydration fix. See `muse changes/133rd-changes.md`.
