@@ -146,7 +146,20 @@ export const DEAD_SLUG_REDIRECTS: Record<string, string> = {
  * tool's name or description (e.g. "qr code generator" never matched
  * "QR Generator"). Consumed by scripts/gen-seo-assets.mjs into
  * search-index.json. */
+/** Batch 129 (user order): duplicate tools merged into ONE canonical page.
+ *  These old slugs get a real redirect page (meta-refresh + canonical +
+ *  JS replace, generated in [slug].astro) instead of rendering the tool,
+ *  so users and search engines land on the single merged tool. */
+export const MERGED_SLUG_REDIRECTS: Record<string, string> = {
+  'remove-metadata': 'metadata-remover',
+  'exif-remover': 'metadata-remover',
+  'exif-viewer': 'metadata-remover',
+  'image-metadata': 'metadata-remover',
+  'exif-gps-inspector': 'metadata-remover',
+};
+
 export const SEARCH_SYNONYMS: Record<string, string[]> = {
+  'metadata-remover': ['remove metadata', 'metadata remover', 'metadata cleaner', 'clean metadata', 'strip metadata', 'exif remover', 'remove exif', 'exif viewer', 'view exif', 'exif data viewer', 'image metadata', 'photo metadata', 'metadata viewer', 'exif gps inspector', 'gps inspector', 'remove gps', 'remove gps from photo', 'remove location from photo', 'photo location remover', 'exiftool online', 'exif tool', 'strip exif', 'delete exif', 'metadata editor', 'image exif', 'check exif', 'exif checker', 'remove xmp', 'remove iptc', 'c2pa remover', 'content credentials remover'],
   'qr-generator': ['qr code generator', 'qr code maker', 'create qr code', 'qr code'],
   'images-to-pdf': ['image to pdf', 'jpg to pdf', 'photo to pdf', 'convert image to pdf', 'png to pdf'],
   'merge-pdf': ['pdf merge', 'combine pdf', 'join pdf'],
