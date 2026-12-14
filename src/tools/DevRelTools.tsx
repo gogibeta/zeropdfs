@@ -16861,6 +16861,563 @@ function LtvTool() {
 }
 
 
+/* ================= Batch 124 — brokefounder pack part 18 ================= */
+// magic-number-calculator, mail-merge-previewer, markdown-table-generator,
+// max-cpa-calculator, merge-tag-checker, mrr-and-arr-calculator.
+// Skipped by function: markdown-editor / markdown-to-pdf / meeting-cost-
+// calculator / mock-data-generator already ours; meta-tags-generator is
+// meta-tag-generator (full set) — SAME.
+const num124 = (v: any) => {
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+const money124 = (cur: string, n: number) =>
+  (n < 0 ? '-' + cur : cur) + Math.abs(Math.round(n)).toLocaleString('en-US');
+const money2_124 = (cur: string, n: number) =>
+  (n < 0 ? '-' + cur : cur) + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const csvEsc124 = (v: any) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+function parseCsv124(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [], cell = '', quoted = false;
+  const src = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  row.push(cell); rows.push(row);
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+function Stat124({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+      <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label}</p>
+      <p className="mt-1 text-2xl font-bold tabular-nums">{value}</p>
+      {note ? <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+    </div>
+  );
+}
+function Cur124({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Field label="Currency">
+      <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+      </select>
+    </Field>
+  );
+}
+const mergeFields124 = (tpl: string) => {
+  const out: { field: string; fallback: string }[] = [];
+  const re = /\{\{\s*([A-Za-z0-9_.-]+)\s*(?:\|\s*(?:default\s*:\s*)?["']?([^}"']*)["']?)?\s*\}\}/g;
+  let m: any;
+  while ((m = re.exec(tpl)) !== null) out.push({ field: m[1], fallback: (m[2] || '').trim() });
+  return out;
+};
+const renderMerge124 = (tpl: string, rec: Record<string, string>) =>
+  tpl.replace(/\{\{\s*([A-Za-z0-9_.-]+)\s*(?:\|\s*(?:default\s*:\s*)?["']?([^}"']*)["']?)?\s*\}\}/g,
+    (_all, field, fb) => {
+      const v = (rec[field] ?? '').trim();
+      return v || (fb || '').trim();
+    });
+
+/* ---- SaaS magic number calculator ---- */
+const MAGIC_EXAMPLE124 = { currency: '$', mode: 'revenue', revNow: '2300000', revPrev: '2000000', netNewArr: '1200000', spend: '1000000', margin: '80' };
+function MagicNumberTool() {
+  const [st, setSt] = useLocal120('zp-magic-number-124', MAGIC_EXAMPLE124);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const netNew = st.mode === 'arr' ? num124(st.netNewArr) : (num124(st.revNow) - num124(st.revPrev)) * 4;
+    const spend = num124(st.spend);
+    const magic = spend > 0 ? netNew / spend : 0;
+    const margin = num124(st.margin) / 100;
+    const adj = magic * margin;
+    const payback = adj > 0 ? 12 / adj : 0;
+    const verdict = magic >= 1 ? 'Excellent — spend more, sales is paying for itself'
+      : magic >= 0.75 ? 'Good — efficient growth'
+      : magic >= 0.5 ? 'Fair — workable, but tighten before scaling spend'
+      : magic > 0 ? 'Weak — each dollar of sales spend returns too little new ARR'
+      : 'No net new ARR — revenue is flat or shrinking';
+    return { netNew, spend, magic, adj, payback, verdict };
+  }, [st]);
+  const summary = 'Magic number ' + r.magic.toFixed(2) + ': net new ARR ' + money124(cur, r.netNew) +
+    ' from ' + money124(cur, r.spend) + ' of last-quarter sales and marketing spend. ' + r.verdict +
+    '. Margin-adjusted ' + r.adj.toFixed(2) + ', implied CAC payback ' + (r.payback ? r.payback.toFixed(1) + ' months' : '—') + '.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Divide this quarter's net new ARR by last quarter's sales and marketing spend. Above 1, sales is paying for itself; below 0.5, fix the motion before spending more.</p>
+      <p className="text-sm" role="status"><strong>Magic number {r.magic.toFixed(2)}</strong> — {money124(cur, r.netNew)} of net new ARR from {money124(cur, r.spend)} spent last quarter. {r.verdict}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Magic number" value={r.magic.toFixed(2)} note="net new ARR ÷ prior-quarter S&M" />
+        <Stat124 label="Net new ARR" value={money124(cur, r.netNew)} note={st.mode === 'arr' ? 'entered directly' : 'quarter revenue change × 4'} />
+        <Stat124 label="Margin-adjusted" value={r.adj.toFixed(2)} note={'at ' + num124(st.margin) + '% gross margin'} />
+        <Stat124 label="Implied CAC payback" value={r.payback ? r.payback.toFixed(1) + ' months' : '—'} note="12 ÷ (magic × margin)" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Magic number</th><th className={thCls}>Reading</th><th className={thCls}>What to do</th></tr></thead>
+          <tbody>{([
+            ['1.0 and above', 'Excellent', 'Spend more — growth is efficient'],
+            ['0.75 – 1.0', 'Good', 'Keep spending, watch payback'],
+            ['0.5 – 0.75', 'Fair', 'Improve conversion before scaling'],
+            ['Below 0.5', 'Weak', 'Fix pricing, pipeline or sales cost first'],
+          ] as [string, string, string][]).map(([a, b, c]) => (
+            <tr key={a} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}>{a}</td><td className={tdCls}>{b}</td><td className={tdCls}>{c}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label="Measure growth from">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+            <option value="revenue">Revenue, this quarter and last</option>
+            <option value="arr">Net new ARR this quarter</option>
+          </select>
+        </Field>
+        {st.mode === 'revenue' ? <>
+          <Field label={'Revenue this quarter (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.revNow} onChange={(e) => set('revNow', e.target.value)} /></Field>
+          <Field label={'Revenue last quarter (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.revPrev} onChange={(e) => set('revPrev', e.target.value)} /></Field>
+        </> : <Field label={'Net new ARR this quarter (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.netNewArr} onChange={(e) => set('netNewArr', e.target.value)} /></Field>}
+        <Field label={'Sales and marketing spend last quarter (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.spend} onChange={(e) => set('spend', e.target.value)} /></Field>
+        <Field label="Gross margin % — 0 to skip the adjusted number"><input className={inputCls} inputMode="decimal" value={st.margin} onChange={(e) => set('margin', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MAGIC_EXAMPLE124)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Spend comes from the quarter before, because deals take time to close. From revenue, the quarter's change × 4 stands in for net new ARR, so one-off or usage revenue distorts it. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Mail merge previewer ---- */
+const MAIL_EXAMPLE124 = {
+  csv: 'first_name,last_name,email,company,plan,signup_month\nAda,Moreau,ada.moreau@example.com,Northwind Studio,Team,March\nBen,Okafor,ben@example.com,Okafor & Sons,Solo,January\n,Lindqvist,s.lindqvist@example.com,Fjord Labs,Team,April\nChloe,Martin,chloe.martin@example.com,,Solo,February\nDev,Patel,dev.patel@example.com,Patel Accounting,,March\nElena,Rossi,elena.rossi@example,Rossi Design,Team,May\nHugo,Silva,ben@example.com,Silva Coffee,Solo,June\nInes,Duarte,ines.duarte@example.com,"Duarte, Lopes & Co",Scale,February',
+  subject: "Quick question about {{company|your team}}'s invoices",
+  body: 'Hi {{first_name|there}},\n\nThanks for using Ledgerly on the {{plan}} plan since {{signup_month}}. I am talking to 20 customers this month to learn how teams like {{company|yours}} handle invoicing.\n\nWould you have 15 minutes next week? Pick any time that suits you: https://example.com/book\n\nBest,\nMaya',
+};
+function MailMergeTool() {
+  const [st, setSt] = useLocal120('zp-mail-merge-124', MAIL_EXAMPLE124);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const rows = parseCsv124(st.csv);
+    const headers = (rows[0] || []).map((h) => h.trim());
+    const recs = rows.slice(1).map((row) => {
+      const rec: Record<string, string> = {};
+      headers.forEach((h, i) => { rec[h] = row[i] ?? ''; });
+      return rec;
+    });
+    const used = [...mergeFields124(st.subject), ...mergeFields124(st.body)];
+    const unknown = [...new Set(used.map((u) => u.field).filter((f) => !headers.includes(f)))];
+    const emailSeen = new Map<string, number>();
+    const previews = recs.map((rec, i) => {
+      const warnings: string[] = [];
+      used.forEach((u) => {
+        if (!headers.includes(u.field)) warnings.push('no column "' + u.field + '"');
+        else if (!(rec[u.field] || '').trim() && !u.fallback) warnings.push(u.field + ' is empty, no fallback');
+        else if (!(rec[u.field] || '').trim() && u.fallback) warnings.push(u.field + ' empty, fallback used');
+      });
+      const email = (rec.email || '').trim().toLowerCase();
+      if (email) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) warnings.push('email looks invalid');
+        if (emailSeen.has(email)) warnings.push('duplicate email (row ' + ((emailSeen.get(email) || 0) + 1) + ')');
+        else emailSeen.set(email, i);
+      }
+      return { rec, subject: renderMerge124(st.subject, rec), body: renderMerge124(st.body, rec), warnings: [...new Set(warnings)] };
+    });
+    const clean = previews.filter((p) => p.warnings.length === 0).length;
+    const exported = [ [...headers, 'merged_subject', 'merged_body'].map(csvEsc124).join(','),
+      ...previews.map((p) => [...headers.map((h) => csvEsc124(p.rec[h])), csvEsc124(p.subject), csvEsc124(p.body)].join(',')) ].join('\n');
+    return { headers, previews, unknown, clean, exported };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste a CSV and a template with {'{{column}}'} tags and {'{{column|fallback}}'} fallbacks, then preview every personalized email before you send a single one.</p>
+      <p className="text-sm" role="status"><strong>{r.previews.length} recipients, {r.clean} clean</strong>{r.unknown.length ? ' — unknown fields: ' + r.unknown.join(', ') : ''}. Columns: {r.headers.join(', ') || 'none yet'}.</p>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Field label="Recipients CSV — header row, then one row per recipient">
+          <textarea className={inputCls + ' min-h-[180px] font-mono text-xs'} value={st.csv} onChange={(e) => set('csv', e.target.value)} />
+        </Field>
+        <div className="space-y-4">
+          <Field label="Subject"><input className={inputCls} value={st.subject} onChange={(e) => set('subject', e.target.value)} /></Field>
+          <Field label="Body"><textarea className={inputCls + ' min-h-[132px]'} value={st.body} onChange={(e) => set('body', e.target.value)} /></Field>
+        </div>
+      </div>
+      <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+        Load a CSV file
+        <input type="file" accept=".csv,text/csv" className="sr-only" onChange={async (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) set('csv', await f.text());
+        }} />
+      </label>
+      <div className="space-y-3">
+        {r.previews.map((p, i) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <p className="text-sm"><strong>{i + 1}. {p.subject}</strong></p>
+            <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">To {p.rec.email || '(no email column)'}{p.warnings.length ? ' — ⚠ ' + p.warnings.join('; ') : ' — clean'}</p>
+            <pre className="mt-2 whitespace-pre-wrap break-words text-sm">{p.body}</pre>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={r.exported} filename="mail-merge.csv" label="Download merged CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MAIL_EXAMPLE124)}>Reset example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Read on your device, never uploaded. Check the warnings first: an empty field with no fallback sends a blank gap to a real person. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Markdown table generator ---- */
+const MDT_EXAMPLE124 = {
+  rows: [['Plan', 'Price', 'Invoices a month', 'Payments'], ['Free', '$0', '10', 'Card'], ['Pro', '$12', 'Unlimited', 'Card | Bank'], ['Team', '$39', 'Unlimited', 'Card | Bank | PayPal']],
+  aligns: ['none', 'none', 'none', 'none'], paste: '',
+};
+function MarkdownTableTool() {
+  const [st, setSt] = useLocal120('zp-md-table-124', MDT_EXAMPLE124);
+  const rows: string[][] = (st.rows && st.rows.length ? st.rows : MDT_EXAMPLE124.rows);
+  const aligns: string[] = st.aligns || [];
+  const cols = Math.max(1, ...rows.map((r) => r.length));
+  const norm = rows.map((r) => Array.from({ length: cols }, (_v, i) => r[i] ?? ''));
+  const setRows = (next: string[][], nextAligns?: string[]) =>
+    setSt({ ...st, rows: next, aligns: nextAligns || aligns });
+  const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, '<br>');
+  const sep = Array.from({ length: cols }, (_v, i) =>
+    aligns[i] === 'left' ? ':---' : aligns[i] === 'center' ? ':---:' : aligns[i] === 'right' ? '---:' : '---');
+  const md = [ '| ' + norm[0].map(esc).join(' | ') + ' |', '| ' + sep.join(' | ') + ' |',
+    ...norm.slice(1).map((r) => '| ' + r.map(esc).join(' | ') + ' |') ].join('\n');
+  const htmlEsc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const html = '<table>\n  <thead><tr>' + norm[0].map((c, i) => '<th' + (aligns[i] && aligns[i] !== 'none' ? ' align="' + aligns[i] + '"' : '') + '>' + htmlEsc(c) + '</th>').join('') + '</tr></thead>\n  <tbody>\n' +
+    norm.slice(1).map((r) => '    <tr>' + r.map((c, i) => '<td' + (aligns[i] && aligns[i] !== 'none' ? ' align="' + aligns[i] + '"' : '') + '>' + htmlEsc(c) + '</td>').join('') + '</tr>').join('\n') +
+    '\n  </tbody>\n</table>';
+  const importPaste = () => {
+    const text = String(st.paste || '').trim();
+    if (!text) return;
+    let parsed: string[][];
+    if (text.includes('|')) {
+      parsed = text.split('\n').map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()))
+        .filter((r) => !r.every((c) => /^:?-{2,}:?$/.test(c)));
+    } else if (text.includes('\t')) parsed = text.split('\n').map((l) => l.split('\t'));
+    else parsed = parseCsv124(text);
+    if (parsed.length) setRows(parsed, parsed[0].map(() => 'none'));
+  };
+  const sortBy = (col: number, dir: number) => {
+    const body = norm.slice(1).slice().sort((a, b) => {
+      const na = parseFloat(a[col].replace(/[^0-9.\-]/g, '')), nb = parseFloat(b[col].replace(/[^0-9.\-]/g, ''));
+      const cmp = Number.isFinite(na) && Number.isFinite(nb) && a[col].trim() !== '' && b[col].trim() !== ''
+        ? na - nb : a[col].localeCompare(b[col]);
+      return cmp * dir;
+    });
+    setRows([norm[0], ...body]);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Edit cells in the grid, paste from a spreadsheet, CSV or Markdown, set alignment, sort or transpose, and copy Markdown or HTML. Pipes inside cells are escaped for you.</p>
+      <p className="text-sm" role="status"><strong>{cols} columns, {Math.max(0, norm.length - 1)} data rows</strong> — header: {norm[0].join(', ')}.</p>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <tbody>
+            {norm.map((row, ri) => (
+              <tr key={ri} className={ri ? 'border-t border-[#e6e7ea] dark:border-[#323238]' : ''}>
+                {row.map((cell, ci) => (
+                  <td key={ci} className="p-1.5">
+                    <input aria-label={(ri === 0 ? 'Header ' : 'Row ' + ri + ' ') + (ci + 1)}
+                      className={inputCls + (ri === 0 ? ' font-semibold' : '')} value={cell}
+                      onChange={(e) => { const next = norm.map((r) => r.slice()); next[ri][ci] = e.target.value; setRows(next); }} />
+                  </td>
+                ))}
+                <td className="p-1.5">
+                  {ri > 0 ? <button type="button" aria-label={'Delete row ' + ri} className="btn-secondary min-h-[44px] px-3"
+                    onClick={() => setRows(norm.filter((_r, i) => i !== ri))}>Delete</button> : null}
+                </td>
+              </tr>
+            ))}
+            <tr className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              {Array.from({ length: cols }, (_v, ci) => (
+                <td key={ci} className="p-1.5">
+                  <select aria-label={'Alignment for column ' + (ci + 1)} className={inputCls} value={aligns[ci] || 'none'}
+                    onChange={(e) => { const a = Array.from({ length: cols }, (_x, i) => aligns[i] || 'none'); a[ci] = e.target.value; setRows(norm, a); }}>
+                    <option value="none">No alignment</option><option value="left">Left</option>
+                    <option value="center">Centre</option><option value="right">Right</option>
+                  </select>
+                  <div className="mt-1 flex gap-1">
+                    <button type="button" className="btn-secondary min-h-[44px] flex-1 px-2" onClick={() => sortBy(ci, 1)}>Sort ↑</button>
+                    <button type="button" className="btn-secondary min-h-[44px] flex-1 px-2" onClick={() => sortBy(ci, -1)}>Sort ↓</button>
+                    {cols > 1 ? <button type="button" aria-label={'Delete column ' + (ci + 1)} className="btn-secondary min-h-[44px] px-2"
+                      onClick={() => setRows(norm.map((r) => r.filter((_c, i) => i !== ci)), aligns.filter((_a, i) => i !== ci))}>✕</button> : null}
+                  </div>
+                </td>
+              ))}
+              <td />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setRows([...norm, Array(cols).fill('')])}>Add row</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setRows(norm.map((r) => [...r, '']), [...aligns, 'none'])}>Add column</button>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setRows(Array.from({ length: cols }, (_v, ci) => norm.map((r) => r[ci])), norm.map(() => 'none'))}>Transpose</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <CopyBtn text={html} label="Copy HTML" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MDT_EXAMPLE124)}>Reset example</button>
+      </div>
+      <Field label="Paste a table — spreadsheet cells, CSV or Markdown, then import">
+        <textarea className={inputCls + ' min-h-[96px] font-mono text-xs'} value={st.paste || ''}
+          onChange={(e) => setSt({ ...st, paste: e.target.value })} placeholder={'Name,Price\nPro,$12'} />
+      </Field>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={importPaste}>Import pasted table</button>
+      <Output label="Markdown" text={md} />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The first row is the header. Sorting is numeric when a column holds numbers, alphabetical otherwise. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Max CPA calculator ---- */
+const CPA_EXAMPLE124 = { currency: '$', revenue: '49', period: 'month', margin: '80', lifetime: '24', ratio: '3', conv: '2' };
+function MaxCpaTool() {
+  const [st, setSt] = useLocal120('zp-max-cpa-124', CPA_EXAMPLE124);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const monthly = st.period === 'year' ? num124(st.revenue) / 12 : num124(st.revenue);
+    const lifetime = Math.max(0, num124(st.lifetime));
+    const margin = num124(st.margin) / 100;
+    const ltvRevenue = monthly * lifetime;
+    const ltvGross = ltvRevenue * margin;
+    const ratio = Math.max(0.01, num124(st.ratio));
+    const maxCpa = ltvGross / ratio;
+    const conv = num124(st.conv) / 100;
+    return { monthly, ltvRevenue, ltvGross, maxCpa, maxCpc: conv > 0 ? maxCpa * conv : 0,
+      payback: monthly * margin > 0 ? maxCpa / (monthly * margin) : 0,
+      breakEvenCpa: ltvGross };
+  }, [st]);
+  const summary = 'Max CPA ' + money2_124(cur, r.maxCpa) + ' per customer at a ' + num124(st.ratio) +
+    ':1 LTV:CAC (LTV gross profit ' + money124(cur, r.ltvGross) + '). Max CPC ' + money2_124(cur, r.maxCpc) +
+    ' at ' + num124(st.conv) + '% click-to-customer conversion. Payback at max CPA: ' + r.payback.toFixed(1) + ' months.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">The most you can pay to acquire a customer, from revenue, margin and lifetime at your target LTV:CAC — plus the max cost per click that follows from it.</p>
+      <p className="text-sm" role="status"><strong>Pay at most {money2_124(cur, r.maxCpa)} per customer</strong> — lifetime gross profit is {money124(cur, r.ltvGross)}, and at {num124(st.ratio)}:1 a third of it can go on acquisition. That caps clicks at {money2_124(cur, r.maxCpc)}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Max CPA" value={money2_124(cur, r.maxCpa)} note={'at ' + num124(st.ratio) + ':1 LTV:CAC'} />
+        <Stat124 label="Max CPC" value={money2_124(cur, r.maxCpc)} note={'at ' + num124(st.conv) + '% conversion'} />
+        <Stat124 label="Lifetime gross profit" value={money124(cur, r.ltvGross)} note={money124(cur, r.ltvRevenue) + ' lifetime revenue'} />
+        <Stat124 label="Payback at max CPA" value={r.payback.toFixed(1) + ' months'} note="of gross profit to earn it back" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Target LTV:CAC</th><th className={thCls}>Max CPA</th><th className={thCls}>Max CPC</th></tr></thead>
+          <tbody>{[1, 2, 3, 4, 5].map((ratio) => {
+            const cpa = r.ltvGross / ratio;
+            return (
+              <tr key={ratio} className={'border-t border-[#e6e7ea] dark:border-[#323238]' + (ratio === num124(st.ratio) ? ' font-semibold' : '')}>
+                <td className={tdCls}>{ratio}:1{ratio === 1 ? ' (break-even)' : ''}{ratio === num124(st.ratio) ? ' (yours)' : ''}</td>
+                <td className={tdCls}>{money2_124(cur, cpa)}</td>
+                <td className={tdCls}>{money2_124(cur, cpa * num124(st.conv) / 100)}</td>
+              </tr>);
+          })}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label={'Revenue per customer (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.revenue} onChange={(e) => set('revenue', e.target.value)} /></Field>
+        <Field label="Revenue period">
+          <select className={inputCls} value={st.period} onChange={(e) => set('period', e.target.value)}>
+            <option value="month">Per month</option><option value="year">Per year</option>
+          </select>
+        </Field>
+        <Field label="Gross margin %"><input className={inputCls} inputMode="decimal" value={st.margin} onChange={(e) => set('margin', e.target.value)} /></Field>
+        <Field label="Average customer lifetime (months)"><input className={inputCls} inputMode="decimal" value={st.lifetime} onChange={(e) => set('lifetime', e.target.value)} /></Field>
+        <Field label="Target LTV to CAC ratio (3 is usual)"><input className={inputCls} inputMode="decimal" value={st.ratio} onChange={(e) => set('ratio', e.target.value)} /></Field>
+        <Field label="Click to customer conversion %"><input className={inputCls} inputMode="decimal" value={st.conv} onChange={(e) => set('conv', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CPA_EXAMPLE124)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Work from gross profit, not revenue: serving a customer costs money every month they stay. A 3:1 ratio is a rule of thumb — cash in the bank decides how long a payback you can afford. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Merge tag checker ---- */
+const TAG_EXAMPLE124 = {
+  template: 'Subject: Quick idea for {{ company | default: "your team" }}\n\nHi {{ first_name | default: "there" }},\n\nSaw that {{ compnay }} is hiring {{ role }} again. Congrats on the growth!\n\n{% if trial_end %}Your trial ends on {{ trial_end }}, so here is 20% off the first year: {{ promo_code | upcase }}.{% endif %}\n\nWe wrote a short guide for teams in {{ city }}:\nhttps://guide.example.com/start?ref={{ first_name }}&plan={{ plan }}\n\nGrab 20 minutes with me here: {{ booking_link }\n\nCheers,\nSam\n\n*|UNSUB|*',
+  csv: 'first_name,last_name,email,company,role,city,plan,trial_end,promo_code,booking_link\nAda,Moreau,ada@northwind.example,Northwind,backend engineers,Lyon,pro,2026-12-18,ADA20,https://cal.example.com/sam/20min\nBen,Okafor,ben@quillstack.example,Quillstack,,Lagos,starter,,,https://cal.example.com/sam/20min\n,,chris@copperkettle.example,Copper Kettle,baristas,London,pro,2026-12-21,KETTLE20,https://cal.example.com/sam/20min\nDana,Kim,dana@brightpath.example,Brightpath,designers,,team,,,https://cal.example.com/sam/20min\nEli,Novak,eli@ledgerly.example,Ledgerly,data analysts,Prague,pro,2027-01-04,LEDGER20,https://cal.example.com/sam/20min',
+};
+function editDist124(a: string, b: string): number {
+  const dp = Array.from({ length: a.length + 1 }, (_v, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return dp[a.length][b.length];
+}
+function MergeTagTool() {
+  const [st, setSt] = useLocal120('zp-merge-tag-124', TAG_EXAMPLE124);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const tpl = String(st.template || '');
+    const rows = parseCsv124(st.csv);
+    const looksCsv = rows.length > 1 || (rows[0] && rows[0].length > 1);
+    const headers = looksCsv ? (rows[0] || []).map((h) => h.trim())
+      : String(st.csv || '').split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+    const recs = looksCsv ? rows.slice(1).map((row) => {
+      const rec: Record<string, string> = {};
+      headers.forEach((h, i) => { rec[h] = row[i] ?? ''; });
+      return rec;
+    }) : [];
+    const issues: string[] = [];
+    // unclosed tags: {{ ... } with a single closing brace
+    const unclosed = tpl.match(/\{\{[^{}]*\}(?!\})/g) || [];
+    unclosed.forEach((u) => issues.push('Unclosed tag: ' + u.trim() + ' — missing a closing }}'));
+    const stray = tpl.match(/(?<!\{)\}\}/g) || [];
+    if (stray.length) issues.push(stray.length + ' stray }} with no opening {{');
+    const fields = mergeFields124(tpl);
+    const ifFields = [...tpl.matchAll(/\{%\s*if\s+([A-Za-z0-9_.-]+)\s*%\}/g)].map((m) => m[1]);
+    const mailchimp = [...tpl.matchAll(/\*\|([A-Z0-9_]+)\|\*/g)].map((m) => m[1]);
+    const percent = [...tpl.matchAll(/%%([A-Za-z0-9_.-]+)%%/g)].map((m) => m[1]);
+    const dollar = [...tpl.matchAll(/\$\{([A-Za-z0-9_.-]+)\}/g)].map((m) => m[1]);
+    const usedNames = [...new Set([...fields.map((f) => f.field), ...ifFields])];
+    usedNames.forEach((name) => {
+      if (!headers.includes(name)) {
+        const near = headers.map((h) => [h, editDist124(name.toLowerCase(), h.toLowerCase())] as [string, number])
+          .sort((a, b) => a[1] - b[1])[0];
+        issues.push('Unknown field "' + name + '"' + (near && near[1] <= 3 ? ' — did you mean "' + near[0] + '"?' : ' — not in your columns'));
+      }
+    });
+    // missing fallbacks where some recipient has an empty value
+    const noFallback = [...new Set(fields.filter((f) => !f.fallback).map((f) => f.field))];
+    noFallback.forEach((name) => {
+      if (!headers.includes(name) || !recs.length) return;
+      const empty = recs.filter((rec) => !(rec[name] || '').trim()).length;
+      if (empty) issues.push('"' + name + '" has no fallback and is empty for ' + empty + ' of ' + recs.length + ' recipients');
+    });
+    if (mailchimp.length) issues.push('Mailchimp-style tags found: ' + mailchimp.map((t) => '*|' + t + '|*').join(', ') + ' — fine in Mailchimp, literal text anywhere else');
+    if (percent.length) issues.push('Percent-style tags found: ' + percent.map((t) => '%%' + t + '%%').join(', '));
+    if (dollar.length) issues.push('Dollar-brace tags found: ' + dollar.map((t) => '${' + t + '}').join(', '));
+    const unused = headers.filter((h) => !usedNames.includes(h) && h !== 'email');
+    const previews = recs.map((rec) => {
+      let out = tpl.replace(/\{%\s*if\s+([A-Za-z0-9_.-]+)\s*%\}([\s\S]*?)\{%\s*endif\s*%\}/g,
+        (_a, field, inner) => ((rec[field] || '').trim() ? inner : ''));
+      out = out.replace(/\{\{\s*([A-Za-z0-9_.-]+)\s*\|\s*upcase\s*\}\}/g, (_a, f) => (rec[f] || '').toUpperCase());
+      out = renderMerge124(out, rec);
+      return out;
+    });
+    return { headers, recs, issues, usedNames, unused, previews };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste an email template to catch broken merge tags, missing fallbacks and misspelled fields in any syntax, then preview each recipient from your CSV.</p>
+      <p className="text-sm" role="status"><strong>{r.issues.length} issue{r.issues.length === 1 ? '' : 's'} found</strong> across {r.usedNames.length} fields ({r.usedNames.join(', ') || 'none'}) and {r.recs.length} recipients.{r.unused.length ? ' Unused columns: ' + r.unused.join(', ') + '.' : ''}</p>
+      {r.issues.length ? (
+        <ul className="space-y-2">
+          {r.issues.map((issue, i) => (
+            <li key={i} className="rounded-xl border border-[#e6e7ea] p-3 text-sm dark:border-[#323238]">⚠ {issue}</li>
+          ))}
+        </ul>
+      ) : <p className="text-sm">No issues — every field exists and every empty value has a fallback.</p>}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Field label="Subject and body">
+          <textarea className={inputCls + ' min-h-[260px] font-mono text-xs'} value={st.template} onChange={(e) => set('template', e.target.value)} />
+        </Field>
+        <Field label="CSV, or just the field names">
+          <textarea className={inputCls + ' min-h-[260px] font-mono text-xs'} value={st.csv} onChange={(e) => set('csv', e.target.value)} />
+        </Field>
+      </div>
+      <div className="space-y-3">
+        {r.previews.map((p, i) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Recipient {i + 1} — {r.recs[i].email || ''}</p>
+            <pre className="mt-2 whitespace-pre-wrap break-words text-sm">{p}</pre>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.issues.join('\n') || 'No merge tag issues found.'} label="Copy issue list" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TAG_EXAMPLE124)}>Reset example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Checks {'{{ }}'} tags with default fallbacks and upcase, {'{% if %}'} blocks, Mailchimp *|TAG|*, %%field%% and {'${field}'} styles. Nothing is sent anywhere. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- MRR and ARR calculator ---- */
+const MRR_EXAMPLE124 = { currency: '$', start: '24000', added: '3200', expansion: '900', contraction: '300', churned: '700' };
+function MrrArrTool() {
+  const [st, setSt] = useLocal120('zp-mrr-arr-124', MRR_EXAMPLE124);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const start = num124(st.start), added = num124(st.added), exp = num124(st.expansion);
+    const con = num124(st.contraction), chu = num124(st.churned);
+    const ending = start + added + exp - con - chu;
+    const netNew = ending - start;
+    return { start, added, exp, con, chu, ending, netNew,
+      growth: start > 0 ? netNew / start * 100 : 0,
+      arr: ending * 12,
+      nrr: start > 0 ? (start + exp - con - chu) / start * 100 : 0,
+      grr: start > 0 ? (start - con - chu) / start * 100 : 0,
+      quick: con + chu > 0 ? (added + exp) / (con + chu) : 0,
+      churnRate: start > 0 ? chu / start * 100 : 0,
+      annualized: start > 0 ? (Math.pow(ending / start, 12) - 1) * 100 : 0 };
+  }, [st]);
+  const summary = 'MRR ' + money124(cur, r.start) + ' → ' + money124(cur, r.ending) + ' (net new ' +
+    money124(cur, r.netNew) + ', ' + r.growth.toFixed(2) + '% growth). ARR run rate ' + money124(cur, r.arr) +
+    '. NRR ' + r.nrr.toFixed(1) + '%, GRR ' + r.grr.toFixed(1) + '%, SaaS quick ratio ' + r.quick.toFixed(2) + '.';
+  const waterfall: [string, number][] = [
+    ['MRR at the start of the month', r.start], ['+ New MRR', r.added], ['+ Expansion MRR', r.exp],
+    ['− Contraction MRR', -r.con], ['− Churned MRR', -r.chu], ['= Ending MRR', r.ending],
+  ];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Add new, expansion, contraction and churned MRR to get ending MRR, ARR, net new MRR, monthly growth and net revenue retention.</p>
+      <p className="text-sm" role="status"><strong>MRR {money124(cur, r.start)} → {money124(cur, r.ending)}</strong> — net new {money124(cur, r.netNew)} ({r.growth.toFixed(2)}% this month), an ARR run rate of {money124(cur, r.arr)}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Ending MRR" value={money124(cur, r.ending)} note={'net new ' + money124(cur, r.netNew)} />
+        <Stat124 label="ARR run rate" value={money124(cur, r.arr)} note="ending MRR × 12" />
+        <Stat124 label="Net revenue retention" value={r.nrr.toFixed(1) + '%'} note={'gross retention ' + r.grr.toFixed(1) + '%'} />
+        <Stat124 label="SaaS quick ratio" value={r.quick.toFixed(2)} note="(new + expansion) ÷ (contraction + churn)" />
+        <Stat124 label="Monthly growth" value={r.growth.toFixed(2) + '%'} note={r.annualized.toFixed(0) + '% if held for a year'} />
+        <Stat124 label="Revenue churn" value={r.churnRate.toFixed(2) + '%'} note="churned MRR ÷ starting MRR" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>MRR movement</th><th className={thCls}>Amount</th></tr></thead>
+          <tbody>{waterfall.map(([label, v]) => (
+            <tr key={label} className={'border-t border-[#e6e7ea] dark:border-[#323238]' + (label.startsWith('=') ? ' font-semibold' : '')}>
+              <td className={tdCls}>{label}</td><td className={tdCls}>{money124(cur, v)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label={'MRR at the start of the month (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.start} onChange={(e) => set('start', e.target.value)} /></Field>
+        <Field label={'New MRR — first payments from new customers (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.added} onChange={(e) => set('added', e.target.value)} /></Field>
+        <Field label={'Expansion MRR — upgrades and seats added (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.expansion} onChange={(e) => set('expansion', e.target.value)} /></Field>
+        <Field label={'Contraction MRR — downgrades (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.contraction} onChange={(e) => set('contraction', e.target.value)} /></Field>
+        <Field label={'Churned MRR — cancellations (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.churned} onChange={(e) => set('churned', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MRR_EXAMPLE124)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">NRR above 100% means existing customers grow faster than they shrink, before any new sales. A quick ratio above 4 is strong; below 1, you are shrinking. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -16997,6 +17554,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'lighthouse-report-viewer': return <LighthouseTool />;
     case 'loan-and-venture-debt-calculator': return <LoanVentureTool />;
     case 'ltv-calculator': return <LtvTool />;
+    case 'magic-number-calculator': return <MagicNumberTool />;
+    case 'mail-merge-previewer': return <MailMergeTool />;
+    case 'markdown-table-generator': return <MarkdownTableTool />;
+    case 'max-cpa-calculator': return <MaxCpaTool />;
+    case 'merge-tag-checker': return <MergeTagTool />;
+    case 'mrr-and-arr-calculator': return <MrrArrTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
