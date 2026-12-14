@@ -996,6 +996,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Business & Collab",
     "module": "zp-devrel"
   },
+  {
+    "slug": "magic-number-calculator",
+    "name": "SaaS Magic Number Calculator",
+    "desc": "Divide net new ARR by last quarter's sales and marketing spend to see sales efficiency, a verdict and the implied CAC payback.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "mail-merge-previewer",
+    "name": "Mail Merge Previewer",
+    "desc": "Paste a CSV and a template with column tags and fallbacks, preview every personalized email, spot missing values and export the merged CSV.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "markdown-table-generator",
+    "name": "Markdown Table Generator",
+    "desc": "Edit cells in a grid, paste from a spreadsheet, CSV or Markdown, set alignment, sort or transpose, and copy Markdown or HTML.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "max-cpa-calculator",
+    "name": "Max CPA Calculator",
+    "desc": "Find the most you can pay to acquire a customer from revenue, margin and lifetime at your target LTV:CAC, plus your max CPC.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "merge-tag-checker",
+    "name": "Merge Tag Checker",
+    "desc": "Paste an email template to catch broken merge tags, missing fallbacks and misspelled fields in any syntax, then preview each recipient.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "mrr-and-arr-calculator",
+    "name": "MRR and ARR Calculator",
+    "desc": "Add new, expansion, contraction and churned MRR to get ending MRR, ARR, net new MRR, growth and net revenue retention.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
