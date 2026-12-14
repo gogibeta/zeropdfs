@@ -143,9 +143,11 @@ function RegionOverlay({ img, rects, onRects, single }: {
 
 export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
-  // Batch 128: ExifTool-style metadata viewer + cleaner (lossless byte
-  // surgery, all image formats + PDF) replaces the old canvas re-encode.
-  if (s === 'remove-metadata' || s === 'exif-remover' || s === 'exif-viewer' || s === 'image-metadata') {
+  // Batch 128/129: ExifTool-style metadata viewer + cleaner (lossless byte
+  // surgery, all image formats + PDF). One canonical tool; the old
+  // remove-metadata/exif-remover/exif-viewer/image-metadata slugs redirect
+  // here (MERGED_SLUG_REDIRECTS).
+  if (s === 'metadata-remover') {
     return <MetadataCleaner tool={tool} />;
   }
   // Social preset picker (social-image-maker / social-image-resizer): the
