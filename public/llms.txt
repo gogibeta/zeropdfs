@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1136 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1142 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1136 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1142 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -368,6 +368,12 @@
 - [YouTube Script Generator](https://zeropdf.cv/youtube-script-generator/): A YouTube script plan with a promise-first hook, timed sections from your points, recap, end screen and paste-ready description chapters.
 - [Podcast Script Generator](https://zeropdf.cv/podcast-script-generator/): A podcast episode script from your segments — cold open, intro, timed segments with questions, lightning round, outro and show notes.
 - [Listicle Generator](https://zeropdf.cv/listicle-generator/): Turn your items into a numbered listicle with title options whose count matches the list, an intro from your angle and clean Markdown.
+- [Text Summarizer](https://zeropdf.cv/text-summarizer/): Paste an article or report and keep only its key sentences — scored by the words your text repeats, in original order, nothing rewritten.
+- [Explain Like I'm Five](https://zeropdf.cv/explain-like-im-five/): Turn complicated text into plain words — hard words swapped for simple ones, long sentences split, very long words flagged.
+- [Tweet Generator](https://zeropdf.cv/tweet-generator/): Five X post drafts from your own points — opinion, list, question, lesson and short versions measured against 280 characters, plus a thread.
+- [Story Generator](https://zeropdf.cv/story-generator/): A three-act fiction outline from your hero, setting, want, obstacle and twist — eight scenes with what each must do.
+- [Essay Writer](https://zeropdf.cv/essay-writer/): An essay scaffold from your question, thesis and arguments — evidence per point, counterargument and conclusion, your parts marked.
+- [Title Rewriter](https://zeropdf.cv/title-rewriter/): Ten rewrites of your title — how-to, number list, mistakes, question and checklist versions, measured for search length and keyword.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
