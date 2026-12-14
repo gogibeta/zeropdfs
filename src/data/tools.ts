@@ -1080,6 +1080,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Business & Collab",
     "module": "zp-devrel"
   },
+  {
+    "slug": "option-pool-shuffle-calculator",
+    "name": "Option Pool Shuffle Calculator",
+    "desc": "See your real pre-money valuation when the option pool is created before the investment, and what founders keep three ways.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "org-chart-maker",
+    "name": "Org Chart Maker",
+    "desc": "Build an org chart from people, titles, teams and managers, or paste a list, and download it as PNG or SVG.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "page-seo-audit-paste-html",
+    "name": "Page SEO Audit (paste HTML)",
+    "desc": "Paste a page's HTML for 20 on-page SEO checks with pass, warning or fail and a one-line fix for each.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "passive-voice-checker",
+    "name": "Passive Voice Checker",
+    "desc": "Find passive sentences in your draft, see the passive share, and get a tip to name who does the action.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "payment-fee-calculator",
+    "name": "Payment Fee Calculator",
+    "desc": "Compare Stripe, Paddle and Lemon Squeezy fees per payment, what you receive, and what to charge to keep the full price.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pipeline-coverage-calculator",
+    "name": "Pipeline Coverage Calculator",
+    "desc": "Check if your sales pipeline can hit quota at your win rate, the gap, and how many new opportunities you need.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
