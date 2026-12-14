@@ -1165,6 +1165,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "price-increase-impact-calculator",
+    "name": "Price Increase Impact Calculator",
+    "desc": "See how a new price changes your MRR after the customers you expect to lose, and the most churn you can afford.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pricing-table-builder",
+    "name": "Pricing Table Builder",
+    "desc": "Design 2 to 4 pricing tiers with monthly and yearly prices, features and a highlighted plan, preview them, and copy one self-contained HTML file.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "privacy-policy-generator",
+    "name": "Privacy Policy Generator",
+    "desc": "Answer a short questionnaire about your data, regions and providers, then copy a plain-language GDPR and CCPA policy draft in Markdown or HTML.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pro-rata-rights-calculator",
+    "name": "Pro-rata Rights Calculator",
+    "desc": "See how much an investor puts into the next round to keep their stake, what they own if they skip it, and the super pro rata amount.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "product-events-funnel",
+    "name": "Product Events Funnel",
+    "desc": "Drop an events CSV and build a funnel: users at each step, conversion, drop-off and median time between steps, strict or any order.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "product-hunt-launch-kit",
+    "name": "Product Hunt Launch Kit",
+    "desc": "Check your Product Hunt name, tagline and description lengths, write the first comment, get image sizes and a launch-day plan in your time zone.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
