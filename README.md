@@ -1302,3 +1302,7 @@ business-slogan-generator (24 deduped ideas, four tones, seeded shuffle), cold-e
 ## Batch 145 (2026-12-15) — tinywow pack part 3: 6 new tools
 
 meta-description-generator (8 options measured against 120–155 chars, keyword check), instagram-caption-generator (5 hook-first captions, hashtag block), facebook-ad-headline-generator (8 headlines vs 40-char truncation, primary text), content-planner (dated pillar × format calendar, CSV), business-plan-generator (break-even, payback, 12-month ramp), faq-generator (Q&A from real terms, missing answers flagged). Honest templates from user inputs; tinywow's server model not faked. 1130 tools, sitemap 1276. Production b2db3e48, live-verified PASS 6/6. See `muse changes/145th-changes.md`.
+
+## Batch 146 (2026-12-15) — tinywow pack part 4: 6 new tools
+
+instagram-story-ideas (2/day rotating 7 sticker formats, on-screen text + shooting notes), linkedin-post-generator (3 drafts, hooks vs ~210-char see-more cutoff), tiktok-script-generator (timed beats, on-screen text, spoken-word estimate vs target, caption), youtube-script-generator (promise-first hook, timed sections, chapters, word budget), podcast-script-generator (cold open, timed segments, guest/solo, show notes), listicle-generator (title counts match items, Markdown, missing explanations flagged). Honest templates from user inputs; tinywow's server model not faked. 1136 tools, sitemap 1282. Production 2160bbd8, live-verified PASS 6/6. See `muse changes/146th-changes.md`.
