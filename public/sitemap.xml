@@ -304,6 +304,12 @@
   <url><loc>https://zeropdf.cv/posting-time-zone-converter/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/prd-template/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/pre-and-post-money-valuation-calculator/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/price-increase-impact-calculator/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/pricing-table-builder/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/privacy-policy-generator/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/pro-rata-rights-calculator/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/product-events-funnel/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/product-hunt-launch-kit/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/credit-note/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/expense-report/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/pdf-restrict/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
@@ -525,8 +531,6 @@
   <url><loc>https://zeropdf.cv/emi-calculator/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/encrypt-file/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/encrypt-text/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://zeropdf.cv/exif-remover/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://zeropdf.cv/exif-viewer/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/exponent-calculator/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/extract-audio/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/extract-emails/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
@@ -597,7 +601,6 @@
   <url><loc>https://zeropdf.cv/image-dimensions/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/image-effects/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/image-flip/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://zeropdf.cv/image-metadata/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/image-optimizer/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/image-palette/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/image-pixelate/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
@@ -741,10 +744,10 @@
   <url><loc>https://zeropdf.cv/regex-tester/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/relative-time/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/remove-background/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://zeropdf.cv/metadata-remover/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/remove-duplicate-lines/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/remove-empty-lines/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/remove-extra-spaces/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://zeropdf.cv/remove-metadata/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/remove-silence/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/remove-white-background/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/repeated-phrase-finder/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
@@ -922,7 +925,6 @@
   <url><loc>https://zeropdf.cv/pem-cert-inspector/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/markdown-slide-deck/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/csv-sql-filter/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://zeropdf.cv/exif-gps-inspector/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/webp-avif-optimizer/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/audio-trim-fade/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
   <url><loc>https://zeropdf.cv/bulk-upi-qr/</loc><lastmod>2026-12-14</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
