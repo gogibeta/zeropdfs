@@ -1242,3 +1242,7 @@ remove-metadata, exif-remover, exif-viewer, image-metadata and exif-gps-inspecto
 ## Batch 130 (2026-12-14) — Metadata Remover mobile fix
 
 Mobile clean unresponsive fixed: file bytes cached (no second read), fast JPEG scan, cleaning status with UI yields, prominent result box, single-file auto-download; progressive JPEG truncation bug fixed. Production 65e69ef0, live-verified PASS. See `muse changes/130th-changes.md`.
+
+## Batch 131 (2026-12-14) — brokefounder pack part 22: 6 new tools
+
+price-increase-impact-calculator (MRR after churn, break-even churn), pricing-table-builder (2-4 tiers, monthly/yearly switch, phone/tablet/desktop preview, self-contained HTML export), privacy-policy-generator (GDPR/CCPA questionnaire to Markdown/HTML policy draft), pro-rata-rights-calculator (keep-your-stake amount, skip/partial/super scenarios), product-events-funnel (events CSV to step funnel with windows, strict/any order, median times, CSV exports), product-hunt-launch-kit (40/60/260 counters, DST-exact launch-day plan, first comment, image-size checker, checklists). 1048 tools, sitemap 1194. Production 4a5bfea3, live-verified PASS 6/6. See `muse changes/131st-changes.md`.
