@@ -19056,6 +19056,865 @@ function PipelineCoverageTool() {
 }
 
 
+/* ---- Batch 127: brokefounder pack part 21 ---- */
+// poll-results-visualizer onward. pii-redactor still to judge vs
+// auto-redact-pii. Everything runs on-device.
+
+const lines127 = (s: string) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+const joinOr127 = (items: string[]) =>
+  items.length <= 1 ? (items[0] || '') : items.slice(0, -1).join(', ') + ' or ' + items[items.length - 1];
+const joinAnd127 = (items: string[]) =>
+  items.length <= 1 ? (items[0] || '') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
+const words127 = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
+const cap127 = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const stripDot127 = (s: string) => s.trim().replace(/[.\s]+$/, '');
+
+/* ---- Poll results visualizer ---- */
+type PollOpt127 = { label: string; value: string };
+const POLL_EXAMPLE127 = {
+  question: 'What should we build next?', mode: 'votes', totalVotes: '',
+  options: [
+    { label: 'Team workspaces', value: '412' }, { label: 'Slack integration', value: '538' },
+    { label: 'Dark mode', value: '221' }, { label: 'API access', value: '77' },
+  ] as PollOpt127[],
+  decimals: '0', style: 'bars', palette: 'cobalt', size: '1200x675',
+  highlight: true, showVotes: true, status: 'Final results', handle: '@yourhandle', double: false,
+};
+const POLL_PALETTES127: Record<string, { bg: string; ink: string; muted: string; colors: string[] }> = {
+  cobalt: { bg: '#ffffff', ink: '#14161c', muted: '#6b7280', colors: ['#2563eb', '#93c5fd', '#bfdbfe', '#dbeafe', '#60a5fa', '#3b82f6', '#1d4ed8', '#eff6ff'] },
+  night: { bg: '#161618', ink: '#f2f2f4', muted: '#9a9aa0', colors: ['#3a95f5', '#7c5cd6', '#1f9d74', '#e07a2f', '#d64f7c', '#2f8fa3', '#c9a227', '#5b7a2f'] },
+  sunset: { bg: '#fff7ed', ink: '#431407', muted: '#9a3412', colors: ['#ea580c', '#f59e0b', '#dc2626', '#fbbf24', '#c2410c', '#f97316', '#b45309', '#fde68a'] },
+  mint: { bg: '#f0fdf9', ink: '#064e3b', muted: '#047857', colors: ['#059669', '#34d399', '#6ee7b7', '#a7f3d0', '#10b981', '#047857', '#2dd4bf', '#ccfbf1'] },
+  tape: { bg: '#fafaf9', ink: '#1c1917', muted: '#78716c', colors: ['#1c1917', '#57534e', '#a8a29e', '#d6d3d1', '#44403c', '#78716c', '#292524', '#e7e5e4'] },
+};
+function pollCompute127(st: any) {
+  const opts = (st.options as PollOpt127[]).map((o) => ({ label: o.label || 'Option', raw: Math.max(0, num124(o.value)) }));
+  const dec = st.decimals === '1' ? 1 : 0;
+  const unit = dec === 1 ? 1000 : 100;
+  let votes: number[], exact: number[];
+  if (st.mode === 'percent') {
+    const sum = opts.reduce((a, o) => a + o.raw, 0) || 1;
+    exact = opts.map((o) => (o.raw / sum) * 100);
+    const total = Math.max(0, Math.round(num124(st.totalVotes)));
+    votes = exact.map((p) => Math.round((p / 100) * total));
+    if (total > 0 && votes.length) {
+      const diff = total - votes.reduce((a, b) => a + b, 0);
+      const idx = exact.indexOf(Math.max(...exact));
+      votes[idx] = Math.max(0, votes[idx] + diff);
+    }
+  } else {
+    votes = opts.map((o) => Math.round(o.raw));
+    const total = votes.reduce((a, b) => a + b, 0) || 1;
+    exact = votes.map((v) => (v / total) * 100);
+  }
+  // Largest remainder rounding so shown shares add to exactly 100.
+  const scaled = exact.map((p) => (p / 100) * unit);
+  const shownUnits = scaled.map((s) => Math.floor(s));
+  let spare = unit - shownUnits.reduce((a, b) => a + b, 0);
+  const order = scaled.map((s, i) => ({ i, rem: s - Math.floor(s) })).sort((a, b) => b.rem - a.rem);
+  for (const o of order) { if (spare <= 0) break; shownUnits[o.i]++; spare--; }
+  const shown = shownUnits.map((u) => u / (unit / 100));
+  const totalVotes = st.mode === 'percent' ? Math.max(0, Math.round(num124(st.totalVotes))) : votes.reduce((a, b) => a + b, 0);
+  const maxVote = Math.max(...votes, 0);
+  const rows = opts.map((o, i) => ({ label: o.label, votes: votes[i], exact: exact[i], shown: shown[i], winner: votes[i] === maxVote && maxVote > 0 }));
+  return { rows, totalVotes, dec };
+}
+const fmtPct127 = (n: number, dec: number) => n.toFixed(dec) + '%';
+function wrapText127(text: string, maxChars: number): string[] {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines: string[] = []; let cur = '';
+  for (const w of words) {
+    if (cur && (cur + ' ' + w).length > maxChars) { lines.push(cur); cur = w; }
+    else cur = cur ? cur + ' ' + w : w;
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+function pollSvg127(st: any, c: ReturnType<typeof pollCompute127>): string {
+  const [W, H] = String(st.size).split('x').map(Number);
+  const pal = POLL_PALETTES127[st.palette] || POLL_PALETTES127.cobalt;
+  const pad = Math.round(W * 0.07);
+  const qSize = Math.round(W * 0.045);
+  const qLines = wrapText127(st.question || 'Poll results', Math.max(18, Math.floor((W - pad * 2) / (qSize * 0.55))));
+  let y = pad + qSize;
+  const parts: string[] = [];
+  parts.push('<rect width="' + W + '" height="' + H + '" fill="' + pal.bg + '"/>');
+  for (const line of qLines.slice(0, 3)) {
+    parts.push('<text x="' + pad + '" y="' + y + '" font-family="Arial, Helvetica, sans-serif" font-size="' + qSize + '" font-weight="bold" fill="' + pal.ink + '">' + esc126(line) + '</text>');
+    y += Math.round(qSize * 1.25);
+  }
+  const footY = H - Math.round(pad * 0.8);
+  const areaTop = y + Math.round(H * 0.03);
+  const areaH = footY - areaTop - Math.round(H * 0.06);
+  const colorOf = (i: number, winner: boolean) =>
+    st.highlight && !winner ? pal.colors[Math.min(i + 2, pal.colors.length - 1)] : pal.colors[i % pal.colors.length];
+  if (st.style === 'donut') {
+    const cx = pad + areaH / 2, cy = areaTop + areaH / 2, r = areaH / 2, rIn = r * 0.58;
+    let angle = -Math.PI / 2;
+    c.rows.forEach((row, i) => {
+      const sweep = (row.exact / 100) * Math.PI * 2;
+      if (sweep > 0.001) {
+        const a0 = angle, a1 = angle + sweep;
+        const large = sweep > Math.PI ? 1 : 0;
+        const p = (rr: number, a: number) => (cx + rr * Math.cos(a)).toFixed(1) + ' ' + (cy + rr * Math.sin(a)).toFixed(1);
+        parts.push('<path d="M ' + p(r, a0) + ' A ' + r + ' ' + r + ' 0 ' + large + ' 1 ' + p(r, a1) + ' L ' + p(rIn, a1) + ' A ' + rIn + ' ' + rIn + ' 0 ' + large + ' 0 ' + p(rIn, a0) + ' Z" fill="' + colorOf(i, row.winner) + '"/>');
+      }
+      angle += sweep;
+    });
+    const lx = cx + r + Math.round(W * 0.05);
+    const rowH = Math.min(64, areaH / Math.max(1, c.rows.length));
+    c.rows.forEach((row, i) => {
+      const ly = areaTop + rowH * i + rowH * 0.62;
+      const fs = Math.round(Math.min(34, rowH * 0.42));
+      parts.push('<rect x="' + lx + '" y="' + (ly - fs) + '" width="' + fs + '" height="' + fs + '" rx="6" fill="' + colorOf(i, row.winner) + '"/>');
+      parts.push('<text x="' + (lx + fs + 14) + '" y="' + ly + '" font-family="Arial, Helvetica, sans-serif" font-size="' + fs + '" fill="' + pal.ink + '">' + esc126(row.label) + '  ' + fmtPct127(row.shown, c.dec) + (st.showVotes && c.totalVotes ? '  (' + row.votes.toLocaleString('en-US') + ')' : '') + (st.highlight && row.winner ? '  ✓' : '') + '</text>');
+    });
+  } else if (st.style === 'stacked') {
+    const barY = areaTop + Math.round(areaH * 0.18), barH = Math.round(areaH * 0.3);
+    let x = pad; const totalW = W - pad * 2;
+    c.rows.forEach((row, i) => {
+      const w = (row.exact / 100) * totalW;
+      if (w > 0) parts.push('<rect x="' + x.toFixed(1) + '" y="' + barY + '" width="' + w.toFixed(1) + '" height="' + barH + '" fill="' + colorOf(i, row.winner) + '"/>');
+      if (w > 70) parts.push('<text x="' + (x + w / 2).toFixed(1) + '" y="' + (barY + barH / 2 + 12) + '" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" font-weight="bold" fill="#ffffff">' + fmtPct127(row.shown, c.dec) + '</text>');
+      x += w;
+    });
+    const ly0 = barY + barH + Math.round(H * 0.09);
+    const rowH = Math.min(56, (footY - ly0) / Math.max(1, c.rows.length));
+    c.rows.forEach((row, i) => {
+      const ly = ly0 + rowH * i + rowH * 0.6;
+      const fs = Math.round(Math.min(30, rowH * 0.5));
+      parts.push('<rect x="' + pad + '" y="' + (ly - fs) + '" width="' + fs + '" height="' + fs + '" rx="6" fill="' + colorOf(i, row.winner) + '"/>');
+      parts.push('<text x="' + (pad + fs + 14) + '" y="' + ly + '" font-family="Arial, Helvetica, sans-serif" font-size="' + fs + '" fill="' + pal.ink + '">' + esc126(row.label) + ' — ' + fmtPct127(row.shown, c.dec) + (st.showVotes && c.totalVotes ? ' (' + row.votes.toLocaleString('en-US') + ' votes)' : '') + (st.highlight && row.winner ? '  ✓' : '') + '</text>');
+    });
+  } else {
+    const rowH = areaH / Math.max(1, c.rows.length);
+    const labelFs = Math.round(Math.min(34, rowH * 0.3));
+    const barH = Math.max(14, Math.round(rowH * 0.3));
+    c.rows.forEach((row, i) => {
+      const top = areaTop + rowH * i;
+      const ly = top + labelFs;
+      parts.push('<text x="' + pad + '" y="' + ly + '" font-family="Arial, Helvetica, sans-serif" font-size="' + labelFs + '" fill="' + pal.ink + '">' + esc126(row.label) + (st.highlight && row.winner ? '  ✓' : '') + '</text>');
+      const right = fmtPct127(row.shown, c.dec) + (st.showVotes && c.totalVotes ? '  ·  ' + row.votes.toLocaleString('en-US') + ' votes' : '');
+      parts.push('<text x="' + (W - pad) + '" y="' + ly + '" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="' + labelFs + '" font-weight="bold" fill="' + pal.ink + '">' + esc126(right) + '</text>');
+      const trackW = W - pad * 2;
+      parts.push('<rect x="' + pad + '" y="' + (ly + 10) + '" width="' + trackW + '" height="' + barH + '" rx="' + Math.round(barH / 2) + '" fill="' + pal.colors[pal.colors.length - 1] + '"/>');
+      parts.push('<rect x="' + pad + '" y="' + (ly + 10) + '" width="' + Math.max(barH, (row.exact / 100) * trackW).toFixed(1) + '" height="' + barH + '" rx="' + Math.round(barH / 2) + '" fill="' + colorOf(i, row.winner) + '"/>');
+    });
+  }
+  const footFs = Math.round(Math.min(28, W * 0.024));
+  const footLeft = (c.totalVotes ? c.totalVotes.toLocaleString('en-US') + ' votes' : '') + (st.status ? (c.totalVotes ? ' · ' : '') + st.status : '');
+  if (footLeft) parts.push('<text x="' + pad + '" y="' + footY + '" font-family="Arial, Helvetica, sans-serif" font-size="' + footFs + '" fill="' + pal.muted + '">' + esc126(footLeft) + '</text>');
+  if (st.handle) parts.push('<text x="' + (W - pad) + '" y="' + footY + '" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="' + footFs + '" fill="' + pal.muted + '">' + esc126(st.handle) + '</text>');
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' + parts.join('') + '</svg>';
+}
+function PollResultsTool() {
+  const [st, setSt] = useLocal120('zp-poll-127', POLL_EXAMPLE127);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const c = useMemo(() => pollCompute127(st), [st]);
+  const svg = useMemo(() => pollSvg127(st, c), [st, c]);
+  const winners = c.rows.filter((r) => r.winner);
+  const verdict = winners.length > 1
+    ? 'Tie: ' + joinAnd127(winners.map((w) => w.label)) + ' each take ' + fmtPct127(winners[0].shown, c.dec) + (c.totalVotes ? ', ' + winners[0].votes.toLocaleString('en-US') + ' of ' + c.totalVotes.toLocaleString('en-US') + ' votes each' : '') + '.'
+    : winners.length === 1
+      ? winners[0].label + ' wins with ' + fmtPct127(winners[0].shown, c.dec) + (c.totalVotes ? ', ' + winners[0].votes.toLocaleString('en-US') + ' of ' + c.totalVotes.toLocaleString('en-US') + ' votes' : '') + '.'
+      : 'Add some votes to see the winner.';
+  const setOpt = (i: number, k: string, v: string) =>
+    set('options', st.options.map((o: PollOpt127, j: number) => (j === i ? { ...o, [k]: v } : o)));
+  const downloadPng = () => {
+    const [W, H] = String(st.size).split('x').map(Number);
+    const scale = st.double ? 2 : 1;
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = W * scale; canvas.height = H * scale;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'poll-results.png'); }, 'image/png');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  };
+  const preset = (kind: string) => {
+    if (kind === 'pricing') setSt({ ...st, question: 'What would you pay for this?', mode: 'percent', totalVotes: '842', options: [
+      { label: 'Free only', value: '31.2' }, { label: '$5 a month', value: '38.6' }, { label: '$10 a month', value: '21.4' }, { label: '$20 a month', value: '8.7' }] });
+    else if (kind === 'found') setSt({ ...st, question: 'Where did you first hear about us?', mode: 'votes', totalVotes: '', options: [
+      { label: 'A friend', value: '318' }, { label: 'Search', value: '204' }, { label: 'X / Twitter', value: '156' }, { label: 'A newsletter', value: '89' }, { label: 'Somewhere else', value: '41' }] });
+    else setSt({ ...POLL_EXAMPLE127, palette: st.palette, style: st.style, size: st.size });
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Type your poll question and results and get a sharp image to share: the winner highlighted, percentages that add up to exactly 100%, sized for the platform.</p>
+      <p className="text-sm" role="status"><strong>{verdict}</strong> Shares are rounded with the largest remainder method, so they always add up to exactly 100%.</p>
+      <div className="overflow-hidden rounded-xl border border-[#e6e7ea] dark:border-[#323238]" dangerouslySetInnerHTML={{ __html: svg.replace('<svg ', '<svg style="width:100%;height:auto;display:block" ') }} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download PNG</button>
+        <DlBtn text={svg} filename="poll-results.svg" label="Download SVG" type="image/svg+xml" />
+        <CopyBtn text={verdict + ' ' + c.rows.map((r) => r.label + ' ' + fmtPct127(r.shown, c.dec)).join(', ') + '.'} label="Copy summary" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Option</th><th className={thCls}>Votes</th><th className={thCls}>Exact</th><th className={thCls}>Shown</th></tr></thead>
+          <tbody>{c.rows.map((r) => (
+            <tr key={r.label} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}>{r.label}{r.winner ? ' ✓' : ''}</td><td className={tdCls}>{r.votes.toLocaleString('en-US')}</td>
+              <td className={tdCls}>{r.exact.toFixed(2)}%</td><td className={tdCls}>{fmtPct127(r.shown, c.dec)}</td>
+            </tr>))}
+            <tr className="border-t border-[#e6e7ea] font-semibold dark:border-[#323238]"><td className={tdCls}>Total</td><td className={tdCls}>{c.totalVotes.toLocaleString('en-US')}</td><td className={tdCls}>100%</td><td className={tdCls}>{fmtPct127(c.rows.reduce((a, r) => a + r.shown, 0), c.dec)}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('feature')}>Feature vote</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('pricing')}>Pricing poll (percentages)</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('found')}>Where users found us</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Question"><input className={inputCls} value={st.question} onChange={(e) => set('question', e.target.value)} /></Field>
+        <Field label="I have">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+            <option value="votes">Vote counts</option><option value="percent">Percentages</option>
+          </select>
+        </Field>
+        {st.mode === 'percent' ? <Field label="Total votes (optional — works out votes per option)"><input className={inputCls} inputMode="decimal" value={st.totalVotes} onChange={(e) => set('totalVotes', e.target.value)} /></Field> : null}
+      </div>
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Options — up to 8, each with its {st.mode === 'percent' ? 'percentage' : 'number of votes'}</p>
+        {st.options.map((o: PollOpt127, i: number) => (
+          <div key={i} className="flex gap-2">
+            <input aria-label={'Option ' + (i + 1) + ' label'} className={inputCls} value={o.label} onChange={(e) => setOpt(i, 'label', e.target.value)} />
+            <input aria-label={'Option ' + (i + 1) + ' value'} className={inputCls + ' max-w-[130px]'} inputMode="decimal" value={o.value} onChange={(e) => setOpt(i, 'value', e.target.value)} />
+            <button type="button" aria-label={'Move option ' + (i + 1) + ' up'} className="btn-secondary min-h-[44px] min-w-[44px]" disabled={i === 0}
+              onClick={() => { const next = [...st.options]; [next[i - 1], next[i]] = [next[i], next[i - 1]]; set('options', next); }}>↑</button>
+            <button type="button" aria-label={'Remove option ' + (i + 1)} className="btn-secondary min-h-[44px] min-w-[44px]" disabled={st.options.length <= 2}
+              onClick={() => set('options', st.options.filter((_: PollOpt127, j: number) => j !== i))}>×</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={st.options.length >= 8}
+          onClick={() => set('options', [...st.options, { label: 'Option ' + (st.options.length + 1), value: '0' }])}>Add an option</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Percentages">
+          <select className={inputCls} value={st.decimals} onChange={(e) => set('decimals', e.target.value)}>
+            <option value="0">Whole, 43%</option><option value="1">One decimal, 43.1%</option>
+          </select>
+        </Field>
+        <Field label="Style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)}>
+            <option value="bars">Poll bars</option><option value="donut">Donut</option><option value="stacked">Stacked bar</option>
+          </select>
+        </Field>
+        <Field label="Palette">
+          <select className={inputCls} value={st.palette} onChange={(e) => set('palette', e.target.value)}>
+            <option value="cobalt">Cobalt</option><option value="night">Night</option><option value="sunset">Sunset</option><option value="mint">Mint</option><option value="tape">Tape</option>
+          </select>
+        </Field>
+        <Field label="Size">
+          <select className={inputCls} value={st.size} onChange={(e) => set('size', e.target.value)}>
+            <option value="1200x675">X 1200×675</option><option value="1200x627">LinkedIn 1200×627</option>
+            <option value="1080x1080">Instagram 1080×1080</option><option value="1080x1350">Instagram 1080×1350</option>
+          </select>
+        </Field>
+        <Field label="Status line — leave empty to hide"><input className={inputCls} value={st.status} onChange={(e) => set('status', e.target.value)} /></Field>
+        <Field label="Handle or site — bottom right, leave empty to hide"><input className={inputCls} value={st.handle} onChange={(e) => set('handle', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={!!st.highlight} onChange={(e) => set('highlight', e.target.checked)} /> Highlight the winner (ties all count)</label>
+        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={!!st.showVotes} onChange={(e) => set('showVotes', e.target.checked)} /> Show votes per option</label>
+        <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={!!st.double} onChange={(e) => set('double', e.target.checked)} /> Double resolution PNG</label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POLL_EXAMPLE127)}>Reset the poll and forget my data</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Percentages that add up to 99.9% are scaled to exactly 100%. X and LinkedIn crop wide images less than tall ones; Instagram feed posts can be square or 4:5 portrait. Drawn in your browser; saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Positioning statement builder ---- */
+const POS_EXAMPLE127 = {
+  product: 'Ledgerly',
+  alternatives: 'spreadsheets\na part-time bookkeeper\ngeneric accounting software',
+  attributes: 'match every marketplace payout, refund and fee to its order automatically\nhave a named bookkeeper check the books each month',
+  benefit: 'closes the month in two days and gives their accountant books they can file from',
+  proof: 'Shops in our pilot closed March in under two days.',
+  target: 'owners of independent online shops',
+  need: 'lose a weekend every month untangling payouts, refunds and fees',
+  category: 'bookkeeping service for online shops',
+};
+const POS_DEV127 = {
+  product: 'Shipcheck',
+  alternatives: 'a wiki page nobody updates\nasking in the team chat\ndeploying and hoping',
+  attributes: 'run the same pre-deploy checks on every pull request automatically\nblock a release when a check fails, with the reason in plain words',
+  benefit: 'ships on a Friday without the rollback nobody planned for',
+  proof: 'Teams in the beta cut failed deploys by half in the first month.',
+  target: 'small product teams without a dedicated platform engineer',
+  need: 'find out a deploy broke something from a customer, not from their own tools',
+  category: 'pre-deploy checklist for small teams',
+};
+function PositioningTool() {
+  const [st, setSt] = useLocal120('zp-positioning-127', POS_EXAMPLE127);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const alts = lines127(st.alternatives).map(stripDot127);
+    const attrs = lines127(st.attributes).map(stripDot127);
+    const product = st.product.trim() || 'Your product';
+    const statement = 'For ' + stripDot127(st.target) + ' who ' + stripDot127(st.need) + ', ' + product +
+      ' is a ' + stripDot127(st.category) + ' that ' + stripDot127(st.benefit) + '.' +
+      (alts.length && attrs.length ? ' Unlike ' + joinOr127(alts) + ', we ' + joinAnd127(attrs) + '.' : '');
+    const pitch = cap127(stripDot127(st.target)) + ' ' + stripDot127(st.need) + '.' +
+      (alts.length ? ' Most of them make do with ' + joinOr127(alts) + '.' : '') +
+      ' ' + product + ' is a ' + stripDot127(st.category) + ' that ' + stripDot127(st.benefit) +
+      (attrs.length ? ', because we ' + joinAnd127(attrs) : '') + '.' +
+      (st.proof.trim() ? ' ' + st.proof.trim() : '');
+    const md = ['# Positioning — ' + product, '', '## Positioning statement', '', statement, '', '## Elevator pitch', '', pitch, '',
+      '## The five components', '',
+      '1. **Competitive alternatives:** ' + joinOr127(alts),
+      '2. **Unique attributes:** we ' + joinAnd127(attrs),
+      '3. **Value:** that ' + stripDot127(st.benefit) + (st.proof.trim() ? ' Proof: ' + st.proof.trim() : ''),
+      '4. **Target customers:** for ' + stripDot127(st.target) + ' who ' + stripDot127(st.need),
+      '5. **Market category:** a ' + stripDot127(st.category), ''].join('\n');
+    return { statement, pitch, md };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Work through the five components of positioning, then get a classic positioning statement and a short elevator pitch built from your answers, updated as you type.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POS_EXAMPLE127)}>Bookkeeping service</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POS_DEV127)}>Developer tool</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ product: '', alternatives: '', attributes: '', benefit: '', proof: '', target: '', need: '', category: '' })}>Blank</button>
+      </div>
+      <Field label="Product name"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+      <Field label="1 · Competitive alternatives — what would your best customers do if you did not exist? One per line, reads “Unlike …”">
+        <textarea className={inputCls} rows={3} value={st.alternatives} onChange={(e) => set('alternatives', e.target.value)} />
+      </Field>
+      <Field label="2 · Unique attributes — what only you do, one per line, written to follow “we …”">
+        <textarea className={inputCls} rows={3} value={st.attributes} onChange={(e) => set('attributes', e.target.value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="3 · Value — the key benefit, written to follow “that …”"><textarea className={inputCls} rows={3} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Proof (optional) — a result or number that backs it up, used in the pitch"><textarea className={inputCls} rows={3} value={st.proof} onChange={(e) => set('proof', e.target.value)} /></Field>
+        <Field label="4 · Target customers — who they are, plural, written to follow “For …”"><textarea className={inputCls} rows={2} value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+        <Field label="What they need — the pain or trigger, written to follow “who …”"><textarea className={inputCls} rows={2} value={st.need} onChange={(e) => set('need', e.target.value)} /></Field>
+      </div>
+      <Field label="5 · Market category — the box customers put you in, written to follow “is a …”"><input className={inputCls} value={st.category} onChange={(e) => set('category', e.target.value)} /></Field>
+      <div role="status" className="space-y-3 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Positioning statement · {words127(r.statement)} words</p>
+        <p className="text-base leading-relaxed">{r.statement}</p>
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Elevator pitch · {words127(r.pitch)} words, about {Math.round((words127(r.pitch) / 150) * 60)} seconds out loud at 150 words a minute</p>
+        <p className="text-base leading-relaxed">{r.pitch}</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.statement} label="Copy statement" />
+        <CopyBtn text={r.pitch} label="Copy pitch" />
+        <CopyBtn text={r.md} label="Copy as Markdown" />
+        <DlBtn text={r.md} filename="positioning.md" label="Download .md" type="text/markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POS_EXAMPLE127)}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The statement template follows Geoffrey Moore's Crossing the Chasm format. It is written for your team, not your homepage: use it to agree on the story, then say it in your customers' words on the site. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Post repurposer ---- */
+const THREAD_EXAMPLE127 = [
+  '1/ We doubled our price last year and almost nobody left. Here is what raising prices on a small product actually looks like. A thread:',
+  '2/ First lesson: your first price is a guess. We picked ours in one afternoon by copying two competitors, and nobody ever told us it was too low.',
+  '3/ Tell existing customers early. We gave 60 days notice and one plain reason. Most replies were “makes sense”, and two people asked for an annual discount.',
+  '4/ Raise the price for new customers first. It is the cheapest experiment you can run: if sign-ups hold for a month, you have your answer.',
+  '5/ The customers who complain loudest about price are rarely the ones who leave. The quiet ones leave. Watch usage, not the inbox.',
+  '6/ If this helped, follow me for more and repost the first post so others see it.',
+].join('\n\n');
+const POST_EXAMPLE127 = [
+  'We doubled our price last year and almost nobody left.',
+  'Our first price was a guess, picked in one afternoon by copying two competitors. Nobody ever told us it was too low, because nobody had a reason to.',
+  'We told existing customers 60 days early, with one plain reason. Most replies were “makes sense”. Two people asked for an annual discount and we said yes.',
+  'New customers saw the new price first. Sign-ups held for a month, so we knew the price was fine before existing customers ever saw it.',
+  'The loudest complainers stayed. The quiet accounts are the ones that leave, so we watch usage, not the inbox. What would you add?',
+].join('\n\n');
+function parseThread127(text: string): string[] {
+  const src = String(text || '').replace(/\r\n/g, '\n').trim();
+  if (!src) return [];
+  const numbered = src.split(/\n(?=\s*(?:\(\d+\s*\/\s*\d+\)|\d+\s*\/\s*\d*)\s)/).map((s) => s.trim()).filter(Boolean);
+  const chunks = numbered.length > 1 ? numbered : src.split(/\n\s*---\s*\n|\n{2,}/).map((s) => s.trim()).filter(Boolean);
+  return chunks.map((c) => c
+    .replace(/^\s*(?:\(\d+\s*\/\s*\d+\)|\d+\s*\/\s*\d*)\s*/, '')
+    .replace(/\s*(?:\(\d+\s*\/\s*\d+\)|\d+\s*\/\s*\d+)\s*$/, '')
+    .replace(/\s+/g, ' ').trim()).filter(Boolean);
+}
+const splitSentences127 = (text: string): string[] =>
+  (String(text || '').match(/[^.!?]+[.!?]+["”']?\s*|[^.!?]+$/g) || []).map((s) => s.trim()).filter(Boolean);
+const xCount127 = (text: string) => {
+  let n = 0;
+  const noLinks = text.replace(/https?:\/\/\S+/g, () => { n += 23; return ''; });
+  for (const ch of noLinks) n += (ch.codePointAt(0) || 0) > 0x2fff ? 2 : 1;
+  return n;
+};
+function PostRepurposerTool() {
+  const [st, setSt] = useLocal120('zp-repurposer-127', {
+    direction: 'thread', text: THREAD_EXAMPLE127, dropThreadWords: true, dropSignoff: true,
+    shortParas: true, endQuestion: true, question: 'What would you add?', numbering: 'of',
+  });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    if (st.direction === 'thread') {
+      const tweets = parseThread127(st.text);
+      let dropped = '';
+      const kept = [...tweets];
+      if (st.dropSignoff && kept.length > 1 && /\b(follow|repost|retweet|bookmark)\b/i.test(kept[kept.length - 1])) dropped = kept.pop() || '';
+      const paras: string[] = [];
+      kept.forEach((tweet, i) => {
+        let t = tweet;
+        if (i === 0 && st.dropThreadWords) t = t.replace(/\s*(a thread|thread)\s*[:.]*\s*$/i, '').replace(/\s*🧵\s*$/, '').trim();
+        if (i === 0 || !st.shortParas) paras.push(t);
+        else {
+          const sents = splitSentences127(t);
+          for (let j = 0; j < sents.length; j += 2) paras.push(sents.slice(j, j + 2).join(' '));
+        }
+      });
+      if (st.endQuestion && st.question.trim() && !paras.join(' ').includes(st.question.trim())) paras.push(st.question.trim());
+      const post = paras.join('\n\n');
+      return { kind: 'thread' as const, tweets, dropped, post, paras: paras.length, hook: paras[0] || '' };
+    }
+    const paras = String(st.text || '').split(/\n{2,}/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    const units: string[] = [];
+    for (const p of paras) {
+      if (xCount127(p) <= 272) units.push(p);
+      else units.push(...splitSentences127(p));
+    }
+    const tweets: string[] = [];
+    let cur = '';
+    const flush = () => { if (cur) { tweets.push(cur); cur = ''; } };
+    for (const unit of units) {
+      if (xCount127(unit) > 272) {
+        flush();
+        const words = unit.split(/\s+/); let chunk = '';
+        for (const w of words) {
+          if (chunk && xCount127(chunk + ' ' + w) > 272) { tweets.push(chunk); chunk = w; }
+          else chunk = chunk ? chunk + ' ' + w : w;
+        }
+        if (chunk) tweets.push(chunk);
+      } else if (cur && xCount127(cur + ' ' + unit) > 272) { flush(); cur = unit; }
+      else cur = cur ? cur + ' ' + unit : unit;
+    }
+    flush();
+    const numbered = tweets.map((t, i) =>
+      st.numbering === 'of' ? (i + 1) + '/' + tweets.length + ' ' + t
+        : st.numbering === 'slash' ? (i + 1) + '/ ' + t : t);
+    return { kind: 'post' as const, tweets, numbered, counts: numbered.map(xCount127) };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Wrote a good thread? Make it a LinkedIn post in one paste. Wrote a good LinkedIn post? Split it into a thread that fits X.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Direction">
+          <select className={inputCls} value={st.direction} onChange={(e) => set('direction', e.target.value)}>
+            <option value="thread">Thread to post</option><option value="post">Post to thread</option>
+          </select>
+        </Field>
+        {st.direction === 'post' ? (
+          <Field label="Numbering">
+            <select className={inputCls} value={st.numbering} onChange={(e) => set('numbering', e.target.value)}>
+              <option value="of">1/5, 2/5 …</option><option value="slash">1/, 2/ …</option><option value="none">No numbers</option>
+            </select>
+          </Field>
+        ) : null}
+      </div>
+      <Field label={st.direction === 'thread' ? 'X thread — blank line between tweets, or numbered 1/ 2/ 3/ (numbering is removed)' : 'LinkedIn post — paragraphs separated by a blank line'}>
+        <textarea className={inputCls} rows={10} value={st.text} onChange={(e) => set('text', e.target.value)} />
+      </Field>
+      {st.direction === 'thread' ? (
+        <>
+          <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={!!st.dropThreadWords} onChange={(e) => set('dropThreadWords', e.target.checked)} /> Drop thread words from the hook</label>
+            <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={!!st.dropSignoff} onChange={(e) => set('dropSignoff', e.target.checked)} /> Drop an X sign-off</label>
+            <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={!!st.shortParas} onChange={(e) => set('shortParas', e.target.checked)} /> Short paragraphs (two sentences at most)</label>
+            <label className="flex min-h-[44px] items-center gap-2"><input type="checkbox" checked={!!st.endQuestion} onChange={(e) => set('endQuestion', e.target.checked)} /> End with a question</label>
+          </div>
+          {st.endQuestion ? <Field label="Closing question"><input className={inputCls} value={st.question} onChange={(e) => set('question', e.target.value)} /></Field> : null}
+        </>
+      ) : null}
+      {r.kind === 'thread' ? (
+        <>
+          <p className="text-sm" role="status"><strong>LinkedIn post ready: {r.post.length.toLocaleString('en-US')} / 3,000 characters</strong> from {r.tweets.length} tweets read, {r.paras} paragraphs. Before “see more”: {r.hook.length} chars (about 210 characters or 3 lines show on desktop).{r.dropped ? ' Dropped the last tweet because it asks for an X action.' : ''}</p>
+          <Output label="LinkedIn post" text={r.post} />
+          <div className="flex flex-wrap gap-2"><CopyBtn text={r.post} label="Copy post" /></div>
+          {r.dropped ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Dropped: “{r.dropped}” Untick “Drop an X sign-off” to keep it.</p> : null}
+        </>
+      ) : (
+        <>
+          <p className="text-sm" role="status"><strong>{r.numbered.length} tweets</strong>, longest {Math.max(...r.counts, 0)} / 280 characters the way X counts them (links count as 23, most emoji as 2). Room for the numbering is kept in every tweet.</p>
+          <div className="space-y-2">
+            {r.numbered.map((t, i) => (
+              <div key={i} className="flex items-start gap-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+                <p className="flex-1 text-sm">{t}<span className="mt-1 block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.counts[i]} / 280</span></p>
+                <CopyBtn text={t} label="Copy" />
+              </div>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2"><CopyBtn text={r.numbered.join('\n\n')} label="Copy whole thread" /></div>
+        </>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, direction: 'thread', text: THREAD_EXAMPLE127 })}>Load the example thread</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, direction: 'post', text: POST_EXAMPLE127 })}>Load the example post</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ direction: 'thread', text: THREAD_EXAMPLE127, dropThreadWords: true, dropSignoff: true, shortParas: true, endQuestion: true, question: 'What would you add?', numbering: 'of' })}>Reset to the examples</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Numbers like 1/, 2/7 or (3/7) mark where each tweet starts and ends; without numbers each paragraph is a tweet, and a line of --- also splits. Saved in this browser only, never uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Posting time zone converter ---- */
+const TZ_LIST127 = ['Africa/Cairo', 'Africa/Johannesburg', 'Africa/Lagos', 'Africa/Nairobi', 'America/Anchorage', 'America/Argentina/Buenos_Aires', 'America/Bogota', 'America/Chicago', 'America/Denver', 'America/Lima', 'America/Los_Angeles', 'America/Mexico_City', 'America/New_York', 'America/Phoenix', 'America/Santiago', 'America/Sao_Paulo', 'America/Toronto', 'America/Vancouver', 'Asia/Bangkok', 'Asia/Dhaka', 'Asia/Dubai', 'Asia/Ho_Chi_Minh', 'Asia/Hong_Kong', 'Asia/Jakarta', 'Asia/Jerusalem', 'Asia/Karachi', 'Asia/Kathmandu', 'Asia/Kolkata', 'Asia/Kuala_Lumpur', 'Asia/Manila', 'Asia/Riyadh', 'Asia/Seoul', 'Asia/Shanghai', 'Asia/Singapore', 'Asia/Taipei', 'Asia/Tehran', 'Asia/Tokyo', 'Australia/Adelaide', 'Australia/Brisbane', 'Australia/Melbourne', 'Australia/Perth', 'Australia/Sydney', 'Europe/Amsterdam', 'Europe/Athens', 'Europe/Berlin', 'Europe/Brussels', 'Europe/Copenhagen', 'Europe/Dublin', 'Europe/Helsinki', 'Europe/Istanbul', 'Europe/Kyiv', 'Europe/Lisbon', 'Europe/London', 'Europe/Madrid', 'Europe/Oslo', 'Europe/Paris', 'Europe/Prague', 'Europe/Rome', 'Europe/Stockholm', 'Europe/Vienna', 'Europe/Warsaw', 'Europe/Zurich', 'Pacific/Auckland', 'Pacific/Honolulu', 'UTC'];
+type Place127 = { name: string; tz: string; time: string; note: string };
+const POSTING_EXAMPLE127 = {
+  yourTz: 'Asia/Kolkata', date: '', hour12: false,
+  places: [
+    { name: 'New York', tz: 'America/New_York', time: '09:00', note: 'LinkedIn post' },
+    { name: 'London', tz: 'Europe/London', time: '08:30', note: 'Newsletter' },
+    { name: 'Bengaluru', tz: 'Asia/Kolkata', time: '10:00', note: 'X thread' },
+  ] as Place127[],
+};
+const tzOffset127 = (date: Date, tz: string) => {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(date);
+  const get = (t: string) => +(parts.find((p) => p.type === t) || { value: '0' }).value;
+  return (Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute')) - date.getTime()) / 60000;
+};
+const offsetLabel127 = (mins: number) => {
+  const sign = mins < 0 ? '-' : '+';
+  const abs = Math.abs(Math.round(mins));
+  return 'UTC' + sign + Math.floor(abs / 60) + (abs % 60 ? ':' + pad125(abs % 60) : '');
+};
+function PostingTzTool() {
+  const [st, setSt] = useLocal120('zp-posting-tz-127', POSTING_EXAMPLE127);
+  const [search, setSearch] = useState('');
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const today = iso125(new Date());
+  const dateStr = st.date || today;
+  const r = useMemo(() => {
+    const base = parseDate125(dateStr) || new Date();
+    const fmtTime = (d: Date, tz: string) => new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: st.hour12 ? 'h12' : 'h23',
+    }).format(d);
+    const fmtDay = (d: Date, tz: string) => new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+    }).format(d);
+    const dayKey = (d: Date, tz: string) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+    const rows = (st.places as Place127[]).map((p) => {
+      const utc = zonedToUtc125(base, p.time || '09:00', p.tz);
+      const shift = Math.round((Date.parse(dayKey(utc, st.yourTz)) - Date.parse(dayKey(utc, p.tz))) / 86400000);
+      return { ...p, utc, yours: fmtTime(utc, st.yourTz), yourDay: fmtDay(utc, st.yourTz), shift, offset: offsetLabel127(tzOffset127(utc, p.tz)) };
+    }).sort((a, b) => a.utc.getTime() - b.utc.getTime());
+    const monday = addDays125(base, -((base.getDay() + 6) % 7));
+    const weekDays = Array.from({ length: 7 }, (_, i) => addDays125(monday, i));
+    const week = (st.places as Place127[]).map((p) => ({
+      place: p,
+      cells: weekDays.map((d) => fmtTime(zonedToUtc125(d, p.time || '09:00', p.tz), st.yourTz)),
+    }));
+    const allSame = week.every((w) => w.cells.every((c) => c === w.cells[0]));
+    const zones = Array.from(new Set([st.yourTz, ...(st.places as Place127[]).map((p) => p.tz)]));
+    const changes: string[] = [];
+    for (const tz of zones) {
+      let prev = tzOffset127(base, tz);
+      for (let i = 1; i <= 56; i++) {
+        const d = addDays125(base, i);
+        const off = tzOffset127(d, tz);
+        if (off !== prev) {
+          changes.push(tz + ' moves from ' + offsetLabel127(prev) + ' to ' + offsetLabel127(off) + ' around ' + fmtDay(d, tz));
+          prev = off;
+        }
+      }
+    }
+    const scheduleText = rows.map((row) => row.yours + ' your time (' + row.yourDay + (row.shift ? ', ' + (row.shift > 0 ? '+' : '') + row.shift + ' day' : '') + ') — ' + row.time + ' ' + row.name + ' (' + row.offset + ')' + (row.note ? ' · ' + row.note : '')).join('\n');
+    const weekText = week.map((w) => w.place.time + ' ' + w.place.name + ': ' + w.cells.join('  ')).join('\n');
+    return { base, rows, weekDays, week, allSame, changes, scheduleText, weekText, fmtDay, yourOffset: offsetLabel127(tzOffset127(base, st.yourTz)) };
+  }, [st, dateStr]);
+  const setPlace = (i: number, k: string, v: string) =>
+    set('places', st.places.map((p: Place127, j: number) => (j === i ? { ...p, [k]: v } : p)));
+  const matches = search.trim()
+    ? TZ_LIST127.filter((tz) => tz.toLowerCase().replace(/_/g, ' ').includes(search.trim().toLowerCase())).slice(0, 6)
+    : [];
+  const preset = (kind: string) => {
+    const sets: Record<string, Place127[]> = {
+      usukindia: POSTING_EXAMPLE127.places,
+      uscoasts: [
+        { name: 'New York', tz: 'America/New_York', time: '09:00', note: '' },
+        { name: 'Chicago', tz: 'America/Chicago', time: '09:00', note: '' },
+        { name: 'Los Angeles', tz: 'America/Los Angeles', time: '09:00', note: '' }],
+      ukeu: [
+        { name: 'London', tz: 'Europe/London', time: '08:30', note: '' },
+        { name: 'Berlin', tz: 'Europe/Berlin', time: '09:30', note: '' },
+        { name: 'Madrid', tz: 'Europe/Madrid', time: '09:30', note: '' }],
+      apac: [
+        { name: 'Bengaluru', tz: 'Asia/Kolkata', time: '10:00', note: '' },
+        { name: 'Singapore', tz: 'Asia/Singapore', time: '12:00', note: '' },
+        { name: 'Sydney', tz: 'Australia/Sydney', time: '17:00', note: '' }],
+      world: [
+        { name: 'New York', tz: 'America/New_York', time: '09:00', note: '' },
+        { name: 'London', tz: 'Europe/London', time: '14:00', note: '' },
+        { name: 'Bengaluru', tz: 'Asia/Kolkata', time: '19:30', note: '' },
+        { name: 'Sydney', tz: 'Australia/Sydney', time: '01:00', note: '' }],
+    };
+    set('places', sets[kind] || POSTING_EXAMPLE127.places);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Know when to hit publish. Set the time you want a post to go out where each audience lives, and see every one on your own clock, in order, with the day shift when it crosses midnight.</p>
+      <p className="text-sm" role="status"><strong>{r.rows.length} posts</strong>, each at its time in the audience's own zone, land {r.rows.length ? 'between ' + r.rows[0].yours + ' and ' + r.rows[r.rows.length - 1].yours : ''} your time ({st.yourTz}, {r.yourOffset}) on {r.fmtDay(r.base, st.yourTz)}.</p>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Your time</th><th className={thCls}>Their time</th><th className={thCls}>Place</th><th className={thCls}>What goes out</th></tr></thead>
+          <tbody>{r.rows.map((row, i) => (
+            <tr key={i} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}><strong>{row.yours}</strong>{row.shift ? ' (' + (row.shift > 0 ? '+' : '') + row.shift + ' day)' : ''}</td>
+              <td className={tdCls}>{row.time}</td>
+              <td className={tdCls}>{row.name} ({row.offset})</td>
+              <td className={tdCls}>{row.note || '—'}</td>
+            </tr>))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2"><CopyBtn text={r.scheduleText} label="Copy schedule" /></div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr><th className={thCls}>Post</th>{r.weekDays.map((d, i) => <th key={i} className={thCls}>{r.fmtDay(d, st.yourTz)}</th>)}</tr></thead>
+          <tbody>{r.week.map((w, i) => (
+            <tr key={i} className="border-t border-[#e6e7ea] dark:border-[#323238]">
+              <td className={tdCls}>{w.place.time} {w.place.name}</td>
+              {w.cells.map((c, j) => <td key={j} className={tdCls}>{c}</td>)}
+            </tr>))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.allSame ? 'Same times all week: no clock changes in these zones over these seven days.' : 'Times move during this week — a clock change lands in one of these zones.'}</p>
+      <div className="flex flex-wrap gap-2"><CopyBtn text={r.weekText} label="Copy the week" /></div>
+      <p className="text-sm"><strong>Clock changes ahead:</strong> {r.changes.length ? r.changes.join('; ') + '.' : 'no clock changes in the 8 weeks from ' + r.fmtDay(r.base, st.yourTz) + ' in any of these zones.'}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Your time zone">
+          <select className={inputCls} value={st.yourTz} onChange={(e) => set('yourTz', e.target.value)}>
+            {TZ_LIST127.map((tz) => <option key={tz} value={tz}>{tz.replace(/_/g, ' ')}</option>)}
+          </select>
+        </Field>
+        <Field label="Posting date — the date in each audience's own zone">
+          <input type="date" className={inputCls} value={dateStr} onChange={(e) => set('date', e.target.value)} />
+        </Field>
+      </div>
+      <div className="space-y-2">
+        <p className="text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Places and posting times — the time you want each post to go out where that audience lives</p>
+        {st.places.map((p: Place127, i: number) => (
+          <div key={i} className="grid gap-2 sm:grid-cols-[1fr_1fr_120px_1fr_44px]">
+            <input aria-label={'Place ' + (i + 1) + ' name'} className={inputCls} value={p.name} onChange={(e) => setPlace(i, 'name', e.target.value)} />
+            <select aria-label={'Place ' + (i + 1) + ' time zone'} className={inputCls} value={p.tz} onChange={(e) => setPlace(i, 'tz', e.target.value)}>
+              {TZ_LIST127.map((tz) => <option key={tz} value={tz}>{tz.replace(/_/g, ' ')}</option>)}
+            </select>
+            <input aria-label={'Place ' + (i + 1) + ' time there'} type="time" className={inputCls} value={p.time} onChange={(e) => setPlace(i, 'time', e.target.value)} />
+            <input aria-label={'Place ' + (i + 1) + ' what goes out'} className={inputCls} placeholder="What goes out (optional)" value={p.note} onChange={(e) => setPlace(i, 'note', e.target.value)} />
+            <button type="button" aria-label={'Remove place ' + (i + 1)} className="btn-secondary min-h-[44px] min-w-[44px]" disabled={st.places.length <= 1}
+              onClick={() => set('places', st.places.filter((_: Place127, j: number) => j !== i))}>×</button>
+          </div>
+        ))}
+      </div>
+      <Field label="Add a city or time zone">
+        <input className={inputCls} placeholder="Try Toronto, Dubai or Asia/Jakarta" value={search} onChange={(e) => setSearch(e.target.value)} />
+      </Field>
+      {matches.length ? (
+        <div className="flex flex-wrap gap-2">
+          {matches.map((tz) => (
+            <button key={tz} type="button" className="btn-secondary min-h-[44px]"
+              onClick={() => { set('places', [...st.places, { name: (tz.split('/').pop() || tz).replace(/_/g, ' '), tz, time: '09:00', note: '' }]); setSearch(''); }}>
+              Add {tz.replace(/_/g, ' ')}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" checked={!!st.hour12} onChange={(e) => set('hour12', e.target.checked)} /> 12-hour clock</label>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('usukindia')}>US, UK and India</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('uscoasts')}>US coasts</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('ukeu')}>UK and Europe</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('apac')}>Asia Pacific</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('world')}>Around the world</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POSTING_EXAMPLE127)}>Reset and forget my times</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Every time comes from your browser's own time zone data for the exact date, so daylight saving is applied, including the weeks when the US and Europe change clocks on different dates. This converts the times you choose; it has no data on when your audience is online. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- PRD template ---- */
+const PRD_EXAMPLE127 = {
+  name: 'Automatic payment reminders', author: 'Priya Shah', status: 'Draft', updated: '',
+  problem: 'Freelancers on Billfold wait an average of 23 days past the due date to get paid. Most chase late invoices by hand: they check which invoices are overdue, write an awkward email and try to remember when they last followed up. In our last survey, 6 in 10 paying users said chasing payments is the part of invoicing they dislike most.',
+  whyNow: 'Late payments are the top reason for cancellations in this quarter\'s exit surveys, and two competitors now include reminders in their free plans. We also just shipped card payments, so a reminder can carry a pay-now link for the first time.',
+  goals: 'Cut the average days late by 30% on invoices with reminders on\nGet 50% of active users to turn reminders on within 60 days of launch\nFewer support tickets about late payments',
+  nonGoals: 'Debt collection, late fees or interest\nSMS reminders\nReminders for quotes and estimates',
+  users: 'Solo freelancers and small studios who send 5 to 40 invoices a month. They are not finance people, and they worry about sounding rude to clients they want to keep.',
+  stories: 'As a freelancer, I want overdue invoices chased automatically so that I stop tracking due dates in my head.\nAs a freelancer, I want to edit the reminder wording so that it sounds like me.\nAs a client, I want a pay-now link in the reminder so that I can pay in one click.\nAs a freelancer, I want to pause reminders for one client so that I do not annoy someone who already promised to pay.',
+  must: 'Send reminders 3 days before, on, and 7 days after the due date\nEdit the default schedule and email templates\nPause or stop reminders per invoice and per client\nInclude the pay-now link and the invoice PDF\nStop all reminders the moment an invoice is paid',
+  should: 'Reminder history on the invoice page\nPolite, neutral and firm tone presets',
+  could: 'Suggest a send time from each client\'s payment history\nWeekly digest of reminders sent',
+  metrics: 'Average days late with reminders on vs. off (target: 30% fewer)\nShare of active users with reminders on (target: 50% at 60 days)\nSpam complaint rate on reminder emails under 0.1%\nSupport tickets tagged late payment down 20%',
+  inScope: 'Email reminders for invoices\nSettings page for the schedule and templates\nPause per invoice and per client',
+  outScope: 'SMS and WhatsApp reminders\nLate fees and interest\nTemplates in other languages (next quarter)',
+  risks: 'Clients mark reminders as spam and hurt our sending reputation\nUsers fear reminders will damage client relationships\nA reminder sent at 3am in the client\'s time zone looks robotic',
+  questions: 'Should reminders be on by default for new accounts?\nDo emails come from the user\'s name or from Billfold?\nHow many reminders before we stop?',
+  timeline: 'Design review | Dec 14\nBuild and internal testing | Jan 4 to Jan 22\nBeta with 50 users | Jan 25\nGeneral release | Feb 9',
+};
+function buildPrd127(st: any): string {
+  const bullets = (s: string) => lines127(s).map((l) => '- ' + l);
+  const parts: string[] = ['# ' + (st.name.trim() || 'Product requirements'), ''];
+  if (st.author.trim()) parts.push('**Author:** ' + st.author.trim() + '  ');
+  parts.push('**Status:** ' + st.status + (st.updated ? '  \n**Last updated:** ' + st.updated : ''), '');
+  const section = (title: string, body: string[]) => { if (body.length) parts.push('## ' + title, '', ...body, ''); };
+  section('Problem', st.problem.trim() ? [st.problem.trim()] : []);
+  section('Why now', st.whyNow.trim() ? [st.whyNow.trim()] : []);
+  section('Goals', bullets(st.goals));
+  section('Non-goals', bullets(st.nonGoals));
+  section('Users', st.users.trim() ? [st.users.trim()] : []);
+  section('User stories', bullets(st.stories));
+  const reqs: [string, string][] = [
+    ...lines127(st.must).map((l): [string, string] => ['Must', l]),
+    ...lines127(st.should).map((l): [string, string] => ['Should', l]),
+    ...lines127(st.could).map((l): [string, string] => ['Could', l]),
+  ];
+  if (reqs.length) {
+    parts.push('## Requirements', '', '| ID | Priority | Requirement |', '| --- | --- | --- |');
+    reqs.forEach((r, i) => parts.push('| R' + (i + 1) + ' | ' + r[0] + ' | ' + r[1].replace(/\|/g, '\\|') + ' |'));
+    parts.push('');
+  }
+  section('Success metrics', bullets(st.metrics));
+  section('Scope', [
+    ...(lines127(st.inScope).length ? ['**In scope**', '', ...bullets(st.inScope), ''] : []),
+    ...(lines127(st.outScope).length ? ['**Out of scope**', '', ...bullets(st.outScope)] : []),
+  ]);
+  section('Risks', bullets(st.risks));
+  section('Open questions', bullets(st.questions));
+  const milestones = lines127(st.timeline).map((l) => l.split('|').map((x) => x.trim()));
+  if (milestones.length) {
+    parts.push('## Timeline', '', '| Milestone | Date |', '| --- | --- |');
+    milestones.forEach((m) => parts.push('| ' + (m[0] || '') + ' | ' + (m[1] || '') + ' |'));
+    parts.push('');
+  }
+  return parts.join('\n').trim() + '\n';
+}
+function PrdTool() {
+  const [st, setSt] = useLocal120('zp-prd-127', PRD_EXAMPLE127);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const md = useMemo(() => buildPrd127(st), [st]);
+  const reqCount = lines127(st.must).length + lines127(st.should).length + lines127(st.could).length;
+  const filled = ['problem', 'whyNow', 'goals', 'users', 'stories', 'metrics', 'risks', 'questions', 'timeline']
+    .filter((k) => String((st as any)[k] || '').trim()).length;
+  const area = (label: string, k: string, rows = 3) => (
+    <Field label={label}><textarea className={inputCls} rows={rows} value={(st as any)[k]} onChange={(e) => set(k, e.target.value)} /></Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A product requirements doc your team will actually read. Fill in the sections, watch the document build itself, and copy it as Markdown.</p>
+      <p className="text-sm" role="status"><strong>{st.name || 'Untitled PRD'} — {st.status}</strong>, {reqCount} requirements numbered R1–R{reqCount}, {filled} of 9 main sections filled. Empty sections are left out of the document.</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRD_EXAMPLE127)}>Example: payment reminders</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(Object.fromEntries(Object.keys(PRD_EXAMPLE127).map((k) => [k, k === 'status' ? 'Draft' : ''])))}>Blank template</button>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Feature or project name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Author"><input className={inputCls} value={st.author} onChange={(e) => set('author', e.target.value)} /></Field>
+        <Field label="Status">
+          <select className={inputCls} value={st.status} onChange={(e) => set('status', e.target.value)}>
+            <option>Draft</option><option>In review</option><option>Approved</option><option>In progress</option><option>Shipped</option>
+          </select>
+        </Field>
+        <Field label="Last updated"><input type="date" className={inputCls} value={st.updated} onChange={(e) => set('updated', e.target.value)} /></Field>
+      </div>
+      {area('Problem — who hurts, how often, and what it costs them. Use evidence: quotes, numbers, tickets', 'problem', 4)}
+      {area('Why now — what changed that makes this the right time', 'whyNow')}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {area('Goals — one per line, outcomes not features', 'goals')}
+        {area('Non-goals — one per line, what this will not try to do', 'nonGoals')}
+      </div>
+      {area('Users — who uses it and what they care about', 'users')}
+      {area('User stories — one per line: As a [user], I want [action] so that [benefit]', 'stories', 4)}
+      <div className="grid gap-4 sm:grid-cols-3">
+        {area('Must have — without these it does not ship', 'must', 5)}
+        {area('Should have — important, but the release works without them', 'should', 5)}
+        {area('Could have — nice extras if time allows', 'could', 5)}
+      </div>
+      {area('Success metrics — one per line, with a target and a time frame', 'metrics', 4)}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {area('In scope — one per line', 'inScope')}
+        {area('Out of scope — one per line, say it now to save arguments later', 'outScope')}
+        {area('Risks — one per line', 'risks')}
+        {area('Open questions — one per line, who answers them and by when', 'questions')}
+      </div>
+      {area('Timeline — one milestone per line: Milestone | Date', 'timeline', 4)}
+      <Output label="Preview — Markdown" text={md} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename={(slug125(st.name) || 'prd') + '.md'} label="Download .md" type="text/markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRD_EXAMPLE127)}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Write the problem and why now first; goals, users and stories follow from them. Requirements become a numbered table (R1, R2…) your team can refer to in tickets. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Pre and post-money valuation ---- */
+const PREPOST_EXAMPLE127 = { currency: '$', quoted: 'pre', valuation: '8000000', raised: '2000000', shares: '10000000' };
+function PrePostMoneyTool() {
+  const [st, setSt] = useLocal120('zp-prepost-127', PREPOST_EXAMPLE127);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const cur = st.currency || '$';
+  const r = useMemo(() => {
+    const valuation = Math.max(0, num124(st.valuation));
+    const raised = Math.max(0, num124(st.raised));
+    const shares = Math.max(0, num124(st.shares));
+    const pre = st.quoted === 'post' ? Math.max(0, valuation - raised) : valuation;
+    const post = st.quoted === 'post' ? valuation : valuation + raised;
+    const investors = post > 0 ? (raised / post) * 100 : 0;
+    const price = shares > 0 ? pre / shares : 0;
+    const newShares = price > 0 ? raised / price : 0;
+    const otherInvestors = st.quoted === 'post'
+      ? (post + raised > 0 ? (raised / (post + raised)) * 100 : 0)
+      : (pre > 0 ? (raised / pre) * 100 : 0);
+    return { valuation, raised, shares, pre, post, investors, price, newShares, otherInvestors };
+  }, [st]);
+  const summary = 'Investors get ' + pct126(r.investors) + ': ' + money124(cur, r.raised) + ' at ' + money124(cur, r.pre) +
+    ' pre-money is ' + money124(cur, r.post) + ' post-money. Existing shareholders keep ' + pct126(100 - r.investors) +
+    (r.price ? '. Price per share ' + cur + r.price.toFixed(4) + ', ' + Math.round(r.newShares).toLocaleString('en-US') + ' new shares, ' +
+      Math.round(r.shares + r.newShares).toLocaleString('en-US') + ' after the round.' : '.');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Was that valuation pre-money or post-money? Enter the number you were quoted and the amount raised, and see what investors get and the price per share.</p>
+      <p className="text-sm" role="status"><strong>Investors get {pct126(r.investors)}</strong> — {money124(cur, r.raised)} at {money124(cur, r.pre)} pre-money is {money124(cur, r.post)} post-money. Existing shareholders keep {pct126(100 - r.investors)}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Pre-money" value={money124(cur, r.pre)} note="before the money goes in" />
+        <Stat124 label="Post-money" value={money124(cur, r.post)} note="pre-money plus the raise" />
+        <Stat124 label="Price per share" value={cur + r.price.toFixed(4)} note="pre-money divided by shares" />
+        <Stat124 label="New shares issued" value={Math.round(r.newShares).toLocaleString('en-US')} note={Math.round(r.shares + r.newShares).toLocaleString('en-US') + ' after the round'} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Cur124 value={cur} onChange={(v) => set('currency', v)} />
+        <Field label="The valuation you were quoted is">
+          <select className={inputCls} value={st.quoted} onChange={(e) => set('quoted', e.target.value)}>
+            <option value="pre">Pre-money (before the money)</option>
+            <option value="post">Post-money (after the money)</option>
+          </select>
+        </Field>
+        <Field label={'Valuation (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.valuation} onChange={(e) => set('valuation', e.target.value)} /></Field>
+        <Field label={'Amount raised (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.raised} onChange={(e) => set('raised', e.target.value)} /></Field>
+        <Field label="Shares outstanding before the round — optional, fully diluted, for the price per share"><input className={inputCls} inputMode="decimal" value={st.shares} onChange={(e) => set('shares', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, quoted: 'pre', valuation: '6000000', raised: '1500000', shares: '10000000' })}>Seed round</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ currency: cur, quoted: 'post', valuation: '10000000', raised: '2000000', shares: '10000000' })}>Post-money quote</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PREPOST_EXAMPLE127)}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">On a {money124(cur, r.valuation)} valuation with a {money124(cur, r.raised)} raise, investors get {pct126(st.quoted === 'pre' ? r.investors : r.otherInvestors)} if it is pre-money but {pct126(st.quoted === 'post' ? r.investors : r.otherInvestors)} if it is post-money — always ask which one is meant. Fully diluted means all shares that exist or could exist, including granted options and the unallocated pool. Y Combinator's standard SAFE since 2018 uses a post-money cap. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -19210,6 +20069,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'passive-voice-checker': return <PassiveVoiceTool />;
     case 'payment-fee-calculator': return <PaymentFeeTool />;
     case 'pipeline-coverage-calculator': return <PipelineCoverageTool />;
+    case 'poll-results-visualizer': return <PollResultsTool />;
+    case 'positioning-statement-builder': return <PositioningTool />;
+    case 'post-repurposer': return <PostRepurposerTool />;
+    case 'posting-time-zone-converter': return <PostingTzTool />;
+    case 'prd-template': return <PrdTool />;
+    case 'pre-and-post-money-valuation-calculator': return <PrePostMoneyTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
