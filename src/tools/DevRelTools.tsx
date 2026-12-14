@@ -14966,6 +14966,942 @@ function KeywordDensityTool() {
   );
 }
 
+
+/* ================= Batch 122 — brokefounder pack part 16 =================
+   keyword-match-type-formatter, keyword-mixer,
+   late-payment-interest-calculator, launch-checklist,
+   launch-day-timeline, lead-scoring-calculator.
+   (linkedin-post-formatter / markdown-editor / markdown-to-pdf already
+   ours; lorem-ipsum-generator = lorem-ipsum — SAME, not duplicated.) */
+
+const lines122 = (s: string) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+const csv122 = (v: any) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+const num122 = (v: any) => {
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : 0;
+};
+const money122 = (cur: string, n: number) =>
+  cur + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/* ---- Keyword match type formatter ---- */
+const KW_MATCH_EXAMPLE122 = [
+  'Invoice software', 'invoice software', '+free +invoice +template', '[invoice app]',
+  '"billing software for freelancers"', 'best invoicing app!!',
+  'invoice generator, invoice maker, Invoice Maker', '50% off invoicing software',
+  '-cheap invoice software', 'recurring billing @ saas',
+  'how do i create a professional invoice for my small business clients online for free',
+  'online invoicing for small business', 'invoice software',
+].join('\n');
+
+function KeywordMatchTypeTool() {
+  const [st, setSt] = useLocal120('zp-kw-match-122', {
+    text: KW_MATCH_EXAMPLE122, mode: 'keywords', broad: true, phrase: true, exact: true,
+    lower: true, trim: true, dedupe: true, strip: true, limit: true, maxWords: '10',
+    campaign: '', adgroup: '',
+  });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const built = useMemo(() => {
+    const maxWords = Math.max(1, Math.min(20, Math.round(num122(st.maxWords)) || 10));
+    const entries: { line: number; typed: string; keyword: string; changes: string[] }[] = [];
+    String(st.text || '').split('\n').forEach((rawLine, li) => {
+      rawLine.split(',').forEach((part) => {
+        const typed = part.trim();
+        if (!typed) return;
+        const changes: string[] = [];
+        let kw = typed;
+        if (/^\+/.test(kw) || /\s\+/.test(kw)) { kw = kw.replace(/\+/g, ' '); changes.push('+ signs removed'); }
+        if (/^[-"[]/.test(kw) || /["\]]$/.test(kw)) {
+          kw = kw.replace(/^[-"[]+/, '').replace(/["\]]+$/, '');
+          changes.push('Match-type marks removed');
+        }
+        if (st.strip) {
+          const bad = Array.from(new Set(kw.match(/[!@%*,]/g) || []));
+          if (bad.length) { kw = kw.replace(/[!@%*,]/g, ' '); changes.push('Removed ' + bad.join(' ')); }
+        }
+        if (st.trim) kw = kw.replace(/\s+/g, ' ').trim();
+        if (st.lower) kw = kw.toLowerCase();
+        if (st.limit && kw.split(' ').filter(Boolean).length > maxWords) {
+          kw = kw.split(' ').filter(Boolean).slice(0, maxWords).join(' ');
+          changes.push('Cut to ' + maxWords + ' words');
+        }
+        kw = kw.replace(/\s+/g, ' ').trim();
+        if (kw) entries.push({ line: li + 1, typed, keyword: kw, changes });
+      });
+    });
+    const seen = new Map<string, number>();
+    const kept: typeof entries = [];
+    const dupes: { line: number; typed: string; sameAs: number }[] = [];
+    entries.forEach((e) => {
+      const key = e.keyword.toLowerCase();
+      if (st.dedupe && seen.has(key)) dupes.push({ line: e.line, typed: e.typed, sameAs: seen.get(key)! });
+      else { if (!seen.has(key)) seen.set(key, e.line); kept.push(e); }
+    });
+    const neg = st.mode === 'negative';
+    const wrap = (kw: string, type: string) =>
+      type === 'phrase' ? (neg ? '-"' + kw + '"' : '"' + kw + '"')
+        : type === 'exact' ? (neg ? '-[' + kw + ']' : '[' + kw + ']')
+          : (neg ? '-' + kw : kw);
+    const types = [
+      ...(st.broad ? [{ id: 'broad', label: neg ? 'Negative broad' : 'Broad' }] : []),
+      ...(st.phrase ? [{ id: 'phrase', label: neg ? 'Negative phrase' : 'Phrase' }] : []),
+      ...(st.exact ? [{ id: 'exact', label: neg ? 'Negative exact' : 'Exact' }] : []),
+    ];
+    const lists = types.map((t) => ({ ...t, lines: kept.map((e) => wrap(e.keyword, t.id)) }));
+    const allText = lists.map((l) => l.lines.join('\n')).filter(Boolean).join('\n');
+    const csv = ['Campaign,Ad Group,Keyword,Match Type',
+      ...lists.flatMap((l) => l.lines.map((line) =>
+        [st.campaign, st.adgroup, line, l.label].map(csv122).join(',')))].join('\n');
+    return { kept, dupes, lists, allText, csv, cleaned: entries.filter((e) => e.changes.length) };
+  }, [st]);
+  const totalLines = built.lists.reduce((a, l) => a + l.lines.length, 0);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste a messy keyword list and get it back cleaned and wrapped for Google Ads or Microsoft Advertising: plain for broad, "quotes" for phrase, [brackets] for exact, with a minus in front for negatives.</p>
+      <p className="text-sm" role="status"><strong>{built.kept.length} keywords, {totalLines} lines.</strong> {built.cleaned.length} lines cleaned, {built.dupes.length} duplicates removed.</p>
+      <Field label="Keyword list — one per line, or separated by commas. Existing marks like &quot;phrase&quot;, [exact], -negative or +word are removed first">
+        <textarea className="input-field font-mono text-xs" rows={10} value={st.text} onChange={(e) => set('text', e.target.value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Make them">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+            <option value="keywords">Keywords</option>
+            <option value="negative">Negative keywords</option>
+          </select>
+        </Field>
+        <Field label="Most words (Google Ads allows 10)">
+          <input type="number" min={1} max={20} className={inputCls} value={st.maxWords} onChange={(e) => set('maxWords', e.target.value)} />
+        </Field>
+        <Field label="Campaign (for the CSV, optional)"><input className={inputCls} value={st.campaign} onChange={(e) => set('campaign', e.target.value)} /></Field>
+        <Field label="Ad group (for the CSV, optional)"><input className={inputCls} value={st.adgroup} onChange={(e) => set('adgroup', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {([['broad', 'Broad'], ['phrase', '"Phrase"'], ['exact', '[Exact]'], ['lower', 'Lower case'],
+          ['trim', 'Trim spaces'], ['dedupe', 'Remove duplicates'],
+          ['strip', 'Strip characters ad platforms reject (! @ % , *)'],
+          ['limit', 'Limit the number of words']] as [string, string][]).map(([k, label]) => (
+          <label key={k} className="flex min-h-[44px] items-center gap-2 text-sm">
+            <input type="checkbox" className="h-5 w-5" checked={!!st[k]} onChange={(e) => set(k, e.target.checked)} />{label}
+          </label>
+        ))}
+      </div>
+      {built.lists.map((l) => (
+        <div key={l.id} className="space-y-2">
+          <Output label={l.label + ' (' + l.lines.length + ')'} text={l.lines.join('\n') || 'Nothing yet — add keywords above.'} />
+          <div className="flex flex-wrap gap-2">
+            <CopyBtn text={l.lines.join('\n')} label={'Copy ' + l.label.toLowerCase()} />
+            <DlBtn text={l.lines.join('\n') + '\n'} filename={'keywords-' + l.id + '.txt'} label="Download .txt" />
+          </div>
+        </div>
+      ))}
+      {built.cleaned.length ? (
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Lines cleaned ({built.cleaned.length})</th><th className={th120}>You typed</th><th className={th120}>Keyword</th><th className={th120}>What changed</th></tr></thead>
+            <tbody>{built.cleaned.map((e, i) => (
+              <tr key={i} className={row120}><td className={td120}>{e.line}</td><td className={td120}>{e.typed}</td><td className={td120}>{e.keyword}</td><td className={td120}>{e.changes.join('; ')}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ) : null}
+      {built.dupes.length ? (
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Duplicates removed ({built.dupes.length})</th><th className={th120}>You typed</th><th className={th120}>Same as line</th></tr></thead>
+            <tbody>{built.dupes.map((d, i) => (
+              <tr key={i} className={row120}><td className={td120}>{d.line}</td><td className={td120}>{d.typed}</td><td className={td120}>{d.sameAs}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={built.allText} label="Copy all" />
+        <DlBtn text={built.csv + '\n'} filename="keywords.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: KW_MATCH_EXAMPLE122, mode: 'keywords', broad: true, phrase: true, exact: true, lower: true, trim: true, dedupe: true, strip: true, limit: true, maxWords: '10', campaign: '', adgroup: '' })}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Duplicates are compared after cleaning, ignoring case and extra spaces, as the ad platforms do; the first copy is kept. Broad match modifier (+word) is not offered: Google retired it in 2021 and folded it into phrase match, so + signs are removed. Your list and settings are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Keyword mixer ---- */
+const MIXER_EXAMPLES122: Record<string, any> = {
+  saas: { lists: ['invoice\ninvoicing\nbilling', 'software\napp\ntool', 'for freelancers\nfor small business', ''], join: ' ', match: 'all' },
+  local: { lists: ['plumber\nplumbing\nemergency plumber', 'near me\nin Austin\nin Round Rock', '24 hour\nsame day\ncheap', ''], join: ' ', match: 'all' },
+  domain: { lists: ['get\ntry\nuse\nhello', 'invoice\nbilling\nledger', 'app\nhq\nly\nbase', ''], join: '', match: 'plain' },
+};
+function KeywordMixerTool() {
+  const [st, setSt] = useLocal120('zp-kw-mixer-122', {
+    lists: MIXER_EXAMPLES122.saas.lists, everyOrder: false, join: ' ', match: 'all', lower: true, dedupe: true,
+  });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const built = useMemo(() => {
+    const lists = (st.lists as string[]).map((l) => lines122(l)).filter((l) => l.length);
+    const orders: string[][][] = [];
+    const permute = (arr: string[][], prefix: string[][]) => {
+      if (!arr.length) { orders.push(prefix); return; }
+      arr.forEach((item, i) => permute(arr.filter((_, j) => j !== i), [...prefix, item]));
+    };
+    if (lists.length) { if (st.everyOrder) permute(lists, []); else orders.push(lists); }
+    let combos: string[] = [];
+    orders.forEach((order) => {
+      let acc = [''];
+      order.forEach((list) => {
+        const next: string[] = [];
+        acc.forEach((a) => list.forEach((b) => next.push(a ? a + st.join + b : b)));
+        acc = next;
+      });
+      combos = combos.concat(acc);
+    });
+    if (st.lower) combos = combos.map((c) => c.toLowerCase());
+    if (st.dedupe) combos = Array.from(new Set(combos));
+    const wrap = (c: string, type: string) => type === 'phrase' ? '"' + c + '"' : type === 'exact' ? '[' + c + ']' : c;
+    const types = st.match === 'all' ? ['plain', 'phrase', 'exact'] : [st.match];
+    const outLines = types.flatMap((t) => combos.map((c) => wrap(c, t)));
+    const csv = st.match === 'all'
+      ? ['Broad,Phrase,Exact', ...combos.map((c) => [c, '"' + c + '"', '[' + c + ']'].map(csv122).join(','))].join('\n')
+      : ['Keyword', ...outLines.map((l) => csv122(l))].join('\n');
+    const sizes = lists.map((l) => l.length);
+    return { lists, combos, outLines, csv, sizes, orderCount: orders.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Put products, modifiers and audiences in separate lists and get every combination in one go, wrapped in the match types your ad platform expects.</p>
+      <p className="text-sm" role="status"><strong>{built.outLines.length} lines</strong> — {built.sizes.join(' × ') || '0'} = {built.combos.length} combinations{built.orderCount > 1 ? ' in ' + built.orderCount + ' list orders' : ''}{st.match === 'all' ? ' × 3 match types' : ''}.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {(st.lists as string[]).map((list, i) => (
+          <Field key={i} label={'List ' + (i + 1) + ' — ' + (lines122(list).length ? lines122(list).length + ' items' : 'empty')}>
+            <textarea className="input-field font-mono text-xs" rows={5} value={list}
+              onChange={(e) => { const next = [...st.lists]; next[i] = e.target.value; set('lists', next); }} />
+          </Field>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Join words with">
+          <select className={inputCls} value={st.join} onChange={(e) => set('join', e.target.value)}>
+            <option value=" ">Space</option><option value="">Nothing</option><option value="-">Hyphen</option>
+          </select>
+        </Field>
+        <Field label="Match type">
+          <select className={inputCls} value={st.match} onChange={(e) => set('match', e.target.value)}>
+            <option value="plain">Plain (broad)</option><option value="phrase">&quot;Phrase&quot;</option>
+            <option value="exact">[Exact]</option><option value="all">All three</option>
+          </select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.everyOrder} onChange={(e) => set('everyOrder', e.target.checked)} />Also every order of the lists</label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.lower} onChange={(e) => set('lower', e.target.checked)} />Lower case</label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.dedupe} onChange={(e) => set('dedupe', e.target.checked)} />Remove repeats</label>
+      </div>
+      <Output label="Your keywords" text={built.outLines.slice(0, 500).join('\n') + (built.outLines.length > 500 ? '\n… and ' + (built.outLines.length - 500) + ' more lines in the download.' : '') || 'Fill at least one list above.'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={built.outLines.join('\n')} label="Copy all" />
+        <DlBtn text={built.outLines.join('\n') + '\n'} filename="keywords.txt" label="Download TXT" />
+        <DlBtn text={built.csv + '\n'} filename="keywords.csv" label="Download CSV" type="text/csv" />
+        {([['saas', 'SaaS search ads'], ['local', 'Local service'], ['domain', 'Domain ideas']] as [string, string][]).map(([k, label]) => (
+          <button key={k} type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => setSt({ ...st, lists: MIXER_EXAMPLES122[k].lists, join: MIXER_EXAMPLES122[k].join, match: MIXER_EXAMPLES122[k].match })}>{label}</button>
+        ))}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">One word or phrase per line; fill 2 to 4 lists and empty ones are skipped. Plain lines are broad match in Google Ads and Microsoft Ads. With all three match types, the text lists every plain keyword, then every phrase match, then every exact match; the CSV puts them side by side. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Late payment interest calculator ---- */
+const LATE_RULES122: Record<string, { label: string; currency: string; plus: number; fixedLabel: string; note: string }> = {
+  eu: { label: 'EU directive', currency: '€', plus: 8, fixedLabel: '€40.00 per late invoice', note: 'EU Late Payment Directive (2011/7/EU): ECB reference rate plus 8 points, plus €40 fixed compensation per late invoice.' },
+  uk: { label: 'UK', currency: '£', plus: 8, fixedLabel: '£40 / £70 / £100 by debt size', note: 'UK Late Payment of Commercial Debts (Interest) Act: Bank of England base rate plus 8 points, plus fixed compensation of £40 (debt under £1,000), £70 (£1,000 to £9,999.99) or £100 (£10,000 and up).' },
+  france: { label: 'France', currency: '€', plus: 10, fixedLabel: '€40.00 per late invoice', note: 'France: where the contract sets no rate, the ECB refinancing rate plus 10 points applies, plus a €40 flat recovery indemnity per late invoice.' },
+  custom: { label: 'Custom', currency: '€', plus: 0, fixedLabel: 'Your fixed fee per late invoice', note: 'Your own contract terms: enter the rate and fixed fee your terms set.' },
+};
+const LATE_EXAMPLE122 = {
+  rule: 'eu', currency: '€', refRate: '2', customRate: '18', customPer: 'year', fixedFee: '40',
+  invoices: [{ name: 'INV-1042', amount: '4800', due: '2026-09-15', paid: '2026-10-20' }],
+};
+function LatePaymentTool() {
+  const [st, setSt] = useLocal120('zp-late-pay-122', LATE_EXAMPLE122);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const rule = LATE_RULES122[st.rule] || LATE_RULES122.eu;
+  const annualRate = st.rule === 'custom'
+    ? num122(st.customRate) * (st.customPer === 'month' ? 12 : 1)
+    : num122(st.refRate) + rule.plus;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const rows = (st.invoices as any[]).map((inv) => {
+    const amount = num122(inv.amount);
+    const due = inv.due ? new Date(inv.due + 'T00:00:00') : null;
+    const paid = inv.paid ? new Date(inv.paid + 'T00:00:00') : null;
+    const end = paid || today;
+    const days = due ? Math.round((end.getTime() - due.getTime()) / 86400000) : 0;
+    const late = days > 0 && amount > 0;
+    const interest = late ? amount * (annualRate / 100) * (days / 365) : 0;
+    const fixed = !late ? 0
+      : st.rule === 'uk' ? (amount < 1000 ? 40 : amount < 10000 ? 70 : 100)
+        : st.rule === 'custom' ? num122(st.fixedFee) : 40;
+    return { ...inv, amount, days, late, interest, fixed, claim: interest + fixed, unpaid: !paid };
+  });
+  const lateRows = rows.filter((r) => r.late);
+  const totalInterest = lateRows.reduce((a, r) => a + r.interest, 0);
+  const totalFixed = lateRows.reduce((a, r) => a + r.fixed, 0);
+  const totalClaim = totalInterest + totalFixed;
+  const maxDays = lateRows.reduce((a, r) => Math.max(a, r.days), 0);
+  const perDay = lateRows.filter((r) => r.unpaid).reduce((a, r) => a + r.amount * (annualRate / 100) / 365, 0);
+  const fmtDate = (d: string) => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
+  const reminder = lateRows.map((r) =>
+    'Invoice ' + (r.name || '—') + ' for ' + money122(st.currency, r.amount) + ' was due on ' + fmtDate(r.due) +
+    (r.paid ? ' and paid on ' + fmtDate(r.paid) : ' and is still unpaid') + ', ' + r.days + ' days late. ' +
+    'Late payment interest at ' + annualRate + '% a year comes to ' + money122(st.currency, r.interest) +
+    ' plus ' + money122(st.currency, r.fixed) + ' fixed compensation for recovery costs. ' +
+    'Please pay the ' + money122(st.currency, r.claim) + ' now due.').join('\n\n');
+  const csv = ['Invoice,Amount,Due,Paid,Days late,Interest,Fixed compensation,Claim',
+    ...rows.map((r) => [r.name, r.amount.toFixed(2), r.due, r.paid || '', r.days, r.interest.toFixed(2), r.fixed.toFixed(2), r.claim.toFixed(2)].map(csv122).join(','))].join('\n');
+  const setInv = (i: number, k: string, v: string) => {
+    const next = (st.invoices as any[]).map((inv, j) => j === i ? { ...inv, [k]: v } : inv);
+    set('invoices', next);
+  };
+  const presets: [string, any][] = [
+    ['EU invoice, 35 days late', LATE_EXAMPLE122],
+    ['UK, three invoices', { rule: 'uk', currency: '£', refRate: '4', customRate: '18', customPer: 'year', fixedFee: '40', invoices: [
+      { name: 'INV-201', amount: '850', due: '2026-09-01', paid: '2026-10-01' },
+      { name: 'INV-202', amount: '4200', due: '2026-09-10', paid: '2026-10-25' },
+      { name: 'INV-203', amount: '15000', due: '2026-08-15', paid: '2026-10-14' }] }],
+    ['France, terms set no rate', { rule: 'france', currency: '€', refRate: '2', customRate: '18', customPer: 'year', fixedFee: '40', invoices: [
+      { name: 'F-1042', amount: '4800', due: '2026-09-15', paid: '2026-10-20' }] }],
+    ['Custom: 1.5% a month', { rule: 'custom', currency: '$', refRate: '2', customRate: '1.5', customPer: 'month', fixedFee: '25', invoices: [
+      { name: 'INV-1042', amount: '4800', due: '2026-09-15', paid: '2026-10-20' }] }],
+  ];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A client paid late? Enter your invoices with their due and paid dates to see the statutory interest and fixed compensation you can claim, and copy a reminder to send.</p>
+      <p className="text-sm" role="status"><strong>{maxDays} days late — late payment claim {money122(st.currency, totalClaim)}.</strong> At {annualRate}% a year, interest {money122(st.currency, totalInterest)} plus fixed compensation {money122(st.currency, totalFixed)}.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Interest" value={money122(st.currency, totalInterest)} sub={'simple, ' + annualRate + '% a year'} />
+        <Stat120 label="Fixed compensation" value={money122(st.currency, totalFixed)} sub={rule.fixedLabel} />
+        <Stat120 label="Total owed" value={money122(st.currency, totalClaim)} sub={lateRows.some((r) => r.unpaid) ? 'including unpaid invoices' : 'claim only, the invoices are paid'} />
+        <Stat120 label="Interest per day" value={perDay > 0 ? money122(st.currency, perDay) : 'n/a'} sub={perDay > 0 ? 'while unpaid' : 'nothing unpaid'} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Where the law applies">
+          <select className={inputCls} value={st.rule} onChange={(e) => {
+            const r = e.target.value;
+            setSt({ ...st, rule: r, currency: LATE_RULES122[r].currency });
+          }}>
+            {Object.entries(LATE_RULES122).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+        </Field>
+        <Field label="Currency">
+          <select className={inputCls} value={st.currency} onChange={(e) => set('currency', e.target.value)}>
+            <option value="€">€ EUR</option><option value="£">£ GBP</option><option value="$">$ USD</option><option value="₹">₹ INR</option>
+          </select>
+        </Field>
+        {st.rule === 'custom' ? (
+          <Field label="Your rate">
+            <span className="flex gap-2">
+              <input type="number" step="0.1" className={inputCls} value={st.customRate} onChange={(e) => set('customRate', e.target.value)} />
+              <select aria-label="Rate period" className={inputCls} value={st.customPer} onChange={(e) => set('customPer', e.target.value)}>
+                <option value="year">% a year</option><option value="month">% a month</option>
+              </select>
+            </span>
+          </Field>
+        ) : (
+          <Field label={(st.rule === 'uk' ? 'Bank of England base rate' : 'ECB reference rate') + ' — the late rate is this plus ' + rule.plus + ' points: ' + annualRate + '% a year'}>
+            <input type="number" step="0.05" className={inputCls} value={st.refRate} onChange={(e) => set('refRate', e.target.value)} />
+          </Field>
+        )}
+      </div>
+      {st.rule === 'custom' ? (
+        <Field label="Fixed fee per late invoice"><input type="number" step="1" className={inputCls} value={st.fixedFee} onChange={(e) => set('fixedFee', e.target.value)} /></Field>
+      ) : null}
+      <div className="space-y-3">
+        {(st.invoices as any[]).map((inv, i) => (
+          <div key={i} className="grid gap-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-5">
+            <Field label="Invoice"><input className={inputCls} value={inv.name} onChange={(e) => setInv(i, 'name', e.target.value)} /></Field>
+            <Field label={'Amount (' + st.currency + ')'}><input type="number" step="0.01" className={inputCls} value={inv.amount} onChange={(e) => setInv(i, 'amount', e.target.value)} /></Field>
+            <Field label="Due date"><input type="date" className={inputCls} value={inv.due} onChange={(e) => setInv(i, 'due', e.target.value)} /></Field>
+            <Field label="Paid date (empty = still unpaid)"><input type="date" className={inputCls} value={inv.paid} onChange={(e) => setInv(i, 'paid', e.target.value)} /></Field>
+            <span className="flex items-end"><button type="button" className="btn-secondary min-h-[44px]" disabled={(st.invoices as any[]).length < 2}
+              onClick={() => set('invoices', (st.invoices as any[]).filter((_, j) => j !== i))}>Remove</button></span>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => set('invoices', [...st.invoices, { name: 'INV-' + (1043 + (st.invoices as any[]).length), amount: '', due: '', paid: '' }])}>Add invoice</button>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Invoice</th><th className={th120}>Amount</th><th className={th120}>Due</th><th className={th120}>Paid</th><th className={th120}>Days late</th><th className={th120}>Interest</th><th className={th120}>Fixed</th><th className={th120}>Claim</th></tr></thead>
+          <tbody>{rows.map((r, i) => (
+            <tr key={i} className={row120}>
+              <td className={td120}>{r.name || '—'}</td><td className={td120}>{money122(st.currency, r.amount)}</td>
+              <td className={td120}>{fmtDate(r.due)}</td><td className={td120}>{r.paid ? fmtDate(r.paid) : 'unpaid'}</td>
+              <td className={td120}>{r.days}</td><td className={td120}>{money122(st.currency, r.interest)}</td>
+              <td className={td120}>{money122(st.currency, r.fixed)}</td><td className={td120}><strong>{money122(st.currency, r.claim)}</strong></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <Output label="Reminder to send" text={reminder || 'No late invoices yet — add an invoice paid after its due date.'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={reminder} label="Copy reminder" />
+        <DlBtn text={csv + '\n'} filename="late-payment-claim.csv" label="Download CSV" type="text/csv" />
+        {presets.map(([label, preset]) => (
+          <button key={label} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(preset)}>{label}</button>
+        ))}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{rule.note} How it counts: simple interest, day by day, on a 365-day year, from the day after the due date to the payment date (or today if still unpaid). Reference rates change every six months and this page cannot look them up, so check the rate that applied to your invoice. Some countries and contracts differ, and public bodies or consumers follow other rules. An estimate, not legal advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Launch checklist ---- */
+const LAUNCH122: [string, [string, string][]][] = [
+  ['Two weeks before', [
+    ['Pick the launch day and put it in your calendar', 'Midweek days tend to get the most traffic on Product Hunt and Hacker News. Check nothing big in your niche lands the same day.'],
+    ['Set up analytics with sign-up and payment events', 'You only get one launch spike. Without events you will not know which channel brought paying users.'],
+    ['Add error tracking to the app and the sign-up flow', 'Launch traffic finds the bugs your friends never hit. You want the stack trace before the angry reply.'],
+    ['Publish a pricing page with real prices', 'People who like the product look for the price next. A missing price reads as expensive or unfinished.'],
+    ['Make the OG image and test link previews on X, LinkedIn and Slack', 'Most launch traffic arrives through shared links. A blank preview card gets fewer clicks.'],
+    ['Record a 30 to 60 second demo video or GIF', 'People skim launch posts. A short demo shows the product faster than any paragraph.'],
+    ['Draft the Product Hunt listing: name, tagline, gallery, maker comment', 'Scheduling the listing early lets you fix the copy calmly instead of at midnight.'],
+    ['Write the launch posts for X, LinkedIn and your newsletter', 'Drafts written now are better than posts written in a hurry on the day.'],
+    ['List the people who asked to hear about the launch', 'Friends, users, peers and your waitlist. Ask them to try it and comment, never to upvote: vote rings get penalised.'],
+    ['Submit to directories with long review queues', 'Some startup directories take days or weeks to review. Submitting now lines them up with launch week.'],
+    ['Check sign-up emails land in the inbox (SPF, DKIM, DMARC)', 'A welcome or password email stuck in spam looks like a broken product.'],
+    ['Set up a support inbox and a few canned replies', 'Quick answers on launch day turn questions into customers.'],
+    ['Check your hosting, database and email plan limits', 'A front-page spike can hit rate limits, sending caps or a free-tier ceiling.'],
+  ]],
+  ['The day before', [
+    ['Run the full sign-up and payment flow on a fresh account', 'Use an email you have never signed up with, and pay with a real card if you can refund yourself.'],
+    ['Check the landing page on a small phone screen', 'A big share of launch clicks come from phones, often from inside social apps.'],
+    ['Write the Show HN title and first comment', 'Start the title with Show HN, say plainly what it does, and use the first comment for the backstory.'],
+    ['Schedule the newsletter and the posts you can schedule', 'Fewer things to remember at 7am means more time to answer people.'],
+    ['Prepare a launch offer or discount code, if you use one', 'A deadline gives people on the fence a reason to act during launch week.'],
+    ['Back up the database and know how to roll back a deploy', 'If a hotfix goes wrong at peak traffic, you need a fast way back.'],
+    ['Turn on uptime alerts that reach your phone', 'Know about downtime before your visitors tell you about it in public.'],
+    ['Clear your calendar for launch day', 'You want to answer every comment within the hour, all day.'],
+  ]],
+  ['Launch day', [
+    ['Go live on Product Hunt at 12:01 am Pacific', 'The daily leaderboard runs midnight to midnight Pacific time, so an early start gets the full day.'],
+    ['Post your Show HN when you can stay for the next few hours', 'Threads move fast. Answering questions early and honestly matters more than the exact hour.'],
+    ['Post on X with the demo video and pin it', 'A pinned post greets everyone who checks your profile during the week.'],
+    ['Post on LinkedIn with the story of why you built it', 'People share stories more than announcements. Lead with the problem, then the product.'],
+    ['Send the announcement to your newsletter and waitlist', 'They asked to hear about this. It is the warmest audience you have.'],
+    ['Message your supporters one by one', 'A personal note gets far more replies than a mass email.'],
+    ['Reply to every comment, question and piece of criticism', 'Fast, thoughtful replies keep threads alive and show there is a real person behind the product.'],
+    ['Check error tracking and the sign-up funnel every hour', 'A broken step during the spike costs more sign-ups than any other day.'],
+    ['Share in communities only where launch posts are allowed', 'Read each community rules first. Many only allow self-promotion in specific threads.'],
+    ['Write down every piece of feedback as it comes in', 'First impressions pile up fast. Capture them before they blur together.'],
+  ]],
+  ['The week after', [
+    ['Thank everyone who helped, personally', 'It costs nothing and they will help again next time.'],
+    ['Email new sign-ups to ask what brought them in', 'Replies tell you which promise landed and who you should build for.'],
+    ['Review traffic, sign-ups, activation and payments by source', 'Find the channels that brought paying users, not just visits.'],
+    ['Fix the top bugs and ship a visible update', 'Shipping fast after launch shows early users the product is alive.'],
+    ['Follow up with people who signed up but never got started', 'They were interested enough to sign up. Ask what got in the way.'],
+    ['Add testimonials and launch quotes to your site', 'Social proof from launch week helps every visitor who comes after.'],
+    ['Submit to the remaining directories and launch newsletters', 'A slower second wave of traffic keeps sign-ups coming after the spike.'],
+    ['Write a launch recap with honest numbers', 'Founders read and share honest numbers, which gives you another round of attention.'],
+    ['Pick the next launch moment', 'One launch is rarely enough. A big feature or a new plan is a reason to launch again.'],
+  ]],
+];
+function LaunchChecklistTool() {
+  const defaultDate = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const [st, setSt] = useLocal120('zp-launch-check-122', {
+    name: 'Our launch', date: defaultDate, done: {}, deleted: {}, edited: {}, own: [],
+    showWhy: true, hideDone: false,
+  });
+  const [draft, setDraft] = useState<Record<number, string>>({});
+  const [editing, setEditing] = useState<string>('');
+  const [editText, setEditText] = useState('');
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const sections = LAUNCH122.map(([section, tasks], si) => {
+    const items = [
+      ...tasks.map(([title, why], i) => ({ key: si + '-' + i, title: st.edited[si + '-' + i] || title, why })),
+      ...(st.own as any[]).filter((o) => o.section === si)
+        .map((o, i) => ({ key: 'own-' + si + '-' + i, title: o.title, why: 'Your own task.' })),
+    ].filter((t) => !st.deleted[t.key]);
+    const offset = si === 0 ? -14 : si === 1 ? -1 : si === 2 ? 0 : 7;
+    const when = st.date
+      ? new Date(new Date(st.date + 'T00:00:00').getTime() + offset * 86400000)
+        .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })
+      : '';
+    return { section, si, items, when };
+  });
+  const all = sections.flatMap((s) => s.items);
+  const doneCount = all.filter((t) => st.done[t.key]).length;
+  const pct = all.length ? Math.round((doneCount / all.length) * 100) : 100;
+  const next = all.find((t) => !st.done[t.key]);
+  const md = ['# Launch checklist' + (st.name.trim() ? ' — ' + st.name.trim() : ''),
+    st.date ? 'Launch day: ' + st.date : '', '', doneCount + ' of ' + all.length + ' tasks done (' + pct + '%).', '',
+    ...sections.flatMap((s) => ['## ' + s.section + (s.when ? ' (' + s.when + ')' : ''), '',
+      ...s.items.map((t) => '- [' + (st.done[t.key] ? 'x' : ' ') + '] ' + t.title), ''])].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A launch checklist for SaaS and Product Hunt launches, from two weeks before to the week after. Each task says why it matters; tick them off as you go.</p>
+      <p className="text-sm" role="status"><strong>Ready {pct}% — {doneCount} of {all.length} tasks done.</strong>{next ? ' Next up: ' + next.title + '.' : ' Every task is ticked.'}</p>
+      <div className="h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Checklist progress">
+        <div className="h-full bg-[#2b8bf2]" style={{ width: pct + '%' }} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Launch name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Launch day (defaults to two weeks from today)"><input type="date" className={inputCls} value={st.date} onChange={(e) => set('date', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.showWhy} onChange={(e) => set('showWhy', e.target.checked)} />Show why each task matters</label>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.hideDone} onChange={(e) => set('hideDone', e.target.checked)} />Hide tasks that are done</label>
+      </div>
+      <p className="text-sm">{sections.map((s) => s.section + ' ' + s.items.filter((t) => st.done[t.key]).length + ' of ' + s.items.length).join(' · ')}</p>
+      {sections.map((s) => (
+        <div key={s.section} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <h3 className="text-base font-bold">{s.section}{s.when ? <span className="text-sm font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]"> — {s.when}</span> : null}
+            <span className="text-sm font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]"> · {s.items.filter((t) => st.done[t.key]).length} / {s.items.length}</span></h3>
+          <ul className="mt-2 space-y-2">
+            {s.items.filter((t) => !(st.hideDone && st.done[t.key])).map((t) => (
+              <li key={t.key} className="flex flex-wrap items-start gap-2">
+                <label className="flex min-h-[44px] flex-1 items-start gap-2 text-sm">
+                  <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={!!st.done[t.key]}
+                    onChange={(e) => set('done', { ...st.done, [t.key]: e.target.checked })} />
+                  <span>
+                    <span className={st.done[t.key] ? 'line-through opacity-60' : 'font-semibold'}>{t.title}</span>
+                    {st.showWhy && <span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{t.why}</span>}
+                  </span>
+                </label>
+                {editing === t.key ? (
+                  <span className="flex flex-wrap gap-2">
+                    <input aria-label="Edit task" className="input-field min-h-[44px]" value={editText} onChange={(e) => setEditText(e.target.value)} />
+                    <button type="button" className="btn-primary min-h-[44px] px-3 text-xs" onClick={() => {
+                      if (editText.trim()) set('edited', { ...st.edited, [t.key]: editText.trim() });
+                      setEditing('');
+                    }}>Save</button>
+                  </span>
+                ) : (
+                  <span className="flex gap-2">
+                    <button type="button" className="btn-secondary min-h-[44px] px-3 text-xs"
+                      onClick={() => { setEditing(t.key); setEditText(t.title); }}>Edit</button>
+                    <button type="button" className="btn-secondary min-h-[44px] px-3 text-xs"
+                      onClick={() => set('deleted', { ...st.deleted, [t.key]: true })}>Delete</button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <input aria-label={'Add a task to ' + s.section} className="input-field min-h-[44px] flex-1" placeholder="Add your own task…"
+              value={draft[s.si] || ''} onChange={(e) => setDraft({ ...draft, [s.si]: e.target.value })} />
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+              const title = (draft[s.si] || '').trim(); if (!title) return;
+              set('own', [...st.own, { section: s.si, title }]); setDraft({ ...draft, [s.si]: '' });
+            }}>Add a task</button>
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={md} filename="launch-checklist.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('done', {})}>Untick everything</button>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ name: 'Our launch', date: defaultDate, done: {}, deleted: {}, edited: {}, own: [], showWhy: true, hideDone: false })}>Reset to the starter checklist</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your ticks, edits and own tasks are saved in this browser only; nothing is sent anywhere.</p>
+    </div>
+  );
+}
+
+/* ---- Launch day timeline ---- */
+const TZ_PRESETS122: [string, string][] = [
+  ['Asia/Kolkata', 'Bengaluru (Asia/Kolkata)'],
+  ['America/Los_Angeles', 'Pacific time (Product Hunt)'],
+  ['America/New_York', 'New York'],
+  ['Europe/London', 'London'],
+  ['Europe/Berlin', 'Berlin'],
+  ['Asia/Dubai', 'Dubai'],
+  ['Asia/Singapore', 'Singapore'],
+  ['Asia/Tokyo', 'Tokyo'],
+  ['Australia/Sydney', 'Sydney'],
+  ['UTC', 'UTC'],
+];
+const TIMELINE_EXAMPLE122 = {
+  name: 'Our launch', date: '2027-01-12', yourTz: 'Asia/Kolkata', hour12: false,
+  zones: ['America/Los_Angeles', 'America/New_York', 'Europe/London', 'Asia/Kolkata', 'UTC'],
+  tasks: [
+    { title: 'Final check: page, links, pricing and sign-up', day: -1, time: '16:00', tz: 'your' },
+    { title: 'Schedule the launch emails and social posts', day: -1, time: '18:00', tz: 'your' },
+    { title: 'Product Hunt post goes live', day: 0, time: '00:01', tz: 'America/Los_Angeles' },
+    { title: 'Post the maker comment', day: 0, time: '00:05', tz: 'America/Los_Angeles' },
+    { title: 'Message friends and early users', day: 0, time: '00:30', tz: 'America/Los_Angeles' },
+    { title: 'Share in founder communities in India', day: 0, time: '14:00', tz: 'Asia/Kolkata' },
+    { title: 'Email the list (Europe)', day: 0, time: '09:00', tz: 'Europe/London' },
+    { title: 'Email the list (US)', day: 0, time: '09:00', tz: 'America/New_York' },
+    { title: 'Post on X and LinkedIn', day: 0, time: '09:30', tz: 'your' },
+    { title: 'Midday check: reply to every comment', day: 0, time: '12:00', tz: 'your' },
+    { title: 'Afternoon push: reach the people you missed', day: 0, time: '15:00', tz: 'your' },
+    { title: 'Last replies before the Product Hunt day ends', day: 0, time: '23:00', tz: 'America/Los_Angeles' },
+    { title: 'Thank-you post with what you learned', day: 1, time: '10:00', tz: 'your' },
+  ],
+};
+function tzOffsetMs122(tz: string, date: Date): number {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    }).formatToParts(date);
+    const get = (t: string) => Number(parts.find((p) => p.type === t)?.value || 0);
+    const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'));
+    return asUtc - Math.floor(date.getTime() / 1000) * 1000;
+  } catch { return 0; }
+}
+function wallToUtc122(dateStr: string, dayOffset: number, time: string, tz: string): Date {
+  const base = new Date(dateStr + 'T00:00:00Z');
+  base.setUTCDate(base.getUTCDate() + dayOffset);
+  const [hh, mm] = String(time || '09:00').split(':').map((x) => Number(x) || 0);
+  const guess = Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate(), hh, mm);
+  let utc = guess - tzOffsetMs122(tz, new Date(guess));
+  utc = guess - tzOffsetMs122(tz, new Date(utc));
+  return new Date(utc);
+}
+function fmtInTz122(date: Date, tz: string, hour12: boolean, launchDate: string): string {
+  try {
+    const time = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12 }).format(date);
+    const dayStr = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+    const diff = Math.round((new Date(dayStr + 'T00:00:00Z').getTime() - new Date(launchDate + 'T00:00:00Z').getTime()) / 86400000);
+    const label = diff === 0 ? '' : diff === -1 ? ' (day before)' : diff === 1 ? ' (day after)' : ' (' + (diff > 0 ? '+' : '') + diff + ' days)';
+    return time + label;
+  } catch { return date.toISOString(); }
+}
+const tzLabel122 = (tz: string, yourTz: string) =>
+  tz === 'your' ? 'Your time' : (TZ_PRESETS122.find(([id]) => id === tz)?.[1] || tz.replace(/_/g, ' ')) + (tz === yourTz ? ' (yours)' : '');
+
+function LaunchTimelineTool() {
+  const [st, setSt] = useLocal120('zp-launch-timeline-122', TIMELINE_EXAMPLE122);
+  const [addZone, setAddZone] = useState('Europe/Berlin');
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const allZones: string[] = useMemo(() => {
+    try {
+      const fn = (Intl as any).supportedValuesOf;
+      if (fn) return fn('timeZone') as string[];
+    } catch { /* older browser */ }
+    return TZ_PRESETS122.map(([id]) => id);
+  }, []);
+  const columns = Array.from(new Set([st.yourTz, ...(st.zones as string[])]));
+  const rows = (st.tasks as any[]).map((t, i) => {
+    const tz = t.tz === 'your' ? st.yourTz : t.tz;
+    const instant = wallToUtc122(st.date || '2027-01-12', Number(t.day) || 0, t.time, tz);
+    return { ...t, i, instant };
+  }).sort((a, b) => a.instant.getTime() - b.instant.getTime());
+  const nightCount = rows.filter((r) => {
+    const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: st.yourTz, hour: '2-digit', hourCycle: 'h23' }).format(r.instant));
+    return h >= 0 && h < 6;
+  }).length;
+  const spanH = rows.length > 1 ? Math.round((rows[rows.length - 1].instant.getTime() - rows[0].instant.getTime()) / 360000) / 10 : 0;
+  const md = ['# Launch day timeline' + (st.name.trim() ? ' — ' + st.name.trim() : '') + ' (' + st.date + ')', '',
+    '| Task | ' + columns.map((z) => tzLabel122(z, st.yourTz)).join(' | ') + ' |',
+    '| --- | ' + columns.map(() => '---').join(' | ') + ' |',
+    ...rows.map((r) => '| ' + r.title + ' | ' + columns.map((z) => fmtInTz122(r.instant, z, st.hour12, st.date)).join(' | ') + ' |')].join('\n');
+  const icsStamp = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ZeroPDF//Launch Timeline//EN',
+    ...rows.flatMap((r) => ['BEGIN:VEVENT', 'UID:launch-' + r.i + '-' + st.date + '@zeropdf.cv',
+      'DTSTAMP:' + icsStamp(new Date()), 'DTSTART:' + icsStamp(r.instant),
+      'DTEND:' + icsStamp(new Date(r.instant.getTime() + 1800000)),
+      'SUMMARY:' + String(r.title).replace(/[,;]/g, ' '), 'END:VEVENT']),
+    'END:VCALENDAR'].join('\r\n');
+  const setTask = (i: number, k: string, v: any) =>
+    set('tasks', (st.tasks as any[]).map((t, j) => j === i ? { ...t, [k]: v } : t));
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Plan launch day hour by hour across time zones: Product Hunt runs on Pacific time, your list wakes up in Europe and the US, and you still have to sleep. Every task shows in every zone at once.</p>
+      <p className="text-sm" role="status"><strong>{rows.length} tasks over {spanH} hours, {nightCount} at night in your time zone.</strong> First: {rows[0]?.title} at {rows[0] ? fmtInTz122(rows[0].instant, st.yourTz, st.hour12, st.date) : '—'} your time.</p>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Launch name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Launch date"><input type="date" className={inputCls} value={st.date} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Your time zone">
+          <select className={inputCls} value={st.yourTz} onChange={(e) => set('yourTz', e.target.value)}>
+            {allZones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
+          </select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Add a city or time zone">
+          <select className={inputCls} value={addZone} onChange={(e) => setAddZone(e.target.value)}>
+            {allZones.map((z) => <option key={z} value={z}>{z.replace(/_/g, ' ')}</option>)}
+          </select>
+        </Field>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => { if (!(st.zones as string[]).includes(addZone)) set('zones', [...st.zones, addZone]); }}>Add column</button>
+        <label className="flex min-h-[44px] items-center gap-2 text-sm">
+          <input type="checkbox" className="h-5 w-5" checked={!!st.hour12} onChange={(e) => set('hour12', e.target.checked)} />12-hour clock
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {(st.zones as string[]).map((z) => (
+          <button key={z} type="button" className="btn-secondary min-h-[44px] px-3 text-xs" aria-label={'Remove ' + z + ' column'}
+            onClick={() => set('zones', (st.zones as string[]).filter((x) => x !== z))}>{tzLabel122(z, st.yourTz)} ×</button>
+        ))}
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Task</th>{columns.map((z) => <th key={z} className={th120}>{tzLabel122(z, st.yourTz)}</th>)}</tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r.i} className={row120}>
+              <td className={td120}><strong>{r.title}</strong></td>
+              {columns.map((z) => <td key={z} className={td120}>{fmtInTz122(r.instant, z, st.hour12, st.date)}</td>)}
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-base font-bold">Tasks</h3>
+        {(st.tasks as any[]).map((t, i) => (
+          <div key={i} className="grid gap-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-5">
+            <Field label={'Task ' + (i + 1)}><input className={inputCls} value={t.title} onChange={(e) => setTask(i, 'title', e.target.value)} /></Field>
+            <Field label="Time"><input type="time" className={inputCls} value={t.time} onChange={(e) => setTask(i, 'time', e.target.value)} /></Field>
+            <Field label="Day">
+              <select className={inputCls} value={t.day} onChange={(e) => setTask(i, 'day', Number(e.target.value))}>
+                <option value={-1}>Day before</option><option value={0}>Launch day</option><option value={1}>Day after</option>
+              </select>
+            </Field>
+            <Field label="Time zone">
+              <select className={inputCls} value={t.tz} onChange={(e) => setTask(i, 'tz', e.target.value)}>
+                <option value="your">Your time</option>
+                {TZ_PRESETS122.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+              </select>
+            </Field>
+            <span className="flex items-end"><button type="button" className="btn-secondary min-h-[44px]"
+              onClick={() => set('tasks', (st.tasks as any[]).filter((_, j) => j !== i))}>Remove</button></span>
+          </div>
+        ))}
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => set('tasks', [...st.tasks, { title: 'New task', day: 0, time: '12:00', tz: 'your' }])}>Add task</button>
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => set('tasks', TIMELINE_EXAMPLE122.tasks)}>Use the starter tasks</button>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy as Markdown table" />
+        <DlBtn text={md + '\n'} filename="launch-day-timeline.md" label="Download .md" />
+        <DlBtn text={ics} filename="launch-day.ics" label="Download calendar (.ics)" type="text/calendar" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TIMELINE_EXAMPLE122)}>Reset everything to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Times are converted with each zone real daylight-saving rules for your launch date, so a January launch and a July launch differ where they should. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Lead scoring calculator ---- */
+const LEAD_RULES122 = [
+  { column: 'Job title', points: '20', op: 'contains', value: 'founder, ceo, cto, vp, head of, director', kind: 'fit' },
+  { column: 'Job title', points: '-15', op: 'contains', value: 'intern, student', kind: 'fit' },
+  { column: 'Company size', points: '15', op: 'atleast', value: '50', kind: 'fit' },
+  { column: 'Company size', points: '-10', op: 'atmost', value: '5', kind: 'fit' },
+  { column: 'Industry', points: '10', op: 'is', value: 'SaaS, Software, Fintech', kind: 'fit' },
+  { column: 'Email', points: '-10', op: 'contains', value: 'gmail.com, yahoo.com, hotmail.com, outlook.com', kind: 'fit' },
+  { column: 'Visited pricing', points: '20', op: 'is', value: 'yes', kind: 'engagement' },
+  { column: 'Emails opened', points: '10', op: 'atleast', value: '3', kind: 'engagement' },
+  { column: 'Demo requested', points: '30', op: 'is', value: 'yes', kind: 'engagement' },
+  { column: 'Days since last visit', points: '10', op: 'atmost', value: '7', kind: 'engagement' },
+];
+const LEAD_COLS122 = ['Job title', 'Company size', 'Industry', 'Email', 'Visited pricing', 'Emails opened', 'Demo requested', 'Days since last visit'];
+const LEADS122 = [
+  ['Maya Chen', 'Head of Growth', '120', 'SaaS', 'maya@northwind.example', 'yes', '6', 'yes', '1'],
+  ['Tom Becker', 'Marketing intern', '40', 'Retail', 'tom.becker@gmail.com', 'yes', '2', 'no', '3'],
+  ['Priya Nair', 'CTO', '35', 'Fintech', 'priya@ledgerly.example', 'yes', '4', 'no', '12'],
+  ['Jonas Weber', 'Operations manager', '300', 'Logistics', 'jonas@weber-logistik.example', 'no', '1', 'no', '30'],
+  ['Sofia Rossi', 'VP Sales', '80', 'Software', 'sofia@brightcart.example', 'no', '5', 'no', '5'],
+  ["Liam O'Brien", 'Founder', '3', 'SaaS', 'liam.obrien@gmail.com', 'yes', '8', 'yes', '0'],
+  ['Aisha Bello', 'Product designer', '25', 'Software', 'aisha@pixelforge.example', 'yes', '0', 'no', '2'],
+  ['Daniel Kim', 'Director of IT', '2000', 'Healthcare', 'dkim@meridianhealth.example', 'no', '3', 'yes', '9'],
+].map((r) => ({ name: r[0], values: Object.fromEntries(LEAD_COLS122.map((c, i) => [c, r[i + 1]])) as Record<string, string>, extra: {} as Record<string, string> }));
+const LEAD_EXAMPLE122 = { rules: LEAD_RULES122, leads: LEADS122, mql: '40', sql: '70' };
+
+function parseCsv122(text: string): string[][] {
+  const rows: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(cell); cell = '';
+      if (row.some((c) => c.trim())) rows.push(row);
+      row = [];
+    } else cell += ch;
+  }
+  row.push(cell);
+  if (row.some((c) => c.trim())) rows.push(row);
+  return rows;
+}
+function ruleMatches122(rule: any, raw: string): boolean {
+  const value = String(raw ?? '').trim().toLowerCase();
+  if (!value) return false;
+  const options = String(rule.value || '').split(',').map((x: string) => x.trim().toLowerCase()).filter(Boolean);
+  if (rule.op === 'contains') return options.some((o) => value.includes(o));
+  if (rule.op === 'is') return options.some((o) => value === o);
+  const n = parseFloat(value.replace(/[^0-9.\-]/g, ''));
+  const target = parseFloat(String(rule.value).replace(/[^0-9.\-]/g, ''));
+  if (!Number.isFinite(n) || !Number.isFinite(target)) return false;
+  return rule.op === 'atleast' ? n >= target : n <= target;
+}
+const opLabel122 = (op: string) => op === 'contains' ? 'contains' : op === 'is' ? 'is' : op === 'atleast' ? 'is at least' : 'is at most';
+
+function LeadScoringTool() {
+  const [st, setSt] = useLocal120('zp-lead-score-122', LEAD_EXAMPLE122);
+  const [csvText, setCsvText] = useState('');
+  const [sortHigh, setSortHigh] = useState(true);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const columns = Array.from(new Set((st.rules as any[]).map((r) => r.column.trim()).filter(Boolean)));
+  const mql = num122(st.mql); const sql = num122(st.sql);
+  const maxPossible = (st.rules as any[]).reduce((a, r) => a + Math.max(0, num122(r.points)), 0);
+  const scored = (st.leads as any[]).map((lead, i) => {
+    let fit = 0; let engagement = 0; const reasons: string[] = [];
+    (st.rules as any[]).forEach((rule) => {
+      if (ruleMatches122(rule, lead.values[rule.column.trim()] ?? '')) {
+        const pts = num122(rule.points);
+        if (rule.kind === 'fit') fit += pts; else engagement += pts;
+        reasons.push((pts > 0 ? '+' : '') + pts + ' ' + rule.column + ' ' + opLabel122(rule.op) + ' ' + rule.value);
+      }
+    });
+    const score = fit + engagement;
+    const stage = score >= sql ? 'SQL' : score >= mql ? 'MQL' : 'Cold';
+    return { ...lead, i, fit, engagement, score, stage, reasons };
+  });
+  const sqlLeads = scored.filter((l) => l.stage === 'SQL');
+  const mqlLeads = scored.filter((l) => l.stage === 'MQL');
+  const coldLeads = scored.filter((l) => l.stage === 'Cold');
+  const average = scored.length ? Math.round(scored.reduce((a, l) => a + l.score, 0) / scored.length) : 0;
+  const sorted = [...scored].sort((a, b) => sortHigh ? b.score - a.score : a.score - b.score);
+  const exportCsv = [['Name', ...columns, 'Fit', 'Engagement', 'Score', 'Stage', 'Why'].join(','),
+    ...sorted.map((l) => [l.name, ...columns.map((c) => l.values[c] ?? ''), l.fit, l.engagement, l.score, l.stage, l.reasons.join('; ')].map(csv122).join(','))].join('\n');
+  const setRule = (i: number, k: string, v: string) =>
+    set('rules', (st.rules as any[]).map((r, j) => j === i ? { ...r, [k]: v } : r));
+  const importCsv = (text: string) => {
+    const rows = parseCsv122(text);
+    if (rows.length < 2) return;
+    const headers = rows[0].map((h) => h.trim());
+    const nameIdx = headers.findIndex((h) => /name/i.test(h));
+    const leads = rows.slice(1).map((r, i) => {
+      const values: Record<string, string> = {}; const extra: Record<string, string> = {};
+      headers.forEach((h, j) => {
+        if (j === nameIdx) return;
+        const match = columns.find((c) => c.toLowerCase() === h.toLowerCase());
+        if (match) values[match] = (r[j] || '').trim(); else extra[h] = (r[j] || '').trim();
+      });
+      return { name: nameIdx >= 0 ? (r[nameIdx] || '').trim() || 'Lead ' + (i + 1) : 'Lead ' + (i + 1), values, extra };
+    });
+    if (leads.length) set('leads', leads);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Score leads on fit (who they are) and engagement (what they did), then split them into sales-qualified, marketing-qualified and cold at thresholds you set.</p>
+      <p className="text-sm" role="status"><strong>Sales ready: {sqlLeads.length} of {scored.length}.</strong> {sqlLeads.length} sales-qualified{sqlLeads.length ? ': ' + sqlLeads.map((l) => l.name).join(', ') : ''}. {mqlLeads.length} marketing-qualified and {coldLeads.length} cold. The average score is {average} out of a possible {maxPossible}.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label={'SQL, ' + sql + ' and up'} value={String(sqlLeads.length)} />
+        <Stat120 label={'MQL, ' + mql + ' to ' + (sql - 1)} value={String(mqlLeads.length)} />
+        <Stat120 label={'Cold, under ' + mql} value={String(coldLeads.length)} />
+        <Stat120 label="Average score" value={String(average)} sub={'out of ' + maxPossible + ' possible'} />
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-base font-bold">Scoring criteria</h3>
+        {(st.rules as any[]).map((rule, i) => (
+          <div key={i} className="grid gap-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238] sm:grid-cols-6">
+            <Field label="Column"><input className={inputCls} value={rule.column} onChange={(e) => setRule(i, 'column', e.target.value)} /></Field>
+            <Field label="Points"><input type="number" className={inputCls} value={rule.points} onChange={(e) => setRule(i, 'points', e.target.value)} /></Field>
+            <Field label="Rule">
+              <select className={inputCls} value={rule.op} onChange={(e) => setRule(i, 'op', e.target.value)}>
+                <option value="is">is</option><option value="contains">contains</option>
+                <option value="atleast">is at least</option><option value="atmost">is at most</option>
+              </select>
+            </Field>
+            <Field label={rule.op === 'atleast' || rule.op === 'atmost' ? 'Number' : 'Value (comma list ok)'}>
+              <input className={inputCls} value={rule.value} onChange={(e) => setRule(i, 'value', e.target.value)} />
+            </Field>
+            <Field label="Counts as">
+              <select className={inputCls} value={rule.kind} onChange={(e) => setRule(i, 'kind', e.target.value)}>
+                <option value="fit">Fit</option><option value="engagement">Engagement</option>
+              </select>
+            </Field>
+            <span className="flex items-end"><button type="button" className="btn-secondary min-h-[44px]"
+              onClick={() => set('rules', (st.rules as any[]).filter((_, j) => j !== i))}>Remove</button></span>
+          </div>
+        ))}
+        <div className="flex flex-wrap items-end gap-3">
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => set('rules', [...st.rules, { column: columns[0] || 'Job title', points: '10', op: 'contains', value: '', kind: 'fit' }])}>Add a rule</button>
+          <Field label="MQL from (points)"><input type="number" className={inputCls} value={st.mql} onChange={(e) => set('mql', e.target.value)} /></Field>
+          <Field label="SQL from (points)"><input type="number" className={inputCls} value={st.sql} onChange={(e) => set('sql', e.target.value)} /></Field>
+        </div>
+      </div>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h3 className="text-base font-bold">Leads by score</h3>
+          <button type="button" className="btn-secondary min-h-[44px] px-3 text-xs" onClick={() => setSortHigh(!sortHigh)}>
+            {sortHigh ? 'Highest first' : 'Lowest first'}
+          </button>
+        </div>
+        {sorted.map((l) => (
+          <div key={l.i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm"><strong>{l.name}</strong> — <strong>{l.score}</strong> {l.stage} · Fit {l.fit > 0 ? '+' : ''}{l.fit}, engagement {l.engagement > 0 ? '+' : ''}{l.engagement}</p>
+            {l.reasons.length
+              ? <ul className="mt-1 list-disc pl-5 text-xs text-[#4b505c] dark:text-[#b4b6be]">{l.reasons.map((r, j) => <li key={j}>{r}</li>)}</ul>
+              : <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">No rules matched.</p>}
+          </div>
+        ))}
+      </div>
+      <div className="space-y-3">
+        <h3 className="text-base font-bold">Leads ({(st.leads as any[]).length})</h3>
+        <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">One column per criterion column. Type yes or no, numbers or words; matching ignores upper and lower case. Scroll sideways on a small screen.</p>
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Lead</th>{columns.map((c) => <th key={c} className={th120}>{c}</th>)}<th className={th120}>Score</th><th className={th120}></th></tr></thead>
+            <tbody>{(st.leads as any[]).map((lead, i) => (
+              <tr key={i} className={row120}>
+                <td className={td120}><input aria-label="Lead name" className="input-field min-h-[44px] min-w-[140px]" value={lead.name}
+                  onChange={(e) => set('leads', (st.leads as any[]).map((l, j) => j === i ? { ...l, name: e.target.value } : l))} /></td>
+                {columns.map((c) => (
+                  <td key={c} className={td120}><input aria-label={lead.name + ' ' + c} className="input-field min-h-[44px] min-w-[110px]" value={lead.values[c] ?? ''}
+                    onChange={(e) => set('leads', (st.leads as any[]).map((l, j) => j === i ? { ...l, values: { ...l.values, [c]: e.target.value } } : l))} /></td>
+                ))}
+                <td className={td120}><strong>{scored[i]?.score}</strong> {scored[i]?.stage}</td>
+                <td className={td120}><button type="button" className="btn-secondary min-h-[44px] px-3 text-xs"
+                  onClick={() => set('leads', (st.leads as any[]).filter((_, j) => j !== i))}>Remove</button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn-secondary min-h-[44px]"
+            onClick={() => set('leads', [...st.leads, { name: 'Lead ' + ((st.leads as any[]).length + 1), values: {}, extra: {} }])}>Add lead</button>
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('leads', [])}>Clear list</button>
+        </div>
+      </div>
+      <Field label="Paste a CSV export — from your CRM or a spreadsheet, with a header row. Columns are matched to the criteria by name">
+        <textarea className="input-field font-mono text-xs" rows={5} value={csvText} onChange={(e) => setCsvText(e.target.value)}
+          placeholder="Name,Job title,Company size,Industry,Email,Visited pricing,Emails opened,Demo requested,Days since last visit" />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => importCsv(csvText)}>Import (replaces the list)</button>
+        <label className="btn-secondary flex min-h-[44px] cursor-pointer items-center px-4">
+          Or drop a CSV file
+          <input type="file" accept=".csv,text/csv" className="sr-only" onChange={(e) => {
+            const f = (e.target as HTMLInputElement).files?.[0];
+            if (f) f.text().then(importCsv);
+          }} />
+        </label>
+        <CopyBtn text={exportCsv} label="Copy scored CSV" />
+        <DlBtn text={exportCsv + '\n'} filename="lead-scores.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LEAD_EXAMPLE122)}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Negative points matter: an intern at a big company or a free email address should pull a lead down, not just fail to lift it. Revisit the thresholds after a month — if sales keeps rejecting SQLs, the bar or the fit rules are wrong. Your rules and leads are saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -15090,6 +16026,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'kanban-board': return <KanbanTool />;
     case 'kano-model-analyzer': return <KanoTool />;
     case 'keyword-density-checker': return <KeywordDensityTool />;
+    case 'keyword-match-type-formatter': return <KeywordMatchTypeTool />;
+    case 'keyword-mixer': return <KeywordMixerTool />;
+    case 'late-payment-interest-calculator': return <LatePaymentTool />;
+    case 'launch-checklist': return <LaunchChecklistTool />;
+    case 'launch-day-timeline': return <LaunchTimelineTool />;
+    case 'lead-scoring-calculator': return <LeadScoringTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
