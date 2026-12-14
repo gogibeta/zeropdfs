@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1148 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1154 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1148 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1154 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -69,6 +69,8 @@
 - [Web App Manifest Generator](https://zeropdf.cv/web-app-manifest-generator/): Fill in your app name, colours, URLs and icons and get a checked manifest.webmanifest, head tags and PNG icons drawn from your logo.
 - [Webhook Signature Checker](https://zeropdf.cv/webhook-signature-checker/): Paste a webhook raw body, signature header and signing secret to check Stripe, GitHub, Shopify, Slack, Svix, Paddle and Lemon Squeezy signatures.
 - [Meta Description Generator](https://zeropdf.cv/meta-description-generator/): Draft meta descriptions from what the page offers, each measured against the 120–155 characters Google usually shows and checked for your keyword.
+- [CSV to XML](https://zeropdf.cv/csv-to-xml/): Convert CSV to XML in your browser — quoted cells, escaped characters and header names cleaned into valid XML tags.
+- [XML to CSV](https://zeropdf.cv/xml-to-csv/): Convert XML to CSV in your browser — the repeating record element is found for you and attributes become @columns.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -380,6 +382,10 @@
 - [Post Ideas Generator](https://zeropdf.cv/post-ideas-generator/): Brainstorm post ideas from your content pillars — every pillar crossed with eight angles: mistake, checklist, myth, before/after, question, teardown, story, quick win.
 - [Shorten Content](https://zeropdf.cv/shorten-content/): Make text shorter without losing the point — filler phrases cut first, then the lowest-value sentences dropped to reach your target length.
 - [YouTube Summary Generator](https://zeropdf.cv/youtube-summary-generator/): Summarize a YouTube video from its transcript — the key point of each timestamped section, with the time it was said.
+- [Paragraph Completer](https://zeropdf.cv/paragraph-completer/): Finish a paragraph you already started — direct, example-led and short completions built only from your points.
+- [Tone of Voice](https://zeropdf.cv/tone-of-voice/): Measure a draft's tone — formal, friendly, hedging or neutral — then shift it towards the register you want.
+- [Content Improver](https://zeropdf.cv/content-improver/): A clarity pass for your draft — filler shortened, weak words and repeats removed, long sentences split, every change listed.
+- [Sentence Rewriter](https://zeropdf.cv/sentence-rewriter/): Rewrite one sentence four ways — concise, formal, friendly and plain words, each measured in words.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
