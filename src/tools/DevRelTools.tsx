@@ -31505,6 +31505,723 @@ function WinRateTool141() {
   );
 }
 
+/* ---- Batch 142: brokefounder pack part 33 (final) ---- */
+// x-analytics-analyzer, x-feed-preview, x-post-formatter,
+// youtube-thumbnail-previewer. Everything runs on-device.
+
+function xCharWeight142(ch: string): number {
+  const cp = ch.codePointAt(0) || 0;
+  if (cp === 0x200d || (cp >= 0xfe00 && cp <= 0xfe0f)) return 0;
+  if (
+    (cp >= 0x1100 && cp <= 0x115f) || (cp >= 0x2e80 && cp <= 0xa4cf) ||
+    (cp >= 0xac00 && cp <= 0xd7a3) || (cp >= 0xf900 && cp <= 0xfaff) ||
+    (cp >= 0xfe30 && cp <= 0xfe6f) || (cp >= 0xff00 && cp <= 0xff60) ||
+    (cp >= 0xffe0 && cp <= 0xffe6) || (cp >= 0x1f000 && cp <= 0x1faff) ||
+    (cp >= 0x20000 && cp <= 0x3fffd) || (cp >= 0x2600 && cp <= 0x27bf)
+  ) return 2;
+  return 1;
+}
+const X_URL142 = /(https?:\/\/|www\.)[^\s]+/gi;
+function xWeighted142(text: string): number {
+  let total = 0;
+  let last = 0;
+  const re = new RegExp(X_URL142.source, 'gi');
+  let m: RegExpExecArray | null;
+  const addPlain = (s: string) => { for (const ch of s) total += xCharWeight142(ch); };
+  while ((m = re.exec(text)) !== null) {
+    addPlain(text.slice(last, m.index));
+    total += 23;
+    last = m.index + m[0].length;
+  }
+  addPlain(text.slice(last));
+  return total;
+}
+function xCut142(text: string, limit = 280): { before: string; hidden: string } {
+  if (xWeighted142(text) <= limit) return { before: text, hidden: '' };
+  let weight = 0;
+  let cutAt = -1;
+  let i = 0;
+  const urlRe = new RegExp('^' + X_URL142.source, 'i');
+  while (i < text.length) {
+    const rest = text.slice(i);
+    const um = rest.match(urlRe);
+    if (um) {
+      if (weight + 23 > limit) break;
+      weight += 23;
+      i += um[0].length;
+      continue;
+    }
+    const ch = String.fromCodePoint(text.codePointAt(i) || 0);
+    const w = xCharWeight142(ch);
+    if (weight + w > limit) break;
+    weight += w;
+    i += ch.length;
+    if (/\s/.test(ch)) cutAt = i;
+  }
+  const at = cutAt > 0 ? cutAt : i;
+  return { before: text.slice(0, at).replace(/\s+$/, ''), hidden: text.slice(at).replace(/^\s+/, '') };
+}
+const median142 = (xs: number[]) => {
+  if (!xs.length) return 0;
+  const s = [...xs].sort((a, b) => a - b);
+  const mid = Math.floor(s.length / 2);
+  return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+};
+const fmtInt142 = (n: number) => Math.round(n).toLocaleString('en-US');
+const pct142 = (n: number) => (n * 100).toFixed(2) + '%';
+
+/* ---- X analytics analyzer ---- */
+const X_POSTS142 = [
+  'Pricing page rewrite is live. Same product, clearer words, trials up.',
+  'Churn is a product problem until it is a pricing problem.',
+  'A year of numbers from a two-person SaaS, in one thread.',
+  'Lesson from this month: annual plans fixed our cash flow.',
+  'Founders: what is your support response time right now?',
+  'Whiteboard from today\'s planning session.',
+  'This chart made my week.',
+  'Before and after of the new editor.',
+  'Our dashboard after six months of work.',
+  'How we got our first 100 customers, in order.',
+  'We raised prices twice. Nobody left. Here is the maths.',
+  'Cold email works when every mail is written by hand.',
+  'The free template that brings in 40% of our signups.',
+  'I stopped checking analytics daily. Revenue did not notice.',
+  'Ship the boring fix first. It is usually the growth lever.',
+  'Full breakdown on the blog https://example.com/growth-notes',
+];
+function xSampleCsv142(): string {
+  let seed = 142142;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  const rows: string[][] = [['Date', 'Post', 'Impressions', 'Engagements', 'Likes', 'Replies', 'Reposts', 'Profile visits', 'Link clicks', 'Follows', 'Media']];
+  const start = Date.UTC(2026, 5, 1);
+  for (let i = 0; i < 84; i++) {
+    const day = new Date(start + (i * 2 + (i % 3)) * 86400000);
+    const hour = [9, 13, 15, 15, 18, 21][i % 6];
+    day.setUTCHours(hour, (i * 7) % 60, 0, 0);
+    const dow = day.getUTCDay();
+    const media = i % 3 === 0;
+    const text = X_POSTS142[i % X_POSTS142.length];
+    const link = /https?:\/\//.test(text);
+    const impressions = Math.round(700 + rnd() * 4200 + (media ? 700 : 0) + (i > 60 ? 900 : 0));
+    let rate = 0.019 + rnd() * 0.016 + (dow === 2 ? 0.011 : 0) + (hour === 15 ? 0.007 : 0) + (media ? 0.006 : 0) - (link ? 0.005 : 0);
+    const engagements = Math.max(1, Math.round(impressions * rate));
+    const likes = Math.round(engagements * 0.55);
+    const replies = Math.round(engagements * 0.14);
+    const reposts = Math.round(engagements * 0.11);
+    const visits = Math.max(0, engagements - likes - replies - reposts);
+    rows.push([
+      day.toISOString().slice(0, 16).replace('T', ' '), text, String(impressions), String(engagements),
+      String(likes), String(replies), String(reposts), String(visits), link ? String(Math.round(impressions * 0.012)) : '0',
+      String(Math.round(engagements * 0.045 * rnd() + (impressions > 4000 ? 4 : 0))), media ? 'yes' : 'no',
+    ]);
+  }
+  return toCsvText(rows);
+}
+type XRow142 = { date: Date; text: string; imp: number; eng: number; likes: number; replies: number; reposts: number; visits: number; clicks: number; follows: number; media: boolean };
+function XAnalyticsTool142() {
+  const [st, setSt] = useLocal120('zp-x-analytics-142', { csv: '', tz: 'UTC', minImp: '' });
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const sample = !String(st.csv || '').trim();
+  const parsed = useMemo(() => {
+    const rows = parseCsvText(sample ? xSampleCsv142() : st.csv);
+    if (rows.length < 2) return { posts: [] as XRow142[], note: 'No data rows found. Paste the CSV with its header row.' };
+    const header = rows[0].map((h) => h.trim().toLowerCase());
+    const col = (names: string[]) => header.findIndex((h) => names.some((n) => h === n || h.includes(n)));
+    const cDate = col(['date', 'time', 'posted']);
+    const cText = col(['post text', 'tweet text', 'text', 'post', 'tweet']);
+    const cImp = col(['impressions', 'views']);
+    const cEng = col(['engagements', 'engagement']);
+    const cLikes = col(['likes', 'favorites']);
+    const cReplies = col(['replies']);
+    const cReposts = col(['reposts', 'retweets']);
+    const cVisits = col(['profile visits', 'profile clicks']);
+    const cClicks = col(['link clicks', 'url clicks']);
+    const cFollows = col(['follows', 'new followers', 'followers gained']);
+    const cMedia = col(['media', 'image', 'video']);
+    const posts: XRow142[] = [];
+    let skipped = 0;
+    let repliesLeftOut = 0;
+    for (const r of rows.slice(1)) {
+      const text = cText >= 0 ? String(r[cText] || '') : '';
+      if (/^@\w/.test(text.trim())) { repliesLeftOut++; continue; }
+      const rawDate = cDate >= 0 ? String(r[cDate] || '').trim() : '';
+      const isoDate = /^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?$/.test(rawDate) ? rawDate.replace(' ', 'T') + (rawDate.length === 16 ? ':00Z' : 'Z') : rawDate;
+      const date = new Date(isoDate);
+      const imp = cImp >= 0 ? csvNum(r[cImp]) : NaN;
+      if (!Number.isFinite(date.getTime()) || !Number.isFinite(imp) || imp <= 0) { skipped++; continue; }
+      const num = (c: number) => (c >= 0 && Number.isFinite(csvNum(r[c])) ? csvNum(r[c]) : 0);
+      let eng = num(cEng);
+      if (!eng) eng = num(cLikes) + num(cReplies) + num(cReposts) + num(cVisits) + num(cClicks);
+      posts.push({
+        date, text, imp, eng, likes: num(cLikes), replies: num(cReplies), reposts: num(cReposts),
+        visits: num(cVisits), clicks: num(cClicks), follows: num(cFollows),
+        media: cMedia >= 0 ? /^(yes|true|1|image|video|photo)/i.test(String(r[cMedia] || '').trim()) : false,
+      });
+    }
+    posts.sort((a, b) => b.imp - a.imp);
+    return { posts, note: (skipped ? skipped + ' rows skipped (unreadable date or impressions). ' : '') + (repliesLeftOut ? repliesLeftOut + ' replies left out.' : '') };
+  }, [st.csv, sample]);
+  const posts = parsed.posts;
+  const tz = st.tz || 'UTC';
+  const parts = (d: Date) => {
+    try {
+      const p = new Intl.DateTimeFormat('en-US', { timeZone: tz === 'local' ? undefined : tz, weekday: 'short', hour: 'numeric', hour12: false }).formatToParts(d);
+      const wd = p.find((x) => x.type === 'weekday')?.value || '';
+      const hr = parseInt(p.find((x) => x.type === 'hour')?.value || '0', 10) % 24;
+      return { wd, hr };
+    } catch { return { wd: '', hr: d.getUTCHours() }; }
+  };
+  const totalImp = posts.reduce((a, p) => a + p.imp, 0);
+  const totalEng = posts.reduce((a, p) => a + p.eng, 0);
+  const totalFollows = posts.reduce((a, p) => a + p.follows, 0);
+  const medImp = median142(posts.map((p) => p.imp));
+  const medRate = median142(posts.map((p) => p.eng / p.imp));
+  const dayOrder = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const dayName: Record<string, string> = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+  const byDay = dayOrder.map((d) => {
+    const xs = posts.filter((p) => parts(p.date).wd === d);
+    return { d, n: xs.length, rate: median142(xs.map((p) => p.eng / p.imp)) };
+  });
+  const byHour = Array.from({ length: 24 }, (_, h) => {
+    const xs = posts.filter((p) => parts(p.date).hr === h);
+    return { h, n: xs.length, rate: median142(xs.map((p) => p.eng / p.imp)) };
+  }).filter((x) => x.n > 0);
+  const bestDay = [...byDay].filter((x) => x.n >= 5).sort((a, b) => b.rate - a.rate)[0];
+  const bestHour = [...byHour].filter((x) => x.n >= 5).sort((a, b) => b.rate - a.rate)[0];
+  const hourLabel = (h: number) => (h === 0 ? '12am' : h < 12 ? h + 'am' : h === 12 ? '12pm' : (h - 12) + 'pm');
+  const weeks = useMemo(() => {
+    const map = new Map<string, { imp: number; eng: number; n: number }>();
+    for (const p of posts) {
+      const d = new Date(Date.UTC(p.date.getUTCFullYear(), p.date.getUTCMonth(), p.date.getUTCDate()));
+      const shift = (d.getUTCDay() + 6) % 7;
+      d.setUTCDate(d.getUTCDate() - shift);
+      const key = d.toISOString().slice(0, 10);
+      const cur = map.get(key) || { imp: 0, eng: 0, n: 0 };
+      cur.imp += p.imp; cur.eng += p.eng; cur.n++;
+      map.set(key, cur);
+    }
+    return [...map.entries()].sort().map(([week, v]) => ({ week, ...v }));
+  }, [posts]);
+  const maxWeek = Math.max(1, ...weeks.map((w) => w.imp));
+  const last4 = weeks.slice(-5, -1).reduce((a, w) => a + w.imp, 0);
+  const prev4 = weeks.slice(-9, -5).reduce((a, w) => a + w.imp, 0);
+  const trend = prev4 > 0 ? (last4 / prev4 - 1) * 100 : 0;
+  const minImp = st.minImp ? Math.max(0, num120(st.minImp)) : medImp;
+  const bestRate = [...posts].filter((p) => p.imp >= minImp).sort((a, b) => b.eng / b.imp - a.eng / a.imp).slice(0, 5);
+  const lengthBuckets: [string, (n: number) => boolean][] = [
+    ['Up to 70 characters', (n) => n <= 70], ['71 to 140', (n) => n > 70 && n <= 140],
+    ['141 to 280', (n) => n > 140 && n <= 280], ['Over 280 (long post)', (n) => n > 280],
+  ];
+  const plainLen = (t: string) => t.replace(new RegExp(X_URL142.source, 'gi'), '').length;
+  const split = (label: string, xs: XRow142[]) => ({ label, n: xs.length, imp: median142(xs.map((p) => p.imp)), rate: median142(xs.map((p) => p.eng / p.imp)) });
+  const dateLabel = (d: Date) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: tz === 'local' ? undefined : tz });
+  const postTable = (title: string, xs: XRow142[], sub?: string) => (
+    <div>
+      <h3 className="mb-1 text-sm font-bold">{title}</h3>
+      {sub ? <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{sub}</p> : null}
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Posted</th><th className={th120}>Post</th><th className={th120}>Impressions</th><th className={th120}>Eng. rate</th><th className={th120}>Follows</th></tr></thead>
+          <tbody>{xs.map((p, i) => (
+            <tr key={i} className={row120}><td className={td120}>{dateLabel(p.date)}</td><td className={td120}>{p.text.slice(0, 80)}{p.text.length > 80 ? '…' : ''}</td><td className={td120}>{fmtInt142(p.imp)}</td><td className={td120}>{pct142(p.eng / p.imp)}</td><td className={td120}>{fmtInt142(p.follows)}</td></tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </div>
+  );
+  const status = posts.length
+    ? 'Best day and hour to post (' + (tz === 'local' ? 'your time zone' : tz) + '): ' + (bestDay ? dayName[bestDay.d] : '—') + (bestHour ? ', ' + hourLabel(bestHour.h) : '') +
+      '. ' + fmtInt142(posts.length) + ' posts, ' + fmtInt142(totalImp) + ' impressions, ' + pct142(totalImp ? totalEng / totalImp : 0) + ' engagement rate.'
+    : 'Paste your X analytics CSV to see your best posts and posting times.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop in the per-post analytics export from X and see which posts worked, the best day and hour to post, and how reach moves week by week. Read on your device, nothing uploaded.</p>
+      <p className="text-sm" role="status"><strong>{status}</strong></p>
+      {sample && <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Sample data from a made-up founder account. Paste your own export below to replace it.</p>}
+      {parsed.note && <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{parsed.note}</p>}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Posts" value={fmtInt142(posts.length)} sub={weeks.length + ' weeks'} />
+        <Stat120 label="Impressions" value={fmtInt142(totalImp)} sub={'median ' + fmtInt142(medImp) + ' per post'} />
+        <Stat120 label="Engagement rate" value={pct142(totalImp ? totalEng / totalImp : 0)} sub={'median post ' + pct142(medRate)} />
+        <Stat120 label="Follows gained" value={fmtInt142(totalFollows)} sub={posts.length ? (totalFollows / posts.length).toFixed(2) + ' per post' : ''} />
+      </div>
+      {prev4 > 0 && <p className="text-sm">Impressions over the last 4 full weeks are {trend >= 0 ? 'up' : 'down'} <strong>{Math.abs(trend).toFixed(0)}%</strong> on the 4 weeks before.</p>}
+      <div>
+        <h3 className="mb-2 text-sm font-bold">Week by week</h3>
+        <div className="flex items-end gap-1" aria-label="Impressions per week" style={{ minHeight: 90 }}>
+          {weeks.map((w) => (
+            <div key={w.week} className="flex-1 rounded-t bg-[#2340e0]" title={'Week of ' + w.week + ': ' + fmtInt142(w.imp) + ' impressions, ' + pct142(w.imp ? w.eng / w.imp : 0) + ' engagement'} style={{ height: Math.max(4, (w.imp / maxWeek) * 90) }} />
+          ))}
+        </div>
+        <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Weeks start on Monday. The last week may not be complete. Hover a bar for its numbers.</p>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Best day of the week</th><th className={th120}>Median eng. rate</th><th className={th120}>Posts</th></tr></thead>
+            <tbody>{byDay.map((x) => <tr key={x.d} className={row120}><td className={td120}>{dayName[x.d]}{bestDay && x.d === bestDay.d ? ' ★' : ''}</td><td className={td120}>{x.n ? pct142(x.rate) : '—'}</td><td className={td120}>{x.n}</td></tr>)}</tbody>
+          </table>
+        </div>
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Best hour of the day</th><th className={th120}>Median eng. rate</th><th className={th120}>Posts</th></tr></thead>
+            <tbody>{[...byHour].sort((a, b) => b.rate - a.rate).slice(0, 7).map((x) => <tr key={x.h} className={row120}><td className={td120}>{hourLabel(x.h)}{bestHour && x.h === bestHour.h ? ' ★' : ''}</td><td className={td120}>{pct142(x.rate)}</td><td className={td120}>{x.n}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A day or hour needs 5 posts or more to win. Medians are used so one viral post cannot pick your posting time for you.</p>
+      {postTable('Best posts by impressions', posts.slice(0, 5))}
+      {postTable('Best posts by engagement rate', bestRate, 'Posts with at least ' + fmtInt142(minImp) + ' impressions, so a post seen by 12 people cannot win.')}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Post length</th><th className={th120}>Posts</th><th className={th120}>Median impressions</th><th className={th120}>Median eng. rate</th></tr></thead>
+            <tbody>{lengthBuckets.map(([label, test]) => { const s = split(label, posts.filter((p) => test(plainLen(p.text)))); return <tr key={label} className={row120}><td className={td120}>{label}</td><td className={td120}>{s.n}</td><td className={td120}>{s.n ? fmtInt142(s.imp) : '—'}</td><td className={td120}>{s.n ? pct142(s.rate) : '—'}</td></tr>; })}</tbody>
+          </table>
+        </div>
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Links and media</th><th className={th120}>Posts</th><th className={th120}>Median impressions</th><th className={th120}>Median eng. rate</th></tr></thead>
+            <tbody>{[
+              split('With a link', posts.filter((p) => /https?:\/\//.test(p.text) || p.clicks > 0)),
+              split('No link', posts.filter((p) => !/https?:\/\//.test(p.text) && p.clicks === 0)),
+              split('With media', posts.filter((p) => p.media)),
+              split('No media', posts.filter((p) => !p.media)),
+            ].map((s) => <tr key={s.label} className={row120}><td className={td120}>{s.label}</td><td className={td120}>{s.n}</td><td className={td120}>{s.n ? fmtInt142(s.imp) : '—'}</td><td className={td120}>{s.n ? pct142(s.rate) : '—'}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+      {postTable('Posts that brought followers', [...posts].sort((a, b) => b.follows - a.follows).slice(0, 5))}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Time zone for day and hour">
+          <select className={inputCls} value={tz} aria-label="Time zone" onChange={(e) => set('tz', e.target.value)}>
+            <option value="UTC">UTC</option><option value="local">My browser time zone</option>
+            <option value="Asia/Kolkata">Asia/Kolkata (IST)</option><option value="Europe/London">Europe/London</option>
+            <option value="America/New_York">America/New_York</option><option value="America/Los_Angeles">America/Los_Angeles</option>
+          </select>
+        </Field>
+        <Field label="Minimum impressions for the engagement-rate table">
+          <input className={inputCls} inputMode="numeric" value={st.minImp} placeholder={String(Math.round(medImp))} aria-label="Minimum impressions" onChange={(e) => set('minImp', e.target.value)} />
+        </Field>
+      </div>
+      <Field label="Your X analytics CSV — columns for date, post, impressions and engagements are found automatically">
+        <textarea className={inputCls + ' font-mono text-xs'} rows={8} value={st.csv} placeholder="Date,Post,Impressions,Engagements,Likes,Replies,Reposts,Profile visits,Link clicks,Follows,Media"
+          onChange={(e) => set('csv', e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+          Open CSV file
+          <input type="file" accept=".csv,text/csv" className="hidden" aria-label="Open CSV file"
+            onChange={async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) set('csv', await f.text()); }} />
+        </label>
+        <DlBtn label="Download cleaned CSV" filename="x-analytics-cleaned.csv" type="text/csv"
+          text={toCsvText([['Posted', 'Post', 'Impressions', 'Engagements', 'Engagement rate', 'Likes', 'Replies', 'Reposts', 'Profile visits', 'Link clicks', 'Follows'],
+            ...posts.map((p) => [p.date.toISOString(), p.text, String(p.imp), String(p.eng), pct142(p.eng / p.imp), String(p.likes), String(p.replies), String(p.reposts), String(p.visits), String(p.clicks), String(p.follows)])])} />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ csv: '', tz: 'UTC', minImp: '' })}>Reset to sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Dates with no time zone are read as UTC, which is how the older X export writes them. Replies (posts starting with @someone) are left out. Your CSV is saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- X feed preview ---- */
+const X_FEED_EX142: Record<string, any> = {
+  'Long post': { post: 'We hit $10k MRR this morning. 14 months, no funding, 2 people.\n\nWhat worked:\n- Cold emails to 20 accountants a day, written by hand\n- A free invoice template that ranks on Google and brings in 40% of signups\n- Raising prices twice. Nobody left.\n\nWhat didn\'t: paid ads, a big launch day, and the 3 months I spent rebuilding a dashboard nobody asked for.\n\nFull numbers at acme.com/blog/10k #buildinpublic', name: 'Maya Chen', handle: 'mayabuilds', verified: 'yes', theme: 'dark', extra: 'none' },
+  'Short post': { post: 'Pricing page rewrite is live. Same product, clearer words, trials up 18% in a week.', name: 'Maya Chen', handle: 'mayabuilds', verified: 'yes', theme: 'light', extra: 'none' },
+  'Thread opener': { post: 'I audited 40 SaaS pricing pages last month.\n\nThe same 5 mistakes kept showing up, and fixing the first one alone paid for the audit.\n\nHere they are, in the order I would fix them 🧵', name: 'Maya Chen', handle: 'mayabuilds', verified: 'no', theme: 'dim', extra: 'quote' },
+};
+function XFeedTool142() {
+  const [st, setSt] = useLocal120('zp-x-feed-142', X_FEED_EX142['Long post']);
+  const [images, setImages] = useState<{ url: string; w: number; h: number; sample?: boolean }[]>([]);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const post = String(st.post || '');
+  const weighted = xWeighted142(post);
+  const cut = xCut142(post);
+  const over = weighted > 280;
+  const themes: Record<string, { bg: string; fg: string; muted: string; border: string }> = {
+    light: { bg: '#ffffff', fg: '#0f1419', muted: '#536471', border: '#eff3f4' },
+    dim: { bg: '#15202b', fg: '#f7f9f9', muted: '#8b98a5', border: '#38444d' },
+    dark: { bg: '#000000', fg: '#e7e9ea', muted: '#71767b', border: '#2f3336' },
+  };
+  const th = themes[st.theme] || themes.dark;
+  const initials = String(st.name || '?').split(/\s+/).map((w: string) => w[0]).slice(0, 2).join('').toUpperCase();
+  const addSamples = () => setImages([
+    { url: '', w: 1600, h: 900, sample: true }, { url: '', w: 1080, h: 1350, sample: true },
+    { url: '', w: 1200, h: 1200, sample: true }, { url: '', w: 1600, h: 900, sample: true },
+  ]);
+  const cellAspect = (i: number, n: number) => (n === 1 ? Math.min(2, Math.max(0.6, images[0].w / images[0].h)) : n === 2 ? 8 / 9 : n === 3 ? (i === 0 ? 8 / 9 : 16 / 9) : 16 / 9);
+  const visiblePct = (i: number) => {
+    const img = images[i];
+    if (!img) return 100;
+    const a = img.w / img.h;
+    const c = cellAspect(i, images.length);
+    return Math.round((Math.min(a, c) / Math.max(a, c)) * 100);
+  };
+  const sampleBg = ['linear-gradient(135deg,#2340e0,#7c3aed)', 'linear-gradient(135deg,#0f766e,#84cc16)', 'linear-gradient(135deg,#b45309,#ef4444)', 'linear-gradient(135deg,#0369a1,#22d3ee)'];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">See your post the way it lands in the X feed: where Show more cuts it, how your images are cropped, and how it looks in light, dim and dark.</p>
+      <p className="text-sm" role="status"><strong>Weighted count {weighted} / 280{over ? ' — over 280, needs Premium. The feed shows about ' + xWeighted142(cut.before) + ' before Show more.' : ' — fits in one post, no Show more cut.'}</strong></p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Weighted count" value={String(weighted)} sub={over ? 'over 280: needs Premium' : 'within 280'} />
+        <Stat120 label="Before Show more" value={xWeighted142(cut.before) + ' chars'} sub="what the feed shows" />
+        <Stat120 label="Hidden behind it" value={cut.hidden ? xWeighted142(cut.hidden) + ' chars' : '0'} sub={cut.hidden ? 'readers must tap' : 'nothing hidden'} />
+        <Stat120 label="Images" value={images.length + ' of 4'} sub={images.length ? 'crops listed below' : 'none attached'} />
+      </div>
+      <div className="mx-auto max-w-[560px] rounded-2xl border p-4" style={{ background: th.bg, color: th.fg, borderColor: th.border }} aria-label="Lookalike X feed preview">
+        <div className="flex gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: '#2340e0' }}>{initials}</div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm"><strong>{st.name || 'Your Name'}</strong>{st.verified === 'yes' ? <span aria-label="Verified" className="ml-1 inline-block rounded-full px-1 text-xs font-bold text-white" style={{ background: '#1d9bf0' }}>✓</span> : null}
+              <span style={{ color: th.muted }}> @{String(st.handle || 'yourhandle').replace(/^@/, '')} · 2h</span></p>
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">{cut.before}</p>
+            {cut.hidden && <p className="text-sm" style={{ color: '#1d9bf0' }}>Show more</p>}
+            {images.length > 0 && (
+              <div className="mt-3 grid gap-0.5 overflow-hidden rounded-2xl" style={{ gridTemplateColumns: images.length === 1 ? '1fr' : '1fr 1fr', aspectRatio: images.length === 1 ? String(cellAspect(0, 1)) : '16/9' }}>
+                {images.map((img, i) => (
+                  <div key={i} className={images.length === 3 && i === 0 ? 'row-span-2' : ''} style={{ background: sampleBg[i % 4], minHeight: images.length === 1 ? 180 : 0 }}>
+                    {img.url ? <img src={img.url} alt={'Attached image ' + (i + 1)} className="h-full w-full object-cover" /> :
+                      <div className="flex h-full items-center justify-center p-4 text-center text-sm font-bold text-white">Sample image {i + 1}<br />{img.w}×{img.h}</div>}
+                  </div>
+                ))}
+              </div>
+            )}
+            {st.extra === 'quote' && (
+              <div className="mt-3 rounded-2xl border p-3 text-sm" style={{ borderColor: th.border }}>
+                <p><strong>Quoted account</strong> <span style={{ color: th.muted }}>@quoted · 5h</span></p>
+                <p>The original post you are quoting shows up here, in a bordered box under yours.</p>
+              </div>
+            )}
+            {st.extra === 'link' && (
+              <div className="mt-3 overflow-hidden rounded-2xl border text-sm" style={{ borderColor: th.border }}>
+                <div className="flex h-28 items-center justify-center font-bold text-white" style={{ background: sampleBg[1] }}>Link card image</div>
+                <p className="p-3">Your page title<br /><span style={{ color: th.muted }}>example.com</span></p>
+              </div>
+            )}
+            <p className="mt-3 flex justify-between text-xs" style={{ color: th.muted }}><span>💬 24</span><span>🔁 18</span><span>♥ 312</span><span>📊 41K</span></p>
+          </div>
+        </div>
+      </div>
+      {cut.hidden && (
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <h3 className="mb-1 text-sm font-bold">Where the feed stops</h3>
+          <p className="whitespace-pre-wrap font-mono text-xs">…{cut.before.slice(-90)} <strong>| Show more</strong></p>
+          <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Put the hook, the number or the question before this point. Everything after it is only read by people who tap.</p>
+        </div>
+      )}
+      {images.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {images.map((img, i) => <li key={i}>Image {i + 1} ({img.w}×{img.h}): about <strong>{visiblePct(i)}%</strong> stays visible in its {images.length === 1 ? 'single-image frame' : 'grid cell'}; the rest is centre-cropped.</li>)}
+        </ul>
+      )}
+      <Field label="Your post — counted the way X counts: links are 23, most emoji and CJK characters are 2">
+        <textarea className={inputCls} rows={8} value={post} onChange={(e) => set('post', e.target.value)} />
+      </Field>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Handle"><input className={inputCls} value={st.handle} onChange={(e) => set('handle', e.target.value)} /></Field>
+        <Field label="Theme">
+          <select className={inputCls} value={st.theme} aria-label="Theme" onChange={(e) => set('theme', e.target.value)}>
+            <option value="light">Light</option><option value="dim">Dim</option><option value="dark">Dark</option>
+          </select>
+        </Field>
+        <Field label="Quote or link">
+          <select className={inputCls} value={st.extra} aria-label="Quote or link" onChange={(e) => set('extra', e.target.value)}>
+            <option value="none">None</option><option value="quote">Quote a post</option><option value="link">Link card</option>
+          </select>
+        </Field>
+        <Field label="Verified badge">
+          <select className={inputCls} value={st.verified} aria-label="Verified badge" onChange={(e) => set('verified', e.target.value)}>
+            <option value="yes">Show badge</option><option value="no">No badge</option>
+          </select>
+        </Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={post} label="Copy post" />
+        <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+          Add 1 to 4 images
+          <input type="file" accept="image/*" multiple className="hidden" aria-label="Add images"
+            onChange={(e) => {
+              const files = Array.from((e.target as HTMLInputElement).files || []).slice(0, 4);
+              files.forEach((f) => {
+                const url = URL.createObjectURL(f);
+                const im = new Image();
+                im.onload = () => setImages((prev) => [...prev, { url, w: im.naturalWidth, h: im.naturalHeight }].slice(0, 4));
+                im.src = url;
+              });
+            }} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={addSamples}>Use sample images</button>
+        {images.length > 0 && <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setImages([])}>Remove images</button>}
+        {Object.keys(X_FEED_EX142).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(X_FEED_EX142[name])}>{name}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(X_FEED_EX142['Long post']); setImages([]); }}>Reset and forget my inputs</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A lookalike of the X feed, not a screenshot. The Show more point (about 280 weighted characters), the image grid and the crop shapes are approximate; phone apps and the website can differ a little. Two to four images share a 16:9 frame, each centre-cropped to fill its cell. Your text is saved in this browser only; images are never saved or uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- X post formatter ---- */
+const X_STYLES142: Record<string, { label: string; upper: number; lower: number; digit?: number }> = {
+  bold: { label: '𝗕𝗼𝗹𝗱', upper: 0x1d5d4, lower: 0x1d5ee, digit: 0x1d7ec },
+  italic: { label: '𝘐𝘵𝘢𝘭𝘪𝘤', upper: 0x1d608, lower: 0x1d622 },
+  boldItalic: { label: '𝘽𝙤𝙡𝙙 𝙞𝙩𝙖𝙡𝙞𝙘', upper: 0x1d63c, lower: 0x1d656 },
+  mono: { label: '𝙼𝚘𝚗𝚘𝚜𝚙𝚊𝚌𝚎', upper: 0x1d670, lower: 0x1d68a, digit: 0x1d7f6 },
+};
+function xStyle142(text: string, style: string): string {
+  if (style === 'plain') {
+    let out = '';
+    for (const ch of text) {
+      const cp = ch.codePointAt(0) || 0;
+      let done = false;
+      for (const s of Object.values(X_STYLES142)) {
+        if (cp >= s.upper && cp < s.upper + 26) { out += String.fromCharCode(65 + cp - s.upper); done = true; break; }
+        if (cp >= s.lower && cp < s.lower + 26) { out += String.fromCharCode(97 + cp - s.lower); done = true; break; }
+        if (s.digit && cp >= s.digit && cp < s.digit + 10) { out += String.fromCharCode(48 + cp - s.digit); done = true; break; }
+      }
+      if (!done) out += ch;
+    }
+    return out;
+  }
+  const s = X_STYLES142[style];
+  if (!s) return text;
+  return [...xStyle142(text, 'plain')].map((ch) => {
+    if (ch >= 'A' && ch <= 'Z') return String.fromCodePoint(s.upper + ch.charCodeAt(0) - 65);
+    if (ch >= 'a' && ch <= 'z') return String.fromCodePoint(s.lower + ch.charCodeAt(0) - 97);
+    if (s.digit && ch >= '0' && ch <= '9') return String.fromCodePoint(s.digit + ch.charCodeAt(0) - 48);
+    return ch;
+  }).join('');
+}
+const X_FMT_EX142 = 'I made my first $1,000 online at 31.\nNot from a big launch. From 4 customers who each paid $250 for something I built in a weekend.\n\nThe lesson: sell the thing before you polish the thing.';
+function XFormatterTool142() {
+  const [st, setSt] = useLocal120('zp-x-formatter-142', { post: X_FMT_EX142, name: 'Your Name', handle: 'yourhandle' });
+  const ref = useRef<HTMLTextAreaElement | null>(null);
+  const post = String(st.post || '');
+  const weighted = xWeighted142(post);
+  const apply = (style: string) => {
+    const el = ref.current;
+    const start = el ? el.selectionStart : 0;
+    const end = el ? el.selectionEnd : 0;
+    if (el && end > start) {
+      const next = post.slice(0, start) + xStyle142(post.slice(start, end), style) + post.slice(end);
+      setSt({ ...st, post: next });
+    } else {
+      setSt({ ...st, post: xStyle142(post, style) });
+    }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">X has no bold button. Select a word, click Bold, and paste the result into X. Line breaks stay exactly where you put them.</p>
+      <p className="text-sm" role="status"><strong>{weighted} / 280 weighted characters{weighted > 280 ? ' — over the limit, needs Premium or a shorter post.' : ' — fits in one post.'}</strong> Select some words, then pick a style. With nothing selected, the whole post changes.</p>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Text styles">
+        {Object.entries(X_STYLES142).map(([key, s]) => (
+          <button key={key} type="button" className="btn-secondary min-h-[44px]" onClick={() => apply(key)}>{s.label}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => apply('plain')}>Plain</button>
+      </div>
+      <Field label="Write your post">
+        <textarea ref={ref} className={inputCls} rows={7} value={post} aria-label="Write your post"
+          onChange={(e) => setSt({ ...st, post: e.target.value })} />
+      </Field>
+      <div className="mx-auto max-w-[560px] rounded-2xl border border-[#e6e7ea] p-4 dark:border-[#323238]" aria-label="Post preview">
+        <p className="text-sm"><strong>{st.name || 'Your Name'}</strong> <span className="text-[#7b7f8a]">@{String(st.handle || 'yourhandle').replace(/^@/, '')}</span></p>
+        <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed">{post}</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Name"><input className={inputCls} value={st.name} onChange={(e) => setSt({ ...st, name: e.target.value })} /></Field>
+        <Field label="Handle"><input className={inputCls} value={st.handle} onChange={(e) => setSt({ ...st, handle: e.target.value })} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={post} label="Copy post" />
+        <a className="btn-secondary inline-flex min-h-[44px] items-center px-4" href={'https://x.com/intent/post?text=' + encodeURIComponent(post)} target="_blank" rel="noreferrer">Open in X</a>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ post: X_FMT_EX142, name: 'Your Name', handle: 'yourhandle' })}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Bold and italic here are look-alike Unicode letters, because X has no formatting. Screen readers may read them letter by letter and search may not match them, so use them for a word or two, not whole posts. Styles cover A to Z, a to z and, for bold and monospace, the digits; other characters are left as they are. The counter uses X's rules, so links count as 23. Your draft is saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- YouTube thumbnail previewer ---- */
+const YT_COMP142 = [
+  { title: 'I tried 7 marketing channels so you don\'t have to', channel: 'Garage Growth', views: '84K views', duration: '18:22', age: '2 weeks ago', bg: 'linear-gradient(135deg,#7c2d12,#f59e0b)', word: '7 CHANNELS' },
+  { title: 'Cold email that actually gets replies in 2026: templates inside', channel: 'Founder Notes', views: '31K views', duration: '9:45', age: '5 days ago', bg: 'linear-gradient(135deg,#14532d,#22c55e)', word: 'COLD EMAIL' },
+  { title: 'The pricing mistake that cost me $40k', channel: 'Bootstrapped Bo', views: '220K views', duration: '22:10', age: '1 month ago', bg: 'linear-gradient(135deg,#581c87,#ec4899)', word: '-$40K' },
+];
+function YtThumbTool142() {
+  const [st, setSt] = useLocal120('zp-yt-thumb-142', {
+    title: 'How I got my first 100 customers with zero ad budget (full breakdown of every channel)',
+    channel: 'Maya Builds', views: '12K', duration: '14:07', age: '3 days ago',
+    desc: 'Cold email, a free template and two price rises: the exact steps, numbers and mistakes from my first year of selling software.',
+    placement: 'all', theme: 'dark', competitors: 'yes', thumbWord: '100 CUSTOMERS',
+  });
+  const [thumb, setThumb] = useState('');
+  const [compThumbs, setCompThumbs] = useState<Record<number, string>>({});
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const title = String(st.title || '');
+  const limits: [string, string, number][] = [
+    ['home', 'Home grid, desktop', 68], ['search', 'Search results, desktop', 100],
+    ['sidebar', 'Suggested videos sidebar', 45], ['phone', 'Phone feed', 71],
+  ];
+  const shown = (n: number) => Math.min(title.length, n);
+  const cutTitle = (n: number) => (title.length <= n ? title : title.slice(0, Math.max(0, n - 1)).replace(/\s+\S*$/, '') + '…');
+  const trunc142 = (t: string, n: number) => (t.length <= n ? t : t.slice(0, Math.max(0, n - 1)).replace(/\s+\S*$/, '') + '…');
+  const dark = st.theme !== 'light';
+  const bg = dark ? '#0f0f0f' : '#ffffff';
+  const fg = dark ? '#f1f1f1' : '#0f0f0f';
+  const muted = dark ? '#aaaaaa' : '#606060';
+  const worst = limits.reduce((a, l) => (shown(l[2]) < shown(a[2]) ? l : a), limits[0]);
+  const checks: string[] = [];
+  if (!thumb) checks.push('Add your thumbnail to see it in the layouts; the sample block is only a placeholder.');
+  for (const [, label, n] of limits) {
+    if (title.length > n) checks.push(label + ': title cut after about ' + n + ' of ' + title.length + ' characters.');
+  }
+  if (title.length > 100) checks.push('Title is over YouTube\'s 100-character limit and will be refused.');
+  if (!checks.length) checks.push('Title fits every placement. Check the small-size squint test below.');
+  const thumbBox = (word: string, gradient: string, url: string, duration: string, small = false) => (
+    <div className="relative w-full overflow-hidden rounded-xl" style={{ aspectRatio: '16/9', background: gradient }}>
+      {url ? <img src={url} alt="Thumbnail preview" className="h-full w-full object-cover" /> :
+        <div className="flex h-full items-center justify-center p-2 text-center font-black text-white" style={{ fontSize: small ? 13 : 22, textShadow: '0 2px 8px rgba(0,0,0,.45)' }}>{word}</div>}
+      <span className="absolute bottom-1 right-1 rounded bg-black/80 px-1 text-xs font-semibold text-white">{duration}</span>
+    </div>
+  );
+  const mine = { title, channel: st.channel, views: st.views + ' views', duration: st.duration, age: st.age, bg: 'linear-gradient(135deg,#1e3a8a,#38bdf8)', word: st.thumbWord || 'YOUR VIDEO', url: thumb, isMine: true };
+  const comps = YT_COMP142.map((c, i) => ({ ...c, url: compThumbs[i] || '', isMine: false }));
+  const ordered = st.competitors === 'yes' ? [comps[0], mine, comps[1], comps[2]] : [mine];
+  const avatar = (name: string) => (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: '#2340e0' }}>{(name || '?').trim()[0]?.toUpperCase()}</span>
+  );
+  const show = (p: string) => st.placement === 'all' || st.placement === p;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">See your thumbnail and title the way viewers will: in the home grid, search results, the suggested sidebar and a phone feed, next to the videos you compete with.</p>
+      <p className="text-sm" role="status"><strong>Fix first: {worst[1]} cuts the title at about {worst[2]} of {title.length} characters.</strong> Title is {title.length} / 100 characters.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {limits.map(([, label, n]) => <Stat120 key={label} label={label} value={shown(n) + ' of ' + title.length} sub={title.length > n ? 'title is cut' : 'all shown'} />)}
+      </div>
+      {show('home') && (
+        <section className="rounded-2xl border border-[#e6e7ea] p-4 dark:border-[#323238]" style={{ background: bg, color: fg }} aria-label="Home grid preview">
+          <h3 className="mb-3 text-sm font-bold">Home grid, desktop</h3>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {ordered.map((v, i) => (
+              <article key={i} className={v.isMine ? 'rounded-xl outline outline-2 outline-[#2340e0] outline-offset-2' : ''}>
+                {thumbBox(v.word, v.bg, v.url, v.duration, true)}
+                <div className="mt-2 flex gap-2">{avatar(v.channel)}
+                  <div className="min-w-0"><p className="text-sm font-semibold leading-snug">{v.isMine ? cutTitle(68) : trunc142(v.title, 68)}</p>
+                    <p className="text-xs" style={{ color: muted }}>{v.channel}<br />{v.views} • {v.age}</p></div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+      {show('search') && (
+        <section className="rounded-2xl border border-[#e6e7ea] p-4 dark:border-[#323238]" style={{ background: bg, color: fg }} aria-label="Search results preview">
+          <h3 className="mb-3 text-sm font-bold">Search results, desktop</h3>
+          <div className="space-y-4">
+            {ordered.slice(0, 3).map((v, i) => (
+              <article key={i} className={'flex gap-3 ' + (v.isMine ? 'rounded-xl outline outline-2 outline-[#2340e0] outline-offset-2' : '')}>
+                <div className="w-56 shrink-0 max-w-[45%]">{thumbBox(v.word, v.bg, v.url, v.duration, true)}</div>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold leading-snug">{v.isMine ? cutTitle(100) : v.title}</p>
+                  <p className="text-xs" style={{ color: muted }}>{v.views} • {v.age}</p>
+                  <p className="mt-1 flex items-center gap-2 text-xs" style={{ color: muted }}>{avatar(v.channel)} {v.channel}</p>
+                  {v.isMine && <p className="mt-1 text-xs" style={{ color: muted }}>{String(st.desc || '').slice(0, 140)}</p>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {show('sidebar') && (
+          <section className="rounded-2xl border border-[#e6e7ea] p-4 dark:border-[#323238]" style={{ background: bg, color: fg }} aria-label="Sidebar preview">
+            <h3 className="mb-3 text-sm font-bold">Suggested videos sidebar</h3>
+            <div className="space-y-3">
+              {ordered.map((v, i) => (
+                <article key={i} className={'flex gap-2 ' + (v.isMine ? 'rounded-xl outline outline-2 outline-[#2340e0] outline-offset-2' : '')}>
+                  <div className="w-40 shrink-0">{thumbBox(v.word, v.bg, v.url, v.duration, true)}</div>
+                  <div className="min-w-0"><p className="text-sm font-semibold leading-snug">{v.isMine ? cutTitle(45) : trunc142(v.title, 45)}</p>
+                    <p className="text-xs" style={{ color: muted }}>{v.channel}<br />{v.views} • {v.age}</p></div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+        {show('phone') && (
+          <section className="mx-auto w-full max-w-[380px] rounded-2xl border border-[#e6e7ea] p-4 dark:border-[#323238]" style={{ background: bg, color: fg }} aria-label="Phone feed preview">
+            <h3 className="mb-3 text-sm font-bold">Phone feed</h3>
+            <div className="space-y-4">
+              {ordered.slice(0, 2).map((v, i) => (
+                <article key={i} className={v.isMine ? 'rounded-xl outline outline-2 outline-[#2340e0] outline-offset-2' : ''}>
+                  {thumbBox(v.word, v.bg, v.url, v.duration)}
+                  <div className="mt-2 flex gap-2">{avatar(v.channel)}
+                    <div className="min-w-0"><p className="text-sm font-semibold leading-snug">{v.isMine ? cutTitle(71) : v.title}</p>
+                      <p className="text-xs" style={{ color: muted }}>{v.channel} • {v.views} • {v.age}</p></div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <h3 className="mb-2 text-sm font-bold">Squint test — 168px wide, real size and blurred</h3>
+        <div className="flex flex-wrap gap-4">
+          <div style={{ width: 168 }}>{thumbBox(mine.word, mine.bg, thumb, st.duration, true)}</div>
+          <div style={{ width: 168, filter: 'blur(2px)' }}>{thumbBox(mine.word, mine.bg, thumb, st.duration, true)}</div>
+        </div>
+        <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">If the words are not readable at this size, they will not be read in the sidebar either. Fewer, bigger words win.</p>
+        <ul className="mt-3 space-y-1 text-sm">{checks.map((c, i) => <li key={i}>• {c}</li>)}</ul>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Title (100 characters max on YouTube)"><input className={inputCls} value={title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Words on the sample thumbnail"><input className={inputCls} value={st.thumbWord} onChange={(e) => set('thumbWord', e.target.value)} /></Field>
+        <Field label="Channel name"><input className={inputCls} value={st.channel} onChange={(e) => set('channel', e.target.value)} /></Field>
+        <Field label="Views (shown as e.g. 12K views)"><input className={inputCls} value={st.views} onChange={(e) => set('views', e.target.value)} /></Field>
+        <Field label="Duration"><input className={inputCls} value={st.duration} onChange={(e) => set('duration', e.target.value)} /></Field>
+        <Field label="Age"><input className={inputCls} value={st.age} onChange={(e) => set('age', e.target.value)} /></Field>
+        <Field label="Placement">
+          <select className={inputCls} value={st.placement} aria-label="Placement" onChange={(e) => set('placement', e.target.value)}>
+            <option value="all">All placements</option><option value="home">Home</option><option value="search">Search</option><option value="sidebar">Sidebar</option><option value="phone">Phone</option>
+          </select>
+        </Field>
+        <Field label="Theme">
+          <select className={inputCls} value={st.theme} aria-label="Theme" onChange={(e) => set('theme', e.target.value)}>
+            <option value="dark">Dark</option><option value="light">Light</option>
+          </select>
+        </Field>
+        <Field label="Competitor videos">
+          <select className={inputCls} value={st.competitors} aria-label="Competitor videos" onChange={(e) => set('competitors', e.target.value)}>
+            <option value="yes">Show competitors around yours</option><option value="no">Only mine</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Description start (search results show the first line or two)">
+        <textarea className={inputCls} rows={3} value={st.desc} onChange={(e) => set('desc', e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <label className="btn-primary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+          Add your thumbnail (1280×720 works best)
+          <input type="file" accept="image/*" className="hidden" aria-label="Add your thumbnail"
+            onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) setThumb(URL.createObjectURL(f)); }} />
+        </label>
+        {YT_COMP142.map((c, i) => (
+          <label key={c.channel} className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+            Competitor {i + 1} thumbnail
+            <input type="file" accept="image/*" className="hidden" aria-label={'Competitor ' + (i + 1) + ' thumbnail'}
+              onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) setCompThumbs((prev) => ({ ...prev, [i]: URL.createObjectURL(f) })); }} />
+          </label>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setThumb(''); setCompThumbs({}); }}>Use samples</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt({ title: 'How I got my first 100 customers with zero ad budget (full breakdown of every channel)', channel: 'Maya Builds', views: '12K', duration: '14:07', age: '3 days ago', desc: 'Cold email, a free template and two price rises: the exact steps, numbers and mistakes from my first year of selling software.', placement: 'all', theme: 'dark', competitors: 'yes', thumbWord: '100 CUSTOMERS' }); setThumb(''); setCompThumbs({}); }}>Reset and forget my inputs</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A lookalike of YouTube's layouts, not a screenshot. Cut points (home about 68, sidebar about 45, phone about 71 characters) are approximate and shift with window size. Text is saved in this browser only; pictures are never saved or uploaded.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -31731,6 +32448,10 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'web-app-manifest-generator': return <ManifestTool141 />;
     case 'webhook-signature-checker': return <WebhookTool141 />;
     case 'win-rate-and-sales-cycle-calculator': return <WinRateTool141 />;
+    case 'x-analytics-analyzer': return <XAnalyticsTool142 />;
+    case 'x-feed-preview': return <XFeedTool142 />;
+    case 'x-post-formatter': return <XFormatterTool142 />;
+    case 'youtube-thumbnail-previewer': return <YtThumbTool142 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
