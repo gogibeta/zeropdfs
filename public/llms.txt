@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1048 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1060 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1048 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1060 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -549,6 +549,18 @@
 - [Pro-rata Rights Calculator](https://zeropdf.cv/pro-rata-rights-calculator/): See how much an investor puts into the next round to keep their stake, what they own if they skip it, and the super pro rata amount.
 - [Product Events Funnel](https://zeropdf.cv/product-events-funnel/): Drop an events CSV and build a funnel: users at each step, conversion, drop-off and median time between steps, strict or any order.
 - [Product Hunt Launch Kit](https://zeropdf.cv/product-hunt-launch-kit/): Check your Product Hunt name, tagline and description lengths, write the first comment, get image sizes and a launch-day plan in your time zone.
+- [PTO Tracker](https://zeropdf.cv/pto-tracker/): Track who is off and how many leave days each person has left: balances, a month calendar, overlap warnings and CSV or JSON backup, all in your browser.
+- [RACI Matrix Builder](https://zeropdf.cv/raci-matrix-builder/): Put tasks in rows and people in columns, mark Responsible, Accountable, Consulted and Informed, and get checks for missing owners plus PNG, CSV and Markdown exports.
+- [Redirect Rules Generator](https://zeropdf.cv/redirect-rules-generator/): Paste old and new URLs once and get redirect rules for Nginx, Apache, Netlify, Vercel, Cloudflare, Next.js or Caddy, with loops, chains and duplicates caught.
+- [Referral Program Calculator](https://zeropdf.cv/referral-program-calculator/): Work out your viral coefficient K, the users referrals add cycle by cycle, and what each referred user costs next to paid ads.
+- [Refund Policy Generator](https://zeropdf.cv/refund-policy-generator/): Answer questions about your refund window, renewals, trials and EU/UK consumers, then copy a plain-language refund policy draft in Markdown or HTML.
+- [Release Checklist](https://zeropdf.cv/release-checklist/): A calm software release checklist: green CI, migrations, rollback plan, staged rollout and smoke tests, with progress, your own steps and Markdown export.
+- [Renewal Forecast](https://zeropdf.cv/renewal-forecast/): Drop a contracts CSV to see 12 months of renewals, ARR or MRR at risk, expected renewals and the next 90 days by owner — read on your device, never uploaded.
+- [Revenue-Based Financing Calculator](https://zeropdf.cv/revenue-based-financing-calculator/): Enter the advance, repayment cap, revenue share and growth to see months to repay, total cost and the real APR of revenue-based financing.
+- [Revenue Chart Beautifier](https://zeropdf.cv/revenue-chart-beautifier/): Paste monthly revenue and get a clean bar, line or area chart with a tidy axis and growth note — download a sharp PNG or an SVG.
+- [Revenue Milestone Tracker](https://zeropdf.cv/revenue-milestone-tracker/): See when you hit $1k, $10k, $100k and $1M MRR at your growth rate or net new MRR, and the pace needed to hit a milestone by a date.
+- [Revenue Recognition Schedule](https://zeropdf.cv/revenue-recognition-schedule/): Spread annual and multi-year SaaS contracts into monthly recognised revenue, with billings and deferred revenue by month and CSV export.
+- [RICE Prioritization](https://zeropdf.cv/rice-prioritization/): Score features by reach, impact, confidence and effort, see them ranked with bars, then copy a Markdown table or download CSV.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
