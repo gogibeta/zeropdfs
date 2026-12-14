@@ -150,6 +150,15 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
       setPlaying(false);
     };
 
+    const updateSynthFrequency = (next: number) => {
+      setFreq(next);
+      const live = oscRef.current;
+      // Only Tone is a live variable-frequency oscillator; leave schedules for other synths intact.
+      if (s === 'tone-generator' && live && live instanceof OscillatorNode && live.context.state !== 'closed') {
+        live.frequency.setValueAtTime(next, live.context.currentTime);
+      }
+    };
+
     const playDtmfKey = (key: string) => {
       const pair = DTMF_TABLE[key];
       if (!pair) return;
@@ -262,7 +271,7 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
           {s !== 'noise-generator' && (
-            <label>Frequency ({freq} Hz)<input type="range" min={80} max={2000} value={freq} onChange={(e) => setFreq(Number(e.currentTarget.value))} className="w-full" /></label>
+            <label>Frequency ({freq} Hz)<input type="range" min={80} max={2000} value={freq} onChange={(e) => updateSynthFrequency(Number(e.currentTarget.value))} className="w-full" /></label>
           )}
           {s === 'binaural-beats' && (
             <label>Binaural Beat Offset ({beatHz} Hz — L: {freq} Hz / R: {freq + beatHz} Hz)<input type="range" min={1} max={40} value={beatHz} onChange={(e) => setBeatHz(Number(e.currentTarget.value))} className="w-full" /></label>

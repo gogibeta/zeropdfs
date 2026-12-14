@@ -7,7 +7,7 @@ import { DropZone } from '../components/Layout';
 import { flattenJson, formatSql, sortJsonKeys } from '../lib/dataDevEngine';
 import { decodeJwt, detectMagicBytes, generateNanoId, generateSecurePassword, md5Hex, shaHex } from '../lib/cryptoEngine';
 import { shannonEntropy } from '../lib/wasmAccel';
-import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
+import { clearDownloadIfCurrent, downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
 import { BIP39_WORDS } from '../lib/bip39Words';
 import {
@@ -72,11 +72,60 @@ const HTTP_STATUS: Array<[number, string]> = [
   [409,'Conflict'],[422,'Unprocessable Entity'],[429,'Too Many Requests'],[500,'Internal Server Error'],[502,'Bad Gateway'],[503,'Service Unavailable'],[504,'Gateway Timeout']
 ];
 
+type TsvDialect = 'plain' | 'quoted';
+
+// Textareas show CRLF as one line break. Map the displayed boundary back to
+// the pasted data so replacing a selection does not leave part of an old cell.
+function pastedTextOffset(text: string, displayOffset: number): number {
+  let offset = 0;
+  for (let shown = 0; shown < displayOffset && offset < text.length; shown++) {
+    if (text[offset] === '\r' && text[offset + 1] === '\n') offset++;
+    offset++;
+  }
+  return offset;
+}
+
+function convertCsvTsv(input: string, from: 'csv' | 'tsv', dialect: TsvDialect): string {
+  const bom = input.startsWith('\uFEFF');
+  let rows: string[][];
+  if (from === 'csv') {
+    rows = readDelimited(input, ',');
+  } else if (dialect === 'quoted') {
+    try {
+      rows = readDelimited(input, '\t');
+    } catch (error) {
+      const message = (error as Error).message.replace('CSV record', 'TSV record');
+      throw new Error(`${message} If quotes are literal text in your file, choose Plain TSV.`);
+    }
+  } else {
+    // Plain TSV has no quote syntax. Ignore only the final record terminator;
+    // tabs delimit empty fields too, and literal quote characters are data.
+    const text = bom ? input.slice(1) : input;
+    const lines = text ? text.split(/\r\n|\r|\n/) : [];
+    if (lines[lines.length - 1] === '') lines.pop();
+    rows = lines.map(line => line.split('\t'));
+  }
+  if (!rows.length) throw new Error(`Paste ${from.toUpperCase()} data to convert.`);
+  if (from === 'tsv') return writeDelimited(rows, ',', bom);
+  if (dialect === 'quoted') return writeDelimited(rows, '\t', bom);
+
+  for (let row = 0; row < rows.length; row++) {
+    const col = rows[row].findIndex(cell => /[\t\n\r]/.test(cell));
+    if (col >= 0) {
+      throw new Error(`Record ${row + 1}, field ${col + 1} contains a tab or line break. Choose Quoted TSV to keep it.`);
+    }
+  }
+  // A record terminator also makes a terminal one-field empty record readable.
+  return (bom ? '\uFEFF' : '') + rows.map(row => row.join('\t')).join('\n') + '\n';
+}
+
 export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  const isTsvExchange = s === 'csv-to-tsv' || s === 'tsv-to-csv';
   const [input, setInput] = useState(
     s.startsWith('json') ? '{"name":"ZeroPDF","tools":627,"edge":"cloudflare","fast":true}'
-    : s.startsWith('csv') || s === 'tsv-to-csv' ? 'id,name,role\n1,Alice,Engineer\n2,Bob,Designer\n1,Alice,Engineer'
+    : s === 'tsv-to-csv' ? 'id\tname\tdescription\n0017\tCafé\tA literal "quote", kept as text\n0018\t東京\t'
+    : s.startsWith('csv') ? 'id,name,role\n1,Alice,Engineer\n2,Bob,Designer\n1,Alice,Engineer'
     : s.startsWith('sql') ? 'select id, name from users where active = 1 order by id desc limit 20'
     : s.startsWith('url') || s.startsWith('utm') || s.startsWith('query-string') ? 'https://zeropdf.pages.dev/merge-pdf?utm_source=demo&ref=123'
     : s.startsWith('xml') ? '<root><tool name="ZeroPDF"><fast>true</fast></tool></root>'
@@ -90,6 +139,8 @@ export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   );
   const [input2, setInput2] = useState('');
   const [output, setOutput] = useState('');
+  const [tsvDialect, setTsvDialect] = useState<TsvDialect>(s === 'csv-to-tsv' ? 'quoted' : 'plain');
+  const tsvDownload = useRef<Blob | null>(null);
   const [secret, setSecret] = useState('my-local-passphrase');
   // Always-current passphrase for file handlers: the DropZone onFiles closure
   // can outlive the render that created it (paste path), so file crypto must
@@ -897,10 +948,55 @@ Online: ${navigator.onLine}`}
 
   // Unified fast transformer for JSON, CSV, SQL, JWT, URL, Base64/Hex/HTML, IP/CIDR, Chmod, Git, Mock
   // Every slug below computes real output — nothing echoes input back.
+  const clearTsvResult = () => {
+    if (tsvDownload.current) clearDownloadIfCurrent(tsvDownload.current);
+    tsvDownload.current = null;
+    setOutput('');
+    setError('');
+  };
+
+  const updateTransformInput = (value: string) => {
+    if (isTsvExchange && value !== input) clearTsvResult();
+    setInput(value);
+  };
+
+  const onTransformInputChange = (value: string) => {
+    if (!isTsvExchange || !input.includes('\r')) {
+      updateTransformInput(value);
+      return;
+    }
+    // Preserve the original line endings outside the part actually edited.
+    const shown = input.replace(/\r\n?/g, '\n');
+    let start = 0;
+    let oldEnd = shown.length;
+    let newEnd = value.length;
+    while (start < oldEnd && start < newEnd && shown[start] === value[start]) start++;
+    while (oldEnd > start && newEnd > start && shown[oldEnd - 1] === value[newEnd - 1]) {
+      oldEnd--;
+      newEnd--;
+    }
+    updateTransformInput(
+      input.slice(0, pastedTextOffset(input, start)) + value.slice(start, newEnd) +
+      input.slice(pastedTextOffset(input, oldEnd)),
+    );
+  };
+
+  const downloadTransformResult = () => {
+    if (!isTsvExchange) {
+      downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`);
+      return;
+    }
+    const toTsv = s === 'csv-to-tsv';
+    const blob = new Blob([output], { type: toTsv ? 'text/tab-separated-values;charset=utf-8' : 'text/csv;charset=utf-8' });
+    tsvDownload.current = blob;
+    downloadBlob(blob, `${s}-output.${toTsv ? 'tsv' : 'csv'}`);
+  };
+
   const runAction = async () => {
     setError('');
     setChartSvg('');
-    if (['csv-to-json', 'csv-delimiter-converter', 'json-to-csv', 'json-formatter'].includes(s)) setOutput('');
+    if (isTsvExchange) clearTsvResult();
+    else if (['csv-to-json', 'csv-delimiter-converter', 'json-to-csv', 'json-formatter'].includes(s)) setOutput('');
     try {
       if (s === 'jwt-decoder' || s === 'jwt-inspect') {
         const dec = decodeJwt(input);
@@ -923,6 +1019,8 @@ Online: ${navigator.onLine}`}
         const rows = readDelimited(input, detectDelimiter(input));
         const target = input2 === '\\t' ? '\t' : input2 || ';';
         setOutput(writeDelimited(rows, target, input.startsWith('\uFEFF')));
+      } else if (isTsvExchange) {
+        setOutput(convertCsvTsv(input, s === 'csv-to-tsv' ? 'csv' : 'tsv', tsvDialect));
       } else if (s === 'csv-to-json') {
         setOutput(JSON.stringify(csvRecords(input), null, 2));
       } else if (s === 'jwt-generator') {
@@ -966,15 +1064,13 @@ Online: ${navigator.onLine}`}
         } else if (s === 'json-to-csv') {
           setOutput(writeDelimited(jsonTable(parsed)));
         } else setOutput(JSON.stringify(parsed, null, 2));
-      } else if (s.startsWith('csv') || s === 'tsv-to-csv') {
+      } else if (s.startsWith('csv')) {
         const rows = parseCsv(input);
         if (!rows.length) throw new Error('No CSV rows found.');
         const headers = rows[0];
         const data = rows.slice(1);
         if (s === 'csv-to-sql') setOutput(csvToSql(input));
         else if (s === 'csv-duplicates' || s === 'csv-cleaner') setOutput(rowsToCsv([headers, ...Array.from(new Map(data.map((r) => [r.join('\u0001'), r])).values())]));
-        else if (s === 'csv-to-tsv') setOutput(rows.map((r) => r.join('\t')).join('\n'));
-        else if (s === 'tsv-to-csv') setOutput(input.split(/\r?\n/).map((l) => l.split('\t').map(csvEscape).join(',')).join('\n'));
         else if (s === 'csv-formatter') setOutput(rowsToCsv(rows));
         else if (s === 'csv-analyzer') setOutput(csvAnalyze(input));
         else if (s === 'csv-validator') setOutput(csvValidate(input));
@@ -1179,18 +1275,41 @@ Online: ${navigator.onLine}`}
 
   return (
     <div className="space-y-3 text-xs">
-      <textarea rows={6} value={input} onChange={(e) => setInput(e.target.value)} onPaste={(e) => {
+      {isTsvExchange && (
+        <div className="space-y-1">
+          <label className="block font-medium">
+            {s === 'csv-to-tsv' ? 'Output TSV format' : 'Input TSV format'}
+            <select value={tsvDialect} onChange={(e) => {
+              clearTsvResult();
+              setTsvDialect(e.currentTarget.value === 'quoted' ? 'quoted' : 'plain');
+            }} className="input-field mt-1 block max-w-xs">
+              <option value="plain">Plain TSV</option>
+              <option value="quoted">Quoted TSV (CSV-style)</option>
+            </select>
+          </label>
+          <p className="text-neutral-500">
+            {tsvDialect === 'plain'
+              ? 'Plain TSV treats quotes as text. Cells cannot contain tabs or line breaks.'
+              : s === 'csv-to-tsv'
+                ? <>Quoted TSV keeps tabs and line breaks inside cells. If your importer needs plain TSV, switch modes. To reverse this output, pick Quoted TSV in <a href="/tsv-to-csv/" className="underline">TSV to CSV</a>.</>
+                : 'Choose this for TSV exported in Quoted mode. Double quotes can enclose a cell with tabs or line breaks.'}
+          </p>
+        </div>
+      )}
+      <textarea rows={6} value={input} onChange={(e) => onTransformInputChange(e.target.value)} onPaste={(e) => {
         // Paste verbatim: the default paste path in some browsers/automation
         // collapses newlines, which turned a pasted multi-line CSV into one
         // line ("a,b1,2" -> output "[]"). Insert the clipboard text as-is.
         const text = e.clipboardData.getData('text');
-        if (!text.includes('\n')) return;
+        if (!(isTsvExchange ? /[\r\n]/.test(text) : text.includes('\n'))) return;
         e.preventDefault();
         const ta = e.currentTarget;
-        const start = ta.selectionStart ?? input.length;
-        const end = ta.selectionEnd ?? input.length;
-        setInput(input.slice(0, start) + text + input.slice(end));
-        const pos = start + text.length;
+        const start = ta.selectionStart ?? ta.value.length;
+        const end = ta.selectionEnd ?? ta.value.length;
+        const rawStart = isTsvExchange ? pastedTextOffset(input, start) : start;
+        const rawEnd = isTsvExchange ? pastedTextOffset(input, end) : end;
+        updateTransformInput(input.slice(0, rawStart) + text + input.slice(rawEnd));
+        const pos = start + (isTsvExchange ? text.replace(/\r\n?/g, '\n').length : text.length);
         requestAnimationFrame(() => { try { ta.setSelectionRange(pos, pos); } catch {} });
       }} className="input-field font-mono" />
       {s === 'json-path' && <input value={input2} onChange={(e) => setInput2(e.target.value)} placeholder='JSONPath, e.g. $.store.book[0].title or $.a..b' className="input-field font-mono" />}
@@ -1245,7 +1364,7 @@ Online: ${navigator.onLine}`}
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn-primary" onClick={runAction}>Run {tool.name}</button>
         {output && <button type="button" className="btn-secondary" onClick={() => navigator.clipboard.writeText(output)}>Copy Result</button>}
-        {output && <button type="button" className="btn-secondary" onClick={() => downloadBlob(new Blob([output], { type: 'text/plain' }), `${s}-output.txt`)}>Download Result</button>}
+        {output && <button type="button" className="btn-secondary" onClick={downloadTransformResult}>Download Result</button>}
       </div>
       {error && <div className="text-red-600">{error}</div>}
       {chartSvg && <div className="rounded-xl border p-3 bg-white" dangerouslySetInnerHTML={{ __html: chartSvg }} />}
