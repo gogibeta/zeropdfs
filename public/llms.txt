@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 968 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 980 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 968 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 980 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -465,6 +465,18 @@
 - [Data Room Checklist](https://zeropdf.cv/data-room-checklist/): The documents seed and Series A investors ask for, by section, with why each matters. Mark have it, in progress or not needed and export Markdown.
 - [Decision Matrix](https://zeropdf.cv/decision-matrix/): Weighted decision matrix: score options 1 to 10 against weighted criteria, see the ranking, how close it is, and which weight would flip it.
 - [Dilution Calculator](https://zeropdf.cv/dilution-calculator/): Enter your ownership, the raise, pre-money valuation and option pool to see your stake after the round and what it is worth on paper.
+- [Directory Submission Tracker](https://zeropdf.cv/directory-submission-tracker/): Track every launch site, directory and community you submit to: status, date, live link, cost and notes. Starter list of 30 places, CSV import and export.
+- [Eisenhower Matrix](https://zeropdf.cv/eisenhower-matrix/): Sort tasks into do first, schedule, delegate and drop. Add from the keyboard with ! and *, tick tasks off, and export a PNG or Markdown.
+- [Email List Cleaner](https://zeropdf.cv/email-list-cleaner/): Paste or drop an email list to dedupe it, fix domain typos like gmial.com, and drop invalid, role and disposable addresses — all in your browser.
+- [Email Metrics Calculator](https://zeropdf.cv/email-metrics-calculator/): Open, click, click-to-open, bounce, unsubscribe and spam complaint rates from one send, plus revenue per email, with deliverability checks.
+- [Email Subject Line Preview](https://zeropdf.cv/email-subject-preview/): See your sender, subject and preview text in Gmail, Apple Mail and Outlook inboxes, light or dark, with length and spam checks.
+- [Email Warm-up Planner](https://zeropdf.cv/email-warm-up-planner/): Plan how many emails each new inbox sends a day, from a start volume to a target, rising by a fixed step or a percentage. Day-by-day table and CSV.
+- [Employee Turnover Calculator](https://zeropdf.cv/employee-turnover-calculator/): Turnover and retention rate over any period, split voluntary and involuntary, annualised, with the estimated cost of replacing leavers.
+- [.env Diff Checker](https://zeropdf.cv/env-diff-checker/): Compare .env with .env.example: keys missing on each side, empty values, repeated keys, broken lines, secrets that look real, and a fresh example file with values emptied.
+- [Error Budget Calculator](https://zeropdf.cv/error-budget-calculator/): How much of your SLO error budget is left, the burn rate, and when it runs out — from downtime minutes or failed requests.
+- [ESOP Pool Sizer](https://zeropdf.cv/esop-pool-sizer/): Size an employee option pool from your hiring plan: grants in % or shares, a refresh buffer, and the shortfall against what is left in the pool.
+- [EU VAT Number Format Checker](https://zeropdf.cv/eu-vat-number-format-checker/): Check a list of EU VAT numbers offline: right shape for the country and, where known, a correct check digit. No VIES lookup, nothing sent.
+- [Exit Waterfall Calculator](https://zeropdf.cv/exit-waterfall-calculator/): Who gets what in a sale: debt and fees first, liquidation preferences by seniority, participating and capped classes, conversion solved together, common and options per share.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
