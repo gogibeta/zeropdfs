@@ -33822,6 +33822,448 @@ function FaqGenTool145() {
   );
 }
 
+/* ---- Batch 146: tinywow pack part 4 (8-site competitor program) ---- */
+// instagram-story-ideas, linkedin-post-generator, tiktok-script-generator,
+// youtube-script-generator, podcast-script-generator, listicle-generator.
+// Dedupe by function: instagram-story-image makes the picture, it does not
+// plan what to post; linkedin-post-formatter reformats a post you already
+// wrote, it does not draft one; hook-templates gives openers with no timed
+// script, chapters or segment plan; content-planner calendars posts across
+// platforms, it does not write a TikTok/YouTube/podcast script; blog-outline
+// outlines an article, it does not turn your items into a numbered listicle
+// with matching title counts. Tinywow runs these on a server model; ours are
+// honest templates built only from what the user typed — no invented facts,
+// guests, results or quotes.
+
+/* ---- Instagram story ideas ---- */
+const STORY_EX146 = {
+  niche: 'sourdough bakery in Leeds', audience: 'local bread lovers',
+  topics: 'starter care, bake day, flour choice, scoring, storage, leftovers',
+  offer: 'tomorrow’s bake list', cta: 'Reply BAKE and we will hold a loaf',
+  days: '7',
+};
+function StoryIdeasTool146() {
+  const [st, setSt] = useLocal120('zp-story-ideas-146', STORY_EX146);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const niche = st.niche.trim() || 'your account';
+    const aud = st.audience.trim() || 'your followers';
+    const topics = csv144(st.topics);
+    const offer = st.offer.trim();
+    const cta = cap144(st.cta.trim());
+    const days = Math.max(1, Math.min(14, parseInt(st.days, 10) || 7));
+    const formats: [string, string, (t: string) => string][] = [
+      ['Poll sticker', 'Two big options, one tap each — film the subject, not your face, if you prefer.',
+        (t) => 'Quick one, ' + aud + ': how do you handle ' + t + '?'],
+      ['Question sticker', 'Answer the best replies on camera the same day so people see replies get read.',
+        (t) => 'Ask us anything about ' + t + ' — no question too basic.'],
+      ['This or that', 'Split the frame in two; tap through with a result frame afterwards.',
+        (t) => 'This or that: your way with ' + t + ', or ours?'],
+      ['Behind the scenes', 'One unpolished clip, natural sound, text overlay naming what is happening.',
+        (t) => 'What ' + t + ' actually looks like at ' + niche + '.'],
+      ['Myth vs fact', 'Myth frame first, fact frame second — the swipe-back is the engagement.',
+        (t) => 'Myth: what everyone gets wrong about ' + t + '.'],
+      ['60-second tip', 'One tip only, numbered on screen, save-worthy enough to screenshot.',
+        (t) => 'One thing that makes ' + t + ' easier, in under a minute.'],
+      ['Quiz sticker', 'Three options, one right; reveal the answer in the next frame with the why.',
+        (t) => 'Quiz: which of these is true about ' + t + '?'],
+    ];
+    const ideas: string[] = [];
+    for (let d = 0; d < days; d++) {
+      for (let k = 0; k < 2; k++) {
+        const i = d * 2 + k;
+        const [name, how, line] = formats[i % formats.length];
+        const topic = topics.length ? topics[i % topics.length] : niche;
+        ideas.push('Day ' + (d + 1) + ', story ' + (k + 1) + ' — ' + name + ' (' + topic + ')\n' +
+          'On-screen text: ' + line(topic) + '\nHow to shoot it: ' + how +
+          (k === 1 && cta ? '\nClose with: ' + cta + '.' : ''));
+      }
+    }
+    const text = 'Instagram story ideas — ' + niche + '\nFor: ' + aud +
+      (offer ? '\nFeaturing: ' + offer : '') + '\n\n' + ideas.join('\n\n') +
+      '\n\nPost the first story when your followers are awake, the second 3–5 hours later. Reply to every sticker tap within the hour — that conversation is what the algorithm and the customer both remember.\n';
+    return { ideas, days, text, stickers: new Set(formats.map((f) => f[0])).size };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A week or two of Instagram stories planned from your topics — poll, question, quiz, this-or-that and behind-the-scenes frames, each with the on-screen text and how to shoot it.</p>
+      <p className="text-sm" role="status"><strong>{r.ideas.length} story ideas over {r.days} days — 2 a day across {r.stickers} sticker formats</strong>, built only from your topics.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Your account / niche"><input className={inputCls} value={st.niche} onChange={(e) => set('niche', e.target.value)} /></Field>
+        <Field label="Who watches"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Days to plan (1–14)"><input className={inputCls} inputMode="numeric" value={st.days} onChange={(e) => set('days', e.target.value)} /></Field>
+        <Field label="Topics — comma separated"><input className={inputCls} value={st.topics} onChange={(e) => set('topics', e.target.value)} /></Field>
+        <Field label="What you are featuring (optional)"><input className={inputCls} value={st.offer} onChange={(e) => set('offer', e.target.value)} /></Field>
+        <Field label="Call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      </div>
+      <Output label="Story plan — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy plan" />
+        <DlBtn text={r.text} filename="instagram-story-ideas.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(STORY_EX146)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Ideas only — film what is true in your day; do not stage results or reviews you do not have. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- LinkedIn post generator ---- */
+const LI_EX146 = {
+  topic: 'charging for the first consultation', audience: 'freelance designers',
+  story: 'I gave away 40 free calls last spring and converted two. The month I charged £40, refunded against the project, nine of eleven calls became work.',
+  lesson: 'Free advice attracts people shopping for free advice. A small fee filters for people with a problem worth solving.',
+  points: 'Charge something, even if it is refundable\nSay what the call covers, in writing\nEnd with one clear next step, not three options',
+  cta: 'What do you charge for a first call — or do you still do them free?',
+  tags: 'freelancing, pricing, consulting',
+};
+function LinkedInPostTool146() {
+  const [st, setSt] = useLocal120('zp-linkedin-post-146', LI_EX146);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const topic = low144(st.topic.trim() || 'this');
+    const aud = st.audience.trim() || 'people doing this work';
+    const story = st.story.trim();
+    const lesson = st.lesson.trim();
+    const points = lines120(st.points);
+    const cta = cap144(st.cta.trim());
+    const tags = csv144(st.tags).map(tag145).filter((t) => t.length > 1).slice(0, 5);
+    const tagLine = tags.join(' ');
+    const hooks = [
+      'I stopped doing ' + topic + ' the usual way. Here is what changed.',
+      'Unpopular opinion for ' + aud + ': ' + low144(lesson.split('.')[0] || topic) + '.',
+      points.length + ' things I wish someone had told me about ' + topic + ':',
+    ];
+    const bodies = [
+      [story, lesson, points.length ? 'What I do now:\n' + points.map((p) => '→ ' + cap144(p)).join('\n') : ''],
+      [lesson, story, 'That is the whole lesson. The rest is just being consistent about it.'],
+      [points.map((p, i) => (i + 1) + '. ' + cap144(p)).join('\n\n'), story, lesson],
+    ];
+    const posts = hooks.map((h, i) => {
+      const full = [h, ...bodies[i].filter(Boolean), cta, tagLine].filter(Boolean).join('\n\n');
+      return { full, hook: h.length, n: full.length };
+    });
+    const labels = ['Story first', 'Opinion first', 'List first'];
+    const text = posts.map((p, i) => '— Post ' + (i + 1) + ': ' + labels[i] + ' (' + p.n + ' characters, hook ' + p.hook + ' of the ~210 shown before “see more”) —\n' + p.full).join('\n\n') + '\n';
+    return { posts, text, tags };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Three ready-to-post LinkedIn drafts from your own story and lesson — story-first, opinion-first and list-first, each hook measured against the “see more” cutoff.</p>
+      <p className="text-sm" role="status"><strong>3 LinkedIn posts, {r.tags.length} hashtags</strong> — the longest hook is {Math.max(...r.posts.map((p) => p.hook))} characters (about 210 show before “see more”).</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Topic — a short phrase"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Closing question / call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+        <Field label="Hashtag topics — comma separated"><input className={inputCls} value={st.tags} onChange={(e) => set('tags', e.target.value)} /></Field>
+      </div>
+      <Field label="What actually happened — your real story, with real numbers">
+        <textarea className={inputCls} rows={3} value={st.story} onChange={(e) => set('story', e.target.value)} />
+      </Field>
+      <Field label="The lesson, in your words">
+        <textarea className={inputCls} rows={2} value={st.lesson} onChange={(e) => set('lesson', e.target.value)} />
+      </Field>
+      <Field label="Your points — one per line">
+        <textarea className={inputCls} rows={3} value={st.points} onChange={(e) => set('points', e.target.value)} />
+      </Field>
+      <Output label="Three drafts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy all" />
+        <DlBtn text={r.text} filename="linkedin-posts.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LI_EX146)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Built only from your story and numbers — nothing is invented for you. Read it aloud once before posting; if it does not sound like you, edit until it does. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- TikTok script generator ---- */
+const TT_EX146 = {
+  topic: 'why your sourdough starter smells like nail polish', audience: 'home bakers',
+  hook: 'Your starter is not dead. It is hungry.',
+  points: 'That sharp smell is acetone — a normal hunger signal\nFeed it twice a day for two days, equal weights flour and water\nIt is ready again when it doubles in 4–6 hours and smells fruity, not sharp',
+  detail: 'Mine did this after a warm weekend away and was back by Wednesday',
+  cta: 'Follow for bake-day basics, and tell me how old your starter is',
+  seconds: '45', tags: 'sourdough, breadtok, home baking, starter care',
+};
+const words146 = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
+function TikTokScriptTool146() {
+  const [st, setSt] = useLocal120('zp-tiktok-script-146', TT_EX146);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const topic = st.topic.trim() || 'your topic';
+    const aud = st.audience.trim() || 'viewers';
+    const hook = cap144(st.hook.trim() || topic);
+    const points = lines120(st.points);
+    const detail = cap144(st.detail.trim());
+    const cta = cap144(st.cta.trim());
+    const target = Math.max(15, Math.min(180, parseInt(st.seconds, 10) || 45));
+    const tags = csv144(st.tags).map(tag145).filter((t) => t.length > 1).slice(0, 8);
+    const spoken: [string, string, string][] = [
+      ['0:00–0:03  HOOK (say it to camera, text on screen)', hook, hook],
+      ['0:03–0:08  WHO IT IS FOR', 'If you are one of the ' + aud + ' dealing with ' + low144(topic) + ', watch this before you throw anything away.', cap144(topic)],
+    ];
+    const per = points.length ? Math.max(5, Math.floor((target - 16) / points.length)) : 0;
+    let t = 8;
+    points.forEach((p, i) => {
+      spoken.push(['0:' + String(t).padStart(2, '0') + '–0:' + String(Math.min(59, t + per)).padStart(2, '0') + '  POINT ' + (i + 1) + ' (show it, do not just say it)', cap144(p) + (p.endsWith('.') ? '' : '.'), cap144(p.split('—')[0].trim())]);
+      t += per;
+    });
+    if (detail) spoken.push(['Then  PROOF (your own experience)', detail + (detail.endsWith('.') ? '' : '.'), 'How I know']);
+    if (cta) spoken.push(['Last 3 seconds  CALL TO ACTION', cta + (cta.endsWith('.') ? '' : '.'), cta]);
+    const scriptWords = spoken.reduce((a, s) => a + words146(s[1]), 0);
+    const est = Math.round(scriptWords / 2.5);
+    const caption = cap144(topic) + (cta ? ' — ' + low144(cta) : '') + (tags.length ? '\n' + tags.join(' ') : '');
+    const text = 'TikTok script — ' + topic + '\nTarget ' + target + ' seconds; this draft is about ' + scriptWords +
+      ' spoken words ≈ ' + est + ' seconds at a natural pace.\n\n' +
+      spoken.map((s) => '[' + s[0] + ']\nSay: “' + s[1] + '”\nOn-screen text: ' + s[2]).join('\n\n') +
+      '\n\nCaption:\n' + caption +
+      '\n\nFilm vertical, captions on, hook readable with the sound off. Rehearse once at full speed — if you rush, cut a point, do not talk faster.\n';
+    return { text, scriptWords, est, target, points: points.length, tags };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A timed TikTok script from your points — hook in the first three seconds, one point per beat with on-screen text, proof, call to action, and a caption with hashtags.</p>
+      <p className="text-sm" role="status"><strong>{r.points} points, about {r.scriptWords} spoken words ≈ {r.est} seconds</strong> against your {r.target}-second target{r.est > r.target + 10 ? ' — cut a point or raise the target' : ''}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Target length in seconds"><input className={inputCls} inputMode="numeric" value={st.seconds} onChange={(e) => set('seconds', e.target.value)} /></Field>
+        <Field label="Hook — the first line you say"><input className={inputCls} value={st.hook} onChange={(e) => set('hook', e.target.value)} /></Field>
+        <Field label="Your proof / experience"><input className={inputCls} value={st.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
+        <Field label="Call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      </div>
+      <Field label="Your points — one per line, in the order you will show them">
+        <textarea className={inputCls} rows={3} value={st.points} onChange={(e) => set('points', e.target.value)} />
+      </Field>
+      <Field label="Hashtag topics — comma separated"><input className={inputCls} value={st.tags} onChange={(e) => set('tags', e.target.value)} /></Field>
+      <Output label="Timed script — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy script" />
+        <DlBtn text={r.text} filename="tiktok-script.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TT_EX146)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your points, your proof — no invented results or “viral” promises. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- YouTube script generator ---- */
+const YT_EX146 = {
+  title: 'Sourdough starter rescue: hungry, not dead', audience: 'home bakers',
+  promise: 'tell a hungry starter from a dead one, and bring it back in two days',
+  points: 'The three smells and what each one means\nThe twice-a-day feeding schedule that fixes it\nThe float test, and why it lies\nWhen to actually start over',
+  detail: 'my own starter after a warm weekend away — sharp smell on Monday, doubling again by Wednesday',
+  cta: 'subscribe for one bake-day basic every week, and tell me your starter’s name in the comments',
+  minutes: '8',
+};
+const stamp146 = (sec: number) => Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
+function YouTubeScriptTool146() {
+  const [st, setSt] = useLocal120('zp-youtube-script-146', YT_EX146);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const title = st.title.trim() || 'Your video';
+    const aud = st.audience.trim() || 'viewers';
+    const promise = low144(st.promise.trim() || 'learn the whole thing');
+    const points = lines120(st.points);
+    const detail = st.detail.trim();
+    const cta = low144(st.cta.trim());
+    const mins = Math.max(2, Math.min(60, parseInt(st.minutes, 10) || 8));
+    const totalSec = mins * 60;
+    const hookSec = 30, outroSec = 45;
+    const per = points.length ? (totalSec - hookSec - outroSec) / points.length : 0;
+    const sections: [string, string][] = [
+      ['0:00  HOOK — promise first, no channel intro yet',
+        '“By the end of this video you will be able to ' + promise + '. ' +
+        (detail ? 'I know because this is ' + detail + '. ' : '') +
+        'Stay for the last section — it is the one most people get wrong.”\n[B-roll: the finished result, not your desk.]'],
+    ];
+    points.forEach((p, i) => {
+      const at = hookSec + per * i;
+      sections.push([stamp146(at) + '  ' + cap144(p),
+        'Say: “' + (i === 0 ? 'First, ' : i === points.length - 1 ? 'Finally, ' : 'Next, ') + low144(p) + '.”\n' +
+        'Show it on camera while you explain — one clear example beats three quick ones.\n' +
+        'Land the section with one sentence ' + aud + ' can repeat back, then move on without a recap.']);
+    });
+    sections.push([stamp146(totalSec - outroSec) + '  RECAP + END SCREEN',
+      '“So: ' + points.map((p) => low144(p.split(',')[0])).join('; ') + '.”\n' +
+      (cta ? '“If that helped, ' + cta + '.”\n' : '') +
+      '[Point at the end-screen video that answers the next question — name it out loud.]']);
+    const chapters = '0:00 Hook\n' + points.map((p, i) => stamp146(hookSec + per * i) + ' ' + cap144(p)).join('\n') +
+      '\n' + stamp146(totalSec - outroSec) + ' Recap';
+    const targetWords = mins * 130;
+    const text = title + '\nFor: ' + aud + ' · target ' + mins + ' minutes ≈ ' + targetWords +
+      ' spoken words at a natural pace.\n\n' + sections.map((s) => '[' + s[0] + ']\n' + s[1]).join('\n\n') +
+      '\n\nDescription chapters (paste into the description):\n' + chapters +
+      '\n\nWrite your real explanation under each heading before filming — this plan gives the structure and timings, your knowledge fills it.\n';
+    return { text, chapters, points: points.length, mins, targetWords };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A YouTube script plan with a promise-first hook, timed sections from your points, a recap that earns the end screen, and description chapters ready to paste.</p>
+      <p className="text-sm" role="status"><strong>{r.points} sections over {r.mins} minutes — about {r.targetWords} spoken words</strong> to write, chapters included.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Working title"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Target length in minutes"><input className={inputCls} inputMode="numeric" value={st.minutes} onChange={(e) => set('minutes', e.target.value)} /></Field>
+        <Field label="The promise — “by the end you will…”"><input className={inputCls} value={st.promise} onChange={(e) => set('promise', e.target.value)} /></Field>
+        <Field label="Your real example / proof"><input className={inputCls} value={st.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
+        <Field label="Call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      </div>
+      <Field label="Sections — one per line, in order">
+        <textarea className={inputCls} rows={4} value={st.points} onChange={(e) => set('points', e.target.value)} />
+      </Field>
+      <Output label="Script plan + chapters — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy plan" />
+        <DlBtn text={r.text} filename="youtube-script.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(YT_EX146)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Structure and timings only — the explanations stay yours, so nothing false gets said in your voice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Podcast script generator ---- */
+const POD_EX146 = {
+  show: 'The Weekly Bake', episode: 'why your starter smells sharp, and the two-day fix',
+  host: 'Alex', guest: '', audience: 'home bakers',
+  segments: 'The three smells, decoded\nThe feeding schedule that brings it back\nListener questions: storage and holidays\nWhen to start over, honestly',
+  story: 'coming home from a warm weekend to a starter that smelled like nail polish remover',
+  cta: 'send your starter questions for next week, and leave a review if this saved a loaf',
+  minutes: '25',
+};
+function PodcastScriptTool146() {
+  const [st, setSt] = useLocal120('zp-podcast-script-146', POD_EX146);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const show = st.show.trim() || 'the show';
+    const ep = low144(st.episode.trim() || 'today’s topic');
+    const host = st.host.trim() || 'your host';
+    const guest = st.guest.trim();
+    const aud = st.audience.trim() || 'listeners';
+    const segs = lines120(st.segments);
+    const story = st.story.trim();
+    const cta = low144(st.cta.trim());
+    const mins = Math.max(5, Math.min(180, parseInt(st.minutes, 10) || 25));
+    const introSec = 90, outroSec = 90;
+    const per = segs.length ? (mins * 60 - introSec - outroSec) / segs.length : 0;
+    const parts: [string, string][] = [
+      ['0:00  COLD OPEN (30 seconds, before any music)',
+        '“' + (story ? 'Picture this: ' + story + '. ' : '') + 'Today on ' + show + ': ' + ep + '.”\n[Music in, then under.]'],
+      ['0:30  INTRO',
+        '“Welcome to ' + show + ', the show for ' + aud + '. I’m ' + host + '.' +
+        (guest ? ' Joining me is ' + guest + ' — welcome.”\n[Guest: one line on who you are and why this topic is yours.]' : '”') +
+        '\n“Here is where we are going: ' + segs.map((s) => low144(s)).join('; ') + '.”'],
+    ];
+    segs.forEach((s, i) => {
+      const at = introSec + per * i;
+      parts.push([stamp146(at) + '  SEGMENT ' + (i + 1) + ' — ' + cap144(s),
+        (guest ? 'Ask ' + guest + ': “Walk us through ' + low144(s) + ' — what do people get wrong first?”\nFollow-ups: “Can you give a real example?” · “What would you do differently now?”'
+          : 'Open with the mistake ' + aud + ' make here, then your fix, then one real example.\nSay the takeaway out loud in one sentence before moving on.') +
+        (i === Math.floor(segs.length / 2) - 1 && segs.length > 2 ? '\n[Mid-roll break here if you run ads — tease the next segment before it.]' : '')]);
+    });
+    parts.push([stamp146(mins * 60 - outroSec) + '  LIGHTNING ROUND + OUTRO',
+      (guest ? '“Three quick ones for ' + guest + ': best tool, worst mistake, one thing you would tell a beginner.”\n' : '“Quick recap — one line per segment.”\n') +
+      (cta ? '“' + cap144(cta) + '.”\n' : '') +
+      '“Thanks for listening to ' + show + '. See you next episode.”\n[Music out.]']);
+    const notes = 'Show notes draft:\n' + cap144(ep) + ' — for ' + aud + '.\n' +
+      segs.map((s, i) => stamp146(introSec + per * i) + ' ' + cap144(s)).join('\n');
+    const text = show + ' — ' + cap144(ep) + '\nTarget ' + mins + ' minutes, ' + segs.length + ' segments' +
+      (guest ? ', guest ' + guest : ', solo episode') + '.\n\n' +
+      parts.map((p) => '[' + p[0] + ']\n' + p[1]).join('\n\n') + '\n\n' + notes +
+      '\n\nRecord a room-tone minute, clap once for sync if two mics, and keep water off-mic. Edit out long pauses, not personality.\n';
+    return { text, segs: segs.length, mins, guest: !!guest };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A podcast episode script from your segments — cold open, intro, timed segments with questions, lightning round, outro, and show notes with timestamps.</p>
+      <p className="text-sm" role="status"><strong>{r.segs} segments over {r.mins} minutes</strong>{r.guest ? ', with guest questions' : ', solo format'} — show notes included.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Show name"><input className={inputCls} value={st.show} onChange={(e) => set('show', e.target.value)} /></Field>
+        <Field label="Episode topic"><input className={inputCls} value={st.episode} onChange={(e) => set('episode', e.target.value)} /></Field>
+        <Field label="Target length in minutes"><input className={inputCls} inputMode="numeric" value={st.minutes} onChange={(e) => set('minutes', e.target.value)} /></Field>
+        <Field label="Host name"><input className={inputCls} value={st.host} onChange={(e) => set('host', e.target.value)} /></Field>
+        <Field label="Guest name (blank = solo)"><input className={inputCls} value={st.guest} onChange={(e) => set('guest', e.target.value)} /></Field>
+        <Field label="Who listens"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+      </div>
+      <Field label="Opening story — something that really happened">
+        <input className={inputCls} value={st.story} onChange={(e) => set('story', e.target.value)} />
+      </Field>
+      <Field label="Segments — one per line, in order">
+        <textarea className={inputCls} rows={4} value={st.segments} onChange={(e) => set('segments', e.target.value)} />
+      </Field>
+      <Field label="Call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      <Output label="Episode script — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy script" />
+        <DlBtn text={r.text} filename="podcast-script.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POD_EX146)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Questions and structure only — no invented guest quotes or credentials. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Listicle generator ---- */
+const LIST_EX146 = {
+  topic: 'sourdough starter mistakes', audience: 'home bakers',
+  angle: 'every one of these looks like a dead starter, and none of them is',
+  items: 'Feeding by volume, not weight | A cup of flour can weigh 90g or 140g depending on the scoop, so the starter quietly starves or drowns. A £10 scale ends the guessing.\nKeeping it on a cold counter | Below about 18°C the rise slows to a crawl and looks like death. A warm spot — oven with the light on — brings it back.\nJudging by the float test | A starter can fail the float test and still raise bread, and pass it while too acidic. Doubling in 4–6 hours is the honest signal.\nThrowing away the hooch | That grey liquid is alcohol from a hungry starter, not mould. Stir it in or pour it off, then feed twice a day for two days.\nFeeding once a week on the counter | Counter starters need daily food; weekly feeding belongs in the fridge. Pick one home and feed for that home.\nStarting over at the first sharp smell | A nail-polish smell means hungry, not dead. Two days of twice-daily feeds fix most “dead” starters.',
+  cta: 'Which one caught you out? Tell me in the comments — mine was number 3.',
+};
+function ListicleTool146() {
+  const [st, setSt] = useLocal120('zp-listicle-146', LIST_EX146);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const topic = low144(st.topic.trim() || 'things worth knowing');
+    const aud = st.audience.trim() || 'readers';
+    const angle = low144(st.angle.trim());
+    const items = lines120(st.items).map((line) => {
+      const [head, ...rest] = line.split('|');
+      return { head: cap144((head || '').trim()), body: rest.join('|').trim() };
+    }).filter((x) => x.head);
+    const n = items.length;
+    const titles = [
+      n + ' ' + topic + ' (and how to fix each one)',
+      n + ' ' + topic + ' every ' + aud.replace(/s$/, '') + ' makes',
+      'Stop making these ' + n + ' ' + topic,
+    ];
+    const intro = 'If you are one of the ' + aud + ' who has stared at ' + topic + ' and wondered what went wrong, this list is for you' +
+      (angle ? ' — because ' + angle : '') + '. Work through them in order; most people find their answer in the first three.';
+    const body = items.map((x, i) => '## ' + (i + 1) + '. ' + x.head + (x.body ? '\n\n' + cap144(x.body) : '\n\n[Your explanation here — one real example beats three general claims.]')).join('\n\n');
+    const md = '# ' + titles[0] + '\n\n' + intro + '\n\n' + body +
+      (st.cta.trim() ? '\n\n' + cap144(st.cta.trim()) : '') + '\n';
+    const wc = words146(md);
+    const text = 'Title options (the count matches your ' + n + ' items):\n' +
+      titles.map((t, i) => (i + 1) + '. ' + t + '  [' + t.length + ' chars]').join('\n') +
+      '\n\n— Article (Markdown, about ' + wc + ' words, ~' + Math.max(1, Math.round(wc / 200)) + ' min read) —\n\n' + md;
+    return { text, md, n, wc, missing: items.filter((x) => !x.body).length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn your items into a numbered listicle — title options whose count matches the list, an intro from your angle, and clean Markdown ready for your blog.</p>
+      <p className="text-sm" role="status"><strong>{r.n} items, about {r.wc} words</strong>{r.missing ? ' — ' + r.missing + ' item' + (r.missing === 1 ? '' : 's') + ' still need your explanation' : ' — every item has its explanation'}.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Topic — plural, e.g. “starter mistakes”"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+      </div>
+      <Field label="Your angle — why this list matters"><input className={inputCls} value={st.angle} onChange={(e) => set('angle', e.target.value)} /></Field>
+      <Field label="Items — one per line: Heading | your explanation">
+        <textarea className={inputCls} rows={6} value={st.items} onChange={(e) => set('items', e.target.value)} />
+      </Field>
+      <Field label="Closing question / call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      <Output label="Titles + article — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy all" />
+        <DlBtn text={r.md} filename="listicle.md" label="Download Markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LIST_EX146)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your items and explanations only — empty ones are marked for you, never filled with invented advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -34070,6 +34512,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'content-planner': return <ContentPlannerTool145 />;
     case 'business-plan-generator': return <BusinessPlanTool145 />;
     case 'faq-generator': return <FaqGenTool145 />;
+    case 'instagram-story-ideas': return <StoryIdeasTool146 />;
+    case 'linkedin-post-generator': return <LinkedInPostTool146 />;
+    case 'tiktok-script-generator': return <TikTokScriptTool146 />;
+    case 'youtube-script-generator': return <YouTubeScriptTool146 />;
+    case 'podcast-script-generator': return <PodcastScriptTool146 />;
+    case 'listicle-generator': return <ListicleTool146 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
