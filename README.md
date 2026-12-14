@@ -1310,3 +1310,7 @@ instagram-story-ideas (2/day rotating 7 sticker formats, on-screen text + shooti
 ## Batch 147 (2026-12-15) — tinywow pack part 5: 6 new tools
 
 text-summarizer (extractive key sentences, keywords, word counts), explain-like-im-five (plain-word swaps, long-sentence splitting, long words flagged), tweet-generator (5 drafts vs 280 chars + thread), story-generator (8 scenes, 3 acts), essay-writer (thesis/argument/counterargument scaffold, missing evidence flagged), title-rewriter (10 variants vs 60 chars, keyword check). ai-humanizer already covers paraphrase/humanize/rephrase — skipped as SAME. Honest on-device logic/templates from user inputs; tinywow's server model not faked. 1142 tools, sitemap 1288. Production f7efddae, live-verified PASS 6/6 + fix re-check. See `muse changes/147th-changes.md`.
+
+## Batch 148 (2026-12-15) — tinywow pack part 6: 6 new tools
+
+ai-detector (AI-like signal score, never proof), article-writer (full scaffold with per-section word budget), paragraph-writer (standard/short/formal from your points), post-ideas-generator (pillars x 8 angles), shorten-content (filler cut first, sentences only if needed), youtube-summary-generator (key point per timestamped transcript section). business-name-generator = startup-name-generator, translate skipped rather than faked. Honest on-device logic/templates from user inputs; tinywow's server model not faked. 1148 tools, sitemap 1294. Production aa4cbdc5, live-verified PASS 6/6. See `muse changes/148th-changes.md`.
