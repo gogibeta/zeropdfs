@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1108 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1118 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1108 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1118 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -353,6 +353,11 @@
 - [Keyword Density Checker](https://zeropdf.cv/keyword-density-checker/): Paste copy or a page's HTML to see your top words and 2 and 3 word phrases, and where your target keywords appear: first 100 words, title or headings, last paragraph.
 - [Markdown Table Generator](https://zeropdf.cv/markdown-table-generator/): Edit cells in a grid, paste from a spreadsheet, CSV or Markdown, set alignment, sort or transpose, and copy Markdown or HTML.
 - [Passive Voice Checker](https://zeropdf.cv/passive-voice-checker/): Find passive sentences in your draft, see the passive share, and get a tip to name who does the action.
+- [X Feed Preview](https://zeropdf.cv/x-feed-preview/): See your post in a light, dim or dark X feed, where Show more cuts it, the weighted count, and how X crops 1 to 4 images in the grid.
+- [X Post Formatter](https://zeropdf.cv/x-post-formatter/): Make words bold, italic or monospace with Unicode for X, keep your line breaks, check the 280 weighted count and preview the post.
+- [Trivia Generator](https://zeropdf.cv/trivia-generator/): Build a multiple-choice or open-answer trivia quiz from a built-in bank across seven categories, with a separate answer key.
+- [Poll Generator](https://zeropdf.cv/poll-generator/): Write a poll and check option counts and character limits for X, LinkedIn, Instagram, Discord and WhatsApp before you post it.
+- [Grammar Fixer](https://zeropdf.cv/grammar-fixer/): Fix common typos, missing apostrophes, capitalisation, spacing, repeated words and a/an — every change listed, text stays in your browser.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -607,6 +612,10 @@
 - [Van Westendorp Price Analyzer](https://zeropdf.cv/van-westendorp-price-analyzer/): Paste the four Van Westendorp survey answers and get the price sensitivity curves, PMC, OPP, IPP, PME and the acceptable price range.
 - [Vesting Schedule Visualizer](https://zeropdf.cv/vesting-schedule-visualizer/): Enter your grant, start date, cliff and schedule to see every vest date, what is vested today and what you would keep if you left.
 - [Win Rate and Sales Cycle Calculator](https://zeropdf.cv/win-rate-and-sales-cycle-calculator/): Work out win rate, sales cycle and sales velocity from four totals or a deals export, and see what 10% better on each lever does.
+- [X Analytics Analyzer](https://zeropdf.cv/x-analytics-analyzer/): Drop your X post analytics CSV to see your best posts, the best day and hour to post in your time zone, and weekly engagement trends.
+- [Bill of Sale Generator](https://zeropdf.cv/bill-of-sale-generator/): Write a bill of sale for a car, bike or anything sold privately — price in figures and words, as-is and lien-free clauses, PDF to sign.
+- [Purchase Agreement Generator](https://zeropdf.cv/purchase-agreement-generator/): Draft a purchase agreement with price, deposit, completion date and inspection, financing and clear-title conditions, balance worked out.
+- [Real Estate Description Generator](https://zeropdf.cv/real-estate-description-generator/): Turn beds, baths, area, price and true features into a listing headline, full description and short social version in four tones.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -641,6 +650,7 @@
 
 - [Screenshot Annotator](https://zeropdf.cv/screenshot-annotator/): Upload a screenshot and drag to draw boxes and arrows or black out private areas, then download the annotated PNG — all on your device.
 - [Testimonial Card Maker](https://zeropdf.cv/testimonial-card-maker/): Turn a customer quote into a shareable image: stars, photo or initials, logo, six themes, square, X post or portrait PNG.
+- [YouTube Thumbnail Previewer](https://zeropdf.cv/youtube-thumbnail-previewer/): Preview your YouTube thumbnail and title in a lookalike home grid, search results, sidebar and phone feed, light or dark, next to competitors.
 - [Add Caption](https://zeropdf.cv/add-caption/): 100% browser-based Add Caption — instant local processing, zero upload.
 - [Add Text To Image](https://zeropdf.cv/add-text-to-image/): 100% browser-based Add Text To Image — instant local processing, zero upload.
 - [App Icon Generator](https://zeropdf.cv/app-icon-generator/): 100% browser-based App Icon Generator — instant local processing, zero upload.
