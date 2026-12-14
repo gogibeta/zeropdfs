@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 980 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 992 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 980 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 992 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -54,6 +54,7 @@
 - [CSV Splitter](https://zeropdf.cv/csv-splitter/): Cut a large CSV into smaller files by rows per file, number of files or column value, with the header repeated and the delimiter kept or changed.
 - [Database Schema Visualizer](https://zeropdf.cv/database-schema-visualizer/): Paste CREATE TABLE statements (PostgreSQL, MySQL, SQLite) or DBML and see tables, keys and relations as an ER diagram. Export SVG or PNG.
 - [Database Size Estimator](https://zeropdf.cv/database-size-estimator/): Estimate PostgreSQL table and index size from rows, column types and monthly growth, today and in 12 to 36 months, with alignment and pages shown.
+- [FAQ Page Builder](https://zeropdf.cv/faq-page-builder/): Write questions and answers once and get an accessible accordion, plain HTML, Markdown and matching FAQPage JSON-LD, with unsafe tags escaped and flagged.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -287,6 +288,7 @@
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
 - [Secret Scrubber](https://zeropdf.cv/secret-scrubber/): Paste logs, code or config and mask API keys, tokens, passwords, emails, IPs and internal URLs before sharing — all on your device.
+- [GDPR Checklist](https://zeropdf.cv/gdpr-checklist/): A 49-step GDPR checklist for small SaaS teams: data mapping, lawful basis, privacy notice, cookies, DPAs, transfers, rights, breaches and accountability.
 - [Restrict PDF](https://zeropdf.cv/pdf-restrict/): Apply printing, copying and editing restrictions to a PDF — opens without a password.
 - [Encrypt / Protect PDF](https://zeropdf.cv/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
 - [Remove Password](https://zeropdf.cv/remove-password/): Decrypt password-protected PDFs you own right in your browser.
@@ -331,6 +333,7 @@
 - [Wrap Text](https://zeropdf.cv/wrap-text/): Hard-wrap text to a fixed line width for plain-text email, terminals and commit messages, keeping paragraphs separate.
 - [Remove Emojis](https://zeropdf.cv/remove-emojis/): Strip emojis, flags, skin tones and symbol characters from text and tidy the leftover spaces, leaving plain readable copy.
 - [Reverse Text](https://zeropdf.cv/reverse-text/): Reverse text by character, by word order or line by line — grapheme-aware, so emojis and accented letters stay intact, with a palindrome check.
+- [Headline Analyzer](https://zeropdf.cv/headline-analyzer/): Compare up to 5 headlines with a rule-based score: length, word balance, format, clarity and first/last words — every point explained.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -477,6 +480,15 @@
 - [ESOP Pool Sizer](https://zeropdf.cv/esop-pool-sizer/): Size an employee option pool from your hiring plan: grants in % or shares, a refresh buffer, and the shortfall against what is left in the pool.
 - [EU VAT Number Format Checker](https://zeropdf.cv/eu-vat-number-format-checker/): Check a list of EU VAT numbers offline: right shape for the country and, where known, a correct check digit. No VIES lookup, nothing sent.
 - [Exit Waterfall Calculator](https://zeropdf.cv/exit-waterfall-calculator/): Who gets what in a sale: debt and fees first, liquidation preferences by seniority, participating and capped classes, conversion solved together, common and options per share.
+- [Expense Splitter](https://zeropdf.cv/expense-splitter/): Who owes whom after a trip or dinner: add who paid for what, split equally, by shares or exact amounts, and get the shortest settlement list in exact cents.
+- [Follower Growth Projector](https://zeropdf.cv/follower-growth-projector/): When do you hit 10k? Project followers by monthly percentage or weekly gain minus unfollows, with milestone dates and the pace a goal date needs.
+- [Freemium Conversion Calculator](https://zeropdf.cv/freemium-conversion-calculator/): How many free users your MRR goal takes: paying customers, free users at your conversion rate, months at your signup pace and the value of one signup.
+- [Fully Loaded Employee Cost](https://zeropdf.cv/fully-loaded-employee-cost/): The real cost per hire: salary plus employer taxes, benefits, equipment, software, office and recruiting, per month, per year and per paid hour.
+- [Google Ads Preview](https://zeropdf.cv/google-ads-preview/): Build a responsive search ad: 15 headlines, 4 descriptions, pins, desktop and phone previews, rejection checks and a Google Ads Editor export.
+- [Google Ads Search Terms Analyzer](https://zeropdf.cv/google-ads-search-terms-analyzer/): Drop your Google Ads search terms report and see the spend that never converted, with a ready-to-paste negative keyword list. Read on your device.
+- [Gross Margin by Product](https://zeropdf.cv/gross-margin-by-product/): Which products actually make money? Revenue and direct costs per product or plan, blended margin, contribution per customer and target flags.
+- [Hacker News Title Checker](https://zeropdf.cv/hacker-news-title-checker/): Check your Hacker News title against the guidelines: capitals, exclamation marks, clickbait, Show HN rules, a cleaned-up title and a list preview.
+- [Headcount Plan](https://zeropdf.cv/headcount-plan/): Plan hires over 24 months: month-by-month payroll and burn, each hire's cost and runway effect, department totals and cash runway with or without.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
