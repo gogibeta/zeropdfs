@@ -1291,6 +1291,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "risk-register",
+    "name": "Risk Register",
+    "desc": "Score company risks by likelihood and impact on a 5x5 heat map, with owners, review dates, top risks and Markdown or CSV export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "roadmap-builder",
+    "name": "Roadmap Builder",
+    "desc": "Build a Now, Next, Later or quarterly product roadmap with themed cards, then download it as a PNG image or copy it as Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "round-sizing-calculator",
+    "name": "Round Sizing Calculator",
+    "desc": "Work out how much to raise for 18 or 24 months of runway from your cash, burn, revenue growth and hiring plan, with dilution and a month-by-month cash table.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rule-of-40-calculator",
+    "name": "Rule of 40 Calculator",
+    "desc": "Add revenue growth and profit margin to check the SaaS rule of 40, and see the growth or margin needed to reach 40%.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "runway-calculator",
+    "name": "Runway Calculator",
+    "desc": "See how many months of cash you have left from your balance, expenses and revenue, with growth, a zero-cash date and when to start raising.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "saas-quick-ratio",
+    "name": "SaaS Quick Ratio",
+    "desc": "Divide MRR added by MRR lost to get your SaaS quick ratio, with net new MRR and what it takes to reach a ratio of 4.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
