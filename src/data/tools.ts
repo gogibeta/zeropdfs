@@ -1585,6 +1585,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "value-proposition-canvas",
+    "name": "Value Proposition Canvas",
+    "desc": "Map customer jobs, pains and gains against your products, pain relievers and gain creators. Link each one, see the gaps, export PNG or Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "van-westendorp-price-analyzer",
+    "name": "Van Westendorp Price Analyzer",
+    "desc": "Paste the four Van Westendorp survey answers and get the price sensitivity curves, PMC, OPP, IPP, PME and the acceptable price range.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vesting-schedule-visualizer",
+    "name": "Vesting Schedule Visualizer",
+    "desc": "Enter your grant, start date, cliff and schedule to see every vest date, what is vested today and what you would keep if you left.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "web-app-manifest-generator",
+    "name": "Web App Manifest Generator",
+    "desc": "Fill in your app name, colours, URLs and icons and get a checked manifest.webmanifest, head tags and PNG icons drawn from your logo.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "webhook-signature-checker",
+    "name": "Webhook Signature Checker",
+    "desc": "Paste a webhook raw body, signature header and signing secret to check Stripe, GitHub, Shopify, Slack, Svix, Paddle and Lemon Squeezy signatures.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "win-rate-and-sales-cycle-calculator",
+    "name": "Win Rate and Sales Cycle Calculator",
+    "desc": "Work out win rate, sales cycle and sales velocity from four totals or a deals export, and see what 10% better on each lever does.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
