@@ -1697,6 +1697,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "business-slogan-generator",
+    "name": "Business Slogan Generator",
+    "desc": "Turn what your business does, who it is for and the words you want to own into 24 slogan ideas in four tones, ready to shortlist.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cold-email-generator",
+    "name": "Cold Email Generator",
+    "desc": "Draft a short cold email from the pain, one piece of proof and one small ask \u2014 five subject lines, a follow-up and a spam-word check.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "content-brief-generator",
+    "name": "Content Brief Generator",
+    "desc": "Write a writer-ready content brief: keyword, audience, search intent, structure with a word budget, title options and meta copy.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "blog-outline-generator",
+    "name": "Blog Outline Generator",
+    "desc": "Turn a topic into a heading-by-heading blog outline \u2014 how-to, listicle, guide, comparison or mistakes \u2014 with words per section.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "landing-page-copy-generator",
+    "name": "Landing Page Copy Generator",
+    "desc": "Draft a full landing page from your facts: five hero headlines, subheadline, feature blocks, objection FAQ and closing section.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "press-release-generator",
+    "name": "Press Release Generator",
+    "desc": "Write a press release in the format journalists expect \u2014 headline, dateline lead, quote, boilerplate and media contact, PDF included.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
