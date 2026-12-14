@@ -1038,6 +1038,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Business & Collab",
     "module": "zp-devrel"
   },
+  {
+    "slug": "mrr-growth-projector",
+    "name": "MRR Growth Projector",
+    "desc": "Enter today's MRR and net monthly growth to see the month you hit your target, MRR and ARR in 12 months, and the growth needed within a year.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "nda-generator",
+    "name": "NDA Generator",
+    "desc": "Fill in a mutual or one-way non-disclosure agreement in plain English, toggle the optional clauses, and download it as a PDF to sign.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "negative-keyword-list-builder",
+    "name": "Negative Keyword List Builder",
+    "desc": "Build a Google Ads negative keyword list from industry themes, add your own words and locations, and protect the terms you sell on.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "okr-builder",
+    "name": "OKR Builder",
+    "desc": "Write objectives and key results, track progress and confidence per key result, and export the quarter as Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "on-call-schedule-builder",
+    "name": "On-call Schedule Builder",
+    "desc": "Build a fair on-call rotation around leave and holidays, with a backup, fairness totals and .ics calendar files for the team or each person.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "onboarding-checklist-builder",
+    "name": "Onboarding Checklist Builder",
+    "desc": "A 30-60-90 day new-hire plan from engineer, sales or any-role templates, with an owner and weekday due date on every task.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
