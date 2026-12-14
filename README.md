@@ -1234,3 +1234,7 @@ poll-results-visualizer (votes/percentages, largest-remainder shares = 100%, bar
 ## Batch 128 (2026-12-14) — ExifTool-style metadata viewer + cleaner
 
 remove-metadata, exif-remover, exif-viewer, image-metadata and exif-gps-inspector rebuilt on `src/lib/metadataEngine.ts` + `src/tools/MetadataCleaner.tsx`: grouped EXIF/GPS/IPTC/XMP/ICC/Photoshop/C2PA reading like ExifTool, then lossless byte-level removal (all/GPS/EXIF/XMP/IPTC/comments, keep-ICC/keep-orientation options) with a verified-clean re-read of every file. No re-encode, no size limit, batch + ZIP. Formats: JPEG, PNG/APNG, GIF, WebP, TIFF/BigTIFF/DNG/camera RAW, HEIC/HEIF/AVIF, JPEG XL, BMP, ICO/CUR, PSD, SVG, TGA, QOI, OpenEXR, Radiance HDR, Netpbm, PDF. 1046 tools, sitemap 1192. Production 8c039a15, live-verified PASS. See `muse changes/128th-changes.md`.
+
+## Batch 129 (2026-12-14) — Metadata tools merged into one page
+
+remove-metadata, exif-remover, exif-viewer, image-metadata and exif-gps-inspector merged into a single canonical tool: `/metadata-remover/` "Metadata Remover & EXIF Viewer". Old URLs redirect to it (MERGED_SLUG_REDIRECTS in src/lib/slugAliases.ts), home search finds it first by every old name (synonyms + ranked results), hand-written SEO guide with FAQPage schema. 1042 tools, sitemap 1188. Production 6b02c0aa, live-verified PASS. See `muse changes/129th-changes.md`.
