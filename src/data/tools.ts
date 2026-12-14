@@ -870,6 +870,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Text & Markdown",
     "module": "zp-devrel"
   },
+  {
+    "slug": "job-description-builder",
+    "name": "Job Description Builder",
+    "desc": "Write a job post with role, level, remote policy, salary range, must-haves and hiring process, plus an inclusive language check that flags gendered, age-coded and exclusionary wording.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "jobs-to-be-done-builder",
+    "name": "Jobs to Be Done Builder",
+    "desc": "Turn customer interviews into job statements with checks on each one, map functional, emotional and social jobs and the four forces of progress, then export PNG or Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "jsonl-validator",
+    "name": "JSONL Validator",
+    "desc": "Check every line of a fine-tuning file for OpenAI chat or prompt and completion format, find bad lines and repeats, and download the valid lines only.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "kanban-board",
+    "name": "Kanban Board",
+    "desc": "A free offline task board in your browser: columns, cards with labels and due dates, WIP limits and overdue flags, saved on your device with Markdown, CSV and JSON backup export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "kano-model-analyzer",
+    "name": "Kano Model Analyzer",
+    "desc": "Paste Kano survey answers as CSV to sort each feature into attractive, one-dimensional, must-be, indifferent or reverse, with Better and Worse scores and a satisfaction chart.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "keyword-density-checker",
+    "name": "Keyword Density Checker",
+    "desc": "Paste copy or a page's HTML to see your top words and 2 and 3 word phrases, and where your target keywords appear: first 100 words, title or headings, last paragraph.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
