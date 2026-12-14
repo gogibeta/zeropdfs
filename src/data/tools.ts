@@ -1781,6 +1781,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "instagram-story-ideas",
+    "name": "Instagram Story Ideas",
+    "desc": "Plan a week or two of Instagram stories from your topics \u2014 poll, question, quiz and behind-the-scenes frames with on-screen text and shooting notes.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "linkedin-post-generator",
+    "name": "LinkedIn Post Generator",
+    "desc": "Three LinkedIn drafts from your own story and lesson \u2014 story-first, opinion-first and list-first, hooks measured against the see-more cutoff.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tiktok-script-generator",
+    "name": "TikTok Script Generator",
+    "desc": "A timed TikTok script from your points \u2014 three-second hook, on-screen text per beat, proof, call to action and a caption with hashtags.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "youtube-script-generator",
+    "name": "YouTube Script Generator",
+    "desc": "A YouTube script plan with a promise-first hook, timed sections from your points, recap, end screen and paste-ready description chapters.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "podcast-script-generator",
+    "name": "Podcast Script Generator",
+    "desc": "A podcast episode script from your segments \u2014 cold open, intro, timed segments with questions, lightning round, outro and show notes.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "listicle-generator",
+    "name": "Listicle Generator",
+    "desc": "Turn your items into a numbered listicle with title options whose count matches the list, an intro from your angle and clean Markdown.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
