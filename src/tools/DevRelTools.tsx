@@ -23837,6 +23837,1073 @@ function SaasQuickRatioTool134() {
 }
 
 
+/* ---------------- Batch 135 — brokefounder pack part 26 ----------------
+   safe-conversion-calculator, salary-band-builder,
+   sales-capacity-planner, scenario-planner, screenshot-beautifier,
+   search-console-analyzer. safe-zone-checker is PARTIAL vs our
+   reels-tiktok-shorts-safe-zone and screen-recorder already exists,
+   so both were skipped (no-duplicates rule).
+   Implemented natively from the downloaded pages' logic; all on-device. */
+
+/* ---- SAFE conversion ---- */
+function safeSample135() {
+  return { currency: 'USD', investment: '250000', cap: '5000000', discount: '0', pre: '12000000', round: '3000000' };
+}
+function SafeConversionTool135() {
+  const [st, setSt] = useLocal120('zp-safe-conversion-135', safeSample135());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const inv = num120(st.investment), cap = num120(st.cap), disc = Math.min(99, Math.max(0, num120(st.discount)));
+  const pre = num120(st.pre), round = num120(st.round);
+  const discounted = disc > 0 ? pre * (1 - disc / 100) : Infinity;
+  const capVal = cap > 0 ? cap : Infinity;
+  const eff = Math.min(capVal, discounted);
+  const convertsAt = !Number.isFinite(eff) ? '—' : eff === capVal && capVal <= discounted ? 'Cap' : 'Discount';
+  const before = Number.isFinite(eff) && eff > 0 ? inv / eff : 0;
+  const after = pre + round > 0 ? before * (pre / (pre + round)) : 0;
+  const stake = after * (pre + round);
+  const pct = (n: number) => (n * 100).toFixed(n * 100 >= 10 ? 1 : 2).replace(/\.?0+$/, '') + '%';
+  const summary = 'SAFE ownership after the round ' + pct(after) + '. The SAFE converts at the ' +
+    convertsAt.toLowerCase() + ': an effective valuation of ' + money120(cur, eff) + '. It owns ' + pct(before) +
+    ' going into the round and ' + pct(after) + ' once the new money is in. Stake worth ' + money120(cur, stake) +
+    ' at the new post-money (' + (inv > 0 ? (stake / inv).toFixed(1) : '0') + 'x on paper).';
+  const presets: Record<string, any> = {
+    'Cap applies': safeSample135(),
+    'Discount applies': { ...safeSample135(), cap: '20000000', discount: '20', pre: '8000000', round: '2000000' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">What will your SAFE investor own after the priced round? Enter the SAFE terms and the next round to see whether the cap or the discount wins.</p>
+      <p className="text-sm" role="status"><strong>SAFE ownership after the round {pct(after)}.</strong>{' '}
+        The SAFE converts at the {convertsAt.toLowerCase()}: an effective valuation of {money120(cur, eff)}. It owns {pct(before)} going into the round and {pct(after)} once the new money is in.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Converts at" value={convertsAt} sub={money120(cur, eff)} />
+        <Stat120 label="Before new money" value={pct(before)} sub="investment divided by effective valuation" />
+        <Stat120 label="Stake worth" value={money120(cur, stake)} sub="at the new post-money" />
+        <Stat120 label="Return on paper" value={inv > 0 ? (stake / inv).toFixed(1) + 'x' : '—'} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label={'SAFE investment (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.investment} onChange={(e) => set('investment', e.target.value)} /></Field>
+        <Field label={'Post-money valuation cap (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.cap} onChange={(e) => set('cap', e.target.value)} /></Field>
+        <Field label="Discount — % (0 if the SAFE has no discount)"><input className={inputCls} inputMode="decimal" value={st.discount} onChange={(e) => set('discount', e.target.value)} /></Field>
+        <Field label={'Next round pre-money valuation (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.pre} onChange={(e) => set('pre', e.target.value)} /></Field>
+        <Field label={'Next round size (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.round} onChange={(e) => set('round', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(safeSample135())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Simplified view of a post-money SAFE (Y Combinator's standard since 2018): the investor gets whichever gives more shares, the cap or the discounted round valuation, then the new money dilutes everyone. Real conversion depends on the fully diluted share count, other SAFEs and any option pool increase, so check with your lawyer before signing. Your numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Salary band builder ---- */
+type BandLevel135 = { code: string; title: string; step: string; spread: string };
+function salarySample135() {
+  return {
+    currency: 'USD', role: 'Software engineering', anchor: '2', anchorMid: '140000',
+    step: '18', spread: '40', roundTo: '1000', checkLevel: '2', checkSalary: '126000',
+    levels: [
+      { code: 'L1', title: 'Junior engineer', step: '', spread: '30' },
+      { code: 'L2', title: 'Engineer', step: '', spread: '' },
+      { code: 'L3', title: 'Senior engineer', step: '', spread: '' },
+      { code: 'L4', title: 'Staff engineer', step: '', spread: '' },
+      { code: 'L5', title: 'Senior staff engineer', step: '', spread: '50' },
+      { code: 'L6', title: 'Principal engineer', step: '20', spread: '50' },
+    ] as BandLevel135[],
+  };
+}
+function SalaryBandTool135() {
+  const [st, setSt] = useLocal120('zp-salary-bands-135', salarySample135());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const levels: BandLevel135[] = st.levels && st.levels.length ? st.levels : salarySample135().levels;
+  const anchor = Math.min(levels.length - 1, Math.max(0, parseInt(st.anchor, 10) || 0));
+  const roundTo = Math.max(1, num120(st.roundTo, 1000));
+  const rnd = (n: number) => Math.round(n / roundTo) * roundTo;
+  const stepOf = (i: number) => num120(levels[i].step === '' ? st.step : levels[i].step) / 100;
+  const spreadOf = (i: number) => num120(levels[i].spread === '' ? st.spread : levels[i].spread) / 100;
+  const mids: number[] = levels.map(() => 0);
+  mids[anchor] = num120(st.anchorMid);
+  for (let i = anchor + 1; i < levels.length; i++) mids[i] = mids[i - 1] * (1 + stepOf(i));
+  for (let i = anchor - 1; i >= 0; i--) mids[i] = mids[i + 1] / (1 + stepOf(i + 1));
+  const bands = levels.map((lv, i) => {
+    const sp = spreadOf(i);
+    const min = rnd(mids[i] / (1 + sp / 2));
+    const max = rnd((mids[i] / (1 + sp / 2)) * (1 + sp));
+    return { ...lv, mid: rnd(mids[i]), min, max, spread: sp * 100, step: i === 0 ? null : stepOf(i) * 100 };
+  });
+  const overlaps = bands.slice(0, -1).map((b, i) => (b.max - bands[i + 1].min) / Math.max(1, b.max - b.min) * 100);
+  const avgOverlap = overlaps.length ? overlaps.reduce((a, b) => a + b, 0) / overlaps.length : 0;
+  const checkIdx = Math.min(bands.length - 1, Math.max(0, parseInt(st.checkLevel, 10) || 0));
+  const check = bands[checkIdx];
+  const salary = num120(st.checkSalary);
+  const compa = check && check.mid > 0 ? salary / check.mid : 0;
+  const posInBand = check && check.max > check.min ? (salary - check.min) / (check.max - check.min) * 100 : 0;
+  const inBand = check ? salary >= check.min && salary <= check.max : false;
+  const short = (n: number) => cur + Math.round(n / 1000) + 'K';
+  const csv = 'Level,Title,Min,Mid,Max,Spread %,Step up %,Overlap with next %\n' + bands.map((b, i) =>
+    [b.code, '"' + b.title.replace(/"/g, '""') + '"', b.min, b.mid, b.max, b.spread.toFixed(0),
+     b.step === null ? '' : b.step.toFixed(0), i < overlaps.length ? overlaps[i].toFixed(0) : ''].join(',')).join('\n');
+  const summary = st.role + ' ranges, ' + bands.length + ' levels: ' + short(bands[0].min) + ' to ' +
+    short(bands[bands.length - 1].max) + '. Midpoints step up ' + st.step + '% a level from ' +
+    bands[anchor].code + ' ' + bands[anchor].title + ' at ' + money120(cur, bands[anchor].mid) +
+    '. Neighbouring bands overlap by ' + avgOverlap.toFixed(0) + '% on average. Check: ' +
+    money120(cur, salary) + ' at ' + check.code + ' is ' + (inBand ? 'in band' : 'out of band') +
+    ', compa-ratio ' + compa.toFixed(2) + '.';
+  const setLevel = (i: number, k: string, v: string) =>
+    set('levels', levels.map((lv, j) => (j === i ? { ...lv, [k]: v } : lv)));
+  const presets: Record<string, any> = {
+    Engineering: salarySample135(),
+    'Customer support': { ...salarySample135(), role: 'Customer support', anchorMid: '62000', step: '12', spread: '30', checkSalary: '58000',
+      levels: [
+        { code: 'L1', title: 'Support associate', step: '', spread: '' },
+        { code: 'L2', title: 'Support specialist', step: '', spread: '' },
+        { code: 'L3', title: 'Senior support specialist', step: '', spread: '' },
+        { code: 'L4', title: 'Support lead', step: '', spread: '40' },
+      ] },
+    'Sales, base salary': { ...salarySample135(), role: 'Sales (base salary)', anchorMid: '95000', step: '20', spread: '40', checkSalary: '88000',
+      levels: [
+        { code: 'L1', title: 'SDR', step: '', spread: '30' },
+        { code: 'L2', title: 'Account executive', step: '', spread: '' },
+        { code: 'L3', title: 'Senior account executive', step: '', spread: '' },
+        { code: 'L4', title: 'Strategic account executive', step: '', spread: '50' },
+      ] },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build fair, explainable pay ranges for every level of a role. Anchor one level on a number you trust and the rest of the ladder follows, with overlaps and a compa-ratio check.</p>
+      <p className="text-sm" role="status"><strong>{st.role} ranges, {bands.length} levels: {short(bands[0].min)} to {short(bands[bands.length - 1].max)}.</strong>{' '}
+        Midpoints step up {st.step}% a level from {bands[anchor].code} {bands[anchor].title} at {money120(cur, bands[anchor].mid)}, each band {st.spread}% wide unless a level overrides it. Neighbouring bands overlap by {avgOverlap.toFixed(0)}% on average.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Anchor midpoint" value={money120(cur, bands[anchor].mid)} sub={bands[anchor].code + ' ' + bands[anchor].title} />
+        <Stat120 label="Lowest minimum" value={money120(cur, bands[0].min)} sub={bands[0].code} />
+        <Stat120 label="Highest maximum" value={money120(cur, bands[bands.length - 1].max)} sub={bands[bands.length - 1].code} />
+        <Stat120 label="Average overlap" value={avgOverlap.toFixed(0) + '%'} sub="with the next level up" />
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>
+            <th className={th120}>Level</th><th className={th120}>Title</th><th className={th120}>Min</th>
+            <th className={th120}>Mid</th><th className={th120}>Max</th><th className={th120}>Spread</th>
+            <th className={th120}>Step up</th><th className={th120}>Overlap with next</th>
+          </tr></thead>
+          <tbody>
+            {bands.map((b, i) => (
+              <tr key={i} className={row120}>
+                <td className={td120}>{b.code}</td><td className={td120}>{b.title}</td>
+                <td className={td120}>{money120(cur, b.min)}</td><td className={td120}>{money120(cur, b.mid)}</td>
+                <td className={td120}>{money120(cur, b.max)}</td><td className={td120}>{b.spread.toFixed(0)}%</td>
+                <td className={td120}>{b.step === null ? '—' : b.step.toFixed(0) + '%'}</td>
+                <td className={td120}>{i < overlaps.length ? overlaps[i].toFixed(0) + '%' : '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label="Role or job family"><input className={inputCls} value={st.role} onChange={(e) => set('role', e.target.value)} /></Field>
+        <Field label="Anchor level (the one you know the market rate for)">
+          <select className={inputCls} value={String(anchor)} onChange={(e) => set('anchor', e.target.value)} aria-label="Anchor level">
+            {levels.map((lv, i) => <option key={i} value={i}>{lv.code} {lv.title}</option>)}
+          </select>
+        </Field>
+        <Field label={'Its midpoint (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.anchorMid} onChange={(e) => set('anchorMid', e.target.value)} /></Field>
+        <Field label="Step between levels — midpoint rise %"><input className={inputCls} inputMode="decimal" value={st.step} onChange={(e) => set('step', e.target.value)} /></Field>
+        <Field label="Band spread — (max − min) / min, %"><input className={inputCls} inputMode="decimal" value={st.spread} onChange={(e) => set('spread', e.target.value)} /></Field>
+        <Field label="Round to the nearest">
+          <select className={inputCls} value={st.roundTo} onChange={(e) => set('roundTo', e.target.value)} aria-label="Round to the nearest">
+            <option value="1">1</option><option value="100">100</option><option value="1000">1,000</option>
+          </select>
+        </Field>
+        <Field label="Check a salary — level">
+          <select className={inputCls} value={String(checkIdx)} onChange={(e) => set('checkLevel', e.target.value)} aria-label="Check level">
+            {levels.map((lv, i) => <option key={i} value={i}>{lv.code} {lv.title}</option>)}
+          </select>
+        </Field>
+        <Field label={'Annual salary to check (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.checkSalary} onChange={(e) => set('checkSalary', e.target.value)} /></Field>
+      </div>
+      <p className="text-sm" role="status"><strong>{inBand ? 'In band' : 'Out of band'} — compa-ratio {compa.toFixed(2)}.</strong>{' '}
+        {money120(cur, salary)} is {(compa * 100).toFixed(0)}% of the {check.code} midpoint and {posInBand.toFixed(0)}% of the way from min to max.</p>
+      <div className="space-y-2">
+        <p className="text-xs font-semibold">Levels, lowest first — leave step or spread blank to use the defaults, or type a number to override one level.</p>
+        {levels.map((lv, i) => (
+          <div key={i} className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+            <input className={inputCls} aria-label={'Level ' + (i + 1) + ' code'} value={lv.code} onChange={(e) => setLevel(i, 'code', e.target.value)} />
+            <input className={inputCls} aria-label={'Level ' + (i + 1) + ' title'} value={lv.title} onChange={(e) => setLevel(i, 'title', e.target.value)} />
+            <input className={inputCls} aria-label={'Level ' + (i + 1) + ' step up %'} inputMode="decimal" placeholder={i === 0 ? 'First level: no step' : 'Step up %'} value={lv.step} onChange={(e) => setLevel(i, 'step', e.target.value)} />
+            <input className={inputCls} aria-label={'Level ' + (i + 1) + ' spread %'} inputMode="decimal" placeholder="Spread %" value={lv.spread} onChange={(e) => setLevel(i, 'spread', e.target.value)} />
+            <button type="button" className="btn-secondary min-h-[44px]" disabled={levels.length <= 1}
+              onClick={() => set('levels', levels.filter((_, j) => j !== i))}>Remove {lv.code}</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => set('levels', [...levels, { code: 'L' + (levels.length + 1), title: 'New level', step: '', spread: '' }])}>Add a level</button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <DlBtn text={csv} filename="salary-bands.csv" label="Download CSV" type="text/csv" />
+        <CopyBtn text={summary} label="Copy summary" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(salarySample135())}>Reset and forget my bands</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Spread is (max − min) / min with the midpoint halfway between, so min = mid / (1 + spread / 2). Overlap is the share of a band the next band up also covers; a negative value is a gap. Compa-ratio is salary / midpoint — many companies keep most people between about 0.8 and 1.2. There is no market data here: anchor the midpoint on surveys or offers you trust, base salary only. Your bands are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Sales capacity planner ---- */
+function salesSample135() {
+  return { currency: 'USD', target: '2400000', quota: '600000', attainment: '80', ramp: '4',
+    attrition: '20', ramped: '2', ramping: '1', tenure: '2', lead: '2' };
+}
+function SalesCapacityTool135() {
+  const [st, setSt] = useLocal120('zp-sales-capacity-135', salesSample135());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const target = num120(st.target), quota = num120(st.quota);
+  const att = num120(st.attainment) / 100, ramp = Math.max(0.1, num120(st.ramp));
+  const attr = Math.min(0.99, Math.max(0, num120(st.attrition) / 100));
+  const surv = Math.pow(1 - attr, 1 / 12);
+  const monthly = quota * att / 12;
+  const prod = (monthsInSeat: number) => Math.min(1, (monthsInSeat + 0.5) / ramp);
+  const ramped = num120(st.ramped), ramping = num120(st.ramping), tenure = num120(st.tenure);
+  const lead = Math.max(0, Math.round(num120(st.lead)));
+  const startMonth = lead + 1;
+  // Existing team output in month m (1-12), attrition applied monthly.
+  const existingEq = (m: number) =>
+    (ramped + ramping * prod(tenure + m - 1)) * Math.pow(surv, m - 1);
+  const existingTotal = Array.from({ length: 12 }, (_, i) => existingEq(i + 1) * monthly)
+    .reduce((a, b) => a + b, 0);
+  const gap = Math.max(0, target - existingTotal);
+  const perHire = (start: number) => {
+    let total = 0;
+    for (let m = start; m <= 12; m++) total += prod(m - start) * Math.pow(surv, m - start) * monthly;
+    return total;
+  };
+  const eachHire = perHire(startMonth);
+  const hires = gap > 0 && eachHire > 0 ? Math.ceil(gap / eachHire) : 0;
+  const totalWithHires = existingTotal + hires * eachHire;
+  const delayRows = Array.from({ length: Math.max(0, 12 - startMonth + 1) }, (_, i) => {
+    const start = startMonth + i;
+    const per = perHire(start);
+    return { start, reps: gap > 0 && per > 0 ? Math.ceil(gap / per) : 0 };
+  });
+  let cumulative = 0;
+  const monthRows = Array.from({ length: 12 }, (_, i) => {
+    const m = i + 1;
+    const hireEq = m >= startMonth ? hires * prod(m - startMonth) * Math.pow(surv, m - startMonth) : 0;
+    const eq = existingEq(m) + hireEq;
+    const reps = (ramped + ramping) * Math.pow(surv, m - 1) +
+      (m >= startMonth ? hires * Math.pow(surv, m - startMonth) : 0);
+    const arr = eq * monthly;
+    cumulative += arr;
+    return { m, reps, eq, arr, cumulative, pace: target * m / 12 };
+  });
+  const summary = (hires > 0 ? 'Reachable — hire ' + hires + ' reps starting in month ' + startMonth + '. ' : 'Reachable with the current team. ') +
+    'Your ' + (ramped + ramping) + ' reps close about ' + money120(cur, existingTotal) + ' of the ' +
+    money120(cur, target) + ' target this year (' + (target > 0 ? (existingTotal / target * 100).toFixed(0) : '0') +
+    '%), leaving a ' + money120(cur, gap) + ' gap.' +
+    (hires > 0 ? ' Open ' + hires + ' roles now: with a ' + lead + '-month lead time they start in month ' +
+      startMonth + ', ramp over ' + st.ramp + ' months and add about ' + money120(cur, eachHire) +
+      ' each, for ' + money120(cur, totalWithHires) + ' in total. Every month of delay means more reps.' : '');
+  const presets: Record<string, any> = {
+    'Series A SaaS': salesSample135(),
+    'First sales hires': { ...salesSample135(), target: '900000', quota: '450000', attainment: '70', ramp: '5', ramped: '1', ramping: '0', tenure: '0', lead: '2' },
+    'SMB inside sales': { ...salesSample135(), target: '3600000', quota: '360000', attainment: '85', ramp: '3', attrition: '25', ramped: '6', ramping: '2', tenure: '1', lead: '1' },
+    'Enterprise team': { ...salesSample135(), target: '8000000', quota: '1200000', attainment: '75', ramp: '9', attrition: '15', ramped: '5', ramping: '2', tenure: '4', lead: '3' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How many reps do you need to hit next year's number? Enter your new ARR target, quota, ramp and attrition, plus the team you have.</p>
+      <p className="text-sm" role="status"><strong>{hires > 0 ? 'Reachable — reps to hire, starting in month ' + startMonth + ': ' + hires + '.' : 'Reachable with the current team.'}</strong>{' '}
+        Your {ramped + ramping} reps close about {money120(cur, existingTotal)} of the {money120(cur, target)} target this year ({target > 0 ? (existingTotal / target * 100).toFixed(0) : '0'}%), leaving a {money120(cur, gap)} gap.
+        {hires > 0 ? ' Open ' + hires + ' roles now; they add about ' + money120(cur, eachHire) + ' each, for ' + money120(cur, totalWithHires) + ' in total.' : ''}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Current team closes" value={money120(cur, existingTotal)} sub={(target > 0 ? (existingTotal / target * 100).toFixed(0) : '0') + '% of target, no hires'} />
+        <Stat120 label="Gap with no hires" value={money120(cur, gap)} sub="to cover with new reps" />
+        <Stat120 label="Each hire adds this year" value={money120(cur, eachHire)} sub={'starting in month ' + startMonth + ', after ramp and attrition'} />
+        <Stat120 label="Reps if all were ramped" value={monthly > 0 ? String(Math.ceil(target / (quota * att))) : '—'} sub="target / (quota x attainment)" />
+      </div>
+      {delayRows.length > 1 ? (
+        <div>
+          <p className="mb-2 text-xs font-semibold">Reps needed by the month they start — every month of delay costs more reps</p>
+          <div className="flex flex-wrap gap-2">
+            {delayRows.map((r) => (
+              <span key={r.start} className="rounded-xl border border-[#e6e7ea] px-3 py-2 text-sm dark:border-[#323238]">
+                Start in month {r.start}: <strong>{r.reps} reps</strong>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>
+            <th className={th120}>Month</th><th className={th120}>Reps</th><th className={th120}>Ramped equivalent</th>
+            <th className={th120}>New ARR</th><th className={th120}>Cumulative</th><th className={th120}>Target pace</th>
+          </tr></thead>
+          <tbody>
+            {monthRows.map((r) => (
+              <tr key={r.m} className={row120}>
+                <td className={td120}>Month {r.m}</td><td className={td120}>{r.reps.toFixed(1)}</td>
+                <td className={td120}>{r.eq.toFixed(1)}</td><td className={td120}>{money120(cur, r.arr)}</td>
+                <td className={td120}>{money120(cur, r.cumulative)}</td><td className={td120}>{money120(cur, r.pace)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label={'New ARR target for the year (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+        <Field label={'Yearly quota per ramped rep (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.quota} onChange={(e) => set('quota', e.target.value)} /></Field>
+        <Field label="Expected attainment — % of quota a typical rep really closes"><input className={inputCls} inputMode="decimal" value={st.attainment} onChange={(e) => set('attainment', e.target.value)} /></Field>
+        <Field label="Ramp to full productivity — months (output rises in a straight line)"><input className={inputCls} inputMode="decimal" value={st.ramp} onChange={(e) => set('ramp', e.target.value)} /></Field>
+        <Field label="Rep attrition per year — % who leave"><input className={inputCls} inputMode="decimal" value={st.attrition} onChange={(e) => set('attrition', e.target.value)} /></Field>
+        <Field label="Fully ramped reps today"><input className={inputCls} inputMode="decimal" value={st.ramped} onChange={(e) => set('ramped', e.target.value)} /></Field>
+        <Field label="Reps still ramping"><input className={inputCls} inputMode="decimal" value={st.ramping} onChange={(e) => set('ramping', e.target.value)} /></Field>
+        <Field label="Months they have been in the seat, on average"><input className={inputCls} inputMode="decimal" value={st.tenure} onChange={(e) => set('tenure', e.target.value)} /></Field>
+        <Field label="Hiring lead time — months from opening a role to first day"><input className={inputCls} inputMode="decimal" value={st.lead} onChange={(e) => set('lead', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(salesSample135())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A ramped rep closes quota x attainment a year, spread evenly over the months. Output during the ramp rises in a straight line, so a 4-month ramp costs about 2 months of output. Attrition is spread evenly over the year and leavers are not replaced, so counts are averages and can be fractional — in practice you will also backfill, which means opening more roles than shown. Real deals are lumpy and seasonal, so treat this as a planning estimate. Your numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Scenario planner ---- */
+type ScenarioCase135 = { growth: number; churn: number; margin: number; hires: number; burn: number };
+function scenarioSample135() {
+  return {
+    currency: 'USD', cash: '1200000', mrr: '40000', hireCost: '10000', mode: 'offsets', tableCase: 'Base',
+    base: { growth: '8', churn: '1.5', margin: '80', hires: '0.2', burn: '80000' },
+    bull: { growth: '3', churn: '-0.5', margin: '3', hires: '0.25', burn: '0' },
+    bear: { growth: '-3', churn: '1', margin: '-5', hires: '0', burn: '5' },
+  };
+}
+function runScenario135(cash0: number, mrr0: number, hireCost: number, c: ScenarioCase135) {
+  const rows: any[] = [];
+  let cash = cash0, mrr = mrr0;
+  const row = (month: number) => {
+    const burn = c.burn + c.hires * hireCost * month;
+    const gross = mrr * c.margin / 100;
+    const net = burn - gross;
+    return { month, mrr, gross, burn, net, cash, runway: net > 0 ? cash / net : Infinity };
+  };
+  rows.push(row(0));
+  let profitableMonth = -1, outMonth = -1, runwayMonths = Infinity, lowCash = cash0, lowMonth = 0;
+  for (let m = 1; m <= 120; m++) {
+    mrr = mrr * (1 + (c.growth - c.churn) / 100);
+    const burn = c.burn + c.hires * hireCost * m;
+    const net = burn - mrr * c.margin / 100;
+    const prevCash = cash;
+    cash -= net;
+    if (m <= 24) {
+      rows.push({ month: m, mrr, gross: mrr * c.margin / 100, burn, net, cash, runway: net > 0 ? cash / net : Infinity });
+      if (cash < lowCash) { lowCash = cash; lowMonth = m; }
+    }
+    if (profitableMonth < 0 && net <= 0) profitableMonth = m;
+    if (outMonth < 0 && cash < 0) {
+      outMonth = m;
+      runwayMonths = net > 0 ? (m - 1) + prevCash / net : m;
+    }
+    if (profitableMonth > 0 && outMonth > 0) break;
+    if (m > 24 && profitableMonth > 0) break;
+  }
+  return { rows, profitableMonth, outMonth, runwayMonths, lowCash, lowMonth,
+    alive: profitableMonth > 0 && (outMonth < 0 || profitableMonth < outMonth) };
+}
+function ScenarioTool135() {
+  const [st, setSt] = useLocal120('zp-scenario-135', scenarioSample135());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const setCase = (which: string, k: string, v: string) => set(which, { ...st[which], [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const base: ScenarioCase135 = { growth: num120(st.base.growth), churn: num120(st.base.churn),
+    margin: num120(st.base.margin), hires: num120(st.base.hires), burn: num120(st.base.burn) };
+  const resolve = (raw: any): ScenarioCase135 => st.mode === 'own'
+    ? { growth: num120(raw.growth), churn: num120(raw.churn), margin: num120(raw.margin),
+        hires: num120(raw.hires), burn: num120(raw.burn) }
+    : { growth: base.growth + num120(raw.growth), churn: base.churn + num120(raw.churn),
+        margin: base.margin + num120(raw.margin), hires: base.hires + num120(raw.hires),
+        burn: base.burn * (1 + num120(raw.burn) / 100) };
+  const cases: Record<string, ScenarioCase135> = { Base: base, Bull: resolve(st.bull), Bear: resolve(st.bear) };
+  const results: Record<string, any> = {};
+  Object.keys(cases).forEach((name) => {
+    results[name] = runScenario135(num120(st.cash), num120(st.mrr), num120(st.hireCost), cases[name]);
+  });
+  const at = (name: string, m: number) => results[name].rows[m];
+  const line = (name: string) => {
+    const r = results[name];
+    return name + ': ' + (r.alive ? 'default alive, profitable from month ' + r.profitableMonth
+      : r.outMonth > 0 ? 'out of cash in month ' + r.outMonth : 'not profitable within 10 years') +
+      ', ' + money120(cur, at(name, 24).mrr) + ' MRR and ' + money120(cur, at(name, 24).cash) + ' in the bank at month 24.';
+  };
+  const summary = line('Base') + ' ' + line('Bull') + ' ' + line('Bear');
+  const tableName = results[st.tableCase] ? st.tableCase : 'Base';
+  const csv = 'Case,Month,MRR,Gross profit,Burn excl. COR,Net burn,Cash\n' +
+    Object.keys(cases).map((name) => results[name].rows.map((r: any) =>
+      [name, r.month, Math.round(r.mrr), Math.round(r.gross), Math.round(r.burn), Math.round(r.net), Math.round(r.cash)].join(',')).join('\n')).join('\n');
+  // Cash chart, months 0-24.
+  const allCash = Object.keys(cases).flatMap((n) => results[n].rows.map((r: any) => r.cash));
+  const maxCash = Math.max(...allCash, 1), minCash = Math.min(...allCash, 0);
+  const px = (m: number) => 40 + m / 24 * 540;
+  const py = (v: number) => 10 + (maxCash - v) / Math.max(1, maxCash - minCash) * 180;
+  const colors: Record<string, string> = { Base: '#3a95f5', Bull: '#2e9e5b', Bear: '#e05252' };
+  const caseFields = (which: string, label: string) => (
+    <div className="space-y-3">
+      <p className="text-sm font-semibold">{label}{st.mode === 'offsets' && which !== 'base'
+        ? ' — changes from base: percentage points for rates, % for burn' : ''}</p>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={'Growth a month' + (st.mode === 'offsets' && which !== 'base' ? ' (pts)' : ' — %')}>
+          <input className={inputCls} inputMode="decimal" value={st[which].growth} onChange={(e) => setCase(which, 'growth', e.target.value)} /></Field>
+        <Field label={'Churn a month' + (st.mode === 'offsets' && which !== 'base' ? ' (pts)' : ' — %')}>
+          <input className={inputCls} inputMode="decimal" value={st[which].churn} onChange={(e) => setCase(which, 'churn', e.target.value)} /></Field>
+        <Field label={'Gross margin' + (st.mode === 'offsets' && which !== 'base' ? ' (pts)' : ' — %')}>
+          <input className={inputCls} inputMode="decimal" value={st[which].margin} onChange={(e) => setCase(which, 'margin', e.target.value)} /></Field>
+        <Field label={'New hires a month' + (st.mode === 'offsets' && which !== 'base' ? ' (change)' : '')}>
+          <input className={inputCls} inputMode="decimal" value={st[which].hires} onChange={(e) => setCase(which, 'hires', e.target.value)} /></Field>
+        <Field label={which === 'base' || st.mode === 'own'
+          ? 'Monthly burn excl. cost of revenue (' + cur + ')' : 'Monthly burn change — %'}>
+          <input className={inputCls} inputMode="decimal" value={st[which].burn} onChange={(e) => setCase(which, 'burn', e.target.value)} /></Field>
+      </div>
+      {which !== 'base' ? (
+        <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">
+          = {cases[which === 'bull' ? 'Bull' : 'Bear'].growth.toFixed(1)}% growth,{' '}
+          {cases[which === 'bull' ? 'Bull' : 'Bear'].churn.toFixed(1)}% churn,{' '}
+          {cases[which === 'bull' ? 'Bull' : 'Bear'].margin.toFixed(0)}% margin,{' '}
+          {cases[which === 'bull' ? 'Bull' : 'Bear'].hires.toFixed(2)} hires a month,{' '}
+          {money120(cur, cases[which === 'bull' ? 'Bull' : 'Bear'].burn)} burn a month
+        </p>
+      ) : null}
+    </div>
+  );
+  const presets: Record<string, any> = {
+    'Seed SaaS': scenarioSample135(),
+    'Pre-seed, two founders': { ...scenarioSample135(), cash: '350000', mrr: '6000', hireCost: '8000',
+      base: { growth: '12', churn: '3', margin: '75', hires: '0.1', burn: '28000' } },
+    'Series A, hiring fast': { ...scenarioSample135(), cash: '6000000', mrr: '220000', hireCost: '14000',
+      base: { growth: '7', churn: '1', margin: '82', hires: '1.5', burn: '420000' } },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Plan for the good, the expected and the bad month at once. Enter today's cash and MRR, set a base case, and see 24 months of revenue, burn, cash and runway for each case.</p>
+      <p className="text-sm" role="status"><strong>Base case {results.Base.alive ? 'default alive' : 'default dead'} — runway {results.Base.outMonth > 0 ? Math.floor(results.Base.runwayMonths) + ' months' : 'never runs out'}.</strong>{' '}{summary}</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {Object.keys(cases).map((name) => (
+          <Stat120 key={name} label={name + ' — ' + (results[name].alive ? 'default alive' : 'default dead')}
+            value={results[name].outMonth > 0 ? 'Out of cash month ' + results[name].outMonth : 'Never runs out'}
+            sub={(results[name].profitableMonth > 0 ? 'Profitable month ' + results[name].profitableMonth + ' · ' : '') +
+              'MRR month 24 ' + money120(cur, at(name, 24).mrr) + ' · cash ' + money120(cur, at(name, 24).cash)} />
+        ))}
+      </div>
+      <div>
+        <p className="mb-1 text-xs font-semibold">Cash in the bank, next 24 months (Base blue, Bull green, Bear red; below zero is money you would need to raise)</p>
+        <svg viewBox="0 0 600 210" className="w-full rounded-xl border border-[#e6e7ea] dark:border-[#323238]" role="img"
+          aria-label={'Cash over 24 months. ' + summary}>
+          <line x1={40} x2={580} y1={py(0)} y2={py(0)} stroke="#9a9aa0" strokeDasharray="4 4" />
+          {Object.keys(cases).map((name) => (
+            <polyline key={name} fill="none" stroke={colors[name]} strokeWidth="2.5"
+              points={results[name].rows.map((r: any) => px(r.month) + ',' + py(r.cash)).join(' ')} />
+          ))}
+          <text x={40} y={205} fontSize="11" fill="#7b7f8a">Today</text>
+          <text x={px(12) - 10} y={205} fontSize="11" fill="#7b7f8a">M12</text>
+          <text x={px(24) - 24} y={205} fontSize="11" fill="#7b7f8a">M24</text>
+        </svg>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Side by side</th>
+            {Object.keys(cases).map((n) => <th key={n} className={th120}>{n}</th>)}</tr></thead>
+          <tbody>
+            {([
+              ['Growth a month', (n: string) => cases[n].growth.toFixed(1) + '%'],
+              ['Churn a month', (n: string) => cases[n].churn.toFixed(1) + '%'],
+              ['Gross margin', (n: string) => cases[n].margin.toFixed(0) + '%'],
+              ['Burn excl. cost of revenue', (n: string) => money120(cur, cases[n].burn)],
+              ['New hires a month', (n: string) => String(cases[n].hires)],
+              ['MRR at month 12', (n: string) => money120(cur, at(n, 12).mrr)],
+              ['MRR at month 24', (n: string) => money120(cur, at(n, 24).mrr)],
+              ['Cash at month 24', (n: string) => money120(cur, at(n, 24).cash)],
+              ['Lowest cash in 24 months', (n: string) => money120(cur, results[n].lowCash) + ', month ' + results[n].lowMonth],
+              ['Runway', (n: string) => results[n].outMonth > 0 ? Math.floor(results[n].runwayMonths) + ' months' : 'Never runs out'],
+            ] as [string, (n: string) => string][]).map(([label, fn]) => (
+              <tr key={label} className={row120}><td className={td120}>{label}</td>
+                {Object.keys(cases).map((n) => <td key={n} className={td120}>{fn(n)}</td>)}</tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold">Month by month for</span>
+        {Object.keys(cases).map((name) => (
+          <button key={name} type="button" aria-pressed={tableName === name}
+            className={(tableName === name ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'}
+            onClick={() => set('tableCase', name)}>{name}</button>
+        ))}
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>
+            <th className={th120}>Month</th><th className={th120}>MRR</th><th className={th120}>Gross profit</th>
+            <th className={th120}>Burn excl. COR</th><th className={th120}>Net burn</th>
+            <th className={th120}>Cash</th><th className={th120}>Runway</th>
+          </tr></thead>
+          <tbody>
+            {results[tableName].rows.map((r: any) => (
+              <tr key={r.month} className={row120}>
+                <td className={td120}>{r.month === 0 ? 'Today' : 'Month ' + r.month}</td>
+                <td className={td120}>{money120(cur, r.mrr)}</td><td className={td120}>{money120(cur, r.gross)}</td>
+                <td className={td120}>{money120(cur, r.burn)}</td>
+                <td className={td120}>{r.net <= 0 ? '+' + money120(cur, -r.net) : money120(cur, r.net)}</td>
+                <td className={td120}>{money120(cur, r.cash)}</td>
+                <td className={td120}>{r.net <= 0 ? 'Profitable' : Math.max(0, Math.round(r.runway)) + ' months'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label={'Starting cash (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.cash} onChange={(e) => set('cash', e.target.value)} /></Field>
+        <Field label={'Starting MRR (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.mrr} onChange={(e) => set('mrr', e.target.value)} /></Field>
+        <Field label={'Monthly cost of one hire (' + cur + ', fully loaded)'}><input className={inputCls} inputMode="decimal" value={st.hireCost} onChange={(e) => set('hireCost', e.target.value)} /></Field>
+        <Field label="Bull and bear cases">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Bull and bear cases">
+            <option value="offsets">Offsets from base</option><option value="own">Own numbers</option>
+          </select>
+        </Field>
+      </div>
+      {caseFields('base', 'Base case — your best guess (0.5 hires a month means one every two months)')}
+      {caseFields('bull', 'Bull case')}
+      {caseFields('bear', 'Bear case — keeping the hiring plan is the usual bear case')}
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csv} filename="scenario-planner.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(scenarioSample135())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each month MRR grows by the growth rate and shrinks by churn, both on last month's MRR. Gross profit is MRR times the gross margin; burn excluding cost of revenue rises by one hire's cost for each hire added, and net burn comes out of cash. Default alive means a case turns profitable before cash runs out, checked over 10 years. It does not count money you might raise — below zero is roughly what you would need. An estimate, not financial advice. Your numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Screenshot beautifier ---- */
+const GRADIENTS135: Record<string, [string, string]> = {
+  Ocean: ['#2563eb', '#06b6d4'], Sunset: ['#f97316', '#ec4899'], Grape: ['#7c3aed', '#db2777'],
+  Forest: ['#059669', '#84cc16'], Midnight: ['#111827', '#4f46e5'], Peach: ['#fda4af', '#fde68a'],
+};
+function shotSample135(): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 800;
+  const x = c.getContext('2d')!;
+  x.fillStyle = '#ffffff'; x.fillRect(0, 0, 1280, 800);
+  x.fillStyle = '#111827'; x.fillRect(0, 0, 260, 800);
+  x.fillStyle = '#ffffff'; x.font = 'bold 34px system-ui, sans-serif'; x.fillText('Acme', 36, 64);
+  x.font = '24px system-ui, sans-serif'; x.fillStyle = '#9ca3af';
+  ['Dashboard', 'Customers', 'Invoices', 'Reports', 'Settings'].forEach((t, i) => x.fillText(t, 36, 150 + i * 56));
+  x.fillStyle = '#111827'; x.font = 'bold 44px system-ui, sans-serif'; x.fillText('Good morning', 320, 84);
+  x.font = '24px system-ui, sans-serif'; x.fillStyle = '#6b7280';
+  x.fillText('Revenue is up 18% this month.', 320, 128);
+  const cards: [string, string][] = [['MRR', '$48,290'], ['Customers', '1,284'], ['Churn', '1.9%']];
+  cards.forEach(([label, value], i) => {
+    const cx = 320 + i * 310;
+    x.fillStyle = '#f3f4f6'; x.beginPath(); x.roundRect(cx, 180, 280, 150, 18); x.fill();
+    x.fillStyle = '#6b7280'; x.font = '22px system-ui, sans-serif'; x.fillText(label, cx + 28, 232);
+    x.fillStyle = '#111827'; x.font = 'bold 44px system-ui, sans-serif'; x.fillText(value, cx + 28, 292);
+  });
+  x.strokeStyle = '#2563eb'; x.lineWidth = 6; x.beginPath();
+  [560, 520, 545, 470, 490, 410, 430, 350, 380, 300].forEach((y, i) => {
+    const pxv = 340 + i * 96;
+    if (i === 0) x.moveTo(pxv, y); else x.lineTo(pxv, y);
+  });
+  x.stroke();
+  x.fillStyle = '#2563eb'; x.beginPath(); x.roundRect(320, 660, 240, 64, 14); x.fill();
+  x.fillStyle = '#ffffff'; x.font = 'bold 26px system-ui, sans-serif'; x.fillText('View report', 366, 702);
+  return c;
+}
+function ScreenshotBeautifierTool135() {
+  const [img, setImg] = useState<HTMLCanvasElement | HTMLImageElement | null>(null);
+  const [isSample, setIsSample] = useState(true);
+  const [preview, setPreview] = useState('');
+  const [outSize, setOutSize] = useState('');
+  const [copied, setCopied] = useState(false);
+  const [st, setSt] = useLocal120('zp-screenshot-beautifier-135', {
+    bg: 'gradient', gradient: 'Ocean', solid: '#3a95f5', colorA: '#7c3aed', colorB: '#06b6d4', angle: '135',
+    frame: 'light', url: 'acme.com/dashboard', padding: '72', radius: '14', shadow: 'soft', size: 'auto',
+  });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  useEffect(() => { setImg(shotSample135()); }, []);
+  const loadFile = (f: File) => {
+    const url = URL.createObjectURL(f);
+    const image = new Image();
+    image.onload = () => { setImg(image); setIsSample(false); };
+    image.src = url;
+  };
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const item = Array.from(e.clipboardData?.items || []).find((i) => i.type.startsWith('image/'));
+      const f = item?.getAsFile();
+      if (f) loadFile(f);
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+  const render = (): HTMLCanvasElement | null => {
+    if (!img) return null;
+    const iw = (img as HTMLImageElement).naturalWidth || img.width;
+    const ih = (img as HTMLImageElement).naturalHeight || img.height;
+    const scale = iw / 1280;
+    const pad = Math.max(0, num120(st.padding)) * scale;
+    const radius = Math.max(0, num120(st.radius)) * scale;
+    const barH = st.frame === 'none' ? 0 : 56 * scale;
+    const winW = iw, winH = ih + barH;
+    let W = winW + pad * 2, H = winH + pad * 2;
+    const ratios: Record<string, number> = { '16:9': 16 / 9, square: 1, '4:5': 4 / 5 };
+    if (ratios[st.size]) {
+      if (W / H < ratios[st.size]) W = H * ratios[st.size]; else H = W / ratios[st.size];
+    }
+    if (st.size === 'og') { W = 1200; H = 630; }
+    const c = document.createElement('canvas');
+    c.width = Math.round(W); c.height = Math.round(H);
+    const x = c.getContext('2d')!;
+    if (st.bg !== 'transparent') {
+      if (st.bg === 'solid') { x.fillStyle = st.solid; x.fillRect(0, 0, W, H); }
+      else {
+        const [a, b] = st.bg === 'two' ? [st.colorA, st.colorB] : (GRADIENTS135[st.gradient] || GRADIENTS135.Ocean);
+        const ang = (st.bg === 'two' ? num120(st.angle, 135) : 135) * Math.PI / 180;
+        const g = x.createLinearGradient(W / 2 - Math.cos(ang) * W / 2, H / 2 - Math.sin(ang) * H / 2,
+          W / 2 + Math.cos(ang) * W / 2, H / 2 + Math.sin(ang) * H / 2);
+        g.addColorStop(0, a); g.addColorStop(1, b);
+        x.fillStyle = g; x.fillRect(0, 0, W, H);
+      }
+    }
+    // Fit the window inside the output, keeping padding proportions.
+    const fit = Math.min(1, (W - pad * 2) / winW, (H - pad * 2) / winH) || 1;
+    const dw = winW * fit, dh = winH * fit;
+    const dx = (W - dw) / 2, dy = (H - dh) / 2;
+    const r = radius * fit;
+    x.save();
+    if (st.shadow !== 'none') {
+      x.shadowColor = 'rgba(0,0,0,0.35)';
+      x.shadowBlur = (st.shadow === 'deep' ? 70 : st.shadow === 'hard' ? 0 : 36) * scale * fit;
+      x.shadowOffsetY = (st.shadow === 'hard' ? 14 : 22) * scale * fit;
+      x.shadowOffsetX = st.shadow === 'hard' ? 14 * scale * fit : 0;
+    }
+    x.fillStyle = st.frame === 'dark' ? '#1f2430' : '#ffffff';
+    x.beginPath(); x.roundRect(dx, dy, dw, dh, r); x.fill();
+    x.restore();
+    x.save();
+    x.beginPath(); x.roundRect(dx, dy, dw, dh, r); x.clip();
+    if (barH > 0) {
+      x.fillStyle = st.frame === 'dark' ? '#1f2430' : '#f3f4f6';
+      x.fillRect(dx, dy, dw, barH * fit);
+      ['#f87171', '#fbbf24', '#34d399'].forEach((col, i) => {
+        x.fillStyle = col; x.beginPath();
+        x.arc(dx + (34 + i * 34) * scale * fit, dy + barH * fit / 2, 9 * scale * fit, 0, Math.PI * 2); x.fill();
+      });
+      const pillW = Math.min(dw * 0.55, 560 * scale * fit);
+      x.fillStyle = st.frame === 'dark' ? '#11151d' : '#ffffff';
+      x.beginPath(); x.roundRect(dx + (dw - pillW) / 2, dy + 10 * scale * fit, pillW, 36 * scale * fit, 18 * scale * fit); x.fill();
+      x.fillStyle = st.frame === 'dark' ? '#c9ced6' : '#4b5563';
+      x.font = Math.round(22 * scale * fit) + 'px system-ui, sans-serif';
+      x.textAlign = 'center';
+      x.fillText(st.url || 'yoursite.com', dx + dw / 2, dy + 35 * scale * fit);
+      x.textAlign = 'left';
+    }
+    x.drawImage(img as CanvasImageSource, dx, dy + barH * fit, dw, ih * fit);
+    x.restore();
+    return c;
+  };
+  useEffect(() => {
+    const c = render();
+    if (c) { setPreview(c.toDataURL('image/png')); setOutSize(c.width + ' x ' + c.height + ' px'); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [img, st]);
+  const download = () => {
+    const c = render(); if (!c) return;
+    c.toBlob((blob) => { if (blob) downloadBlob(blob, 'screenshot-beautified.png'); }, 'image/png');
+  };
+  const copyImage = async () => {
+    const c = render(); if (!c) return;
+    try {
+      const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
+      if (blob && navigator.clipboard && (window as any).ClipboardItem) {
+        await navigator.clipboard.write([new (window as any).ClipboardItem({ 'image/png': blob })]);
+        setCopied(true); setTimeout(() => setCopied(false), 1600);
+      }
+    } catch { /* clipboard image blocked; download instead */ }
+  };
+  const choice = (key: string, options: [string, string][], label: string) => (
+    <div>
+      <p className="mb-1.5 text-xs font-semibold">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {options.map(([v, text]) => (
+          <button key={v} type="button" aria-pressed={st[key] === v}
+            className={(st[key] === v ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'}
+            onClick={() => set(key, v)}>{text}</button>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Make product screenshots look launch-ready for X, LinkedIn and your landing page. Paste a screenshot, pick a look, copy or download.</p>
+      <p className="text-sm" role="status"><strong>{isSample ? 'Sample screenshot' : 'Your screenshot'} beautified — output {outSize || '…'}</strong>{' '}
+        {st.size === 'og' ? 'OG 1200×630 for link previews.' : st.size === 'auto' ? 'Full resolution, with padding all round.' : 'Fitted to ' + st.size + ' at full resolution.'}</p>
+      {preview ? <img src={preview} alt="Beautified screenshot preview" className="w-full rounded-xl border border-[#e6e7ea] dark:border-[#323238]" /> : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={download}>Download PNG</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={copyImage}>{copied ? 'Copied' : 'Copy image'}</button>
+        <label className="btn-secondary flex min-h-[44px] cursor-pointer items-center px-4">
+          Drop a screenshot or pick a file
+          <input type="file" accept="image/*" className="sr-only" aria-label="Screenshot file"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) loadFile(f); }} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => { setImg(shotSample135()); setIsSample(true); }}>Use the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Or paste it with Ctrl+V (Cmd+V on a Mac). It stays on your device.</p>
+      {choice('bg', [['gradient', 'Gradient'], ['solid', 'Solid'], ['two', 'Two colours'], ['transparent', 'Transparent']], 'Background')}
+      {st.bg === 'gradient' ? choice('gradient', Object.keys(GRADIENTS135).map((n) => [n, n] as [string, string]), 'Gradient preset') : null}
+      {st.bg === 'solid' ? (
+        <Field label="Solid colour"><input type="color" className="h-11 w-24" value={st.solid} onChange={(e) => set('solid', e.target.value)} aria-label="Solid colour" /></Field>
+      ) : null}
+      {st.bg === 'two' ? (
+        <div className="grid grid-cols-3 gap-3">
+          <Field label="First colour"><input type="color" className="h-11 w-24" value={st.colorA} onChange={(e) => set('colorA', e.target.value)} aria-label="First colour" /></Field>
+          <Field label="Second colour"><input type="color" className="h-11 w-24" value={st.colorB} onChange={(e) => set('colorB', e.target.value)} aria-label="Second colour" /></Field>
+          <Field label="Angle — degrees"><input className={inputCls} inputMode="decimal" value={st.angle} onChange={(e) => set('angle', e.target.value)} /></Field>
+        </div>
+      ) : null}
+      {choice('frame', [['light', 'Browser window, light'], ['dark', 'Browser window, dark'], ['none', 'No frame']], 'Frame')}
+      {st.frame !== 'none' ? (
+        <Field label="Address bar text"><input className={inputCls} value={st.url} placeholder="yoursite.com" onChange={(e) => set('url', e.target.value)} /></Field>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label={'Padding — ' + st.padding + ' px (sizes are for a 1280px wide screenshot and scale with bigger ones)'}>
+          <input type="range" min="0" max="200" step="1" className="w-full" aria-label="Padding"
+            value={st.padding} onChange={(e) => set('padding', e.target.value)} />
+        </Field>
+        <Field label={'Corner radius — ' + st.radius + ' px'}>
+          <input type="range" min="0" max="40" step="1" className="w-full" aria-label="Corner radius"
+            value={st.radius} onChange={(e) => set('radius', e.target.value)} />
+        </Field>
+      </div>
+      {choice('shadow', [['none', 'None'], ['soft', 'Soft'], ['deep', 'Deep'], ['hard', 'Hard']], 'Shadow')}
+      {choice('size', [['auto', 'Auto'], ['16:9', '16:9'], ['square', 'Square'], ['4:5', '4:5'], ['og', 'OG 1200×630']], 'Output size')}
+      <button type="button" className="btn-secondary min-h-[44px]"
+        onClick={() => setSt({ bg: 'gradient', gradient: 'Ocean', solid: '#3a95f5', colorA: '#7c3aed', colorB: '#06b6d4', angle: '135', frame: 'light', url: 'acme.com/dashboard', padding: '72', radius: '14', shadow: 'soft', size: 'auto' })}>Reset the look</button>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">In Auto, 16:9, square and 4:5 the screenshot is drawn at its full resolution and the padding and frame scale with it, so a Retina screenshot stays crisp; only the OG size scales it down. 16:9 fits X and LinkedIn feeds, square suits Instagram, 4:5 takes the most space in a phone feed. Images are processed in your browser and never uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Search Console analyzer ---- */
+type GscRow135 = { name: string; clicks: number; impressions: number; ctr: number; position: number;
+  prevClicks?: number; prevImpressions?: number; prevPosition?: number };
+const CTR_CURVE135: [number, number][] = [[1, 27.6], [2, 15.8], [3, 11.0], [4, 8.6], [5, 6.3],
+  [6, 5.0], [7, 4.0], [8, 3.3], [9, 2.8], [10, 2.4], [12, 1.7], [15, 1.1], [20, 0.6], [30, 0.3]];
+function typicalCtr135(pos: number): number {
+  if (pos <= 1) return CTR_CURVE135[0][1];
+  for (let i = 1; i < CTR_CURVE135.length; i++) {
+    if (pos <= CTR_CURVE135[i][0]) {
+      const [x0, y0] = CTR_CURVE135[i - 1], [x1, y1] = CTR_CURVE135[i];
+      return y0 + (y1 - y0) * (pos - x0) / (x1 - x0);
+    }
+  }
+  return 0.2;
+}
+function gscSampleQueries135(): GscRow135[] {
+  const raw: [string, number, number, number, number, number, number][] = [
+    // name, clicks, impressions, position, prevClicks, prevImpressions, prevPosition
+    ['invoice template', 210, 18400, 4.2, 260, 17900, 4.0],
+    ['how to write an invoice', 180, 6200, 2.8, 176, 6100, 2.9],
+    ['invoice template word', 140, 5200, 6.8, 320, 5600, 3.1],
+    ['late payment email template', 160, 3900, 3.6, 240, 3850, 3.5],
+    ['net 30 meaning', 120, 2600, 2.2, 210, 4300, 2.3],
+    ['online invoice maker', 94, 3100, 5.9, 101, 3200, 5.6],
+    ['proforma invoice', 22, 6100, 13.4, 20, 5900, 13.8],
+    ['invoice template excel', 27, 4400, 15.1, 31, 4300, 14.2],
+    ['payment terms net 30', 38, 4200, 11.2, 35, 4100, 11.6],
+    ['best invoicing app', 6, 3300, 18.2, 9, 3200, 16.5],
+    ['invoice template google docs', 46, 3800, 10.8, 44, 3700, 11.1],
+    ['invoice template pdf', 36, 3600, 8.2, 82, 3550, 5.4],
+    ['invoice software free', 8, 2900, 19.4, 12, 2850, 17.1],
+    ['self employed invoice template uk', 14, 2700, 9.6, 15, 2650, 9.4],
+    ['invoicing software for freelancers', 33, 2400, 8.9, 31, 2350, 9.1],
+    ['what to include on an invoice', 41, 2100, 6.1, 40, 2050, 6.2],
+    ['contractor invoice template', 19, 1450, 8.7, 18, 1400, 8.8],
+    ['vat invoice requirements', 12, 1300, 12.6, 11, 1250, 12.9],
+    ['consulting invoice template', 58, 900, 2.6, 55, 880, 2.7],
+    ['recurring invoice software', 9, 880, 14.7, 8, 860, 15.0],
+    ['time tracking and invoicing', 5, 640, 16.8, 5, 620, 17.0],
+    ['how long to pay an invoice', 3, 590, 16.0, 4, 600, 15.2],
+    ['deposit invoice', 4, 450, 12.3, 4, 440, 12.5],
+    ['upfront payment invoice', 7, 330, 10.6, 6, 320, 10.9],
+    ['final notice invoice', 11, 300, 9.1, 10, 295, 9.3],
+    ['past due invoice letter', 29, 980, 5.8, 56, 1020, 3.9],
+    ['polite payment reminder', 64, 1500, 4.9, 70, 1520, 4.7],
+    ['estimate vs invoice', 33, 760, 4.4, 35, 770, 4.3],
+    ['invoice meaning', 4, 2100, 24.5, 5, 2050, 23.1],
+  ];
+  return raw.map(([name, clicks, impressions, position, prevClicks, prevImpressions, prevPosition]) => ({
+    name, clicks, impressions, position, prevClicks, prevImpressions, prevPosition,
+    ctr: impressions > 0 ? clicks / impressions * 100 : 0,
+  }));
+}
+function gscSamplePages135(): GscRow135[] {
+  const raw: [string, number, number, number, number, number, number][] = [
+    ['https://acme-invoicing.example/invoice-template/', 620, 24100, 4.6, 780, 23500, 4.1],
+    ['https://acme-invoicing.example/blog/how-to-write-an-invoice/', 410, 9800, 3.4, 430, 9600, 3.5],
+    ['https://acme-invoicing.example/invoice-template-excel/', 88, 7600, 13.9, 96, 7400, 13.2],
+    ['https://acme-invoicing.example/blog/net-30-meaning/', 210, 5400, 3.1, 340, 8200, 3.0],
+    ['https://acme-invoicing.example/proforma-invoice/', 54, 8900, 12.8, 49, 8600, 13.4],
+    ['https://acme-invoicing.example/pricing/', 300, 4200, 5.2, 288, 4100, 5.4],
+  ];
+  return raw.map(([name, clicks, impressions, position, prevClicks, prevImpressions, prevPosition]) => ({
+    name, clicks, impressions, position, prevClicks, prevImpressions, prevPosition,
+    ctr: impressions > 0 ? clicks / impressions * 100 : 0,
+  }));
+}
+function parseGscCsv135(text: string): { kind: 'queries' | 'pages'; rows: GscRow135[] } | null {
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  if (lines.length < 2) return null;
+  const delim = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
+  const split = (line: string) => {
+    const out: string[] = []; let cur = '', quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (quoted) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') quoted = false;
+        else cur += ch;
+      } else if (ch === '"') quoted = true;
+      else if (ch === delim) { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur);
+    return out.map((s) => s.trim());
+  };
+  const header = split(lines[0]).map((h) => h.toLowerCase());
+  const findCols = (keys: string[]) => header
+    .map((h, i) => (keys.some((k) => h.includes(k)) ? i : -1)).filter((i) => i >= 0);
+  const clickCols = findCols(['click', 'klick', 'clic']);
+  const imprCols = findCols(['impression', 'impres']);
+  const posCols = findCols(['position', 'posicion', 'posição']);
+  const ctrCols = findCols(['ctr']);
+  if (!clickCols.length || !imprCols.length || !posCols.length) return null;
+  const kind = /page|url|seite|página|pagina/.test(header[0]) ? 'pages' : 'queries';
+  const num = (v: string) => {
+    const n = parseFloat(String(v || '').replace(/%/g, '').replace(/\s/g, '')
+      .replace(delim === ';' ? /\./g : /,/g, '').replace(',', '.'));
+    return Number.isFinite(n) ? n : 0;
+  };
+  const rows: GscRow135[] = [];
+  for (const line of lines.slice(1)) {
+    const cells = split(line);
+    const name = cells[0];
+    if (!name) continue;
+    const clicks = num(cells[clickCols[0]]), impressions = num(cells[imprCols[0]]);
+    const position = num(cells[posCols[0]]);
+    rows.push({
+      name, clicks, impressions, position,
+      ctr: ctrCols.length ? num(cells[ctrCols[0]]) : (impressions > 0 ? clicks / impressions * 100 : 0),
+      prevClicks: clickCols[1] !== undefined ? num(cells[clickCols[1]]) : undefined,
+      prevImpressions: imprCols[1] !== undefined ? num(cells[imprCols[1]]) : undefined,
+      prevPosition: posCols[1] !== undefined ? num(cells[posCols[1]]) : undefined,
+    });
+  }
+  return rows.length ? { kind, rows } : null;
+}
+function SearchConsoleTool135() {
+  const [queries, setQueries] = useState<GscRow135[]>(gscSampleQueries135());
+  const [pages, setPages] = useState<GscRow135[]>(gscSamplePages135());
+  const [isSample, setIsSample] = useState(true);
+  const [view, setView] = useState<'queries' | 'pages'>('queries');
+  const [paste, setPaste] = useState('');
+  const [error, setError] = useState('');
+  const [st, setSt] = useLocal120('zp-search-console-135', { minImpressions: '100', from: '8', to: '20', target: '5' });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const rows = view === 'queries' ? queries : pages;
+  const minImpr = Math.max(0, num120(st.minImpressions));
+  const from = num120(st.from, 8), to = num120(st.to, 20), target = num120(st.target, 5);
+  const clicks = rows.reduce((a, r) => a + r.clicks, 0);
+  const impressions = rows.reduce((a, r) => a + r.impressions, 0);
+  const prevClicks = rows.reduce((a, r) => a + (r.prevClicks || 0), 0);
+  const prevImpr = rows.reduce((a, r) => a + (r.prevImpressions || 0), 0);
+  const hasPrev = rows.some((r) => r.prevClicks !== undefined);
+  const avgPos = impressions > 0 ? rows.reduce((a, r) => a + r.position * r.impressions, 0) / impressions : 0;
+  const pageTwo = rows
+    .filter((r) => r.position >= from && r.position <= to && r.impressions >= minImpr)
+    .map((r) => ({ ...r, extra: Math.max(0, Math.round(r.impressions * typicalCtr135(target) / 100 - r.clicks)) }))
+    .sort((a, b) => b.extra - a.extra);
+  const lowCtr = rows
+    .filter((r) => r.position <= 10 && r.impressions >= minImpr && r.ctr < typicalCtr135(r.position) / 2)
+    .map((r) => ({ ...r, typical: typicalCtr135(r.position),
+      missed: Math.max(0, Math.round(r.impressions * typicalCtr135(r.position) / 100 - r.clicks)) }))
+    .sort((a, b) => b.missed - a.missed);
+  const losing = rows
+    .filter((r) => r.prevClicks !== undefined && r.clicks < (r.prevClicks || 0))
+    .map((r) => {
+      const change = r.clicks - (r.prevClicks || 0);
+      const posDelta = r.position - (r.prevPosition ?? r.position);
+      const imprDelta = r.prevImpressions ? (r.impressions - r.prevImpressions) / r.prevImpressions * 100 : 0;
+      const reason = posDelta >= 1
+        ? 'Dropped from ' + (r.prevPosition ?? r.position).toFixed(1) + ' to ' + r.position.toFixed(1)
+        : change >= -10 ? 'Small dip'
+        : imprDelta <= -10 ? 'Fewer searches'
+        : 'Lower CTR: check the snippet';
+      return { ...r, change, reason };
+    })
+    .sort((a, b) => a.change - b.change);
+  const extraTotal = pageTwo.reduce((a, r) => a + r.extra, 0) + lowCtr.reduce((a, r) => a + r.missed, 0);
+  const biggestDrop = losing[0];
+  const clicksDeltaPct = hasPrev && prevClicks > 0 ? (clicks - prevClicks) / prevClicks * 100 : 0;
+  const summary = 'Extra clicks within reach, last 3 months (estimate): +' + extraTotal.toLocaleString() + '. ' +
+    pageTwo.length + ' ' + view + ' sit on page two with real impressions and ' + lowCtr.length +
+    ' get far fewer clicks than their position should bring.' +
+    (hasPrev ? ' Clicks are ' + (clicksDeltaPct < 0 ? 'down ' + Math.abs(clicksDeltaPct).toFixed(1) : 'up ' + clicksDeltaPct.toFixed(1)) +
+      '% on the period before' + (biggestDrop ? ', and the biggest drop is ' + biggestDrop.name + ' (' + biggestDrop.change + ').' : '.') : '');
+  const applyParsed = (parsed: { kind: 'queries' | 'pages'; rows: GscRow135[] } | null) => {
+    if (!parsed) { setError('That file does not look like a Search Console Performance export — it needs clicks, impressions and position columns.'); return; }
+    setError('');
+    if (parsed.kind === 'queries') { setQueries(parsed.rows); setView('queries'); }
+    else { setPages(parsed.rows); setView('pages'); }
+    setIsSample(false);
+  };
+  const loadFiles = async (files: FileList) => {
+    for (const f of Array.from(files)) {
+      if (/\.zip$/i.test(f.name)) {
+        try {
+          const JSZip = (await import('jszip')).default;
+          const zip = await JSZip.loadAsync(f);
+          for (const entry of Object.values(zip.files) as any[]) {
+            if (/\.csv$/i.test(entry.name) && !entry.dir) {
+              applyParsed(parseGscCsv135(await entry.async('string')));
+            }
+          }
+        } catch { setError('Could not open that zip. Drop the Queries.csv and Pages.csv from inside it instead.'); }
+      } else {
+        applyParsed(parseGscCsv135(await f.text()));
+      }
+    }
+  };
+  const csvOf = (header: string, lines: string[]) => header + '\n' + lines.join('\n');
+  const table = (title: string, note: string, head: string[], body: string[][], csv: string, filename: string) => (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="text-sm font-semibold">{title}</p>
+        <DlBtn text={csv} filename={filename} label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{head.map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {body.length ? body.map((cells, i) => (
+              <tr key={i} className={row120}>{cells.map((c, j) => <td key={j} className={td120}>{c}</td>)}</tr>
+            )) : <tr className={row120}><td className={td120} colSpan={head.length}>Nothing here with the current settings.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop the Performance export from Google Search Console and get three to-do lists: keywords stuck on page two, titles nobody clicks, and pages losing clicks.</p>
+      <p className="text-sm" role="status"><strong>Extra clicks within reach: +{extraTotal.toLocaleString()}.</strong>{' '}
+        {pageTwo.length} {view} sit on page two with real impressions and {lowCtr.length} get far fewer clicks than their position should bring.
+        {hasPrev ? ' Clicks are ' + (clicksDeltaPct < 0 ? 'down ' + Math.abs(clicksDeltaPct).toFixed(1) : 'up ' + clicksDeltaPct.toFixed(1)) + '% on the period before' +
+          (biggestDrop ? ', and the biggest drop is ' + biggestDrop.name + ' (' + biggestDrop.change + ').' : '.') : ''}
+        {isSample ? ' Sample data: a small invoicing app, last 3 months compared with the 3 before.' : ''}</p>
+      <div className="flex flex-wrap gap-2">
+        {(['queries', 'pages'] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={view === v}
+            className={(view === v ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'}
+            onClick={() => setView(v)}>Show {v}</button>
+        ))}
+        <label className="btn-secondary flex min-h-[44px] cursor-pointer items-center px-4">
+          Drop the Search Console zip, or Queries.csv and Pages.csv
+          <input type="file" accept=".zip,.csv" multiple className="sr-only" aria-label="Search Console export files"
+            onChange={(e) => { if (e.target.files) loadFiles(e.target.files); }} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => { setQueries(gscSampleQueries135()); setPages(gscSamplePages135()); setIsSample(true); setError(''); }}>Load sample</button>
+      </div>
+      {error ? <p className="text-sm" role="alert">{error}</p> : null}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Clicks" value={clicks.toLocaleString()} sub={hasPrev ? (clicks - prevClicks >= 0 ? '+' : '') + (clicks - prevClicks).toLocaleString() + ' vs before' : undefined} />
+        <Stat120 label="Impressions" value={impressions.toLocaleString()} sub={hasPrev ? (impressions - prevImpr >= 0 ? '+' : '') + (impressions - prevImpr).toLocaleString() + ' vs before' : undefined} />
+        <Stat120 label="Average CTR" value={(impressions > 0 ? clicks / impressions * 100 : 0).toFixed(2) + '%'}
+          sub={hasPrev && prevImpr > 0 ? 'was ' + (prevClicks / prevImpr * 100).toFixed(2) + '%' : undefined} />
+        <Stat120 label="Average position" value={avgPos.toFixed(1)} sub={rows.length + ' ' + view + ', weighted by impressions'} />
+      </div>
+      {table('Page-two ' + view,
+        'Position ' + from + ' to ' + to + ' with at least ' + minImpr + ' impressions. Extra clicks assume they reach position ' + target + '.',
+        [view === 'queries' ? 'Query' : 'Page', 'Position', 'Impressions', 'Clicks', 'Extra clicks'],
+        pageTwo.map((r) => [r.name, r.position.toFixed(1), r.impressions.toLocaleString(), String(r.clicks), '+' + r.extra.toLocaleString()]),
+        csvOf('Name,Position,Impressions,Clicks,Extra clicks',
+          pageTwo.map((r) => [JSON.stringify(r.name), r.position.toFixed(1), r.impressions, r.clicks, r.extra].join(','))),
+        'page-two.csv')}
+      {table('Low CTR: rewrite the title and description',
+        'On page one, but clicked less than half as often as the average result at that position. Missed clicks compare with that average.',
+        [view === 'queries' ? 'Query' : 'Page', 'Position', 'Impressions', 'CTR', 'Typical CTR', 'Missed clicks'],
+        lowCtr.map((r) => [r.name, r.position.toFixed(1), r.impressions.toLocaleString(), r.ctr.toFixed(2) + '%', r.typical.toFixed(1) + '%', '+' + r.missed.toLocaleString()]),
+        csvOf('Name,Position,Impressions,CTR %,Typical CTR %,Missed clicks',
+          lowCtr.map((r) => [JSON.stringify(r.name), r.position.toFixed(1), r.impressions, r.ctr.toFixed(2), r.typical.toFixed(1), r.missed].join(','))),
+        'low-ctr.csv')}
+      {hasPrev ? table(view === 'queries' ? 'Queries losing clicks' : 'Pages losing clicks',
+        'Last 3 months compared with previous 3 months.',
+        [view === 'queries' ? 'Query' : 'Page', 'Before', 'Now', 'Change', 'Position', 'Likely reason'],
+        losing.map((r) => [r.name, String(r.prevClicks), String(r.clicks), String(r.change),
+          (r.prevPosition ?? r.position).toFixed(1) + ' to ' + r.position.toFixed(1), r.reason]),
+        csvOf('Name,Before,Now,Change,Position before,Position now,Likely reason',
+          losing.map((r) => [JSON.stringify(r.name), r.prevClicks, r.clicks, r.change,
+            (r.prevPosition ?? r.position).toFixed(1), r.position.toFixed(1), JSON.stringify(r.reason)].join(','))),
+        'losing-clicks.csv') : null}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Minimum impressions — ignore rows seen less often">
+          <input className={inputCls} inputMode="decimal" value={st.minImpressions} onChange={(e) => set('minImpressions', e.target.value)} /></Field>
+        <Field label="Page two from position">
+          <input className={inputCls} inputMode="decimal" value={st.from} onChange={(e) => set('from', e.target.value)} /></Field>
+        <Field label="Page two to position">
+          <input className={inputCls} inputMode="decimal" value={st.to} onChange={(e) => set('to', e.target.value)} /></Field>
+        <Field label="Extra clicks if they reach">
+          <select className={inputCls} value={st.target} onChange={(e) => set('target', e.target.value)} aria-label="Extra clicks if they reach">
+            <option value="3">Position 3</option><option value="5">Position 5</option><option value="8">Position 8</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Or paste a CSV (Queries.csv or Pages.csv)">
+        <textarea className={inputCls + ' min-h-[120px] font-mono text-xs'} value={paste}
+          onChange={(e) => setPaste(e.target.value)} aria-label="Paste a Search Console CSV" />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => applyParsed(parseGscCsv135(paste))}>Analyse pasted text</button>
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ minImpressions: '100', from: '8', to: '20', target: '5' })}>Reset the settings</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">In Search Console, open Performance, then Search results; use the Compare tab for two periods, then Export and Download CSV. Queries.csv leaves out anonymised queries and stops at 1,000 rows, so its totals are lower than the Pages.csv totals. Typical CTR comes from public click-through studies: treat the extra clicks as a rough guide. Most European-language exports work — localised column names, semicolons and decimal commas are understood. Your export is read on your device and never uploaded; only the threshold settings are saved, in this browser.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -24021,6 +25088,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'rule-of-40-calculator': return <RuleOf40Tool134 />;
     case 'runway-calculator': return <RunwayTool134 />;
     case 'saas-quick-ratio': return <SaasQuickRatioTool134 />;
+    case 'safe-conversion-calculator': return <SafeConversionTool135 />;
+    case 'salary-band-builder': return <SalaryBandTool135 />;
+    case 'sales-capacity-planner': return <SalesCapacityTool135 />;
+    case 'scenario-planner': return <ScenarioTool135 />;
+    case 'screenshot-beautifier': return <ScreenshotBeautifierTool135 />;
+    case 'search-console-analyzer': return <SearchConsoleTool135 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
