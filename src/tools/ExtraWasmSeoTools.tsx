@@ -12,6 +12,7 @@ import { audioBufferToWav } from '../lib/dataDevEngine';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
 import { CaptionOverlay, CaptionControls, burnCaptionIntoBlob, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
+import MetadataCleaner from './MetadataCleaner';
 import {
   formatGraphql, inspectOpenApi, jsonToXml, xmlToJson,
   cronExplain, cronNextRuns, parseCsv, rowsToCsv, emailSignatureHtml,
@@ -190,6 +191,10 @@ function domainToUnicode(domain: string): string {
 
 export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
+  // Batch 128: GPS/EXIF audit rebuilt on the ExifTool-style engine.
+  if (s === 'exif-gps-inspector') {
+    return <MetadataCleaner tool={tool} />;
+  }
   const [files, setFiles] = useState<File[]>([]);
   const [input, setInput] = useState(
     s === 'mermaid-diagram-editor' ? 'graph TD\n  A[Upload File] --> B[Browser WASM]\n  B --> C[Instant Download]'
@@ -948,27 +953,23 @@ export default function ExtraWasmSeoTools({ tool }: { tool: ToolDef }) {
       } else if (s === 'schema-jsonld-generator') {
         setOutput(JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebApplication', name: title, description: desc, url: urlVal, applicationCategory: 'UtilitiesApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } }, null, 2));
       } else if (s === 'jwt-hs256-signer') {
-        // RFC 7519 standards-compliant JWT HS256 signing & verification via jose
-        const { signJwtHs256, verifyJwtHs256 } = await import('../lib/cryptoEngine');
-        const trimmed = input.trim();
-        if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(trimmed)) {
-          const v = await verifyJwtHs256(trimmed, secret);
-          if (v.valid) {
-            setOutput(`VALID SIGNATURE (HS256)\n\nHeader:\n${JSON.stringify(v.header, null, 2)}\n\nPayload:\n${JSON.stringify(v.payload, null, 2)}`);
-          } else {
-            setOutput(`INVALID SIGNATURE — ${v.error}`);
-          }
-        } else {
-          let payload: Record<string, unknown>;
-          try {
-            const parsed = JSON.parse(trimmed);
-            payload = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : { sub: String(parsed) };
-          } catch {
-            payload = { sub: trimmed || 'user_123' };
-          }
-          const token = await signJwtHs256(payload, secret);
-          setOutput(token);
+        // The user's JSON is the payload itself — previously it was
+        // stringified into a single "sub" claim, losing every field.
+        const b64u = (str: string) => btoa(unescape(encodeURIComponent(str))).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+        const h = b64u(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+        let payload: Record<string, unknown>;
+        try {
+          const parsed = JSON.parse(input);
+          payload = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : { sub: String(parsed) };
+        } catch {
+          payload = { sub: input || 'user_123' };
         }
+        if (payload.iat === undefined) payload.iat = Math.floor(Date.now() / 1000);
+        const p = b64u(JSON.stringify(payload));
+        const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${h}.${p}`)));
+        const s64 = btoa(String.fromCharCode(...sig)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+        setOutput(`${h}.${p}.${s64}`);
       } else if (s === 'aes-256-gcm-vault') {
         // Encrypt AND decrypt (was: encrypt only, no way back).
         const enc = new TextEncoder();
