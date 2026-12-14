@@ -26289,6 +26289,1066 @@ function SlaTool136() {
   );
 }
 
+
+/* ===== Batch 137 — brokefounder pack part 28 ===== */
+
+/* ---- SOC 2 readiness checklist ---- */
+const SOC2_SECTIONS137: { name: string; criteria?: string; items: [string, string, boolean?][] }[] = [
+  { name: 'Scope and audit plan', items: [
+    ['Write down who is asking for the report and why', 'The customers and deals behind it tell you which criteria and which report type you need, and by when.'],
+    ['Choose the Trust Services Criteria for the report', 'Security is always in scope. Add the others only when customers need them: each one adds controls to test.'],
+    ['Choose Type I or Type II', 'Type I checks controls are designed and in place on one date. Type II tests whether they worked over a period, often 3 to 12 months.'],
+    ['Define the system in scope: product, infrastructure, people, data and locations', 'The boundary decides what the auditor tests. Write it down before anything else.'],
+    ['List subservice organisations, such as your cloud host, and how they are treated', 'Providers are usually carved out: you rely on their own SOC 2 report and run the controls it expects of customers.'],
+    ['Choose an audit firm', 'SOC 2 reports are issued by licensed CPA firms. Ask about timing, experience with your size, and how they want evidence.'],
+    ['Consider a readiness assessment before the audit', 'A gap review finds missing controls while there is still time to fix them.'],
+  ] },
+  { name: 'Policies and governance', items: [
+    ['Write the core security policies', 'Information security, acceptable use, access control, change management, incident response, continuity, data classification and retention, vendor management, risk assessment.'],
+    ['Have management approve the policies and every person acknowledge them', 'Auditors look for approval dates and a recorded acknowledgement from each person.'],
+    ['Name a security owner and write down roles and responsibilities', 'Who owns security, who approves access, who handles incidents.'],
+    ['Set up oversight: a regular security review with leadership or the board', 'Meeting notes are the evidence of oversight above day-to-day work.'],
+    ['Adopt a code of conduct that staff agree to at hire', 'Part of the control environment criteria on integrity and ethical values.'],
+    ['Review every policy at least once a year', 'Auditors test that you do what your policies say, including the review dates in them.'],
+  ] },
+  { name: 'Risk assessment', items: [
+    ['Run a formal risk assessment and repeat it at least yearly', 'List threats, rate likelihood and impact, decide how to treat each risk.'],
+    ['Include fraud risk in the assessment', 'Consider how fraud could happen, such as misusing access or changing records.'],
+    ['Keep an inventory of systems, devices and data stores', 'You cannot secure or review what is not on the list.'],
+    ['Give each risk an owner and a plan', 'A risk register with owners and dates shows the assessment led to action.'],
+  ] },
+  { name: 'People', items: [
+    ['Run background checks on new hires where the law allows', 'A common SOC 2 control; what you may check depends on the country.'],
+    ['Have new hires sign confidentiality terms and acknowledge the policies', 'Evidence each person agreed to the rules before getting access.'],
+    ['Give security awareness training at hire and every year', 'Phishing, passwords, customer data, reporting incidents. Keep a completion record per person.'],
+    ['Grant access on onboarding by role, with a recorded approval', 'Auditors sample new joiners and check access was approved before it was granted.'],
+    ['Remove all access promptly when someone leaves, and recover devices', 'Auditors compare the leaving date with when each account was disabled.'],
+    ['Hold regular performance reviews or check-ins', 'The criteria include holding people accountable for their responsibilities.'],
+  ] },
+  { name: 'Access control', items: [
+    ['Use single sign-on where you can, and MFA everywhere it matters', 'MFA on email, code hosting, cloud consoles and admin tools. Auditors check it early.'],
+    ['Grant least privilege access based on role', 'Production access limited to those who run it.'],
+    ['Use individual accounts, never shared logins', 'Every action must trace back to a person; shared secrets live in a vault.'],
+    ['Review access to key systems on a fixed schedule', 'Often quarterly: managers confirm who still needs what, and you record what changed.'],
+    ['Secure laptops: disk encryption, screen lock, updates and anti-malware', 'Usually enforced with device management so every laptop can be shown compliant.'],
+    ['Limit what is reachable from the internet', 'Firewalls or security groups, no open admin ports, periodic rule review.'],
+  ] },
+  { name: 'Change management', items: [
+    ['Require a reviewed pull request before code reaches the main branch', 'Branch protection, and the reviewer should not be the author.'],
+    ['Run automated tests before deploying', 'Shows changes are tested and catches problems before customers do.'],
+    ['Keep development, staging and production separate', 'Separate environments keep tests away from customer data.'],
+    ['Make every production deploy traceable to an approved change', 'Auditors pick deploys and look for the ticket, review and approval behind each.'],
+    ['Write an emergency change process', 'Document how hotfixes are reviewed after the fact.'],
+    ['Review infrastructure changes like code', 'Infrastructure as code with reviews, or a ticket and approval for console changes.'],
+  ] },
+  { name: 'Monitoring and vulnerabilities', items: [
+    ['Collect production logs in one place and keep them for a set period', 'Logs let you investigate and show who did what; protect them from tampering.'],
+    ['Set alerts for security events and decide who responds', 'Failed logins, permission changes, unusual traffic. An unread alert is not a control.'],
+    ['Scan for vulnerabilities and patch within set times by severity', 'Dependencies, containers and hosts; auditors compare fixes with your deadlines.'],
+    ['Get an external penetration test', 'Not named in the criteria, but auditors and customers often expect one, usually yearly.'],
+    ['Encrypt data in transit and at rest', 'Expected under the criteria on protecting data.'],
+    ['Keep keys and secrets in a vault, not in code', 'Limited access, rotation when people leave or keys leak.'],
+  ] },
+  { name: 'Incidents, backups and recovery', items: [
+    ['Write an incident response plan', 'Roles, severities, escalation, when and how to tell customers.'],
+    ['Test the plan with a tabletop exercise at least once a year', 'Walking through a scenario finds gaps before a real incident. Keep notes.'],
+    ['Run automated, encrypted backups stored apart from production', 'Daily backups, access limited to those who need it.'],
+    ['Test restoring from backup', 'Record the date, what you restored and how long it took.'],
+    ['Write a business continuity and disaster recovery plan, and test it', 'What if a region, key vendor or key person is unavailable, with recovery targets.'],
+    ['Hold a review after every significant incident', 'Write down the cause and fixes, then track the fixes to done.'],
+  ] },
+  { name: 'Vendor management', items: [
+    ['Keep a vendor inventory with a risk rating for each', 'Which vendors touch customer data or production, and how critical each is.'],
+    ['Review critical vendors\u2019 SOC 2 reports or security answers each year', 'Read the exceptions and the controls they expect you to run.'],
+    ['Put security and confidentiality terms in vendor contracts', 'Including how quickly they must tell you about a breach.'],
+    ['Check vendors before you buy, not after', 'A short security review in buying keeps the inventory current.'],
+  ] },
+  { name: 'Audit preparation', items: [
+    ['Decide where evidence lives and who collects it', 'A compliance tool, shared folder or ticket per control.'],
+    ['Write the system description', 'Services, infrastructure, software, people, data, processes and customer commitments.'],
+    ['Map each control to the criteria it covers', 'A control matrix shows every relevant criterion has at least one control.'],
+    ['Pick the observation period and keep every control running through it', 'Type II tests the whole period; a missed review shows up as an exception.', true],
+    ['Collect evidence for recurring controls as they happen', 'Access reviews, training, restore tests, scans: save them at the time.', true],
+    ['Be ready to explain anything that failed', 'Show what happened and what you fixed; exceptions go in the report either way.'],
+  ] },
+  { name: 'Availability', criteria: 'availability', items: [
+    ['Monitor capacity and performance, and plan for growth', 'Managing capacity so demand does not take the service down.'],
+    ['Write down the uptime and recovery commitments you make to customers', 'Your SLA, recovery time and recovery point objectives set what is tested.'],
+    ['Remove single points of failure where your commitments need it', 'Redundancy across zones, database failover, a plan for a key vendor going down.'],
+    ['Test recovery against your recovery objectives', 'Record the results of the recovery-plan test.'],
+    ['Keep a record of outages and how customers were told', 'A status page and incident notes, against your commitments.'],
+  ] },
+  { name: 'Processing integrity', criteria: 'processing', items: [
+    ['Validate inputs and reject incomplete or invalid data', 'Processing must be complete, valid and accurate from entry to output.'],
+    ['Reconcile outputs against inputs on a schedule', 'Totals and counts that prove nothing was dropped or duplicated.'],
+    ['Make processing errors visible and correctable', 'Failed jobs alert, retry safely, and corrections are recorded.'],
+    ['Restrict who can change processing logic and reference data', 'Changes follow change management and are reviewed.'],
+  ] },
+  { name: 'Confidentiality', criteria: 'confidentiality', items: [
+    ['Classify confidential information and label where it lives', 'You cannot protect what you have not identified.'],
+    ['Limit confidential data to people with a need to know', 'Role-based access, reviewed on schedule.'],
+    ['Encrypt confidential data in transit, at rest and on devices', 'Including backups and exports.'],
+    ['Dispose of confidential information securely when it is no longer needed', 'Deletion from systems, backups on their cycle, and media destruction.'],
+  ] },
+  { name: 'Privacy', criteria: 'privacy', items: [
+    ['Publish a privacy notice that matches what you actually do', 'Collection, use, retention and disposal as promised.'],
+    ['Collect only the personal information you need, with a lawful basis', 'Consent or another basis, recorded per purpose.'],
+    ['Honour access, correction and deletion requests within your promised time', 'A tracked process with owners and deadlines.'],
+    ['Keep personal information only as long as promised, then delete it', 'Retention schedule enforced in systems and backups.'],
+    ['Have a breach notification process for personal information', 'Who decides, who is told, and within what time.'],
+  ] },
+];
+function soc2Sample137() {
+  return { company: '', type: 'II', criteria: { availability: true, processing: false, confidentiality: false, privacy: false },
+    showWhy: true, hideDone: false, done: {} as Record<string, string>, custom: [] as { sec: string; text: string }[],
+    edits: {} as Record<string, string>, deleted: {} as Record<string, boolean> };
+}
+function Soc2Tool137() {
+  const [st, setSt] = useLocal120('zp-soc2-137', soc2Sample137());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const sections = SOC2_SECTIONS137.filter((s) => !s.criteria || st.criteria[s.criteria]);
+  type Item = { id: string; sec: string; text: string; why: string; type2: boolean; custom?: number };
+  const items: Item[] = [];
+  sections.forEach((s) => s.items.forEach((it, i) => {
+    const id = s.name + '|' + i;
+    if (st.deleted[id]) return;
+    if (it[2] && st.type !== 'II') return;
+    items.push({ id, sec: s.name, text: st.edits[id] || it[0], why: it[1], type2: !!it[2] });
+  }));
+  (st.custom || []).forEach((c: any, i: number) => items.push({ id: 'custom|' + i, sec: c.sec, text: c.text, why: '', type2: false, custom: i }));
+  const applicable = items.filter((i) => st.done[i.id] !== 'na');
+  const doneCount = applicable.filter((i) => st.done[i.id] === 'done').length;
+  const pctDone = applicable.length ? Math.round(doneCount / applicable.length * 100) : 0;
+  const next = applicable.find((i) => st.done[i.id] !== 'done');
+  const md = ['# SOC 2 readiness checklist' + (st.company ? ' — ' + st.company : ''), '',
+    'Report type: Type ' + st.type + ' · Criteria: Security' +
+    Object.keys(st.criteria).filter((k) => st.criteria[k]).map((k) => ', ' + k).join('') +
+    ' · ' + doneCount + ' of ' + applicable.length + ' done (' + pctDone + '%)', '',
+    ...sections.flatMap((s) => {
+      const secItems = items.filter((i) => i.sec === s.name);
+      if (!secItems.length) return [];
+      return ['## ' + s.name, '', ...secItems.map((i) =>
+        '- [' + (st.done[i.id] === 'done' ? 'x' : ' ') + '] ' + i.text +
+        (st.done[i.id] === 'na' ? ' (not needed)' : '')), ''];
+    })].join('\n');
+  const toggle = (id: string, v: string) => {
+    const done = { ...st.done };
+    if (done[id] === v) delete done[id]; else done[id] = v;
+    set('done', done);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Everything to have in place before a SOC 2 audit, from scoping the Trust Services Criteria to access reviews, change management, incident response and evidence. Each item says why auditors care.</p>
+      <p className="text-sm" role="status"><strong>Audit ready {pctDone}% — {doneCount} of {applicable.length} items done.</strong>
+        {next ? ' Next up: ' + next.text + '.' : ' Every applicable item is ticked.'}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Company — optional, used as the title of the export"><input className={inputCls} value={st.company} onChange={(e) => set('company', e.target.value)} /></Field>
+        <Field label="Report type">
+          <select className={inputCls} value={st.type} onChange={(e) => set('type', e.target.value)} aria-label="Report type">
+            <option value="I">Type I — controls in place on one date</option>
+            <option value="II">Type II — controls worked over a period, often 3 to 12 months</option>
+          </select>
+        </Field>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Trust Services Criteria — Security is always in scope</span>
+        <div className="flex flex-wrap gap-2">
+          {[['availability', 'Availability'], ['processing', 'Processing integrity'], ['confidentiality', 'Confidentiality'], ['privacy', 'Privacy']].map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={!!st.criteria[k]}
+              className={'min-h-[44px] rounded-lg border px-3 text-sm ' + (st.criteria[k] ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-[#e6e7ea] dark:border-[#323238]')}
+              onClick={() => set('criteria', { ...st.criteria, [k]: !st.criteria[k] })}>{label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('showWhy', !st.showWhy)}>{st.showWhy ? 'Hide why each item matters' : 'Show why each item matters'}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('hideDone', !st.hideDone)}>{st.hideDone ? 'Show done items' : 'Hide items that are done'}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('done', {})}>Untick everything</button>
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={md} filename="soc-2-readiness-checklist.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(soc2Sample137())}>Reset to the starter checklist</button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Audit ready" value={pctDone + '%'} sub={doneCount + ' of ' + applicable.length + ' items'} />
+        <Stat120 label="Report" value={'Type ' + st.type} sub={st.type === 'II' ? 'over an observation period' : 'on one date'} />
+        <Stat120 label="Sections" value={String(sections.length)} sub="in scope" />
+        <Stat120 label="Not needed" value={String(items.length - applicable.length)} sub="marked out of scope" />
+      </div>
+      {sections.map((s) => {
+        const secItems = items.filter((i) => i.sec === s.name && !(st.hideDone && st.done[i.id] === 'done'));
+        const secAll = items.filter((i) => i.sec === s.name && st.done[i.id] !== 'na');
+        const secDone = secAll.filter((i) => st.done[i.id] === 'done').length;
+        return (
+          <div key={s.name} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <h3 className="text-sm font-bold">{s.name} <span className="font-normal text-[#7b7f8a]">{secDone} of {secAll.length}</span></h3>
+            <ul className="mt-2 space-y-3">
+              {secItems.map((i) => (
+                <li key={i.id} className="flex gap-3">
+                  <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={st.done[i.id] === 'done'}
+                    aria-label={i.text} onChange={() => toggle(i.id, 'done')} />
+                  <div className="min-w-0 flex-1">
+                    <p className={'text-sm ' + (st.done[i.id] === 'done' ? 'line-through opacity-60' : '')}>{i.text}
+                      {i.type2 ? <span className="ml-2 rounded bg-indigo-500/15 px-1.5 py-0.5 text-xs font-semibold">Type II only</span> : null}
+                      {st.done[i.id] === 'na' ? <span className="ml-2 rounded bg-neutral-500/15 px-1.5 py-0.5 text-xs font-semibold">Not needed</span> : null}</p>
+                    {st.showWhy && i.why ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{i.why}</p> : null}
+                    <div className="mt-1 flex flex-wrap gap-2">
+                      <button type="button" className="min-h-[44px] rounded-lg border border-[#e6e7ea] px-2 text-xs dark:border-[#323238]"
+                        onClick={() => { const t = window.prompt('Edit item', i.text); if (t && t.trim()) set('edits', { ...st.edits, [i.id]: t.trim() }); }}>Edit</button>
+                      <button type="button" className="min-h-[44px] rounded-lg border border-[#e6e7ea] px-2 text-xs dark:border-[#323238]"
+                        onClick={() => toggle(i.id, 'na')}>Not needed</button>
+                      <button type="button" className="min-h-[44px] rounded-lg border border-[#e6e7ea] px-2 text-xs dark:border-[#323238]"
+                        onClick={() => i.custom !== undefined
+                          ? set('custom', (st.custom || []).filter((_: any, x: number) => x !== i.custom))
+                          : set('deleted', { ...st.deleted, [i.id]: true })}>Delete</button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            <button type="button" className="btn-secondary mt-3 min-h-[44px]"
+              onClick={() => { const t = window.prompt('Add an item to ' + s.name); if (t && t.trim()) set('custom', [...(st.custom || []), { sec: s.name, text: t.trim() }]); }}>
+              Add an item</button>
+          </div>
+        );
+      })}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">SOC 2 has no fixed list of controls: you describe your own and a CPA firm tests them against the criteria you picked. Only promise controls you actually run. A readiness checklist, not advice — your auditor decides which controls and evidence your report needs. Your ticks, choices, edits and own items are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- SPF and DMARC record generator ---- */
+const SPF_SERVICES137: [string, string, number][] = [
+  ['Google Workspace', '_spf.google.com', 4], ['Microsoft 365', 'spf.protection.outlook.com', 1],
+  ['Zoho Mail (zoho.com accounts)', 'zoho.com', 1], ['Zoho Mail (EU accounts)', 'zohomail.eu', 1],
+  ['Fastmail', '_spf.messagingengine.com', 1], ['Proton Mail', '_spf.protonmail.ch', 1],
+  ['iCloud custom domain', 'icloud.com', 1], ['Amazon SES', 'amazonses.com', 1],
+  ['SendGrid', 'sendgrid.net', 1], ['Mailgun (US)', 'mailgun.org', 1], ['Mailgun (EU)', 'eu.mailgun.org', 1],
+  ['Postmark', 'spf.mtasv.net', 1], ['Mailchimp', 'servers.mcsv.net', 1], ['Mandrill', 'spf.mandrillapp.com', 1],
+  ['Brevo', 'spf.sendinblue.com', 1], ['Mailjet', 'spf.mailjet.com', 1], ['SparkPost', '_spf.sparkpostmail.com', 1],
+  ['Zendesk', 'mail.zendesk.com', 1], ['Salesforce', '_spf.salesforce.com', 1], ['Shopify', 'shops.shopify.com', 1],
+];
+function spfSample137() {
+  return { tab: 'spf', domain: 'example.com', never: false, services: ['Google Workspace', 'SendGrid'],
+    useA: false, useMx: false, ipv4: '', ipv6: '', other: '', all: '~all',
+    dmarcPolicy: 'none', dmarcPct: '100', rua: '', ruf: '', sp: '', adkim: 'r', aspf: 'r', fo: '0', ri: '86400',
+    check: '' };
+}
+function checkRecord137(raw: string): { kind: string; lines: string[]; problems: string[] } {
+  const rec = raw.trim().replace(/^"|"$/g, '');
+  const lines: string[] = []; const problems: string[] = [];
+  if (!rec) return { kind: '', lines, problems };
+  if (/^v=spf1\b/i.test(rec)) {
+    const parts = rec.split(/\s+/).slice(1);
+    let lookups = 0;
+    parts.forEach((p) => {
+      const m = p.match(/^([+\-~?]?)(include|a|mx|ptr|exists|redirect|ip4|ip6|all|exp)([:=].*)?$/i);
+      if (!m) { problems.push('"' + p + '" is not a recognised SPF mechanism.'); return; }
+      const mech = m[2].toLowerCase();
+      if (['include', 'a', 'mx', 'ptr', 'exists', 'redirect'].includes(mech)) lookups++;
+      const qual = m[1] === '-' ? 'fail' : m[1] === '~' ? 'soft fail' : m[1] === '?' ? 'neutral' : 'pass';
+      lines.push(p + ' — ' + mech + (m[3] ? ' ' + m[3].slice(1) : '') + ', qualifier ' + qual + '.');
+      if (mech === 'ptr') problems.push('ptr is slow and unreliable; receivers may ignore it. Remove it.');
+      if (mech === 'all' && m[1] === '+') problems.push('+all lets anyone send as your domain. Never use it.');
+      if (mech === 'all' && m[1] === '?') problems.push('?all says nothing either way, so SPF gives no protection.');
+    });
+    if (!parts.some((p) => /all$/i.test(p)) && !parts.some((p) => /^redirect=/i.test(p)))
+      problems.push('No all mechanism at the end, so anything not listed is treated as neutral.');
+    if (lookups > 10) problems.push(lookups + ' DNS-lookup mechanisms here, over the limit of 10 — receivers treat the record as broken (permerror).');
+    else lines.push(lookups + ' DNS-lookup mechanism' + (lookups === 1 ? '' : 's') + ' in this record; the limit is 10 including lookups inside includes.');
+    if (rec.length > 255) problems.push(rec.length + ' characters: over 255, so the TXT record must be split into strings.');
+    return { kind: 'SPF', lines, problems };
+  }
+  if (/^v=dmarc1\b/i.test(rec)) {
+    const tags: Record<string, string> = {};
+    rec.split(';').map((x) => x.trim()).filter(Boolean).forEach((part) => {
+      const m = part.match(/^([a-z]+)\s*=\s*(.+)$/i);
+      if (!m) { problems.push('"' + part + '" is not a tag=value pair.'); return; }
+      tags[m[1].toLowerCase()] = m[2].trim();
+    });
+    const explain: Record<string, string> = {
+      v: 'version, must be DMARC1 and first', p: 'policy for mail that fails: none, quarantine or reject',
+      sp: 'policy for subdomains', pct: 'share of failing mail the policy applies to',
+      rua: 'where aggregate reports go', ruf: 'where failure (forensic) reports go',
+      adkim: 'DKIM alignment: r relaxed, s strict', aspf: 'SPF alignment: r relaxed, s strict',
+      fo: 'when failure reports are sent', ri: 'report interval in seconds',
+    };
+    Object.keys(tags).forEach((k) => lines.push(k + '=' + tags[k] + ' — ' + (explain[k] || 'unknown tag, receivers ignore it') + '.'));
+    if (!tags.p) problems.push('No p= policy tag: DMARC requires one.');
+    if (tags.p && !['none', 'quarantine', 'reject'].includes(tags.p.toLowerCase())) problems.push('p=' + tags.p + ' is not none, quarantine or reject.');
+    if (tags.p === 'none') lines.push('p=none only monitors. Move to quarantine, then reject, once reports stay clean.');
+    if (!tags.rua) problems.push('No rua= report address, so you get no aggregate reports to check senders with.');
+    if (tags.pct && (Number(tags.pct) < 0 || Number(tags.pct) > 100)) problems.push('pct must be between 0 and 100.');
+    return { kind: 'DMARC', lines, problems };
+  }
+  return { kind: '', lines, problems: ['That does not start with v=spf1 or v=DMARC1, so it is neither an SPF nor a DMARC record.'] };
+}
+function SpfDmarcTool137() {
+  const [st, setSt] = useLocal120('zp-spf-dmarc-137', spfSample137());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const domain = String(st.domain || '').trim().replace(/^https?:\/\//, '').replace(/\/.*$/, '') || 'example.com';
+  const chosen = SPF_SERVICES137.filter(([name]) => (st.services || []).includes(name));
+  const ip4 = String(st.ipv4 || '').split(/[\s,]+/).filter(Boolean);
+  const ip6 = String(st.ipv6 || '').split(/[\s,]+/).filter(Boolean);
+  const other = String(st.other || '').split(/[\s,]+/).filter(Boolean);
+  const spfParts = st.never ? ['v=spf1', '-all'] : ['v=spf1',
+    ...ip4.map((x) => 'ip4:' + x), ...ip6.map((x) => 'ip6:' + x),
+    ...(st.useA ? ['a'] : []), ...(st.useMx ? ['mx'] : []),
+    ...chosen.map(([, inc]) => 'include:' + inc),
+    ...other.map((x) => 'include:' + x.replace(/^include:/, '')), st.all];
+  const spf = spfParts.join(' ');
+  const directLookups = st.never ? 0 : chosen.length + other.length + (st.useA ? 1 : 0) + (st.useMx ? 1 : 0);
+  const nestedLookups = st.never ? 0 : chosen.reduce((a, [, , n]) => a + n, 0) + other.length + (st.useA ? 1 : 0) + (st.useMx ? 1 : 0);
+  const spfProblems: string[] = [];
+  if (!st.never && !chosen.length && !ip4.length && !ip6.length && !other.length && !st.useA && !st.useMx)
+    spfProblems.push('No senders picked yet: tick every service that sends mail as @' + domain + ', or say the domain never sends email.');
+  if (nestedLookups > 10) spfProblems.push('At least ' + nestedLookups + ' DNS lookups counting the ones inside includes — over the limit of 10, so receivers treat the record as broken.');
+  if (spf.length > 255) spfProblems.push(spf.length + ' characters: over 255, so split the TXT value into strings at your DNS host.');
+  const dmarcParts = ['v=DMARC1', 'p=' + st.dmarcPolicy];
+  if (st.sp) dmarcParts.push('sp=' + st.sp);
+  if (num120(st.dmarcPct, 100) !== 100) dmarcParts.push('pct=' + Math.min(100, Math.max(0, num120(st.dmarcPct, 100))));
+  if (String(st.rua || '').trim()) dmarcParts.push('rua=mailto:' + String(st.rua).trim().replace(/^mailto:/, ''));
+  if (String(st.ruf || '').trim()) { dmarcParts.push('ruf=mailto:' + String(st.ruf).trim().replace(/^mailto:/, '')); if (st.fo !== '0') dmarcParts.push('fo=' + st.fo); }
+  if (st.adkim === 's') dmarcParts.push('adkim=s');
+  if (st.aspf === 's') dmarcParts.push('aspf=s');
+  if (num120(st.ri, 86400) !== 86400) dmarcParts.push('ri=' + num120(st.ri, 86400));
+  const dmarc = dmarcParts.join('; ');
+  const checked = checkRecord137(String(st.check || ''));
+  const recordBox = (title: string, host: string, value: string) => (
+    <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+      <h3 className="text-sm font-bold">{title}</h3>
+      <div className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
+        <p>Type<br /><strong>TXT</strong></p>
+        <p>Host or name<br /><strong className="font-mono">{host}</strong></p>
+        <p>TTL<br /><strong>3600, or your host\u2019s default</strong></p>
+      </div>
+      <p className="mt-2 break-all rounded-lg bg-neutral-500/10 p-3 font-mono text-sm">{value}</p>
+      <div className="mt-2 flex flex-wrap gap-2"><CopyBtn text={value} label="Copy value" /><CopyBtn text={host} label="Copy host" /></div>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Tell inboxes which services may send email as your domain, and what to do with mail that fails. Copy two TXT records and you are set.</p>
+      <p className="text-sm" role="status"><strong>{spfProblems.length ? 'Not ready yet' : 'Ready'} — SPF for {domain}: {spf}.</strong>{' '}
+        {directLookups} DNS lookup{directLookups === 1 ? '' : 's'} in this record (at least {nestedLookups} counting the ones inside the includes). The limit is 10, and includes can add more inside them. {spf.length} characters; 255 fit in one TXT string.</p>
+      {spfProblems.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{spfProblems.map((p) => <li key={p}>{p}</li>)}</ul>}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Build or check">
+        {[['spf', 'SPF record'], ['dmarc', 'DMARC record'], ['check', 'Check a record']].map(([k, label]) => (
+          <button key={k} type="button" role="tab" aria-selected={st.tab === k}
+            className={'min-h-[44px] rounded-lg border px-3 text-sm ' + (st.tab === k ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-[#e6e7ea] dark:border-[#323238]')}
+            onClick={() => set('tab', k)}>{label}</button>
+        ))}
+      </div>
+      <Field label="Your domain"><input className={inputCls} value={st.domain} onChange={(e) => set('domain', e.target.value)} placeholder="example.com" /></Field>
+      {st.tab === 'spf' && (
+        <div className="space-y-4">
+          <label className="flex min-h-[44px] items-center gap-3 text-sm">
+            <input type="checkbox" className="h-5 w-5" checked={!!st.never} onChange={(e) => set('never', e.target.checked)} />
+            <span><strong>This domain never sends email</strong> — publishes v=spf1 -all so nobody can send as it</span>
+          </label>
+          {!st.never && (<>
+            <div>
+              <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Services — tick every tool that sends email from @{domain}</span>
+              <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+                {SPF_SERVICES137.map(([name, inc]) => (
+                  <label key={name} className="flex min-h-[44px] items-center gap-2 text-sm">
+                    <input type="checkbox" className="h-5 w-5 shrink-0" checked={(st.services || []).includes(name)}
+                      onChange={(e) => set('services', e.target.checked ? [...(st.services || []), name] : (st.services || []).filter((x: string) => x !== name))} />
+                    <span>{name} <span className="font-mono text-xs text-[#7b7f8a]">include:{inc}</span></span>
+                  </label>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Not listed, like HubSpot or Resend? They give each account its own value, sometimes on a subdomain. Copy it from their DNS setup page into Other includes.</p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="flex min-h-[44px] items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.useA} onChange={(e) => set('useA', e.target.checked)} /><span>Your website\u2019s server (a) — only if it sends mail itself</span></label>
+              <label className="flex min-h-[44px] items-center gap-3 text-sm"><input type="checkbox" className="h-5 w-5" checked={!!st.useMx} onChange={(e) => set('useMx', e.target.checked)} /><span>Your inbound mail servers (mx) — only if they also send</span></label>
+              <Field label="IPv4 addresses — separate with spaces or commas; ranges like 203.0.113.0/24 work"><input className={inputCls} value={st.ipv4} onChange={(e) => set('ipv4', e.target.value)} /></Field>
+              <Field label="IPv6 addresses"><input className={inputCls} value={st.ipv6} onChange={(e) => set('ipv6', e.target.value)} /></Field>
+              <Field label="Other includes — domains from your providers\u2019 setup guides"><input className={inputCls} value={st.other} onChange={(e) => set('other', e.target.value)} /></Field>
+              <Field label="Mail from anywhere else">
+                <select className={inputCls} value={st.all} onChange={(e) => set('all', e.target.value)} aria-label="Mail from anywhere else">
+                  <option value="~all">~all soft fail</option><option value="-all">-all fail</option><option value="?all">?all neutral</option>
+                </select>
+              </Field>
+            </div>
+            <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Start with ~all. Move to -all once DMARC reports show every sender passing.
+              {chosen.some(([n]) => n === 'Google Workspace') ? ' Google Workspace uses 4 lookups: it includes three more Google records.' : ''}</p>
+          </>)}
+          {recordBox('SPF record to add', '@', spf)}
+          <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Some DNS hosts want the full name: {domain}. A domain can only have one SPF record — if you already have one, add its senders here and replace it, so you never end up with two.</p>
+        </div>
+      )}
+      {st.tab === 'dmarc' && (
+        <div className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Policy for mail that fails SPF and DKIM">
+              <select className={inputCls} value={st.dmarcPolicy} onChange={(e) => set('dmarcPolicy', e.target.value)} aria-label="DMARC policy">
+                <option value="none">none — monitor only</option><option value="quarantine">quarantine — send to spam</option><option value="reject">reject — refuse it</option>
+              </select></Field>
+            <Field label="Apply to % of failing mail"><input className={inputCls} inputMode="decimal" value={st.dmarcPct} onChange={(e) => set('dmarcPct', e.target.value)} /></Field>
+            <Field label="Subdomain policy — blank follows the main policy">
+              <select className={inputCls} value={st.sp} onChange={(e) => set('sp', e.target.value)} aria-label="Subdomain policy">
+                <option value="">Same as main</option><option value="none">none</option><option value="quarantine">quarantine</option><option value="reject">reject</option>
+              </select></Field>
+            <Field label="Aggregate report address (rua) — where daily XML reports go"><input className={inputCls} value={st.rua} onChange={(e) => set('rua', e.target.value)} placeholder={'dmarc@' + domain} /></Field>
+            <Field label="Failure report address (ruf) — optional, many receivers never send these"><input className={inputCls} value={st.ruf} onChange={(e) => set('ruf', e.target.value)} /></Field>
+            <Field label="Failure reports when (fo)">
+              <select className={inputCls} value={st.fo} onChange={(e) => set('fo', e.target.value)} aria-label="Failure report options">
+                <option value="0">0 — both SPF and DKIM fail</option><option value="1">1 — either fails</option>
+                <option value="d">d — DKIM fails</option><option value="s">s — SPF fails</option>
+              </select></Field>
+            <Field label="DKIM alignment (adkim)">
+              <select className={inputCls} value={st.adkim} onChange={(e) => set('adkim', e.target.value)} aria-label="DKIM alignment">
+                <option value="r">Relaxed — subdomains count</option><option value="s">Strict — exact domain only</option>
+              </select></Field>
+            <Field label="SPF alignment (aspf)">
+              <select className={inputCls} value={st.aspf} onChange={(e) => set('aspf', e.target.value)} aria-label="SPF alignment">
+                <option value="r">Relaxed — subdomains count</option><option value="s">Strict — exact domain only</option>
+              </select></Field>
+            <Field label="Report interval seconds (ri) — 86400 is daily"><input className={inputCls} inputMode="decimal" value={st.ri} onChange={(e) => set('ri', e.target.value)} /></Field>
+          </div>
+          {recordBox('DMARC record to add', '_dmarc', dmarc)}
+          <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Start on p=none for 2 to 4 weeks while reports show all your regular mail, fix anything that fails, then move to quarantine and reject. Tags that match the defaults are left out. Some DNS hosts want the full name: _dmarc.{domain}.</p>
+        </div>
+      )}
+      {st.tab === 'check' && (
+        <div className="space-y-4">
+          <Field label="Paste an existing SPF or DMARC record">
+            <textarea className={inputCls + ' font-mono'} rows={3} value={st.check} onChange={(e) => set('check', e.target.value)}
+              placeholder="v=spf1 include:_spf.google.com ~all" aria-label="Record to check" />
+          </Field>
+          {checked.kind && <p className="text-sm" role="status"><strong>{checked.kind} record</strong> — {checked.problems.length ? checked.problems.length + ' problem' + (checked.problems.length === 1 ? '' : 's') + ' found.' : 'no common mistakes found.'}</p>}
+          {checked.lines.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{checked.lines.map((l) => <li key={l} className="font-mono text-xs">{l}</li>)}</ul>}
+          {checked.problems.length > 0 && <ul className="list-disc space-y-1 pl-5 text-sm">{checked.problems.map((p) => <li key={p}>{p}</li>)}</ul>}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(spfSample137())}>Reset and forget my inputs</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Add these at your DNS host as TXT records: host @ for SPF, _dmarc for DMARC. This tool makes no DNS queries and sends nothing anywhere; records are built and checked from what you type and saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Sprint capacity planner ---- */
+function sprintSample137() {
+  return { days: '10', holidays: '1', hoursPerDay: '8', meetings: '8', pointsPerDay: '1.5', planned: '30',
+    people: [
+      { name: 'Maya', off: '0', focus: '70' }, { name: 'Leo', off: '2', focus: '70' },
+      { name: 'Sam (on call)', off: '0', focus: '50' }, { name: 'Priya', off: '4', focus: '70' },
+      { name: 'Tom (tech lead)', off: '0', focus: '50' },
+    ] };
+}
+function SprintTool137() {
+  const [st, setSt] = useLocal120('zp-sprint-137', sprintSample137());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const sprintDays = Math.max(0, num120(st.days) - num120(st.holidays));
+  const hpd = Math.max(0, num120(st.hoursPerDay));
+  const rows = (st.people || []).map((p: any) => {
+    const days = Math.max(0, sprintDays - Math.max(0, num120(p.off)));
+    const hours = days * hpd;
+    const meetings = sprintDays > 0 ? Math.max(0, num120(st.meetings)) * days / sprintDays : 0;
+    const focusH = Math.max(0, hours - meetings) * Math.min(100, Math.max(0, num120(p.focus))) / 100;
+    const points = hpd > 0 ? focusH / hpd * Math.max(0, num120(st.pointsPerDay)) : 0;
+    return { name: p.name || 'Person', days, hours, meetings, focusH, points };
+  });
+  const tot = rows.reduce((a: any, r: any) => ({ days: a.days + r.days, hours: a.hours + r.hours,
+    meetings: a.meetings + r.meetings, focusH: a.focusH + r.focusH, points: a.points + r.points }),
+    { days: 0, hours: 0, meetings: 0, focusH: 0, points: 0 });
+  const avgFocus = tot.hours - tot.meetings > 0 ? tot.focusH / (tot.hours - tot.meetings) * 100 : 0;
+  const planned = num120(st.planned);
+  const load = tot.points > 0 && planned > 0 ? planned / tot.points * 100 : 0;
+  const verdict = !planned ? '' : load <= 80 ? 'Comfortable' : load <= 95 ? 'Tight' : load <= 100 ? 'Full' : 'Over capacity';
+  const f1 = (n: number) => (Math.round(n * 10) / 10).toString();
+  const summary = rows.length + ' people have ' + tot.days + ' working days between them. After ' +
+    f1(tot.meetings) + ' hours of meetings and ' + Math.round(avgFocus) + '% average focus, that leaves ' +
+    f1(tot.focusH) + ' hours of real work, about ' + f1(tot.points) + ' points.' +
+    (planned ? ' You planned ' + planned + ' points: ' + Math.round(load) + '% of capacity. ' +
+      (load > 100 ? 'That is more than the team has — cut scope or add time.' : 'Leave some slack for bugs and surprises.') : '');
+  const csv = toCsvText([['Person', 'Days', 'Hours', 'Meetings (h)', 'Focus hours', 'Points'],
+    ...rows.map((r: any) => [r.name, String(r.days), f1(r.hours), f1(r.meetings), f1(r.focusH), f1(r.points)]),
+    ['Team', String(tot.days), f1(tot.hours), f1(tot.meetings), f1(tot.focusH), f1(tot.points)]]);
+  const setPerson = (i: number, k: string, v: string) =>
+    set('people', (st.people || []).map((p: any, x: number) => x === i ? { ...p, [k]: v } : p));
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How much can the team really take on this sprint? Add each person, their days off and focus, and see the hours and points available before you commit.</p>
+      <p className="text-sm" role="status"><strong>{verdict ? verdict + ' — ' : ''}Team capacity this sprint {f1(tot.points)} points.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Working days" value={String(tot.days)} sub={sprintDays + ' per person at most'} />
+        <Stat120 label="Hours after meetings" value={f1(tot.hours - tot.meetings)} sub={f1(tot.hours) + ' at work, ' + f1(tot.meetings) + ' in meetings'} />
+        <Stat120 label="Focus hours" value={f1(tot.focusH)} sub={Math.round(avgFocus) + '% average focus'} />
+        <Stat120 label="Story points" value={f1(tot.points)} sub={st.pointsPerDay + ' per focus day'} />
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Focus hours per person</span>
+        <div className="space-y-1">
+          {rows.map((r: any) => (
+            <div key={r.name} className="flex items-center gap-3 text-sm">
+              <span className="w-32 shrink-0 truncate">{r.name}</span>
+              <span className="inline-block h-3 rounded bg-indigo-500/40" style={{ width: Math.max(2, tot.focusH ? r.focusH / Math.max(...rows.map((x: any) => x.focusH), 1) * 160 : 2) }} />
+              <span className="tabular-nums">{f1(r.focusH)} h, {f1(r.points)} pts</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Capacity by person</th><th className={th120}>Days</th><th className={th120}>Hours</th><th className={th120}>Meetings (h)</th><th className={th120}>Focus hours</th><th className={th120}>Points</th></tr></thead>
+          <tbody>
+            {rows.map((r: any) => (
+              <tr key={r.name} className={row120}><td className={td120}>{r.name}</td><td className={td120}>{r.days}</td><td className={td120}>{f1(r.hours)}</td><td className={td120}>{f1(r.meetings)}</td><td className={td120}>{f1(r.focusH)}</td><td className={td120}>{f1(r.points)}</td></tr>
+            ))}
+            <tr className={row120}><td className={td120}><strong>Team</strong></td><td className={td120}><strong>{tot.days}</strong></td><td className={td120}><strong>{f1(tot.hours)}</strong></td><td className={td120}><strong>{f1(tot.meetings)}</strong></td><td className={td120}><strong>{f1(tot.focusH)}</strong></td><td className={td120}><strong>{f1(tot.points)}</strong></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Sprint length — working days"><input className={inputCls} inputMode="decimal" value={st.days} onChange={(e) => set('days', e.target.value)} /></Field>
+        <Field label="Public holidays in the sprint"><input className={inputCls} inputMode="decimal" value={st.holidays} onChange={(e) => set('holidays', e.target.value)} /></Field>
+        <Field label="Hours per day"><input className={inputCls} inputMode="decimal" value={st.hoursPerDay} onChange={(e) => set('hoursPerDay', e.target.value)} /></Field>
+        <Field label="Meetings — hours per person across a full sprint"><input className={inputCls} inputMode="decimal" value={st.meetings} onChange={(e) => set('meetings', e.target.value)} /></Field>
+        <Field label="Story points per focus day — points done last sprints divided by their focus days"><input className={inputCls} inputMode="decimal" value={st.pointsPerDay} onChange={(e) => set('pointsPerDay', e.target.value)} /></Field>
+        <Field label="Work planned — optional, in points; gets a verdict against capacity"><input className={inputCls} inputMode="decimal" value={st.planned} onChange={(e) => set('planned', e.target.value)} /></Field>
+      </div>
+      <div className="space-y-2">
+        <span className="block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Team — days off this sprint, and the share of their time left for sprint work</span>
+        {(st.people || []).map((p: any, i: number) => (
+          <div key={i} className="grid grid-cols-[1fr_90px_90px_auto] items-end gap-2">
+            <Field label={i === 0 ? 'Person' : ''}><input className={inputCls} value={p.name} aria-label="Person name" onChange={(e) => setPerson(i, 'name', e.target.value)} /></Field>
+            <Field label={i === 0 ? 'Days off' : ''}><input className={inputCls} inputMode="decimal" value={p.off} aria-label="Days off" onChange={(e) => setPerson(i, 'off', e.target.value)} /></Field>
+            <Field label={i === 0 ? 'Focus %' : ''}><input className={inputCls} inputMode="decimal" value={p.focus} aria-label="Focus percent" onChange={(e) => setPerson(i, 'focus', e.target.value)} /></Field>
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('people', (st.people || []).filter((_: any, x: number) => x !== i))}>Remove</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => set('people', [...(st.people || []), { name: 'Person ' + ((st.people || []).length + 1), off: '0', focus: '70' }])}>Add person</button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(sprintSample137())}>Squad of five</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...sprintSample137(), planned: '12',
+          people: [{ name: 'Ana (founder)', off: '0', focus: '60' }, { name: 'Ben (founder)', off: '1', focus: '80' }] })}>Founding duo</button>
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csv} filename="sprint-capacity.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(sprintSample137())}>Reset and forget my team</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Meetings are scaled to the days each person is around: someone away half the sprint misses about half the meetings. Focus is the share of the remaining hours that goes to sprint work rather than support, reviews and interruptions. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Startup name generator ---- */
+function startupSample137() {
+  return { keywords: 'invoice, paid, flow', min: '4', max: '10', seed: 1,
+    styles: { compounds: true, affix: true, blends: true, misspell: true, invented: true },
+    favourites: [] as string[] };
+}
+function generateNames137(keywords: string[], min: number, max: number, styles: any, seed: number) {
+  let s = seed * 2654435761 % 4294967296;
+  const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  const pick = <T,>(arr: T[]) => arr[Math.floor(rnd() * arr.length)];
+  const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+  const out: { name: string; how: string }[] = [];
+  const seen = new Set<string>();
+  const add = (raw: string, how: string) => {
+    const name = cap(raw.replace(/[^a-z]/gi, '').toLowerCase());
+    if (name.length < min || name.length > max) return;
+    if (!/[aeiouy]/i.test(name)) return;
+    if (seen.has(name.toLowerCase())) return;
+    seen.add(name.toLowerCase());
+    out.push({ name, how });
+  };
+  const compoundWords = ['hub', 'loop', 'base', 'post', 'dock', 'box', 'field', 'hive', 'bird', 'stack', 'nest', 'lab', 'forge', 'lane', 'path', 'wave', 'beam', 'kit', 'works', 'lyft'];
+  const suffixes = ['hub', 'hq', 'ify', 'io', 'ly', 'ix', 'ora', 'able', 'base', 'loop', 'stack', 'nest', 'kit', 'x', 'go', 'ly'];
+  const prefixes = ['go', 'get', 'try', 'hello', 'meet', 'hey', 'join', 'omni', 'my', 'use', 'with', 'sprout'];
+  const syllables = ['fo', 'ko', 'la', 'na', 'don', 'ze', 'na', 'mo', 've', 'ra', 'ti', 'lo', 'ka', 'mi', 'so', 'va', 'ne', 'ri', 'ta', 'lu', 'be', 'o', 'a', 'i', 'fe', 'bro', 'imo', 'ino', 'ara', 'elo'];
+  keywords.forEach((kw) => {
+    if (styles.compounds) compoundWords.forEach((c) => { add(kw + c, kw + ' + ' + c); add(c + kw, c + ' + ' + kw); });
+    if (styles.affix) {
+      suffixes.forEach((x) => add(kw + x, kw + ' + -' + x));
+      prefixes.forEach((x) => add(x + kw, x + '- + ' + kw));
+    }
+    if (styles.misspell) {
+      add(kw.replace(/f/g, 'ph'), kw + ', respelled');
+      add(kw.replace(/i/g, 'y'), kw + ', respelled');
+      add(kw.replace(/c/g, 'k'), kw + ', respelled');
+      add(kw.replace(/([aeiou])[^aeiou]*$/, ''), kw + ', trimmed');
+      add(kw + kw.slice(-1), kw + ', doubled ending');
+      add(kw.replace(/[aeiou](?=[^aeiou]+$)/, ''), kw + ', vowel dropped');
+    }
+  });
+  if (styles.blends) {
+    keywords.forEach((a) => keywords.forEach((b) => {
+      if (a === b) return;
+      for (let cut = 3; cut < a.length; cut++) add(a.slice(0, cut) + b, a + ' + ' + b);
+      add(a.slice(0, Math.ceil(a.length / 2)) + b.slice(Math.floor(b.length / 2)), a + ' + ' + b);
+      add(a + b, a + ' + ' + b);
+    }));
+  }
+  if (styles.invented) {
+    for (let i = 0; i < 220; i++) {
+      const n = 2 + Math.floor(rnd() * 3);
+      let w = '';
+      for (let j = 0; j < n; j++) w += pick(syllables);
+      add(w, 'syllables');
+    }
+  }
+  // deterministic shuffle so styles mix, seeded by "More names"
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+function StartupNameTool137() {
+  const [st, setSt] = useLocal120('zp-startup-name-137', startupSample137());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const keywords = String(st.keywords || '').toLowerCase().split(/[,\s]+/).map((x) => x.replace(/[^a-z]/g, '')).filter(Boolean).slice(0, 6);
+  const min = Math.max(2, num120(st.min, 4));
+  const max = Math.max(min, num120(st.max, 10));
+  const names = generateNames137(keywords.length ? keywords : ['flow'], min, max, st.styles, num120(st.seed, 1)).slice(0, 96);
+  const favs: string[] = st.favourites || [];
+  const toggleFav = (name: string) =>
+    set('favourites', favs.includes(name) ? favs.filter((f) => f !== name) : [...favs, name]);
+  const styleLabels: [string, string][] = [['compounds', 'Compounds'], ['affix', 'Prefixes and suffixes'],
+    ['blends', 'Blends'], ['misspell', 'Misspellings'], ['invented', 'Invented words']];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a few keywords into a long list of brandable names. Filter by length and style, star the ones you like and copy your shortlist.</p>
+      <p className="text-sm" role="status"><strong>{names.length} name ideas</strong> from {keywords.join(', ') || 'your keywords'}, {min} to {max} letters.
+        {favs.length ? ' ' + favs.length + ' starred: ' + favs.join(', ') + '.' : ' Save the ones you like.'}</p>
+      <Field label="Keywords — 2 to 6 words about what you do or how it should feel, separated by commas">
+        <input className={inputCls} value={st.keywords} onChange={(e) => set('keywords', e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        {['invoice, paid, flow', 'shift, cafe, team', 'pet, sit, trust', 'learn, code, kid'].map((ex) => (
+          <button key={ex} type="button" className="btn-secondary min-h-[44px]" onClick={() => set('keywords', ex)}>{ex}</button>
+        ))}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Minimum length (letters)"><input className={inputCls} inputMode="decimal" value={st.min} onChange={(e) => set('min', e.target.value)} /></Field>
+        <Field label="Maximum length (letters)"><input className={inputCls} inputMode="decimal" value={st.max} onChange={(e) => set('max', e.target.value)} /></Field>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Styles</span>
+        <div className="flex flex-wrap gap-2">
+          {styleLabels.map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={!!st.styles[k]}
+              className={'min-h-[44px] rounded-lg border px-3 text-sm ' + (st.styles[k] ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-[#e6e7ea] dark:border-[#323238]')}
+              onClick={() => set('styles', { ...st.styles, [k]: !st.styles[k] })}>{label}</button>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {names.map((n) => (
+          <div key={n.name} className="flex items-center gap-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-base font-bold">{n.name}</p>
+              <p className="truncate text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{n.how}</p>
+            </div>
+            <button type="button" aria-label={'Star ' + n.name} aria-pressed={favs.includes(n.name)}
+              className={'min-h-[44px] min-w-[44px] rounded-lg border text-lg ' + (favs.includes(n.name) ? 'border-amber-500 bg-amber-500/15' : 'border-[#e6e7ea] dark:border-[#323238]')}
+              onClick={() => toggleFav(n.name)}>{favs.includes(n.name) ? '★' : '☆'}</button>
+          </div>
+        ))}
+      </div>
+      {!names.length && <p className="text-sm">No names fit that length with those styles. Widen the length or turn a style back on.</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => set('seed', num120(st.seed, 1) + 1)}>More names</button>
+        <CopyBtn text={(favs.length ? favs : names.map((n) => n.name)).join('\n')} label={favs.length ? 'Copy shortlist' : 'Copy list'} />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(startupSample137())}>Reset and forget my favourites</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A name here is an idea, not a clearance: check the domain, company register and trademarks before you commit. Keywords, settings and favourites are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Stock option value calculator ---- */
+function stockOptionSample137() {
+  return { currency: 'USD', options: '40000', strike: '0.50', fd: '10000000', dilution: '35',
+    prefs: '8000000', low: '20000000', mid: '80000000', high: '300000000', tax: '25' };
+}
+function StockOptionTool137() {
+  const [st, setSt] = useLocal120('zp-stock-option-137', stockOptionSample137());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const options = Math.max(0, num120(st.options));
+  const strike = Math.max(0, num120(st.strike));
+  const fd = Math.max(0, num120(st.fd));
+  const dilution = Math.min(99, Math.max(0, num120(st.dilution)));
+  const prefs = Math.max(0, num120(st.prefs));
+  const tax = Math.min(100, Math.max(0, num120(st.tax)));
+  const sharesAtExit = fd > 0 ? fd / (1 - dilution / 100) : 0;
+  const scenario = (label: string, exit: number) => {
+    const perShare = sharesAtExit > 0 ? Math.max(0, exit - prefs) / sharesAtExit : 0;
+    const perOption = Math.max(0, perShare - strike);
+    const gain = perOption * options;
+    return { label, exit, perShare, perOption, gain, afterTax: gain * (1 - tax / 100) };
+  };
+  const scenarios = [scenario('Low', Math.max(0, num120(st.low))),
+    scenario('Mid', Math.max(0, num120(st.mid))), scenario('High', Math.max(0, num120(st.high)))];
+  const mid = scenarios[1];
+  const breakEven = prefs + strike * sharesAtExit;
+  const exercise = options * strike;
+  const stakeNow = fd > 0 ? options / fd * 100 : 0;
+  const stakeExit = sharesAtExit > 0 ? options / sharesAtExit * 100 : 0;
+  const summary = 'At a ' + money120(cur, mid.exit) + ' exit, after ' + pct136(dilution, 0) +
+    ' dilution and ' + money120(cur, prefs) + ' of preferences paid first, a common share would be worth about ' +
+    money120(cur, mid.perShare, 2) + '. Each option is worth ' + money120(cur, mid.perOption, 2) +
+    ' over its ' + money120(cur, strike, 2) + ' strike: ' + money120(cur, mid.gain) + ' for the grant before tax.';
+  const presets: Record<string, any> = {
+    'Seed-stage hire': stockOptionSample137(),
+    'Series B hire': { ...stockOptionSample137(), options: '25000', strike: '3.20', fd: '40000000',
+      dilution: '20', prefs: '60000000', low: '100000000', mid: '400000000', high: '1200000000' },
+    'Under water': { ...stockOptionSample137(), strike: '2.50', low: '10000000', mid: '30000000', high: '80000000' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">What could your startup options be worth? Enter your grant and three exit values to see the price per share, the value per option and the gain before tax, after dilution and preferences.</p>
+      <p className="text-sm" role="status"><strong>Pre-tax gain at the mid exit {money120(cur, mid.gain)}.</strong> {summary}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Worth something above" value={money120(cur, breakEven)} sub="the exit where a share reaches your strike" />
+        <Stat120 label="Cost to exercise" value={money120(cur, exercise)} sub={fmtInt136(options) + ' options x ' + money120(cur, strike, 2)} />
+        <Stat120 label="Your stake" value={pct136(stakeNow, 2)} sub={'about ' + pct136(stakeExit, 2) + ' after dilution'} />
+        <Stat120 label="After tax, mid exit" value={money120(cur, mid.afterTax)} sub={'at a ' + pct136(tax, 0) + ' placeholder rate'} />
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Scenarios</th><th className={th120}>Exit value</th><th className={th120}>Per share</th><th className={th120}>Per option</th><th className={th120}>Pre-tax gain</th><th className={th120}>After tax</th></tr></thead>
+          <tbody>{scenarios.map((sc) => (
+            <tr key={sc.label} className={row120}>
+              <td className={td120}>{sc.label}: {shortMoney120(cur, sc.exit)} exit</td>
+              <td className={td120}>{money120(cur, sc.exit)}</td>
+              <td className={td120}>{money120(cur, sc.perShare, 2)}</td>
+              <td className={td120}>{money120(cur, sc.perOption, 2)}</td>
+              <td className={td120}>{money120(cur, sc.gain)}</td>
+              <td className={td120}>{money120(cur, sc.afterTax)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label="Options granted"><input className={inputCls} inputMode="decimal" value={st.options} onChange={(e) => set('options', e.target.value)} /></Field>
+        <Field label={'Strike price per share (' + cur + ') — the exercise price in your grant letter'}><input className={inputCls} inputMode="decimal" value={st.strike} onChange={(e) => set('strike', e.target.value)} /></Field>
+        <Field label="Fully diluted shares today — every share, option and the pool"><input className={inputCls} inputMode="decimal" value={st.fd} onChange={(e) => set('fd', e.target.value)} /></Field>
+        <Field label="Dilution from future rounds % — two rounds of 20% each is 36%"><input className={inputCls} inputMode="decimal" value={st.dilution} onChange={(e) => set('dilution', e.target.value)} /></Field>
+        <Field label={'Preferences ahead of common at exit (' + cur + ') — investor money paid back first; 0 to leave out'}><input className={inputCls} inputMode="decimal" value={st.prefs} onChange={(e) => set('prefs', e.target.value)} /></Field>
+        <Field label={'Low exit value (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.low} onChange={(e) => set('low', e.target.value)} /></Field>
+        <Field label={'Mid exit value (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.mid} onChange={(e) => set('mid', e.target.value)} /></Field>
+        <Field label={'High exit value (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.high} onChange={(e) => set('high', e.target.value)} /></Field>
+        <Field label="Rough tax rate (placeholder) %"><input className={inputCls} inputMode="decimal" value={st.tax} onChange={(e) => set('tax', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(stockOptionSample137())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Options are not cash. Private shares are hard to sell before an exit, the company may never exit, and options can expire worthless, so plan for zero. Here preferences are taken off the top and the rest is split over every share at exit, a cautious view, because at a big exit investors without participation usually convert. Tax is a placeholder you set. A rough estimate, not financial, legal or tax advice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Stripe export analyzer ---- */
+function stripeSample137(): string {
+  // Deterministic fictional Subscriptions export, Dec 2024 - Nov 2026.
+  let s = 987654321;
+  const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; };
+  const prices = [29, 49, 65, 79, 99, 149];
+  const rows = ['id,Customer ID,Customer Email,Status,Created (UTC),Current Period End (UTC),Trial Start (UTC),Trial End (UTC),Canceled At (UTC),Cancel At Period End,Plan Amount,Plan Interval,Quantity,Currency'];
+  let n = 0;
+  for (let m = 0; m < 24; m++) {
+    const joins = Math.round(8 + m * 1.35 + rnd() * 6);
+    for (let j = 0; j < joins; j++) {
+      n++;
+      const start = new Date(Date.UTC(2024, 11 + m, 1 + Math.floor(rnd() * 27)));
+      const price = prices[Math.min(prices.length - 1, Math.floor(rnd() * rnd() * prices.length + (m > 14 ? 1 : 0)))];
+      const trial = rnd() < 0.55;
+      const trialDays = trial ? 14 : 0;
+      const churnP = 0.028 + rnd() * 0.02;
+      let cancel: Date | null = null;
+      for (let k = 1; k < 30; k++) {
+        if (rnd() < churnP) { cancel = new Date(start.getTime() + (trialDays + k * 30) * 86400000); break; }
+      }
+      const end = new Date(Date.UTC(2026, 10, 28));
+      const cancelled = cancel !== null && cancel <= end;
+      const trialEnd = trial ? new Date(start.getTime() + trialDays * 86400000) : null;
+      const trialFailed = trial && rnd() < 0.29 && !cancelled && start.getTime() + trialDays * 86400000 < end.getTime() && rnd() < 0.5;
+      const fmt = (d: Date | null) => d ? d.toISOString().slice(0, 10) + ' 00:00' : '';
+      const status = trialFailed ? 'canceled' : cancelled ? 'canceled'
+        : trialEnd && trialEnd > end ? 'trialing' : 'active';
+      const cancelAt = trialFailed ? trialEnd : cancelled ? cancel : null;
+      const setToCancel = status === 'active' && rnd() < 0.045;
+      rows.push(['sub_' + n, 'cus_' + n, 'customer' + n + '@example.com', status, fmt(start),
+        fmt(new Date(end.getTime() + 20 * 86400000)), trial ? fmt(start) : '', fmt(trialEnd),
+        fmt(cancelAt), setToCancel ? 'true' : 'false', String(price), 'month', '1', 'usd'].join(','));
+    }
+  }
+  return rows.join('\n');
+}
+type StripeSub137 = { customer: string; status: string; created: number; trialEnd: number; canceled: number;
+  cancelAtEnd: boolean; monthly: number };
+function parseStripe137(text: string) {
+  const rows = parseCsvText(text);
+  if (rows.length < 2) return null;
+  const head = rows[0].map((h) => h.trim().toLowerCase());
+  const col = (...names: string[]) => {
+    for (const name of names) { const i = head.findIndex((h) => h === name); if (i >= 0) return i; }
+    for (const name of names) { const i = head.findIndex((h) => h.includes(name)); if (i >= 0) return i; }
+    return -1;
+  };
+  const date = (v: string) => {
+    const t = Date.parse(String(v || '').replace(' ', 'T') + (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(String(v || '').trim()) ? ':00Z' : ''));
+    return Number.isFinite(t) ? t : NaN;
+  };
+  const isPayments = col('amount refunded', 'amount_refunded') >= 0 ||
+    (col('amount') >= 0 && col('plan amount', 'amount') >= 0 && col('trial') < 0 && col('interval') < 0);
+  if (isPayments && col('plan amount') < 0) {
+    const ci = { amount: col('amount'), refunded: col('amount refunded', 'amount_refunded'),
+      status: col('status'), created: col('created'), customer: col('customer email', 'customer', 'email', 'description') };
+    const pays = rows.slice(1).map((r) => ({
+      amount: Math.abs(csvNum(r[ci.amount] || '')) || 0,
+      refunded: Math.abs(csvNum(r[ci.refunded] || '')) || 0,
+      status: String(r[ci.status] || '').toLowerCase(),
+      created: date(r[ci.created] || ''),
+      customer: String(r[ci.customer] || 'unknown').trim() || 'unknown',
+    })).filter((p) => Number.isFinite(p.created));
+    return { kind: 'payments' as const, pays };
+  }
+  const ci = { customer: col('customer id', 'customer'), email: col('customer email', 'email'),
+    status: col('status'), created: col('created'), trialEnd: col('trial end', 'trial_end'),
+    canceled: col('canceled at', 'cancelled at', 'canceled_at', 'ended at'),
+    cancelAtEnd: col('cancel at period end', 'cancel_at_period_end'),
+    amount: col('plan amount', 'amount', 'price'), interval: col('plan interval', 'interval', 'billing period'),
+    qty: col('quantity', 'qty') };
+  const subs: StripeSub137[] = rows.slice(1).map((r) => {
+    const amt = Math.abs(csvNum(r[ci.amount] || '')) || 0;
+    const interval = String(r[ci.interval] || 'month').toLowerCase();
+    const perMonth = interval.includes('year') || interval.includes('annual') ? amt / 12
+      : interval.includes('week') ? amt * 52 / 12 : interval.includes('day') ? amt * 30.44 : amt;
+    return {
+      customer: String(r[ci.customer] || r[ci.email] || '').trim(),
+      status: String(r[ci.status] || '').toLowerCase(),
+      created: date(r[ci.created] || ''),
+      trialEnd: date(r[ci.trialEnd] || ''),
+      canceled: date(r[ci.canceled] || ''),
+      cancelAtEnd: /^(true|yes|1)$/i.test(String(r[ci.cancelAtEnd] || '').trim()),
+      monthly: perMonth * (Math.abs(csvNum(r[ci.qty] || '')) || 1),
+    };
+  }).filter((x) => Number.isFinite(x.created) && x.monthly > 0);
+  return { kind: 'subscriptions' as const, subs };
+}
+function StripeTool137() {
+  const [text, setText] = useState('');
+  const [sample, setSample] = useState(true);
+  const [margin, setMargin] = useState('80');
+  const data = useMemo(() => parseStripe137(sample ? stripeSample137() : text), [sample, text]);
+  const monthLabel = (t: number) => new Date(t).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+  let body: React.ReactNode = null;
+  let status = 'Drop a Subscriptions or Payments export from Stripe and get MRR, churn, cohort retention and LTV, or net revenue, refunds and top customers, without connecting your account.';
+  if (data && data.kind === 'subscriptions' && data.subs.length) {
+    const subs = data.subs;
+    const startOf = (x: StripeSub137) => Number.isFinite(x.trialEnd) && x.trialEnd > x.created ? x.trialEnd : x.created;
+    const latest = Math.max(...subs.map((x) => Math.max(x.created, Number.isFinite(x.canceled) ? x.canceled : 0)));
+    const first = Math.min(...subs.map(startOf));
+    const months: { t: number; end: number; label: string; byCustomer: Map<string, number>; mrr: number; customers: number }[] = [];
+    const d0 = new Date(first);
+    for (let y = d0.getUTCFullYear(), m = d0.getUTCMonth(); ; m++) {
+      const start = Date.UTC(y, m, 1);
+      if (start > latest) break;
+      const end = Math.min(Date.UTC(y, m + 1, 1) - 1, latest);
+      const byCustomer = new Map<string, number>();
+      subs.forEach((x) => {
+        const active = startOf(x) <= end && (!Number.isFinite(x.canceled) || x.canceled > end) &&
+          !(x.status === 'canceled' && !Number.isFinite(x.canceled));
+        if (active && x.customer) byCustomer.set(x.customer, (byCustomer.get(x.customer) || 0) + x.monthly);
+      });
+      const mrr = [...byCustomer.values()].reduce((a, b) => a + b, 0);
+      months.push({ t: start, end, label: monthLabel(start), byCustomer, mrr, customers: byCustomer.size });
+      if (months.length > 120) break;
+    }
+    const seenBefore = new Set<string>();
+    const movement = months.map((mo, i) => {
+      const prev = i ? months[i - 1].byCustomer : new Map<string, number>();
+      let nw = 0, exp = 0, react = 0, contr = 0, churned = 0, churnedCount = 0;
+      mo.byCustomer.forEach((v, c) => {
+        const p = prev.get(c) || 0;
+        if (!p && !seenBefore.has(c)) nw += v;
+        else if (!p) react += v;
+        else if (v > p) exp += v - p;
+        else if (v < p) contr += p - v;
+      });
+      prev.forEach((v, c) => { if (!mo.byCustomer.has(c)) { churned += v; churnedCount++; } });
+      mo.byCustomer.forEach((_, c) => seenBefore.add(c));
+      const prevMrr = i ? months[i - 1].mrr : 0;
+      const prevCust = i ? months[i - 1].customers : 0;
+      return { ...mo, nw, exp, react, contr, churned,
+        net: mo.mrr - prevMrr,
+        logoChurn: prevCust ? churnedCount / prevCust * 100 : 0,
+        revChurn: prevMrr ? (churned + contr) / prevMrr * 100 : 0 };
+    });
+    const last = movement[movement.length - 1];
+    const full = movement.slice(0, -1);
+    const last6 = full.slice(-6);
+    const avg = (arr: number[]) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+    const logoChurn = avg(last6.map((x) => x.logoChurn));
+    const revChurn = avg(last6.map((x) => x.revChurn));
+    const arpa = last.customers ? last.mrr / last.customers : 0;
+    const ltv = logoChurn > 0 ? arpa * Math.min(100, Math.max(0, num120(margin, 80))) / 100 / (logoChurn / 100) : 0;
+    const growthBase = full.length > 3 ? full[full.length - 4].mrr : 0;
+    const growth = growthBase > 0 ? (Math.pow(full[full.length - 1].mrr / growthBase, 1 / 3) - 1) * 100 : 0;
+    const trials = subs.filter((x) => Number.isFinite(x.trialEnd));
+    const finishedTrials = trials.filter((x) => x.trialEnd <= latest);
+    const converted = finishedTrials.filter((x) => !Number.isFinite(x.canceled) || x.canceled > x.trialEnd + 86400000);
+    const setToCancel = subs.filter((x) => x.cancelAtEnd && x.status !== 'canceled');
+    const newLastFull = full.length ? [...full[full.length - 1].byCustomer.keys()]
+      .filter((c) => !(full.length > 1 && full[full.length - 2].byCustomer.has(c))).length : 0;
+    // cohort retention (customers)
+    const cohortOf = new Map<string, number>();
+    subs.forEach((x) => {
+      const t = startOf(x);
+      if (!cohortOf.has(x.customer) || t < cohortOf.get(x.customer)!) cohortOf.set(x.customer, t);
+    });
+    const cohorts = new Map<string, string[]>();
+    cohortOf.forEach((t, c) => {
+      const key = monthLabel(t);
+      if (!cohorts.has(key)) cohorts.set(key, []);
+      cohorts.get(key)!.push(c);
+    });
+    const cohortRows = [...cohorts.entries()].slice(-12).map(([label, members], ci) => {
+      const startIdx = movement.findIndex((mo) => mo.label === label);
+      const cells = movement.slice(startIdx, startIdx + 13).map((mo) =>
+        members.length ? Math.round(members.filter((c) => mo.byCustomer.has(c)).length / members.length * 100) : 0);
+      return { label, size: members.length, cells, ci };
+    });
+    const csv = toCsvText([['Month', 'MRR', 'Customers', 'New', 'Expansion', 'Reactivation', 'Contraction', 'Churned', 'Net new', 'Logo churn %', 'Revenue churn %'],
+      ...[...movement].reverse().map((mo) => [mo.label, mo.mrr.toFixed(0), String(mo.customers), mo.nw.toFixed(0),
+        mo.exp.toFixed(0), mo.react.toFixed(0), mo.contr.toFixed(0), mo.churned.toFixed(0), mo.net.toFixed(0),
+        mo.logoChurn.toFixed(1), mo.revChurn.toFixed(1)])]);
+    status = 'MRR ' + money120('$', last.mrr) + ' with ' + last.customers + ' paying customers at ' +
+      money120('$', arpa) + ' a month each on average. MRR moved ' + (growth >= 0 ? 'up ' : 'down ') +
+      pct136(Math.abs(growth)) + ' a month over the last few full months. Each month ' + pct136(logoChurn) +
+      ' of customers left, taking ' + pct136(revChurn) + ' of MRR with churn and downgrades.';
+    body = (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat120 label="MRR" value={money120('$', last.mrr)} sub={'rebuilt from the export, ' + last.label} />
+          <Stat120 label="ARR" value={money120('$', last.mrr * 12)} sub="MRR x 12" />
+          <Stat120 label="Paying customers" value={String(last.customers)} sub={newLastFull + ' new in ' + (full.length ? full[full.length - 1].label : '')} />
+          <Stat120 label="ARPA" value={money120('$', arpa)} sub="MRR per paying customer" />
+          <Stat120 label="LTV (estimate)" value={money120('$', ltv)} sub={'ARPA x ' + margin + '% margin / ' + pct136(logoChurn) + ' churn'} />
+          <Stat120 label="Logo churn" value={pct136(logoChurn) + ' / mo'} sub="average of the last 6 full months" />
+          <Stat120 label="Revenue churn" value={pct136(revChurn) + ' / mo'} sub="churned and contraction MRR" />
+          <Stat120 label="Trial conversion" value={finishedTrials.length ? pct136(converted.length / finishedTrials.length * 100, 0) : '—'}
+            sub={converted.length + ' of ' + finishedTrials.length + ' finished trials'} />
+          <Stat120 label="Set to cancel" value={money120('$', setToCancel.reduce((a, x) => a + x.monthly, 0))}
+            sub={setToCancel.length + ' subscriptions at period end'} />
+        </div>
+        <Field label="Gross margin % for the LTV estimate"><input className={inputCls} inputMode="decimal" value={margin} onChange={(e) => setMargin(e.target.value)} /></Field>
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Month by month</th><th className={th120}>MRR</th><th className={th120}>Customers</th><th className={th120}>New</th><th className={th120}>Expansion</th><th className={th120}>Reactivation</th><th className={th120}>Contraction</th><th className={th120}>Churned</th><th className={th120}>Net new</th><th className={th120}>Logo churn</th><th className={th120}>Revenue churn</th></tr></thead>
+            <tbody>{[...movement].reverse().map((mo) => (
+              <tr key={mo.label} className={row120}>
+                <td className={td120}>{mo.label}</td><td className={td120}>{money120('$', mo.mrr)}</td>
+                <td className={td120}>{mo.customers}</td><td className={td120}>{money120('$', mo.nw)}</td>
+                <td className={td120}>{money120('$', mo.exp)}</td><td className={td120}>{money120('$', mo.react)}</td>
+                <td className={td120}>{money120('$', mo.contr)}</td><td className={td120}>{money120('$', mo.churned)}</td>
+                <td className={td120}>{mo.net >= 0 ? '+' : ''}{money120('$', mo.net)}</td>
+                <td className={td120}>{pct136(mo.logoChurn)}</td><td className={td120}>{pct136(mo.revChurn)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Cohort retention — share of each cohort\u2019s customers still paying, by months since they started</span>
+          <div className={tableWrap120}>
+            <table className="w-full text-left text-sm">
+              <thead><tr className={row120}><th className={th120}>Cohort</th><th className={th120}>Size</th>
+                {Array.from({ length: 13 }, (_, i) => <th key={i} className={th120}>M{i}</th>)}</tr></thead>
+              <tbody>{cohortRows.map((r) => (
+                <tr key={r.label} className={row120}><td className={td120}>{r.label}</td><td className={td120}>{r.size}</td>
+                  {Array.from({ length: 13 }, (_, i) => <td key={i} className={td120}>{r.cells[i] !== undefined ? r.cells[i] + '%' : ''}</td>)}</tr>
+              ))}</tbody>
+            </table>
+          </div>
+        </div>
+        <DlBtn text={csv} filename="stripe-mrr-by-month.csv" label="Download month-by-month CSV" type="text/csv" />
+      </div>
+    );
+  } else if (data && data.kind === 'payments' && data.pays.length) {
+    const pays = data.pays;
+    const succeeded = pays.filter((p) => /succeed|paid|complete/.test(p.status) || !p.status);
+    const gross = succeeded.reduce((a, p) => a + p.amount, 0);
+    const refunds = succeeded.reduce((a, p) => a + p.refunded, 0);
+    const byCustomer = new Map<string, number>();
+    succeeded.forEach((p) => byCustomer.set(p.customer, (byCustomer.get(p.customer) || 0) + p.amount - p.refunded));
+    const top = [...byCustomer.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const byMonth = new Map<string, { gross: number; refunds: number; count: number }>();
+    succeeded.forEach((p) => {
+      const key = monthLabel(p.created);
+      const cur = byMonth.get(key) || { gross: 0, refunds: 0, count: 0 };
+      cur.gross += p.amount; cur.refunds += p.refunded; cur.count++;
+      byMonth.set(key, cur);
+    });
+    status = 'Net revenue ' + money120('$', gross - refunds) + ' from ' + succeeded.length +
+      ' successful payments (' + money120('$', gross) + ' gross, ' + money120('$', refunds) +
+      ' refunded), average payment ' + money120('$', succeeded.length ? gross / succeeded.length : 0) + '.';
+    body = (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <Stat120 label="Net revenue" value={money120('$', gross - refunds)} sub="gross minus refunds" />
+          <Stat120 label="Gross" value={money120('$', gross)} sub={succeeded.length + ' successful payments'} />
+          <Stat120 label="Refunds" value={money120('$', refunds)} sub={gross ? pct136(refunds / gross * 100) + ' of gross' : ''} />
+          <Stat120 label="Success rate" value={pct136(pays.length ? succeeded.length / pays.length * 100 : 0)} sub={succeeded.length + ' of ' + pays.length + ' payments'} />
+        </div>
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Month</th><th className={th120}>Payments</th><th className={th120}>Gross</th><th className={th120}>Refunds</th><th className={th120}>Net</th></tr></thead>
+            <tbody>{[...byMonth.entries()].map(([label, v]) => (
+              <tr key={label} className={row120}><td className={td120}>{label}</td><td className={td120}>{v.count}</td>
+                <td className={td120}>{money120('$', v.gross)}</td><td className={td120}>{money120('$', v.refunds)}</td>
+                <td className={td120}>{money120('$', v.gross - v.refunds)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <thead><tr className={row120}><th className={th120}>Top customers by net revenue</th><th className={th120}>Net</th></tr></thead>
+            <tbody>{top.map(([c, v]) => (
+              <tr key={c} className={row120}><td className={td120}>{c}</td><td className={td120}>{money120('$', v)}</td></tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop a Subscriptions or Payments export from Stripe and get MRR, churn, cohort retention and LTV, or net revenue, refunds and top customers, without connecting your account.</p>
+      <p className="text-sm" role="status"><strong>{sample ? 'Sample data. ' : ''}{status}</strong></p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSample(true)}>Use the sample Subscriptions export</button>
+        <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-3">
+          Use your own export
+          <input type="file" accept=".csv,text/csv" className="hidden" aria-label="Upload a Stripe CSV export"
+            onChange={async (e) => { const f = e.target.files?.[0]; if (f) { setText(await f.text()); setSample(false); } }} />
+        </label>
+      </div>
+      {!sample && (
+        <Field label="Or paste the CSV here — a Subscriptions export (customer, status, created, plan amount and interval) or a Payments export (amount, amount refunded, status, created)">
+          <textarea className={inputCls + ' font-mono'} rows={6} value={text} aria-label="Stripe CSV"
+            onChange={(e) => setText(e.target.value)} placeholder="id,Customer ID,Status,Created (UTC),Plan Amount,Plan Interval" />
+        </Field>
+      )}
+      {body || <p className="text-sm">No readable rows yet. Export Subscriptions or Payments from the Stripe dashboard as CSV and drop the file here.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each month is the MRR on its last day, rebuilt from the export with today\u2019s prices, before discounts and tax, so treat it as close, not exact. Expansion counts when a customer adds a subscription or moves to a pricier one. Stripe is never connected: the file is read in this browser and nothing is uploaded or stored.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -26485,6 +27545,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'server-log-analyzer': return <ServerLogTool136 />;
     case 'shopify-orders-analyzer': return <ShopifyTool136 />;
     case 'sla-response-time-calculator': return <SlaTool136 />;
+    case 'soc-2-readiness-checklist': return <Soc2Tool137 />;
+    case 'spf-and-dmarc-record-generator': return <SpfDmarcTool137 />;
+    case 'sprint-capacity-planner': return <SprintTool137 />;
+    case 'startup-name-generator': return <StartupNameTool137 />;
+    case 'stock-option-value-calculator': return <StockOptionTool137 />;
+    case 'stripe-export-analyzer': return <StripeTool137 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
