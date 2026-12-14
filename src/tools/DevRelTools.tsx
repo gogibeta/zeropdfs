@@ -22256,6 +22256,914 @@ function ReleaseChecklistTool() {
   );
 }
 
+/* ---- Batch 133: brokefounder pack part 24 ---- */
+/* Dedupe: roas-calculator and robots-txt-generator already exist — SAME,
+   skipped. Six genuinely missing tools below. */
+
+const pct133 = (n: number, dec = 1) => (Number.isFinite(n) ? n.toFixed(dec).replace(/\.0$/, '') : '—') + '%';
+const esc133 = (s: string) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const monthName133 = (y: number, m: number) => new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const curSelect133 = (value: string, onChange: (v: string) => void) => (
+  <Field label="Currency">
+    <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)} aria-label="Currency">
+      <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option>
+    </select>
+  </Field>
+);
+
+/* ---- Renewal forecast ---- */
+const renewalSample133 = () => {
+  const d = (days: number) => { const t = new Date(); t.setDate(t.getDate() + days); return t.toISOString().slice(0, 10); };
+  const rows: [string, number, number, string, string, string][] = [
+    ['Northwind Traders', 18400, -18, 'Priya', '58', 'no'],
+    ['Bluefin Logistics', 24000, 16, 'Priya', '86', 'no'],
+    ['Pinecrest Dental', 7600, 34, 'Kenji', '72', 'no'],
+    ['Harborview Clinics', 31200, 47, 'Marco', '41', 'yes'],
+    ['Maple Street Studio', 6000, 68, 'Dana', '91', 'no'],
+    ['Copperleaf Retail', 18000, 82, 'Priya', '64', 'no'],
+    ['Summit Legal', 42500, 104, 'Kenji', '88', 'no'],
+    ['Fernwood Hotels', 26800, 131, 'Marco', '47', 'no'],
+    ['Atlas Freight', 19800, 158, 'Dana', '', 'no'],
+    ['Juniper Health', 35400, 186, 'Priya', '79', 'no'],
+    ['Cobalt Manufacturing', 22100, 214, 'Kenji', '69', 'yes'],
+    ['Willow Creek Schools', 12900, 243, 'Marco', '93', 'no'],
+    ['Granite Insurance', 48700, 271, 'Dana', '76', 'no'],
+    ['Silverline Media', 15400, 299, 'Priya', '52', 'no'],
+    ['Orchid Beauty Group', 9800, 328, 'Kenji', '84', 'no'],
+    ['Beacon Energy', 56300, 352, 'Marco', '67', 'no'],
+    ['Tidal Surf Co', 7200, 402, 'Dana', '90', 'no'],
+  ];
+  return 'customer,arr,renewal_date,owner,health_score,at_risk\n' +
+    rows.map((r) => [r[0], r[1], d(r[2]), r[3], r[4], r[5]].join(',')).join('\n');
+};
+const renewalDefault133 = () => ({
+  csv: renewalSample133(), unit: 'ARR', scale: 'auto', riskBelow: '50', healthyFrom: '75',
+  oddsHealthy: '90', oddsWatch: '70', oddsRisk: '40', oddsNone: '75',
+  colCustomer: '', colValue: '', colDate: '', colOwner: '', colHealth: '', colRisk: '',
+});
+function renewalDate133(s: string): Date | null {
+  const t = String(s || '').trim();
+  let m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  m = t.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/);
+  if (m) { const a = +m[1], b = +m[2]; return a > 12 ? new Date(Date.UTC(+m[3], b - 1, a)) : new Date(Date.UTC(+m[3], a - 1, b)); }
+  const p = Date.parse(t);
+  return Number.isFinite(p) ? new Date(p) : null;
+}
+function RenewalForecastTool() {
+  const [st, setSt] = useLocal120('zp-renewal-133', renewalDefault133());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const raw = String(st.csv || '');
+  const firstLine = raw.split('\n')[0] || '';
+  const table = parseCsvText(firstLine.includes('\t') ? raw.replace(/\t/g, ',') : raw);
+  const headers = (table[0] || []).map((h) => h.trim());
+  const findCol = (override: string, patterns: RegExp[]) => {
+    if (override && headers.includes(override)) return headers.indexOf(override);
+    for (const p of patterns) { const i = headers.findIndex((h) => p.test(h.toLowerCase())); if (i >= 0) return i; }
+    return -1;
+  };
+  const ci = {
+    customer: findCol(st.colCustomer, [/customer|account|company|client|name/]),
+    value: findCol(st.colValue, [/arr|mrr|value|amount|revenue|contract/]),
+    date: findCol(st.colDate, [/renew|end|expir|date/]),
+    owner: findCol(st.colOwner, [/owner|csm|manager|rep|am\b/]),
+    health: findCol(st.colHealth, [/health|score/]),
+    risk: findCol(st.colRisk, [/risk|flag|churn/]),
+  };
+  const body = table.slice(1).filter((r) => r.some((c) => c.trim() !== ''));
+  const healthRaw = body.map((r) => (ci.health >= 0 ? csvNum(r[ci.health] || '') : NaN)).filter((n) => Number.isFinite(n));
+  const maxHealth = healthRaw.length ? Math.max(...healthRaw) : 100;
+  const scale = st.scale !== 'auto' ? num120(st.scale, 100) : maxHealth <= 1 ? 1 : maxHealth <= 5 ? 5 : maxHealth <= 10 ? 10 : 100;
+  const riskBelow = num120(st.riskBelow, 50), healthyFrom = num120(st.healthyFrom, 75);
+  const odds: Record<string, number> = {
+    Healthy: num120(st.oddsHealthy, 90) / 100, Watch: num120(st.oddsWatch, 70) / 100,
+    'At risk': num120(st.oddsRisk, 40) / 100, 'No score': num120(st.oddsNone, 75) / 100,
+  };
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const in12 = new Date(today); in12.setMonth(in12.getMonth() + 12);
+  const in90 = new Date(today.getTime() + 90 * 86400000);
+  type Contract133 = { customer: string; value: number; date: Date | null; owner: string; health: string; band: string; expected: number };
+  const contracts: Contract133[] = body.map((r) => {
+    const value = ci.value >= 0 ? csvNum(r[ci.value] || '') : NaN;
+    const date = ci.date >= 0 ? renewalDate133(r[ci.date] || '') : null;
+    const healthText = ci.health >= 0 ? String(r[ci.health] || '').trim() : '';
+    const riskText = ci.risk >= 0 ? String(r[ci.risk] || '').trim().toLowerCase() : '';
+    let band = 'No score';
+    const hn = csvNum(healthText);
+    if (/^(green|healthy)$/i.test(healthText)) band = 'Healthy';
+    else if (/^(yellow|amber|watch)$/i.test(healthText)) band = 'Watch';
+    else if (/^(red|at risk)$/i.test(healthText)) band = 'At risk';
+    else if (Number.isFinite(hn)) {
+      const score = (hn / scale) * 100;
+      band = score < riskBelow ? 'At risk' : score >= healthyFrom ? 'Healthy' : 'Watch';
+    }
+    if (/^(yes|true|y|1|at risk|risk)$/.test(riskText)) band = 'At risk';
+    const v = Number.isFinite(value) ? value : 0;
+    return {
+      customer: ci.customer >= 0 ? String(r[ci.customer] || '').trim() || 'Unnamed' : 'Unnamed',
+      value: v, date, owner: ci.owner >= 0 ? String(r[ci.owner] || '').trim() || 'No owner' : 'No owner',
+      health: healthText, band, expected: v * (odds[band] ?? 0.75),
+    };
+  }).filter((c) => c.date && c.value > 0);
+  const upcoming = contracts.filter((c) => c.date! >= today && c.date! < in12);
+  const passed = contracts.filter((c) => c.date! < today);
+  const next90 = upcoming.filter((c) => c.date! <= in90);
+  const sum = (list: Contract133[], f: (c: Contract133) => number) => list.reduce((a, c) => a + f(c), 0);
+  const total12 = sum(upcoming, (c) => c.value);
+  const atRisk = sum(upcoming.filter((c) => c.band === 'At risk'), (c) => c.value);
+  const expected = sum(upcoming, (c) => c.expected);
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const start = new Date(Date.UTC(today.getFullYear(), today.getMonth() + i, 1));
+    const list = upcoming.filter((c) => c.date!.getUTCFullYear() === start.getUTCFullYear() && c.date!.getUTCMonth() === start.getUTCMonth());
+    return { label: monthName133(start.getUTCFullYear(), start.getUTCMonth()), n: list.length, value: sum(list, (c) => c.value), risk: sum(list.filter((c) => c.band === 'At risk'), (c) => c.value), exp: sum(list, (c) => c.expected) };
+  });
+  const owners = Array.from(new Set(upcoming.map((c) => c.owner))).map((owner) => {
+    const list = upcoming.filter((c) => c.owner === owner);
+    return { owner, n: list.length, value: sum(list, (c) => c.value), risk: sum(list.filter((c) => c.band === 'At risk'), (c) => c.value), exp: sum(list, (c) => c.expected) };
+  }).sort((a, b) => b.value - a.value);
+  const money = (n: number) => money120('$', n);
+  const summaryCsv = toCsvText([['month', 'renewals', st.unit.toLowerCase(), 'at_risk', 'expected'],
+    ...months.map((m) => [m.label, String(m.n), String(Math.round(m.value)), String(Math.round(m.risk)), String(Math.round(m.exp))])]);
+  const contractsCsv = toCsvText([['customer', st.unit.toLowerCase(), 'renewal_date', 'owner', 'health', 'band', 'expected'],
+    ...contracts.slice().sort((a, b) => a.date!.getTime() - b.date!.getTime()).map((c) => [c.customer, String(c.value), c.date!.toISOString().slice(0, 10), c.owner, c.health, c.band, String(Math.round(c.expected))])]);
+  const colSelect = (label: string, key: string, idx: number, optional: boolean) => (
+    <Field label={label}>
+      <select className={inputCls} value={st[key] || (idx >= 0 ? headers[idx] : '')} onChange={(e) => set(key, e.target.value)}>
+        {optional ? <option value="">None</option> : null}
+        {headers.map((h) => <option key={h} value={h}>{h}</option>)}
+      </select>
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop a contracts CSV to see 12 months of renewals, {st.unit} at risk, expected renewals and the next 90 days by owner. The file is read on your device and never uploaded.</p>
+      <p className="text-sm" role="status"><strong>{money(atRisk)} {st.unit} at risk</strong> of {money(total12)} renewing in the next 12 months ({upcoming.length} contracts). Expected renewals {money(expected)} at your odds; {next90.length} renewals worth {money(sum(next90, (c) => c.value))} land in the next 90 days.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label={'Renewing in 12 months'} value={money(total12)} note={upcoming.length + ' contracts'} />
+        <Stat124 label="At risk" value={money(atRisk)} note={upcoming.filter((c) => c.band === 'At risk').length + ' at-risk contracts'} />
+        <Stat124 label="Expected to renew" value={money(expected)} note="value times band odds" />
+        <Stat124 label="Next 90 days" value={money(sum(next90, (c) => c.value))} note={next90.length + ' renewals'} />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Month</th><th className={thCls}>Renewals</th><th className={thCls}>{st.unit}</th><th className={thCls}>At risk</th><th className={thCls}>Expected</th></tr></thead>
+          <tbody>{months.map((m) => (
+            <tr key={m.label} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{m.label}</td><td className={tdCls}>{m.n}</td><td className={tdCls}>{money(m.value)}</td><td className={tdCls}>{money(m.risk)}</td><td className={tdCls}>{money(m.exp)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      {owners.length ? (
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm">
+            <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Owner</th><th className={thCls}>Renewals</th><th className={thCls}>{st.unit}</th><th className={thCls}>At risk</th><th className={thCls}>Expected</th></tr></thead>
+            <tbody>{owners.map((o) => (
+              <tr key={o.owner} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                <td className={tdCls}>{o.owner}</td><td className={tdCls}>{o.n}</td><td className={tdCls}>{money(o.value)}</td><td className={tdCls}>{money(o.risk)}</td><td className={tdCls}>{money(o.exp)}</td>
+              </tr>))}</tbody>
+          </table>
+        </div>
+      ) : null}
+      {passed.length ? <p className="text-sm">Renewal date already passed: {passed.map((c) => c.customer + ' (' + c.date!.toISOString().slice(0, 10) + ', ' + money(c.value) + ')').join('; ')}. They are left out of the 12 months until the date is updated.</p> : null}
+      <p className="text-sm font-semibold">Your contracts</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="btn-secondary inline-flex min-h-[44px] cursor-pointer items-center px-4">
+          Drop or choose a contracts CSV
+          <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className="sr-only"
+            onChange={async (e) => { const f = e.target.files?.[0]; if (f) set('csv', await f.text()); }} />
+        </label>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(renewalDefault133())}>Load sample</button>
+      </div>
+      <Field label="Or paste CSV text — header first, one row per contract">
+        <textarea className={inputCls + ' font-mono'} rows={7} spellCheck={false} value={raw} onChange={(e) => set('csv', e.target.value)}
+          placeholder={'customer,arr,renewal_date,owner,health\nAcme,24000,2027-03-31,Priya,62'} />
+      </Field>
+      <p className="text-sm font-semibold">Columns (found automatically — change any that were missed)</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {colSelect('Customer', 'colCustomer', ci.customer, false)}
+        {colSelect('Contract value', 'colValue', ci.value, false)}
+        {colSelect('Renewal date', 'colDate', ci.date, false)}
+        {colSelect('Owner (optional)', 'colOwner', ci.owner, true)}
+        {colSelect('Health score (optional) — a number, or Green, Yellow, Red', 'colHealth', ci.health, true)}
+        {colSelect('Risk flag (optional) — yes, true or at risk', 'colRisk', ci.risk, true)}
+        <Field label="The value column holds">
+          <select className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)}>
+            <option value="ARR">ARR (yearly)</option><option value="MRR">MRR (monthly)</option>
+          </select>
+        </Field>
+        <Field label="Health scores run from 0 to">
+          <select className={inputCls} value={st.scale} onChange={(e) => set('scale', e.target.value)}>
+            <option value="auto">Found: {scale}</option><option value="1">1</option><option value="5">5</option><option value="10">10</option><option value="100">100</option>
+          </select>
+        </Field>
+        <Field label="At risk below (out of 100)"><input className={inputCls} inputMode="decimal" value={st.riskBelow} onChange={(e) => set('riskBelow', e.target.value)} /></Field>
+        <Field label="Healthy from (out of 100)"><input className={inputCls} inputMode="decimal" value={st.healthyFrom} onChange={(e) => set('healthyFrom', e.target.value)} /></Field>
+      </div>
+      <p className="text-sm font-semibold">Chance to renew, by band</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Healthy — % to renew"><input className={inputCls} inputMode="decimal" value={st.oddsHealthy} onChange={(e) => set('oddsHealthy', e.target.value)} /></Field>
+        <Field label="Watch — % to renew"><input className={inputCls} inputMode="decimal" value={st.oddsWatch} onChange={(e) => set('oddsWatch', e.target.value)} /></Field>
+        <Field label="At risk — % to renew"><input className={inputCls} inputMode="decimal" value={st.oddsRisk} onChange={(e) => set('oddsRisk', e.target.value)} /></Field>
+        <Field label="No score — % to renew"><input className={inputCls} inputMode="decimal" value={st.oddsNone} onChange={(e) => set('oddsNone', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={summaryCsv} filename="renewal-forecast.csv" label="Download CSV" type="text/csv" />
+        <DlBtn text={contractsCsv} filename="renewals-by-contract.csv" label="Download every contract with its band" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...renewalDefault133(), csv: st.csv })}>Reset the settings</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">An estimate, not financial advice. The default odds (90% healthy, 70% watch, 40% at risk, 75% no score) are placeholders — set them from your own renewal history. A risk flag wins over a good score. Settings are saved in this browser; your contracts stay on this device.</p>
+    </div>
+  );
+}
+
+/* ---- Revenue-based financing calculator ---- */
+const rbfDefault133 = () => ({ cur: '$', advance: '250000', cap: '1.4', share: '8', revenue: '120000', growth: '4', fee: '0' });
+function RbfTool133() {
+  const [st, setSt] = useLocal120('zp-rbf-133', rbfDefault133());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const advance = Math.max(0, num120(st.advance)), cap = Math.max(0, num120(st.cap, 1));
+  const share = num120(st.share) / 100, growth = num120(st.growth) / 100, fee = num120(st.fee) / 100;
+  const total = advance * cap, received = advance * (1 - fee);
+  const rows: { month: number; revenue: number; payment: number; paid: number; left: number }[] = [];
+  let rev = Math.max(0, num120(st.revenue)), paid = 0;
+  while (paid < total - 0.005 && rows.length < 600 && share > 0 && rev > 0) {
+    const payment = Math.min(share * rev, total - paid);
+    paid += payment;
+    rows.push({ month: rows.length + 1, revenue: rev, payment, paid, left: total - paid });
+    rev *= 1 + growth;
+    if (rev <= 0) break;
+  }
+  const done = paid >= total - 0.005;
+  let apr: number | null = null;
+  if (done && received > 0) {
+    const npv = (m: number) => -received + rows.reduce((a, r) => a + r.payment / Math.pow(1 + m, r.month), 0);
+    let lo = -0.9, hi = 10;
+    if (npv(lo) > 0 && npv(hi) < 0) {
+      for (let i = 0; i < 120; i++) { const mid = (lo + hi) / 2; if (npv(mid) > 0) lo = mid; else hi = mid; }
+      apr = lo * 12 * 100;
+    }
+  }
+  const money = (n: number) => money120(st.cur, n);
+  const copy = 'Revenue-based financing: advance ' + money(advance) + ' (' + money(received) + ' received after fees), repay ' +
+    money(total) + ' (' + cap + 'x cap) at ' + st.share + '% of revenue' +
+    (done ? ' over ' + rows.length + ' months' : ' — not repaid within 600 months at this pace') +
+    (apr !== null ? ', effective APR ' + apr.toFixed(1) + '%' : '') + '. Total cost ' + money(total - received) + '.';
+  const preset = (p: any) => setSt({ ...rbfDefault133(), ...p });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Enter the advance, repayment cap, revenue share and growth to see months to repay, total cost and the real APR — the yearly rate at which the cash you receive equals every payment you make.</p>
+      <p className="text-sm" role="status"><strong>{done ? 'Repay ' + money(total) + ' over ' + rows.length + ' months' : 'Not repaid within 600 months at this pace'}</strong>
+        {apr !== null ? ' — effective APR ' + apr.toFixed(1) + '%' : ''}. You receive {money(received)} and pay {money(total - received)} over what you receive.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label="Effective APR" value={apr !== null ? apr.toFixed(1) + '%' : '—'} note="monthly IRR times 12" />
+        <Stat124 label="Months to repay" value={done ? String(rows.length) : '600+'} note={done ? 'last payment ' + money(rows[rows.length - 1]?.payment || 0) : 'raise the share or revenue'} />
+        <Stat124 label="Total repaid" value={money(total)} note={cap + 'x the advance'} />
+        <Stat124 label="Total cost" value={money(total - received)} note={'you receive ' + money(received)} />
+      </div>
+      <p className="text-sm font-semibold">The deal</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {curSelect133(st.cur, (v) => set('cur', v))}
+        <Field label="Amount advanced"><input className={inputCls} inputMode="decimal" value={st.advance} onChange={(e) => set('advance', e.target.value)} /></Field>
+        <Field label="Repayment cap — total you pay back, as a multiple of the advance (for example 1.2 to 1.5)"><input className={inputCls} inputMode="decimal" value={st.cap} onChange={(e) => set('cap', e.target.value)} /></Field>
+        <Field label="Share of revenue — taken every month until the cap is paid, %"><input className={inputCls} inputMode="decimal" value={st.share} onChange={(e) => set('share', e.target.value)} /></Field>
+        <Field label="Monthly revenue — your revenue in the first repayment month"><input className={inputCls} inputMode="decimal" value={st.revenue} onChange={(e) => set('revenue', e.target.value)} /></Field>
+        <Field label="Monthly revenue growth — % (0 for flat, negative if shrinking)"><input className={inputCls} inputMode="decimal" value={st.growth} onChange={(e) => set('growth', e.target.value)} /></Field>
+        <Field label="Upfront fee — % taken from the advance before you get it (0 if none)"><input className={inputCls} inputMode="decimal" value={st.fee} onChange={(e) => set('fee', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <span className="flex min-h-[44px] items-center text-sm font-semibold">Try an example</span>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({})}>Growing SaaS</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({ advance: '100000', cap: '1.25', share: '10', revenue: '60000', growth: '0' })}>Flat ecommerce</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({ advance: '500000', cap: '1.5', share: '6', revenue: '200000', growth: '8', fee: '1' })}>Fast growth</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(rbfDefault133())}>Reset and forget my numbers</button>
+      </div>
+      <div className={tableWrapCls + ' max-h-[420px]'}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Month</th><th className={thCls}>Revenue</th><th className={thCls}>Payment</th><th className={thCls}>Paid so far</th><th className={thCls}>Still to pay</th></tr></thead>
+          <tbody>{rows.map((r) => (
+            <tr key={r.month} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{r.month}</td><td className={tdCls}>{money(r.revenue)}</td><td className={tdCls}>{money(r.payment)}</td><td className={tdCls}>{money(r.paid)}</td><td className={tdCls}>{money(r.left)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2"><CopyBtn text={copy} label="Copy results" /></div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Repayments start next month at the revenue you entered, then revenue changes by the growth rate each month. Faster growth repays the same cap sooner, which makes it more expensive per year. Minimum payments and maximum terms in real contracts are not modelled — check yours. An estimate, not financial advice. Numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Revenue chart beautifier ---- */
+const chartSample133 = 'Jan, 18200\nFeb, 19900\nMar, 21400\nApr, 23800\nMay, 25100\nJun, 27900\nJul, 30200\nAug, 31800\nSep, 34900\nOct, 38100\nNov, 41000\nDec, 45200';
+const chartDefault133 = () => ({
+  data: chartSample133, type: 'bars', title: 'MRR in 2026', sub: 'Monthly recurring revenue, all plans',
+  foot: 'Source: Stripe, December 2026', currency: '$', compact: true, growth: 'last',
+  highlight: true, showValues: false, grid: true, zero: true, theme: 'light', size: '1200x675',
+});
+function parseChart133(text: string): { label: string; value: number }[] {
+  const lines = String(text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const table = parseCsvText(lines.join('\n'));
+  const header = (table[0] || []).map((h) => h.toLowerCase());
+  const valCol = header.findIndex((h) => /revenue|mrr|amount|value|sales/.test(h));
+  if (valCol >= 0 && table.length > 1 && table[0].length >= 3) {
+    return table.slice(1).map((r) => ({ label: String(r[0] || '').trim(), value: csvNum(r[valCol] || '') }))
+      .filter((d) => d.label && Number.isFinite(d.value));
+  }
+  const out: { label: string; value: number }[] = [];
+  for (const line of lines) {
+    const m = line.match(/^(.*?)[\s,;:\t|]+([$€£¥₹]?\s*-?[\d][\d,]*\.?\d*\s*[kKmM]?)$/);
+    if (!m) continue;
+    let v = parseFloat(m[2].replace(/[$€£¥₹,\s]/g, ''));
+    if (/k$/i.test(m[2].trim())) v *= 1000;
+    if (/m$/i.test(m[2].trim())) v *= 1000000;
+    if (Number.isFinite(v)) out.push({ label: m[1].replace(/[,;:\t|]+$/, '').trim(), value: v });
+  }
+  return out;
+}
+const chartThemes133: Record<string, { bg: string; ink: string; muted: string; accent: string; bar: string; grid: string }> = {
+  light: { bg: '#ffffff', ink: '#14161c', muted: '#6b707c', accent: '#2340e0', bar: '#3a95f5', grid: '#e6e7ea' },
+  dark: { bg: '#161618', ink: '#f2f2f4', muted: '#9a9aa0', accent: '#7db8ff', bar: '#3a95f5', grid: '#323238' },
+  cobalt: { bg: '#16235c', ink: '#ffffff', muted: '#b9c4f2', accent: '#ffd60a', bar: '#5b8cff', grid: '#2c3a7d' },
+  paper: { bg: '#f7f1e3', ink: '#2b2118', muted: '#7a6a55', accent: '#b3541e', bar: '#d98e4a', grid: '#e3d5bd' },
+  mint: { bg: '#e9f7ef', ink: '#123527', muted: '#4f7263', accent: '#0c7a4d', bar: '#2fbf8f', grid: '#cbe8d8' },
+};
+function chartGrowth133(data: { label: string; value: number }[], mode: string): string {
+  if (data.length < 2 || mode === 'off') return '';
+  const first = data[0], last = data[data.length - 1], prev = data[data.length - 2];
+  const sign = (n: number) => (n >= 0 ? '+' : '') + n.toFixed(1) + '%';
+  if (mode === 'last') return prev.value ? sign(((last.value - prev.value) / Math.abs(prev.value)) * 100) + ' vs ' + prev.label : '';
+  if (mode === 'whole') return first.value ? sign(((last.value - first.value) / Math.abs(first.value)) * 100) + ' since ' + first.label : '';
+  if (mode === 'average') return first.value > 0 && last.value > 0 ? sign((Math.pow(last.value / first.value, 1 / (data.length - 1)) - 1) * 100) + ' a month on average' : '';
+  return '';
+}
+function chartSvg133(st: any, data: { label: string; value: number }[]): string {
+  const [W, H] = String(st.size).split('x').map((n: string) => parseInt(n, 10) || 1200);
+  const t = chartThemes133[st.theme] || chartThemes133.light;
+  const fmtV = (n: number) => {
+    const cur = st.currency === 'none' ? '' : st.currency;
+    if (st.compact && Math.abs(n) >= 1000) {
+      const k = n / 1000;
+      return cur + (Math.abs(k) >= 100 ? Math.round(k).toLocaleString('en-US') : k.toFixed(1).replace(/\.0$/, '')) + 'k';
+    }
+    return cur + Math.round(n).toLocaleString('en-US');
+  };
+  const padL = Math.round(W * 0.09), padR = Math.round(W * 0.05), padT = Math.round(H * 0.24), padB = Math.round(H * 0.14);
+  const cw = W - padL - padR, ch = H - padT - padB;
+  const vals = data.map((d) => d.value);
+  let lo = st.type === 'bars' || st.zero ? Math.min(0, ...vals) : Math.min(...vals);
+  let hi = Math.max(...vals, lo + 1);
+  if (!(st.type === 'bars' || st.zero)) { const span = hi - lo || 1; lo -= span * 0.1; hi += span * 0.1; }
+  const rawStep = (hi - lo) / 4;
+  const mag = Math.pow(10, Math.floor(Math.log10(rawStep || 1)));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= rawStep) || 10 * mag;
+  lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+  const y = (v: number) => padT + ch - ((v - lo) / (hi - lo)) * ch;
+  const x = (i: number) => padL + (data.length <= 1 ? cw / 2 : (i / (data.length - 1)) * cw);
+  const font = "font-family=\"Archivo, system-ui, sans-serif\"";
+  const parts: string[] = [];
+  parts.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">');
+  parts.push('<rect width="' + W + '" height="' + H + '" fill="' + t.bg + '"/>');
+  parts.push('<text x="' + padL + '" y="' + Math.round(H * 0.1) + '" ' + font + ' font-size="' + Math.round(H * 0.055) + '" font-weight="700" fill="' + t.ink + '">' + esc133(st.title) + '</text>');
+  if (st.sub) parts.push('<text x="' + padL + '" y="' + Math.round(H * 0.16) + '" ' + font + ' font-size="' + Math.round(H * 0.032) + '" fill="' + t.muted + '">' + esc133(st.sub) + '</text>');
+  const growth = chartGrowth133(data, st.growth);
+  if (growth) parts.push('<text x="' + (W - padR) + '" y="' + Math.round(H * 0.1) + '" text-anchor="end" ' + font + ' font-size="' + Math.round(H * 0.04) + '" font-weight="700" fill="' + t.accent + '">' + esc133(growth) + '</text>');
+  for (let v = lo; v <= hi + step / 2; v += step) {
+    if (st.grid) parts.push('<line x1="' + padL + '" y1="' + y(v).toFixed(1) + '" x2="' + (W - padR) + '" y2="' + y(v).toFixed(1) + '" stroke="' + t.grid + '" stroke-width="1"/>');
+    parts.push('<text x="' + (padL - 12) + '" y="' + (y(v) + 5).toFixed(1) + '" text-anchor="end" ' + font + ' font-size="' + Math.round(H * 0.028) + '" fill="' + t.muted + '">' + esc133(fmtV(v)) + '</text>');
+  }
+  const lastI = data.length - 1;
+  if (st.type === 'bars' && data.length) {
+    const bw = Math.min(cw / data.length * 0.62, 90);
+    data.forEach((d, i) => {
+      const bx = padL + (cw / data.length) * i + (cw / data.length - bw) / 2;
+      const top = y(Math.max(d.value, 0)), bottom = y(Math.min(d.value, 0));
+      parts.push('<rect x="' + bx.toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(2, bottom - top).toFixed(1) + '" rx="6" fill="' + (st.highlight && i === lastI ? t.accent : t.bar) + '"/>');
+    });
+  } else if (data.length) {
+    const pts = data.map((d, i) => x(i).toFixed(1) + ',' + y(d.value).toFixed(1)).join(' ');
+    if (st.type === 'area') parts.push('<polygon points="' + padL + ',' + y(Math.max(lo, 0)).toFixed(1) + ' ' + pts + ' ' + (W - padR) + ',' + y(Math.max(lo, 0)).toFixed(1) + '" fill="' + t.bar + '" opacity="0.25"/>');
+    parts.push('<polyline points="' + pts + '" fill="none" stroke="' + t.bar + '" stroke-width="' + Math.max(3, Math.round(H * 0.006)) + '" stroke-linejoin="round" stroke-linecap="round"/>');
+    data.forEach((d, i) => {
+      if (st.highlight && i === lastI) parts.push('<circle cx="' + x(i).toFixed(1) + '" cy="' + y(d.value).toFixed(1) + '" r="' + Math.round(H * 0.012) + '" fill="' + t.accent + '"/>');
+    });
+  }
+  const labelEvery = data.length > 14 ? Math.ceil(data.length / 12) : 1;
+  data.forEach((d, i) => {
+    const lx = st.type === 'bars' ? padL + (cw / data.length) * (i + 0.5) : x(i);
+    if (i % labelEvery === 0 || i === lastI)
+      parts.push('<text x="' + lx.toFixed(1) + '" y="' + (H - padB + Math.round(H * 0.055)) + '" text-anchor="middle" ' + font + ' font-size="' + Math.round(H * 0.028) + '" fill="' + t.muted + '">' + esc133(d.label) + '</text>');
+    if ((st.showValues || (st.highlight && i === lastI)) && data.length <= 24)
+      parts.push('<text x="' + lx.toFixed(1) + '" y="' + (y(d.value) - Math.round(H * 0.02)).toFixed(1) + '" text-anchor="middle" ' + font + ' font-size="' + Math.round(H * 0.03) + '" font-weight="' + (i === lastI ? '700' : '400') + '" fill="' + (st.highlight && i === lastI ? t.accent : t.ink) + '">' + esc133(fmtV(d.value)) + '</text>');
+  });
+  if (st.foot) parts.push('<text x="' + padL + '" y="' + (H - Math.round(H * 0.035)) + '" ' + font + ' font-size="' + Math.round(H * 0.026) + '" fill="' + t.muted + '">' + esc133(st.foot) + '</text>');
+  parts.push('</svg>');
+  return parts.join('\n');
+}
+function RevenueChartTool133() {
+  const [st, setSt] = useLocal120('zp-revchart-133', chartDefault133());
+  const [note, setNote] = useState('');
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const data = parseChart133(st.data);
+  const svg = data.length ? chartSvg133(st, data) : '';
+  const [W, H] = String(st.size).split('x').map((n: string) => parseInt(n, 10) || 1200);
+  const last = data[data.length - 1];
+  const downloadPng = () => {
+    const img = new Image();
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = W * 2; canvas.height = H * 2;
+      const ctx = canvas.getContext('2d');
+      if (ctx) { ctx.drawImage(img, 0, 0, W * 2, H * 2); canvas.toBlob((b) => { if (b) downloadBlob(b, 'revenue-chart.png'); }, 'image/png'); }
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
+  };
+  const copyImage = async () => {
+    try {
+      const img = new Image();
+      const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+      await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error('load')); img.src = url; });
+      const canvas = document.createElement('canvas');
+      canvas.width = W * 2; canvas.height = H * 2;
+      canvas.getContext('2d')?.drawImage(img, 0, 0, W * 2, H * 2);
+      URL.revokeObjectURL(url);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png'));
+      if (!blob) throw new Error('png');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      setNote('Chart image copied — paste it into your post or deck.');
+    } catch { setNote('Copying the image was blocked here — download the PNG instead.'); }
+  };
+  const check = (label: string, key: string) => (
+    <label className="flex min-h-[44px] items-center gap-2 text-sm">
+      <input type="checkbox" className="h-5 w-5" checked={!!st[key]} onChange={(e) => set(key, e.target.checked)} /> {label}
+    </label>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste your monthly revenue and get a clean bar, line or area chart to share: tidy axis, growth note, last value highlighted. Download a sharp PNG or an SVG.</p>
+      <p className="text-sm" role="status"><strong>{data.length} values read</strong>{last ? '. ' + last.label + ' ' + (st.currency === 'none' ? '' : st.currency) + Math.round(last.value).toLocaleString('en-US') : ''}{chartGrowth133(data, st.growth) ? ', ' + chartGrowth133(data, st.growth) : ''}.</p>
+      {svg ? <div className="overflow-hidden rounded-xl border border-[#e6e7ea] dark:border-[#323238]" dangerouslySetInnerHTML={{ __html: svg.replace('width="' + W + '" height="' + H + '"', 'width="100%" style="display:block;height:auto"') }} /> : <p className="text-sm">Add at least one label and number, like Jan, 18200.</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng} disabled={!svg}>Download PNG ({W * 2}×{H * 2})</button>
+        <DlBtn text={svg} filename="revenue-chart.svg" label="Download SVG" type="image/svg+xml" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={copyImage} disabled={!svg}>Copy image</button>
+      </div>
+      {note ? <p className="text-sm">{note}</p> : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The PNG is twice the preview size, so it stays sharp on high-density screens. The SVG scales to any size; its text uses fonts on the computer that opens it.</p>
+      <p className="text-sm font-semibold">Your numbers</p>
+      <Field label="One per line, oldest first — a label then the number (Jan, 18200 or Jan 2026: $18.2k). A CSV export with a header row works too.">
+        <textarea className={inputCls + ' font-mono'} rows={9} spellCheck={false} value={st.data} onChange={(e) => set('data', e.target.value)} />
+      </Field>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('data', chartSample133)}>Load the sample numbers</button>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Chart type">
+          <select className={inputCls} value={st.type} onChange={(e) => set('type', e.target.value)}>
+            <option value="bars">Bars</option><option value="line">Line</option><option value="area">Area</option>
+          </select>
+        </Field>
+        <Field label="Title"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Subtitle"><input className={inputCls} value={st.sub} onChange={(e) => set('sub', e.target.value)} /></Field>
+        <Field label="Footer note — a source or your site, leave empty to hide"><input className={inputCls} value={st.foot} onChange={(e) => set('foot', e.target.value)} /></Field>
+        <Field label="Currency">
+          <select className={inputCls} value={st.currency} onChange={(e) => set('currency', e.target.value)}>
+            <option value="$">$</option><option value="€">€</option><option value="£">£</option><option value="¥">¥</option><option value="₹">₹</option><option value="none">None</option>
+          </select>
+        </Field>
+        <Field label="Growth note">
+          <select className={inputCls} value={st.growth} onChange={(e) => set('growth', e.target.value)}>
+            <option value="last">Last vs previous</option><option value="whole">Whole period</option><option value="average">Average a month</option><option value="off">Off</option>
+          </select>
+        </Field>
+        <Field label="Theme">
+          <select className={inputCls} value={st.theme} onChange={(e) => set('theme', e.target.value)}>
+            <option value="light">Light</option><option value="dark">Dark</option><option value="cobalt">Cobalt</option><option value="paper">Paper</option><option value="mint">Mint</option>
+          </select>
+        </Field>
+        <Field label="Size">
+          <select className={inputCls} value={st.size} onChange={(e) => set('size', e.target.value)}>
+            <option value="1200x675">X post 1200×675</option><option value="1080x1080">Square 1080</option>
+            <option value="1080x1350">Portrait 1080×1350</option><option value="1600x900">Slide 1600×900</option>
+          </select>
+        </Field>
+      </div>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {check('Compact numbers ($45.2k instead of $45,200)', 'compact')}
+        {check('Highlight the last value', 'highlight')}
+        {check('Show every value', 'showValues')}
+        {check('Gridlines', 'grid')}
+        {check('Start the axis at zero (bars always do)', 'zero')}
+      </div>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(chartDefault133())}>Reset the chart</button>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Bar charts always start at zero, so bar length stays honest; line and area charts can zoom in. Your numbers and settings are saved only in this browser.</p>
+    </div>
+  );
+}
+
+/* ---- Revenue milestone tracker ---- */
+const milestoneDefault133 = () => {
+  const d = new Date(); d.setMonth(d.getMonth() + 12);
+  return {
+    cur: '$', mrr: '2400', mode: 'growth', growth: '12', netNew: '350',
+    milestones: ['1000', '10000', '100000', '1000000'], target: '10000',
+    by: d.toISOString().slice(0, 10),
+  };
+};
+function MilestoneTool133() {
+  const [st, setSt] = useLocal120('zp-milestone-133', milestoneDefault133());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const mrr = Math.max(0, num120(st.mrr)), growth = num120(st.growth) / 100, netNew = num120(st.netNew);
+  const money = (n: number) => money120(st.cur, n);
+  const short = (n: number) => shortMoney120(st.cur, n);
+  const monthsTo = (target: number): number | null => {
+    if (mrr >= target) return 0;
+    if (st.mode === 'growth') {
+      if (growth <= 0 || mrr <= 0) return null;
+      return Math.ceil(Math.log(target / mrr) / Math.log(1 + growth));
+    }
+    if (netNew <= 0) return null;
+    return Math.ceil((target - mrr) / netNew);
+  };
+  const atMonth = (k: number) => st.mode === 'growth' ? mrr * Math.pow(1 + growth, k) : mrr + netNew * k;
+  const calLabel = (k: number) => { const d = new Date(); return monthName133(d.getFullYear(), d.getMonth() + k); };
+  const list = (st.milestones || []).map((m: string) => num120(m)).filter((m: number) => m > 0)
+    .map((target: number) => ({ target, months: monthsTo(target) }))
+    .sort((a: any, b: any) => a.target - b.target);
+  const next = list.find((x: any) => x.months !== null && x.months > 0) || list[0];
+  const targetAmt = num120(st.target, 10000);
+  const byDate = st.by ? new Date(st.by + 'T00:00:00') : null;
+  const now = new Date();
+  const monthsBy = byDate ? Math.max(1, (byDate.getFullYear() - now.getFullYear()) * 12 + (byDate.getMonth() - now.getMonth())) : 12;
+  const needGrowth = mrr > 0 && targetAmt > mrr ? (Math.pow(targetAmt / mrr, 1 / monthsBy) - 1) * 100 : 0;
+  const needNet = Math.max(0, (targetAmt - mrr) / monthsBy);
+  const maxMonths = Math.min(120, Math.max(12, ...list.map((x: any) => x.months || 0)));
+  const tableRows = [];
+  for (let k = 0; k <= maxMonths; k += 4) tableRows.push(k);
+  if (tableRows[tableRows.length - 1] !== maxMonths && maxMonths <= 72) tableRows.push(maxMonths);
+  const copy = 'MRR today ' + money(mrr) + ', ' + (st.mode === 'growth' ? st.growth + '% growth a month' : money(netNew) + ' net new MRR a month') + '.\n' +
+    list.map((x: any) => short(x.target) + ' MRR: ' + (x.months === null ? 'not at this pace' : x.months === 0 ? 'already there' : x.months + ' months (' + calLabel(x.months) + ')')).join('\n') +
+    '\nTo hit ' + short(targetAmt) + ' in ' + monthsBy + ' months: ' + needGrowth.toFixed(1) + '% growth a month, or ' + money(needNet) + ' net new MRR a month.';
+  const csv = toCsvText([['milestone_mrr', 'months', 'calendar_month', 'arr_at_milestone'],
+    ...list.map((x: any) => [String(x.target), x.months === null ? '' : String(x.months), x.months === null ? '' : calLabel(x.months), String(x.target * 12)])]);
+  const preset = (p: any) => setSt({ ...milestoneDefault133(), ...p });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">See when you hit $1k, $10k, $100k and $1M MRR at your current growth rate or net new MRR, and the growth you need to reach a milestone by a date you choose.</p>
+      <p className="text-sm" role="status"><strong>{next && next.months !== null && next.months > 0 ? next.months + ' months to ' + short(next.target) + ' MRR' : next && next.months === 0 ? 'Already past ' + short(next.target) + ' MRR' : 'No milestone reached at this pace'}</strong>
+        {next && next.months ? ' (' + calLabel(next.months) + ')' : ''} from {money(mrr)} MRR today{st.mode === 'growth' ? ' growing ' + st.growth + '% a month' : ' adding ' + money(netNew) + ' net new MRR a month'}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {list.slice(0, 4).map((x: any) => (
+          <Stat124 key={x.target} label={short(x.target) + ' MRR'} value={x.months === null ? 'Not at this pace' : x.months === 0 ? 'Already there' : x.months + ' months'}
+            note={x.months ? calLabel(x.months) + ' · ' + money(x.target * 12) + ' ARR' : money(x.target * 12) + ' ARR'} />
+        ))}
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Milestone</th><th className={thCls}>Months</th><th className={thCls}>Calendar</th><th className={thCls}>MRR then</th><th className={thCls}>ARR</th></tr></thead>
+          <tbody>{list.map((x: any) => (
+            <tr key={x.target} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{money(x.target)} MRR</td>
+              <td className={tdCls}>{x.months === null ? '—' : x.months}</td>
+              <td className={tdCls}>{x.months === null ? 'not at this pace' : x.months === 0 ? 'already there' : calLabel(x.months)}</td>
+              <td className={tdCls}>{x.months === null ? '—' : money(atMonth(x.months))}</td>
+              <td className={tdCls}>{money(x.target * 12)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p className="text-sm font-semibold">Hit a milestone by a date</p>
+      <p className="text-sm">To hit {money(targetAmt)} MRR in {monthsBy} months you need <strong>{needGrowth.toFixed(1)}% growth a month</strong>, or <strong>{money(needNet)} net new MRR a month</strong>.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Milestone">
+          <select className={inputCls} value={st.target} onChange={(e) => set('target', e.target.value)}>
+            {list.map((x: any) => <option key={x.target} value={String(x.target)}>{money(x.target)} MRR</option>)}
+          </select>
+        </Field>
+        <Field label="By — counted in whole months from this month"><input type="date" className={inputCls} value={st.by} onChange={(e) => set('by', e.target.value)} /></Field>
+      </div>
+      <p className="text-sm font-semibold">Your revenue</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {curSelect133(st.cur, (v) => set('cur', v))}
+        <Field label="MRR today — monthly recurring revenue"><input className={inputCls} inputMode="decimal" value={st.mrr} onChange={(e) => set('mrr', e.target.value)} /></Field>
+        <Field label="Your pace">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+            <option value="growth">Growth % a month</option><option value="net">Net new MRR a month</option>
+          </select>
+        </Field>
+        {st.mode === 'growth'
+          ? <Field label="Net MRR growth a month, % — after churn; your average over the last 3 to 6 months is a fair start"><input className={inputCls} inputMode="decimal" value={st.growth} onChange={(e) => set('growth', e.target.value)} /></Field>
+          : <Field label="Net new MRR a month — after churn and downgrades"><input className={inputCls} inputMode="decimal" value={st.netNew} onChange={(e) => set('netNew', e.target.value)} /></Field>}
+      </div>
+      <p className="text-sm font-semibold">Milestones — MRR targets, in any order</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {(st.milestones || []).map((m: string, i: number) => (
+          <div key={i} className="flex items-end gap-2">
+            <div className="flex-1"><Field label={'Milestone ' + (i + 1)}><input className={inputCls} inputMode="decimal" value={m}
+              onChange={(e) => set('milestones', st.milestones.map((x: string, j: number) => j === i ? e.target.value : x))} /></Field></div>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove milestone ' + (i + 1)}
+              onClick={() => set('milestones', st.milestones.filter((_: string, j: number) => j !== i))}>Remove</button>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('milestones', [...(st.milestones || []), ''])}>Add milestone</button>
+        <span className="flex min-h-[44px] items-center text-sm font-semibold">Try an example</span>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({ mrr: '800', growth: '18' })}>Side project, growing fast</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({})}>Indie SaaS</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset({ mrr: '8500', mode: 'net', netNew: '600' })}>Steady net new MRR</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(milestoneDefault133())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-sm font-semibold">MRR month by month</p>
+      <div className={tableWrapCls + ' max-h-[360px]'}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Month</th><th className={thCls}>Calendar</th><th className={thCls}>MRR</th><th className={thCls}>ARR</th></tr></thead>
+          <tbody>{tableRows.map((k) => (
+            <tr key={k} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{k === 0 ? 'Now' : 'Month ' + k}</td><td className={tdCls}>{calLabel(k)}</td>
+              <td className={tdCls}>{money(atMonth(k))}</td><td className={tdCls}>{money(atMonth(k) * 12)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={copy} label="Copy results" />
+        <DlBtn text={csv} filename="revenue-milestones.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">This month is month 0 at today's MRR; a milestone is reached in the first month at or above it. Growth rarely stays constant — it usually slows as MRR gets bigger, so treat far dates as a direction, not a promise. An estimate, not financial advice. Numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Revenue recognition schedule ---- */
+type ContractRec133 = { name: string; start: string; term: string; value: string; billing: string };
+const recSample133 = (): ContractRec133[] => [
+  { name: 'Bluefin Logistics', start: '2026-01-01', term: '12', value: '24000', billing: 'upfront' },
+  { name: 'Pinecrest Dental Group', start: '2026-03-01', term: '36', value: '54000', billing: 'annual' },
+  { name: 'Maple Street Studio', start: '2026-04-01', term: '12', value: '6000', billing: 'monthly' },
+  { name: 'Harborview Clinics', start: '2026-06-15', term: '24', value: '28800', billing: 'quarterly' },
+  { name: 'Copperleaf Retail', start: '2026-09-01', term: '12', value: '18000', billing: 'upfront' },
+];
+const recDefault133 = () => ({ cur: '$', report: '2026-12', contracts: recSample133() });
+const recMonthIdx133 = (iso: string) => { const m = String(iso || '').match(/^(\d{4})-(\d{2})/); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
+const recMonthLabel133 = (idx: number) => monthName133(Math.floor(idx / 12), idx % 12);
+const recMonthIso133 = (idx: number) => Math.floor(idx / 12) + '-' + String((idx % 12) + 1).padStart(2, '0');
+function RecognitionTool133() {
+  const [st, setSt] = useLocal120('zp-recognition-133', recDefault133());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const money = (cents: number) => money120(st.cur, cents / 100, cents % 100 === 0 ? 0 : 2);
+  const contracts = ((st.contracts || []) as ContractRec133[]).map((c) => {
+    const startIdx = recMonthIdx133(c.start);
+    const term = Math.max(1, Math.min(120, Math.round(num120(c.term, 12)) || 12));
+    const totalCents = Math.round(Math.max(0, num120(c.value)) * 100);
+    const base = Math.floor(totalCents / term), rem = totalCents - base * term;
+    const slices = Array.from({ length: term }, (_, i) => base + (i < rem ? 1 : 0));
+    const period = c.billing === 'upfront' ? term : c.billing === 'annual' ? 12 : c.billing === 'quarterly' ? 3 : 1;
+    const billed = new Map<number, number>();
+    if (startIdx !== null) {
+      for (let s = 0; s < term; s += period) {
+        const amt = slices.slice(s, Math.min(term, s + period)).reduce((a, b) => a + b, 0);
+        billed.set(startIdx + s, (billed.get(startIdx + s) || 0) + amt);
+      }
+    }
+    return { ...c, startIdx, term, totalCents, slices, billed, monthly: term ? totalCents / term : 0 };
+  }).filter((c) => c.startIdx !== null && c.totalCents > 0);
+  const minIdx = contracts.length ? Math.min(...contracts.map((c) => c.startIdx!)) : recMonthIdx133('2026-01')!;
+  const maxIdx = contracts.length ? Math.max(...contracts.map((c) => c.startIdx! + c.term - 1)) : minIdx + 11;
+  const reportIdx = Math.max(minIdx, Math.min(maxIdx, recMonthIdx133(st.report) ?? maxIdx));
+  const schedule = [];
+  let cumRec = 0, cumBill = 0;
+  for (let idx = minIdx; idx <= maxIdx; idx++) {
+    let rec = 0, bill = 0;
+    for (const c of contracts) {
+      const off = idx - c.startIdx!;
+      if (off >= 0 && off < c.term) rec += c.slices[off];
+      bill += c.billed.get(idx) || 0;
+    }
+    cumRec += rec; cumBill += bill;
+    schedule.push({ idx, rec, bill, deferred: cumBill - cumRec, cumRec, cumBill });
+  }
+  const reportRow = schedule.find((r) => r.idx === reportIdx);
+  const years = Array.from(new Set(schedule.map((r) => Math.floor(r.idx / 12)))).map((y) => {
+    const rowsY = schedule.filter((r) => Math.floor(r.idx / 12) === y);
+    return { y, rec: rowsY.reduce((a, r) => a + r.rec, 0), bill: rowsY.reduce((a, r) => a + r.bill, 0), deferred: rowsY[rowsY.length - 1].deferred };
+  });
+  const reportYear = years.find((y) => y.y === Math.floor(reportIdx / 12));
+  const perContract = contracts.map((c) => {
+    let rec = 0, bill = 0;
+    c.slices.forEach((s, i) => { if (c.startIdx! + i <= reportIdx) rec += s; });
+    c.billed.forEach((amt, idx) => { if (idx <= reportIdx) bill += amt; });
+    return { c, rec, bill, deferred: bill - rec, remaining: c.totalCents - rec };
+  });
+  const patch = (i: number, p: Partial<ContractRec133>) =>
+    set('contracts', (st.contracts as ContractRec133[]).map((c, j) => j === i ? { ...c, ...p } : c));
+  const csv = toCsvText([['month', 'recognised', 'billed', 'deferred_at_month_end'],
+    ...schedule.map((r) => [recMonthIso133(r.idx), (r.rec / 100).toFixed(2), (r.bill / 100).toFixed(2), (r.deferred / 100).toFixed(2)])]);
+  const summary = 'Deferred revenue at end of ' + recMonthLabel133(reportIdx) + ': ' + money(reportRow?.deferred || 0) +
+    '. Recognised in ' + Math.floor(reportIdx / 12) + ': ' + money(reportYear?.rec || 0) +
+    ', billed: ' + money(reportYear?.bill || 0) + '. Total contract value ' +
+    money(contracts.reduce((a, c) => a + c.totalCents, 0)) + ' across ' + contracts.length + ' contracts.';
+  const preset = (contractsIn: ContractRec133[]) => setSt({ ...recDefault133(), contracts: contractsIn });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Spread annual and multi-year SaaS contracts into monthly revenue, and see billings and deferred revenue month by month. Each contract earns an equal share of its value every month of its term.</p>
+      <p className="text-sm" role="status"><strong>{money(reportRow?.deferred || 0)} deferred</strong> at the end of {recMonthLabel133(reportIdx)}. Recognised in {Math.floor(reportIdx / 12)}: {money(reportYear?.rec || 0)}; billed: {money(reportYear?.bill || 0)}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat124 label={'Deferred, end of ' + recMonthLabel133(reportIdx)} value={money(reportRow?.deferred || 0)} note="billed minus earned so far" />
+        <Stat124 label={'Recognised in ' + Math.floor(reportIdx / 12)} value={money(reportYear?.rec || 0)} note="earned month by month" />
+        <Stat124 label={'Billed in ' + Math.floor(reportIdx / 12)} value={money(reportYear?.bill || 0)} note="invoiced in advance" />
+        <Stat124 label="Total contract value" value={money(contracts.reduce((a, c) => a + c.totalCents, 0))} note={contracts.length + ' contracts'} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Report month">
+          <select className={inputCls} value={recMonthIso133(reportIdx)} onChange={(e) => set('report', e.target.value)}>
+            {schedule.map((r) => <option key={r.idx} value={recMonthIso133(r.idx)}>{recMonthLabel133(r.idx)}</option>)}
+          </select>
+        </Field>
+        {curSelect133(st.cur, (v) => set('cur', v))}
+      </div>
+      <p className="text-sm font-semibold">By contract, at {recMonthLabel133(reportIdx)}</p>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Contract</th><th className={thCls}>Term</th><th className={thCls}>Per month</th><th className={thCls}>Recognised</th><th className={thCls}>Deferred</th><th className={thCls}>Still to earn</th></tr></thead>
+          <tbody>{perContract.map(({ c, rec, deferred, remaining }, i) => (
+            <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{c.name || 'Contract ' + (i + 1)}<span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{c.billing} billing</span></td>
+              <td className={tdCls}>{recMonthLabel133(c.startIdx!)} to {recMonthLabel133(c.startIdx! + c.term - 1)}</td>
+              <td className={tdCls}>{money(Math.round(c.monthly))}</td>
+              <td className={tdCls}>{money(rec)}</td><td className={tdCls}>{money(deferred)}</td><td className={tdCls}>{money(remaining)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p className="text-sm font-semibold">By calendar year</p>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Year</th><th className={thCls}>Recognised</th><th className={thCls}>Billed</th><th className={thCls}>Deferred at year end</th></tr></thead>
+          <tbody>{years.map((y) => (
+            <tr key={y.y} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{y.y}</td><td className={tdCls}>{money(y.rec)}</td><td className={tdCls}>{money(y.bill)}</td><td className={tdCls}>{money(y.deferred)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p className="text-sm font-semibold">Month by month (* is the report month)</p>
+      <div className={tableWrapCls + ' max-h-[380px]'}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Month</th><th className={thCls}>Recognised</th><th className={thCls}>Billed</th><th className={thCls}>Deferred</th></tr></thead>
+          <tbody>{schedule.map((r) => (
+            <tr key={r.idx} className={'border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]' + (r.idx === reportIdx ? ' font-semibold' : '')}>
+              <td className={tdCls}>{recMonthLabel133(r.idx)}{r.idx === reportIdx ? ' *' : ''}</td>
+              <td className={tdCls}>{money(r.rec)}</td><td className={tdCls}>{money(r.bill)}</td><td className={tdCls}>{money(r.deferred)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <p className="text-sm font-semibold">Contracts</p>
+      {(st.contracts as ContractRec133[]).map((c, i) => (
+        <div key={i} className="space-y-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+          <div className="flex items-end gap-2">
+            <div className="flex-1"><Field label={'Contract ' + (i + 1) + ' customer'}><input className={inputCls} value={c.name} onChange={(e) => patch(i, { name: e.target.value })} /></Field></div>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove contract ' + (i + 1)}
+              onClick={() => set('contracts', (st.contracts as ContractRec133[]).filter((_, j) => j !== i))}>Remove</button>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label="Start date"><input type="date" className={inputCls} value={c.start} onChange={(e) => patch(i, { start: e.target.value })} /></Field>
+            <Field label="Term (months)"><input className={inputCls} inputMode="numeric" value={c.term} onChange={(e) => patch(i, { term: e.target.value })} /></Field>
+            <Field label="Contract value — whole amount over the term, before tax"><input className={inputCls} inputMode="decimal" value={c.value} onChange={(e) => patch(i, { value: e.target.value })} /></Field>
+            <Field label="Billing">
+              <select className={inputCls} value={c.billing} onChange={(e) => patch(i, { billing: e.target.value })}>
+                <option value="upfront">Upfront</option><option value="annual">Annual</option>
+                <option value="quarterly">Quarterly</option><option value="monthly">Monthly</option>
+              </select>
+            </Field>
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => set('contracts', [...(st.contracts as ContractRec133[]), { name: '', start: '2027-01-01', term: '12', value: '12000', billing: 'annual' }])}>Add contract</button>
+        <span className="flex min-h-[44px] items-center text-sm font-semibold">Try an example</span>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(recSample133())}>SaaS mix</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([
+          { name: 'Atlas Freight', start: '2026-02-01', term: '36', value: '90000', billing: 'annual' },
+          { name: 'Granite Insurance', start: '2026-05-01', term: '60', value: '240000', billing: 'annual' },
+          { name: 'Beacon Energy', start: '2026-08-01', term: '24', value: '72000', billing: 'quarterly' },
+        ])}>Multi-year deals</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([
+          { name: 'Maple Street Studio', start: '2026-01-01', term: '12', value: '6000', billing: 'monthly' },
+          { name: 'Orchid Beauty Group', start: '2026-03-01', term: '12', value: '18000', billing: 'annual' },
+          { name: 'Tidal Surf Co', start: '2026-06-01', term: '12', value: '9600', billing: 'monthly' },
+        ])}>Monthly and annual plans</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(recDefault133())}>Reset and forget my contracts</button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy summary" />
+        <DlBtn text={csv} filename="revenue-recognition.csv" label="Download CSV" type="text/csv" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Terms from 1 to 120 months. A contract signed mid-month still earns a full first month. Invoices go out in advance at the start of each billing period, and amounts are split to the cent so every contract adds up exactly. Simple ratable recognition: setup fees, usage, discounts, refunds and contract changes are left out. Not accounting advice; check the treatment with your accountant. Contracts are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- RICE prioritization ---- */
+type RiceFeature133 = { name: string; reach: string; impact: string; confidence: string; effort: string };
+const riceSample133 = () => ({
+  unit: 'users per quarter',
+  features: [
+    { name: 'Onboarding checklist', reach: '1200', impact: '2', confidence: '80', effort: '1' },
+    { name: 'CSV import', reach: '600', impact: '1', confidence: '100', effort: '0.5' },
+    { name: 'Annual billing', reach: '400', impact: '2', confidence: '50', effort: '0.5' },
+    { name: 'Slack notifications', reach: '900', impact: '0.5', confidence: '80', effort: '1' },
+    { name: 'Dark mode', reach: '2000', impact: '0.25', confidence: '50', effort: '1' },
+    { name: 'SSO login', reach: '150', impact: '3', confidence: '80', effort: '2' },
+  ] as RiceFeature133[],
+});
+const riceImpact133: Record<string, string> = { '3': 'Massive (3)', '2': 'High (2)', '1': 'Medium (1)', '0.5': 'Low (0.5)', '0.25': 'Minimal (0.25)' };
+function RiceTool133() {
+  const [st, setSt] = useLocal120('zp-rice-133', riceSample133());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const features = (st.features || []) as RiceFeature133[];
+  const score = (f: RiceFeature133) => {
+    const effort = num120(f.effort);
+    return effort > 0 ? (num120(f.reach) * num120(f.impact, 1) * (num120(f.confidence) / 100)) / effort : 0;
+  };
+  const ranked = features.map((f, i) => ({ f, i, s: score(f) })).sort((a, b) => b.s - a.s);
+  const rankOf = new Map(ranked.map((r, i) => [r.i, i + 1]));
+  const top = ranked[0], second = ranked[1];
+  const fmtScore = (n: number) => Math.round(n).toLocaleString('en-US');
+  const patch = (i: number, p: Partial<RiceFeature133>) =>
+    set('features', features.map((f, j) => j === i ? { ...f, ...p } : f));
+  const md = '| Rank | Feature | Reach | Impact | Confidence | Effort (pm) | RICE score |\n|---|---|---|---|---|---|---|\n' +
+    ranked.map((r, i) => '| ' + (i + 1) + ' | ' + (r.f.name || 'Untitled') + ' | ' + num120(r.f.reach).toLocaleString('en-US') + ' | ' +
+      (riceImpact133[r.f.impact] || r.f.impact) + ' | ' + r.f.confidence + '% | ' + r.f.effort + ' | ' + fmtScore(r.s) + ' |').join('\n') +
+    '\n\nReach is in ' + (st.unit || 'users') + '. RICE score = reach x impact x confidence / effort.';
+  const csv = toCsvText([['rank', 'feature', 'reach', 'impact', 'confidence_pct', 'effort_person_months', 'rice_score'],
+    ...ranked.map((r, i) => [String(i + 1), r.f.name, r.f.reach, r.f.impact, r.f.confidence, r.f.effort, String(Math.round(r.s))])]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Score features by reach, impact, confidence and effort, see them ranked, then copy a Markdown table or download CSV. RICE is Intercom's prioritisation framework for comparing different kinds of work on one scale.</p>
+      <p className="text-sm" role="status"><strong>Build first: {top ? (top.f.name || 'Untitled') : '—'}</strong>
+        {top ? ' — RICE score ' + fmtScore(top.s) : ''}
+        {top && second && second.s > 0 ? ', ' + (top.s / second.s).toFixed(1) + ' times the next best (' + (second.f.name || 'Untitled') + ')' : ''}.</p>
+      <ol className="space-y-2">
+        {ranked.map((r, i) => (
+          <li key={r.i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="text-sm font-semibold">{i + 1}. {r.f.name || 'Untitled'}</span>
+              <span className="text-sm font-bold tabular-nums">{fmtScore(r.s)}</span>
+            </div>
+            <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#eef0f3] dark:bg-[#26262b]" role="progressbar"
+              aria-valuenow={top && top.s > 0 ? Math.round((r.s / top.s) * 100) : 0} aria-valuemin={0} aria-valuemax={100}
+              aria-label={(r.f.name || 'Feature') + ' score relative to the top feature'}>
+              <div className="h-full bg-[#3a95f5]" style={{ width: (top && top.s > 0 ? (r.s / top.s) * 100 : 0) + '%' }} />
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className={thCls}>Rank</th><th className={thCls}>Feature</th><th className={thCls}>Reach</th><th className={thCls}>Impact</th><th className={thCls}>Confidence</th><th className={thCls}>Effort</th><th className={thCls}>RICE score</th></tr></thead>
+          <tbody>{ranked.map((r, i) => (
+            <tr key={r.i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{i + 1}</td><td className={tdCls}>{r.f.name || 'Untitled'}</td>
+              <td className={tdCls}>{num120(r.f.reach).toLocaleString('en-US')}</td>
+              <td className={tdCls}>{riceImpact133[r.f.impact] || r.f.impact}</td>
+              <td className={tdCls}>{r.f.confidence}%</td><td className={tdCls}>{r.f.effort} pm</td>
+              <td className={tdCls + ' font-bold'}>{fmtScore(r.s)}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <Field label="Reach unit — pick one and use it for every feature, like users per quarter">
+        <input className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)} />
+      </Field>
+      {features.map((f, i) => (
+        <div key={i} className="space-y-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold">Feature {i + 1} — score {fmtScore(score(f))}, rank {rankOf.get(i)}</span>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete feature ' + (i + 1)}
+              onClick={() => set('features', features.filter((_, j) => j !== i))}>Delete</button>
+          </div>
+          <Field label="What you might build"><input className={inputCls} value={f.name} placeholder="What you might build" onChange={(e) => patch(i, { name: e.target.value })} /></Field>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Field label={'Reach — how many ' + (st.unit || 'users') + ' it touches'}><input className={inputCls} inputMode="decimal" value={f.reach} onChange={(e) => patch(i, { reach: e.target.value })} /></Field>
+            <Field label="Impact — how much it moves each one">
+              <select className={inputCls} value={f.impact} onChange={(e) => patch(i, { impact: e.target.value })}>
+                <option value="3">Massive (3)</option><option value="2">High (2)</option><option value="1">Medium (1)</option>
+                <option value="0.5">Low (0.5)</option><option value="0.25">Minimal (0.25)</option>
+              </select>
+            </Field>
+            <Field label="Confidence — % (100 solid data, 80 some evidence, 50 a hunch)"><input className={inputCls} inputMode="decimal" value={f.confidence} onChange={(e) => patch(i, { confidence: e.target.value })} /></Field>
+            <Field label="Effort — person-months (pm) across everyone"><input className={inputCls} inputMode="decimal" value={f.effort} onChange={(e) => patch(i, { effort: e.target.value })} /></Field>
+          </div>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => set('features', [...features, { name: '', reach: '500', impact: '1', confidence: '80', effort: '1' }])}>Add a feature</button>
+        <CopyBtn text={md} label="Copy Markdown table" />
+        <DlBtn text={csv} filename="rice-prioritization.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(riceSample133())}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">RICE score = reach x impact x confidence / effort. Use it to start the conversation, not to end it: a low score can still be the right call when it unblocks a big customer or fixes something broken, and RICE ignores dependencies and strategy. Your list is saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -22428,6 +23336,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'referral-program-calculator': return <ReferralTool />;
     case 'refund-policy-generator': return <RefundPolicyTool />;
     case 'release-checklist': return <ReleaseChecklistTool />;
+    case 'renewal-forecast': return <RenewalForecastTool />;
+    case 'revenue-based-financing-calculator': return <RbfTool133 />;
+    case 'revenue-chart-beautifier': return <RevenueChartTool133 />;
+    case 'revenue-milestone-tracker': return <MilestoneTool133 />;
+    case 'revenue-recognition-schedule': return <RecognitionTool133 />;
+    case 'rice-prioritization': return <RiceTool133 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
