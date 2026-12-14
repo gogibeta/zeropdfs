@@ -16,7 +16,12 @@ export function toTitleCase(text: string): string {
 }
 
 export function toSnake(text: string): string {
-  return cleanWords(text).map((w) => w.toLowerCase()).join('_');
+  // Only snake case takes this Unicode-preserving path. Keep the legacy
+  // separators and strip punctuation without deleting non-ASCII letters.
+  return text.normalize('NFC').split(/[\s_-]+/)
+    .map(word => (word.match(/[\p{L}\p{N}]\p{M}*(?:[\u200C\u200D]\p{L}\p{M}*)*/gu) ?? [])
+      .join('').toLowerCase().normalize('NFC'))
+    .filter(Boolean).join('_');
 }
 export function toConstant(text: string): string {
   return cleanWords(text).map((w) => w.toUpperCase()).join('_');

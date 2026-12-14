@@ -1514,16 +1514,26 @@ function WrapTextTool() {
   );
 }
 
-const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}\u{20E3}\u{E0020}-\u{E007F}]/gu;
+// Keep this tool's existing pictograph/symbol coverage, but remove
+// selectors, joiners and tags only inside recognized sequences.
+const EMOJI_BASE = /(?:(?![0-9#*])\p{Emoji}\uFE0F|[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}][\uFE0E\uFE0F]?)[\u{1F3FB}-\u{1F3FF}]?/u.source;
+const TAG_FLAG = /\u{1F3F4}[\u{E0020}-\u{E007E}]+\u{E007F}/u.source;
+const EMOJI_PART = `(?:${TAG_FLAG}|${EMOJI_BASE})`;
+const EMOJI_SEQUENCE = new RegExp(String.raw`([0-9#*])\uFE0F?\u20E3|${EMOJI_PART}(?:\u200D${EMOJI_PART})*`, 'gu');
 
 function RemoveEmojisTool() {
   const [text, setText] = useState('Launch day 🚀🎉 Our new release is live ✅ Thanks to everyone who helped 🙏 #buildinpublic');
   const [tidy, setTidy] = useState(true);
-  const removed = (text.match(EMOJI_RE) || []).length;
-  const out = useMemo(() => {
-    let t = text.replace(EMOJI_RE, '');
-    if (tidy) t = t.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.!?;:])/g, '$1').split('\n').map((l) => l.trim()).join('\n');
-    return t;
+  const { out, removed } = useMemo(() => {
+    let removed = 0;
+    let out = text.replace(EMOJI_SEQUENCE, (sequence, keycap?: string) => {
+      // A keycap keeps its underlying digit, # or * as plain text.
+      const plain = keycap ?? '';
+      removed += Array.from(sequence).length - plain.length;
+      return plain;
+    });
+    if (tidy) out = out.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.!?;:])/g, '$1').split('\n').map((l) => l.trim()).join('\n');
+    return { out, removed };
   }, [text, tidy]);
   return (
     <div className="space-y-4">
@@ -1540,7 +1550,7 @@ function RemoveEmojisTool() {
         <CopyBtn text={out} label="Copy plain text" />
         <DlBtn text={out} filename="no-emojis.txt" label="Download .txt" />
       </div>
-      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Covers pictographs, symbols, dingbats, skin-tone modifiers, flags and keycap sequences. Letters, numbers, punctuation and accented characters are left alone.</p>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Covers pictographs, symbols, skin tones, flags and keycaps. Keycaps keep the plain digit or symbol. Joiners outside emoji sequences are not removed.</p>
     </div>
   );
 }

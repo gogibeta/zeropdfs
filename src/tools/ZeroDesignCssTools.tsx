@@ -6,7 +6,7 @@ import { rewriteCss } from '../lib/cssFormatting';
 import { CaptionOverlay, CaptionControls, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import {
   paletteFrom, simulateColorBlindness, optimizeSvg, inspectSvg,
-  ppiCalc, gridCalc, typeScale, spacingScale, blobCss, noiseDataUri, patternCss,
+  ppiCalc, gridCalc, typeScale, spacingScale, blobCss, noiseDataUri, patternDesign,
   meshGradientCss, neumorphismCss, glassCss, neoBrutalismCss, buttonCss, textShadowCss,
   FONT_PAIRINGS, clampCss, type PaletteScheme, type PatternKind, type ShadowLayer,
 } from '../lib/designEngine';
@@ -599,7 +599,7 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
   }
 
   if (s === 'css-pattern-generator' || s === 'pattern-generator') {
-    const css = patternCss(patternKind, patternSize, c1, c3);
+    const { style, css } = patternDesign(patternKind, patternSize, c1, c3);
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -615,9 +615,9 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
           <label>Size ({patternSize}px) <input type="range" min={8} max={64} value={patternSize} onChange={(e) => setPatternSize(Number(e.target.value))} className="w-full" /></label>
           <label>Pattern color <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-9 w-full" /></label>
         </div>
-        <div className="h-40 rounded-xl border" style={{ background: css }} />
-        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{`background: ${css};`}</pre>
-        <button type="button" className="btn-primary" onClick={() => copy(`background: ${css};`)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
+        <div className="h-40 rounded-xl border" style={style} />
+        <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
+        <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
       </div>
     );
   }
@@ -772,8 +772,9 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
         </label>
         <div className="rounded-xl border p-6 space-y-2">
           <div className="text-3xl font-bold" style={{ fontFamily: p.heading }}>The quick brown fox</div>
-          <div className="text-base" style={{ fontFamily: p.body }}>Jumps over the lazy dog. Body copy in {p.body} — readable at small sizes, pairs with the heading above.</div>
+          <div className="text-base" style={{ fontFamily: p.body }}>Jumps over the lazy dog. Use this sample to compare the body type with the heading above.</div>
           <div className="font-mono text-neutral-500">Heading: {p.heading} • Body: {p.body}</div>
+          <p className="text-neutral-600 dark:text-neutral-400">The preview uses installed fonts. If a named font isn’t installed, your browser uses the next available font in the list.</p>
         </div>
         <div className="flex gap-2">
           <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>

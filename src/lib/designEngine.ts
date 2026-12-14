@@ -262,19 +262,46 @@ export function noiseDataUri(freq: number, octaves: number, seed: number, opacit
 }
 
 export type PatternKind = 'dots' | 'grid' | 'stripes' | 'checker' | 'diagonal';
-export function patternCss(kind: PatternKind, size: number, color: string, bg: string): string {
+type PatternStyle = {
+  backgroundColor: string;
+  backgroundImage: string;
+  backgroundSize?: string;
+  backgroundPosition?: string;
+};
+
+function patternStyle(kind: PatternKind, size: number, color: string, bg: string): PatternStyle {
+  const fill = { backgroundColor: bg };
+  const tile = `${size}px ${size}px`;
+  const half = size / 2;
   switch (kind) {
-    case 'dots':
-      return `background-color: ${bg};\nbackground-image: radial-gradient(${color} ${Math.max(1, size / 8)}px, transparent ${Math.max(1, size / 8)}px);\nbackground-size: ${size}px ${size}px;`;
+    case 'dots': {
+      const dot = Math.max(1, size / 8);
+      return { ...fill, backgroundImage: `radial-gradient(${color} ${dot}px, transparent ${dot}px)`, backgroundSize: tile };
+    }
     case 'grid':
-      return `background-color: ${bg};\nbackground-image: linear-gradient(${color} 1px, transparent 1px), linear-gradient(90deg, ${color} 1px, transparent 1px);\nbackground-size: ${size}px ${size}px;`;
+      return { ...fill, backgroundImage: `linear-gradient(${color} 1px, transparent 1px), linear-gradient(90deg, ${color} 1px, transparent 1px)`, backgroundSize: tile };
     case 'stripes':
-      return `background-color: ${bg};\nbackground-image: repeating-linear-gradient(45deg, ${color} 0 ${size / 2}px, transparent ${size / 2}px ${size}px);`;
+      return { ...fill, backgroundImage: `repeating-linear-gradient(45deg, ${color} 0 ${half}px, transparent ${half}px ${size}px)` };
     case 'checker':
-      return `background-color: ${bg};\nbackground-image: linear-gradient(45deg, ${color} 25%, transparent 25%), linear-gradient(-45deg, ${color} 25%, transparent 25%), linear-gradient(45deg, transparent 75%, ${color} 75%), linear-gradient(-45deg, transparent 75%, ${color} 75%);\nbackground-size: ${size}px ${size}px;\nbackground-position: 0 0, 0 ${size / 2}px, ${size / 2}px -${size / 2}px, -${size / 2}px 0;`;
+      return { ...fill,
+        backgroundImage: `linear-gradient(45deg, ${color} 25%, transparent 25%), linear-gradient(-45deg, ${color} 25%, transparent 25%), linear-gradient(45deg, transparent 75%, ${color} 75%), linear-gradient(-45deg, transparent 75%, ${color} 75%)`,
+        backgroundSize: tile, backgroundPosition: `0 0, 0 ${half}px, ${half}px -${half}px, -${half}px 0`,
+      };
     case 'diagonal':
-      return `background-color: ${bg};\nbackground-image: repeating-linear-gradient(-45deg, ${color} 0 2px, transparent 2px ${size}px);`;
+      return { ...fill, backgroundImage: `repeating-linear-gradient(-45deg, ${color} 0 2px, transparent 2px ${size}px)` };
   }
+}
+
+export function patternDesign(kind: PatternKind, size: number, color: string, bg: string) {
+  const style = patternStyle(kind, size, color, bg);
+  const { backgroundColor, backgroundImage, backgroundSize, backgroundPosition } = style;
+  const css = [
+    `background-color: ${backgroundColor};`,
+    `background-image: ${backgroundImage};`,
+    ...(backgroundSize ? [`background-size: ${backgroundSize};`] : []),
+    ...(backgroundPosition ? [`background-position: ${backgroundPosition};`] : []),
+  ].join('\n');
+  return { style, css };
 }
 
 export function meshGradientCss(stops: Array<{ color: string; x: number; y: number; size: number }>): string {
@@ -327,7 +354,7 @@ export function textShadowCss(layers: ShadowLayer[]): string {
 export const FONT_PAIRINGS: Array<{ name: string; heading: string; body: string }> = [
   { name: 'Classic Serif', heading: 'Georgia, serif', body: 'Georgia, serif' },
   { name: 'Modern Sans', heading: 'system-ui, sans-serif', body: 'system-ui, sans-serif' },
-  { name: 'Editorial', heading: 'Playfair Display, Georgia, serif', body: 'Source Sans 3, system-ui, sans-serif' },
+  { name: 'Editorial', heading: '"Playfair Display", Georgia, serif', body: '"Source Sans 3", system-ui, sans-serif' },
   { name: 'Tech Mono', heading: 'ui-monospace, monospace', body: 'ui-monospace, monospace' },
   { name: 'Friendly Rounded', heading: 'Trebuchet MS, sans-serif', body: 'Verdana, sans-serif' },
   { name: 'Elegant', heading: 'Didot, Georgia, serif', body: 'Helvetica Neue, sans-serif' },
