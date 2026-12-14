@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1034 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1046 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1034 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1046 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -59,6 +59,7 @@
 - [JSONL Validator](https://zeropdf.cv/jsonl-validator/): Check every line of a fine-tuning file for OpenAI chat or prompt and completion format, find bad lines and repeats, and download the valid lines only.
 - [Lighthouse Report Viewer](https://zeropdf.cv/lighthouse-report-viewer/): Open a Lighthouse JSON report to see category scores, core metrics like LCP and CLS, and failed audits sorted by estimated savings.
 - [On-call Schedule Builder](https://zeropdf.cv/on-call-schedule-builder/): Build a fair on-call rotation around leave and holidays, with a backup, fairness totals and .ics calendar files for the team or each person.
+- [Page SEO Audit (paste HTML)](https://zeropdf.cv/page-seo-audit-paste-html/): Paste a page's HTML for 20 on-page SEO checks with pass, warning or fail and a one-line fix for each.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -341,6 +342,7 @@
 - [Jargon Finder](https://zeropdf.cv/jargon-finder/): Paste an email, job post or landing page and every buzzword is marked, counted per 100 words and paired with plainer words, plus a plain version.
 - [Keyword Density Checker](https://zeropdf.cv/keyword-density-checker/): Paste copy or a page's HTML to see your top words and 2 and 3 word phrases, and where your target keywords appear: first 100 words, title or headings, last paragraph.
 - [Markdown Table Generator](https://zeropdf.cv/markdown-table-generator/): Edit cells in a grid, paste from a spreadsheet, CSV or Markdown, set alignment, sort or transpose, and copy Markdown or HTML.
+- [Passive Voice Checker](https://zeropdf.cv/passive-voice-checker/): Find passive sentences in your draft, see the passive share, and get a tip to name who does the action.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -531,6 +533,16 @@
 - [Negative Keyword List Builder](https://zeropdf.cv/negative-keyword-list-builder/): Build a Google Ads negative keyword list from industry themes, add your own words and locations, and protect the terms you sell on.
 - [OKR Builder](https://zeropdf.cv/okr-builder/): Write objectives and key results, track progress and confidence per key result, and export the quarter as Markdown.
 - [Onboarding Checklist Builder](https://zeropdf.cv/onboarding-checklist-builder/): A 30-60-90 day new-hire plan from engineer, sales or any-role templates, with an owner and weekday due date on every task.
+- [Option Pool Shuffle Calculator](https://zeropdf.cv/option-pool-shuffle-calculator/): See your real pre-money valuation when the option pool is created before the investment, and what founders keep three ways.
+- [Org Chart Maker](https://zeropdf.cv/org-chart-maker/): Build an org chart from people, titles, teams and managers, or paste a list, and download it as PNG or SVG.
+- [Payment Fee Calculator](https://zeropdf.cv/payment-fee-calculator/): Compare Stripe, Paddle and Lemon Squeezy fees per payment, what you receive, and what to charge to keep the full price.
+- [Pipeline Coverage Calculator](https://zeropdf.cv/pipeline-coverage-calculator/): Check if your sales pipeline can hit quota at your win rate, the gap, and how many new opportunities you need.
+- [Poll Results Visualizer](https://zeropdf.cv/poll-results-visualizer/): Turn poll votes or percentages into a shareable chart image with shares that add up to exactly 100%, sized for X, LinkedIn or Instagram.
+- [Positioning Statement Builder](https://zeropdf.cv/positioning-statement-builder/): Work through the five components of positioning and get a classic statement plus an elevator pitch, updated as you type.
+- [Post Repurposer](https://zeropdf.cv/post-repurposer/): Turn an X thread into a LinkedIn post, or split a LinkedIn post into a numbered thread that fits 280 characters a tweet.
+- [Posting Time Zone Converter](https://zeropdf.cv/posting-time-zone-converter/): Set posting times where each audience lives and see them all on your own clock, with the week view and clock changes ahead.
+- [PRD Template](https://zeropdf.cv/prd-template/): Fill in a product requirements doc section by section and copy it as Markdown, with numbered requirements your team can cite.
+- [Pre and Post-Money Valuation Calculator](https://zeropdf.cv/pre-and-post-money-valuation-calculator/): See what investors get, the price per share and new shares issued, whether the valuation quoted was pre-money or post-money.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
