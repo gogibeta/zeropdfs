@@ -13939,6 +13939,1033 @@ function JargonTool() {
   );
 }
 
+
+/* ================= Batch 121 — brokefounder pack part 15 =================
+   job-description-builder, jobs-to-be-done-builder, jsonl-validator,
+   kanban-board, kano-model-analyzer, keyword-density-checker.
+   (json-formatter / json-to-typescript / jwt-decoder already ours;
+   json-ld-schema-generator = schema-jsonld-generator and
+   json-schema-generator = json-schema — SAME, not duplicated.) */
+
+const lines121 = (s: string) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+const csvEsc121 = (v: any) => {
+  const s = String(v ?? '');
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+};
+const slugify121 = (s: string) => String(s || 'export').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'export';
+
+/* ---- Job description builder ---- */
+const JD_FLAGS121: { re: RegExp; kind: string; why: string }[] = [
+  { re: /\b(rockstar|ninja|guru|wizard|superhero|hustler|crusher|dominator)\b/i, kind: 'Gendered / jargon', why: 'Labels like this say little about the work and read as masculine-coded to many candidates. Describe the actual skill instead.' },
+  { re: /\b(he|him|his|she|her|hers)\b(?=[^.\n]{0,40}\b(will|should|must|can)\b)/i, kind: 'Gendered', why: 'Gendered pronouns for the candidate put some readers off. Use "you" instead.' },
+  { re: /\b(manpower|chairman|businessman|salesman|fireman|policeman|mankind|man-hours?)\b/i, kind: 'Gendered', why: 'A gender-neutral word exists for this — use it so nobody has to translate themselves into the post.' },
+  { re: /\b(aggressive|dominant|competitive|fearless|relentless|thick[- ]skinned)\b/i, kind: 'Gendered / age-coded', why: 'Masculine-coded wording is linked to fewer applications from women (Gaucher, Friesen & Kay, 2011). Say what the behaviour actually looks like.' },
+  { re: /\b(young|youthful|digital native|recent graduate|fresh out of|energetic team|young team)\b/i, kind: 'Age-coded', why: 'This reads as an age filter, which is unlawful in many places and shrinks your pool. Describe the work, not the age.' },
+  { re: /\b(native (english )?speaker|mother tongue)\b/i, kind: 'Exclusionary', why: 'Ask for the fluency the job needs ("clear written English") rather than where someone grew up.' },
+  { re: /\b(culture fit|like a family|work hard,? play hard|beer fridge|ping pong)\b/i, kind: 'Exclusionary', why: '"Culture fit" screens for sameness. Name the behaviours you value instead.' },
+  { re: /\b(able[- ]bodied|must be able to lift|no (disabilities|accommodations))\b/i, kind: 'Exclusionary', why: 'State the essential function and that accommodations are welcome, rather than ruling people out up front.' },
+  { re: /\b(bachelor'?s|master'?s|ph\.?d|degree (is )?(required|essential|a must)|university degree)\b/i, kind: 'Exclusionary', why: 'Degree requirements screen out capable people who learned another way. Keep it only if the work truly needs it, or say "or equivalent experience".' },
+  { re: /\b(\d+)\+?\s*(?:-|–|to)?\s*\d*\+?\s*years?\b/i, kind: 'Exclusionary', why: 'Years are a weak stand-in for skill. Describe what they should be able to do, or say the number is a rough guide.' },
+  { re: /\b(top[- ]tier|elite|world[- ]class|best of the best|10x|unicorn)\b/i, kind: 'Exclusionary', why: 'Superlatives make qualified people self-select out. Be specific about the bar instead.' },
+  { re: /\b(fast[- ]paced|hit the ground running|wear many hats|self[- ]starter|go[- ]getter)\b/i, kind: 'Vague', why: 'This phrase tells candidates nothing concrete. Say what the first month actually looks like.' },
+];
+const JD_EXAMPLE121 = {
+  company: 'Northbeam', role: 'Senior Backend Engineer', level: 'Senior', type: 'Full-time',
+  team: 'Platform team', region: 'Remote, Europe (UTC-1 to UTC+3)', remote: '',
+  currency: '€', per: 'a year', from: '70000', to: '90000', equity: '0.1% to 0.25% equity',
+  about: 'Northbeam helps independent cafes plan staff shifts in minutes instead of hours. 1,200 cafes in 9 countries use it every week. We are 11 people, profitable, and backed by angels who ran hospitality businesses.',
+  summary: 'You will own the services behind scheduling, shift swaps and payroll exports, and help us grow from 1,200 to 10,000 cafes without waking anyone up at night.',
+  responsibilities: 'Design, build and run the APIs behind the rota and shift swaps\nMake payroll exports fast and correct for 6 payroll providers\nImprove reliability: monitoring, alerts and on-call (one week in five)\nReview code and mentor two mid-level engineers\nJoin a call with a cafe owner at least once a month',
+  must: '5+ years building backend services that run in production\nStrong with Go or Python, and PostgreSQL\nYou have owned a service in production, including on-call\nClear written English: we work mostly async',
+  nice: 'Experience with scheduling, payroll or time zones\nYou have worked in hospitality or retail\nTerraform or another infrastructure-as-code tool',
+  benefits: '30 days paid holiday plus public holidays\n€1,500 a year for learning and conferences\nNew laptop and a €500 home office budget\nTwo team meetups a year, travel paid\n16 weeks fully paid parental leave for every parent',
+  process: '30-minute intro call with the CTO\nTake-home task (paid, about 3 hours) or a past project you can walk us through\n90-minute technical conversation with two engineers\nMeet the founders\nReferences and offer, usually within 3 weeks of applying',
+  apply: 'Send your CV or LinkedIn and a few lines about a system you are proud of to jobs@northbeam.example. No cover letter needed.',
+};
+function JobDescTool() {
+  const [st, setSt] = useLocal120('zp-job-desc-121', JD_EXAMPLE121);
+  const [fmt, setFmt] = useState<'md' | 'txt'>('md');
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const built = useMemo(() => {
+    const money = (v: string) => {
+      const n = parseFloat(String(v).replace(/[^0-9.]/g, ''));
+      return Number.isFinite(n) && n > 0 ? st.currency + n.toLocaleString('en-US') : '';
+    };
+    const lo = money(st.from); const hi = money(st.to);
+    const salary = lo && hi ? lo + ' to ' + hi + ' ' + st.per : lo || hi ? (lo || hi) + ' ' + st.per : '';
+    const factBits = [st.company, st.team, st.region, st.type].map((x: string) => String(x || '').trim()).filter(Boolean);
+    const sections: [string, string, boolean][] = [
+      ['About ' + (st.company || 'us'), String(st.about || '').trim(), false],
+      ['The role', String(st.summary || '').trim(), false],
+      ["What you'll do", st.responsibilities, true],
+      ['What you need', st.must, true],
+      ['Nice to have', st.nice, true],
+      ['What we offer', st.benefits, true],
+      ['Hiring process', st.process, true],
+      ['How to apply', String(st.apply || '').trim(), false],
+    ];
+    const mdParts = ['# ' + (st.role || 'Role'), ''];
+    if (factBits.length) mdParts.push(factBits.join(' · '), '');
+    if (salary || st.equity) mdParts.push('**Salary:** ' + [salary, st.equity ? 'plus ' + st.equity : ''].filter(Boolean).join(', '), '');
+    sections.forEach(([title, body, isList], idx) => {
+      const items = lines121(body);
+      if (!body || !String(body).trim()) return;
+      mdParts.push('## ' + title, '');
+      if (isList) items.forEach((it, i) => mdParts.push(title === 'Hiring process' ? (i + 1) + '. ' + it : '- ' + it));
+      else mdParts.push(String(body).trim());
+      mdParts.push('');
+      void idx;
+    });
+    const md = mdParts.join('\n').trim() + '\n';
+    const txt = md.replace(/^#\s+/gm, '').replace(/^##\s+/gm, '').replace(/\*\*/g, '');
+    // Inclusive-language check over everything the candidate reads.
+    const hay = [st.role, st.about, st.summary, st.responsibilities, st.must, st.nice, st.benefits, st.process, st.apply].join('\n');
+    const flags: { found: string; kind: string; why: string }[] = [];
+    JD_FLAGS121.forEach((f) => {
+      const m = hay.match(new RegExp(f.re.source, 'gi'));
+      if (m) [...new Set(m.map((x) => x.toLowerCase()))].forEach((found) => flags.push({ found, kind: f.kind, why: f.why }));
+    });
+    const mustCount = lines121(st.must).length;
+    if (mustCount > 7) flags.push({ found: mustCount + ' must-haves', kind: 'Exclusionary', why: 'Long must-have lists make qualified people self-select out — research on application behaviour shows many candidates apply only when they tick nearly every box. Cut to the true essentials and move the rest to nice-to-have.' });
+    if (!salary) flags.push({ found: 'No salary range', kind: 'Worth a look', why: 'Posts without pay get fewer and less diverse applicants, and salary transparency is law in a growing number of places. Add a range.' });
+    if (!String(st.process || '').trim()) flags.push({ found: 'No hiring process', kind: 'Worth a look', why: 'Candidates want to know the steps and how long they take. List them.' });
+    return { md, txt, flags, salary, mustCount };
+  }, [st]);
+  const out = fmt === 'md' ? built.md : built.txt;
+  const inp = (k: string, label: string) => (
+    <Field label={label}><input className="input-field min-h-[44px]" value={st[k] || ''} onChange={(e) => set(k, (e.target as HTMLInputElement).value)} /></Field>
+  );
+  const area = (k: string, label: string, rows: number) => (
+    <Field label={label}><textarea className="input-field" rows={rows} value={st[k] || ''} onChange={(e) => set(k, (e.target as HTMLTextAreaElement).value)} /></Field>
+  );
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        {inp('company', 'Company')}{inp('role', 'Role')}
+        <Field label="Level"><select className="input-field min-h-[44px]" value={st.level} onChange={(e) => set('level', (e.target as HTMLSelectElement).value)}>{['Intern', 'Junior', 'Mid-level', 'Senior', 'Staff', 'Lead', 'Manager', 'Head of'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Type"><select className="input-field min-h-[44px]" value={st.type} onChange={(e) => set('type', (e.target as HTMLSelectElement).value)}>{['Full-time', 'Part-time', 'Contract', 'Freelance', 'Internship'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        {inp('team', 'Team')}{inp('region', 'Region / remote policy')}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Currency"><select className="input-field min-h-[44px]" value={st.currency} onChange={(e) => set('currency', (e.target as HTMLSelectElement).value)}>{['€', '$', '£', '₹'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Per"><select className="input-field min-h-[44px]" value={st.per} onChange={(e) => set('per', (e.target as HTMLSelectElement).value)}>{['a year', 'a month', 'a day', 'an hour'].map((x) => <option key={x}>{x}</option>)}</select></Field>
+        {inp('from', 'Salary from')}{inp('to', 'Salary to')}
+      </div>
+      {inp('equity', 'Equity or bonus (optional)')}
+      {area('about', 'About the company', 3)}
+      {area('summary', 'The role in two sentences', 2)}
+      {area('responsibilities', 'Responsibilities — one per line', 5)}
+      {area('must', 'Must-haves — one per line (' + built.mustCount + ' now; 4–6 is a good target)', 4)}
+      {area('nice', 'Nice to have — one per line', 3)}
+      {area('benefits', 'Benefits — one per line', 4)}
+      {area('process', 'Hiring process — one step per line, numbered for you', 4)}
+      {area('apply', 'How to apply', 2)}
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <p className="text-sm font-bold">Inclusive language check</p>
+        <p className="mt-1 text-sm">{built.flags.length === 0 ? 'Nothing flagged. The wording reads plainly and the essentials are covered.' : 'The language check found ' + built.flags.length + (built.flags.length === 1 ? ' thing' : ' things') + ' to look at.'}</p>
+        {built.flags.map((f, i) => (
+          <p key={i} className="mt-2 text-sm"><strong>{f.found}</strong> <span className="text-xs font-semibold">{f.kind}, worth a look</span><br /><span className="text-[#4b505c] dark:text-[#b4b6be]">{f.why}</span></p>
+        ))}
+        <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The check uses a built-in word list. It flags words to reconsider; context still matters. Saved in this browser only.</p>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold">Format</span>
+        {([['md', 'Markdown'], ['txt', 'Plain text']] as const).map(([v, label]) => (
+          <button key={v} type="button" aria-pressed={fmt === v} className={(fmt === v ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setFmt(v)}>{label}</button>
+        ))}
+      </div>
+      <Output label={(st.role || 'Job post') + ' — ready to post'} text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy job post" />
+        <DlBtn text={out} filename={slugify121(st.role) + (fmt === 'md' ? '.md' : '.txt')} label={'Download ' + slugify121(st.role) + (fmt === 'md' ? '.md' : '.txt')} />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JD_EXAMPLE121)}>Reset to the example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...JD_EXAMPLE121, company: '', role: '', team: '', region: '', from: '', to: '', equity: '', about: '', summary: '', responsibilities: '', must: '', nice: '', benefits: '', process: '', apply: '' })}>Start blank</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Jobs to be done builder ---- */
+const JTBD_VERBS121 = new Set(('have be do get make keep stop start finish find choose decide buy cook eat save spend track plan remember avoid reduce increase cut share send receive pay book learn teach fix build write read watch listen feel look stay leave arrive prepare organise organize clean move carry open close check compare switch replace protect grow earn sell hire meet talk sleep wake exercise travel pack order return cancel renew upgrade downgrade download upload print sign approve review').split(' '));
+const JTBD_FEEL121 = /\b(feel|feeling|proud|calm|confident|safe|relaxed|in control|on top|less|more|without|never|always|every|under|within|before|after|minutes?|hours?|days?|weeks?|\d|%|money|time|stress|worry|guilt|shame)\b/i;
+const JTBD_EXAMPLE121 = {
+  product: 'Meal planner, Northbeam Meals',
+  jobs: [
+    { when: 'it is 5pm and I have no plan for dinner', want: 'decide what to cook from what is already in the fridge', so: 'get food on the table in under 30 minutes without another shop', from: 'Interview 3, Priya' },
+    { when: 'I do the weekly shop on Sunday', want: 'buy only what the week\'s dinners need', so: 'stop throwing away half a bag of spinach every Friday', from: 'Interview 1, Marcus' },
+    { when: 'my kids refuse what I cooked', want: 'have a backup they will actually eat', so: 'feel like a good parent instead of a short-order cook', from: 'Interview 5, Ana' },
+    { when: 'I open the meal planner app on Sunday', want: 'a list of recipes', so: 'use the shopping list', from: 'Interview 2, Tom' },
+  ],
+  functional: ['Decide dinner in minutes, not half an hour', 'Use up food before it goes off', 'Feed everyone from one shop'],
+  emotional: ['Feel organised instead of behind', 'Stop the 5pm dread'],
+  social: ['Look like someone who has it together', 'Be the parent whose kids eat well'],
+  forces: {
+    push: [{ text: 'Throwing away food every week', s: 3 }, { text: 'Same six dinners on rotation', s: 2 }],
+    pull: [{ text: 'Dinner decided before leaving work', s: 2 }, { text: 'One shop, nothing wasted', s: 2 }],
+    habit: [{ text: 'Cooking the same six dinners on rotation', s: 2 }, { text: 'Shopping by walking the aisles', s: 1 }],
+    anxiety: [{ text: 'Kids will not eat new recipes', s: 2 }, { text: 'Another subscription to forget to cancel', s: 2 }],
+  } as Record<string, { text: string; s: number }[]>,
+};
+const JTBD_FORCES121: [string, string, string][] = [
+  ['push', 'Push of the situation', 'What is wrong with today that makes them look around?'],
+  ['pull', 'Pull of the new solution', 'What attracts them to the new way?'],
+  ['habit', 'Habit of the present', 'What kept them doing it the old way: routines, sunk costs, good enough?'],
+  ['anxiety', 'Anxiety of the new', 'What worried them about switching: cost, effort, risk, looking foolish?'],
+];
+function jtbdChecks121(job: any, productNames: string[]): string[] {
+  const notes: string[] = [];
+  const all = [job.when, job.want, job.so].join(' ').toLowerCase();
+  const generic = ['app', 'dashboard', 'platform', 'software', 'website'];
+  const named = [...productNames, ...generic].find((n) => n && new RegExp('\\b' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b').test(all));
+  if (named) notes.push('Names your product or a feature ("' + named + '"). A job is the progress the customer wants, whatever they hire to get it: describe that instead.');
+  const first = String(job.want || '').trim().toLowerCase().split(/\s+/)[0] || '';
+  if (!JTBD_VERBS121.has(first)) notes.push('The motivation should start with a verb, what they want to do: "get paid on time", not "a list of recipes".');
+  if (!JTBD_FEEL121.test(String(job.so || ''))) notes.push('The outcome should have a result you can measure or feel — a time, a number, or a feeling — not just another feature.');
+  if (!String(job.when || '').trim()) notes.push('Name the moment or trigger: when does this job come up?');
+  return notes;
+}
+function JtbdTool() {
+  const [st, setSt] = useLocal120('zp-jtbd-121', JTBD_EXAMPLE121);
+  const productNames = String(st.product || '').split(/[,\n]/).map((x: string) => x.trim().toLowerCase()).filter(Boolean);
+  const patchJob = (i: number, k: string, v: string) => setSt({ ...st, jobs: st.jobs.map((j: any, x: number) => (x === i ? { ...j, [k]: v } : j)) });
+  const sums = useMemo(() => {
+    const sum = (k: string) => (st.forces[k] || []).reduce((a: number, f: any) => a + (Number(f.s) || 0), 0);
+    const push = sum('push'); const pull = sum('pull'); const habit = sum('habit'); const anxiety = sum('anxiety');
+    return { push, pull, habit, anxiety, toward: push + pull, back: habit + anxiety };
+  }, [st.forces]);
+  const flagged = st.jobs.filter((j: any) => jtbdChecks121(j, productNames).length > 0).length;
+  const md = useMemo(() => {
+    const parts = ['# Jobs to be done', ''];
+    st.jobs.forEach((j: any, i: number) => {
+      parts.push('## Job ' + (i + 1), '', 'When ' + j.when + ', I want to ' + j.want + ', so I can ' + j.so + '.', '');
+      if (j.from) parts.push('_From: ' + j.from + '_', '');
+    });
+    ([['Functional jobs', st.functional], ['Emotional jobs', st.emotional], ['Social jobs', st.social]] as [string, string[]][]).forEach(([title, items]) => {
+      parts.push('## ' + title, '', ...items.filter(Boolean).map((x) => '- ' + x), '');
+    });
+    parts.push('## Forces of progress', '');
+    JTBD_FORCES121.forEach(([k, title]) => {
+      parts.push('### ' + title, '', ...(st.forces[k] || []).map((f: any) => '- ' + f.text + ' (' + ['weak', 'medium', 'strong'][f.s - 1] + ')'), '');
+    });
+    parts.push('Push + pull = ' + sums.toward + '; habit + anxiety = ' + sums.back + '.');
+    return parts.join('\n').trim() + '\n';
+  }, [st, sums]);
+  const downloadPng = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1600; canvas.height = 220 + st.jobs.length * 190 + 420;
+    const ctx = canvas.getContext('2d'); if (!ctx) return;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#14161c'; ctx.font = 'bold 44px sans-serif'; ctx.fillText('Jobs to be done', 60, 80);
+    let y = 150;
+    const wrap = (text: string, x: number, yy: number, max: number, lh: number) => {
+      const words = text.split(' '); let line = ''; let cy = yy;
+      words.forEach((w) => { if (ctx.measureText(line + w).width > max && line) { ctx.fillText(line, x, cy); cy += lh; line = ''; } line += w + ' '; });
+      if (line) ctx.fillText(line, x, cy);
+      return cy + lh;
+    };
+    st.jobs.forEach((j: any, i: number) => {
+      ctx.fillStyle = '#f8f9fb'; ctx.fillRect(60, y, 1480, 170);
+      ctx.fillStyle = '#14161c'; ctx.font = 'bold 26px sans-serif'; ctx.fillText('Job ' + (i + 1), 90, y + 42);
+      ctx.font = '28px sans-serif';
+      wrap('When ' + j.when + ', I want to ' + j.want + ', so I can ' + j.so + '.', 90, y + 90, 1420, 36);
+      y += 190;
+    });
+    ctx.font = 'bold 30px sans-serif'; ctx.fillStyle = '#14161c';
+    ctx.fillText('Forces: push + pull = ' + sums.toward + '  ·  habit + anxiety = ' + sums.back, 60, y + 50);
+    canvas.toBlob((b) => { if (b) downloadBlob(b, 'jobs-to-be-done.png'); });
+  };
+  const listEditor = (key: string, title: string) => (
+    <div className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+      <p className="mb-2 text-sm font-bold">{title}</p>
+      {(st[key] || []).map((item: string, i: number) => (
+        <div key={i} className="mb-2 flex gap-2">
+          <input aria-label={title + ' ' + (i + 1)} className="input-field min-h-[44px]" value={item} onChange={(e) => setSt({ ...st, [key]: st[key].map((x: string, k: number) => (k === i ? (e.target as HTMLInputElement).value : x)) })} />
+          <button type="button" aria-label={'Remove ' + title + ' ' + (i + 1)} className="btn-secondary min-h-[44px] min-w-[44px]" onClick={() => setSt({ ...st, [key]: st[key].filter((_: string, k: number) => k !== i) })}>×</button>
+        </div>
+      ))}
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, [key]: [...(st[key] || []), ''] })}>Add a {title.replace(/ jobs$/, '').toLowerCase()} job</button>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <Field label="Your product and feature names — comma separated, so the checks can spot them">
+        <input className="input-field min-h-[44px]" value={st.product} onChange={(e) => setSt({ ...st, product: (e.target as HTMLInputElement).value })} />
+      </Field>
+      <p className="text-sm font-bold">Job statements</p>
+      {st.jobs.map((j: any, i: number) => {
+        const notes = jtbdChecks121(j, productNames);
+        return (
+          <div key={i} className="space-y-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="flex items-center gap-2"><p className="text-sm font-bold">Job {i + 1}</p>
+              <button type="button" className="btn-secondary ml-auto min-h-[44px]" onClick={() => setSt({ ...st, jobs: st.jobs.filter((_: any, k: number) => k !== i) })}>Remove job {i + 1}</button></div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="When — the moment or trigger"><input className="input-field min-h-[44px]" value={j.when} onChange={(e) => patchJob(i, 'when', (e.target as HTMLInputElement).value)} /></Field>
+              <Field label="I want to — start with a verb"><input className="input-field min-h-[44px]" value={j.want} onChange={(e) => patchJob(i, 'want', (e.target as HTMLInputElement).value)} /></Field>
+              <Field label="So I can — what gets better"><input className="input-field min-h-[44px]" value={j.so} onChange={(e) => patchJob(i, 'so', (e.target as HTMLInputElement).value)} /></Field>
+              <Field label="From — which interview"><input className="input-field min-h-[44px]" value={j.from} onChange={(e) => patchJob(i, 'from', (e.target as HTMLInputElement).value)} /></Field>
+            </div>
+            <p className="text-sm">When {j.when}, I want to {j.want}, so I can {j.so}.</p>
+            {notes.length === 0
+              ? <p className="text-sm font-semibold">Clear: a situation, a verb and a result you can feel or measure.</p>
+              : notes.map((n, k) => <p key={k} className="text-sm"><strong>Check:</strong> {n}</p>)}
+          </div>
+        );
+      })}
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, jobs: [...st.jobs, { when: '', want: '', so: '', from: '' }] })}>Add a job statement</button>
+      <p className="text-sm">{flagged === 0 ? 'Checks: every job statement is clear.' : 'Checks: ' + flagged + (flagged === 1 ? ' job statement has' : ' job statements have') + ' something to fix. See the notes under ' + (flagged === 1 ? 'it' : 'them') + '.'} Each statement is checked for three things: it names no product or feature, the motivation starts with a verb, and the outcome has a result you can measure or feel.</p>
+      <p className="text-sm font-bold">Functional, emotional and social jobs</p>
+      <div className="grid gap-3 lg:grid-cols-3">{listEditor('functional', 'Functional jobs')}{listEditor('emotional', 'Emotional jobs')}{listEditor('social', 'Social jobs')}</div>
+      <p className="text-sm font-bold">Forces of progress</p>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {JTBD_FORCES121.map(([k, title, hint]) => (
+          <div key={k} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm font-bold">{title} <span className="font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{k === 'push' || k === 'pull' ? 'moves them to switch' : 'holds them back'}</span></p>
+            <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{hint}</p>
+            {(st.forces[k] || []).map((f: any, i: number) => (
+              <div key={i} className="mb-2 flex flex-wrap gap-2">
+                <input aria-label={title + ' ' + (i + 1)} className="input-field min-h-[44px] flex-1" value={f.text} onChange={(e) => setSt({ ...st, forces: { ...st.forces, [k]: st.forces[k].map((x: any, q: number) => (q === i ? { ...x, text: (e.target as HTMLInputElement).value } : x)) } })} />
+                <select aria-label={title + ' ' + (i + 1) + ' strength'} className="input-field min-h-[44px]" value={f.s} onChange={(e) => setSt({ ...st, forces: { ...st.forces, [k]: st.forces[k].map((x: any, q: number) => (q === i ? { ...x, s: Number((e.target as HTMLSelectElement).value) } : x)) } })}>
+                  <option value={1}>Weak</option><option value={2}>Medium</option><option value={3}>Strong</option>
+                </select>
+                <button type="button" aria-label={'Remove ' + title + ' ' + (i + 1)} className="btn-secondary min-h-[44px] min-w-[44px]" onClick={() => setSt({ ...st, forces: { ...st.forces, [k]: st.forces[k].filter((_: any, q: number) => q !== i) } })}>×</button>
+              </div>
+            ))}
+            <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, forces: { ...st.forces, [k]: [...(st.forces[k] || []), { text: '', s: 2 }] } })}>Add a {k}</button>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <p className="text-sm font-bold">Balance</p>
+        <p className="mt-1 text-sm">{sums.toward > sums.back ? 'By your ratings, the forces toward switching outweigh the ones holding customers back, ' + sums.toward + ' to ' + sums.back + '.' : sums.toward < sums.back ? 'By your ratings, habit and anxiety outweigh push and pull, ' + sums.back + ' to ' + sums.toward + ' — switching will feel hard.' : 'By your ratings the forces are level at ' + sums.toward + ' each.'}</p>
+        <p className="mt-1 text-sm">Push and pull {sums.toward} ({sums.push} + {sums.pull}) · Habit and anxiety {sums.back} ({sums.habit} + {sums.anxiety})</p>
+        <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Weak counts 1, medium 2, strong 3. It sums your own ratings, so treat it as a prompt for the next interview, not a forecast. Saved in this browser only.</p>
+      </div>
+      <Output label="Markdown for your research doc" text={md} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download PNG</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="jobs-to-be-done.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JTBD_EXAMPLE121)}>Reset to the example</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---- JSONL validator ---- */
+const JSONL_EXAMPLES121: Record<string, string> = {
+  chat: [
+    '{"messages":[{"role":"system","content":"You are Milo, the support assistant for a small invoicing app. Keep answers short and friendly."},{"role":"user","content":"How do I add my logo to invoices?"},{"role":"assistant","content":"Go to Settings, then Branding, and upload a PNG or SVG. It shows on every new invoice."}]}',
+    '{"messages":[{"role":"system","content":"You are Milo, the support assistant for a small invoicing app. Keep answers short and friendly."},{"role":"user","content":"Can I send payment reminders automatically?"},{"role":"assistant","content":"Yes. Open an invoice, click Reminders and pick when they go out: 3, 7 or 14 days after the due date."}]}',
+    '{"messages":[{"role":"system","content":"You are Milo, the support assistant for a small invoicing app. Keep answers short and friendly."},{"role":"user","content":"Do you support other currencies?"},{"role":"assistant","content":"Yes, all of them.","weight":0},{"role":"user","content":"Which ones exactly?"},{"role":"assistant","content":"Over 150. Pick the currency when you add a client, and every invoice for that client uses it.","weight":1}]}',
+    '{"messages":[{"role":"system","content":"You are Milo, the support assistant for a small invoicing app. Keep answers short and friendly."},{"role":"user","content":"Where do I change my password?"}]}',
+    '{"messages":[{"role":"user","content":"Can I export my invoices to CSV?"},{"role":"assistant","content":"Yes, from Reports, then Export."},]}',
+    '{"messages":[{"role":"user","content":"Is there a free plan?"},{"role":"bot","content":"Yes, up to 5 invoices a month."}]}',
+    '{"messages":[{"role":"system","content":"You are Milo, the support assistant for a small invoicing app. Keep answers short and friendly."},{"role":"user","content":"Can I send payment reminders automatically?"},{"role":"assistant","content":"Yes. Open an invoice, click Reminders and pick when they go out: 3, 7 or 14 days after the due date."}]}',
+    '{"messages":[{"role":"user","content":"Is there a mobile app?"},{"role":"assistant","content":"Not yet. The site works well on phones, and you can add it to your home screen."}]}',
+  ].join('\n'),
+  prompt: [
+    '{"prompt":"Summarise: the meeting moved to Tuesday.","completion":"The meeting is now on Tuesday."}',
+    '{"prompt":"Translate hello to French.","completion":"Bonjour"}',
+    '{"prompt":"Write a haiku about rain."}',
+    '{"prompt":"","completion":"Nothing to answer."}',
+    '{"prompt":"Translate hello to French.","completion":"Bonjour"}',
+  ].join('\n'),
+  objects: [
+    '{"id":1,"event":"signup","plan":"free"}',
+    '{"id":2,"event":"upgrade","plan":"pro"}',
+    '{"id":3,"event":"cancel"}',
+    '{"id":4,"event":"login","plan":"free","extra":true}',
+    'not json at all',
+  ].join('\n'),
+};
+function jsonlCheck121(text: string, format: string, dropDupes: boolean) {
+  const rawLines = String(text || '').split('\n');
+  const errors: { line: number; msg: string; sample: string }[] = [];
+  const warnings: { line: number; msg: string; sample: string }[] = [];
+  const valid: string[] = [];
+  const seen = new Map<string, number>();
+  const roleCounts: Record<string, number> = {};
+  let empty = 0; let dupes = 0; let longest = 0; let longestLine = 0; let invalid = 0;
+  let firstKeys: string[] | null = null;
+  rawLines.forEach((raw, idx) => {
+    const lineNo = idx + 1;
+    const line = raw.trim();
+    if (!line) { if (rawLines.length > 1 && idx < rawLines.length - 1) { empty++; warnings.push({ line: lineNo, msg: 'Empty line: most providers reject blank lines inside the file', sample: '' }); } return; }
+    if (line.length > longest) { longest = line.length; longestLine = lineNo; }
+    const sample = line.length > 140 ? line.slice(0, 140) + '…' : line;
+    const isDupe = seen.has(line);
+    if (isDupe) { dupes++; warnings.push({ line: lineNo, msg: 'Same as line ' + seen.get(line) + ' (duplicate)', sample }); }
+    else seen.set(line, lineNo);
+    let parsed: any;
+    try { parsed = JSON.parse(line); } catch (e: any) {
+      invalid++;
+      const msg = String(e && e.message ? e.message : 'Invalid JSON');
+      const pos = msg.match(/position (\d+)/i);
+      const col = pos ? Number(pos[1]) + 1 : null;
+      const hint = /,\s*[\]}]/.test(line) ? 'Trailing comma: remove the comma before the closing bracket' : /'/.test(line) ? 'Single quotes are not valid JSON: use double quotes' : msg;
+      errors.push({ line: lineNo, msg: 'Not valid JSON' + (col ? ' at column ' + col : '') + ': ' + hint, sample });
+      return;
+    }
+    const lineErrors: string[] = [];
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      lineErrors.push('Each line must be a JSON object, not ' + (Array.isArray(parsed) ? 'an array' : typeof parsed));
+    } else if (format === 'chat') {
+      if (!Array.isArray(parsed.messages) || parsed.messages.length === 0) lineErrors.push('Missing "messages" array: each line needs {"messages": [...]}');
+      else {
+        let assistants = 0;
+        const pendingRoles: Record<string, number> = {};
+        parsed.messages.forEach((m: any, mi: number) => {
+          if (!m || typeof m !== 'object') { lineErrors.push('Message ' + (mi + 1) + ' is not an object'); return; }
+          if (!['system', 'user', 'assistant', 'tool'].includes(m.role)) lineErrors.push('Message ' + (mi + 1) + ' has role "' + String(m.role) + '": use system, user, assistant or tool');
+          if (m.role === 'assistant') assistants++;
+          if (typeof m.content !== 'string' && !Array.isArray(m.content)) lineErrors.push('Message ' + (mi + 1) + ' needs string content, or content parts with a type');
+          if (Array.isArray(m.content)) m.content.forEach((p: any, pi: number) => { if (!p || !p.type) lineErrors.push('Message ' + (mi + 1) + ' part ' + (pi + 1) + ' has no "type"'); });
+          if (typeof m.content === 'string' && !m.content.trim()) lineErrors.push('Message ' + (mi + 1) + ' has empty content');
+          if ('weight' in m && (m.role !== 'assistant' || ![0, 1].includes(m.weight))) lineErrors.push('Message ' + (mi + 1) + ': weight is only allowed on assistant messages, as 0 or 1');
+          if (['system', 'user', 'assistant', 'tool'].includes(m.role)) pendingRoles[m.role] = (pendingRoles[m.role] || 0) + 1;
+        });
+        if (assistants === 0) lineErrors.push('No assistant message: the model learns from the assistant\'s replies');
+        if (!lineErrors.length) Object.entries(pendingRoles).forEach(([k, v]) => { roleCounts[k] = (roleCounts[k] || 0) + v; });
+      }
+    } else if (format === 'prompt') {
+      if (typeof parsed.prompt !== 'string' || !parsed.prompt.trim()) lineErrors.push('Missing or empty "prompt" string');
+      if (typeof parsed.completion !== 'string' || !parsed.completion.trim()) lineErrors.push('Missing or empty "completion" string');
+      const extra = Object.keys(parsed).filter((k) => !['prompt', 'completion'].includes(k));
+      if (extra.length) warnings.push({ line: lineNo, msg: 'Extra keys (' + extra.join(', ') + ') are ignored by most providers', sample });
+    } else {
+      const keys = Object.keys(parsed).sort();
+      if (!firstKeys) firstKeys = keys;
+      else {
+        const missing = firstKeys.filter((k) => !keys.includes(k));
+        const extra = keys.filter((k) => !firstKeys!.includes(k));
+        if (missing.length) lineErrors.push('Missing keys the first line has: ' + missing.join(', '));
+        if (extra.length) warnings.push({ line: lineNo, msg: 'Extra keys the first line does not have: ' + extra.join(', '), sample });
+      }
+    }
+    if (lineErrors.length) { invalid++; lineErrors.forEach((msg) => errors.push({ line: lineNo, msg, sample })); return; }
+    if (!(dropDupes && isDupe)) valid.push(line);
+  });
+  const total = rawLines.filter((l) => l.trim()).length;
+  const chars = String(text || '').length;
+  return { errors, warnings, valid, total, invalid, empty, dupes, longest, longestLine, chars, tokens: Math.round(chars / 4), roleCounts, validCount: total - invalid };
+}
+function JsonlTool() {
+  const [st, setSt] = useLocal120('zp-jsonl-121', { format: 'chat', text: JSONL_EXAMPLES121.chat, dropDupes: true });
+  const r = useMemo(() => jsonlCheck121(st.text, st.format, st.dropDupes), [st]);
+  const validText = r.valid.join('\n') + (r.valid.length ? '\n' : '');
+  const fmtLabel = st.format === 'chat' ? 'OpenAI chat' : st.format === 'prompt' ? 'prompt and completion' : 'JSON object';
+  const issueList = (title: string, items: { line: number; msg: string; sample: string }[]) => items.length ? (
+    <div>
+      <p className="text-sm font-bold">{title} ({items.length})</p>
+      {items.slice(0, 200).map((e, i) => (
+        <p key={i} className="mt-1 text-sm">Line {e.line}: {e.msg}{e.sample ? <span className="block truncate font-mono text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{e.sample}</span> : null}</p>
+      ))}
+      {items.length > 200 ? <p className="text-xs">Showing the first 200 of {items.length}.</p> : null}
+    </div>
+  ) : null;
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold">Check lines as</span>
+        {([['chat', 'OpenAI chat'], ['prompt', 'Prompt and completion'], ['objects', 'Any JSON objects']] as const).map(([v, label]) => (
+          <button key={v} type="button" aria-pressed={st.format === v} className={(st.format === v ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setSt({ ...st, format: v })}>{label}</button>
+        ))}
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{st.format === 'chat' ? 'Each line is {"messages": [...]} with system, user, assistant and tool messages, the format OpenAI fine-tuning and many other providers expect.' : st.format === 'prompt' ? 'Each line is {"prompt": "...", "completion": "..."}.' : 'Each line is a JSON object, and every line should carry the same keys as the first.'}</p>
+      <Field label="Paste JSON Lines — one JSON object per line">
+        <textarea className="input-field font-mono text-xs" rows={10} value={st.text} onChange={(e) => setSt({ ...st, text: (e.target as HTMLTextAreaElement).value })} />
+      </Field>
+      <Field label="Or open a .jsonl file — read in this browser, never uploaded">
+        <input type="file" accept=".jsonl,.ndjson,.json,.txt" className="input-field min-h-[44px]" onChange={async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) setSt({ ...st, text: await f.text() }); }} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <span className="text-xs font-semibold">Try an example:</span>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, format: 'chat', text: JSONL_EXAMPLES121.chat })}>Chat fine-tune</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, format: 'prompt', text: JSONL_EXAMPLES121.prompt })}>Prompt and completion</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, format: 'objects', text: JSONL_EXAMPLES121.objects })}>Event log</button>
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <p className="text-base font-bold">{r.invalid === 0 ? 'All lines pass' : r.invalid + ' bad ' + (r.invalid === 1 ? 'line' : 'lines')}</p>
+        <p className="mt-1 text-sm">{r.validCount} of {r.total} lines pass the {fmtLabel} checks.{r.invalid ? ' Fix or remove the other ' + r.invalid + ': most providers reject the whole file when one line is wrong.' : ''}</p>
+        {r.warnings.length ? <p className="mt-1 text-sm">{r.warnings.length} {r.warnings.length === 1 ? 'warning' : 'warnings'} to look at, listed below.</p> : null}
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Lines" value={String(r.total)} />
+        <Stat120 label="Valid" value={String(r.validCount)} />
+        <Stat120 label="Invalid" value={String(r.invalid)} />
+        <Stat120 label="Empty" value={String(r.empty)} />
+        <Stat120 label="Duplicates" value={String(r.dupes)} />
+        <Stat120 label="Longest line" value={r.longest + ' chars'} sub={r.longestLine ? 'Line ' + r.longestLine : ''} />
+        <Stat120 label="Characters" value={r.chars.toLocaleString('en-US')} sub="Spaces around lines left out of the valid file" />
+        <Stat120 label="Tokens (chars/4)" value={'About ' + r.tokens.toLocaleString('en-US')} sub="A rough guide, not a real tokenizer" />
+      </div>
+      {Object.keys(r.roleCounts).length ? <p className="text-sm">Messages in valid lines: {['system', 'user', 'assistant', 'tool'].filter((k) => r.roleCounts[k]).map((k) => r.roleCounts[k] + ' ' + k).join(', ')}.</p> : null}
+      {issueList('Errors', r.errors)}
+      {issueList('Warnings', r.warnings)}
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={st.dropDupes} onChange={(e) => setSt({ ...st, dropDupes: (e.target as HTMLInputElement).checked })} />
+        Leave out duplicates — keep only the first copy of a repeated line
+      </label>
+      <Output label={'Valid lines only — ' + r.valid.length + ' lines ready to upload, without the empty and broken ones' + (st.dropDupes ? ' and without repeats' : '')} text={validText} />
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={validText} filename="valid.jsonl" label="Download valid.jsonl" />
+        <CopyBtn text={validText} label="Copy valid lines" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">These checks cover the shape of each line. Providers set their own minimum number of examples, token limits per example and file size limits, and they change them over time: check your provider's docs before you upload. Nothing is uploaded or saved to a server.</p>
+    </div>
+  );
+}
+
+/* ---- Kanban board ---- */
+const KANBAN_COLORS121: [string, string][] = [
+  ['blue', '#3a95f5'], ['green', '#2e9e5b'], ['amber', '#d98a00'], ['red', '#d64545'],
+  ['yellow', '#c9a400'], ['brown', '#8a5a33'], ['grey', '#7b7f8a'],
+];
+function kanbanSample121() {
+  const day = (offset: number) => { const d = new Date(); d.setDate(d.getDate() + offset); return d.toISOString().slice(0, 10); };
+  let n = 0; const id = () => 'c' + (++n);
+  return {
+    name: 'Launch week',
+    labels: { blue: 'Growth', green: 'Product', amber: '', red: 'Bug', yellow: 'Admin', brown: 'Idea', grey: '' } as Record<string, string>,
+    columns: [
+      { id: 'col1', name: 'To do', wip: 0, cards: [
+        { id: id(), title: 'Ask five beta users for a quote', notes: 'For the landing page and the launch post.', label: 'blue', due: day(5) },
+        { id: id(), title: 'Write the launch email', notes: 'Two versions: the waitlist and current users.', label: 'blue', due: day(7) },
+        { id: id(), title: 'Record a 60 second demo video', notes: '', label: 'green', due: day(12) },
+        { id: id(), title: 'Turn on tax collection in Stripe', notes: 'Check which countries we need to register in first.', label: 'yellow', due: '' },
+      ] },
+      { id: 'col2', name: 'Doing', wip: 2, cards: [
+        { id: id(), title: 'Fix signup emails landing in spam', notes: 'Check SPF, DKIM and DMARC on the sending domain.', label: 'red', due: day(-1) },
+        { id: id(), title: 'Rewrite the pricing page', notes: 'Lead with the yearly plan.', label: 'green', due: day(6) },
+        { id: id(), title: 'Onboarding checklist', notes: '', label: 'green', due: day(13) },
+      ] },
+      { id: 'col3', name: 'Done', wip: 0, cards: [
+        { id: id(), title: 'Pick a launch date', notes: '', label: 'brown', due: '' },
+        { id: id(), title: 'Landing page v2', notes: '', label: 'green', due: day(0) },
+      ] },
+    ] as any[],
+  };
+}
+function KanbanTool() {
+  const [st, setSt] = useLocal120('zp-kanban-121', kanbanSample121());
+  const [search, setSearch] = useState('');
+  const [editing, setEditing] = useState<string>('');
+  const today = new Date().toISOString().slice(0, 10);
+  const labelName = (c: string) => (st.labels[c] || '').trim() || c;
+  const patchCols = (columns: any[]) => setSt({ ...st, columns });
+  const patchCard = (ci: number, cardId: string, patch: any) => patchCols(st.columns.map((col: any, i: number) => i === ci ? { ...col, cards: col.cards.map((c: any) => c.id === cardId ? { ...c, ...patch } : c) } : col));
+  const moveCard = (ci: number, ki: number, dCol: number, dRow: number) => {
+    const cols = st.columns.map((col: any) => ({ ...col, cards: [...col.cards] }));
+    const card = cols[ci].cards[ki];
+    if (dCol !== 0) {
+      const target = ci + dCol; if (target < 0 || target >= cols.length) return;
+      cols[ci].cards.splice(ki, 1); cols[target].cards.push(card);
+    } else {
+      const target = ki + dRow; if (target < 0 || target >= cols[ci].cards.length) return;
+      cols[ci].cards.splice(ki, 1); cols[ci].cards.splice(target, 0, card);
+    }
+    patchCols(cols);
+  };
+  const matches = (c: any) => !search.trim() || (c.title + ' ' + c.notes + ' ' + labelName(c.label)).toLowerCase().includes(search.trim().toLowerCase());
+  const md = useMemo(() => {
+    const parts = ['# ' + (st.name || 'Board'), ''];
+    st.columns.forEach((col: any, ci: number) => {
+      parts.push('## ' + col.name + ' (' + col.cards.length + (col.wip ? ', WIP limit ' + col.wip : '') + ')');
+      col.cards.forEach((c: any) => {
+        const bits = [labelName(c.label), c.due ? 'due ' + c.due : ''].filter(Boolean).join(', ');
+        parts.push('- [' + (ci === st.columns.length - 1 ? 'x' : ' ') + '] ' + c.title + (bits ? ' (' + bits + ')' : ''));
+        if (c.notes) parts.push('- ' + c.notes);
+      });
+      parts.push('');
+    });
+    return parts.join('\n').trim() + '\n';
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [st]);
+  const csv = useMemo(() => {
+    const rows = [['column', 'title', 'notes', 'label', 'due']];
+    st.columns.forEach((col: any) => col.cards.forEach((c: any) => rows.push([col.name, c.title, c.notes, labelName(c.label), c.due])));
+    return rows.map((r) => r.map(csvEsc121).join(',')).join('\n') + '\n';
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [st]);
+  const overdue = st.columns.slice(0, -1).reduce((a: number, col: any) => a + col.cards.filter((c: any) => c.due && c.due < today).length, 0);
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Board name"><input className="input-field min-h-[44px]" value={st.name} onChange={(e) => setSt({ ...st, name: (e.target as HTMLInputElement).value })} /></Field>
+        <Field label="Search cards"><input className="input-field min-h-[44px]" value={search} onChange={(e) => setSearch((e.target as HTMLInputElement).value)} placeholder="Title, notes or label" /></Field>
+      </div>
+      {overdue ? <p className="text-sm font-semibold">{overdue} overdue {overdue === 1 ? 'card' : 'cards'} — due date passed and not in the last column.</p> : null}
+      <div className="grid items-start gap-4 lg:grid-cols-3">
+        {st.columns.map((col: any, ci: number) => {
+          const over = col.wip > 0 && col.cards.length > col.wip;
+          return (
+            <div key={col.id} className={'rounded-xl border p-3 ' + (over ? 'border-[#d64545]' : 'border-[#e6e7ea] dark:border-[#323238]')}>
+              <p className="text-sm font-bold">{col.name} <span className="font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{col.cards.length}{col.wip ? ' / ' + col.wip : ''} cards{col.wip ? ', WIP limit ' + col.wip : ''}</span></p>
+              {over ? <p className="mt-1 text-sm font-semibold">Over the WIP limit by {col.cards.length - col.wip}. Finish something before starting more.</p> : null}
+              <details className="mt-2">
+                <summary className="flex min-h-[44px] cursor-pointer items-center text-xs font-semibold">Edit column</summary>
+                <div className="mt-2 space-y-2">
+                  <Field label="Column name"><input className="input-field min-h-[44px]" value={col.name} onChange={(e) => patchCols(st.columns.map((c: any, i: number) => i === ci ? { ...c, name: (e.target as HTMLInputElement).value } : c))} /></Field>
+                  <Field label="WIP limit (0 = no limit)"><input type="number" min="0" className="input-field min-h-[44px]" value={col.wip} onChange={(e) => patchCols(st.columns.map((c: any, i: number) => i === ci ? { ...c, wip: Math.max(0, Number((e.target as HTMLInputElement).value) || 0) } : c))} /></Field>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" aria-label={'Move column ' + col.name + ' left'} className="btn-secondary min-h-[44px]" onClick={() => { if (ci === 0) return; const cols = [...st.columns]; [cols[ci - 1], cols[ci]] = [cols[ci], cols[ci - 1]]; patchCols(cols); }}>Move left</button>
+                    <button type="button" aria-label={'Move column ' + col.name + ' right'} className="btn-secondary min-h-[44px]" onClick={() => { if (ci >= st.columns.length - 1) return; const cols = [...st.columns]; [cols[ci + 1], cols[ci]] = [cols[ci], cols[ci + 1]]; patchCols(cols); }}>Move right</button>
+                    <button type="button" className="btn-secondary min-h-[44px]" onClick={() => patchCols(st.columns.filter((_: any, i: number) => i !== ci))}>Delete column</button>
+                  </div>
+                </div>
+              </details>
+              <div className="mt-2 space-y-2">
+                {col.cards.map((c: any, ki: number) => matches(c) ? (
+                  <div key={c.id} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+                    <p className="text-sm font-semibold">{c.title}</p>
+                    {c.notes ? <p className="mt-1 text-xs text-[#4b505c] dark:text-[#b4b6be]">{c.notes}</p> : null}
+                    <p className="mt-2 flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      <span className="inline-block h-3 w-3 rounded-full" style={{ background: (KANBAN_COLORS121.find(([k]) => k === c.label) || KANBAN_COLORS121[6])[1] }} aria-hidden="true" />
+                      {labelName(c.label)}
+                      {c.due ? <span>Due {c.due}{c.due < today && ci < st.columns.length - 1 ? ' — overdue' : ''}</span> : null}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      <button type="button" aria-label={'Move ' + c.title + ' to previous column'} className="btn-secondary min-h-[44px] min-w-[44px]" onClick={() => moveCard(ci, ki, -1, 0)}>←</button>
+                      <button type="button" aria-label={'Move ' + c.title + ' to next column'} className="btn-secondary min-h-[44px] min-w-[44px]" onClick={() => moveCard(ci, ki, 1, 0)}>→</button>
+                      <button type="button" aria-label={'Move ' + c.title + ' up'} className="btn-secondary min-h-[44px] min-w-[44px]" onClick={() => moveCard(ci, ki, 0, -1)}>↑</button>
+                      <button type="button" aria-label={'Move ' + c.title + ' down'} className="btn-secondary min-h-[44px] min-w-[44px]" onClick={() => moveCard(ci, ki, 0, 1)}>↓</button>
+                      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setEditing(editing === c.id ? '' : c.id)}>Edit</button>
+                      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => patchCols(st.columns.map((col2: any, i: number) => i === ci ? { ...col2, cards: col2.cards.filter((x: any) => x.id !== c.id) } : col2))}>Delete</button>
+                    </div>
+                    {editing === c.id ? (
+                      <div className="mt-3 space-y-2">
+                        <Field label="Title"><input className="input-field min-h-[44px]" value={c.title} onChange={(e) => patchCard(ci, c.id, { title: (e.target as HTMLInputElement).value })} /></Field>
+                        <Field label="Notes"><textarea className="input-field" rows={2} value={c.notes} onChange={(e) => patchCard(ci, c.id, { notes: (e.target as HTMLTextAreaElement).value })} /></Field>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <Field label="Label"><select className="input-field min-h-[44px]" value={c.label} onChange={(e) => patchCard(ci, c.id, { label: (e.target as HTMLSelectElement).value })}>{KANBAN_COLORS121.map(([k]) => <option key={k} value={k}>{labelName(k)}</option>)}</select></Field>
+                          <Field label="Due date"><input type="date" className="input-field min-h-[44px]" value={c.due} onChange={(e) => patchCard(ci, c.id, { due: (e.target as HTMLInputElement).value })} /></Field>
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null)}
+              </div>
+              <button type="button" className="btn-secondary mt-3 min-h-[44px]" onClick={() => { const nid = 'c' + Date.now(); patchCols(st.columns.map((col2: any, i: number) => i === ci ? { ...col2, cards: [...col2.cards, { id: nid, title: 'New card', notes: '', label: 'grey', due: '' }] } : col2)); setEditing(nid); }}>Add a card</button>
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => patchCols([...st.columns, { id: 'col' + Date.now(), name: 'New column', wip: 0, cards: [] }])}>Add a column</button>
+      <div className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+        <p className="text-sm font-bold">Labels</p>
+        <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Name each colour once. The names show on cards, in search and in the exports.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {KANBAN_COLORS121.map(([k, hex]) => {
+            const count = st.columns.reduce((a: number, col: any) => a + col.cards.filter((c: any) => c.label === k).length, 0);
+            return (
+              <Field key={k} label={k.charAt(0).toUpperCase() + k.slice(1) + ' (' + count + (count === 1 ? ' card' : ' cards') + ')'}>
+                <span className="flex items-center gap-2">
+                  <span className="inline-block h-4 w-4 shrink-0 rounded-full" style={{ background: hex }} aria-hidden="true" />
+                  <input className="input-field min-h-[44px]" value={st.labels[k] || ''} onChange={(e) => setSt({ ...st, labels: { ...st.labels, [k]: (e.target as HTMLInputElement).value } })} />
+                </span>
+              </Field>
+            );
+          })}
+        </div>
+      </div>
+      <Output label="Markdown — last column ticked, pastes into GitHub, Notion or Obsidian" text={md} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename={slugify121(st.name) + '.md'} label={'Download ' + slugify121(st.name) + '.md'} />
+        <DlBtn text={csv} filename={slugify121(st.name) + '.csv'} label="Download CSV" type="text/csv" />
+        <CopyBtn text={csv} label="Copy CSV" />
+        <DlBtn text={JSON.stringify(st, null, 2)} filename={slugify121(st.name) + '-backup.json'} label="Download backup (.json)" type="application/json" />
+      </div>
+      <Field label="Restore a backup — a .json backup downloaded from this tool; it replaces the board here">
+        <input type="file" accept=".json,application/json" className="input-field min-h-[44px]" onChange={async (e) => {
+          const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+          try { const parsed = JSON.parse(await f.text()); if (parsed && Array.isArray(parsed.columns)) setSt(parsed); } catch { /* not a backup */ }
+        }} />
+      </Field>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only. Nothing is sent anywhere. Clearing your browser data erases it, so download a backup now and then. Every move works with buttons, so you never need to drag.</p>
+      <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(kanbanSample121())}>Reset to the sample board</button>
+    </div>
+  );
+}
+
+/* ---- Kano model analyzer ---- */
+const KANO_ANSWERS121 = ['I like it', 'I expect it', 'I am neutral', 'I can live with it', 'I dislike it'];
+// Kano evaluation table: rows functional, columns dysfunctional (same answer order).
+const KANO_TABLE121 = [
+  ['Q', 'A', 'A', 'A', 'O'],
+  ['R', 'I', 'I', 'I', 'M'],
+  ['R', 'I', 'I', 'I', 'M'],
+  ['R', 'I', 'I', 'I', 'M'],
+  ['R', 'R', 'R', 'R', 'Q'],
+];
+const KANO_NAMES121: Record<string, string> = { A: 'Attractive', O: 'One-dimensional', M: 'Must-be', I: 'Indifferent', R: 'Reverse', Q: 'Questionable' };
+function kanoSample121(): string {
+  // Count vectors per feature (A, O, M, I, R, Q) over 40 respondents.
+  const features: [string, number[]][] = [
+    ['Offline mode', [20, 7, 2, 7, 1, 3]],
+    ['Export to CSV', [2, 7, 22, 8, 0, 1]],
+    ['Faster page loads', [5, 20, 7, 7, 0, 1]],
+    ['Dark mode', [9, 3, 4, 23, 0, 1]],
+    ['Auto-play welcome video', [1, 0, 0, 11, 28, 0]],
+    ['Client portal', [17, 16, 3, 3, 0, 1]],
+  ];
+  const pairFor: Record<string, [number, number]> = { A: [0, 2], O: [0, 4], M: [1, 4], I: [2, 2], R: [4, 0], Q: [0, 0] };
+  const cats = ['A', 'O', 'M', 'I', 'R', 'Q'];
+  const perFeature = features.map(([, counts], fi) => {
+    const pairs: [number, number][] = [];
+    counts.forEach((n, ci) => { for (let i = 0; i < n; i++) pairs.push(pairFor[cats[ci]]); });
+    // Rotate each feature differently so rows do not line up in blocks.
+    const rot = (fi * 7) % pairs.length;
+    return [...pairs.slice(rot), ...pairs.slice(0, rot)];
+  });
+  const header = 'Respondent,' + features.map(([name]) => name + ' (functional),' + name + ' (dysfunctional)').join(',');
+  const rows = [header];
+  for (let r = 0; r < 40; r++) {
+    const cells = ['R' + String(r + 1).padStart(2, '0')];
+    perFeature.forEach((pairs) => { const p = pairs[r]; cells.push(KANO_ANSWERS121[p[0]], KANO_ANSWERS121[p[1]]); });
+    rows.push(cells.join(','));
+  }
+  return rows.join('\n');
+}
+function kanoAnswer121(v: string): number {
+  const s = String(v || '').trim().toLowerCase();
+  if (['1', 'like', 'i like it', 'love it'].includes(s)) return 0;
+  if (['2', 'expect', 'i expect it', 'must-be', 'must be', 'expected'].includes(s)) return 1;
+  if (['3', 'neutral', 'i am neutral', "i'm neutral"].includes(s)) return 2;
+  if (['4', 'live with', 'i can live with it', 'can live with it', 'tolerate'].includes(s)) return 3;
+  if (['5', 'dislike', 'i dislike it', 'hate it'].includes(s)) return 4;
+  return -1;
+}
+function parseCsv121(text: string): string[][] {
+  const rows: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
+  const src = String(text || '');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim()));
+}
+function kanoAnalyse121(text: string) {
+  const rows = parseCsv121(text);
+  if (rows.length < 2) return { features: [] as any[], respondents: 0, error: 'Paste a header row plus one row per respondent.' };
+  const header = rows[0].map((h) => h.trim());
+  const lower = header.map((h) => h.toLowerCase());
+  const tally = new Map<string, Record<string, number>>();
+  const add = (feature: string, f: number, d: number) => {
+    if (f < 0 || d < 0 || !feature) return;
+    if (!tally.has(feature)) tally.set(feature, { A: 0, O: 0, M: 0, I: 0, R: 0, Q: 0 });
+    tally.get(feature)![KANO_TABLE121[f][d]]++;
+  };
+  let respondents = 0;
+  const featIdx = lower.findIndex((h) => h === 'feature');
+  const funcIdx = lower.findIndex((h) => h.startsWith('functional'));
+  const dysIdx = lower.findIndex((h) => h.startsWith('dysfunctional'));
+  if (featIdx >= 0 && funcIdx >= 0 && dysIdx >= 0) {
+    const seen = new Set<string>();
+    rows.slice(1).forEach((r) => { seen.add(r[0]); add((r[featIdx] || '').trim(), kanoAnswer121(r[funcIdx]), kanoAnswer121(r[dysIdx])); });
+    respondents = seen.size;
+  } else {
+    const pairs: { name: string; f: number; d: number }[] = [];
+    header.forEach((h, i) => {
+      const m = h.match(/^(.*?)\s*(?:\(functional\)|functional|\bF)$/i);
+      if (m && i > 0) {
+        const name = m[1].trim();
+        const dIdx = header.findIndex((h2) => h2.toLowerCase() === (name + ' (dysfunctional)').toLowerCase() || h2.toLowerCase() === (name + ' dysfunctional').toLowerCase() || h2.toLowerCase() === (name + ' d').toLowerCase());
+        if (dIdx >= 0) pairs.push({ name, f: i, d: dIdx });
+      }
+    });
+    if (!pairs.length) return { features: [] as any[], respondents: 0, error: 'No feature columns found. Name each pair "Feature (functional)" and "Feature (dysfunctional)", or use Respondent, Feature, Functional, Dysfunctional columns.' };
+    respondents = rows.length - 1;
+    rows.slice(1).forEach((r) => pairs.forEach((p) => add(p.name, kanoAnswer121(r[p.f]), kanoAnswer121(r[p.d]))));
+  }
+  const features = [...tally.entries()].map(([name, counts]) => {
+    const denom = counts.A + counts.O + counts.M + counts.I;
+    const better = denom ? (counts.A + counts.O) / denom : 0;
+    const worse = denom ? -(counts.O + counts.M) / denom : 0;
+    const order = ['M', 'O', 'A', 'I', 'R', 'Q'];
+    const sorted = [...order].sort((a, b) => counts[b] - counts[a] || order.indexOf(a) - order.indexOf(b));
+    const cat = sorted[0];
+    const n = Object.values(counts).reduce((a, b) => a + b, 0);
+    const a = counts[sorted[0]]; const b = counts[sorted[1]];
+    // Fong's test for whether the top category really leads the second.
+    const close = n > 0 && Math.abs(a - b) <= 1.65 * Math.sqrt(Math.max(0, ((a + b) * (2 * n - a - b)) / (2 * n)));
+    return { name, counts, better, worse, cat, close, n };
+  });
+  return { features, respondents, error: '' };
+}
+function KanoTool() {
+  const [st, setSt] = useLocal120('zp-kano-121', { csv: kanoSample121(), quadrant: 'half' });
+  const r = useMemo(() => kanoAnalyse121(st.csv), [st.csv]);
+  const qTotal = r.features.reduce((a, f) => a + f.counts.Q, 0);
+  const pairTotal = r.features.reduce((a, f) => a + f.n, 0);
+  const byCat = (c: string) => r.features.filter((f) => f.cat === c);
+  const buildOrder = [...byCat('M'), ...byCat('O'), ...byCat('A')].sort((x, y) => ['M', 'O', 'A'].indexOf(x.cat) - ['M', 'O', 'A'].indexOf(y.cat));
+  const resultsCsv = ['feature,A,O,M,I,R,Q,category,better,worse', ...r.features.map((f) => [csvEsc121(f.name), f.counts.A, f.counts.O, f.counts.M, f.counts.I, f.counts.R, f.counts.Q, KANO_NAMES121[f.cat] + (f.close ? ' (close)' : ''), f.better.toFixed(2), f.worse.toFixed(2)].join(','))].join('\n') + '\n';
+  const questions = r.features.map((f, i) => (i + 1) + 'a. If the product had ' + f.name.toLowerCase() + ', how would you feel?\n' + (i + 1) + 'b. If the product did not have ' + f.name.toLowerCase() + ', how would you feel?\nAnswers: ' + KANO_ANSWERS121.join(' / ')).join('\n\n');
+  const avgBetter = r.features.length ? r.features.reduce((a, f) => a + f.better, 0) / r.features.length : 0.5;
+  const avgWorse = r.features.length ? r.features.reduce((a, f) => a + Math.abs(f.worse), 0) / r.features.length : 0.5;
+  const qx = st.quadrant === 'avg' ? avgWorse : 0.5;
+  const qy = st.quadrant === 'avg' ? avgBetter : 0.5;
+  return (
+    <div className="space-y-4">
+      {buildOrder.length ? (
+        <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <p className="text-base font-bold">Build first: {buildOrder[0].name}</p>
+          <p className="mt-1 text-sm">{KANO_NAMES121[buildOrder[0].cat]}, Better {buildOrder[0].better.toFixed(2)}, Worse {buildOrder[0].worse.toFixed(2)}</p>
+          <p className="mt-1 text-sm">Suggested order: {buildOrder.map((f) => f.name).join(', ')}. Must-be features come first because their absence drives people away, then one-dimensional, then attractive ones.</p>
+          <p className="mt-1 text-sm">{(['M', 'O', 'A', 'I', 'R'] as const).map((c) => KANO_NAMES121[c] + ': ' + byCat(c).length).join(' · ')}</p>
+        </div>
+      ) : null}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Respondents" value={String(r.respondents)} />
+        <Stat120 label="Features" value={String(r.features.length)} />
+        <Stat120 label="Questionable answers" value={pairTotal ? Math.round((qTotal / pairTotal) * 100) + '%' : '0%'} sub={qTotal + ' pairs of ' + pairTotal} />
+        <Stat120 label="Close calls" value={String(r.features.filter((f) => f.close).length)} sub={r.features.filter((f) => f.close).map((f) => f.name).join(', ')} />
+      </div>
+      {r.error ? <p className="text-sm font-semibold">{r.error}</p> : null}
+      {r.features.length ? (
+        <div>
+          <p className="text-sm font-bold">Satisfaction chart</p>
+          <p className="mb-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each dot is a feature. Higher means more satisfaction when it is there; further right means more dissatisfaction when it is missing.</p>
+          <svg viewBox="0 0 640 420" className="w-full rounded-xl border border-[#e6e7ea] dark:border-[#323238]" role="img" aria-label="Kano satisfaction chart">
+            <line x1={70 + qx * 520} y1={20} x2={70 + qx * 520} y2={370} stroke="#9a9aa0" strokeDasharray="5 5" />
+            <line x1={70} y1={370 - qy * 340} x2={590} y2={370 - qy * 340} stroke="#9a9aa0" strokeDasharray="5 5" />
+            <line x1={70} y1={370} x2={590} y2={370} stroke="#7b7f8a" />
+            <line x1={70} y1={20} x2={70} y2={370} stroke="#7b7f8a" />
+            {r.features.map((f, i) => (
+              <g key={f.name}>
+                <circle cx={70 + Math.abs(f.worse) * 520} cy={370 - f.better * 340} r={11} fill="#3a95f5" />
+                <text x={70 + Math.abs(f.worse) * 520} y={370 - f.better * 340 + 4} textAnchor="middle" fontSize="12" fontWeight="bold" fill="#ffffff">{i + 1}</text>
+              </g>
+            ))}
+            <text x={330} y={405} textAnchor="middle" fontSize="13" fill="currentColor">Dissatisfaction when missing (|Worse|)</text>
+            <text x={24} y={195} textAnchor="middle" fontSize="13" fill="currentColor" transform="rotate(-90 24 195)">Satisfaction when present (Better)</text>
+          </svg>
+          <ol className="mt-2 space-y-1 text-sm">
+            {r.features.map((f, i) => <li key={f.name}>{i + 1}. {f.name} ({KANO_NAMES121[f.cat]}{f.close ? ', close' : ''})</li>)}
+          </ol>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold">Quadrant lines</span>
+            <button type="button" aria-pressed={st.quadrant === 'half'} className={(st.quadrant === 'half' ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setSt({ ...st, quadrant: 'half' })}>At 0.5</button>
+            <button type="button" aria-pressed={st.quadrant === 'avg'} className={(st.quadrant === 'avg' ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setSt({ ...st, quadrant: 'avg' })}>At the averages</button>
+          </div>
+        </div>
+      ) : null}
+      {r.features.length ? (
+        <div className={tableWrap120}>
+          <table className="w-full text-left text-sm">
+            <caption className="p-3 text-left text-sm font-bold">Results by feature</caption>
+            <thead><tr className={row120}>{['Feature', 'A', 'O', 'M', 'I', 'R', 'Q', 'Category', 'Better', 'Worse'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+            <tbody>
+              {r.features.map((f, i) => (
+                <tr key={f.name} className={row120}>
+                  <td className={td120}>{i + 1}. {f.name}</td>
+                  <td className={td120}>{f.counts.A}</td><td className={td120}>{f.counts.O}</td><td className={td120}>{f.counts.M}</td>
+                  <td className={td120}>{f.counts.I}</td><td className={td120}>{f.counts.R}</td><td className={td120}>{f.counts.Q}</td>
+                  <td className={td120}>{KANO_NAMES121[f.cat]}{f.close ? ' (close)' : ''}</td>
+                  <td className={td120}>{f.better.toFixed(2)}</td><td className={td120}>{f.worse.toFixed(2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A attractive, O one-dimensional, M must-be, I indifferent, R reverse, Q questionable. Each feature takes the category with the most answers; a tie goes to must-be, then one-dimensional, attractive and indifferent. Close means the top two counts fail Fong's test, so more answers could change the category. Better = (A + O) / (A + O + M + I); Worse = -(O + M) / (A + O + M + I). Reverse and questionable answers are left out of both.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {([['Must-be', 'Expected. Nobody thanks you for it, but they leave without it.'], ['One-dimensional', 'Performance: the better it is, the happier people are.'], ['Attractive', 'Delights when there, not missed when absent.'], ['Indifferent', 'Changes nothing either way.'], ['Reverse', 'People would rather not have it.'], ['Questionable', 'Liking both having and not having it — usually the question was misread.']] as [string, string][]).map(([t, d]) => (
+          <p key={t} className="text-sm"><strong>{t}:</strong> {d}</p>
+        ))}
+      </div>
+      <Field label="Your survey answers — paste CSV (one row per respondent, two columns per feature)">
+        <textarea className="input-field font-mono text-xs" rows={8} value={st.csv} onChange={(e) => setSt({ ...st, csv: (e.target as HTMLTextAreaElement).value })} />
+      </Field>
+      <Field label="Or drop your survey CSV — read on your device, never uploaded">
+        <input type="file" accept=".csv,text/csv" className="input-field min-h-[44px]" onChange={async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) setSt({ ...st, csv: await f.text() }); }} />
+      </Field>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The format it reads: a header row, then one row per respondent. Each feature has two columns whose names end in (functional) and (dysfunctional), or F and D — for example "Respondent,Offline mode (functional),Offline mode (dysfunctional)". Answers can be the full wording (I like it, I expect it, I am neutral, I can live with it, I dislike it), short forms (like, must-be, neutral, live with, dislike) or the numbers 1 to 5 in that order. One row per answer also works: Respondent, Feature, Functional and Dysfunctional columns. Pasted answers are saved in this browser only.</p>
+      {questions ? <Output label="The two questions to ask, per feature" text={questions} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={resultsCsv} label="Copy the results" />
+        <DlBtn text={resultsCsv} filename="kano-results.csv" label="Download results CSV" type="text/csv" />
+        {questions ? <CopyBtn text={questions} label="Copy the questions" /> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ csv: kanoSample121(), quadrant: 'half' })}>Reset to the sample</button>
+      </div>
+    </div>
+  );
+}
+
+/* ---- Keyword density checker ---- */
+const KD_STOP121 = new Set(('the and for with that this from your you are was were will would can could should has have had not but all any our out who whom what when where which while into over under more most other some such only own same than too very just also then there here they them their its it is in on at to of a an as by or if so do does did be been being am an').split(' '));
+const KD_EXAMPLE121 = {
+  text: 'Invoicing software that chases late payments for you\n\nAcme is invoicing software for freelancers and small studios. Send a professional invoice in under a minute, take card payments, and let automatic payment reminders follow up on late payments so you do not have to.\n\nMost freelancers lose hours every month chasing clients. With Acme, each invoice has a payment link, and reminders go out on the schedule you choose: three days before the due date, on the day, and a week after. They stop the moment the client pays.\n\nWhy freelancers switch to Acme\nCard and bank payments on every invoice. Payment reminders that sound like you, not a robot. A dashboard that shows who paid and who is late. Exports for your accountant at the end of the quarter.\n\nStart free with 10 invoices a month. When you need more, paid plans start at $12 a month. Try the invoicing software free today and stop chasing late payments.',
+  targets: 'invoicing software\nlate payments\npayment reminders\ninvoice template',
+  stop: true,
+};
+const KD_HTML121 = '<html><head><title>Invoicing software for freelancers</title><style>body{color:red}</style></head><body><h1>Invoicing software that chases late payments</h1><p>Send an invoice in under a minute and let payment reminders follow up for you.</p><h2>Why freelancers switch</h2><p>Card payments on every invoice, reminders that sound like you, and exports for your accountant.</p><script>var tracking = "invoicing software invoicing software";</script></body></html>';
+const KD_STUFFED121 = 'Cheap invoicing software, best invoicing software, invoicing software for freelancers, invoicing software for studios, invoicing software with reminders, invoicing software with card payments. Our invoicing software is the invoicing software every freelancer needs because invoicing software saves time.';
+function kdStripHtml121(input: string) {
+  const isHtml = /<\/?[a-z][\s\S]*>/i.test(input);
+  if (!isHtml) return { isHtml: false, text: input, headings: '' };
+  const title = (input.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '';
+  const heads = [...input.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/gi)].map((m) => m[1]);
+  const clean = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;|&apos;/g, "'").replace(/&quot;/g, '"');
+  let body = input
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<head[\s\S]*?<\/head>/gi, ' ')
+    .replace(/<\/(p|div|h[1-6]|li|tr|section|article|header|footer)>/gi, '\n\n')
+    .replace(/<br\s*\/?>/gi, '\n');
+  body = clean(body).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  return { isHtml: true, text: body, headings: clean([title, ...heads].join(' ')) };
+}
+function kdTokens121(text: string): string[][] {
+  // Segments split on punctuation/line breaks so phrases never cross them.
+  return text.toLowerCase().split(/[.!?,;:()[\]{}"“”\n]+/).map((seg) => seg.match(/[a-z0-9]+(?:'[a-z]+)?/g) || []).filter((s) => s.length);
+}
+function kdCountPhrase121(segments: string[][], phrase: string[]): number {
+  if (!phrase.length) return 0;
+  let count = 0;
+  segments.forEach((seg) => {
+    for (let i = 0; i + phrase.length <= seg.length; i++) {
+      if (phrase.every((w, k) => seg[i + k] === w)) count++;
+    }
+  });
+  return count;
+}
+function KeywordDensityTool() {
+  const [st, setSt] = useLocal120('zp-keyword-density-121', KD_EXAMPLE121);
+  const [tab, setTab] = useState<1 | 2 | 3>(2);
+  const r = useMemo(() => {
+    const stripped = kdStripHtml121(st.text);
+    const segments = kdTokens121(stripped.text);
+    const flat = segments.flat();
+    const total = flat.length;
+    const unique = new Set(flat).size;
+    const paragraphs = stripped.text.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    const targets = lines121(st.targets).slice(0, 20);
+    const first100 = flat.slice(0, 100);
+    const lastParaTokens = kdTokens121(paragraphs[paragraphs.length - 1] || '').flat();
+    const headingTokens = kdTokens121(stripped.headings).flat();
+    const contains = (hay: string[], phrase: string[]) => phrase.length > 0 && hay.some((_, i) => phrase.every((w, k) => hay[i + k] === w));
+    const targetRows = targets.map((t) => {
+      const phrase = t.toLowerCase().match(/[a-z0-9]+(?:'[a-z]+)?/g) || [];
+      const count = kdCountPhrase121(segments, phrase);
+      return {
+        target: t, count, density: total ? (count / total) * 100 : 0,
+        first: contains(first100, phrase), heading: stripped.isHtml ? contains(headingTokens, phrase) : null,
+        last: contains(lastParaTokens, phrase),
+      };
+    });
+    const topFor = (n: number) => {
+      const map = new Map<string, number>();
+      segments.forEach((seg) => {
+        for (let i = 0; i + n <= seg.length; i++) {
+          const gram = seg.slice(i, i + n);
+          if (st.stop && (KD_STOP121.has(gram[0]) || KD_STOP121.has(gram[gram.length - 1]))) continue;
+          if (n === 1 && st.stop && KD_STOP121.has(gram[0])) continue;
+          const key = gram.join(' ');
+          map.set(key, (map.get(key) || 0) + 1);
+        }
+      });
+      return [...map.entries()].map(([phrase, count]) => ({ phrase, count, density: total ? (count / total) * 100 : 0 }))
+        .filter((x) => n === 1 || x.count >= 2)
+        .sort((a, b) => b.count - a.count || a.phrase.localeCompare(b.phrase)).slice(0, 20);
+    };
+    return { stripped, total, unique, paragraphs: paragraphs.length, targetRows, found: targetRows.filter((t) => t.count > 0).length, tops: { 1: topFor(1), 2: topFor(2), 3: topFor(3) } as Record<number, { phrase: string; count: number; density: number }[]> };
+  }, [st]);
+  const csvFor = (rows: { phrase?: string; target?: string; count: number; density: number }[]) =>
+    ['phrase,times,density_percent', ...rows.map((x) => [csvEsc121(x.phrase || x.target || ''), x.count, x.density.toFixed(2)].join(','))].join('\n') + '\n';
+  const allCsv = 'target keywords\n' + csvFor(r.targetRows) + '\nsingle words\n' + csvFor(r.tops[1]) + '\n2-word phrases\n' + csvFor(r.tops[2]) + '\n3-word phrases\n' + csvFor(r.tops[3]);
+  const highlighted = useMemo(() => {
+    const phrases = r.targetRows.filter((t) => t.count > 0).map((t) => t.target).sort((a, b) => b.length - a.length);
+    if (!phrases.length) return [<span key="all">{r.stripped.text}</span>];
+    const re = new RegExp('\\b(' + phrases.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')\\b', 'gi');
+    const parts = r.stripped.text.split(re);
+    return parts.map((part, i) => phrases.some((p) => p.toLowerCase() === part.toLowerCase())
+      ? <mark key={i} className="rounded bg-[#ffdd00] px-0.5 text-[#14161c]">{part}</mark>
+      : <span key={i}>{part}</span>);
+  }, [r]);
+  return (
+    <div className="space-y-4">
+      <Field label="Paste copy or HTML">
+        <textarea className="input-field" rows={10} value={st.text} onChange={(e) => setSt({ ...st, text: (e.target as HTMLTextAreaElement).value })} />
+      </Field>
+      <Field label="Target keywords — one word or phrase per line, up to 20">
+        <textarea className="input-field" rows={4} value={st.targets} onChange={(e) => setSt({ ...st, targets: (e.target as HTMLTextAreaElement).value })} />
+      </Field>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={st.stop} onChange={(e) => setSt({ ...st, stop: (e.target as HTMLInputElement).checked })} />
+        Leave out stop words — words like the, and, for and with are skipped in the top lists and at the edges of phrases
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <span className="text-xs font-semibold">Try an example:</span>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(KD_EXAMPLE121)}>Landing page copy</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...KD_EXAMPLE121, text: KD_HTML121 })}>Blog post HTML</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...KD_EXAMPLE121, text: KD_STUFFED121 })}>Stuffed copy</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: '', targets: '', stop: true })}>Clear</button>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Words" value={String(r.total)} sub="in your copy" />
+        <Stat120 label="Unique words" value={String(r.unique)} />
+        <Stat120 label="Paragraphs" value={String(r.paragraphs)} />
+        <Stat120 label="Keywords found" value={r.found + ' of ' + r.targetRows.length} />
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+        <p className="text-sm font-bold">There is no ideal keyword density</p>
+        <p className="mt-1 text-sm">No search engine publishes a target percentage, and Google lists keyword stuffing as spam that can push a page down. Write for the reader. Use the counts to spot a word you repeat by accident, or a key phrase you forgot to use at all.</p>
+      </div>
+      {r.targetRows.length ? (
+        <div>
+          <p className="mb-2 text-sm font-bold">Target keywords</p>
+          {r.targetRows.map((t) => (
+            <p key={t.target} className="mt-1 text-sm">
+              <strong>{t.target}</strong>{' '}
+              {t.count ? t.count + (t.count === 1 ? ' time' : ' times') + ', ' + t.density.toFixed(1) + '% · First 100 words: ' + (t.first ? 'yes' : 'no') + ' · Title or H1/H2: ' + (t.heading === null ? 'n/a' : t.heading ? 'yes' : 'no') + ' · Last paragraph: ' + (t.last ? 'yes' : 'no') : 'Not found'}
+            </p>
+          ))}
+          <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Density is times used divided by all {r.total} words. Matches are whole words in the same order, any case; plurals and other forms count separately.{r.stripped.isHtml ? '' : ' The title and heading check needs HTML.'}</p>
+        </div>
+      ) : null}
+      <div>
+        <p className="mb-2 text-sm font-bold">Where your keywords are</p>
+        <div className="whitespace-pre-wrap rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 text-sm leading-relaxed dark:border-[#323238] dark:bg-[#161618]">{highlighted}</div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {([1, 2, 3] as const).map((n) => (
+          <button key={n} type="button" aria-pressed={tab === n} className={(tab === n ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setTab(n)}>{n === 1 ? 'Single words' : n + '-word phrases'}</button>
+        ))}
+        <CopyBtn text={allCsv} label="Copy all as CSV" />
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <caption className="p-3 text-left text-sm font-bold">Top {tab === 1 ? 'single words' : tab + '-word phrases'}</caption>
+          <thead><tr className={row120}><th className={th120}>{tab === 1 ? 'Word' : 'Phrase'}</th><th className={th120}>Times</th><th className={th120}>Density</th></tr></thead>
+          <tbody>
+            {r.tops[tab].map((x) => (
+              <tr key={x.phrase} className={row120}><td className={td120}>{x.phrase}</td><td className={td120}>{x.count}</td><td className={td120}>{x.density.toFixed(1)}%</td></tr>
+            ))}
+            {!r.tops[tab].length ? <tr className={row120}><td className={td120} colSpan={3}>Nothing repeats here yet. Phrases used only once are hidden, and phrases never cross a full stop, comma or line break.</td></tr> : null}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={csvFor(r.tops[tab])} label={'Copy top ' + (tab === 1 ? 'words' : tab + '-word phrases') + ' as CSV'} />
+        <DlBtn text={allCsv} filename="keyword-density.csv" label="Download all as CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(KD_EXAMPLE121)}>Reset and forget my inputs</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">With HTML, scripts, styles and the page head are dropped, block tags become paragraph breaks, and the title, H1 and H2 are kept aside for the placement checks. Nothing is fetched and nothing is uploaded; your text is saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -14057,6 +15084,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'investor-pipeline-tracker': return <PipelineTool />;
     case 'investor-update-generator': return <InvestorUpdateTool />;
     case 'jargon-finder': return <JargonTool />;
+    case 'job-description-builder': return <JobDescTool />;
+    case 'jobs-to-be-done-builder': return <JtbdTool />;
+    case 'jsonl-validator': return <JsonlTool />;
+    case 'kanban-board': return <KanbanTool />;
+    case 'kano-model-analyzer': return <KanoTool />;
+    case 'keyword-density-checker': return <KeywordDensityTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
