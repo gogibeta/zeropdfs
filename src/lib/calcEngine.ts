@@ -96,51 +96,71 @@ export function lcm2(a: number, b: number): number {
 }
 export function lcmN(nums: number[]): number { return nums.reduce((l, n) => lcm2(l, n), 1); }
 
-export interface Frac { num: number; den: number }
+export interface Frac { num: bigint; den: bigint }
+export const FRACTION_INPUT_LIMIT = 128;
+
 export function parseFraction(s: string): Frac {
   const t = s.trim();
-  const mixed = t.match(/^(-?\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+  if (!t) throw new Error('Enter both operands.');
+  if (t.length > FRACTION_INPUT_LIMIT) throw new Error(`Enter at most ${FRACTION_INPUT_LIMIT} characters per operand.`);
+
+  const mixed = t.match(/^([+-]?)(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
   if (mixed) {
-    const whole = Number(mixed[1]);
-    const num = Number(mixed[2]);
-    const den = Number(mixed[3]);
-    if (den === 0) throw new Error('Denominator cannot be zero.');
-    return simplifyFrac({ num: whole * den + (whole < 0 ? -num : num), den });
+    const den = BigInt(mixed[4]);
+    const sign = mixed[1] === '-' ? -1n : 1n;
+    return simplifyFrac({ num: sign * (BigInt(mixed[2]) * den + BigInt(mixed[3])), den });
   }
-  const m = t.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
-  if (m) {
-    const den = Number(m[2]);
-    if (den === 0) throw new Error('Denominator cannot be zero.');
-    return simplifyFrac({ num: Number(m[1]), den });
+
+  const ratio = t.match(/^([+-]?\d+)\s*\/\s*([+-]?\d+)$/);
+  if (ratio) return simplifyFrac({ num: BigInt(ratio[1]), den: BigInt(ratio[2]) });
+
+  // Parse the decimal digits as integers before doing any arithmetic. The
+  // exponent is bounded independently so short inputs cannot create huge values.
+  const decimal = t.match(/^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:e([+-]?\d+))?$/i);
+  if (!decimal) throw new Error('Enter a fraction, mixed number, whole number, or decimal.');
+  const [, sign, whole = '', tail, leadingTail, power] = decimal;
+  const fractional = tail ?? leadingTail ?? '';
+  const exponent = Number(power ?? '0');
+  if (Math.abs(exponent) > FRACTION_INPUT_LIMIT) {
+    throw new Error(`Enter an exponent from −${FRACTION_INPUT_LIMIT} to ${FRACTION_INPUT_LIMIT}.`);
   }
-  const n = Number(t);
-  if (!Number.isFinite(n)) throw new Error('Enter a fraction like 3/4, a mixed number like 1 1/2, or a whole number.');
-  return simplifyFrac({ num: n, den: 1 });
+  const n = (sign === '-' ? -1n : 1n) * BigInt(whole + fractional);
+  const scale = fractional.length - exponent;
+  return scale >= 0
+    ? simplifyFrac({ num: n, den: 10n ** BigInt(scale) })
+    : { num: n * (10n ** BigInt(-scale)), den: 1n };
 }
-export function simplifyFrac(f: Frac): Frac {
-  const g = gcd2(f.num, f.den) || 1;
-  let num = f.num / g;
-  let den = f.den / g;
-  if (den < 0) { num = -num; den = -den; }
-  return { num, den };
+export function simplifyFrac({ num, den }: Frac): Frac {
+  if (den === 0n) throw new Error('Denominator cannot be zero.');
+  if (den < 0n) { num = -num; den = -den; }
+  let a = num < 0n ? -num : num;
+  let b = den;
+  while (b !== 0n) [a, b] = [b, a % b];
+  return { num: num / a, den: den / a };
 }
 export function fracOp(a: Frac, b: Frac, op: '+' | '-' | '*' | '/'): Frac {
   if (op === '+') return simplifyFrac({ num: a.num * b.den + b.num * a.den, den: a.den * b.den });
   if (op === '-') return simplifyFrac({ num: a.num * b.den - b.num * a.den, den: a.den * b.den });
   if (op === '*') return simplifyFrac({ num: a.num * b.num, den: a.den * b.den });
-  if (b.num === 0) throw new Error('Cannot divide by zero.');
+  if (b.num === 0n) throw new Error('Cannot divide by zero.');
   return simplifyFrac({ num: a.num * b.den, den: a.den * b.num });
 }
-export function fracToString(f: Frac): string {
-  if (f.den === 1) return String(f.num);
-  const sign = f.num < 0 ? '-' : '';
-  const abs = Math.abs(f.num);
-  if (abs > f.den) {
-    const whole = Math.floor(abs / f.den);
-    const rem = abs % f.den;
-    return rem === 0 ? `${sign}${whole}` : `${sign}${whole} ${rem}/${f.den}`;
-  }
-  return `${sign}${abs}/${f.den}`;
+export function fracToString({ num, den }: Frac): string {
+  if (den === 1n) return String(num);
+  const sign = num < 0n ? '-' : '';
+  const abs = num < 0n ? -num : num;
+  const whole = abs / den;
+  const rem = abs % den;
+  return `${sign}${whole ? `${whole} ` : ''}${rem}/${den}`;
+}
+
+export function fracToDecimal({ num, den }: Frac): { text: string; exact: boolean } {
+  const unit = 1000000n;
+  const scaled = (num < 0n ? -num : num) * unit;
+  const remainder = scaled % den;
+  const rounded = scaled / den + (2n * remainder >= den ? 1n : 0n);
+  const text = `${num < 0n ? '-' : ''}${rounded / unit}.${String(rounded % unit).padStart(6, '0')}`;
+  return { text, exact: remainder === 0n };
 }
 
 // ---------------------------------------------------------------- Statistics

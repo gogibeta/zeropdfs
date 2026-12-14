@@ -198,26 +198,40 @@ ${pdfjsAssetPath}/*
 `
 );
 
-// 6. Service Worker v3 — includes the durable AI-model cache (zeropdf-ai-models-v1):
-// the ~42 MB background-removal model + the person-segmentation model are
-// stored permanently in Cache Storage after the first download, so repeat
-// cutouts never re-download. The activate filter must keep AI_CACHE.
+// 6. Service worker: a versioned public shell plus the existing durable
+// runtime and AI caches. Only explicitly retired ZeroPDF names are deleted.
 fs.writeFileSync(
   path.join(PUB, 'sw.js'),
-  `const STATIC_CACHE = 'zeropdf-astro-v3';
+  `const STATIC_CACHE = 'zeropdf-astro-v4';
 const RUNTIME_CACHE = 'zeropdf-astro-rt-v3';
 const AI_CACHE = 'zeropdf-ai-models-v1';
+const RETIRED_CACHES = ['zeropdf-astro-v3'];
+const PUBLIC_SHELL = new Set(['/', '/manifest.json', '/favicon.svg']);
 const PDF_CODECS = new Set(${JSON.stringify(jpeg2000Codecs.map((name) => `${pdfjsAssetPath}/${name}`))});
 const AI_PREFIXES = [
   'https://huggingface.co/edgetools/u2netp/resolve/main/',
   'https://huggingface.co/Xenova/modnet/resolve/main/onnx/',
   'https://huggingface.co/Orangebot/ormbg-ONNX/resolve/main/onnx/',
 ];
-self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll(['/', '/manifest.json', '/favicon.svg']))); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== STATIC_CACHE && k !== RUNTIME_CACHE && k !== AI_CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(STATIC_CACHE).then((c) => c.addAll([...PUBLIC_SHELL]))); });
+self.addEventListener('activate', (e) => {
+  e.waitUntil(Promise.all(RETIRED_CACHES.map((name) => caches.delete(name))).then(() => self.clients.claim()));
+});
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
+  // Serve the three installed public shell responses only if the network is
+  // unreachable. Online redirects and HTTP errors still come from the server.
+  // Never add visited tool pages, query variants, or user input to this cache.
+  if (u.origin === self.location.origin && PUBLIC_SHELL.has(u.pathname) && !u.search) {
+    e.respondWith(fetch(e.request).catch(async (error) => {
+      const cache = await caches.open(STATIC_CACHE).catch(() => null);
+      const stored = cache && await cache.match(e.request).catch(() => undefined);
+      if (stored) return stored;
+      throw error;
+    }));
+    return;
+  }
   // Never precache optional decoders. Keep a versioned same-origin copy only
   // after the browser actually asks for it, so a loaded tool can reuse it offline.
   if (u.origin === self.location.origin && PDF_CODECS.has(u.pathname) && !u.search) {
@@ -251,7 +265,20 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (u.pathname.startsWith('/_astro/') || u.pathname.startsWith('/fonts/') || u.hostname.includes('fonts.gstatic.com') || u.hostname.includes('cdn.jsdelivr.net')) {
-    e.respondWith(caches.match(e.request).then((c) => c || fetch(e.request).then((r) => { if (r && r.ok) { const cp = r.clone(); caches.open(RUNTIME_CACHE).then((ca) => ca.put(e.request, cp)); } return r; })));
+    let saved;
+    const result = (async () => {
+      // Another app's same-origin cache may contain the same URL. Read only
+      // this worker's runtime cache, just as with the optional PDF codecs.
+      const cache = await caches.open(RUNTIME_CACHE).catch(() => null);
+      const stored = cache && await cache.match(e.request).catch(() => undefined);
+      if (stored) return stored;
+      const response = await fetch(e.request);
+      if (cache && response.ok) saved = cache.put(e.request, response.clone()).catch(() => {});
+      return response;
+    })();
+    e.respondWith(result);
+    // Keep the asynchronous write alive without delaying the online response.
+    e.waitUntil(result.then(() => saved, () => undefined));
   }
 });`
 );

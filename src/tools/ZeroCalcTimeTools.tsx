@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { ToolDef } from '../data/tools';
 import {
   numberToWords, amountInWords, intToRoman, romanToInt,
-  parseFraction, fracOp, fracToString, percentile, weightedMean,
+  parseFraction, fracOp, fracToString, fracToDecimal, FRACTION_INPUT_LIMIT, percentile, weightedMean,
   simplifyRatio, gcdN, lcmN, savingsMonths, annualizedRoi,
   parseDuration, formatDuration, addDaysISO, addBusinessDaysISO,
   relativePhrase, convertTimezone, TIMEZONES,
@@ -208,17 +208,102 @@ function FactorialCalculator() {
   );
 }
 
+const DECIMAL_TOKEN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+function LogarithmCalculator() {
+  const [value, setValue] = useState('10000');
+  const [base, setBase] = useState('10');
+  const read = (text: string) => DECIMAL_TOKEN.test(text.trim()) ? Number(text.trim()) : NaN;
+  const v = read(value);
+  const b = read(base);
+  const valueInvalid = !Number.isFinite(v) || v <= 0;
+  const baseInvalid = !Number.isFinite(b) || b <= 0 || b === 1;
+  const message = valueInvalid ? 'Enter a finite value greater than 0.' :
+    baseInvalid ? 'Enter a finite log base greater than 0 and not equal to 1.' : '';
+  const ln = message ? 0 : Math.log(v);
+  return (
+    <div className="min-w-0 space-y-4 text-xs">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label>Value <input type="text" inputMode="decimal" className="input-field mt-1 font-mono"
+          value={value} onChange={(e) => setValue(e.target.value)} aria-invalid={valueInvalid || undefined} /></label>
+        <label>Log base <input type="text" inputMode="decimal" className="input-field mt-1 font-mono"
+          value={base} onChange={(e) => setBase(e.target.value)} aria-invalid={baseInvalid || undefined} /></label>
+      </div>
+      <p className="text-neutral-600 dark:text-neutral-300">Results are approximate and rounded to six decimal places.</p>
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1" style={{ overflowWrap: 'anywhere' }}>
+        {message ? <span role="alert" className="text-red-700 dark:text-red-300">{message}</span> : (
+          <>
+            <div>log{base.trim()}({value.trim()}) = <strong>{(ln / Math.log(b)).toFixed(6)}</strong></div>
+            <div>log₁₀({value.trim()}) = <strong>{Math.log10(v).toFixed(6)}</strong> • ln({value.trim()}) = <strong>{ln.toFixed(6)}</strong> • log₂({value.trim()}) = <strong>{Math.log2(v).toFixed(6)}</strong></div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function isPrime(n: number) {
+  if (n < 2) return false;
+  if (n < 4) return true;
+  if (n % 2 === 0 || n % 3 === 0) return false;
+  // After 2 and 3, prime factors can only be 6k − 1 or 6k + 1.
+  const limit = Math.floor(Math.sqrt(n));
+  for (let f = 5; f <= limit; f += 6) {
+    if (n % f === 0 || n % (f + 2) === 0) return false;
+  }
+  return true;
+}
+
+function PrimeChecker() {
+  const [raw, setRaw] = useState('10000');
+  const text = raw.trim();
+  const n = Number(text);
+  // Validate the text too: Number("13.00000000000000001") has already lost the fractional part.
+  const validText = /^\+?\d+(?:\.0*)?$/.test(text);
+  const message = !validText ? 'Enter a non-negative whole number.' :
+    !Number.isSafeInteger(n) ? 'Enter a whole number no larger than 9,007,199,254,740,991.' : '';
+  return (
+    <div className="space-y-4 text-xs">
+      <label>Whole number <input type="text" inputMode="numeric" value={raw} onChange={(e) => setRaw(e.target.value)}
+        className="input-field mt-1 font-mono" aria-invalid={!!message || undefined} aria-describedby="prime-limit" /></label>
+      <p id="prime-limit" className="text-neutral-600 dark:text-neutral-300">Supported range: 0 to 9,007,199,254,740,991.</p>
+      <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
+        {message ? <span role="alert" className="text-red-700 dark:text-red-300">{message}</span>
+          : <output>{n} is {isPrime(n) ? 'a PRIME number' : 'NOT prime'}</output>}
+      </div>
+    </div>
+  );
+}
+
+function parseWeightedList(raw: string, label: 'values' | 'weights'): number[] {
+  if (!raw.trim()) throw new Error(`Enter at least one of the ${label}.`);
+  const parts = raw.trim().split(',');
+  if (parts.some((part) => !part.trim())) throw new Error(`The ${label} list has a missing entry.`);
+  return parts.flatMap((part) => part.trim().split(/\s+/)).map((token) => {
+    const n = Number(token);
+    if (!DECIMAL_TOKEN.test(token) || !Number.isFinite(n)) {
+      throw new Error(`Enter only finite numbers for ${label}.`);
+    }
+    if (Math.abs(n) > Number.MAX_SAFE_INTEGER) {
+      throw new Error(`A number in the ${label} exceeds this calculator's precision range.`);
+    }
+    return n;
+  });
+}
+
 export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   if (s === 'factorial-calculator') return <FactorialCalculator />;
+  if (s === 'logarithm-calculator') return <LogarithmCalculator />;
+  if (s === 'prime-checker') return <PrimeChecker />;
   const [a, setA] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 70 : s === 'discount-calculator' ? 200 : s === 'tip-calculator' || s === 'split-bill' ? 120 : s === 'percentage-calculator' ? 250 : 10000);
   const [b, setB] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 175 : s === 'discount-calculator' ? 20 : s === 'tip-calculator' || s === 'split-bill' ? 15 : s === 'percentage-calculator' ? 20 : 10);
-  const [c, setC] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 30 : s === 'tip-calculator' || s === 'split-bill' ? 4 : s === 'discount-calculator' || s === 'gcd-lcm' ? 0 : s === 'logarithm-calculator' ? 10 : 5);
+  const [c, setC] = useState(s === 'bmi-calculator' || s === 'calorie-calculator' ? 30 : s === 'tip-calculator' || s === 'split-bill' ? 4 : s === 'discount-calculator' || s === 'gcd-lcm' ? 0 : 5);
   // Unit Converter state (a real converter, not the generic calculator below)
   const [unitCat, setUnitCat] = useState('length');
   const [unitFrom, setUnitFrom] = useState('m');
   const [unitTo, setUnitTo] = useState('km');
-  const [textVal, setTextVal] = useState('10, 20, 30, 40, 50');
+  const [textVal, setTextVal] = useState(s === 'weighted-average' ? '80, 90' : '10, 20, 30, 40, 50');
   const [date1, setDate1] = useState(s === 'age-calculator' ? '1999-05-15' : new Date().toISOString().slice(0, 10));
   const [date2, setDate2] = useState(new Date().toISOString().slice(0, 10));
   const [seconds, setSeconds] = useState(s === 'pomodoro-timer' ? 1500 : 0);
@@ -277,7 +362,6 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   const [tsInput, setTsInput] = useState(String(Math.floor(Date.now() / 1000)));
   const [calGender, setCalGender] = useState<'male' | 'female'>('male');
   const [calActivity, setCalActivity] = useState(1.55);
-  const [logBase, setLogBase] = useState(10);
   const [pct, setPct] = useState(90);
   const [weights, setWeights] = useState('3, 1');
   const [cdMin, setCdMin] = useState(5);
@@ -545,10 +629,11 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     let err = '';
     try {
       const r = fracOp(parseFraction(fracA), parseFraction(fracB), fracOpSel);
-      out = `${fracToString(r)}  =  ${(r.num / r.den).toFixed(6)}`;
+      const { text, exact } = fracToDecimal(r);
+      out = `${fracToString(r)} ${exact ? '=' : '≈'} ${text}`;
     } catch (e: any) { err = e.message; }
     return (
-      <div className="space-y-4 text-xs">
+      <div className="min-w-0 space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-3">
           <label>First fraction <input type="text" value={fracA} onChange={(e) => setFracA(e.target.value)} placeholder="e.g. 1/2 or 1 1/2" className="input-field mt-1 font-mono" /></label>
           <label>Operation
@@ -561,8 +646,12 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
           </label>
           <label>Second fraction <input type="text" value={fracB} onChange={(e) => setFracB(e.target.value)} placeholder="e.g. 1/3" className="input-field mt-1 font-mono" /></label>
         </div>
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold">
-          {err ? <span className="text-red-600">{err}</span> : out}
+        <p className="text-neutral-600 dark:text-neutral-300">
+          Enter a fraction, mixed number, whole number, or decimal. Limit: {FRACTION_INPUT_LIMIT} characters per operand.
+          The fraction is exact; ≈ shows the decimal rounded to six places.
+        </p>
+        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold" style={{ overflowWrap: 'anywhere' }}>
+          {err ? <span role="alert" className="text-red-700 dark:text-red-300">{err}</span> : <output>{out}</output>}
         </div>
       </div>
     );
@@ -765,24 +854,6 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  // Logarithm calculator — log-base input (was: log₁₀ + ln only).
-  if (s === 'logarithm-calculator') {
-    const v = Math.max(1e-12, a);
-    const lb = Math.log(v) / Math.log(Math.max(1.0001, logBase));
-    return (
-      <div className="space-y-4 text-xs">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <NumField label="Value" value={a} onChange={setA} />
-          <NumField label="Log base" value={logBase} onChange={setLogBase} />
-        </div>
-        <div className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold space-y-1">
-          <div>log{logBase}({a}) = <strong>{lb.toFixed(6)}</strong></div>
-          <div>log₁₀({a}) = <strong>{Math.log10(v).toFixed(6)}</strong> • ln({a}) = <strong>{Math.log(v).toFixed(6)}</strong> • log₂({a}) = <strong>{(Math.log(v) / Math.log(2)).toFixed(6)}</strong></div>
-        </div>
-      </div>
-    );
-  }
-
   // Time calculator — add/subtract durations (multi-row) or add a duration
   // to a clock time. (Was: the date-difference tool — the wrong tool entirely.)
   if (s === 'time-calculator') {
@@ -887,23 +958,32 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   // Statistics / Average / StdDev
   if (['average-calculator', 'statistics-calculator', 'standard-deviation', 'percentile-calculator', 'weighted-average'].includes(s)) {
     const stdDev = s === 'standard-deviation';
+    const weightedMode = s === 'weighted-average';
     const values = textVal.split(/[\s,]+/);
     const tokens = stdDev ? values.filter(Boolean) : values;
     const decimal = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
     const stdInvalid = stdDev && tokens.some((value) => !decimal.test(value) || !Number.isFinite(Number(value)));
-    const nums = stdInvalid ? [] : tokens.map(Number).filter((n) => !Number.isNaN(n)).sort((x, y) => x - y);
+    let pairedValues: number[] = [];
+    let weighted = '';
+    let weightedErr = '';
+    if (weightedMode) {
+      try {
+        pairedValues = parseWeightedList(textVal, 'values');
+        const wts = parseWeightedList(weights, 'weights');
+        const value = weightedMean(pairedValues, wts);
+        if (!Number.isFinite(value)) throw new Error('The result exceeds this calculator’s numeric range.');
+        weighted = value.toFixed(4);
+      } catch (e: any) { weightedErr = e.message; }
+    }
+    // Percentiles and median need sorted values; weights match entry order.
+    const nums = (weightedMode ? [...pairedValues] : stdInvalid ? [] : tokens.map(Number).filter((n) => !Number.isNaN(n)))
+      .sort((x, y) => x - y);
     const stdMessage = stdInvalid ? 'Enter only finite numbers, separated by commas or spaces.' :
       stdDev && !nums.length ? 'Enter at least one number.' : '';
     const sum = nums.reduce((acc, x) => acc + x, 0);
     const mean = nums.length ? sum / nums.length : 0;
     const median = nums.length ? (nums.length % 2 ? nums[Math.floor(nums.length / 2)] : (nums[nums.length / 2 - 1] + nums[nums.length / 2]) / 2) : 0;
     const variance = nums.length ? nums.reduce((acc, x) => acc + (x - mean) ** 2, 0) / nums.length : 0;
-    const wts = weights.split(/[\s,]+/).map(Number).filter((n) => !Number.isNaN(n));
-    let weighted = '';
-    let weightedErr = '';
-    if (s === 'weighted-average') {
-      try { weighted = nums.length ? weightedMean(nums, wts).toFixed(4) : '—'; } catch (e: any) { weightedErr = e.message; }
-    }
     let pctVal = '';
     if (s === 'percentile-calculator' && nums.length) {
       try { pctVal = percentile(nums, pct).toFixed(4); } catch (e: any) { pctVal = '—'; }
@@ -911,8 +991,8 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     return (
       <div className="space-y-3 text-xs">
         <label>Numbers (comma-separated) <input value={textVal} onChange={(e) => setTextVal(e.target.value)} aria-invalid={stdInvalid || undefined} aria-describedby={stdMessage ? "stddev-input-message" : undefined} className="input-field font-mono mt-1" placeholder="Comma-separated numbers..." /></label>
-        {s === 'weighted-average' && (
-          <label>Weights (same count, comma-separated — e.g. 3, 1 for 80×3 + 90×1) <input value={weights} onChange={(e) => setWeights(e.target.value)} className="input-field font-mono mt-1" placeholder="3, 1" /></label>
+        {weightedMode && (
+          <label>Weights (same order as numbers) <input value={weights} onChange={(e) => setWeights(e.target.value)} className="input-field font-mono mt-1" placeholder="3, 1" /></label>
         )}
         {s === 'percentile-calculator' && (
           <NumField label="Percentile (0–100)" value={pct} onChange={setPct} />
@@ -928,9 +1008,10 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
             <div>Std Dev: <strong>{Math.sqrt(variance).toFixed(4)}</strong></div>
           </div>
         )}
-        {s === 'weighted-average' && (
+        {weightedMode && (
           <div className="rounded-xl border p-4 font-mono text-sm font-semibold">
-            {weightedErr ? <span className="text-red-600">{weightedErr} — {nums.length} values, {wts.length} weights.</span> : <>Weighted Mean: <strong>{weighted}</strong> (plain mean would be {mean.toFixed(4)})</>}
+            {weightedErr ? <span role="alert" className="text-red-700 dark:text-red-300">{weightedErr}</span>
+              : <>Weighted Mean: <strong>{weighted}</strong> (plain mean would be {mean.toFixed(4)})</>}
           </div>
         )}
         {s === 'percentile-calculator' && nums.length > 0 && (
@@ -1203,14 +1284,7 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       return `GCD(${nums.join(', ')}) = ${gcdN(nums)} • LCM = ${lcmN(nums)}`;
     }
     if (s === 'exponent-calculator') return `${a}^${b} = ${Math.pow(a, b).toPrecision(10)}`;
-    if (s === 'logarithm-calculator') return `log₁₀(${a}) = ${Math.log10(Math.max(1e-12, a)).toFixed(6)} • ln(${a}) = ${Math.log(Math.max(1e-12, a)).toFixed(6)}`;
     if (s === 'modulo-calculator') return `${a} mod ${b} = ${b ? (((a % b) + b) % b) : 'undefined'}`;
-    if (s === 'prime-checker') {
-      const n = Math.floor(Math.abs(a));
-      let prime = n > 1;
-      for (let i = 2; i * i <= n; i++) if (n % i === 0) { prime = false; break; }
-      return `${n} is ${prime ? 'a PRIME number' : 'NOT prime'}`;
-    }
     if (s === 'number-base-converter') {
       const n = Math.floor(Math.abs(a));
       return `Dec: ${n} | Bin: ${n.toString(2)} | Oct: ${n.toString(8)} | Hex: 0x${n.toString(16).toUpperCase()}`;
