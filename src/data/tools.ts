@@ -954,6 +954,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Business & Collab",
     "module": "zp-devrel"
   },
+  {
+    "slug": "lead-value-calculator",
+    "name": "Lead Value Calculator",
+    "desc": "Use your close rate, or MQL and SQL rates, with customer value to see what a lead is worth and the most you can pay per lead.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "lean-canvas-builder",
+    "name": "Lean Canvas Builder",
+    "desc": "Fill the 9 Lean Canvas boxes in the classic layout, start from an example, then export a clean PNG, PDF or Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "lifetime-deal-calculator",
+    "name": "Lifetime Deal Calculator",
+    "desc": "Compare a one-off lifetime deal with the subscriptions you give up, see when subscriptions overtake it and what support keeps costing.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "lighthouse-report-viewer",
+    "name": "Lighthouse Report Viewer",
+    "desc": "Open a Lighthouse JSON report to see category scores, core metrics like LCP and CLS, and failed audits sorted by estimated savings.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "loan-and-venture-debt-calculator",
+    "name": "Loan and Venture Debt Calculator",
+    "desc": "See monthly payments, total interest, fees, balloon and the real yearly cost of a loan or venture debt deal, with a full repayment schedule.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "ltv-calculator",
+    "name": "LTV Calculator",
+    "desc": "Work out customer lifetime value from revenue per customer, gross margin and churn, and check your LTV:CAC ratio and payback.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
