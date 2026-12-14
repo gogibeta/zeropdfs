@@ -2748,14 +2748,14 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "exif-remover",
     "name": "EXIF Remover",
-    "desc": "100% browser-based EXIF Remover \u2014 instant local processing, zero upload.",
+    "desc": "Remove EXIF, GPS location, XMP, IPTC and thumbnails from photos of any size without re-encoding — pixels stay bit-identical. Batch clean JPEG, PNG, HEIC, WebP, TIFF and PDF, then verify zero metadata remains.",
     "category": "Image & Design",
     "module": "zp-image"
   },
 {
     "slug": "exif-viewer",
     "name": "EXIF Viewer",
-    "desc": "100% browser-based EXIF Viewer \u2014 instant local processing, zero upload.",
+    "desc": "See all metadata like ExifTool: EXIF, GPS coordinates with map link, XMP, IPTC, ICC profile, Photoshop data and C2PA — grouped, searchable, exportable as JSON. Works on every image format and PDF, zero upload.",
     "category": "Image & Design",
     "module": "zp-image"
   },
@@ -3252,7 +3252,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "image-metadata",
     "name": "Image Metadata",
-    "desc": "100% browser-based Image Metadata \u2014 instant local processing, zero upload.",
+    "desc": "Inspect and strip image metadata in all formats — JPEG, PNG, GIF, WebP, HEIC/HEIF, AVIF, JPEG XL, TIFF/DNG/RAW, BMP, ICO, PSD, SVG, EXR and PDF. Lossless cleaning, no size limit, batch + ZIP download.",
     "category": "Image & Design",
     "module": "zp-image"
   },
@@ -4281,7 +4281,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "remove-metadata",
     "name": "Remove Metadata",
-    "desc": "100% browser-based Remove Metadata \u2014 instant local processing, zero upload.",
+    "desc": "ExifTool-grade metadata cleaner: view every EXIF, GPS, XMP, IPTC, ICC and C2PA field, then remove all of it losslessly (no re-encode, no size limit) from JPEG, PNG, WebP, HEIC, TIFF/RAW, AVIF, JPEG XL and PDF — 100% in your browser.",
     "category": "Image & Design",
     "module": "zp-image"
   },
@@ -5525,7 +5525,7 @@ export const TOOLS: ToolDef[] = [
 {
     "slug": "exif-gps-inspector",
     "name": "Image Size & EXIF Audit",
-    "desc": "Check image dimensions, megapixels, and strip embedded camera metadata.",
+    "desc": "Audit dimensions, megapixels, EXIF and GPS location, then strip camera metadata losslessly from any image format or PDF — with a verified-clean re-read of every file.",
     "category": "Image & Design",
     "module": "zp-extra"
   },
