@@ -15,6 +15,85 @@ const XP_RATES: Record<'all' | 'tech' | 'finance' | 'other' | 'few', { label: st
   few: { label: 'Few verified viewers (under 15% of impressions)', short: 'Few verified viewers', n: 4, min: 0.07, p25: 0.08, median: 0.13, p75: 0.18, max: 0.2 },
 };
 
+function parseProbabilityCount(raw: string): { count: number | null; error: string } {
+  const text = raw.trim();
+  if (!text) return { count: null, error: 'This count is required.' };
+  const digits = /^\+?(\d+)(?:\.0+)?$/.exec(text);
+  if (!digits) return { count: null, error: 'Enter a non-negative whole number.' };
+  const count = Number(digits[1]);
+  if (!Number.isSafeInteger(count)) {
+    return { count: null, error: 'Enter a whole number no larger than 9,007,199,254,740,991.' };
+  }
+  return { count, error: '' };
+}
+
+function ProbabilityCalculator() {
+  const labels = ['Favorable Outcomes', 'Total Outcomes', 'Independent Trials'];
+  const [raw, setRaw] = useState(['1', '6', '2']);
+  const parsed = raw.map(parseProbabilityCount);
+  const [favorable, total, trials] = parsed.map((entry) => entry.count);
+  const errors = parsed.map((entry) => entry.error);
+  if (total === 0) errors[1] = 'Total outcomes must be at least 1.';
+  if (total !== null && total > 0 && favorable !== null && favorable > total) {
+    errors[0] = 'Favorable outcomes cannot exceed total outcomes.';
+  }
+
+  let result = '';
+  if (!errors.some(Boolean) && favorable !== null && total !== null && total > 0 && trials !== null) {
+    const p = favorable / total;
+    let all = 0;
+    let any = 0;
+    if (trials === 0) {
+      all = 1;
+    } else if (favorable === total) {
+      all = 1;
+      any = 1;
+    } else if (favorable > 0) {
+      // Use integral counts for the complement and avoid subtracting nearly
+      // equal floating-point values when success or failure is rare.
+      const q = (total - favorable) / total;
+      const logP = p <= 0.5 ? Math.log(p) : Math.log1p(-q);
+      const logQ = q <= 0.5 ? Math.log(q) : Math.log1p(-p);
+      all = Math.exp(trials * logP);
+      any = -Math.expm1(trials * logQ);
+    }
+    result = `Single Trial: ${(p * 100).toFixed(2)}% • All ${trials} trials: ${(all * 100).toFixed(3)}% • At least once: ${(any * 100).toFixed(2)}%`;
+  }
+
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {labels.map((label, i) => {
+          const errorId = `probability-count-${i}-error`;
+          return (
+            <div key={label} className="min-w-0">
+              <label>
+                {label}
+                <input type="text" inputMode="numeric" value={raw[i]}
+                  className="input-field mt-1 font-mono"
+                  aria-invalid={errors[i] ? true : undefined}
+                  aria-describedby={errors[i] ? `${errorId} probability-count-rules` : 'probability-count-rules'}
+                  onChange={(e) => {
+                    const value = e.currentTarget.value;
+                    setRaw((prev) => prev.map((old, j) => j === i ? value : old));
+                  }} />
+              </label>
+              {errors[i] && <p id={errorId} className="mt-1 text-red-700 dark:text-red-300">{errors[i]}</p>}
+            </div>
+          );
+        })}
+      </div>
+      <p id="probability-count-rules" className="text-neutral-600 dark:text-neutral-300">
+        Enter three whole counts from 0 to 9,007,199,254,740,991. Total outcomes must be at least 1.
+      </p>
+      <div role="status" aria-atomic="true" className="rounded-xl border-2 border-[#1a1917]/20 dark:border-[#e8e2d5]/20 bg-neutral-50 dark:bg-[#191816] p-5 font-mono text-sm font-bold break-words">
+        {result || 'Correct the counts above to calculate probabilities.'}
+      </div>
+      {result && trials === 0 && <p>No trials means no success occurred, so “at least once” is 0%. No trial failed, so “all 0 trials” is 100% by convention.</p>}
+    </div>
+  );
+}
+
 export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
 
@@ -56,7 +135,6 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     'ovulation-calculator': [28, 14, 0],
     'ohms-law-calculator': [12, 2, 0],
     'square-footage-calculator': [15, 20, 1],
-    'probability-calculator': [1, 6, 2],
     'debt-payoff-calculator': [15000, 18, 500],
     'retirement-calculator': [50000, 1000, 25],
     'rent-vs-buy-calculator': [400000, 2200, 6.5],
@@ -328,6 +406,8 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
       </div>
     );
   }
+
+  if (s === 'probability-calculator') return <ProbabilityCalculator />;
 
   if (s === 'attendance-calculator' || s === 'final-grade-calculator') {
     return <AcademicCalculator key={s} attendance={s === 'attendance-calculator'} />;
@@ -832,7 +912,6 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     'ovulation-calculator': ['Average Cycle Length (Days)', 'Luteal Phase (Days)', 'Last Period Day of Month'],
     'ohms-law-calculator': ['Voltage (V)', 'Current (A)', 'Resistance (Ω, optional)'],
     'square-footage-calculator': ['Length (ft)', 'Width (ft)', 'Cost per sq.ft ($)'],
-    'probability-calculator': ['Favorable Outcomes', 'Total Outcomes', 'Independent Trials'],
     'debt-payoff-calculator': ['Total Debt Balance', 'Annual APR (%)', 'Monthly Payment'],
     'retirement-calculator': ['Current Savings', 'Monthly Contribution', 'Years to Retirement'],
     'rent-vs-buy-calculator': ['Home Price', 'Monthly Rent', 'Mortgage Rate (%)'],
@@ -913,10 +992,6 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     if (s === 'square-footage-calculator') {
       const sqft = a * b;
       return `Area: ${sqft.toFixed(2)} sq.ft (${(sqft * 0.092903).toFixed(2)} sq.m)${c > 0 ? ` • Est. Cost: $${(sqft * c).toFixed(2)}` : ''}`;
-    }
-    if (s === 'probability-calculator') {
-      const p = b > 0 ? a / b : 0;
-      return `Single Trial: ${(p * 100).toFixed(2)}% • All ${c} trials: ${(Math.pow(p, c) * 100).toFixed(3)}% • At least once: ${((1 - Math.pow(1 - p, c)) * 100).toFixed(2)}%`;
     }
     if (s === 'debt-payoff-calculator') {
       const r = b / 1200;

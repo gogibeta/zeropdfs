@@ -1132,13 +1132,14 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     );
   }
 
+  if (s === 'percentage-change') return <PercentageChangeTool />;
+
   // Per-tool labeled inputs & exact domain formulas
   const LABELS: Record<string, [string, string, string]> = {
     'discount-calculator': ['Original Price', 'Discount (%)', 'Sales Tax (%)'],
     'tip-calculator': ['Bill Amount', 'Tip (%)', 'Split Between (People)'],
     'split-bill': ['Total Bill', 'Tip (%)', 'Number of People'],
     'percentage-calculator': ['Base Value (Y)', 'Percentage (X%)', 'Compare Value'],
-    'percentage-change': ['Initial Value', 'New Value', 'Optional Multiplier'],
     'bmi-calculator': ['Weight (kg)', 'Height (cm)', 'Age (years)'],
     'emi-calculator': ['Loan Principal', 'Annual Interest (%)', 'Tenure (Years)'],
     'loan-calculator': ['Loan Amount', 'Annual Interest (%)', 'Term (Years)'],
@@ -1249,7 +1250,6 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     if (s === 'calorie-calculator') { const bmr = 10 * a + 6.25 * b - 5 * c + 5; return `BMR: ${Math.round(bmr)} kcal/day • Maintenance (Moderate): ${Math.round(bmr * 1.55)} kcal/day • Fat Loss: ${Math.round(bmr * 1.55 - 500)} kcal/day`; }
     if (s === 'pace-calculator') { const mins = b + c / 60; const pace = a > 0 ? mins / a : 0; return `Pace: ${Math.floor(pace)}:${String(Math.round((pace % 1) * 60)).padStart(2, '0')} min/km • Speed: ${mins > 0 ? ((a / mins) * 60).toFixed(2) : 0} km/h`; }
     if (s === 'percentage-calculator') return `${b}% of ${a} = ${((a * b) / 100).toFixed(4)} • ${b} is ${c ? ((b / c) * 100).toFixed(2) : 0}% of ${c}`;
-    if (s === 'percentage-change') return `Change from ${a} to ${b} = ${a ? (((b - a) / a) * 100).toFixed(2) : 0}% (Delta: ${(b - a).toFixed(2)})`;
     if (s === 'rule-of-72') return `Doubling time at ${b}% = ${(72 / Math.max(0.01, b)).toFixed(2)} years`;
     if (s === 'temperature-converter') return `${a}°C = ${((a * 9) / 5 + 32).toFixed(2)}°F = ${(a + 273.15).toFixed(2)}K`;
     if (s === 'length-converter') return `${a} km = ${(a * 0.621371).toFixed(4)} mi = ${(a * 1000).toFixed(1)} m = ${(a * 3280.84).toFixed(1)} ft`;
@@ -1318,3 +1318,124 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
     </div>
   );
 }
+
+// Keep this tool's raw values separate from shared NumField behavior. Exact
+// decimal fractions preserve zeros and signs without overflow before display.
+type PercentChangeInput = { numerator: bigint; denominator: bigint } | { error: string };
+const PC_MAX = ((1n << 53n) - 1n) << 971n;
+const PC_MIN_DENOMINATOR = 1n << 1074n;
+const pcAbs = (n: bigint) => n < 0n ? -n : n;
+
+function pcInRange(numerator: bigint, denominator: bigint): boolean {
+  const abs = pcAbs(numerator);
+  return abs === 0n || (abs <= PC_MAX * denominator && abs * PC_MIN_DENOMINATOR >= denominator);
+}
+
+function pcInput(raw: string): PercentChangeInput {
+  const text = raw.trim();
+  if (!text) return { error: 'Enter a value.' };
+  const m = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:[eE]([+-]?\d+))?$/.exec(text);
+  if (text.length > 64 || !m) return { error: 'Enter a finite decimal number, such as 25 or 1e3.' };
+  const fraction = m[3] ?? m[4] ?? '';
+  const digits = ((m[2] ?? '') + fraction).replace(/^0+/, '');
+  if (!digits) return { numerator: 0n, denominator: 1n };
+  const exponent = Number(m[5] ?? '0') - fraction.length;
+  const order = exponent + digits.length - 1;
+  const rangeError = 'Enter a value within the supported numeric range.';
+  if (!Number.isSafeInteger(exponent) || order < -324 || order > 308) return { error: rangeError };
+  const magnitude = BigInt(digits);
+  const n = (m[1] === '-' ? -magnitude : magnitude) * (exponent >= 0 ? 10n ** BigInt(exponent) : 1n);
+  const d = exponent < 0 ? 10n ** BigInt(-exponent) : 1n;
+  return pcInRange(n, d) ? { numerator: n, denominator: d } : { error: rangeError };
+}
+
+function pcFormat(n: bigint, d: bigint, signed = false): string {
+  const sign = n < 0n ? '-' : n > 0n && signed ? '+' : '';
+  const a = pcAbs(n);
+  const round = (x: bigint, y: bigint) => (2n * x + y) / (2n * y);
+  const hundredths = round(100n * a, d);
+  if (a === 0n || (hundredths > 0n && a < 1_000_000_000_000n * d)) {
+    return `${sign}${hundredths / 100n}.${String(hundredths % 100n).padStart(2, '0')}`;
+  }
+
+  // Keep very small nonzero and very large results readable without
+  // displaying a false 0.00 or stretching the calculator horizontally.
+  let exponent = a.toString().length - d.toString().length;
+  const below = exponent >= 0 ? a < d * 10n ** BigInt(exponent) : a * 10n ** BigInt(-exponent) < d;
+  if (below) exponent--;
+  const shift = 5 - exponent;
+  let sig = shift >= 0 ? round(a * 10n ** BigInt(shift), d) : round(a, d * 10n ** BigInt(-shift));
+  if (sig === 1_000_000n) { sig /= 10n; exponent++; }
+  const tail = String(sig % 100_000n).padStart(5, '0').replace(/0+$/, '');
+  return `${sign}${sig / 100_000n}${tail ? '.' + tail : ''}e${exponent >= 0 ? '+' : ''}${exponent}`;
+}
+
+function PercentageChangeTool() {
+  const [raw, setRaw] = useState(['10000', '10']);
+  const fields = raw.map(pcInput);
+  const [initial, next] = fields;
+  let result = 'Enter both values to calculate percentage change.';
+  let delta = '';
+  let negativeBaseline = false;
+
+  if (!('error' in initial) && !('error' in next)) {
+    const n = next.numerator * initial.denominator - initial.numerator * next.denominator;
+    const d = next.denominator * initial.denominator;
+    if (!pcInRange(n, d)) {
+      result = 'The change is outside the supported numeric range.';
+    } else {
+      delta = pcFormat(n, d, true);
+      const a = initial.numerator;
+      negativeBaseline = a < 0n;
+      if (a === 0n) {
+        result = 'Percentage change is undefined when the initial value is zero.';
+      } else {
+        const pctNumerator = 100n * (a < 0n ? -n : n);
+        const pctDenominator = next.denominator * pcAbs(a);
+        result = pcInRange(pctNumerator, pctDenominator)
+          ? `Relative change: ${pcFormat(pctNumerator, pctDenominator)}%`
+          : 'The percentage change is outside the supported numeric range.';
+      }
+    }
+  }
+
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {['Initial Value', 'New Value'].map((label, i) => {
+          const field = fields[i];
+          const error = 'error' in field ? field.error : '';
+          const errorId = `percentage-change-field-${i}-error`;
+          return (
+            <div className="min-w-0" key={label}>
+              <label>
+                {label}
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  className="input-field mt-1 font-mono"
+                  value={raw[i]}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={error ? errorId : undefined}
+                  onChange={(e) => {
+                    const value = e.currentTarget.value;
+                    setRaw((prev) => prev.map((v, j) => j === i ? value : v));
+                  }}
+                />
+              </label>
+              {error && <p id={errorId} className="mt-1 text-red-700 dark:text-red-300">{error}</p>}
+            </div>
+          );
+        })}
+      </div>
+      <div role="status" aria-atomic="true" className="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-[#171717] p-5 font-mono text-sm font-semibold break-words">
+        <div>{result}</div>
+        {delta && <div>Change in units: {delta}</div>}
+      </div>
+      {negativeBaseline && (
+        <p>The percentage uses the signed initial value. Use the change in units to tell whether the value rose or fell.</p>
+      )}
+    </div>
+  );
+}
+
