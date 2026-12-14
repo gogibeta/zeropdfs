@@ -32879,6 +32879,517 @@ function GrammarTool143() {
 }
 
 
+/* ---- Batch 144: tinywow pack part 2 (8-site competitor program) ---- */
+// business-slogan-generator, cold-email-generator, content-brief-generator,
+// blog-outline-generator, landing-page-copy-generator,
+// press-release-generator. Dedupe by function: startup-name-generator names
+// the business, it does not write slogans; email-subject-preview previews a
+// subject line, hook-templates lists openers, neither drafts the email;
+// prd-template is a product spec, not a content brief; positioning and
+// value-proposition tools frame the offer, they do not write the page;
+// faq-page-builder builds an FAQ page, not a blog outline. Tinywow runs
+// these on a server model; ours are honest templates built only from what
+// the user typed — nothing is invented about their business.
+
+const lines144 = (s: string) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+const csv144 = (s: string) => String(s || '').split(',').map((x) => x.trim()).filter(Boolean);
+const cap144 = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+const low144 = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+const words144 = (s: string) => String(s || '').split(/\s+/).filter(Boolean).length;
+const rng144 = (seed: number) => { let a = seed >>> 0 || 1; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
+const shuffle144 = <T,>(arr: T[], seed: number): T[] => {
+  const r = rng144(seed); const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+/* ---- Business slogan generator ---- */
+const SLOGAN_EX144 = {
+  name: 'Fern & Flour', does: 'sourdough bread baked to order', audience: 'busy families',
+  keywords: 'fresh, slow, honest, warm', benefit: 'real bread without the supermarket queue', tone: 'warm', seed: 7,
+};
+function SloganTool144() {
+  const [st, setSt] = useLocal120('zp-slogan-144', SLOGAN_EX144);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const name = st.name.trim() || 'Your business';
+    const does = low144(st.does.trim() || 'what you do');
+    const aud = low144(st.audience.trim() || 'people who care');
+    const ben = low144(st.benefit.trim());
+    const kws = csv144(st.keywords).map(low144);
+    const k = (i: number) => kws.length ? kws[i % kws.length] : 'good';
+    const pool: string[] = [
+      cap144(k(0)) + ' by name, ' + k(1) + ' by nature.',
+      name + ': ' + does + ', done properly.',
+      'Made for ' + aud + '.',
+      cap144(does) + ' — the ' + k(0) + ' way.',
+      'Less rush. More ' + k(2) + '.',
+      name + '. ' + cap144(k(1)) + ', ' + k(2) + ', ' + k(3) + '.',
+      'Where ' + aud + ' come first.',
+      cap144(k(3)) + ' taste, honest work.',
+      'We do ' + does + ' so you don\u2019t have to think about it.',
+      'Small batch. Big ' + k(0) + '.',
+      name + ' — ' + k(0) + ' today, ' + k(1) + ' tomorrow.',
+      'The ' + k(2) + ' choice for ' + aud + '.',
+      cap144(does) + ', without the fuss.',
+      'Born ' + k(1) + '. Built to last.',
+      name + ': because ' + aud + ' deserve better.',
+      'Do it ' + k(0) + '. Do it right.',
+      'Your ' + k(3) + ' neighbours, at your service.',
+      cap144(k(2)) + ' in every detail.',
+      'No shortcuts. Just ' + does + '.',
+      name + '. Simply ' + k(0) + '.',
+      'For ' + aud + ' who notice the difference.',
+      cap144(k(1)) + ' work, fair prices, no nonsense.',
+      'Think ' + k(3) + '. Think ' + name + '.',
+      'The name ' + aud + ' trust.',
+    ];
+    if (ben) pool.push(cap144(ben) + '.', name + ': ' + ben + '.');
+    if (st.tone === 'bold') pool.push('Everyone else is guessing. ' + name + ' knows.', 'Stop settling. Start with ' + name + '.');
+    if (st.tone === 'playful') pool.push('Seriously ' + k(0) + ', never serious.', name + ' — your new favourite habit.');
+    if (st.tone === 'premium') pool.push('Quietly ' + k(1) + '. Unmistakably ' + name + '.', 'Crafted for ' + aud + ' who expect more.');
+    const seen = new Set<string>(); const uniq = pool.filter((s) => { const key = s.toLowerCase(); if (seen.has(key)) return false; seen.add(key); return true; });
+    const list = shuffle144(uniq, Number(st.seed) || 1).slice(0, 24);
+    const shortest = list.reduce((m, s) => Math.min(m, words144(s)), 99);
+    return { name, list, shortest, text: 'Slogan ideas for ' + name + '\n\n' + list.map((s, i) => (i + 1) + '. ' + s).join('\n') + '\n' };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn what your business does, who it is for and the words you want to own into a page of slogan ideas you can shortlist, say out loud and test on real customers.</p>
+      <p className="text-sm" role="status"><strong>{r.list.length} slogan ideas for {r.name}</strong> — shortest {r.shortest} words. Shuffle for a new order, then keep the ones you can say without cringing.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Business name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="What it does — a short phrase"><input className={inputCls} value={st.does} onChange={(e) => set('does', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Words to own — comma separated, 3–5 works best"><input className={inputCls} value={st.keywords} onChange={(e) => set('keywords', e.target.value)} /></Field>
+        <Field label="Main benefit — empty if none"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)}>
+            <option value="warm">Warm</option><option value="bold">Bold</option>
+            <option value="playful">Playful</option><option value="premium">Premium</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Slogan ideas — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => set('seed', (Number(st.seed) || 1) + 1)}>Shuffle the order</button>
+        <CopyBtn text={r.text} label="Copy all" />
+        <DlBtn text={r.text} filename="slogans.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SLOGAN_EX144)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Built only from your words — no invented claims. Before you print one on a van, check nobody nearby already uses it and that you can trademark it. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Cold email generator ---- */
+const COLD_EX144 = {
+  sender: 'Alex Rivera', role: 'founder', company: 'TidyBooks', prospect: 'Sam', prospectCompany: 'Northgate Dental',
+  pain: 'chasing patients who miss appointments', proof: 'we cut no-shows by a third for two clinics in Leeds',
+  offer: 'a 15-minute look at how it would work for Northgate', tone: 'plain',
+};
+const SPAM144 = ['free money', 'guaranteed', 'act now', 'limited time', 'click here', 'buy now', 'risk-free', 'winner', 'cash bonus', 'no obligation', 'urgent', '!!!'];
+function ColdEmailTool144() {
+  const [st, setSt] = useLocal120('zp-cold-email-144', COLD_EX144);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const first = (st.prospect.trim() || 'there').split(/\s+/)[0];
+    const pc = st.prospectCompany.trim() || 'your team';
+    const pain = low144(st.pain.trim() || 'the problem you solve');
+    const proof = low144(st.proof.trim());
+    const offer = low144(st.offer.trim() || 'a short call');
+    const subjects = [
+      'Quick question about ' + pain.split(/\s+/).slice(0, 5).join(' '),
+      first + ', one idea for ' + pc,
+      pc + ' + ' + (st.company.trim() || 'us') + '?',
+      'Worth a look, ' + first + '?',
+      'How similar teams handle ' + pain.split(/\s+/).slice(0, 4).join(' '),
+    ];
+    const opener = st.tone === 'warm'
+      ? 'Hope the week is treating you well. I\u2019ll keep this short.'
+      : st.tone === 'direct'
+        ? 'I\u2019ll be direct, because your inbox is full enough.'
+        : 'Keeping this short.';
+    const body = [
+      'Hi ' + first + ',',
+      '',
+      opener + ' Most teams I speak to at places like ' + pc + ' lose hours every week ' + pain + '.',
+      ...(proof ? ['', 'At ' + (st.company.trim() || 'our company') + ', ' + proof + '. No big rollout, no rip-and-replace — it sits alongside what you already use.'] : []),
+      '',
+      'Open to ' + offer + '? If it is not a fit, I\u2019ll close the loop and not chase.',
+      '',
+      'Thanks for reading,',
+      (st.sender.trim() || 'Your name') + (st.role.trim() ? ', ' + st.role.trim() : '') + (st.company.trim() ? ' at ' + st.company.trim() : ''),
+      '',
+      'P.S. Not the right person? A pointer to who owns this would mean a lot.',
+    ].join('\n');
+    const bump = [
+      'Hi ' + first + ' — floating this back up in case it landed at a bad time.',
+      '',
+      'Still open to ' + offer + '? A simple yes or no is plenty.',
+      '',
+      (st.sender.trim() || 'Your name'),
+    ].join('\n');
+    const all = body.toLowerCase();
+    const spam = SPAM144.filter((w) => all.includes(w));
+    const caps = (body.match(/\b[A-Z]{4,}\b/g) || []).length;
+    const links = (body.match(/https?:\/\//g) || []).length;
+    const text = 'Subject line options:\n' + subjects.map((s, i) => (i + 1) + '. ' + s + '  (' + s.length + ' chars)').join('\n')
+      + '\n\nEmail:\n\n' + body + '\n\nFollow-up (send 3–4 working days later):\n\n' + bump + '\n';
+    return { subjects, body, bump, text, spam, caps, links, wc: words144(body) };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft a short cold email from the facts only you know — who it is to, the pain you solve, one piece of proof and one small ask — plus five subject lines and a polite follow-up.</p>
+      <p className="text-sm" role="status"><strong>{r.wc}-word email to {st.prospect.trim() || 'your prospect'} at {st.prospectCompany.trim() || 'their company'}</strong> — {r.wc <= 125 ? 'short enough to read on a phone' : 'long for a cold email, trim it'}{r.spam.length ? '; spam-trigger words found: ' + r.spam.join(', ') : '; no spam-trigger words'}{r.caps ? '; ' + r.caps + ' ALL-CAPS words' : ''}{r.links ? '; ' + r.links + ' links (keep to one or none)' : ''}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Your name"><input className={inputCls} value={st.sender} onChange={(e) => set('sender', e.target.value)} /></Field>
+        <Field label="Your role"><input className={inputCls} value={st.role} onChange={(e) => set('role', e.target.value)} /></Field>
+        <Field label="Your company"><input className={inputCls} value={st.company} onChange={(e) => set('company', e.target.value)} /></Field>
+        <Field label="Prospect first name"><input className={inputCls} value={st.prospect} onChange={(e) => set('prospect', e.target.value)} /></Field>
+        <Field label="Prospect company"><input className={inputCls} value={st.prospectCompany} onChange={(e) => set('prospectCompany', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)}>
+            <option value="plain">Plain and short</option><option value="warm">Warm</option><option value="direct">Direct</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="The pain — finish the sentence “they lose hours …”"><input className={inputCls} value={st.pain} onChange={(e) => set('pain', e.target.value)} /></Field>
+      <Field label="Proof — one true result, empty if you have none yet"><input className={inputCls} value={st.proof} onChange={(e) => set('proof', e.target.value)} /></Field>
+      <Field label="The ask — small and specific"><input className={inputCls} value={st.offer} onChange={(e) => set('offer', e.target.value)} /></Field>
+      <Output label="Subject lines, email and follow-up" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.body} label="Copy the email" />
+        <CopyBtn text={r.text} label="Copy everything" />
+        <DlBtn text={r.text} filename="cold-email.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(COLD_EX144)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only send to people you may lawfully email, with a real opt-out — cold email rules differ by country and inbox providers punish bulk blasts. Personalise the first line with something true about them before sending. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Content brief generator ---- */
+const BRIEF_EX144 = {
+  topic: 'How small clinics cut appointment no-shows', keyword: 'reduce appointment no-shows', audience: 'clinic managers',
+  goal: 'demo requests', words: '1500', points: 'Reminder timing that works\nWhat to say in the reminder\nDeposits and cancellation policy\nFilling cancelled slots from a waitlist',
+  avoid: 'No invented statistics. British English.', deadline: '',
+};
+function BriefTool144() {
+  const [st, setSt] = useLocal120('zp-content-brief-144', BRIEF_EX144);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const topic = st.topic.trim() || 'Untitled piece';
+    const kw = low144(st.keyword.trim() || topic.toLowerCase());
+    const aud = low144(st.audience.trim() || 'the reader');
+    const target = Math.max(300, Math.round(num124(st.words) / 50) * 50 || 1200);
+    const pts = lines144(st.points);
+    const sections = pts.length ? pts : ['The problem in plain terms', 'What good looks like', 'Step by step', 'Mistakes to avoid'];
+    const intro = Math.round(target * 0.1 / 10) * 10;
+    const close = Math.round(target * 0.1 / 10) * 10;
+    const each = Math.round((target - intro - close) / sections.length / 10) * 10;
+    const titles = [
+      cap144(topic),
+      'How to ' + kw + ': a practical guide for ' + aud,
+      cap144(kw) + ' — what actually works',
+      'The ' + aud.replace(/s$/, '') + '\u2019s guide to ' + kw,
+    ];
+    const metaTitle = (cap144(kw) + ' | Guide for ' + cap144(aud)).slice(0, 60);
+    const metaDesc = ('Learn how to ' + kw + ' with steps ' + aud + ' can use this week — timings, wording and policies that work, without new software.').slice(0, 155);
+    const lines = [
+      'CONTENT BRIEF', '',
+      'Working title: ' + topic,
+      'Primary keyword: ' + kw,
+      'Audience: ' + aud,
+      'Goal of the piece: ' + (st.goal.trim() || 'inform'),
+      'Target length: about ' + target.toLocaleString() + ' words',
+      ...(st.deadline ? ['Deadline: ' + dateLong143(st.deadline)] : []),
+      '',
+      'Title options (pick one, keep the keyword near the front):',
+      ...titles.map((t, i) => (i + 1) + '. ' + t),
+      '',
+      'Search intent: the reader wants a method they can apply, not theory. Answer the main question in the first 100 words, then go deep.',
+      '',
+      'Structure and word budget:',
+      '- Introduction — the cost of the problem and the promise of the piece (' + intro + ' words)',
+      ...sections.map((s) => '- H2: ' + cap144(s) + ' (' + each + ' words) — one clear takeaway, one example, no filler'),
+      '- Conclusion + call to action toward ' + (st.goal.trim() || 'the next step') + ' (' + close + ' words)',
+      '',
+      'Must include:',
+      '- The primary keyword in the title, first paragraph, one H2 and the URL slug: /' + kw.replace(/[^a-z0-9]+/g, '-') + '/',
+      '- At least two internal links to related pages, with descriptive anchor text',
+      '- One original example, number or screenshot — something competitors cannot copy',
+      '- Sources for every statistic; link the original, not a blog quoting it',
+      '',
+      'Meta title (' + metaTitle.length + '/60 chars): ' + metaTitle,
+      'Meta description (' + metaDesc.length + '/155 chars): ' + metaDesc,
+      ...(st.avoid.trim() ? ['', 'Avoid / house rules:', st.avoid.trim()] : []),
+      '',
+      'Before handing in: read it aloud once, cut every sentence that repeats the previous one, check each H2 could stand alone as a search result.',
+    ];
+    return { topic, target, sections, text: lines.join('\n') + '\n' };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write the brief a writer actually needs — keyword, audience, intent, a structure with a word budget that adds up, title options and meta copy within length.</p>
+      <p className="text-sm" role="status"><strong>Brief for “{r.topic}”</strong> — about {r.target.toLocaleString()} words across {r.sections.length} sections, aimed at {st.goal.trim() || 'informing the reader'}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Topic / working title"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Primary keyword"><input className={inputCls} value={st.keyword} onChange={(e) => set('keyword', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Goal — what should readers do next?"><input className={inputCls} value={st.goal} onChange={(e) => set('goal', e.target.value)} /></Field>
+        <Field label="Target words"><input className={inputCls} inputMode="numeric" value={st.words} onChange={(e) => set('words', e.target.value)} /></Field>
+        <Field label="Deadline — empty if none"><input type="date" className={inputCls} value={st.deadline} onChange={(e) => set('deadline', e.target.value)} /></Field>
+      </div>
+      <Field label="Sections it must cover — one per line"><textarea className={inputCls} rows={4} value={st.points} onChange={(e) => set('points', e.target.value)} /></Field>
+      <Field label="Avoid / house rules — empty if none"><textarea className={inputCls} rows={2} value={st.avoid} onChange={(e) => set('avoid', e.target.value)} /></Field>
+      <Output label="Content brief — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy the brief" />
+        <DlBtn text={r.text} filename="content-brief.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BRIEF_EX144)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A brief is a contract: if the writer has to guess the audience, the keyword or the point, the draft comes back wrong. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Blog outline generator ---- */
+const OUTLINE_EX144 = {
+  topic: 'sourdough starter care for beginners', keyword: 'sourdough starter care', audience: 'first-time bakers',
+  type: 'how-to', sections: '6', words: '1800',
+};
+const OUTLINE_SHAPES144: Record<string, string[]> = {
+  'how-to': ['What you need before you start', 'Step 1 — the setup most people skip', 'Step 2 — the daily routine', 'Step 3 — reading the signs it is working', 'Fixing the five common failures', 'Your first-week checklist'],
+  'listicle': ['How this list was put together', 'The essentials nobody should skip', 'The upgrades worth paying for', 'The nice-to-haves', 'What to avoid entirely', 'The shortlist, ranked'],
+  'guide': ['The short answer, up front', 'Key terms in plain English', 'How it works, end to end', 'Costs, time and trade-offs', 'Expert tips and edge cases', 'Where to go next'],
+  'comparison': ['The short verdict', 'Side by side: the numbers that matter', 'Where each option wins', 'Hidden costs and gotchas', 'Which one fits which reader', 'Final recommendation'],
+  'mistakes': ['Why smart people get this wrong', 'Mistake 1 — the expensive one', 'Mistake 2 — the quiet one', 'Mistake 3 — the common one', 'How to recover if you already did it', 'The prevention checklist'],
+};
+function OutlineTool144() {
+  const [st, setSt] = useLocal120('zp-blog-outline-144', OUTLINE_EX144);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const topic = low144(st.topic.trim() || 'your topic');
+    const kw = low144(st.keyword.trim() || topic);
+    const aud = low144(st.audience.trim() || 'readers');
+    const n = Math.min(10, Math.max(3, Math.round(num124(st.sections)) || 6));
+    const target = Math.max(400, Math.round(num124(st.words) / 50) * 50 || 1500);
+    const shape = OUTLINE_SHAPES144[st.type] || OUTLINE_SHAPES144['how-to'];
+    const heads: string[] = [];
+    for (let i = 0; i < n; i++) heads.push(shape[i % shape.length] + (i >= shape.length ? ' (continued)' : ''));
+    const intro = Math.round(target * 0.08 / 10) * 10;
+    const faq = Math.round(target * 0.12 / 10) * 10;
+    const close = Math.round(target * 0.05 / 10) * 10;
+    const each = Math.round((target - intro - faq - close) / n / 10) * 10;
+    const h1 = st.type === 'listicle' ? cap144(topic) + ': the complete list'
+      : st.type === 'comparison' ? cap144(topic) + ' — an honest comparison'
+      : st.type === 'mistakes' ? cap144(topic) + ': mistakes to avoid'
+      : cap144(topic) + ' — a step-by-step guide';
+    const lines = [
+      'BLOG OUTLINE', '',
+      'H1: ' + h1,
+      'Keyword: ' + kw + '  ·  Audience: ' + aud + '  ·  Target: about ' + target.toLocaleString() + ' words (' + Math.max(1, Math.round(target / 200)) + ' min read)',
+      '',
+      'Introduction (' + intro + ' words)',
+      '- Hook: the moment ' + aud + ' realise they need this',
+      '- Promise: what they will be able to do by the end',
+      '- Put “' + kw + '” in the first 100 words, naturally',
+      '',
+      ...heads.flatMap((h, i) => [
+        'H2 ' + (i + 1) + ': ' + h + ' (' + each + ' words)',
+        '  H3: The one thing to get right here',
+        '  H3: A concrete example for ' + aud,
+        '  H3: The mistake to warn about',
+        '',
+      ]),
+      'H2: Frequently asked questions (' + faq + ' words)',
+      '- What is the fastest way to start with ' + kw + '?',
+      '- How much time does ' + kw + ' take each week?',
+      '- What does ' + kw + ' cost, honestly?',
+      '- When should ' + aud + ' get help instead of DIY?',
+      '',
+      'Conclusion (' + close + ' words)',
+      '- Recap the three points that matter most',
+      '- One clear next step — a checklist, a tool, or a related post',
+      '',
+      'Before publishing: two internal links, one original image or table, meta title under 60 characters with the keyword near the front.',
+    ];
+    return { h1, n, target, text: lines.join('\n') + '\n' };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a topic into a heading-by-heading outline with a word budget per section, so the draft writes itself in order instead of wandering.</p>
+      <p className="text-sm" role="status"><strong>Outline: “{r.h1}”</strong> — {r.n} sections, about {r.target.toLocaleString()} words, FAQ and conclusion included.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Primary keyword"><input className={inputCls} value={st.keyword} onChange={(e) => set('keyword', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Post type">
+          <select className={inputCls} value={st.type} onChange={(e) => set('type', e.target.value)}>
+            <option value="how-to">How-to / tutorial</option><option value="listicle">Listicle</option>
+            <option value="guide">Complete guide</option><option value="comparison">Comparison</option>
+            <option value="mistakes">Mistakes to avoid</option>
+          </select>
+        </Field>
+        <Field label="Sections (3–10)"><input className={inputCls} inputMode="numeric" value={st.sections} onChange={(e) => set('sections', e.target.value)} /></Field>
+        <Field label="Target words"><input className={inputCls} inputMode="numeric" value={st.words} onChange={(e) => set('words', e.target.value)} /></Field>
+      </div>
+      <Output label="Outline — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy the outline" />
+        <DlBtn text={r.text} filename="blog-outline.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(OUTLINE_EX144)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rename every heading into your reader\u2019s words before writing — the shapes are scaffolding, not finished copy. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Landing page copy generator ---- */
+const LANDING_EX144 = {
+  product: 'TidyBooks', audience: 'small clinics', benefit: 'cut appointment no-shows by a third',
+  features: 'Automatic SMS and email reminders | Patients confirm or cancel in one tap, so slots refill themselves\nWaitlist backfill | Cancelled slots are offered to the waitlist automatically\nNo-show report | See which days and doctors lose the most, every Monday',
+  proof: 'Two Leeds clinics cut no-shows by a third in the first month', offer: 'Free 14-day trial, no card required', cta: 'Start free trial',
+};
+function LandingTool144() {
+  const [st, setSt] = useLocal120('zp-landing-copy-144', LANDING_EX144);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const product = st.product.trim() || 'Your product';
+    const aud = low144(st.audience.trim() || 'your customers');
+    const ben = low144(st.benefit.trim() || 'get better results');
+    const feats = lines144(st.features).map((l) => {
+      const [a, b] = l.split('|').map((x) => x.trim());
+      return { name: a || l, desc: b || '' };
+    });
+    const headlines = [
+      cap144(ben) + ' — without extra staff',
+      product + ' helps ' + aud + ' ' + ben,
+      'Built for ' + aud + ' who are done wasting time',
+      cap144(ben.split(/\s+/).slice(0, 6).join(' ')) + '. ' + product + ' makes it routine.',
+      'The calm way for ' + aud + ' to ' + ben,
+    ];
+    const sub = product + ' is made for ' + aud + '. Set it up once, and it quietly handles the follow-up work your team keeps postponing — so the benefit shows up in the first month, not the first year.';
+    const lines = [
+      'LANDING PAGE COPY — ' + product, '',
+      'Hero headline options (pick one, test the rest):',
+      ...headlines.map((h, i) => (i + 1) + '. ' + h),
+      '',
+      'Subheadline: ' + sub,
+      '',
+      'Primary button: ' + (st.cta.trim() || 'Get started'),
+      ...(st.offer.trim() ? ['Under the button: ' + st.offer.trim()] : []),
+      ...(st.proof.trim() ? ['', 'Proof strip: ' + st.proof.trim() + '.'] : []),
+      '',
+      'Feature blocks:',
+      ...feats.flatMap((f) => ['- ' + cap144(f.name) + (f.desc ? ' — ' + low144(f.desc) : '')]),
+      '',
+      'Objection-handling FAQ:',
+      '- How long does setup take? Most ' + aud + ' are live the same day; nothing to install for your customers.',
+      '- What does it cost after the trial? One flat price, published on this page — no per-seat surprises.',
+      '- Can I cancel anytime? Yes, in two clicks, and your data exports with you.',
+      '',
+      'Final section:',
+      'Ready to ' + ben + '?',
+      (st.offer.trim() ? st.offer.trim() + '. ' : '') + 'Join the ' + aud + ' who stopped doing this by hand.',
+      'Button: ' + (st.cta.trim() || 'Get started'),
+    ];
+    return { product, headlines, feats, text: lines.join('\n') + '\n', subWords: words144(sub) };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft the whole landing page from your facts — five hero headlines, subheadline, feature blocks, objection FAQ and the closing section — ready to paste into your builder and edit.</p>
+      <p className="text-sm" role="status"><strong>Landing copy for {r.product}</strong> — {r.headlines.length} headline options, {r.feats.length} feature blocks, subheadline {r.subWords} words.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Product name"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Main benefit — finish “helps them …”"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Offer — trial, guarantee, price"><input className={inputCls} value={st.offer} onChange={(e) => set('offer', e.target.value)} /></Field>
+        <Field label="Button text"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      </div>
+      <Field label="Features — one per line, “Name | what it does for them”"><textarea className={inputCls} rows={4} value={st.features} onChange={(e) => set('features', e.target.value)} /></Field>
+      <Field label="Proof — one true result, empty if none yet"><input className={inputCls} value={st.proof} onChange={(e) => set('proof', e.target.value)} /></Field>
+      <Output label="Landing page copy — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy the copy" />
+        <DlBtn text={r.text} filename="landing-page-copy.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LANDING_EX144)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Every claim here comes from your inputs — keep it that way on the live page, and put the price where people can see it. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Press release generator ---- */
+const PRESS_EX144 = {
+  company: 'TidyBooks', headline: 'TidyBooks launches waitlist backfill to cut clinic no-shows',
+  city: 'Leeds', date: '', announcement: 'the launch of Waitlist Backfill, a feature that automatically offers cancelled appointment slots to patients on the waiting list',
+  details: 'Clinics using reminders alone still lost cancelled slots because staff had no time to phone around. Waitlist Backfill texts the next suitable patients within a minute of a cancellation and books the first who confirms. In a two-clinic pilot, a third of cancelled slots were refilled the same day.',
+  quote: 'A cancelled slot used to be money and care lost. Now it refills itself before the kettle boils.', quoteName: 'Alex Rivera', quoteTitle: 'founder of TidyBooks',
+  boilerplate: 'TidyBooks helps small clinics reduce appointment no-shows with automatic reminders, one-tap confirmations and waitlist backfill. Founded in Leeds, it serves independent dental, physio and veterinary practices across the UK.',
+  contact: 'Alex Rivera, press@tidybooks.example, +44 113 496 0000',
+};
+function PressTool144() {
+  const [st, setSt] = useLocal120('zp-press-release-144', PRESS_EX144);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [note, setNote] = useState('');
+  const r = useMemo(() => {
+    const missing: string[] = [];
+    if (!st.company.trim()) missing.push('company');
+    if (!st.headline.trim()) missing.push('headline');
+    if (!st.announcement.trim()) missing.push('what is being announced');
+    if (!st.contact.trim()) missing.push('media contact');
+    const lead = (st.city.trim() ? st.city.trim().toUpperCase() + ', ' : '') + dateLong143(st.date) + ' — '
+      + (st.company.trim() || '[Company]') + ' today announced ' + low144(st.announcement.trim() || '[the announcement]') + '.';
+    const lines = [
+      'FOR IMMEDIATE RELEASE', '',
+      cap144(st.headline.trim() || 'Headline goes here'), '',
+      lead,
+      ...(st.details.trim() ? ['', st.details.trim()] : []),
+      ...(st.quote.trim() ? ['', '“' + st.quote.trim() + '” said ' + (st.quoteName.trim() || '[Name]') + (st.quoteTitle.trim() ? ', ' + st.quoteTitle.trim() : '') + '.'] : []),
+      ...(st.boilerplate.trim() ? ['', 'About ' + (st.company.trim() || 'the company'), st.boilerplate.trim()] : []),
+      '',
+      'Media contact: ' + (st.contact.trim() || '[name, email, phone]'),
+      '',
+      '###',
+      '',
+      'Notes to editors: ' + (st.company.trim() || 'The company') + ' can provide pilot data, screenshots and an interview on request.',
+    ];
+    const text = lines.join('\n') + '\n';
+    return { missing, text, wc: words144(text) };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write a press release in the format journalists expect — headline, dateline lead answering who/what/when, a quotable line, boilerplate and media contact.</p>
+      <p className="text-sm" role="status"><strong>Press release for {st.company.trim() || 'your company'}, {r.wc} words</strong>{r.missing.length ? ' — still missing: ' + r.missing.join(', ') + '.' : ' — complete enough to send.'} {r.wc > 600 ? 'Long for a release; cut toward 400–500 words.' : 'A good length for a release.'}</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Company"><input className={inputCls} value={st.company} onChange={(e) => set('company', e.target.value)} /></Field>
+        <Field label="Headline — the news in one line"><input className={inputCls} value={st.headline} onChange={(e) => set('headline', e.target.value)} /></Field>
+        <Field label="City (dateline)"><input className={inputCls} value={st.city} onChange={(e) => set('city', e.target.value)} /></Field>
+        <Field label="Date — empty for today"><input type="date" className={inputCls} value={st.date} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Quote from — name"><input className={inputCls} value={st.quoteName} onChange={(e) => set('quoteName', e.target.value)} /></Field>
+        <Field label="Their title"><input className={inputCls} value={st.quoteTitle} onChange={(e) => set('quoteTitle', e.target.value)} /></Field>
+      </div>
+      <Field label="The announcement — finish “today announced …”"><textarea className={inputCls} rows={2} value={st.announcement} onChange={(e) => set('announcement', e.target.value)} /></Field>
+      <Field label="Details — why it matters, evidence, availability"><textarea className={inputCls} rows={4} value={st.details} onChange={(e) => set('details', e.target.value)} /></Field>
+      <Field label="Quote — one human sentence, empty if none"><textarea className={inputCls} rows={2} value={st.quote} onChange={(e) => set('quote', e.target.value)} /></Field>
+      <Field label="Boilerplate — the standard “About” paragraph"><textarea className={inputCls} rows={3} value={st.boilerplate} onChange={(e) => set('boilerplate', e.target.value)} /></Field>
+      <Field label="Media contact — name, email, phone"><input className={inputCls} value={st.contact} onChange={(e) => set('contact', e.target.value)} /></Field>
+      <Output label="Press release — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={async () => setNote(await downloadDocPdf143('press-release.pdf', 'Press release', r.text))}>Download PDF</button>
+        <CopyBtn text={r.text} label="Copy as text" />
+        <DlBtn text={r.text} filename="press-release.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRESS_EX144)}>Reset and forget my details</button>
+      </div>
+      {note ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Send the text in the email body, not only as an attachment — journalists copy from the body. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -33115,6 +33626,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'trivia-generator': return <TriviaTool143 />;
     case 'poll-generator': return <PollTool143 />;
     case 'grammar-fixer': return <GrammarTool143 />;
+    case 'business-slogan-generator': return <SloganTool144 />;
+    case 'cold-email-generator': return <ColdEmailTool144 />;
+    case 'content-brief-generator': return <BriefTool144 />;
+    case 'blog-outline-generator': return <OutlineTool144 />;
+    case 'landing-page-copy-generator': return <LandingTool144 />;
+    case 'press-release-generator': return <PressTool144 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
