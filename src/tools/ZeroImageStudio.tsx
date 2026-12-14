@@ -198,7 +198,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const isAvatar = s === 'profile-picture-maker';
   const isRedaction = s === 'image-redact';
   const shapeExport = s === 'circle-crop' || s === 'rounded-corners' || s === 'image-border';
-  const fixedPng = s === 'screenshot-stitch-vertical' || s === 'contact-sheet';
+  const isBrowserMockup = s === 'browser-mockup';
+  const fixedPng = s === 'screenshot-stitch-vertical' || s === 'contact-sheet' || isBrowserMockup;
   const pngOnly = s === 'remove-background' || isRedaction || fixedPng;
   const isRegionTool = isRedaction || s === 'image-pixelate' || s === 'image-crop' || s === 'batch-crop';
   // Batch 128/129: ExifTool-style metadata viewer + cleaner (lossless byte
@@ -1233,22 +1234,48 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
           ctx.fillStyle = '#000000'; ctx.beginPath(); ctx.roundRect(c.width / 2 - 50, pad - 8, 100, 16, 8); ctx.fill();
           ctx.drawImage(img, pad, pad);
         } else {
+          const headerWidth = img.naturalWidth;
+          if (isBrowserMockup) {
+            // Clip only this route's chrome. Restore before placing the actual screenshot.
+            ctx.save(); ctx.beginPath(); ctx.rect(pad, pad, headerWidth, bar); ctx.clip();
+          }
+          const drawLights = () => {
+            ['#ef4444', '#f59e0b', '#22c55e'].forEach((col, i) => {
+              const center = 18 + i * 18;
+              if (isBrowserMockup && center + 5 + 3 > headerWidth) return;
+              ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad + center, pad + 18, 5, 0, Math.PI * 2); ctx.fill();
+            });
+          };
           ctx.fillStyle = frame === 'windows' ? '#1f2937' : '#171717';
-          ctx.fillRect(pad, pad, img.naturalWidth, bar);
+          ctx.fillRect(pad, pad, headerWidth, bar);
           if (frame === 'macos') {
-            ['#ef4444', '#f59e0b', '#22c55e'].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad + 18 + i * 18, pad + 18, 5, 0, Math.PI * 2); ctx.fill(); });
+            drawLights();
           } else if (frame === 'windows') {
             ctx.fillStyle = '#9ca3af'; ctx.font = '13px system-ui'; ctx.textAlign = 'left';
-            ctx.fillText('▢  ✕', pad + img.naturalWidth - 44, pad + 22);
-            ctx.fillText('ZeroPDF — window', pad + 12, pad + 22);
+            const controls = '▢  ✕', title = 'ZeroPDF — window';
+            const controlsX = pad + headerWidth - 44;
+            const controlsFit = !isBrowserMockup || (controlsX >= pad + 4 && controlsX + ctx.measureText(controls).width <= pad + headerWidth - 4);
+            if (controlsFit) ctx.fillText(controls, controlsX, pad + 22);
+            const titleRight = controlsFit ? controlsX - 8 : pad + headerWidth - 4;
+            if (!isBrowserMockup || pad + 12 + ctx.measureText(title).width <= titleRight) ctx.fillText(title, pad + 12, pad + 22);
           } else {
-            // Browser: address bar with URL pill.
-            ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(pad + 90, pad + 8, img.naturalWidth - 110, 20, 10); ctx.fill();
-            ctx.fillStyle = '#6b7280'; ctx.font = '12px system-ui'; ctx.textAlign = 'left';
-            ctx.fillText('https://zeropdf.pages.dev', pad + 100, pad + 22);
-            ctx.fillStyle = '#9ca3af';
-            ['#ef4444', '#f59e0b', '#22c55e'].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(pad + 18 + i * 18, pad + 18, 5, 0, Math.PI * 2); ctx.fill(); });
+            const pillWidth = headerWidth - 110;
+            // Below the minimum, leave a plain title bar instead of letting a
+            // negative or tiny pill overlap decorations or spill outside the frame.
+            if (!isBrowserMockup || pillWidth >= 64) {
+              const pillX = pad + 90, pillY = pad + 8;
+              ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(pillX, pillY, pillWidth, 20, 10); ctx.fill();
+              const address = 'https://zeropdf.pages.dev';
+              ctx.fillStyle = '#6b7280'; ctx.font = '12px system-ui'; ctx.textAlign = 'left';
+              if (!isBrowserMockup || ctx.measureText(address).width <= pillWidth - 20) {
+                if (isBrowserMockup) { ctx.save(); ctx.clip(); }
+                ctx.fillText(address, pillX + 10, pad + 22);
+                if (isBrowserMockup) ctx.restore();
+              }
+            }
+            drawLights();
           }
+          if (isBrowserMockup) ctx.restore();
           ctx.drawImage(img, pad, pad + bar);
         }
         setPreview(c.toDataURL('image/png'));
