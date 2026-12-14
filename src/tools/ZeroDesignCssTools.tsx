@@ -7,7 +7,7 @@ import { CaptionOverlay, CaptionControls, drawCaptionOnCanvas, preloadCaptionDra
 import {
   paletteFrom, simulateColorBlindness, optimizeSvg, inspectSvg,
   ppiCalc, gridCalc, typeScale, spacingScale, blobCss, noiseDataUri, patternDesign,
-  meshGradientCss, neumorphismCss, glassCss, neoBrutalismCss, buttonCss, textShadowCss,
+  meshGradientDesign, neumorphismCss, glassCss, neoBrutalismCss, buttonCss, textShadowCss,
   FONT_PAIRINGS, clampCss, type PaletteScheme, type PatternKind, type ShadowLayer,
 } from '../lib/designEngine';
 
@@ -189,6 +189,7 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
               <button type="button" className="btn-primary" onClick={() => copy(opt.svg)}>{copied ? 'Copied!' : `Copy optimized SVG (${opt.outBytes} B)`}</button>
               <button type="button" className="btn-secondary" onClick={() => dl(opt.svg, 'optimized.svg', 'image/svg+xml')}>Download .svg</button>
             </div>
+            <p className="text-neutral-600 dark:text-neutral-400">Removes comments and whitespace outside the drawing. Keeps text spacing, styles, and explicit fill and stroke settings.</p>
             <pre className="rounded-xl border p-3 font-mono overflow-auto max-h-64">{opt.svg}</pre>
           </>
         )}
@@ -625,7 +626,7 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
   if (s === 'mesh-gradient-generator') {
     const meshColors = [mesh1, mesh2, mesh3];
     const blobs = meshBlobs.map((b, i) => ({ color: meshColors[i], ...b }));
-    const css = `background-color: ${meshBase};\nbackground: ${meshGradientCss(blobs)}`;
+    const { style, css } = meshGradientDesign(meshBase, blobs);
     const setBlob = (i: number, patch: Partial<{ x: number; y: number; size: number }>) =>
       setMeshBlobs((arr) => arr.map((b, j) => (j === i ? { ...b, ...patch } : b)));
     const randomizeMesh = () => {
@@ -649,7 +650,7 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
             </div>
           ))}
         </div>
-        <div className="h-48 rounded-xl border" style={{ backgroundColor: meshBase, backgroundImage: meshGradientCss(blobs).replace(/;\s*$/, '') }} />
+        <div className="h-48 rounded-xl border" style={style} />
         <pre className="rounded-xl border p-3 font-mono whitespace-pre-wrap">{css}</pre>
         <button type="button" className="btn-primary" onClick={() => copy(css)}>{copied ? 'Copied!' : 'Copy CSS'}</button>
       </div>

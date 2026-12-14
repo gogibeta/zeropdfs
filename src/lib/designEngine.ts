@@ -129,31 +129,67 @@ export interface SvgOptimizeResult {
   savedPercent: number;
   removed: string[];
 }
-/**
- * Deep SVG optimization: comments, whitespace, hex shortening, self-closing
- * empty elements, redundant defaults (fill #000000 → none where safe is NOT
- * done — only provably safe removals), empty groups.
- */
+/** Remove only actual XML comment tokens, preserving all element and text content. */
+function withoutSvgComments(svg: string): string {
+  const out: string[] = [];
+  let pos = 0;
+  while (pos < svg.length) {
+    const start = svg.indexOf('<', pos);
+    if (start < 0) {
+      out.push(svg.slice(pos));
+      break;
+    }
+    out.push(svg.slice(pos, start));
+    if (svg.startsWith('<!--', start)) {
+      const end = svg.indexOf('-->', start + 4);
+      if (end < 0) return svg;
+      pos = end + 3;
+      continue;
+    }
+    if (svg.startsWith('<![CDATA[', start) || svg.startsWith('<?', start)) {
+      const cdata = svg.startsWith('<![CDATA[', start);
+      const close = cdata ? ']]>' : '?>';
+      const end = svg.indexOf(close, start + (cdata ? 9 : 2));
+      if (end < 0) return svg;
+      pos = end + close.length;
+      out.push(svg.slice(start, pos));
+      continue;
+    }
+    // Do not rewrite declarations or markup we cannot confidently tokenize.
+    if (svg.startsWith('<!', start)) return svg;
+    let end = start + 1;
+    let quote = '';
+    while (end < svg.length) {
+      const ch = svg[end];
+      if (quote) {
+        if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '>') {
+        break;
+      } else if (ch === '<') {
+        return svg;
+      }
+      end += 1;
+    }
+    if (end === svg.length) return svg;
+    pos = end + 1;
+    out.push(svg.slice(start, pos));
+  }
+  return out.join('');
+}
+
 export function optimizeSvg(svg: string): SvgOptimizeResult {
-  const removed: string[] = [];
-  let out = svg;
-  const before = (label: string, fn: (s: string) => string) => {
-    const next = fn(out);
-    if (next.length < out.length) removed.push(label);
-    out = next;
-  };
-  before('comments', (s) => s.replace(/<!--[\s\S]*?-->/g, ''));
-  before('XML declaration', (s) => s.replace(/<\?xml[^>]*\?>\s*/g, ''));
-  before('whitespace between tags', (s) => s.replace(/>\s+</g, '><'));
-  before('repeated spaces', (s) => s.replace(/\s{2,}/g, ' '));
-  before('hex shortening', (s) => s.replace(/#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3/g, '#$1$2$3'));
-  before('self-closing empties', (s) => s.replace(/<([a-zA-Z][\w-]*)([^>]*)><\/\1>/g, '<$1$2/>'));
-  before('empty groups', (s) => s.replace(/<g[^>]*>\s*<\/g>/g, ''));
-  before('default fill/stroke', (s) => s.replace(/\sfill="#000000"/g, '').replace(/\sstroke="none"/g, ''));
+  const noComments = withoutSvgComments(svg);
+  const out = noComments.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
+  const removed = [
+    ...(noComments !== svg ? ['comments'] : []),
+    ...(out !== noComments ? ['outer whitespace'] : []),
+  ];
   const inBytes = new Blob([svg]).size;
   const outBytes = new Blob([out]).size;
   return {
-    svg: out.trim(),
+    svg: out,
     inBytes,
     outBytes,
     savedPercent: inBytes ? Math.round(((inBytes - outBytes) / inBytes) * 1000) / 10 : 0,
@@ -304,10 +340,14 @@ export function patternDesign(kind: PatternKind, size: number, color: string, bg
   return { style, css };
 }
 
-export function meshGradientCss(stops: Array<{ color: string; x: number; y: number; size: number }>): string {
-  return stops
-    .map((s) => `radial-gradient(at ${s.x}% ${s.y}%, ${s.color} 0, transparent ${s.size}%)`)
-    .join(',\n') + ';';
+export function meshGradientDesign(base: string, stops: Array<{ color: string; x: number; y: number; size: number }>) {
+  const style = {
+    backgroundColor: base,
+    backgroundImage: stops
+      .map((s) => `radial-gradient(at ${s.x}% ${s.y}%, ${s.color} 0, transparent ${s.size}%)`)
+      .join(',\n'),
+  };
+  return { style, css: `background-color: ${style.backgroundColor};\nbackground-image: ${style.backgroundImage};` };
 }
 
 export function neumorphismCss(bg: string, distance: number, blur: number, intensity: number, inset: boolean): string {
