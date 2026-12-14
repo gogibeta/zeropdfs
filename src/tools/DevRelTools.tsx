@@ -32222,6 +32222,663 @@ function YtThumbTool142() {
   );
 }
 
+
+/* ---- Batch 143: tinywow pack part 1 (8-site competitor program) ---- */
+// bill-of-sale-generator, purchase-agreement-generator,
+// real-estate-description-generator, trivia-generator, poll-generator,
+// grammar-fixer. Dedupe by function: nda/privacy/terms/invoice/receipt
+// generators already ours; poll-results-visualizer charts results, it does
+// not build the poll; ai-humanizer/ai-pattern-checker are ProseForge, not a
+// rule-based grammar fixer. Tinywow's AI write tools that need a server
+// model (essay/article/story writers etc.) are skipped, not faked.
+// Everything runs on-device; templates only use what the user typed.
+
+const words143 = (n: number): string => {
+  const ones = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  const tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  const under1000 = (x: number): string => {
+    const h = Math.floor(x / 100), r = x % 100;
+    const parts: string[] = [];
+    if (h) parts.push(ones[h] + ' hundred');
+    if (r >= 20) parts.push(tens[Math.floor(r / 10)] + (r % 10 ? '-' + ones[r % 10] : ''));
+    else if (r) parts.push(ones[r]);
+    return parts.join(' ');
+  };
+  const whole = Math.floor(Math.abs(n));
+  const cents = Math.round((Math.abs(n) - whole) * 100);
+  if (!whole) return 'zero' + (cents ? ' and ' + cents + '/100' : '');
+  const scales: [number, string][] = [[1e9, 'billion'], [1e6, 'million'], [1e3, 'thousand']];
+  const parts: string[] = [];
+  let rest = whole;
+  for (const [v, name] of scales) {
+    const q = Math.floor(rest / v);
+    if (q) { parts.push(under1000(q) + ' ' + name); rest -= q * v; }
+  }
+  if (rest) parts.push(under1000(rest));
+  return parts.join(' ') + (cents ? ' and ' + cents + '/100' : '');
+};
+const dateLong143 = (iso: string) => {
+  const d = parseDate125(iso) || new Date();
+  return MONTHS125[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear();
+};
+async function downloadDocPdf143(filename: string, title: string, body: string): Promise<string> {
+  try {
+    const { PDFDocument, StandardFonts } = await import('pdf-lib');
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.TimesRoman);
+    const bold = await doc.embedFont(StandardFonts.TimesRomanBold);
+    const size: [number, number] = [595.28, 841.89];
+    const margin = 64, width = size[0] - margin * 2;
+    let page = doc.addPage(size); let y = size[1] - margin;
+    const clean = (s: string) => s.replace(/[^\x20-\x7E\n]/g, (c) => ({ '‘': "'", '’': "'", '“': '"', '”': '"', '–': '-', '—': '-', '₹': 'Rs. ', '€': 'EUR ', '£': 'GBP ' } as any)[c] || '?');
+    const draw = (s: string, f: any, fs: number, gap: number) => {
+      for (const para of clean(s).split('\n')) {
+        const ws = para.split(/\s+/).filter(Boolean);
+        let line = '';
+        const flush = () => {
+          if (y < margin + fs) { page = doc.addPage(size); y = size[1] - margin; }
+          page.drawText(line, { x: margin, y, size: fs, font: f });
+          y -= fs * 1.45;
+        };
+        if (!ws.length) { y -= fs * 0.8; continue; }
+        for (const w of ws) {
+          if (f.widthOfTextAtSize((line + ' ' + w).trim(), fs) > width && line) { flush(); line = w; }
+          else line = (line + ' ' + w).trim();
+        }
+        if (line) flush();
+      }
+      y -= gap;
+    };
+    draw(title, bold, 17, 12);
+    draw(body, font, 11, 0);
+    const bytes = await doc.save();
+    downloadBlob(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }), filename);
+    return 'Downloaded ' + filename + ' (A4).';
+  } catch (e: any) {
+    return 'PDF failed in this browser (' + (e && e.message ? e.message : 'unknown error') + ') — copy the text instead.';
+  }
+}
+const check143 = (st: any, set: (k: string, v: any) => void, k: string, label: string, note: string) => (
+  <label className="flex min-h-[44px] cursor-pointer items-start gap-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={!!st[k]} onChange={(e) => set(k, e.target.checked)} />
+    <span className="text-sm"><strong>{label}</strong><span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</span></span>
+  </label>
+);
+
+/* ---- Bill of sale generator ---- */
+const BOS_EX143 = {
+  seller: 'Priya Nair', sellerAddr: '14 Rosewood Lane, Kochi 682001', buyer: 'Arjun Mehta', buyerAddr: '9 Lake View Road, Bengaluru 560038',
+  item: '2021 Honda City ZX petrol, manual', details: 'Registration KL-07-CQ-4821, odometer 38,240 km, one owner, full service history at the dealer, both keys and the spare wheel included.',
+  serial: 'MAKGM6658M4104821', price: '685000', currency: '₹', payment: 'bank transfer', date: '', place: 'Kochi',
+  asis: true, liens: true, extra: '',
+};
+function BillOfSaleTool143() {
+  const [st, setSt] = useLocal120('zp-bill-of-sale-143', BOS_EX143);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [note, setNote] = useState('');
+  const r = useMemo(() => {
+    const price = num124(st.price);
+    const missing: string[] = [];
+    if (!st.seller.trim()) missing.push('seller name');
+    if (!st.buyer.trim()) missing.push('buyer name');
+    if (!st.item.trim()) missing.push('what is being sold');
+    if (!(price > 0)) missing.push('a price above zero');
+    const lines = [
+      'Date: ' + dateLong143(st.date) + (st.place.trim() ? '    Place: ' + st.place.trim() : ''),
+      '',
+      'Seller: ' + (st.seller.trim() || '[Seller]') + (st.sellerAddr.trim() ? ', ' + st.sellerAddr.trim() : ''),
+      'Buyer: ' + (st.buyer.trim() || '[Buyer]') + (st.buyerAddr.trim() ? ', ' + st.buyerAddr.trim() : ''),
+      '',
+      '1. Item sold',
+      'The Seller sells and the Buyer buys: ' + (st.item.trim() || '[describe the item]') + '.',
+      ...(st.details.trim() ? [st.details.trim()] : []),
+      ...(st.serial.trim() ? ['Serial / VIN / chassis number: ' + st.serial.trim() + '.'] : []),
+      '',
+      '2. Price and payment',
+      'The price is ' + money124(st.currency, price) + ' (' + words143(price) + '), paid in full by ' + st.payment + ' on signing. The Seller confirms receipt of the full amount, and no balance remains due.',
+      '',
+      '3. Ownership',
+      'The Seller states that they own the item and have the right to sell it' + (st.liens ? ', and that it is free of any loan, lien, charge or other claim known to the Seller' : '') + '. Ownership passes to the Buyer when this document is signed and the price is paid.',
+      ...(st.asis ? ['', '4. Condition', 'The Buyer has inspected the item (or had the chance to) and accepts it in its present condition, "as is", with no warranty from the Seller beyond clause 3.'] : []),
+      ...(st.extra.trim() ? ['', (st.asis ? '5' : '4') + '. Other terms', st.extra.trim()] : []),
+      '',
+      'Both parties confirm the details above are correct.',
+      '',
+      'Seller signature: ___________________________    Date: _______________',
+      'Name: ' + (st.seller.trim() || '___________________________'),
+      '',
+      'Buyer signature: ___________________________    Date: _______________',
+      'Name: ' + (st.buyer.trim() || '___________________________'),
+      '',
+      'Witness (optional): ___________________________    Date: _______________',
+    ];
+    return { price, missing, text: 'Bill of sale\n\n' + lines.join('\n') + '\n', body: lines.join('\n') };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write a bill of sale for a car, bike, boat or anything else you are selling privately — names, the item, the price in figures and words, and signature lines, ready to print and sign.</p>
+      <p className="text-sm" role="status"><strong>Bill of sale: {st.item.trim() || 'item not named yet'}, {money124(st.currency, r.price)}</strong> — {st.seller.trim() || 'seller'} to {st.buyer.trim() || 'buyer'}, {dateLong143(st.date)}{r.missing.length ? '. Still missing: ' + r.missing.join(', ') + '.' : '. Complete enough to sign.'} A template, not legal advice.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Seller name"><input className={inputCls} value={st.seller} onChange={(e) => set('seller', e.target.value)} /></Field>
+        <Field label="Seller address"><input className={inputCls} value={st.sellerAddr} onChange={(e) => set('sellerAddr', e.target.value)} /></Field>
+        <Field label="Buyer name"><input className={inputCls} value={st.buyer} onChange={(e) => set('buyer', e.target.value)} /></Field>
+        <Field label="Buyer address"><input className={inputCls} value={st.buyerAddr} onChange={(e) => set('buyerAddr', e.target.value)} /></Field>
+        <Field label="What is being sold — year, make and model for a vehicle"><input className={inputCls} value={st.item} onChange={(e) => set('item', e.target.value)} /></Field>
+        <Field label="Serial / VIN / chassis number — empty if none"><input className={inputCls} value={st.serial} onChange={(e) => set('serial', e.target.value)} /></Field>
+        <Cur124 value={st.currency} onChange={(v) => set('currency', v)} />
+        <Field label={'Price (' + st.currency + ')'}><input className={inputCls} inputMode="decimal" value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label="Paid by">
+          <select className={inputCls} value={st.payment} onChange={(e) => set('payment', e.target.value)}>
+            <option value="bank transfer">Bank transfer</option><option value="cash">Cash</option>
+            <option value="cheque">Cheque</option><option value="UPI">UPI</option><option value="card">Card</option>
+          </select>
+        </Field>
+        <Field label="Date — empty for today"><input type="date" className={inputCls} value={st.date} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Place of signing"><input className={inputCls} value={st.place} onChange={(e) => set('place', e.target.value)} /></Field>
+      </div>
+      <Field label="Item details — registration, odometer, condition, what is included"><textarea className={inputCls} rows={3} value={st.details} onChange={(e) => set('details', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {check143(st, set, 'asis', 'Sold "as is"', 'Buyer inspected it and accepts its present condition, no warranty')}
+        {check143(st, set, 'liens', 'Free of loans and claims', 'Seller states there is no loan, lien or charge on the item')}
+      </div>
+      <Field label="Other terms — empty if none"><textarea className={inputCls} rows={2} value={st.extra} onChange={(e) => set('extra', e.target.value)} /></Field>
+      <Output label="Bill of sale — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={async () => setNote(await downloadDocPdf143('bill-of-sale.pdf', 'Bill of sale', r.body))}>Download PDF</button>
+        <CopyBtn text={r.text} label="Copy as text" />
+        <DlBtn text={r.text} filename="bill-of-sale.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BOS_EX143)}>Reset and forget my details</button>
+      </div>
+      {note ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Vehicles and property usually need their own registration transfer on top of this — a bill of sale records the deal, it does not change the registration by itself. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Purchase agreement generator ---- */
+const PA_EX143 = {
+  seller: 'Harbour Cycles Ltd', buyer: 'Maya Chen', item: 'the complete stock, fixtures and goodwill of the Harbour Cycles shop at 22 Pier Street, including the inventory list dated 1 December 2026',
+  price: '48000', deposit: '5000', currency: '£', closing: '', payMethod: 'bank transfer to the Seller\'s nominated account',
+  inspection: true, financing: false, title: true, law: 'England and Wales', extra: '',
+};
+function PurchaseAgreementTool143() {
+  const [st, setSt] = useLocal120('zp-purchase-agreement-143', PA_EX143);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [note, setNote] = useState('');
+  const r = useMemo(() => {
+    const price = num124(st.price), deposit = Math.min(num124(st.deposit), price);
+    const balance = Math.max(0, price - deposit);
+    const close = parseDate125(st.closing);
+    const days = close ? Math.round((close.getTime() - new Date(new Date().toDateString()).getTime()) / 86400000) : null;
+    const clauses: [string, string][] = [
+      ['What is being bought', 'The Seller agrees to sell and the Buyer agrees to buy ' + (st.item.trim() || '[describe what is being bought]') + ' (the "Property"), on the terms below.'],
+      ['Price', 'The price is ' + money124(st.currency, price) + ' (' + words143(price) + ').'],
+      ['Deposit', deposit > 0
+        ? 'On signing, the Buyer pays a deposit of ' + money124(st.currency, deposit) + ' (' + (price ? Math.round((deposit / price) * 1000) / 10 : 0) + '% of the price) by ' + st.payMethod + '. The deposit counts towards the price.'
+        : 'No deposit is payable on signing.'],
+      ['Completion', 'Completion takes place on ' + (close ? dateLong143(st.closing) : '[completion date]') + ', when the Buyer pays the balance of ' + money124(st.currency, balance) + ' by ' + st.payMethod + ' and the Seller hands over the Property, its keys, documents and anything else listed above.'],
+    ];
+    const conds: string[] = [];
+    if (st.inspection) conds.push('the Buyer is satisfied with an inspection of the Property carried out before completion');
+    if (st.financing) conds.push('the Buyer obtains the financing they need on terms they accept');
+    if (st.title) conds.push('the Seller shows a clear title to the Property, free of loans and claims');
+    if (conds.length) clauses.push(['Conditions', 'This agreement depends on: ' + conds.map((c, i) => '(' + 'abc'[i] + ') ' + c).join('; ') + '. If a condition is not met by the completion date, either party may end this agreement in writing and the deposit is returned in full.']);
+    clauses.push(['If a party defaults', 'If the Buyer fails to complete when required, the Seller may keep the deposit and end this agreement. If the Seller fails to complete, the deposit is returned and the Buyer may claim their reasonable wasted costs. Neither party is liable for losses they could not reasonably foresee.']);
+    clauses.push(['Risk and condition', 'The Property is at the Seller\'s risk until completion and at the Buyer\'s risk after it. The Seller will keep it in its present condition until completion, fair wear aside.']);
+    if (st.extra.trim()) clauses.push(['Other terms', st.extra.trim()]);
+    clauses.push(['General', 'This is the entire agreement about the Property and replaces any earlier understanding. It can only be changed in writing signed by both parties. It is governed by the laws of ' + (st.law.trim() || '[governing law]') + '.']);
+    const intro = 'This purchase agreement is made on ' + dateLong143('') + ' between:\n(1) ' + (st.seller.trim() || '[Seller]') + ' (the "Seller"); and\n(2) ' + (st.buyer.trim() || '[Buyer]') + ' (the "Buyer").';
+    const body = intro + '\n\n' + clauses.map(([h, b], i) => (i + 1) + '. ' + h + '\n' + b).join('\n\n') +
+      '\n\nSigned by both parties:\n\nSeller signature: ___________________________    Date: _______________\nName: ' + (st.seller.trim() || '___________________________') +
+      '\n\nBuyer signature: ___________________________    Date: _______________\nName: ' + (st.buyer.trim() || '___________________________');
+    return { price, deposit, balance, days, clauses, body, text: 'Purchase agreement\n\n' + body + '\n' };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft a purchase agreement for a business, vehicle, equipment or other property — price, deposit, completion date and the usual conditions, with the balance worked out for you.</p>
+      <p className="text-sm" role="status"><strong>{money124(st.currency, r.price)} price, {money124(st.currency, r.deposit)} deposit, {money124(st.currency, r.balance)} balance</strong> — {st.seller.trim() || 'seller'} to {st.buyer.trim() || 'buyer'}{r.days !== null ? ', completion in ' + r.days + ' day' + (r.days === 1 ? '' : 's') : ', set a completion date below'}. A template, not legal advice.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Field label="Seller"><input className={inputCls} value={st.seller} onChange={(e) => set('seller', e.target.value)} /></Field>
+        <Field label="Buyer"><input className={inputCls} value={st.buyer} onChange={(e) => set('buyer', e.target.value)} /></Field>
+        <Cur124 value={st.currency} onChange={(v) => set('currency', v)} />
+        <Field label={'Price (' + st.currency + ')'}><input className={inputCls} inputMode="decimal" value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label={'Deposit on signing (' + st.currency + ')'}><input className={inputCls} inputMode="decimal" value={st.deposit} onChange={(e) => set('deposit', e.target.value)} /></Field>
+        <Field label="Completion date"><input type="date" className={inputCls} value={st.closing} onChange={(e) => set('closing', e.target.value)} /></Field>
+        <Field label="How the money is paid"><input className={inputCls} value={st.payMethod} onChange={(e) => set('payMethod', e.target.value)} /></Field>
+        <Field label="Governing law"><input className={inputCls} value={st.law} onChange={(e) => set('law', e.target.value)} /></Field>
+      </div>
+      <Field label="What is being bought — be specific, list what is included"><textarea className={inputCls} rows={3} value={st.item} onChange={(e) => set('item', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {check143(st, set, 'inspection', 'Inspection condition', 'Buyer can walk away if the inspection finds a problem')}
+        {check143(st, set, 'financing', 'Financing condition', 'Depends on the buyer getting their loan approved')}
+        {check143(st, set, 'title', 'Clear title condition', 'Seller must show it is free of loans and claims')}
+      </div>
+      <Field label="Other terms — empty if none"><textarea className={inputCls} rows={2} value={st.extra} onChange={(e) => set('extra', e.target.value)} /></Field>
+      <Output label="Purchase agreement — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={async () => setNote(await downloadDocPdf143('purchase-agreement.pdf', 'Purchase agreement', r.body))}>Download PDF</button>
+        <CopyBtn text={r.text} label="Copy as text" />
+        <DlBtn text={r.text} filename="purchase-agreement.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PA_EX143)}>Reset and forget my details</button>
+      </div>
+      {note ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">For land and houses most places require their own conveyancing forms — use this for goods, vehicles, equipment and small business sales, and have a lawyer read anything large. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Real estate description generator ---- */
+const RE_EX143 = {
+  type: 'house', beds: '3', baths: '2', sqft: '1450', price: '685000', currency: '$', area: 'Maplewood, near the river walk',
+  features: 'renovated kitchen with quartz counters, south-facing garden, wood-burning stove, home office nook, garage with EV charging',
+  highlight: 'morning light in every room', tone: 'warm',
+};
+function RealEstateTool143() {
+  const [st, setSt] = useLocal120('zp-real-estate-desc-143', RE_EX143);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const beds = num124(st.beds), baths = num124(st.baths), sqft = num124(st.sqft), price = num124(st.price);
+    const feats = String(st.features || '').split(/[,\n]/).map((s) => s.trim()).filter(Boolean);
+    const typeName: Record<string, string> = { house: 'house', apartment: 'apartment', condo: 'condo', townhouse: 'townhouse', villa: 'villa', land: 'plot of land', commercial: 'commercial space' };
+    const home = typeName[st.type] || 'home';
+    const spec = [beds ? beds + ' bed' : '', baths ? baths + ' bath' : '', sqft ? sqft.toLocaleString('en-US') + ' sq ft' : ''].filter(Boolean).join(', ');
+    const perSqft = sqft > 0 && price > 0 ? price / sqft : 0;
+    const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+    const joinList = (xs: string[]) => xs.length <= 1 ? (xs[0] || '') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+    const headline = st.tone === 'luxury'
+      ? 'A ' + (beds ? beds + '-bedroom ' : '') + home + ' of rare light and calm' + (st.area.trim() ? ' in ' + st.area.trim() : '')
+      : st.tone === 'investor'
+        ? (spec ? spec + ' ' : '') + cap(home) + (price ? ' at ' + money124(st.currency, price) : '') + (perSqft ? ' (' + money124(st.currency, perSqft) + '/sq ft)' : '')
+        : st.tone === 'straight'
+          ? (beds ? beds + '-bedroom ' : '') + cap(home) + (st.area.trim() ? ' in ' + st.area.trim() : '') + (spec ? ' — ' + spec : '')
+          : 'Sun-filled ' + (beds ? beds + '-bedroom ' : '') + home + (st.area.trim() ? ' in ' + st.area.trim() : '');
+    const open = st.tone === 'luxury'
+      ? 'Some homes are simply well made, and this ' + home + ' is one of them.' + (st.highlight.trim() ? ' What stays with you is ' + st.highlight.trim() + '.' : '')
+      : st.tone === 'investor'
+        ? 'A ' + (spec || 'well-sized') + ' ' + home + (st.area.trim() ? ' in ' + st.area.trim() : '') + (price ? ', listed at ' + money124(st.currency, price) : '') + (perSqft ? ' — ' + money124(st.currency, perSqft) + ' per square foot' : '') + '.'
+        : st.tone === 'straight'
+          ? 'For sale: ' + (spec ? spec + ' ' : '') + home + (st.area.trim() ? ' in ' + st.area.trim() : '') + '.' + (price ? ' Asking price ' + money124(st.currency, price) + '.' : '')
+          : 'Welcome to this ' + (beds ? beds + '-bedroom ' : '') + home + (st.area.trim() ? ' in ' + st.area.trim() : '') + (st.highlight.trim() ? ', where ' + st.highlight.trim() : '') + '.';
+    const featPara = feats.length
+      ? (st.tone === 'straight' || st.tone === 'investor'
+        ? 'Features include ' + joinList(feats) + '.'
+        : 'Inside you will find ' + joinList(feats) + ' — the kind of details that make daily life easier and weekends better.')
+      : '';
+    const close = st.tone === 'investor'
+      ? 'Figures are the seller\'s; verify measurements, tenure and any rental history before offering. Viewings by appointment.'
+      : st.tone === 'luxury'
+        ? 'Private viewings are warmly invited. Homes like this, in this setting, do not wait long.'
+        : 'Book a viewing and see it in person — photos only tell half the story.';
+    const bullets = feats.map((f) => '- ' + cap(f)).join('\n');
+    const full = headline + '\n\n' + [open, featPara, close].filter(Boolean).join(' ') + (bullets ? '\n\nHighlights:\n' + bullets : '') +
+      (spec || price ? '\n\n' + [spec, price ? 'Asking ' + money124(st.currency, price) : ''].filter(Boolean).join(' · ') : '');
+    const short = headline + '. ' + (spec ? spec + '. ' : '') + (feats.length ? cap(joinList(feats.slice(0, 3))) + '. ' : '') + (price ? money124(st.currency, price) + '.' : '');
+    const words = full.split(/\s+/).filter(Boolean).length;
+    return { headline, full, short, words, perSqft, feats };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn the facts about a home into a listing description — headline, full text with highlights, and a short version for social posts. It only uses what you type; nothing is invented.</p>
+      <p className="text-sm" role="status"><strong>{r.headline}</strong> — {r.words} words, {r.feats.length} feature{r.feats.length === 1 ? '' : 's'}{r.perSqft ? ', ' + money124(st.currency, r.perSqft) + ' per sq ft' : ''}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Property type">
+          <select className={inputCls} value={st.type} onChange={(e) => set('type', e.target.value)}>
+            <option value="house">House</option><option value="apartment">Apartment</option><option value="condo">Condo</option>
+            <option value="townhouse">Townhouse</option><option value="villa">Villa</option><option value="land">Land</option><option value="commercial">Commercial</option>
+          </select>
+        </Field>
+        <Field label="Bedrooms"><input className={inputCls} inputMode="decimal" value={st.beds} onChange={(e) => set('beds', e.target.value)} /></Field>
+        <Field label="Bathrooms"><input className={inputCls} inputMode="decimal" value={st.baths} onChange={(e) => set('baths', e.target.value)} /></Field>
+        <Field label="Floor area (sq ft)"><input className={inputCls} inputMode="decimal" value={st.sqft} onChange={(e) => set('sqft', e.target.value)} /></Field>
+        <Cur124 value={st.currency} onChange={(v) => set('currency', v)} />
+        <Field label={'Asking price (' + st.currency + ')'}><input className={inputCls} inputMode="decimal" value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label="Area / neighbourhood"><input className={inputCls} value={st.area} onChange={(e) => set('area', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)}>
+            <option value="warm">Warm and welcoming</option><option value="luxury">Luxury</option>
+            <option value="straight">Straightforward</option><option value="investor">Investor / numbers first</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Features — separated by commas, only things that are true"><textarea className={inputCls} rows={3} value={st.features} onChange={(e) => set('features', e.target.value)} /></Field>
+      <Field label="One highlight — finishes “where…” / “what stays with you is…”"><input className={inputCls} value={st.highlight} onChange={(e) => set('highlight', e.target.value)} /></Field>
+      <Output label="Full listing description" text={r.full} />
+      <Output label="Short version — social post or portal teaser" text={r.short} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.full} label="Copy full description" />
+        <CopyBtn text={r.short} label="Copy short version" />
+        <DlBtn text={r.full + '\n'} filename="listing-description.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RE_EX143)}>Reset and forget my listing</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Check every claim before publishing — measurements, tenure and features are yours to verify, and many portals ban words like "perfect" or "stunning" without evidence. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Trivia generator ---- */
+type TriviaQ143 = { q: string; a: string; wrong: string[]; level: number };
+const TRIVIA143: Record<string, TriviaQ143[]> = {
+  'General': [
+    { q: 'How many sides does a hexagon have?', a: 'Six', wrong: ['Five', 'Seven', 'Eight'], level: 1 },
+    { q: 'What colour do you get by mixing blue and yellow paint?', a: 'Green', wrong: ['Purple', 'Orange', 'Brown'], level: 1 },
+    { q: 'How many minutes are there in two and a half hours?', a: '150', wrong: ['120', '140', '180'], level: 1 },
+    { q: 'Which instrument measures temperature?', a: 'Thermometer', wrong: ['Barometer', 'Altimeter', 'Hygrometer'], level: 1 },
+    { q: 'What is the main ingredient in guacamole?', a: 'Avocado', wrong: ['Tomato', 'Onion', 'Pepper'], level: 1 },
+    { q: 'How many continents are there on Earth?', a: 'Seven', wrong: ['Five', 'Six', 'Eight'], level: 1 },
+    { q: 'Which chess piece moves in an L shape?', a: 'Knight', wrong: ['Bishop', 'Rook', 'Queen'], level: 2 },
+    { q: 'What is the currency of Japan?', a: 'Yen', wrong: ['Won', 'Yuan', 'Ringgit'], level: 1 },
+    { q: 'How many letters are in the English alphabet?', a: '26', wrong: ['24', '25', '27'], level: 1 },
+    { q: 'Which metal is liquid at room temperature?', a: 'Mercury', wrong: ['Lead', 'Tin', 'Zinc'], level: 2 },
+  ],
+  'Science': [
+    { q: 'What is the chemical symbol for gold?', a: 'Au', wrong: ['Ag', 'Gd', 'Go'], level: 2 },
+    { q: 'Which planet is known as the Red Planet?', a: 'Mars', wrong: ['Venus', 'Jupiter', 'Mercury'], level: 1 },
+    { q: 'What gas do plants absorb from the air?', a: 'Carbon dioxide', wrong: ['Oxygen', 'Nitrogen', 'Helium'], level: 1 },
+    { q: 'How many legs does a spider have?', a: 'Eight', wrong: ['Six', 'Ten', 'Four'], level: 1 },
+    { q: 'What is H2O more commonly known as?', a: 'Water', wrong: ['Salt', 'Hydrogen peroxide', 'Ozone'], level: 1 },
+    { q: 'Which organ pumps blood around the body?', a: 'Heart', wrong: ['Liver', 'Lung', 'Kidney'], level: 1 },
+    { q: 'What force keeps us on the ground?', a: 'Gravity', wrong: ['Magnetism', 'Friction', 'Inertia'], level: 1 },
+    { q: 'At what temperature Celsius does water boil at sea level?', a: '100°C', wrong: ['90°C', '80°C', '120°C'], level: 1 },
+    { q: 'Which part of the cell contains DNA?', a: 'Nucleus', wrong: ['Ribosome', 'Golgi body', 'Vacuole'], level: 2 },
+    { q: 'What is the speed of light in a vacuum, roughly?', a: '300,000 km/s', wrong: ['150,000 km/s', '30,000 km/s', '1,000,000 km/s'], level: 3 },
+  ],
+  'History': [
+    { q: 'In which year did humans first land on the Moon?', a: '1969', wrong: ['1959', '1975', '1961'], level: 2 },
+    { q: 'Which ancient civilisation built the pyramids of Giza?', a: 'The Egyptians', wrong: ['The Romans', 'The Aztecs', 'The Greeks'], level: 1 },
+    { q: 'Who was the first President of the United States?', a: 'George Washington', wrong: ['Abraham Lincoln', 'Thomas Jefferson', 'John Adams'], level: 1 },
+    { q: 'The Great Wall is in which country?', a: 'China', wrong: ['Japan', 'Mongolia', 'Korea'], level: 1 },
+    { q: 'Which ship famously sank in 1912?', a: 'Titanic', wrong: ['Lusitania', 'Queen Mary', 'Britannic'], level: 1 },
+    { q: 'In which century did World War II take place?', a: '20th century', wrong: ['19th century', '18th century', '21st century'], level: 1 },
+    { q: 'Who painted the Mona Lisa?', a: 'Leonardo da Vinci', wrong: ['Michelangelo', 'Raphael', 'Rembrandt'], level: 1 },
+    { q: 'Which empire was ruled by Julius Caesar?', a: 'Roman Empire', wrong: ['Ottoman Empire', 'Persian Empire', 'Byzantine Empire'], level: 2 },
+    { q: 'India became independent from British rule in which year?', a: '1947', wrong: ['1937', '1950', '1942'], level: 2 },
+    { q: 'The printing press with movable type is credited to whom?', a: 'Johannes Gutenberg', wrong: ['Isaac Newton', 'Galileo Galilei', 'Leonardo da Vinci'], level: 3 },
+  ],
+  'Geography': [
+    { q: 'What is the capital of Australia?', a: 'Canberra', wrong: ['Sydney', 'Melbourne', 'Perth'], level: 2 },
+    { q: 'Which is the longest river in the world?', a: 'The Nile', wrong: ['The Amazon', 'The Yangtze', 'The Mississippi'], level: 2 },
+    { q: 'Mount Everest sits on the border of Nepal and which other region?', a: 'Tibet (China)', wrong: ['India', 'Bhutan', 'Pakistan'], level: 2 },
+    { q: 'Which is the largest ocean on Earth?', a: 'Pacific Ocean', wrong: ['Atlantic Ocean', 'Indian Ocean', 'Arctic Ocean'], level: 1 },
+    { q: 'The Sahara is the largest hot desert on which continent?', a: 'Africa', wrong: ['Asia', 'Australia', 'South America'], level: 1 },
+    { q: 'What is the capital of Canada?', a: 'Ottawa', wrong: ['Toronto', 'Vancouver', 'Montreal'], level: 2 },
+    { q: 'Which country has the largest population today?', a: 'India', wrong: ['China', 'United States', 'Indonesia'], level: 2 },
+    { q: 'The River Thames flows through which capital city?', a: 'London', wrong: ['Paris', 'Dublin', 'Edinburgh'], level: 1 },
+    { q: 'Which US state is the Grand Canyon in?', a: 'Arizona', wrong: ['Nevada', 'Utah', 'Colorado'], level: 2 },
+    { q: 'Iceland\'s capital is which city?', a: 'Reykjavik', wrong: ['Oslo', 'Helsinki', 'Tallinn'], level: 3 },
+  ],
+  'Sports': [
+    { q: 'How many players from one football (soccer) team are on the pitch at once?', a: '11', wrong: ['9', '10', '12'], level: 1 },
+    { q: 'In tennis, what is a score of zero called?', a: 'Love', wrong: ['Nil', 'Duck', 'Blank'], level: 2 },
+    { q: 'How often are the Summer Olympic Games held?', a: 'Every 4 years', wrong: ['Every 2 years', 'Every 3 years', 'Every 5 years'], level: 1 },
+    { q: 'Which sport uses a shuttlecock?', a: 'Badminton', wrong: ['Squash', 'Table tennis', 'Lacrosse'], level: 1 },
+    { q: 'A marathon is roughly how many kilometres?', a: '42 km', wrong: ['32 km', '26 km', '50 km'], level: 2 },
+    { q: 'In cricket, how many balls are in an over?', a: 'Six', wrong: ['Four', 'Five', 'Eight'], level: 1 },
+    { q: 'Which country invented table tennis?', a: 'England', wrong: ['China', 'Japan', 'Germany'], level: 3 },
+    { q: 'How many rings are on the Olympic flag?', a: 'Five', wrong: ['Four', 'Six', 'Seven'], level: 1 },
+    { q: 'In golf, one stroke under par on a hole is called what?', a: 'Birdie', wrong: ['Eagle', 'Bogey', 'Albatross'], level: 2 },
+    { q: 'Which sport is played at Wimbledon?', a: 'Tennis', wrong: ['Cricket', 'Golf', 'Rugby'], level: 1 },
+  ],
+  'Movies & Music': [
+    { q: 'Who wrote the play Romeo and Juliet?', a: 'William Shakespeare', wrong: ['Charles Dickens', 'Jane Austen', 'Oscar Wilde'], level: 1 },
+    { q: 'How many strings does a standard guitar have?', a: 'Six', wrong: ['Four', 'Five', 'Seven'], level: 1 },
+    { q: 'Which band released the album Abbey Road?', a: 'The Beatles', wrong: ['The Rolling Stones', 'Pink Floyd', 'Led Zeppelin'], level: 1 },
+    { q: 'In film, what does "CGI" stand for?', a: 'Computer-generated imagery', wrong: ['Cinema graphics interface', 'Colour grading input', 'Camera-generated image'], level: 2 },
+    { q: 'Which instrument has 88 keys?', a: 'Piano', wrong: ['Organ', 'Harpsichord', 'Accordion'], level: 1 },
+    { q: 'Who composed the Ninth Symphony with the "Ode to Joy"?', a: 'Beethoven', wrong: ['Mozart', 'Bach', 'Chopin'], level: 2 },
+    { q: 'What is the highest-grossing film series about a boy wizard?', a: 'Harry Potter', wrong: ['Percy Jackson', 'Narnia', 'Artemis Fowl'], level: 1 },
+    { q: 'A group of four musicians is called a what?', a: 'Quartet', wrong: ['Trio', 'Quintet', 'Ensemble'], level: 1 },
+    { q: 'Which singer is known as the "King of Pop"?', a: 'Michael Jackson', wrong: ['Elvis Presley', 'Prince', 'Stevie Wonder'], level: 1 },
+    { q: 'In music, "forte" means what?', a: 'Loud', wrong: ['Soft', 'Fast', 'Slow'], level: 3 },
+  ],
+  'Technology': [
+    { q: 'What does "CPU" stand for?', a: 'Central processing unit', wrong: ['Computer personal unit', 'Central program utility', 'Core processing utility'], level: 2 },
+    { q: 'How many bits are in a byte?', a: 'Eight', wrong: ['Four', 'Sixteen', 'Ten'], level: 1 },
+    { q: 'Which company created the iPhone?', a: 'Apple', wrong: ['Samsung', 'Google', 'Nokia'], level: 1 },
+    { q: 'What does "www" stand for in a web address?', a: 'World Wide Web', wrong: ['World Web Window', 'Wide World Web', 'Web World Wide'], level: 1 },
+    { q: 'Which language is mainly used to style web pages?', a: 'CSS', wrong: ['HTML', 'Python', 'SQL'], level: 2 },
+    { q: 'What year was the first iPhone released?', a: '2007', wrong: ['2005', '2009', '2010'], level: 2 },
+    { q: 'A "URL" is an address for what?', a: 'A web resource', wrong: ['A computer chip', 'A file format', 'A network cable'], level: 1 },
+    { q: 'Which of these is an operating system?', a: 'Linux', wrong: ['Firefox', 'Photoshop', 'Bluetooth'], level: 1 },
+    { q: 'What does "AI" stand for?', a: 'Artificial intelligence', wrong: ['Automated internet', 'Applied informatics', 'Advanced interface'], level: 1 },
+    { q: 'How many megabytes are in a gigabyte (decimal)?', a: '1,000', wrong: ['100', '512', '10,000'], level: 3 },
+  ],
+};
+function TriviaTool143() {
+  const [st, setSt] = useLocal120('zp-trivia-143', { cat: 'Mixed', count: '10', format: 'mc', answers: false, seed: 1 });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    let seed = (Number(st.seed) || 1) * 2654435761 % 2147483648;
+    const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const pool: (TriviaQ143 & { cat: string })[] = [];
+    for (const [cat, qs] of Object.entries(TRIVIA143)) {
+      if (st.cat === 'Mixed' || st.cat === cat) for (const q of qs) pool.push({ ...q, cat });
+    }
+    const shuffled = [...pool];
+    for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+    const count = Math.max(1, Math.min(shuffled.length, num124(st.count) || 10));
+    const picked = shuffled.slice(0, count).map((q) => {
+      const opts = [q.a, ...q.wrong];
+      for (let i = opts.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [opts[i], opts[j]] = [opts[j], opts[i]]; }
+      return { ...q, opts, answerIdx: opts.indexOf(q.a) };
+    });
+    const quiz = picked.map((q, i) => (i + 1) + '. ' + q.q + (st.format === 'mc'
+      ? '\n' + q.opts.map((o, j) => '   ' + 'ABCD'[j] + ') ' + o).join('\n') : '')).join('\n\n');
+    const key = picked.map((q, i) => (i + 1) + '. ' + (st.format === 'mc' ? 'ABCD'[q.answerIdx] + ') ' : '') + q.a).join('\n');
+    return { picked, quiz, key, poolSize: pool.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a trivia quiz from a built-in question bank — pick a category and length, shuffle until you like the set, then copy the quiz and keep the answer key separate.</p>
+      <p className="text-sm" role="status"><strong>{r.picked.length} {st.cat === 'Mixed' ? 'mixed' : st.cat} questions, {st.format === 'mc' ? 'multiple choice' : 'open answer'}</strong> — drawn from {r.poolSize} in the bank. Shuffle for a fresh set; the same set comes back until you do.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Field label="Category">
+          <select className={inputCls} value={st.cat} onChange={(e) => set('cat', e.target.value)}>
+            <option value="Mixed">Mixed — everything</option>
+            {Object.keys(TRIVIA143).map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </Field>
+        <Field label="How many questions">
+          <select className={inputCls} value={st.count} onChange={(e) => set('count', e.target.value)}>
+            <option value="5">5 — quick round</option><option value="10">10 — standard</option>
+            <option value="15">15 — longer</option><option value="20">20 — full quiz</option>
+          </select>
+        </Field>
+        <Field label="Format">
+          <select className={inputCls} value={st.format} onChange={(e) => set('format', e.target.value)}>
+            <option value="mc">Multiple choice (A–D)</option><option value="open">Open answer</option>
+          </select>
+        </Field>
+        <div className="flex items-end">
+          <button type="button" className="btn-secondary min-h-[44px] w-full" onClick={() => set('seed', (Number(st.seed) || 1) + 1)}>Shuffle — new set</button>
+        </div>
+      </div>
+      <Output label="Quiz — copy this for players" text={r.quiz} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.quiz} label="Copy quiz" />
+        <CopyBtn text={r.key} label="Copy answer key" />
+        <DlBtn text={r.quiz + '\n\nAnswer key:\n' + r.key + '\n'} filename="trivia-quiz.txt" label="Download quiz + key" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('answers', !st.answers)} aria-pressed={!!st.answers}>{st.answers ? 'Hide answers' : 'Show answers'}</button>
+      </div>
+      {st.answers ? <Output label="Answer key" text={r.key} /> : null}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Questions come from a fixed bank in this page, so a category tops out at its bank size — Mixed gives the longest quizzes. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Poll generator ---- */
+const POLL_EX143 = {
+  question: 'Which feature should we build next?', options: 'Dark mode\nCSV export\nMobile app\nPublic API',
+  platform: 'x', context: 'Roadmap vote — closes Friday. Tell us why in the replies.',
+};
+const POLL_RULES143: Record<string, { name: string; maxOpts: number; maxOpt: number; maxQ: number; note: string }> = {
+  x: { name: 'X (Twitter)', maxOpts: 4, maxOpt: 25, maxQ: 280, note: 'X polls take 2–4 choices of 25 characters each; the question counts towards the 280-character post.' },
+  linkedin: { name: 'LinkedIn', maxOpts: 4, maxOpt: 30, maxQ: 140, note: 'LinkedIn polls take 2–4 options of 30 characters; keep the question under 140 characters.' },
+  instagram: { name: 'Instagram story', maxOpts: 4, maxOpt: 40, maxQ: 120, note: 'Instagram story poll stickers work best with 2 short options; up to 4 fit.' },
+  discord: { name: 'Discord', maxOpts: 10, maxOpt: 55, maxQ: 300, note: 'Discord polls take up to 10 answers of 55 characters.' },
+  whatsapp: { name: 'WhatsApp', maxOpts: 12, maxOpt: 100, maxQ: 255, note: 'WhatsApp polls take up to 12 options; keep them short enough to read on a phone.' },
+  general: { name: 'Anywhere (plain text)', maxOpts: 12, maxOpt: 100, maxQ: 300, note: 'Plain numbered list that pastes into any chat, doc or newsletter.' },
+};
+function PollTool143() {
+  const [st, setSt] = useLocal120('zp-poll-gen-143', POLL_EX143);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const rule = POLL_RULES143[st.platform] || POLL_RULES143.general;
+    const opts = String(st.options || '').split('\n').map((s) => s.trim()).filter(Boolean);
+    const issues: string[] = [];
+    if (!st.question.trim()) issues.push('add a question');
+    if (st.question.trim().length > rule.maxQ) issues.push('question is ' + st.question.trim().length + ' characters, over the ' + rule.maxQ + ' limit for ' + rule.name);
+    if (opts.length < 2) issues.push('a poll needs at least 2 options');
+    if (opts.length > rule.maxOpts) issues.push(opts.length + ' options, but ' + rule.name + ' takes at most ' + rule.maxOpts);
+    opts.forEach((o, i) => { if (o.length > rule.maxOpt) issues.push('option ' + (i + 1) + ' ("' + o.slice(0, 20) + '…") is ' + o.length + ' characters, over the ' + rule.maxOpt + ' limit'); });
+    const seen = new Set<string>();
+    for (const o of opts) { const k = o.toLowerCase(); if (seen.has(k)) issues.push('"' + o + '" appears twice'); seen.add(k); }
+    const text = [st.question.trim(), '', ...opts.map((o, i) => (i + 1) + '. ' + o), ...(st.context.trim() ? ['', st.context.trim()] : [])].join('\n');
+    return { rule, opts, issues, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write a poll once and check it against the limits of where you will post it — option count and character limits for X, LinkedIn, Instagram, Discord and WhatsApp.</p>
+      <p className="text-sm" role="status"><strong>{r.issues.length ? 'Not ready for ' + r.rule.name + ' yet' : 'Ready to post on ' + r.rule.name}</strong> — {r.opts.length} option{r.opts.length === 1 ? '' : 's'}{r.issues.length ? '; fix: ' + r.issues.join('; ') + '.' : ', all within the limits.'}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Where will you post it?">
+          <select className={inputCls} value={st.platform} onChange={(e) => set('platform', e.target.value)}>
+            {Object.entries(POLL_RULES143).map(([k, v]) => <option key={k} value={k}>{v.name}</option>)}
+          </select>
+        </Field>
+        <Field label={'Question — ' + st.question.trim().length + ' / ' + r.rule.maxQ + ' characters'}><input className={inputCls} value={st.question} onChange={(e) => set('question', e.target.value)} /></Field>
+      </div>
+      <Field label={'Options — one per line, max ' + r.rule.maxOpts + ' of ' + r.rule.maxOpt + ' characters'}><textarea className={inputCls} rows={5} value={st.options} onChange={(e) => set('options', e.target.value)} /></Field>
+      <Field label="Context line — deadline, why you are asking (optional)"><input className={inputCls} value={st.context} onChange={(e) => set('context', e.target.value)} /></Field>
+      <Output label="Poll as plain text — paste anywhere" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy poll" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ question: 'Pineapple on pizza?', options: 'Yes, always\nNever\nOnly sometimes', platform: st.platform, context: '' })}>Fun example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ question: 'Which session time suits you best?', options: 'Morning\nAfternoon\nEvening', platform: st.platform, context: 'Pick one — we will go with the winner.' })}>Scheduling example</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(POLL_EX143)}>Reset and forget my poll</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.rule.note} To chart the results afterwards, use the Poll Results Visualizer. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Grammar fixer (rule-based) ---- */
+const TYPOS143: Record<string, string> = {
+  teh: 'the', recieve: 'receive', adress: 'address', seperate: 'separate', occured: 'occurred',
+  definately: 'definitely', goverment: 'government', enviroment: 'environment', accomodate: 'accommodate',
+  neccessary: 'necessary', existance: 'existence', independant: 'independent', occassion: 'occasion',
+  posession: 'possession', publically: 'publicly', refering: 'referring', rember: 'remember',
+  tommorow: 'tomorrow', tomorow: 'tomorrow', untill: 'until', wich: 'which', withing: 'within',
+  writen: 'written', langauge: 'language', libary: 'library', maintanance: 'maintenance',
+  noticable: 'noticeable', peice: 'piece', prefered: 'preferred', proffesional: 'professional',
+  realy: 'really', rythm: 'rhythm', succesful: 'successful', suprise: 'surprise', truely: 'truly',
+  vaccum: 'vacuum', wierd: 'weird', calender: 'calendar', cemetary: 'cemetery', collegue: 'colleague',
+  embarass: 'embarrass', experiance: 'experience', finaly: 'finally', foriegn: 'foreign',
+  freind: 'friend', grammer: 'grammar', happyness: 'happiness', humerous: 'humorous',
+  immediatly: 'immediately', interupt: 'interrupt', knowlege: 'knowledge', liason: 'liaison',
+  millenium: 'millennium', miniscule: 'minuscule', mispell: 'misspell', ocasionally: 'occasionally',
+  pavillion: 'pavilion', persistant: 'persistent', posess: 'possess', preferance: 'preference',
+  pronounciation: 'pronunciation', questionaire: 'questionnaire', reccomend: 'recommend',
+  refered: 'referred', relevent: 'relevant', repitition: 'repetition', resistence: 'resistance',
+  secretery: 'secretary', sieze: 'seize', similiar: 'similar', tendancy: 'tendency',
+  threshhold: 'threshold', transfered: 'transferred', unfortunatly: 'unfortunately', wierdly: 'weirdly',
+};
+const CONTRACTIONS143: Record<string, string> = {
+  dont: "don't", cant: "can't", wont: "won't", isnt: "isn't", didnt: "didn't", doesnt: "doesn't",
+  havent: "haven't", hasnt: "hasn't", hadnt: "hadn't", couldnt: "couldn't", shouldnt: "shouldn't",
+  wouldnt: "wouldn't", arent: "aren't", wasnt: "wasn't", werent: "weren't", im: "I'm",
+  ive: "I've", ill: "I'll", youre: "you're", theyre: "they're", weve: "we've", thats: "that's",
+  whats: "what's", lets: "let's",
+};
+const GRAMMAR_EX143 = 'teh meeting is tommorow at 9 am .please dont be late , and bring the the report. i recieve alot of emails every day but this one is definately important . we need a hour to seperate the good ideas from the bad ones, and its going to be a amazing session !';
+function fixGrammar143(text: string, opts: { typos: boolean; caps: boolean; punct: boolean; words: boolean }) {
+  const fixes: { kind: string; detail: string }[] = [];
+  let s = String(text || '');
+  const apply = (kind: string, re: RegExp, fn: (m: string, ...g: any[]) => string, detail: (m: string, out: string) => string) => {
+    s = s.replace(re, (m: string, ...g: any[]) => {
+      const out = fn(m, ...g);
+      if (out !== m) fixes.push({ kind, detail: detail(m, out) });
+      return out;
+    });
+  };
+  if (opts.punct) {
+    apply('Spacing', /[ \t]{2,}/g, () => ' ', () => 'collapsed extra spaces');
+    apply('Spacing', /\s+([,.!?;:])/g, (_m, p) => p, (m) => 'removed space before "' + m.trim() + '"');
+    apply('Spacing', /([,.!?;:])([A-Za-z])/g, (_m, p, c) => p + ' ' + c, (m) => 'added space in "' + m + '"');
+    apply('Punctuation', /([!?]){2,}/g, (_m, p) => p, (m) => '"' + m + '" → single mark');
+    apply('Punctuation', /\.{4,}/g, () => '...', () => 'tidied long ellipsis');
+    apply('Spacing', /\s+$/gm, () => '', () => 'trimmed line-end spaces');
+  }
+  if (opts.words) {
+    apply('Repeated word', /\b(\w+)(\s+)\1\b/gi, (_m, w) => w, (m, out) => '"' + m.replace(/\s+/g, ' ') + '" → "' + out + '"');
+    apply('A / an', /\ba ([aeiouAEIOU]\w*)/g, (_m, w) => (/^(uni|use|user|euro|one|once)/i.test(w) ? 'a ' + w : 'an ' + w), (m, out) => '"' + m + '" → "' + out + '"');
+    apply('A / an', /\ban ([bcdfgjklmnpqrstvwxyzBCDFGJKLMNPQRSTVWXYZ]\w*)/g, (_m, w) => (/^(hour|honest|honour|honor|heir)/i.test(w) ? 'an ' + w : 'a ' + w), (m, out) => '"' + m + '" → "' + out + '"');
+    apply('A / an', /\ba (hour|honest|honour|honor|heir)\b/gi, (_m, w) => 'an ' + w, (m, out) => '"' + m + '" → "' + out + '"');
+    apply('A lot', /\balot\b/gi, () => 'a lot', () => '"alot" → "a lot"');
+  }
+  if (opts.typos) {
+    const dict = { ...TYPOS143, ...CONTRACTIONS143 };
+    apply('Spelling', /\b[A-Za-z']+\b/g, (m) => {
+      const lower = m.toLowerCase();
+      const fix = dict[lower];
+      if (!fix) return m;
+      if (m === m.toUpperCase() && m.length > 1) return fix.toUpperCase();
+      if (m[0] === m[0].toUpperCase()) return fix.charAt(0).toUpperCase() + fix.slice(1);
+      return fix;
+    }, (m, out) => '"' + m + '" → "' + out + '"');
+  }
+  if (opts.caps) {
+    apply('Capitalisation', /\bi\b/g, () => 'I', () => '"i" → "I"');
+    apply('Capitalisation', /(^|[.!?]\s+)([a-z])/gm, (_m, pre, c) => pre + c.toUpperCase(), (m, out) => 'capitalised sentence start "' + m.trim() + '" → "' + out.trim() + '"');
+    const proper = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+      'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+    apply('Capitalisation', new RegExp('\\b(' + proper.join('|') + ')\\b', 'gi'),
+      (m) => m.charAt(0).toUpperCase() + m.slice(1).toLowerCase(),
+      (m, out) => '"' + m + '" → "' + out + '"');
+  }
+  s = s.trim();
+  const byKind = new Map<string, number>();
+  for (const f of fixes) byKind.set(f.kind, (byKind.get(f.kind) || 0) + 1);
+  return { fixed: s, fixes, byKind: [...byKind.entries()] };
+}
+function GrammarTool143() {
+  const [st, setSt] = useLocal120('zp-grammar-143', { text: GRAMMAR_EX143, typos: true, caps: true, punct: true, words: true });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => fixGrammar143(st.text, st), [st]);
+  const words = String(st.text || '').split(/\s+/).filter(Boolean).length;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Fix the mechanical mistakes in your writing — spelling of common typos, missing apostrophes, capitalisation, spacing, repeated words and a/an — with every change listed so you can check it.</p>
+      <p className="text-sm" role="status"><strong>{r.fixes.length} fix{r.fixes.length === 1 ? '' : 'es'} in {words} words</strong>{r.byKind.length ? ' — ' + r.byKind.map(([k, n]) => k.toLowerCase() + ' ' + n).join(', ') + '.' : '. Nothing to fix by these rules.'}</p>
+      <Field label="Your text"><textarea className={inputCls} rows={7} value={st.text} onChange={(e) => set('text', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {check143(st, set, 'typos', 'Spelling & apostrophes', 'Common typos and dont → don\'t style fixes')}
+        {check143(st, set, 'caps', 'Capitalisation', 'Sentence starts, "I", days and months')}
+        {check143(st, set, 'punct', 'Spacing & punctuation', 'Double spaces, space before commas, !! → !')}
+        {check143(st, set, 'words', 'Repeated words & a/an', 'the the → the, a hour → an hour')}
+      </div>
+      <Output label="Corrected text" text={r.fixed} />
+      {r.fixes.length ? (
+        <div className={tableWrapCls}>
+          <table className="w-full text-sm">
+            <thead><tr><th className={thCls}>Kind</th><th className={thCls}>Change</th></tr></thead>
+            <tbody>{r.fixes.slice(0, 60).map((f, i) => (
+              <tr key={i} className="border-t border-[#e6e7ea] dark:border-[#323238]"><td className={tdCls}>{f.kind}</td><td className={tdCls}>{f.detail}</td></tr>
+            ))}</tbody>
+          </table>
+          {r.fixes.length > 60 ? <p className="p-3 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">…and {r.fixes.length - 60} more.</p> : null}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.fixed} label="Copy corrected text" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('text', r.fixed)}>Use corrected text as input</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: GRAMMAR_EX143, typos: true, caps: true, punct: true, words: true })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rule-based and honest about it: it fixes mechanical errors it can prove, and will not catch wrong word choice (their/there), tense, or awkward phrasing — read the result before sending. Your text never leaves this browser.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -32452,6 +33109,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'x-feed-preview': return <XFeedTool142 />;
     case 'x-post-formatter': return <XFormatterTool142 />;
     case 'youtube-thumbnail-previewer': return <YtThumbTool142 />;
+    case 'bill-of-sale-generator': return <BillOfSaleTool143 />;
+    case 'purchase-agreement-generator': return <PurchaseAgreementTool143 />;
+    case 'real-estate-description-generator': return <RealEstateTool143 />;
+    case 'trivia-generator': return <TriviaTool143 />;
+    case 'poll-generator': return <PollTool143 />;
+    case 'grammar-fixer': return <GrammarTool143 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
