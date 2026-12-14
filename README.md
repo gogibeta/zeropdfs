@@ -1230,3 +1230,7 @@ option-pool-shuffle-calculator (effective pre-money, founders three ways), org-c
 ## Batch 127 (2026-12-14) — brokefounder pack part 21: 6 new tools
 
 poll-results-visualizer (votes/percentages, largest-remainder shares = 100%, bars/donut/stacked, PNG + SVG), positioning-statement-builder (five components, statement + elevator pitch, Markdown export), post-repurposer (thread to LinkedIn post and back, X counting), posting-time-zone-converter (audience times on your clock, week view, clock-change scan), prd-template (sections to Markdown, R1..Rn requirements table), pre-and-post-money-valuation-calculator (investors %, price per share, new shares). 1046 tools, sitemap 1192. Production 60895949, live-verified PASS 6/6 after Intl zone-name fix. See `muse changes/127th-changes.md`.
+
+## Batch 128 (2026-12-14) — ExifTool-style metadata viewer + cleaner
+
+remove-metadata, exif-remover, exif-viewer, image-metadata and exif-gps-inspector rebuilt on `src/lib/metadataEngine.ts` + `src/tools/MetadataCleaner.tsx`: grouped EXIF/GPS/IPTC/XMP/ICC/Photoshop/C2PA reading like ExifTool, then lossless byte-level removal (all/GPS/EXIF/XMP/IPTC/comments, keep-ICC/keep-orientation options) with a verified-clean re-read of every file. No re-encode, no size limit, batch + ZIP. Formats: JPEG, PNG/APNG, GIF, WebP, TIFF/BigTIFF/DNG/camera RAW, HEIC/HEIF/AVIF, JPEG XL, BMP, ICO/CUR, PSD, SVG, TGA, QOI, OpenEXR, Radiance HDR, Netpbm, PDF. 1046 tools, sitemap 1192. Production 8c039a15, live-verified PASS. See `muse changes/128th-changes.md`.
