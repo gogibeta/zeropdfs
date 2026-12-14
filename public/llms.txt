@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1090 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1102 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1090 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1102 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -63,6 +63,9 @@
 - [Server Log Analyzer](https://zeropdf.cv/server-log-analyzer/): Drop an Nginx or Apache access log to see traffic by hour, status codes, top pages, broken links, referrers and bot share — nothing uploaded.
 - [Structured Data Validator](https://zeropdf.cv/structured-data-validator/): Paste JSON-LD or a page's HTML and check every block against Google's rules: required properties, ISO dates, plain-number prices and relative URLs.
 - [Tech Debt Register](https://zeropdf.cv/tech-debt-register/): Score tech debt by impact, risk and effort, track hours lost per sprint and yearly cost, and export Markdown, CSV or a JSON backup.
+- [Tracking Plan Builder](https://zeropdf.cv/tracking-plan-builder/): Plan analytics events with when they fire, properties, owner and status; the checker flags names that break your convention and offers the fix.
+- [Traffic and Capacity Estimator](https://zeropdf.cv/traffic-and-capacity-estimator/): Turn daily users and usage into average and peak requests per second, bandwidth, and storage per month and years ahead.
+- [Uptime and SLA Calculator](https://zeropdf.cv/uptime-and-sla-calculator/): Turn 99.9%, 99.95%, 99.99% or any uptime target into allowed downtime per day, week, month, quarter and year, before you promise it.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -591,6 +594,13 @@
 - [Support Staffing Calculator](https://zeropdf.cv/support-staffing-calculator/): Erlang C staffing: agents needed on the line and to schedule for your contact volume, handle time, service level, shrinkage and occupancy cap.
 - [Survey Results Analyzer](https://zeropdf.cv/survey-results-analyzer/): Drop a Google Forms, Typeform or Tally CSV for counts per question: choices, ratings with NPS, numbers, top words and filters. Nothing is uploaded.
 - [SWOT Builder](https://zeropdf.cv/swot-builder/): Build a 2 x 2 SWOT grid with prompts, turn it into TOWS strategies, and export a 1600px PNG or Markdown.
+- [Terms of Service Generator](https://zeropdf.cv/terms-of-service-generator/): Answer a questionnaire about your product, plans and rules for a plain-language terms draft in Markdown or HTML. A starting point, not legal advice.
+- [Time Tracker](https://zeropdf.cv/time-tracker/): Track hours by client and project with a timer that survives reloads, manual entries, per-client rates, rounding and an invoice summary.
+- [Total Comp Calculator](https://zeropdf.cv/total-comp-calculator/): Compare two offers on salary, bonus and equity: average yearly total comp and grant value at today's price and low, mid and high exits.
+- [Unit Economics Dashboard](https://zeropdf.cv/unit-economics-dashboard/): Enter ARPA, gross margin, churn and CAC to see LTV, LTV:CAC, CAC payback and margin, each rated healthy, watch or problem.
+- [Usage-based Pricing Simulator](https://zeropdf.cv/usage-based-pricing-simulator/): Compare per-seat pricing, graduated and volume tiers, and a flat fee with overage on your own customers: each bill, revenue totals and who pays more.
+- [User Persona Builder](https://zeropdf.cv/user-persona-builder/): Build user persona cards with goals, frustrations, jobs to be done, tools and buying power. Add initials or a photo, then download a PNG or copy Markdown.
+- [User Story Builder](https://zeropdf.cv/user-story-builder/): Write user stories as As a, I want, so that, with Given, When, Then acceptance criteria, points and priority. Quality hints, Markdown and Jira CSV export.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -624,6 +634,7 @@
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
 - [Screenshot Annotator](https://zeropdf.cv/screenshot-annotator/): Upload a screenshot and drag to draw boxes and arrows or black out private areas, then download the annotated PNG — all on your device.
+- [Testimonial Card Maker](https://zeropdf.cv/testimonial-card-maker/): Turn a customer quote into a shareable image: stars, photo or initials, logo, six themes, square, X post or portrait PNG.
 - [Add Caption](https://zeropdf.cv/add-caption/): 100% browser-based Add Caption — instant local processing, zero upload.
 - [Add Text To Image](https://zeropdf.cv/add-text-to-image/): 100% browser-based Add Text To Image — instant local processing, zero upload.
 - [App Icon Generator](https://zeropdf.cv/app-icon-generator/): 100% browser-based App Icon Generator — instant local processing, zero upload.
@@ -851,6 +862,7 @@
 - [Random Team Generator](https://zeropdf.cv/team-generator/): Split a list of people into fair random teams with balanced sizes and a reproducible seed, so any draw can be re-checked.
 - [Lumpsum Calculator](https://zeropdf.cv/lumpsum-calculator/): Growth of a one-time investment at a steady yearly return — maturity value, total gain, doubling time and a year-by-year table.
 - [Marks Percentage Calculator](https://zeropdf.cv/marks-percentage-calculator/): Total, percentage, grade and division from your marks in each subject, weighted correctly when subjects have different maximums.
+- [Time Zone Meeting Planner](https://zeropdf.cv/time-zone-meeting-planner/): Add cities and working hours, pick a date, and find the overlap slots with the local time for everyone, daylight saving handled.
 - [Add Days](https://zeropdf.cv/add-days/): Instant offline Add Days calculator & converter.
 - [Age Calculator](https://zeropdf.cv/age-calculator/): Instant offline Age Calculator calculator & converter.
 - [Amount In Words](https://zeropdf.cv/amount-in-words/): Instant offline Amount In Words calculator & converter.
