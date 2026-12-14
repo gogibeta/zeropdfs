@@ -4,7 +4,7 @@
 // (letter/emoji favicon pack). Each is self-contained with its own UI.
 import React, { useRef, useState } from 'react';
 import JSZip from 'jszip';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
 import { encodeGif, encodeIco } from '../lib/imageEngine';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';

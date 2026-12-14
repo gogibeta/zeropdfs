@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import JSZip from 'jszip';
+import { uniqueZipName } from '../lib/zipNames';
 import { PDFDocument } from 'pdf-lib';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { extractAllPagesText, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';
@@ -93,7 +94,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           setStatus(`Converted ${files[0].name} → ${results[0].name} (${formatBytes(results[0].bytes.byteLength)}).`);
         } else {
           const zip = new JSZip();
-          results.forEach((r) => zip.file(r.name, r.bytes));
+          results.forEach((r) => zip.file(uniqueZipName(zip, r.name), r.bytes));
           const blob = await zip.generateAsync({ type: 'blob' });
           downloadBlob(blob, `converted_${results.length}_pdfs.zip`);
           setStatus(`Batch converted ${results.length} files to PDFs in ZIP (${formatBytes(blob.size)}).`);
@@ -184,7 +185,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           }
           const saved = await out.save({ useObjectStreams: true });
           if (files.length === 1) singleOut = saved;
-          else zip.file(`${stripExt(f.name)}_zeroink.pdf`, saved);
+          else zip.file(uniqueZipName(zip, `${stripExt(f.name)}_zeroink.pdf`), saved);
         }
         if (singleOut) downloadBytes(singleOut, `${stripExt(files[0].name)}_zeroink.pdf`);
         else downloadBlob(await zip.generateAsync({ type: 'blob' }), `zeroink_${files.length}_pdfs.zip`);
@@ -209,7 +210,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
     const colorInt = parseInt(dColor.replace('#', ''), 16) || 5793266;
     const payload = JSON.stringify({ embeds: [{ title: dTitle, description: dDesc, color: colorInt, author: { name: dAuthor }, timestamp: new Date().toISOString() }] }, null, 2);
     return (
-      <div className="grid gap-5 lg:grid-cols-2 text-xs">
+      <div className="grid grid-cols-1 gap-5 text-xs lg:grid-cols-2">
         <div className="space-y-3">
           <input value={dAuthor} onChange={(e) => setDAuthor(e.target.value)} placeholder="Author" className="input-field" />
           <input value={dTitle} onChange={(e) => setDTitle(e.target.value)} placeholder="Embed Title" className="input-field" />
@@ -219,7 +220,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           {status && <span className="ml-2 text-emerald-600">{status}</span>}
         </div>
         <div className="space-y-3">
-          <div style={{ borderLeftColor: dColor }} className="rounded-lg border-l-4 bg-[#2b2d31] text-white p-4 space-y-1.5">
+          <div style={{ borderLeftColor: dColor }} className="rounded-lg border-l-4 bg-[#2b2d31] text-white p-4 space-y-1.5 [overflow-wrap:anywhere]">
             <div className="text-[11px] text-neutral-300 font-semibold">{dAuthor}</div>
             <div className="text-sm font-bold">{dTitle}</div>
             <div className="text-xs text-neutral-300 whitespace-pre-wrap">{dDesc}</div>
@@ -242,7 +243,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           const zip = new JSZip();
           for (const sz of [28, 56, 112, 18, 36, 72]) {
             const r = await processImageCanvas(f0, { format: 'image/png', width: sz, height: sz });
-            zip.file(`${base}_${sz}x${sz}.png`, await burnCaptionIntoBlob(r.blob, caption));
+            zip.file(uniqueZipName(zip, `${base}_${sz}x${sz}.png`), await burnCaptionIntoBlob(r.blob, caption));
           }
           downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_twitch_emotes_badges.zip`);
           setStatus('Generated all 6 Twitch Emote (28/56/112) & Badge (18/36/72) PNGs in ZIP!');
@@ -421,7 +422,7 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
         ) : s === 'instagram-bio-formatter' ? (
           <>
             <textarea rows={6} value={bioText} onChange={(e) => setBioText(e.target.value)} className="input-field font-mono" placeholder={'One line per bio line…'} />
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {(['emoji', 'fancy', 'clean'] as const).map((m) => (
                 <button key={m} type="button" onClick={() => setBioStyle(m)} className={`rounded-lg border px-3 py-1.5 capitalize ${bioStyle === m ? 'bg-indigo-600 text-white border-indigo-600' : ''}`}>{m}</button>
               ))}

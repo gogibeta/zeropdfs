@@ -1,7 +1,7 @@
 import { PDF_SECURITY_ALIAS } from '../lib/slugAliases';
 import React, { useEffect, useState } from 'react';
 import { PDFDocument, PDFName, PDFRef } from 'pdf-lib';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import { scanPiiAndRedact, privacyScanPdf, loadPdfJs, renderPageToCanvas } from '../lib/pdfEngine';

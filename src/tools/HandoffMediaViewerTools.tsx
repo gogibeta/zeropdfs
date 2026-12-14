@@ -8,7 +8,7 @@ import * as XLSX from 'xlsx';
 import mammoth from 'mammoth';
 import { Document as DocxDocument, Packer, Paragraph, HeadingLevel, TextRun } from 'docx';
 
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { renderWebGL2Mesh } from '../lib/gpuEngine';
 import { getLazyFFmpeg, extractArchiveWith7z } from '../lib/lazyWasm';
 import { downloadBlob } from '../lib/sanitize';
@@ -565,10 +565,14 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
             </>
           ) : (
             <>
+              <p className="w-full text-sm text-neutral-700 dark:text-neutral-300" id="translation-service">
+                Translating sends each subtitle’s text to the public LibreTranslate service at translate.argosopentech.com.
+                Keep private subtitles off this service. You can edit the lines below without translating.
+              </p>
               <select value={targetLang} onChange={(e) => setTargetLang(e.currentTarget.value)} className="input-field text-xs">
                 {['Spanish', 'French', 'German', 'Hindi', 'Bengali', 'Portuguese', 'Japanese', 'Korean', 'Arabic', 'Chinese'].map((l) => <option key={l}>{l}</option>)}
               </select>
-              <button className="btn-secondary text-xs" disabled={busy} onClick={async () => {
+              <button aria-describedby="translation-service" className="btn-secondary text-xs" disabled={busy} onClick={async () => {
                 if (!cues.length) return setStatus('Import an SRT/VTT file first.');
                 const codeMap: Record<string, string> = { Spanish: 'es', French: 'fr', German: 'de', Hindi: 'hi', Bengali: 'bn', Portuguese: 'pt', Japanese: 'ja', Korean: 'ko', Arabic: 'ar', Chinese: 'zh' };
                 const target = codeMap[targetLang] || 'es';

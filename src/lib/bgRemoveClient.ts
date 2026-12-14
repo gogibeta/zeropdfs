@@ -11,7 +11,7 @@ import {
 export interface FaceDetection {
   leftEye: { x: number; y: number };
   rightEye: { x: number; y: number };
-  box?: { x: number; y: number; width: number; height: number };
+  box: { x0: number; y0: number; x1: number; y1: number };
 }
 
 export function isBgWorkerAvailable(): boolean {
@@ -30,31 +30,31 @@ export function warmupFaceDetector(): void {
 export async function detectFaceMainThread(
   file: File
 ): Promise<{ face: FaceDetection | null; faceError: string | null }> {
+  let bmp: ImageBitmap | undefined;
   try {
-    if (typeof window === 'undefined' || !('FaceDetector' in window)) {
-      return { face: null, faceError: null };
+    bmp = await createImageBitmap(file);
+    if ('FaceDetector' in window) {
+      try {
+        const detector = new (window as any).FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+        const [face] = await detector.detect(bmp);
+        if (!face) return { face: null, faceError: null };
+        const { x, y, width, height } = face.boundingBox;
+        const eyes = (face.landmarks || []).filter((l: any) => l.type === 'eye' && l.locations?.length);
+        if ([x, y, width, height].every(Number.isFinite) && width > 0 && height > 0) {
+          return { face: {
+            leftEye: eyes[0]?.locations[0] || { x: x + width * .35, y: y + height * .38 },
+            rightEye: eyes[1]?.locations[0] || { x: x + width * .65, y: y + height * .38 },
+            box: { x0: x, y0: y, x1: x + width, y1: y + height },
+          }, faceError: null };
+        }
+      } catch { /* Some platforms expose the API but have no implementation. */ }
     }
-    const bmp = await createImageBitmap(file);
-    const fd = new (window as any).FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
-    const faces = await fd.detect(bmp);
-    bmp.close();
-    if (!Array.isArray(faces) || !faces.length) return { face: null, faceError: null };
-    const f = faces[0];
-    const bb = f.boundingBox;
-    const lms = Array.isArray(f.landmarks) ? f.landmarks : [];
-    const eyes = lms.filter((l: any) => l.type === 'eye' && l.locations?.length);
-    const leftEye = eyes[0]?.locations?.[0] || { x: bb.x + bb.width * 0.35, y: bb.y + bb.height * 0.38 };
-    const rightEye = eyes[1]?.locations?.[0] || { x: bb.x + bb.width * 0.65, y: bb.y + bb.height * 0.38 };
-    return {
-      face: {
-        leftEye: { x: leftEye.x, y: leftEye.y },
-        rightEye: { x: rightEye.x, y: rightEye.y },
-        box: { x: bb.x, y: bb.y, width: bb.width, height: bb.height },
-      },
-      faceError: null,
-    };
+    const { detectPassportFace } = await import('./passportFace');
+    return { face: await detectPassportFace(bmp), faceError: null };
   } catch (e) {
-    return { face: null, faceError: (e as Error).message };
+    return { face: null, faceError: (e as Error).message || 'Face detection unavailable.' };
+  } finally {
+    bmp?.close();
   }
 }
 

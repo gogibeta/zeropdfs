@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolCard from '../components/ToolCard.astro';
+import SearchIsland from '../components/SearchIsland';
 import { CATEGORIES, TOOLS } from '../data/tools';
 import { categoryToSlug } from '../lib/catMeta';
 
@@ -9,12 +10,12 @@ const jsonLd = {
   '@type': 'CollectionPage',
   name: `All Tools (${TOOLS.length}) — ZeroPDF`,
   url: 'https://zeropdf.cv/tools/',
-  description: `All ${TOOLS.length} free browser-based tools, by category, with zero server upload and zero watermark.`,
+  description: `All ${TOOLS.length} free browser tools by category, with search and direct links.`,
 };
 ---
 <BaseLayout
-  title={`All Tools (${TOOLS.length} Free Online) — Zero Upload | ZeroPDF`}
-  description={`Browse all ${TOOLS.length} free tools by category. Everything runs locally in your browser — zero upload, zero watermark, zero sponsors, works offline.`}
+  title={`All Tools (${TOOLS.length} Free Browser Tools) | ZeroPDF`}
+  description={`Browse all ${TOOLS.length} free tools by category. Choose a category to see the complete list, or search by the task you want to finish.`}
   canonicalPath="/tools/"
   jsonLd={jsonLd}
 >
@@ -22,16 +23,17 @@ const jsonLd = {
     <div class="mb-8">
       <h1 class="text-3xl font-bold tracking-[-0.02em] sm:text-4xl">All tools</h1>
       <p class="mt-2 max-w-2xl text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">
-        {TOOLS.length} free tools in {CATEGORIES.length} categories. Everything runs locally in your browser — zero upload, zero watermark, zero sponsors.
+        {TOOLS.length} free tools in {CATEGORIES.length} categories. Choose a category for the full list.
       </p>
+      <div class="max-w-2xl"><SearchIsland client:load variant="hero" readQuery={true} toolCount={TOOLS.length} /></div>
     </div>
 
     {CATEGORIES.map((cat, ci) => {
       const list = TOOLS.filter((t) => t.category === cat);
       return (
         <section class="mb-10">
-          <div class="mb-4 flex items-end justify-between gap-4 border-b border-[#e6e7ea] dark:border-[#323238] pb-2.5">
-            <div class="flex items-center gap-2.5">
+          <div class="mb-4 flex flex-wrap items-end justify-between gap-4 border-b border-[#e6e7ea] dark:border-[#323238] pb-2.5">
+            <div class="flex min-w-0 flex-wrap items-center gap-2.5">
               <span class="font-mono text-xs font-bold text-[#9a9aa0]">{String(ci + 1).padStart(2, '0')}</span>
               <h2 class="text-lg font-bold tracking-tight sm:text-xl">{cat}</h2>
               <span class="rounded-full border border-[#e6e7ea] dark:border-[#323238] px-2.5 py-0.5 text-xs font-mono font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{list.length} tools</span>

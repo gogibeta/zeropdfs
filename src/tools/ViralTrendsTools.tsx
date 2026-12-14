@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
-import { fileToImage, processImageCanvas, removeFastBackground } from '../lib/imageEngine';
-import { warmupBgMethod, cutoutInWorker, detectFaceMainThread, warmupFaceDetector, type FaceDetection } from '../lib/bgRemoveClient';
+import { fitJpeg, jpegAt300Dpi } from '../lib/imageExports';
+import { decodeHeicFrames, detectImageFormat, fileToImage, processImageCanvas, removeFastBackground } from '../lib/imageEngine';
+import { cutoutInWorker, detectFaceMainThread, type FaceDetection } from '../lib/bgRemoveClient';
 import ManualErase from '../components/ManualErase';
-import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
+import { CaptionOverlay, CaptionControls, CaptionDragChip, captionHasContent, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import { PASSPORT_OUTFITS, drawOutfit, type OutfitTab } from '../lib/passportOutfits';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import SchemaGenerator from './SchemaGenerator';
@@ -322,6 +323,9 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // 'color' = old chroma-key clean (white-ish backgrounds only),
   // 'none' = keep the original background.
   const [passportBgMode, setPassportBgMode] = useState<'ai' | 'color' | 'none'>('ai');
+  const [manualCrop, setManualCrop] = useState(false);
+  const [faceUnavailable, setFaceUnavailable] = useState(false);
+  const [imageBusy, setImageBusy] = useState(false);
   const [passportTol, setPassportTol] = useState(48);
   const [passportBright, setPassportBright] = useState(105);
   const [passportSheetUrl, setPassportSheetUrl] = useState('');
@@ -366,6 +370,10 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   useEffect(() => {
     if (s !== 'passport-photo-maker') return;
     setPassportReady(false);
+    setPassportErasing(false);
+    setFaceUnavailable(false);
+    setPassportSheetUrl('');
+    setError('');
     setPassportHasFace(false);
     setPassportCompliance('');
     setStatus('');
@@ -375,7 +383,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
       const ctx = canvas.getContext('2d');
       if (ctx) { ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height); }
     }
-  }, [files]);
+  }, [files, manualCrop, passportBgMode]);
   const [targetKB, setTargetKB] = useState(s === 'compress-image-to-50kb' ? 50 : s === 'compress-image-to-200kb' ? 200 : 100);
 
   // Caption / signature overlay (user order 2026-12-05): OFF by default.
@@ -383,11 +391,14 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const [caption, setCaption] = useState<CaptionState>(defaultCaption());
   const passportWrapRef = useRef<HTMLDivElement | null>(null);
 
-  // Warm the AI cutout model in the background worker when the passport
-  // tool opens, so the first Run is fast and the page never freezes.
-  useEffect(() => {
-    if (s === 'passport-photo-maker') { warmupBgMethod('fast'); warmupFaceDetector(); }
-  }, [s]);
+  // No detector download just to open the page or to use manual cropping.
+  useEffect(() => () => {
+    if (preview.startsWith('blob:')) URL.revokeObjectURL(preview);
+  }, [preview]);
+  useEffect(() => () => {
+    if (passportSheetUrl) URL.revokeObjectURL(passportSheetUrl);
+  }, [passportSheetUrl]);
+  useEffect(() => { setPreview(''); setError(''); setStatus(''); }, [files]);
 
   /** Measure the person in a cutout PNG: bounding box + the HEAD, found
    *  from the alpha mask's row-width profile. The head is the region from
@@ -481,6 +492,13 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     ctx.fillStyle = passportBg;
     ctx.fillRect(0, 0, pw, ph);
     const img = await fileToImage(new File([cut.blob], 'cutout.png', { type: 'image/png' }));
+    if (manualCrop) {
+      // Explicit, unverified sizing path. Never infer a face from a mask.
+      const zoom = Math.max(pw / cut.w, ph / cut.h) * passportZoom;
+      const dw = cut.w * zoom, dh = cut.h * zoom;
+      ctx.drawImage(img, (pw - dw) / 2 + passportOffset.x, (ph - dh) / 2 + passportOffset.y, dw, dh);
+      return;
+    }
     // Frame the MEASURED head: head height ≈ 70% of the frame height
     // (ICAO), head top 8% from the top.
     const { headTop, headH, headCx, eyeSrcY } = passportHead(cut);
@@ -555,11 +573,17 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     const cut = passportCutoutRef.current;
     const canvas = passportCanvasRef.current;
     if (!cut || !canvas) return;
+    if (manualCrop) {
+      const { w, h } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
+      await renderPassportTo(canvas, w, h, false);
+      setPassportCompliance(`Manual crop · ${w}×${h}px @ 300 DPI · no face or document checks.`);
+      return;
+    }
     // No face: never claim a head height. The preview is cleared to blank
     // white (a previous run's framed photo must not linger), with no guides,
     // no compliance claim, no download.
     if (!cut.face) {
-      setPassportCompliance('⚠️ No face detected — upload a clear front-facing photo.');
+      setPassportCompliance(faceUnavailable ? 'Face detection unavailable. Retry or choose manual crop.' : 'No face detected — upload a clear front-facing photo.');
       // FIX (2026-12-06): clear the canvas — otherwise the previous run's
       // framed photo (head box + eye line + dots) stays visible under the
       // "No face detected" warning and reads as if it were this photo's
@@ -587,9 +611,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   // left a blank canvas on the first paint).
   const [passportRenderTick, setPassportRenderTick] = useState(0);
   useEffect(() => {
-    if (s === 'passport-photo-maker' && passportReady) { renderPassportPreview(); }
+    if (s === 'passport-photo-maker' && passportReady) {
+      setPassportSheetUrl('');
+      void renderPassportPreview().catch(e => setError(e.message));
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [passportPreset, passportBg, passportOutfit, passportZoom, passportOffset, passportOutfitY, passportGuides, passportReady, passportRenderTick]);
+  }, [passportPreset, passportBg, passportOutfit, passportZoom, passportOffset, passportOutfitY, passportBright, passportGuides, passportReady, passportRenderTick, faceUnavailable, manualCrop]);
 
   /** Manual-eraser Apply: the edited cutout replaces the automatic one
    *  (re-measured, so the head/eye guides follow what is left). */
@@ -607,7 +634,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     if (!cut) return;
     // No face, no passport photo — never hand out a "passport photo" of
     // a non-face (yellow blob, screenshot, …).
-    if (!cut.face) { setStatus('No face detected — upload a clear front-facing photo.'); return; }
+    if (!cut.face && !manualCrop) { setStatus('No face detected — upload a clear front-facing photo.'); return; }
     const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
     const base = stripExt(files[0]?.name || 'photo');
     const sc = document.createElement('canvas');
@@ -620,7 +647,7 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
     // Burn the caption/signature into the single photo only.
     await preloadCaptionDrawing(caption);
     drawCaptionOnCanvas(sc.getContext('2d')!, caption, pw, ph);
-    sc.toBlob((b) => b && downloadBlob(b, `${base}_passport_${passportPreset}.jpg`), 'image/jpeg', 0.98);
+    const photo = await jpegAt300Dpi(sc, 0.98);
     // Printable 4×6 inch (1800×1200 @ 300 DPI) multi-photo sheet with cut guides.
     const sh = document.createElement('canvas'); sh.width = 1800; sh.height = 1200;
     const shctx = sh.getContext('2d')!;
@@ -636,38 +663,51 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         shctx.strokeStyle = '#d4d4d8'; shctx.lineWidth = 2; shctx.strokeRect(x, y, pw, ph);
       }
     }
-    setPassportSheetUrl(sh.toDataURL('image/jpeg', 0.94));
-    setStatus(`Passport photo ready — ${pw}×${ph}px ${passportPreset.toUpperCase()} + printable 4×6 sheet (${cols * rows} copies).`);
+    const sheet = await jpegAt300Dpi(sh, 0.94);
+    if (passportCutoutRef.current !== cut) return;
+    setPassportSheetUrl(URL.createObjectURL(sheet));
+    downloadBlob(photo, `${base}_${manualCrop ? 'crop' : 'passport'}_${passportPreset}.jpg`);
+    setStatus(`Photo ready — ${pw}×${ph}px ${passportPreset.toUpperCase()} + printable 4×6 sheet (${cols * rows} copies).`);
   };
 
   const runImageAction = async () => {
-    if (!files[0]) return;
-    setError(''); setStatus('');
+    if (!files[0] || imageBusy) return;
+    setImageBusy(true);
+    setError(''); setStatus(''); setPreview(''); setPassportSheetUrl('');
     try {
       let srcFile = files[0];
       const base = stripExt(srcFile.name);
 
-      // On-demand HEIC decoding for iPhone photos
-      if (s.startsWith('heic-') || srcFile.name.toLowerCase().endsWith('.heic') || srcFile.name.toLowerCase().endsWith('.heif')) {
-        const w = window as unknown as { heic2any?: (opts: { blob: Blob; toType: string; quality: number }) => Promise<Blob> };
-        if (!w.heic2any) {
-          setStatus('Loading iPhone HEIC decoder...');
-          await new Promise<void>((res, rej) => {
-            const sc = document.createElement('script');
-            sc.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
-            sc.onload = () => res();
-            sc.onerror = () => rej(new Error('Could not load HEIC decoder.'));
-            document.head.appendChild(sc);
-          });
+      // Decode HEIC once, using a lossless intermediate. A dedicated HEIC
+      // conversion exports every decodable picture, not silently frame zero.
+      const isHeic = await detectImageFormat(srcFile) === 'heic';
+      if (s.startsWith('heic-') && !isHeic) throw new Error('Choose a HEIC or HEIF photo.');
+      if (isHeic) {
+        setStatus('Decoding HEIC locally…');
+        const frames = await decodeHeicFrames(srcFile);
+        if (s.startsWith('heic-') && frames.length > 1) {
+          const format = s.endsWith('-png') ? 'image/png' : s.endsWith('-jpg') ? 'image/jpeg' : 'image/webp';
+          const archive = new JSZip();
+          for (let n = 0; n < frames.length; n++) {
+            const frame = new File([frames[n]], 'frame.png', { type: 'image/png' });
+            const result = await processImageCanvas(frame, { format, quality: .98 });
+            archive.file(`${base}_${n + 1}.${format.split('/')[1]}`, result.blob);
+            URL.revokeObjectURL(result.dataUrl);
+          }
+          downloadBlob(await archive.generateAsync({ type: 'blob' }), `${base}_images.zip`);
+          setStatus(`Exported ${frames.length} images from this HEIC in a ZIP.`);
+          return;
         }
-        const toMime = s === 'heic-to-png' ? 'image/png' : 'image/jpeg';
-        const converted = await w.heic2any!({ blob: srcFile, toType: toMime, quality: 0.98 });
-        srcFile = new File([converted], `${base}.${toMime === 'image/png' ? 'png' : 'jpg'}`, { type: toMime });
+        if (frames.length > 1) throw new Error('This HEIC has multiple images. Convert it to PNG first, then select one picture.');
+        srcFile = new File([frames[0]], `${base}.png`, { type: 'image/png' });
       }
 
       if (s === 'passport-photo-maker') {
         const { w: pw, h: ph } = PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us;
-        setStatus('Removing background with AI (in a background worker — the page stays responsive)…');
+        setStatus(manualCrop ? 'Preparing manual crop…' : 'Preparing photo and detecting face locally…');
+        setFaceUnavailable(false);
+        setPassportHasFace(false);
+        setPassportReady(false);
         let cutout: Blob | null = null;
         let cutoutFailed = '';
         let cutoutFace: FaceDetection | null = null;
@@ -741,12 +781,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         // Face detection runs in EVERY background mode — a passport photo
         // needs a face, and without detection the guides would be guessed
         // from the mask. In 'ai' mode it already ran in parallel above.
-        if (passportBgMode !== 'ai') {
+        if (passportBgMode !== 'ai' && !manualCrop) {
           try {
             const faceRes = await detectFaceMainThread(srcFile);
             cutoutFace = faceRes.face ?? null;
             faceNote = faceNoteFor(faceRes);
-          } catch { /* detector down — treated as no face below */ }
+          } catch { faceNote = 'Face detection failed.'; }
         }
         passportOriginalRef.current = srcFile;
         let measured;
@@ -761,19 +801,22 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         setPassportZoom(1);
         setPassportReady(true);
         setPassportHasFace(!!cutoutFace);
+        setFaceUnavailable(!cutoutFace && !!faceNote);
         // The preview renders from the effect (post-commit) — a direct
         // call here raced the commit and left a blank canvas. Bump the
         // tick to force that render, plus one safety re-render shortly
         // after in case the first paint is ever missed.
         setPassportRenderTick((t) => t + 1);
         setTimeout(() => setPassportRenderTick((t) => t + 1), 350);
-        if (cutoutFace) {
+        if (manualCrop) {
+          setStatus('Manual sizing only. Drag or use the arrow keys to position the image.');
+        } else if (cutoutFace) {
           setStatus(`Created ${pw}×${ph}px ${passportPreset.toUpperCase()} passport photo — drag the photo to re-centre, adjust zoom, pick an outfit, then download.${faceNote}${pathNote}`);
         } else {
           // No face: say so plainly. The framed preview still shows, but
           // no head-height claim, no guides, and no download (see
           // renderPassportPreview / downloadPassport).
-          setStatus('No face detected — upload a clear front-facing photo.');
+          setStatus(faceNote ? 'Face detection unavailable. Retry or choose manual crop.' : 'No face detected — upload a clear front-facing photo.');
         }
         return;
       } else if (s === 'instagram-grid-splitter') {
@@ -792,45 +835,51 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_ig_3x3_grid.zip`);
         setStatus('Exported 9-tile 3×3 Instagram grid ZIP!');
       } else if (s.startsWith('compress-image-to-')) {
-        const capBytes = targetKB * 1024;
-        let best = await processImageCanvas(srcFile, { format: 'image/jpeg', quality: 0.8 });
-        for (const q of [0.75, 0.6, 0.45, 0.32, 0.22, 0.15]) {
-          const cur = await processImageCanvas(srcFile, { format: 'image/jpeg', quality: q });
-          best = cur;
-          if (cur.blob.size <= capBytes) break;
-        }
-        setPreview(best.dataUrl);
-        // Burn the caption/signature into the download (preview shows it live via the overlay chip).
-        const outBlob = await burnCaptionIntoBlob(best.blob, caption);
-        downloadBlob(outBlob, `${base}_under_${targetKB}kb.jpg`);
-        setStatus(`Compressed ${formatBytes(srcFile.size)} → ${formatBytes(outBlob.size)}.`);
+        if (!Number.isSafeInteger(targetKB) || targetKB < 10) throw new Error('Enter a whole number of KB, at least 10.');
+        const img = await fileToImage(srcFile);
+        await preloadCaptionDrawing(caption);
+        const best = await fitJpeg(img, targetKB * 1024, captionHasContent(caption)
+          ? (ctx, w, h) => drawCaptionOnCanvas(ctx, caption, w, h) : undefined);
+        setPreview(URL.createObjectURL(best.preview));
+        downloadBlob(best.blob, `${base}_under_${targetKB}kb.jpg`);
+        const resized = img.naturalWidth !== best.width || img.naturalHeight !== best.height;
+        setStatus(`Compressed ${formatBytes(files[0].size)} → ${formatBytes(best.blob.size)} (${best.blob.size} bytes). ${resized ? 'Resized to ' : 'Kept '}${best.width}×${best.height} px, JPEG quality ${best.quality}%.`);
       } else {
-        // Batch 31: the -avif slugs used to fall through to image/webp, so
-        // "JPG to AVIF" downloaded a WebP. AVIF is encoded natively by
-        // canvas.toBlob in Chrome/Edge (Firefox 93+, Safari 16+); an
-        // unsupported browser throws a clear error from processImageCanvas.
+        // AVIF goes through the dedicated WASM encoder in imageEngine.
         const outFmt = s.endsWith('-avif') ? 'image/avif' : s.endsWith('-png') ? 'image/png' : s.endsWith('-jpg') ? 'image/jpeg' : 'image/webp';
         const r = await processImageCanvas(srcFile, { format: outFmt, quality: 0.98 });
         setPreview(r.dataUrl);
         downloadBlob(r.blob, `${base}.${outFmt.split('/')[1]}`);
-        setStatus(`Converted ${formatBytes(srcFile.size)} → ${formatBytes(r.blob.size)} (${outFmt}).`);
+        setStatus(`Converted ${formatBytes(files[0].size)} → ${formatBytes(r.blob.size)} (${outFmt}).`);
       }
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) {
+      setStatus(''); setError((e as Error).message || 'Could not process this image.');
+    } finally { setImageBusy(false); }
   };
 
   return (
     <div className="space-y-4 text-xs">
-      <DropZone accept="image/*,.heic,.heif,.jfif,.ico,.tif,.tiff,.svg" files={files} onFiles={setFiles} label={`Drop image(s) for ${tool.name}`} />
+      <DropZone accept="image/*,.heic,.heif,.jfif,.ico,.tif,.tiff,.svg" files={files} onFiles={(next) => {
+        if (!imageBusy) setFiles(next);
+        else setError('Finish the current export before changing the image.');
+      }} label={`Drop one image for ${tool.name}`} />
       {s === 'passport-photo-maker' && (
         <div className="space-y-3 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4">
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={manualCrop} disabled={imageBusy} onChange={e => {
+              setManualCrop(e.currentTarget.checked);
+              if (e.currentTarget.checked) { setPassportBgMode('none'); setPassportOutfit('none'); }
+            }} />
+            Manual crop (no face detection, original background)
+          </label>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <select value={passportPreset} onChange={(e) => setPassportPreset(e.currentTarget.value)} className="input-field sm:col-span-2">
+            <select aria-label="Photo size" value={passportPreset} onChange={(e) => setPassportPreset(e.currentTarget.value)} className="input-field sm:col-span-2">
               {Object.entries(PASSPORT_SIZES).map(([k, v]) => (
                 <option key={k} value={k}>{v.label}</option>
               ))}
             </select>
             <label className="space-y-1">Background
-              <select value={passportBgMode} onChange={(e) => setPassportBgMode(e.currentTarget.value as 'ai' | 'color' | 'none')} className="input-field">
+              <select disabled={manualCrop || imageBusy} value={passportBgMode} onChange={(e) => setPassportBgMode(e.currentTarget.value as 'ai' | 'color' | 'none')} className="input-field">
                 <option value="ai">AI remove (recommended)</option>
                 <option value="color">Colour clean (plain light BG)</option>
                 <option value="none">Keep original background</option>
@@ -843,12 +892,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
               ))}
               <input type="color" value={passportBg} onChange={(e) => setPassportBg(e.currentTarget.value)} className="h-6 w-8 rounded border" />
             </div>
-            <label className="space-y-1">Brightness ({passportBright}%)<input type="range" min={80} max={135} value={passportBright} onChange={(e) => setPassportBright(Number(e.currentTarget.value))} className="w-full" /></label>
+            <label hidden={manualCrop} className="space-y-1">Brightness ({passportBright}%)<input type="range" min={80} max={135} value={passportBright} onChange={(e) => setPassportBright(Number(e.currentTarget.value))} className="w-full" /></label>
             {passportBgMode === 'color' && (
               <label className="space-y-1">BG Tolerance ({passportTol})<input type="range" min={10} max={110} value={passportTol} onChange={(e) => setPassportTol(Number(e.currentTarget.value))} className="w-full" /></label>
             )}
           </div>
-          <div className="space-y-2">
+          <div hidden={manualCrop} className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-medium">Change outfit:</span>
               {(['men', 'women', 'children'] as OutfitTab[]).map((t) => (
@@ -872,15 +921,25 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <label className="space-y-1">Zoom ({Math.round(passportZoom * 100)}%)<input type="range" min={0.8} max={1.6} step={0.05} value={passportZoom} onChange={(e) => setPassportZoom(Number(e.currentTarget.value))} className="w-full" /></label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={passportGuides} onChange={(e) => setPassportGuides(e.target.checked)} /> Show framing guides (head box + eye line)</label>
+            <label className="flex items-center gap-2"><input type="checkbox" disabled={manualCrop} checked={!manualCrop && passportGuides} onChange={(e) => setPassportGuides(e.target.checked)} /> Show framing guides (head box + eye line)</label>
             <button type="button" onClick={() => { setPassportOffset({ x: 0, y: 0 }); setPassportZoom(1); }} className="btn-secondary self-start">Reset framing</button>
           </div>
-          <p className="text-[11px] text-neutral-500">AI background removal runs in a background worker, so the page stays responsive on mobile. Drag the photo to re-centre it. Outfits are drawn vector overlays (not photos) — they cover the shoulders, never the face.</p>
+          <p className="text-[11px] text-neutral-500">Drag or use arrow keys to reposition the photo. Sizing and guides are estimates, not a guarantee of acceptance. Check the requirements before using edits or overlays.</p>
           {passportCompliance && <div className={passportCompliance.startsWith('✓') ? 'text-emerald-600' : 'text-amber-600'}>{passportCompliance}</div>}
           <div ref={passportWrapRef} className="relative inline-block max-w-full">
             {!passportReady && <p className="text-[11px] text-neutral-500">Upload a photo and press Run — the framed preview appears here.</p>}
             <canvas
               ref={passportCanvasRef}
+              tabIndex={0} aria-label="Photo framing, use arrow keys to reposition"
+              onKeyDown={(e) => {
+                if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+                e.preventDefault();
+                const step = e.shiftKey ? 10 : 1;
+                setPassportOffset(p => ({
+                  x: p.x + (e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0),
+                  y: p.y + (e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0),
+                }));
+              }}
               width={(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).w}
               height={(PASSPORT_SIZES[passportPreset] || PASSPORT_SIZES.us).h}
               className="max-h-[480px] touch-none cursor-grab rounded-xl border object-contain active:cursor-grabbing"
@@ -903,9 +962,11 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
           </div>
           {passportReady && (
             <div className="flex flex-wrap items-center gap-2">
-              {passportHasFace && <button type="button" onClick={downloadPassport} className="btn-primary">Download passport photo (JPG, 300 DPI)</button>}
+              {(passportHasFace || manualCrop) && <button type="button" onClick={() => downloadPassport().catch(e => setError(e.message))} className="btn-primary">
+                {manualCrop ? 'Download resized photo' : 'Download passport photo'} (JPG, 300 DPI)
+              </button>}
               <button type="button" onClick={() => setPassportErasing((v) => !v)} className="btn-secondary">Touch up manually (erase / restore)</button>
-              {passportHasFace && passportSheetUrl && (
+              {(passportHasFace || manualCrop) && passportSheetUrl && (
                 <a href={passportSheetUrl} download="passport_4x6_printable_sheet.jpg" className="btn-secondary">Download 4×6 Printable Sheet (300 DPI)</a>
               )}
             </div>
@@ -922,10 +983,12 @@ export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
         </div>
       )}
       {s.startsWith('compress-image-to-') && (
-        <label className="block max-w-xs space-y-1"><span>Target Max Size (KB)</span><input type="number" min={10} value={targetKB} onChange={(e) => setTargetKB(Number(e.currentTarget.value))} className="input-field" /></label>
+        <label className="block max-w-xs space-y-1"><span>Target Max Size (KB)</span><input type="number" min={10} value={targetKB} onChange={(e) => setTargetKB(Number(e.currentTarget.value))} className="input-field" />
+          <span className="block text-neutral-500">JPEG · 1 KB = 1,024 bytes. Dimensions may shrink to meet the limit.</span>
+        </label>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={!files.length} onClick={runImageAction} className="btn-primary">Run {tool.name}</button>
+        <button type="button" disabled={!files.length || imageBusy} onClick={runImageAction} className="btn-primary">Run {tool.name}</button>
         {status && <span id="react-status-line" className="text-emerald-600">{status}</span>}
         {error && <span className="text-red-600">{error}</span>}
       </div>

@@ -62,7 +62,7 @@ export async function detectImageFormat(file: File): Promise<ImageFormat> {
   return 'unknown';
 }
 
-let heic2anyPromise: Promise<(opts: { blob: Blob; toType: string }) => Promise<Blob | Blob[]>> | null = null;
+let heic2anyPromise: Promise<(opts: { blob: Blob; toType: string; multiple?: boolean }) => Promise<Blob | Blob[]>> | null = null;
 
 /** Load the HEIC decoder (libheif WASM) from CDN, only when a HEIC file
  * actually arrives — iPhone photos are the common case. */
@@ -71,7 +71,7 @@ async function loadHeic2Any() {
     heic2anyPromise = new Promise((resolve, reject) => {
       const sc = document.createElement('script');
       sc.src = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
-      sc.onload = () => resolve((window as unknown as { heic2any: (opts: { blob: Blob; toType: string }) => Promise<Blob | Blob[]> }).heic2any);
+      sc.onload = () => resolve((window as unknown as { heic2any: (opts: { blob: Blob; toType: string; multiple?: boolean }) => Promise<Blob | Blob[]> }).heic2any);
       sc.onerror = () => reject(new Error('Could not load the HEIC decoder (check your connection).'));
       document.head.appendChild(sc);
     });
@@ -81,6 +81,15 @@ async function loadHeic2Any() {
     });
   }
   return heic2anyPromise;
+}
+
+/** Avoid a lossy JPEG intermediate. Dedicated HEIC tools preserve all images. */
+export async function decodeHeicFrames(file: File): Promise<Blob[]> {
+  const decoder = await loadHeic2Any();
+  const result = await decoder({ blob: file, toType: 'image/png', multiple: true });
+  const frames = Array.isArray(result) ? result : [result];
+  if (!frames.length || frames.some((frame) => !frame?.size)) throw new Error('No images decoded from this HEIC file.');
+  return frames;
 }
 
 async function convertHeicToPng(file: File): Promise<Blob> {
@@ -412,19 +421,25 @@ async function fetchModelCached(
 type OrtModule = typeof import('onnxruntime-web');
 type OrtSession = Awaited<ReturnType<OrtModule['InferenceSession']['create']>>;
 
-let ortPromise: Promise<OrtModule> | null = null;
+const runtimes: Partial<Record<'wasm' | 'webgpu', Promise<OrtModule>>> = {};
 const sessionCache: Partial<Record<'fast' | 'portrait' | 'hd', Promise<OrtSession>>> = {};
 
-async function loadOrt(): Promise<OrtModule> {
-  if (!ortPromise) {
-    ortPromise = (async () => {
-      const ort: OrtModule = await (new Function('u', 'return import(u)'))('https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/ort.webgpu.min.mjs');
-      ort.env.wasm.wasmPaths = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
-      ort.env.wasm.numThreads = 1; // Keep strictly COEP-free
-      return ort;
-    })();
-  }
-  return ortPromise;
+// Fast cutout and YuNet are WASM-only. The GPU-enabled JSEP payload is
+// ~11.6 MB larger, so fetch it only for a Portrait / HD request.
+// If GPU loaded first its WASM provider is also usable for CPU sessions.
+export function loadOrt(allowWebGpu = false): Promise<OrtModule> {
+  const backend = allowWebGpu || (!runtimes.wasm && runtimes.webgpu) ? 'webgpu' : 'wasm';
+  return runtimes[backend] ??= (async () => {
+    const base = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
+    const file = backend === 'webgpu' ? 'ort.webgpu.min.mjs' : 'ort.wasm.min.mjs';
+    const ort: OrtModule = await import(/* @vite-ignore */ base + file);
+    ort.env.wasm.wasmPaths = base;
+    ort.env.wasm.numThreads = 1; // Keep strictly COEP-free
+    return ort;
+  })().catch((error) => {
+    delete runtimes[backend];
+    throw error;
+  });
 }
 
 async function createSession(ort: OrtModule, bytes: Uint8Array, allowWebGpu: boolean): Promise<OrtSession> {
@@ -449,7 +464,7 @@ function ensureBgSession(
   if (!sessionCache[kind]) {
     sessionCache[kind] = (async () => {
       onProgress?.({ stage: 'runtime', loaded: 0, total: BG_MODEL_SIZES[kind], pct: 0 });
-      const ort = await loadOrt();
+      const ort = await loadOrt(kind !== 'fast');
       const bytes = await fetchModelCached(BG_MODEL_URLS[kind], BG_MODEL_SIZES[kind], onProgress);
       return createSession(ort, bytes, kind !== 'fast');
     })().catch((err) => {
@@ -1071,7 +1086,7 @@ export async function removePortraitBackground(
   const w = img.naturalWidth;
   const h = img.naturalHeight;
   const session = await ensureBgSession('portrait', onProgress);
-  const ort = await loadOrt();
+  const ort = await loadOrt(true);
   onProgress?.({ stage: 'segmenting', loaded: 1, total: 1, pct: 100 });
 
   let mw: number, mh: number;
@@ -1139,7 +1154,7 @@ export async function removeHdBackground(
 ): Promise<PersonCutoutResult> {
   const img = await fileToImage(file);
   const session = await ensureBgSession('hd', onProgress);
-  const ort = await loadOrt();
+  const ort = await loadOrt(true);
   onProgress?.({ stage: 'segmenting', loaded: 1, total: 1, pct: 100 });
 
   const S = 1024;

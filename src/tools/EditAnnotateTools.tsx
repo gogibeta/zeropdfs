@@ -1,7 +1,7 @@
 import { PDF_EDIT_ALIAS } from '../lib/slugAliases';
 import React, { useEffect, useRef, useState } from 'react';
 import { PDFDocument, StandardFonts, rgb, PDFName, PDFArray, PDFString, degrees, PDFCheckBox } from 'pdf-lib';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
 import LoadingState, { useBusyJob } from '../components/LoadingState';

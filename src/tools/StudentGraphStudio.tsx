@@ -1,10 +1,10 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
 import { CaptionControls, CaptionDragChip, drawCaptionOnCanvas, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import {
   parseNumericList, parseTwoColumnText, validatePairs, niceTicks,
-  computeBounds, formatNum, projectToJson, projectFromJson, GraphProject,
+  computeBounds, formatNum, projectToJson, projectFromJson, type GraphProject,
 } from '../lib/graphStudio';
 
 type GraphType = 'scatter' | 'line' | 'scatter-line';

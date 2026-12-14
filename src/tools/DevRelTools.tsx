@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
 
 // Batch 101 — DevRel pack (8-site competitor program, devrel.tools).
@@ -35,7 +35,7 @@ function DlBtn({ text, filename, label, type = 'text/plain' }: { text: string; f
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label}</span>
+      <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be] [overflow-wrap:anywhere]">{label}</span>
       {children}
     </label>
   );
@@ -3526,7 +3526,7 @@ function BudgetVsActualTool() {
       </div>
       <div className="space-y-2">
         {rows.map((row, i) => (
-          <div key={i} className="grid grid-cols-[1fr_110px_110px_44px] items-end gap-2">
+          <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_110px_110px_44px]">
             <Field label={i === 0 ? 'Category' : ''}><input aria-label={`Category ${i + 1}`} className="input-field min-h-[44px]" value={row.name} onChange={(e) => update(i, 'name', (e.target as HTMLInputElement).value)} /></Field>
             <Field label={i === 0 ? 'Planned ($)' : ''}><input aria-label={`${row.name} planned`} type="number" step="any" className="input-field min-h-[44px]" value={row.planned} onChange={(e) => update(i, 'planned', (e.target as HTMLInputElement).value)} /></Field>
             <Field label={i === 0 ? 'Actual ($)' : ''}><input aria-label={`${row.name} actual`} type="number" step="any" placeholder="not yet" className="input-field min-h-[44px]" value={row.actual} onChange={(e) => update(i, 'actual', (e.target as HTMLInputElement).value)} /></Field>
@@ -3615,7 +3615,7 @@ function BundlePricingTool() {
     <div className="space-y-4">
       <div className="space-y-2">
         {rows.map((row, i) => (
-          <div key={i} className="grid grid-cols-[1fr_110px_110px_44px] items-end gap-2">
+          <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_110px_110px_44px]">
             <Field label={i === 0 ? 'Product in the bundle' : ''}><input aria-label={`Product ${i + 1}`} className="input-field min-h-[44px]" value={row.name} onChange={(e) => update(i, 'name', (e.target as HTMLInputElement).value)} /></Field>
             <Field label={i === 0 ? 'Price alone ($)' : ''}><input aria-label={`${row.name} price alone`} type="number" step="any" className="input-field min-h-[44px]" value={row.price} onChange={(e) => update(i, 'price', (e.target as HTMLInputElement).value)} /></Field>
             <Field label={i === 0 ? 'Unit cost ($)' : ''}><input aria-label={`${row.name} unit cost`} type="number" step="any" className="input-field min-h-[44px]" value={row.cost} onChange={(e) => update(i, 'cost', (e.target as HTMLInputElement).value)} /></Field>
@@ -3862,7 +3862,7 @@ function CofounderSplitTool() {
       </div>
       <div className="space-y-2">
         {factors.map((f, i) => (
-          <div key={i} className="grid grid-cols-[1fr_90px_90px_90px] items-end gap-2">
+          <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_90px_90px_90px]">
             <Field label={i === 0 ? 'Factor' : ''}><input aria-label={`Factor ${i + 1}`} className="input-field min-h-[44px]" value={f.name} onChange={(e) => update(i, 'name', (e.target as HTMLInputElement).value)} /></Field>
             <Field label={i === 0 ? 'Weight (%)' : ''}><input aria-label={`${f.name} weight`} type="number" min={0} step="any" className="input-field min-h-[44px]" value={f.weight} onChange={(e) => update(i, 'weight', (e.target as HTMLInputElement).value)} /></Field>
             <Field label={i === 0 ? `${nameA} (0–10)` : ''}><input aria-label={`${f.name} score for ${nameA}`} type="number" min={0} max={10} step="any" className="input-field min-h-[44px]" value={f.a} onChange={(e) => update(i, 'a', (e.target as HTMLInputElement).value)} /></Field>
@@ -4529,7 +4529,7 @@ function CostPerHireTool() {
         <div className="space-y-1.5">
           {breakdown.map(([k, v]) => (
             <div key={k} className="flex items-center gap-3 text-sm">
-              <span className="w-52 shrink-0">{k}</span>
+              <span className="w-28 shrink-0 sm:w-52">{k}</span>
               <span className="h-3 rounded bg-[#3a95f5]" style={{ width: Math.max(2, total ? (v / total) * 40 : 0) + '%' }} />
               <span className="tabular-nums">{money(v)}, {total ? Math.round((v / total) * 100) : 0}%</span>
             </div>
@@ -6735,7 +6735,7 @@ function DecisionMatrixTool() {
           <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
             <th className={thCls}>Option</th>
             {criteria.map((c, j) => <th key={j} className={thCls}>{c.name} (weight {totalWeight ? Math.round((Math.max(0, c.weight) / totalWeight) * 100) : 0}%)</th>)}
-            <th className={thCls}>Score</th><th className={thCls}><span className="sr-only">Remove</span></th>
+            <th className={thCls}>Score</th><th className={thCls + ' relative'}><span className="sr-only">Remove</span></th>
           </tr></thead>
           <tbody>
             {options.map((o, i) => (
@@ -8205,7 +8205,7 @@ function EisenhowerTool() {
           const list = inQuad(q);
           const open = list.filter((t) => !t.done).length;
           return (
-            <section key={q.key} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" aria-label={q.title}>
+            <section key={q.key} className="min-w-0 rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" aria-label={q.title}>
               <h3 className="text-base font-bold">{q.title} <span className="text-sm font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{open} open{list.length - open ? `, ${list.length - open} done` : ''}</span></h3>
               <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{q.sub}. {q.hint}</p>
               <div className="mt-3 space-y-2">
@@ -12670,7 +12670,7 @@ function PostmortemTool() {
             Sort by time
           </button>
         </div>
-        {rowEditor('timeline', ['Time', 'What happened'], 'grid-cols-[110px_1fr_auto]')}
+        {rowEditor('timeline', ['Time', 'What happened'], 'grid-cols-1 sm:grid-cols-[110px_minmax(0,1fr)_auto]')}
       </div>
       <Field label="5 whys: the problem customers saw">
         <input className="input-field min-h-[44px]" value={pm.problem} onChange={(e) => set('problem', (e.target as HTMLInputElement).value)} />
@@ -12698,7 +12698,7 @@ function PostmortemTool() {
       </div>
       <div>
         <p className="mb-2 text-xs font-semibold">Action items</p>
-        {rowEditor('actions', ['Action', 'Owner', 'Due', 'Priority'], 'grid-cols-[1fr_140px_150px_110px_auto]')}
+        {rowEditor('actions', ['Action', 'Owner', 'Due', 'Priority'], 'grid-cols-1 sm:grid-cols-2 md:grid-cols-[minmax(0,1fr)_140px_150px_110px_auto]')}
       </div>
       <Output label="Postmortem (Markdown preview)" text={md} />
       <div className="flex flex-wrap gap-2">
@@ -26814,7 +26814,7 @@ function SprintTool137() {
       <div className="space-y-2">
         <span className="block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Team — days off this sprint, and the share of their time left for sprint work</span>
         {(st.people || []).map((p: any, i: number) => (
-          <div key={i} className="grid grid-cols-[1fr_90px_90px_auto] items-end gap-2">
+          <div key={i} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[1fr_90px_90px_auto]">
             <Field label={i === 0 ? 'Person' : ''}><input className={inputCls} value={p.name} aria-label="Person name" onChange={(e) => setPerson(i, 'name', e.target.value)} /></Field>
             <Field label={i === 0 ? 'Days off' : ''}><input className={inputCls} inputMode="decimal" value={p.off} aria-label="Days off" onChange={(e) => setPerson(i, 'off', e.target.value)} /></Field>
             <Field label={i === 0 ? 'Focus %' : ''}><input className={inputCls} inputMode="decimal" value={p.focus} aria-label="Focus percent" onChange={(e) => setPerson(i, 'focus', e.target.value)} /></Field>
@@ -27722,7 +27722,7 @@ function SubscriptionTool138() {
             <Field label="Renews in"><select className={inputCls} value={s.renews} onChange={(e) => setSub(i, 'renews', parseInt((e.target as HTMLSelectElement).value, 10))} aria-label="Renews in">
               <option value={0}>{s.billed === 'Month' ? 'Monthly' : 'Not set'}</option>
               {MONTHS138.map((mm, mi) => <option key={mm} value={mi + 1}>{mm}</option>)}</select></Field>
-            <Field label="Plan"><span className="flex gap-2">
+            <Field label="Plan"><span className="flex flex-wrap gap-2">
               {['Keep', 'Cut'].map((p) => (
                 <button key={p} type="button" aria-pressed={s.plan === p} className={(s.plan === p ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px] flex-1'} onClick={() => setSub(i, 'plan', p)}>{p}</button>
               ))}
@@ -28002,7 +28002,7 @@ function SurveyTool138() {
         <textarea className={inputCls + ' font-mono text-xs'} rows={6} value={isSample ? '' : csv} placeholder="Paste CSV here, or use the file picker below"
           onChange={(e) => { setCsv((e.target as HTMLTextAreaElement).value); setIsSample(false); setFilter(null); }} />
       </Field>
-      <input type="file" accept=".csv,text/csv" aria-label="Survey CSV file" onChange={(e) => onFile((e.target as HTMLInputElement).files?.[0])} />
+      <input type="file" className="max-w-full" accept=".csv,text/csv" aria-label="Survey CSV file" onChange={(e) => onFile((e.target as HTMLInputElement).files?.[0])} />
       <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The question types you change are saved in this browser. The answers never are.</p>
     </div>
   );
@@ -28296,7 +28296,7 @@ function TechDebtTool138() {
         <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ items: DEBT_SAMPLE138, rate: 75, currency: '$', sprintWeeks: 2 })}>Reset to the sample register</button>
       </div>
       <Field label="Restore a backup (.json from this tool — stays on your device, replaces what is saved here)">
-        <input type="file" accept=".json,application/json" aria-label="Restore a backup" onChange={(e) => restore((e.target as HTMLInputElement).files?.[0])} />
+        <input type="file" className="max-w-full" accept=".json,application/json" aria-label="Restore a backup" onChange={(e) => restore((e.target as HTMLInputElement).files?.[0])} />
       </Field>
     </div>
   );
@@ -28557,11 +28557,11 @@ function TestimonialTool139() {
         <Field label="Size"><select className={inputCls} value={s.size} onChange={(e) => set('size', (e.target as HTMLSelectElement).value)} aria-label="Size">
           {Object.keys(TESTI_SIZES139).map((x) => <option key={x}>{x}</option>)}</select></Field>
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label="Add a photo (cropped to a circle, never saved)">
-          <input type="file" accept="image/*" aria-label="Add a photo" onChange={(e) => loadImg((e.target as HTMLInputElement).files?.[0], setPhoto)} /></Field>
+          <input type="file" className="max-w-full" accept="image/*" aria-label="Add a photo" onChange={(e) => loadImg((e.target as HTMLInputElement).files?.[0], setPhoto)} /></Field>
         <Field label="Add a logo (right of the footer, never saved)">
-          <input type="file" accept="image/*" aria-label="Add a logo" onChange={(e) => loadImg((e.target as HTMLInputElement).files?.[0], setLogo)} /></Field>
+          <input type="file" className="max-w-full" accept="image/*" aria-label="Add a logo" onChange={(e) => loadImg((e.target as HTMLInputElement).files?.[0], setLogo)} /></Field>
         <label className="flex min-h-[44px] items-center gap-2 text-sm">
           <input type="checkbox" className="h-5 w-5" checked={!!s.initials} onChange={(e) => set('initials', (e.target as HTMLInputElement).checked)} />
           Show initials when there is no photo</label>

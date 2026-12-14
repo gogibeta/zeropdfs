@@ -109,6 +109,8 @@
     scroll-behavior: smooth;
     font-family: 'Poppins', 'Inter', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Nastaliq Urdu', ui-sans-serif, system-ui, -apple-system, sans-serif;
   }
+  /* Long localized headlines and slash-joined tool names must fit narrow screens. */
+  main h1 { overflow-wrap: anywhere; }
   h1, h2, .font-display {
     font-family: 'Poppins', 'Inter', 'Noto Sans Bengali', 'Noto Sans Tamil', 'Noto Sans Telugu', 'Noto Sans Kannada', 'Noto Sans Malayalam', 'Noto Nastaliq Urdu', ui-sans-serif, sans-serif;
   }

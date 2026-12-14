@@ -601,7 +601,7 @@ export default function InvoiceGenerator() {
               <div key={s.number} className="flex flex-wrap items-center gap-2 border-b border-neutral-100 dark:border-neutral-800 pb-2">
                 <strong>{s.number}</strong><span>{s.client || '—'}</span>
                 <span className="text-neutral-500">{fmtDate(s.issueDate)} · {s.currency} {t.total.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} · balance {t.balance.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} · {stampText(s, t)}</span>
-                <span className="ml-auto flex gap-2">
+                <span className="ml-auto flex flex-wrap gap-2">
                   <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setInv({ ...blankInvoice(), ...s }); setStatus(`Loaded ${s.number}.`); }}>Open</button>
                   <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setInv({ ...blankInvoice(nextNumber(s.number)), ...s, number: nextNumber(s.number), issueDate: today() }); setStatus(`Duplicated as ${nextNumber(s.number)}.`); }}>Duplicate</button>
                   <button type="button" className="btn-secondary min-h-[44px]" onClick={() => persistSaved(saved.filter((x) => x.number !== s.number))}>Delete</button>
@@ -715,10 +715,10 @@ export default function InvoiceGenerator() {
             <input aria-label="Rate" type="number" className="input-field sm:col-span-1" placeholder="Rate" value={it.rate} onChange={(e) => updItem(i, { rate: Number(e.target.value) })} />
             <input aria-label="Line discount percent" type="number" className="input-field sm:col-span-1" placeholder="Disc %" value={it.discPct} onChange={(e) => updItem(i, { discPct: Number(e.target.value) })} />
             <input aria-label="Line tax percent, blank uses invoice taxes" className="input-field sm:col-span-1" placeholder="Tax %" value={it.taxPct} onChange={(e) => updItem(i, { taxPct: e.target.value })} />
-            <div className="flex items-center gap-2 sm:col-span-12">
+            <div className="flex flex-wrap items-center gap-2 sm:col-span-12">
               <span className="font-mono font-bold">{fmt(totals.lineNet[i])}</span>
               <span className="text-xs text-neutral-500">Leave Tax % blank to use the invoice taxes below; fill it for a per-line rate.</span>
-              <span className="ml-auto flex gap-2">
+              <span className="ml-auto flex flex-wrap gap-2">
                 <button type="button" className="btn-secondary min-h-[44px]" onClick={() => saveItemToCatalog(it)}>Save item</button>
                 <button type="button" className="btn-secondary min-h-[44px]" aria-label="Remove line item" disabled={inv.items.length === 1} onClick={() => set({ items: inv.items.filter((_, j) => j !== i) })}>Remove</button>
               </span>

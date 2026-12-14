@@ -1,0 +1,82 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+const title = 'Help with PDF, image and download problems | ZeroPDF';
+const description = 'Check a scanned PDF, fix an oversized photo, recover a missing download or report a problem with a ZeroPDF tool without sharing your file.';
+const template = ['Tool or page:', 'Browser and device:', 'File type and approximate size:', 'Steps to reproduce:', 'Expected:', 'What happened:'].join('\n');
+const jsonLd = { '@context': 'https://schema.org', '@type': 'WebPage', name: title, description, url: 'https://zeropdf.cv/help/' };
+---
+<BaseLayout {title} {description} {jsonLd} canonicalPath="/help/">
+ <main class="mx-auto max-w-4xl px-4 pt-10 sm:px-7">
+   <a href="/">← Home</a>
+   <h1 class="mt-5 text-4xl font-bold tracking-tight">Help &amp; support</h1>
+   <p class="lead">Start with the result you expected. Keep your original file until you’ve checked the download.</p>
+   <nav aria-label="Help topics" class="flex flex-wrap gap-4 text-sm">
+     <a href="#files">File problems</a><a href="#browser">Browser settings</a><a href="#reporting">Report a problem</a>
+   </nav>
+   <section id="files">
+     <h2>File problems</h2>
+     <details>
+       <summary>My PDF looks right, but I can’t search the text.</summary>
+       <p>A scanned page may be an image. In <a href="/ocr-pdf/">OCR PDF</a>, choose the document language, run recognition and download the searchable PDF. Open that new file and search for a distinctive word on each scanned page. Check names and numbers against the original.</p>
+     </details>
+     <details>
+       <summary>The file is still too large for an upload.</summary>
+       <p>Use the limit shown on the receiving site. <a href="/image-compress/">Image Compress</a> defaults to WebP. If you need JPEG and a hard cap, try the <a href="/compress-image-to-100kb/">100 KB photo tool</a>. Check the pixel dimensions too: smaller files sometimes mean lower resolution.</p>
+       <p>For a <a href="/compress-pdf/">compressed PDF</a>, check both the byte count and whether you can select the text. A scanned copy can lose links and text. If the limit is flexible, keep the more readable version.</p>
+     </details>
+     <details>
+       <summary>A merge has the wrong pages.</summary>
+       <p>In <a href="/merge-pdf/">Merge PDF</a>, set the file order and check the range next to each file. For example, <code>1, 3-4</code> means pages 1, 3 and 4 in that file. Use the page positions, not the printed page numbers. Compare the first and last pages of each section after export.</p>
+     </details>
+     <details>
+       <summary>My photo has more than one frame.</summary>
+       <p>Converting an animation to a still picture can keep just the first frame. For a multi-image HEIC, check every exported image from <a href="/heic-to-jpg/">HEIC to JPG</a>. Keep the HEIC if you need its original metadata.</p>
+     </details>
+     <details>
+       <summary>I can’t find the download.</summary>
+       <p>Check that the conversion has finished. Choose Download, then open your browser’s Downloads list. If several files came in one ZIP, extract it before trying to open its contents. Check available disk space before rerunning a large job.</p>
+     </details>
+   </section>
+   <section id="browser">
+     <h2>Browser settings</h2>
+     <p>If a tool stops during a large job, close unused tabs and try a small sample first. A model, codec or OCR language pack may need a connection on first use. Don’t clear site data before saving any work you want to keep.</p>
+     <div class="flex flex-wrap gap-4 text-sm">
+       <a href="/settings/#appearance">Appearance</a><a href="/settings/#ai">AI providers</a>
+       <a href="/settings/#offline">Offline use</a><a href="/settings/#data">Local data</a>
+       <a href="/about/">File privacy</a>
+     </div>
+   </section>
+   <section id="reporting">
+     <h2>Report a problem</h2>
+     <p>Copy the template and fill it in before contacting <a href="https://x.com/0xsatwik" rel="noopener noreferrer" target="_blank">@0xsatwik on X (opens in a new tab)</a>. X is a separate service and your post may be public. Omit names, documents, screenshots of personal data, passwords and keys.</p>
+     <pre id="report-text" class="whitespace-pre-wrap rounded-xl border border-neutral-300 p-4 text-sm dark:border-neutral-700">{template}</pre>
+     <button type="button" id="report" class="mt-4 rounded-lg bg-neutral-900 px-4 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral-900">Copy report template</button>
+     <p id="copy-status" role="status">No report is sent automatically.</p>
+   </section>
+ </main>
+ <script>
+   const report = document.querySelector('#report');
+   const status = document.querySelector('#copy-status');
+   report?.addEventListener('click', async () => {
+     if (!status) return;
+     try {
+       await navigator.clipboard.writeText(document.querySelector('#report-text')?.textContent ?? '');
+       status.textContent = 'Copied. Fill in the details before sharing.';
+     } catch {
+       status.textContent = 'Select and copy the template above. Nothing has been sent.';
+     }
+   });
+ </script>
+</BaseLayout>
+<style>
+  main { font-size:.966rem; line-height:1.65; }
+  section { margin-top:2.6rem; scroll-margin-top:5rem; }
+  main h2 { font-size:1.42rem; font-weight:700; letter-spacing:-.025em; margin-bottom:.75rem; }
+  p { margin:.8rem 0 1.25rem; color:#525965; }
+  :global(.dark) p { color:#bdbdc8; }
+  details { border-top:1px solid color-mix(in srgb,currentColor 17%,transparent); }
+  summary { padding:1rem 0; cursor:pointer; font-weight:600; }
+  summary::marker { color:var(--accent); }
+  a { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:.25em; font-weight:600; }
+  a:hover { text-decoration-thickness:2px; }
+</style>

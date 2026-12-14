@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'preact/hooks';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { downloadBlob } from '../lib/sanitize';
 import { applyWebGL2CameraRaw } from '../lib/gpuEngine';
 import { CaptionControls, CaptionDragChip, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';

@@ -1,596 +1,427 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
----
 
+const sections = [
+  ['appearance', 'Appearance', 'M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm4 17h8m-4-3v3'],
+  ['ai', 'AI tools', 'M10 3c0 6-2 8-8 9 6 1 8 3 8 9 1-6 3-8 9-9-6-1-8-3-9-9Zm9-1v6m-3-3h6m-3 12v4m-2-2h4'],
+  ['offline', 'Offline', 'M12 3v12m-5-5 5 5 5-5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4'],
+  ['data', 'Data', 'M12 2 3 6v6c0 5 4 8 9 10 5-2 9-5 9-10V6l-9-4Zm-4 10 3 3 5-6'],
+];
+const accents = [['blue','#2b8bf2'],['green','#16a34a'],['violet','#8b5cf6'],['orange','#f97316']];
+const corners = [['rounded','Rounded','5px'],['sharp','Sharp','0px'],['round','Extra round','13px']];
+---
 <BaseLayout
   title="Settings — ZeroPDF"
-  description="Your ZeroPDF preferences: theme, accent, fonts, AI key, offline copies and your data. Everything is stored only in this browser."
+  description="Choose a theme, manage optional AI providers, and review the data ZeroPDF saves in this browser."
   noindex={true}
   canonicalPath="/settings/"
 >
-  <main class="mx-auto max-w-3xl px-4 py-10">
-    <a href="/" class="accent-hover text-xs">← Back to Home</a>
-    <h1 class="mt-3 text-3xl font-extrabold tracking-tight">Settings</h1>
-    <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-      Everything here is stored <strong>only in this browser</strong>. ZeroPDF has no accounts and no servers — your files never leave your device, and neither do these preferences.
-    </p>
+  <main class="prefs" id="preferences">
+    <h1>Settings</h1>
+    <p class="prefs-intro">Changes apply to this browser only.</p>
 
-    <!-- Appearance -->
-    <section class="mt-8 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
-      <h2 class="text-lg font-bold">Appearance</h2>
+    <nav class="prefs-nav" aria-label="Settings sections">
+      {sections.map(([id, name, icon]) => (
+        <a href={'#' + id} aria-current={id === 'appearance' ? 'location' : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+          {name}
+        </a>
+      ))}
+      <span aria-hidden="true"></span>
+    </nav>
 
-      <div class="mt-5">
-        <div class="text-sm font-semibold">Theme</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Light, dark, or follow your device.</p>
-        <div class="mt-2 flex flex-wrap gap-2" id="theme-choices">
-          <button type="button" class="choice-btn" data-theme-choice="light">Light</button>
-          <button type="button" class="choice-btn" data-theme-choice="dark">Dark</button>
-          <button type="button" class="choice-btn" data-theme-choice="system">System</button>
-        </div>
+    <section id="appearance" aria-labelledby="appearance-title">
+      <div>
+        <h2 id="appearance-title">Appearance</h2>
+        <p>Preview changes as you go. Your choices save automatically.</p>
       </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Accent colour</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Buttons, links and highlights across the whole site, in light and dark mode.</p>
-        <div class="mt-2 flex flex-wrap gap-2" id="accent-choices">
-          <button type="button" class="choice-btn" data-accent-choice="blue"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#3a95f5"></span> Blue</button>
-          <button type="button" class="choice-btn" data-accent-choice="green"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#22c55e"></span> Green</button>
-          <button type="button" class="choice-btn" data-accent-choice="violet"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#8b5cf6"></span> Violet</button>
-          <button type="button" class="choice-btn" data-accent-choice="orange"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#f97316"></span> Orange</button>
+      <div class="prefs-card">
+        <div class="prefs-block">
+          <h3 id="theme-label">Theme</h3>
+          <div class="prefs-themes" id="theme-choices" role="group" aria-labelledby="theme-label">
+            {['Light', 'Dark', 'System'].map(theme => (
+              <button type="button" data-theme-choice={theme.toLowerCase()}>
+                <span class="prefs-sample" aria-hidden="true">
+                  <span class="prefs-mini"><span></span><span></span><span></span></span>
+                  {theme === 'System' && <span class="prefs-mini"><span></span><span></span><span></span></span>}
+                </span>
+                <span class="prefs-theme-name">{theme}<span class="prefs-dot" aria-hidden="true"></span></span>
+              </button>
+            ))}
+          </div>
+          <p>System follows your device’s light or dark mode.</p>
         </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Font</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">The typeface for headings and body text.</p>
-        <div class="mt-2 flex flex-wrap gap-2" id="font-choices">
-          <button type="button" class="choice-btn" data-font-choice="poppins">Poppins</button>
-          <button type="button" class="choice-btn" data-font-choice="inter">Inter</button>
-          <button type="button" class="choice-btn" data-font-choice="system">System</button>
+        <div class="prefs-row">
+          <div><h3 id="accent-label">Accent color</h3><p id="accent-name"></p></div>
+          <div class="prefs-swatches" id="accent-choices" role="group" aria-labelledby="accent-label">
+            {accents.map(([color, value]) => (
+              <button type="button" data-accent-choice={color} aria-label={color[0].toUpperCase()+color.slice(1)} title={color[0].toUpperCase()+color.slice(1)} style={'--swatch:'+value}>
+                <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg></span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Corners</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">How rounded the cards, buttons and inputs are.</p>
-        <div class="mt-2 flex flex-wrap gap-2" id="radius-choices">
-          <button type="button" class="choice-btn" data-radius-choice="rounded">Rounded</button>
-          <button type="button" class="choice-btn" data-radius-choice="sharp">Sharp</button>
-          <button type="button" class="choice-btn" data-radius-choice="round">Extra round</button>
+        <div class="prefs-row">
+          <h3 id="font-label">Font</h3>
+          <div class="prefs-segments" role="group" aria-labelledby="font-label" id="font-choices">
+            {['Poppins','Inter','System'].map(name => <button type="button" data-font-choice={name.toLowerCase()}>{name}</button>)}
+          </div>
         </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Cursor</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">The default is your system's usual cursor. The custom one is a rounded ring that turns into a soft accent disc over anything you can click.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="choice-btn" id="cursor-toggle">System cursor</button>
+        <div class="prefs-row">
+          <h3 id="corners-label">Corners</h3>
+          <div class="prefs-segments" role="group" aria-labelledby="corners-label" id="radius-choices">
+            {corners.map(([key, name, radius]) => (
+              <button type="button" data-radius-choice={key}><span aria-hidden="true" style={'border-top-left-radius:'+radius}></span>{name}</button>
+            ))}
+          </div>
         </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Interface sounds</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Soft clicks and confirmations, made in your browser. No audio files.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="choice-btn" id="sounds-toggle">Sounds off</button>
+        <div class="prefs-row prefs-switch-row">
+          <div><h3 id="cursor-label">Custom cursor</h3><p>Use a colored ring instead of the standard pointer.</p></div>
+          <button id="cursor-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="cursor-label"></button>
         </div>
-      </div>
-    </section>
-
-    <!-- AI -->
-    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
-      <h2 class="text-lg font-bold">AI</h2>
-
-      <div class="mt-5">
-        <div class="text-sm font-semibold">Provider</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Your choice applies to every AI tool. Add your own provider below — any OpenAI-compatible or Anthropic-compatible API.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="choice-btn" id="provider-gemini" data-active="true">Google Gemini</button>
-          <button type="button" class="choice-btn" id="provider-custom" data-active="false">Custom provider</button>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">API key</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-          Your key is never stored by ZeroPDF — it stays in this browser only and goes straight to Google Gemini.
-          <a class="accent-hover font-semibold" href="https://aistudio.google.com" target="_blank" rel="noopener">Get a free key</a>
-        </p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <input id="gemini-key" type="password" class="input-field max-w-sm" placeholder="AIza..." autocomplete="off" />
-          <button type="button" class="btn-primary" id="gemini-save">Save key</button>
-          <button type="button" class="btn-secondary" id="gemini-remove">Remove</button>
-        </div>
-        <p id="gemini-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400">No key saved.</p>
-        <p class="mt-2 text-xs font-semibold">We never store your API key</p>
-        <p class="text-xs text-neutral-500 dark:text-neutral-400">It is kept only in this browser — never on our servers, because there are none. Remove it any time here.</p>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Models in tools</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Only models that work with your key are listed — each one is tested with a tiny request. Pick the one AI tools should use.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="btn-secondary" id="gemini-test">Check which models this key can use</button>
-        </div>
-        <div id="gemini-models" class="mt-3 space-y-1.5 text-sm">
-          <p class="text-xs text-neutral-500 dark:text-neutral-400">Add a key to see the models it can use.</p>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Usage today</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-          <span id="ai-usage">0</span> AI calls so far today. Counted in this browser. Free limits are set per Google project and reset at midnight Pacific time.
-        </p>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Custom providers</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-          Add any OpenAI-compatible or Anthropic-compatible API — your own server, a local model (Ollama, LM Studio), or another provider. Name it, paste its base URL and API key, pick which reply format it speaks, then load its models. Everything is saved only in this browser; the key goes only to that provider's own base URL when an AI tool runs.
-        </p>
-        <div id="custom-providers" class="mt-3 space-y-3"></div>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <button type="button" class="btn-secondary" id="custom-add">Add a custom provider</button>
+        <div class="prefs-row prefs-switch-row">
+          <div><h3 id="sounds-label">Interface sounds</h3><p>Play a soft click when you confirm a change.</p></div>
+          <button id="sounds-toggle" type="button" role="switch" aria-checked="false" aria-labelledby="sounds-label"></button>
         </div>
       </div>
     </section>
 
-    <!-- Offline and app -->
-    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
-      <h2 class="text-lg font-bold">Offline and app</h2>
-
-      <div class="mt-5">
-        <div class="text-sm font-semibold">Install app</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Install ZeroPDF on your device so it opens like an app. Chrome, Edge and Safari offer it from the browser menu too.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="btn-primary" id="install-btn">Install ZeroPDF</button>
-        </div>
-        <p id="install-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400"></p>
+    <section id="ai" aria-labelledby="ai-title">
+      <div>
+        <h2 id="ai-title">AI tools</h2>
+        <p>Optional. This browser stores saved keys. A model lookup sends the key to your provider. Running an AI tool also sends the content you submit.</p>
       </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Saved for offline</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400" id="sw-state">Checking offline support…</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="btn-secondary" id="clear-offline">Clear offline copies</button>
+      <div class="prefs-card">
+        <div class="prefs-row">
+          <h3 id="provider-label">Provider</h3>
+          <div class="prefs-segments" role="group" aria-labelledby="provider-label">
+            <button type="button" id="provider-gemini" aria-controls="gemini-panel">Google Gemini</button>
+            <button type="button" id="provider-custom" aria-controls="custom-panel">Custom provider</button>
+          </div>
         </div>
-        <p id="offline-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400"></p>
+        <div id="gemini-panel" class="prefs-panel">
+          <div class="prefs-block">
+            <div class="prefs-line">
+              <label for="gemini-key">Gemini API key</label>
+              <a href="https://aistudio.google.com/" target="_blank" rel="noopener">Get a key <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg></a>
+            </div>
+            <div class="prefs-actions">
+              <input id="gemini-key" type="password" placeholder="Paste your key" autocomplete="off" aria-describedby="gemini-state" />
+              <button type="button" class="prefs-primary" id="gemini-save">Save key</button>
+              <button type="button" id="gemini-remove" disabled>Remove</button>
+            </div>
+            <p id="gemini-state" role="status">No key saved.</p>
+          </div>
+          <div class="prefs-block">
+            <div class="prefs-line">
+              <h3 id="model-label">Preferred model</h3>
+              <button type="button" id="gemini-test" disabled>Load models</button>
+            </div>
+            <div id="gemini-models" class="prefs-models" role="group" aria-labelledby="model-label" aria-live="polite"></div>
+          </div>
+        </div>
+        <div id="custom-panel" class="prefs-panel prefs-block" hidden>
+          <h3>Custom providers</h3>
+          <p>Use an API compatible with OpenAI or Anthropic. Choose a provider you trust.</p>
+          <p id="provider-empty">Until you save a provider, AI tools default to Gemini.</p>
+          <div id="custom-providers"></div>
+          <button type="button" id="custom-add">+ Add a custom provider</button>
+        </div>
+        <div class="prefs-row"><h3>AI requests today</h3><p>In this browser: <strong id="ai-usage">0</strong></p></div>
       </div>
     </section>
 
-    <!-- Your data -->
-    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
-      <h2 class="text-lg font-bold">Your data</h2>
-      <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Everything below lives only in this browser. Clearing it cannot be undone.</p>
-
-      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
-        <div>
-          <div class="text-sm font-semibold">Favorites</div>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400"><span id="fav-count-settings">0</span> tools in favorites.</p>
+    <section id="offline" aria-labelledby="offline-title">
+      <div><h2 id="offline-title">Offline &amp; app</h2><p>Save a shortcut or free up storage. Some tools still need an internet connection.</p></div>
+      <div class="prefs-card">
+        <div class="prefs-row">
+          <div><h3>Install the app</h3><p id="install-state" role="status">Open ZeroPDF directly from your device.</p></div>
+          <button type="button" id="install-btn">Install ZeroPDF</button>
         </div>
-        <button type="button" class="btn-secondary" id="clear-favs">Clear favorites</button>
-      </div>
-
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
-        <div>
-          <div class="text-sm font-semibold">Recent tools</div>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400"><span id="recent-count-settings">0</span> recently opened tools.</p>
+        <div class="prefs-row">
+          <div>
+            <h3>Offline copies</h3>
+            <p id="sw-state">Checking offline support…</p>
+            <p id="offline-state" role="status"></p>
+          </div>
+          <button type="button" id="clear-offline">Clear offline copies</button>
         </div>
-        <button type="button" class="btn-secondary" id="clear-recent">Clear recent</button>
       </div>
+    </section>
 
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
-        <div>
-          <div class="text-sm font-semibold">Everything</div>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400">Favorites, history, AI key, offline copies and preferences.</p>
+    <section id="data" aria-labelledby="data-title">
+      <div><h2 id="data-title">Your data</h2><p>Manage what this browser remembers. Other browsers and devices aren’t affected.</p></div>
+      <div class="prefs-card">
+        <div class="prefs-row">
+          <div><h3>Favorites</h3><p>Saved tools: <span id="fav-count-settings">0</span></p></div>
+          <button type="button" id="clear-favs">Clear favorites</button>
         </div>
-        <button type="button" class="btn-secondary" id="clear-all">Clear everything</button>
+        <div class="prefs-row">
+          <div><h3>Recent tools</h3><p>Recently opened: <span id="recent-count-settings">0</span></p></div>
+          <button type="button" id="clear-recent">Clear recent</button>
+        </div>
+        <details class="prefs-block">
+          <summary>What’s stored in this browser?</summary>
+          <p>ZeroPDF remembers your preferences, sidebar layout, favorite tools and recent tools. AI settings include saved keys, providers, models and usage counts. The browser can also cache app files and downloaded models.</p>
+          <p>Some tools keep their own data, such as invoice or quote drafts. Manage these inside the tool.</p>
+        </details>
+        <div class="prefs-row">
+          <div>
+            <h3>Reset ZeroPDF</h3>
+            <p>Remove preferences, favorites, recent tools, AI settings and offline copies. Tool drafts and downloaded files stay intact.</p>
+            <p id="reset-state" role="status"></p>
+          </div>
+          <button type="button" id="clear-all" class="prefs-danger">Reset settings &amp; data</button>
+        </div>
       </div>
+    </section>
 
-      <details class="mt-4 border-t border-[#e6e7ea] dark:border-[#323238] pt-4 text-xs text-neutral-500 dark:text-neutral-400">
-        <summary class="cursor-pointer font-semibold text-[#14161c] dark:text-[#f2f2f4]">What's stored</summary>
-        <ul class="mt-2 list-disc space-y-1 pl-5">
-          <li>Favorites — the tools you starred, so they show on the home page.</li>
-          <li>Recent tools — the last tools you opened, newest first.</li>
-          <li>Preferences — theme, accent, font, corners, cursor and sounds.</li>
-          <li>AI key — your Google Gemini key, only if you save one here. It is sent to Google only when an AI tool runs.</li>
-          <li>Custom providers — the providers you add here (name, base URL, API key, reply format, chosen model). Each key is sent only to that provider's own base URL when an AI tool runs.</li>
-          <li>Offline copies — pages you opened, saved by the service worker so they work without a connection.</li>
-          <li>Invoice and quote drafts — saved by those tools in this browser only.</li>
-        </ul>
+    <dialog id="prefs-confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <form method="dialog">
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-message"></p>
+        <div class="prefs-actions">
+          <button id="confirm-cancel" value="cancel" autofocus>Cancel</button>
+          <button id="confirm-action" class="prefs-danger" value="confirm">Confirm</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="prefs-toast" role="status" aria-atomic="true"></div>
+
+    <template id="provider-template">
+      <details class="prefs-provider">
+        <summary><span class="cp-title"></span><span class="cp-active">In use</span></summary>
+        <label>Provider name<input class="cp-name" placeholder="My provider" autocomplete="off" /></label>
+        <label>Base URL<input class="cp-url" placeholder="https://api.example.com/v1" autocomplete="off" inputmode="url" /></label>
+        <label>API key<input type="password" class="cp-key" autocomplete="off" placeholder="Optional for local models" /></label>
+        <fieldset>
+          <legend>Reply format</legend>
+          <div class="prefs-segments">
+            <button type="button" class="cp-type" data-type="openai">OpenAI chat</button>
+            <button type="button" class="cp-type" data-type="anthropic">Anthropic messages</button>
+          </div>
+        </fieldset>
+        <div class="prefs-actions">
+          <button type="button" class="prefs-primary cp-save">Save provider</button>
+          <button type="button" class="cp-load">Load models</button>
+        </div>
+        <p class="cp-state" role="status"></p>
+        <div class="cp-models prefs-models" role="group" aria-label="Models"></div>
+        <div class="cp-manual" hidden>
+          <label>Model name<input class="cp-manual-input" placeholder="Enter the model name" autocomplete="off" /></label>
+          <button type="button" class="cp-manual-save">Use this model</button>
+        </div>
+        <div class="prefs-line">
+          <button type="button" class="cp-use">Use this provider</button>
+          <button type="button" class="prefs-danger cp-remove">Remove</button>
+        </div>
       </details>
-    </section>
+    </template>
   </main>
 </BaseLayout>
 
-<style>
-  .choice-btn {
-    border: 2px solid rgba(20, 22, 28, 0.15);
-    border-radius: 0.6rem;
-    padding: 0.45rem 0.9rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    background: transparent;
-    transition: border-color 150ms ease, background-color 150ms ease;
-  }
-  .dark .choice-btn { border-color: #323238; }
-  .choice-btn:hover { border-color: var(--accent); }
-  .choice-btn[data-active="true"] { border-color: var(--accent); background: var(--accent-soft); }
-  .choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .choice-btn:disabled:hover { border-color: rgba(20, 22, 28, 0.15); }
-  .dark .choice-btn:disabled:hover { border-color: #323238; }
-</style>
-
 <script>
-  import { SETTINGS_KEYS, DEFAULTS, readSetting, writeSetting, clearSetting, applySettings, playBlip, getAiUsageToday, readList, readCustomProviders, writeCustomProviders, getActiveCustomProvider, fetchCustomModels, normalizeBaseUrl } from '../lib/settings';
-
-  const $ = (id) => document.getElementById(id);
-  const $$ = (sel) => Array.from(document.querySelectorAll(sel));
-
-  function markActive(group, attr, value) {
-    $$(`[${attr}]`).forEach((b) => {
-      b.dataset.active = b.getAttribute(attr) === value ? 'true' : 'false';
-    });
-  }
-
-  function refreshChoices() {
-    markActive('theme', 'data-theme-choice', readSetting(SETTINGS_KEYS.theme, DEFAULTS.theme));
-    markActive('accent', 'data-accent-choice', readSetting(SETTINGS_KEYS.accent, DEFAULTS.accent));
-    markActive('font', 'data-font-choice', readSetting(SETTINGS_KEYS.font, DEFAULTS.font));
-    markActive('radius', 'data-radius-choice', readSetting(SETTINGS_KEYS.radius, DEFAULTS.radius));
-    const cursor = readSetting(SETTINGS_KEYS.cursor, DEFAULTS.cursor);
-    $('cursor-toggle').textContent = cursor === 'custom' ? 'Custom ring cursor — on' : 'System cursor';
-    $('cursor-toggle').dataset.active = cursor === 'custom' ? 'true' : 'false';
-    const sounds = readSetting(SETTINGS_KEYS.sounds, DEFAULTS.sounds);
-    $('sounds-toggle').textContent = sounds === 'on' ? 'Sounds on' : 'Sounds off';
-    $('sounds-toggle').dataset.active = sounds === 'on' ? 'true' : 'false';
-  }
-
-  function bindChoice(attr, key) {
-    $$(`[${attr}]`).forEach((b) => {
-      b.addEventListener('click', () => {
-        writeSetting(key, b.getAttribute(attr));
-        applySettings();
-        refreshChoices();
-        playBlip();
-        document.dispatchEvent(new CustomEvent('zeropdf:settings-changed'));
-      });
-    });
-  }
-  bindChoice('data-theme-choice', SETTINGS_KEYS.theme);
-  bindChoice('data-accent-choice', SETTINGS_KEYS.accent);
-  bindChoice('data-font-choice', SETTINGS_KEYS.font);
-  bindChoice('data-radius-choice', SETTINGS_KEYS.radius);
-
-  $('cursor-toggle').addEventListener('click', () => {
-    const next = readSetting(SETTINGS_KEYS.cursor, DEFAULTS.cursor) === 'custom' ? 'system' : 'custom';
-    writeSetting(SETTINGS_KEYS.cursor, next);
-    applySettings();
-    refreshChoices();
-    playBlip();
-  });
-  $('sounds-toggle').addEventListener('click', () => {
-    const next = readSetting(SETTINGS_KEYS.sounds, DEFAULTS.sounds) === 'on' ? 'off' : 'on';
-    writeSetting(SETTINGS_KEYS.sounds, next);
-    refreshChoices();
-    playBlip();
-  });
-
-  // --- AI key ---
-  const maskKey = (k) => (k.length > 10 ? `${k.slice(0, 4)}…${k.slice(-4)}` : '••••');
-  function refreshKeyState() {
-    const k = readSetting(SETTINGS_KEYS.geminiKey, '');
-    $('gemini-state').textContent = k ? `Key saved (${maskKey(k)}). It stays in this browser only.` : 'No key saved.';
-    if (k) $('gemini-key').value = '';
-    renderModels(readList(SETTINGS_KEYS.geminiModels), readSetting(SETTINGS_KEYS.geminiModel, ''));
-  }
-  $('gemini-save').addEventListener('click', () => {
-    const v = $('gemini-key').value.trim();
-    if (!v) { $('gemini-state').textContent = 'Paste your Gemini API key first.'; return; }
-    writeSetting(SETTINGS_KEYS.geminiKey, v);
-    $('gemini-key').value = '';
-    refreshKeyState();
-    playBlip();
-  });
-  $('gemini-remove').addEventListener('click', () => {
-    clearSetting(SETTINGS_KEYS.geminiKey);
-    clearSetting(SETTINGS_KEYS.geminiModel);
-    clearSetting(SETTINGS_KEYS.geminiModels);
-    refreshKeyState();
-    playBlip();
-  });
-
-  function renderModels(models, preferred) {
-    const box = $('gemini-models');
-    if (!models.length) {
-      box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">Add a key to see the models it can use.</p>';
-      return;
-    }
-    box.innerHTML = '';
-    models.forEach((m) => {
-      const label = document.createElement('label');
-      label.className = 'flex items-center gap-2 cursor-pointer';
-      const radio = document.createElement('input');
-      radio.type = 'radio';
-      radio.name = 'gemini-model';
-      radio.checked = m === preferred || (!preferred && models[0] === m);
-      radio.addEventListener('change', () => {
-        writeSetting(SETTINGS_KEYS.geminiModel, m);
-        playBlip();
-      });
-      label.appendChild(radio);
-      label.appendChild(document.createTextNode(m));
-      box.appendChild(label);
-    });
-  }
-
-  $('gemini-test').addEventListener('click', async () => {
-    const key = readSetting(SETTINGS_KEYS.geminiKey, '');
-    const box = $('gemini-models');
-    if (!key) { box.innerHTML = '<p class="text-xs text-red-600 dark:text-red-400">Save a Gemini API key first.</p>'; return; }
-    box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">Testing the key with a tiny request…</p>';
-    try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error?.message || 'Key check failed.');
-      const models = (data.models || [])
-        .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
-        .map((m) => String(m.name || '').replace(/^models\//, ''))
-        .filter(Boolean);
-      if (!models.length) throw new Error('This key works, but no text models were returned.');
-      writeSetting(SETTINGS_KEYS.geminiModels, JSON.stringify(models));
-      if (!readSetting(SETTINGS_KEYS.geminiModel, '')) writeSetting(SETTINGS_KEYS.geminiModel, models[0]);
-      renderModels(models, readSetting(SETTINGS_KEYS.geminiModel, ''));
-      playBlip();
-    } catch (e) {
-      box.innerHTML = `<p class="text-xs text-red-600 dark:text-red-400">${(e && e.message) || 'Key check failed.'}</p>`;
-    }
-  });
-
-  $('ai-usage').textContent = String(getAiUsageToday());
-
-  // --- AI provider choice (Gemini / Custom) ---
-  function refreshProviderChoice() {
-    const active = readSetting(SETTINGS_KEYS.aiProvider, 'gemini');
-    $('provider-gemini').dataset.active = active === 'gemini' ? 'true' : 'false';
-    $('provider-custom').dataset.active = active === 'custom' ? 'true' : 'false';
-  }
-  $('provider-gemini').addEventListener('click', () => {
-    writeSetting(SETTINGS_KEYS.aiProvider, 'gemini');
-    refreshProviderChoice();
-    playBlip();
-  });
-  $('provider-custom').addEventListener('click', () => {
-    writeSetting(SETTINGS_KEYS.aiProvider, 'custom');
-    refreshProviderChoice();
-    playBlip();
-    if (!readCustomProviders().length) $('custom-add').focus();
-  });
-
-  // --- Custom providers ---
-  const uid = () => `cp-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`;
-  function saveProviders(list) { writeCustomProviders(list); renderCustomProviders(); }
-  function renderCustomProviders() {
-    const list = readCustomProviders();
-    const active = getActiveCustomProvider();
-    const box = $('custom-providers');
-    box.innerHTML = '';
-    if (!list.length) {
-      box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">No custom provider yet. Add one to use your own API with the AI tools.</p>';
-      return;
-    }
-    list.forEach((p) => {
-      const card = document.createElement('div');
-      card.className = 'rounded-xl border border-[#e6e7ea] dark:border-[#323238] p-4 space-y-3';
-      const isActive = active && active.id === p.id;
-      card.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <span class="text-sm font-semibold">${escapeHtml(p.name) || 'Custom provider'}</span>
-          <span class="flex gap-2">
-            <button type="button" class="btn-secondary cp-use" ${isActive ? 'disabled' : ''}>${isActive ? 'In use' : 'Use this provider'}</button>
-            <button type="button" class="btn-secondary cp-remove">Remove</button>
-          </span>
-        </div>
-        <label class="block text-xs font-semibold">Provider name
-          <input class="input-field mt-1 cp-name" value="${escapeAttr(p.name)}" placeholder="My provider" autocomplete="off" />
-        </label>
-        <label class="block text-xs font-semibold">Base URL
-          <input class="input-field mt-1 cp-url" value="${escapeAttr(p.baseUrl)}" placeholder="https://api.example.com/v1" autocomplete="off" inputmode="url" />
-        </label>
-        <label class="block text-xs font-semibold">API key
-          <input type="password" class="input-field mt-1 cp-key" value="${escapeAttr(p.apiKey)}" placeholder="sk-..." autocomplete="off" />
-        </label>
-        <div>
-          <div class="text-xs font-semibold">Reply format — how this provider answers</div>
-          <div class="mt-1 flex flex-wrap gap-2">
-            <button type="button" class="choice-btn cp-type" data-type="openai" data-active="${p.apiType === 'openai' ? 'true' : 'false'}">OpenAI chat</button>
-            <button type="button" class="choice-btn cp-type" data-type="anthropic" data-active="${p.apiType === 'anthropic' ? 'true' : 'false'}">Anthropic messages</button>
-          </div>
-          <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">OpenAI chat = /chat/completions (OpenAI, Groq, Ollama, LM Studio, …). Anthropic messages = /messages (Claude API and compatible gateways).</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn-primary cp-save">Save provider</button>
-          <button type="button" class="btn-secondary cp-load">Load models</button>
-        </div>
-        <p class="cp-state mt-1 text-xs text-neutral-500 dark:text-neutral-400">${p.models.length ? `${p.models.length} model(s) loaded${p.model ? ` — using ${escapeHtml(p.model)}` : ''}.` : 'Save the provider, then load its models.'}</p>
-        <div class="cp-models space-y-1.5 text-sm"></div>
-        <div class="cp-manual" style="display:none">
-          <label class="block text-xs font-semibold">Model name — type it manually
-            <input class="input-field mt-1 cp-manual-input" value="${escapeAttr(p.model)}" placeholder="e.g. gpt-4o-mini" autocomplete="off" />
-          </label>
-          <button type="button" class="btn-secondary mt-2 cp-manual-save">Use this model</button>
-        </div>`;
-      const q = (sel) => card.querySelector(sel);
-      const readCard = () => ({
-        ...p,
-        name: q('.cp-name').value.trim() || 'Custom provider',
-        baseUrl: normalizeBaseUrl(q('.cp-url').value),
-        apiKey: q('.cp-key').value.trim(),
-      });
-      q('.cp-use').addEventListener('click', () => {
-        writeSetting(SETTINGS_KEYS.customActive, p.id);
-        writeSetting(SETTINGS_KEYS.aiProvider, 'custom');
-        refreshProviderChoice();
-        renderCustomProviders();
-        playBlip();
-      });
-      q('.cp-remove').addEventListener('click', () => {
-        saveProviders(list.filter((x) => x.id !== p.id));
-        playBlip();
-      });
-      q('.cp-save').addEventListener('click', () => {
-        const next = readCard();
-        if (!next.baseUrl) { q('.cp-state').textContent = 'Enter a base URL first.'; return; }
-        saveProviders(list.map((x) => (x.id === p.id ? next : x)));
-        q('.cp-state').textContent = 'Provider saved in this browser only.';
-        playBlip();
-      });
-      card.querySelectorAll('.cp-type').forEach((b) => {
-        b.addEventListener('click', () => {
-          const next = { ...readCard(), apiType: b.dataset.type };
-          saveProviders(list.map((x) => (x.id === p.id ? next : x)));
-          playBlip();
-        });
-      });
-      const renderModels = (models, preferred) => {
-        const mbox = q('.cp-models');
-        mbox.innerHTML = '';
-        if (!models.length) return;
-        models.forEach((m) => {
-          const label = document.createElement('label');
-          label.className = 'flex items-center gap-2 cursor-pointer';
-          const radio = document.createElement('input');
-          radio.type = 'radio';
-          radio.name = `cp-model-${p.id}`;
-          radio.checked = m === preferred || (!preferred && models[0] === m);
-          radio.addEventListener('change', () => {
-            const cur = readCustomProviders().find((x) => x.id === p.id);
-            if (cur) saveProviders(readCustomProviders().map((x) => (x.id === p.id ? { ...cur, model: m } : x)));
-            playBlip();
-          });
-          label.appendChild(radio);
-          label.appendChild(document.createTextNode(m));
-          mbox.appendChild(label);
-        });
-      };
-      renderModels(p.models, p.model);
-      q('.cp-load').addEventListener('click', async () => {
-        const cur = readCard();
-        if (!cur.baseUrl) { q('.cp-state').textContent = 'Enter a base URL first.'; return; }
-        q('.cp-state').textContent = 'Loading models from the provider…';
-        q('.cp-manual').style.display = 'none';
-        try {
-          const models = await fetchCustomModels(cur);
-          const saved = { ...cur, models, model: cur.model && models.includes(cur.model) ? cur.model : models[0] };
-          saveProviders(list.map((x) => (x.id === p.id ? saved : x)));
-          q('.cp-state').textContent = `Loaded ${models.length} model(s) from ${cur.name}.`;
-          playBlip();
-        } catch (e) {
-          // Load failed: show the error AND the manual model field — the
-          // user can still type a model name and save it.
-          q('.cp-state').innerHTML = '';
-          const err = document.createElement('p');
-          err.className = 'text-xs text-red-600 dark:text-red-400';
-          err.textContent = (e && e.message) || 'Could not load models.';
-          q('.cp-state').appendChild(err);
-          q('.cp-manual').style.display = '';
-        }
-      });
-      q('.cp-manual-save').addEventListener('click', () => {
-        const m = q('.cp-manual-input').value.trim();
-        if (!m) { q('.cp-state').textContent = 'Type a model name first.'; return; }
-        const next = { ...readCard(), model: m, models: readCustomProviders().find((x) => x.id === p.id)?.models || [] };
-        if (!next.models.includes(m)) next.models = [m, ...next.models];
-        saveProviders(list.map((x) => (x.id === p.id ? next : x)));
-        q('.cp-state').textContent = `Using manually entered model ${m}.`;
-        playBlip();
-      });
-      box.appendChild(card);
-    });
-  }
-  const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const escapeAttr = (s) => escapeHtml(s).replace(/'/g, '&#39;');
-  $('custom-add').addEventListener('click', () => {
-    const list = readCustomProviders();
-    list.push({ id: uid(), name: '', baseUrl: '', apiKey: '', apiType: 'openai', model: '', models: [] });
-    saveProviders(list);
-    playBlip();
-  });
-
-  // --- Offline and app ---
-  $('sw-state').textContent = 'serviceWorker' in navigator
-    ? (navigator.serviceWorker.controller ? 'On — pages you open are saved on this device so they work without a connection.' : 'Ready — the service worker will save pages you open for offline use.')
-    : 'Not supported in this browser.';
-  $('install-btn').addEventListener('click', async () => {
-    const bip = window.__zpBip;
-    if (bip) {
-      bip.prompt();
-      const choice = await bip.userChoice.catch(() => null);
-      $('install-state').textContent = choice && choice.outcome === 'accepted' ? 'Installing…' : 'Install dismissed — you can try again from the browser menu.';
-      window.__zpBip = null;
-    } else {
-      $('install-state').textContent = "Use your browser's menu to install ZeroPDF, if it offers that. Chrome, Edge and Safari do.";
-    }
-  });
-  $('clear-offline').addEventListener('click', async () => {
-    try {
-      if ('caches' in window) {
-        const names = await caches.keys();
-        await Promise.all(names.map((n) => caches.delete(n)));
-        $('offline-state').textContent = `Cleared ${names.length} offline cache(s). Pages you open will be saved again.`;
-      } else {
-        $('offline-state').textContent = 'No offline storage in this browser.';
-      }
-    } catch (e) {
-      $('offline-state').textContent = 'Could not clear offline copies.';
-    }
-    playBlip();
-  });
-
-  // --- Your data ---
-  // NOTE: these IDs must NOT collide with the sidebar's fav-count /
-  // recent-count (same page, same keys). getElementById returns the first
-  // match, which is the sidebar's — the first version of this page updated
-  // the sidebar counts and left these at 0 forever.
-  function refreshCounts() {
-    $('fav-count-settings').textContent = String(readList(SETTINGS_KEYS.favs).length);
-    $('recent-count-settings').textContent = String(readList(SETTINGS_KEYS.recent).length);
-  }
-  $('clear-favs').addEventListener('click', () => {
-    clearSetting(SETTINGS_KEYS.favs);
-    refreshCounts();
-    document.dispatchEvent(new CustomEvent('zeropdf:favs-changed'));
-    playBlip();
-  });
-  $('clear-recent').addEventListener('click', () => {
-    clearSetting(SETTINGS_KEYS.recent);
-    refreshCounts();
-    document.dispatchEvent(new CustomEvent('zeropdf:lists-changed'));
-    playBlip();
-  });
-  $('clear-all').addEventListener('click', async () => {
-    Object.values(SETTINGS_KEYS).forEach((k) => clearSetting(k));
-    clearSetting(SETTINGS_KEYS.geminiKey);
-    try {
-      if ('caches' in window) {
-        const names = await caches.keys();
-        await Promise.all(names.map((n) => caches.delete(n)));
-      }
-    } catch (e) { /* ignore */ }
-    try {
-      Object.keys(localStorage).filter((k) => k.startsWith('zeropdf-ai-usage-')).forEach((k) => localStorage.removeItem(k));
-    } catch (e) { /* ignore */ }
-    window.location.reload();
-  });
-
-  refreshChoices();
-  refreshKeyState();
-  refreshCounts();
-  refreshProviderChoice();
-  renderCustomProviders();
-  // Counts and key state go stale when the user navigates back to this page
-  // (bfcache) after using tools — re-read on return, not just on first load.
-  window.addEventListener('pageshow', () => { refreshCounts(); refreshKeyState(); $('ai-usage').textContent = String(getAiUsageToday()); });
-  window.addEventListener('focus', () => { refreshCounts(); });
+  import '../lib/settingsPage';
 </script>
+
+<style>
+  .prefs {
+    --line: #e2e5eb; --panel: #fff; --muted: #606774; --soft: #f3f5f8;
+    --ink: #1a1b21; --danger: #b72c36; --page: #fff;
+    --radius: min(.65rem, var(--card-radius));
+    --tint: color-mix(in srgb, var(--ink) 44%, var(--accent));
+    container: prefs / inline-size;
+    max-width: 65rem; padding: clamp(1.4rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem) 0;
+    margin-inline: auto; color: var(--ink); font-size: .875rem; overflow-wrap: anywhere;
+  }
+  :global(.dark) .prefs {
+    --line: #39393f; --panel: #202023; --muted: #acaeb9; --soft: #161618;
+    --ink: #f6f6f8; --danger: #ff9599; --page: #1b1b1e;
+  }
+  h1, h2, h3 { line-height: 1.3; letter-spacing: -.035em; }
+  h1 { font-size: clamp(1.8rem, 4vw, 2.25rem); font-weight: 700; }
+  h2 { font-size: 1.21rem; font-weight: 650; }
+  h3, label, legend, summary { font-size: .875rem; font-weight: 600; letter-spacing: -.01em; }
+  p { color: var(--muted); font-size: .81rem; line-height: 1.65; margin-top: .32rem; }
+  p:empty { display: none; }
+  .prefs-intro { margin-top: .25rem; font-size: .92rem; }
+  .prefs-line a { display: inline-flex; align-items: center; gap: .18rem; font-weight: 600; color: var(--tint); text-decoration: underline; text-underline-offset: .2rem; }
+  svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .prefs-nav {
+    display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); align-items: stretch;
+    position: sticky; top: 3.5rem; z-index: 10; margin-top: 1.1rem; padding: .55rem 0;
+    background: var(--page); border-bottom: 1px solid var(--line); font-size: .84rem; font-weight: 500;
+  }
+  .prefs-nav a {
+    display: flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .6rem .1rem; border-radius: var(--radius); color: var(--muted);
+  }
+  .prefs-nav a[aria-current] { color: var(--ink); font-weight: 600; }
+  .prefs-nav a[aria-current] svg { color: var(--tint); }
+  .prefs-nav > span {
+    position: absolute; inset: auto auto -1px 0; width: 25%; height: 3px;
+    background: var(--accent); border-radius: 4px; transform: translateX(var(--marker,0));
+  }
+  section { display: grid; gap: 1rem; align-items: start; margin-top: 2.2rem; scroll-margin-top: 9rem; }
+  section > div { min-width: 0; }
+  .prefs-card {
+    --gutter: clamp(.88rem, 3cqw, 1.5rem);
+    padding-inline: var(--gutter); background: var(--panel); border-radius: var(--card-radius);
+    border: 1px solid var(--line); box-shadow: 0 2px 4px #00000004;
+  }
+  .prefs-card > :not(:first-child), .prefs-panel > .prefs-block + .prefs-block { border-top: 1px solid var(--line); }
+  .prefs-row, .prefs-block { padding-block: 1.15rem; }
+  .prefs-row, .prefs-line, .prefs-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .72rem 1rem; justify-content: space-between; }
+  .prefs-row > div:not([role="group"]) { flex: 1 1 14rem; }
+  .prefs-row > p { margin: 0; }
+  .prefs-row > button { flex: 0 0 auto; }
+  .prefs-actions { justify-content: flex-start; gap: .55rem; margin-top: .76rem; }
+  .prefs-actions > input { flex: 1 1 12rem; }
+  .prefs-actions > button { flex: 0 1 auto; }
+  button, input, summary { max-width: 100%; }
+  button {
+    display: inline-flex; justify-content: center; align-items: center; gap: .5rem;
+    min-height: 2.6rem; padding: .56rem .875rem; font-size: .795rem; line-height: 1.4;
+    font-weight: 600; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+  }
+  button:disabled { opacity: .48; cursor: not-allowed; }
+  .prefs-primary { color: var(--page); background: var(--ink); border-color: var(--ink); }
+  .prefs-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 38%, var(--panel)); }
+  :where(button, input, summary, a):focus-visible { outline: 3px solid var(--tint); outline-offset: 3px; }
+  .prefs-themes { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.4rem,2cqw,1rem); margin: .83rem 0 .65rem; }
+  .prefs-themes button { display: block; min-width: 0; padding: 0; overflow: hidden; border-radius: var(--card-radius); }
+  .prefs-themes button[data-active=true] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .prefs-theme-name { display: flex; justify-content: space-between; align-items: center; gap: .25rem; padding: .72rem .8rem; }
+  .prefs-dot { width: 1rem; height: 1rem; border: 1.5px solid var(--muted); border-radius: 50%; }
+  [data-active=true] .prefs-dot { border: 4px solid var(--tint); }
+  .prefs-sample {
+    position: relative; display: block; height: clamp(3.5rem,12cqw,6.5rem);
+    border-bottom: 1px solid var(--line); overflow: hidden;
+  }
+  .prefs-mini {
+    --sample-page: #edf0f5; --paper: #fff; --rule: #d5dbe6; --bar: #a7b0c0;
+    position: absolute; inset: 0; display: block; background: var(--sample-page);
+  }
+  [data-theme-choice=dark] .prefs-mini, .prefs-mini + .prefs-mini {
+    --sample-page: #17181e; --paper: #26272e; --rule: #41434b; --bar: #787c8c;
+  }
+  .prefs-mini + .prefs-mini { clip-path: inset(0 0 0 50%); }
+  .prefs-mini::before {
+    content: ""; position: absolute; inset: 17% 10% -16%;
+    background: linear-gradient(to right, var(--paper) 24%, var(--rule) 24% calc(24% + 1px), var(--paper) 0);
+    box-shadow: 0 3px 13px #0001; border: 1px solid var(--rule); border-radius: var(--radius);
+  }
+  .prefs-mini > span { position: absolute; height: 6%; background: var(--rule); border-radius: 3px; }
+  .prefs-mini > span:nth-child(1) { left: 15%; top: 37%; width: 10%; background: var(--accent); box-shadow: 0 .65rem var(--rule), 0 1.3rem var(--rule); }
+  .prefs-mini > span:nth-child(2) { left: 37%; top: 37%; width: 23%; background: var(--bar); }
+  .prefs-mini > span:nth-child(3) { left: 37%; top: 58%; width: 45%; height: 25%; background: linear-gradient(to right,var(--accent) 48%, transparent 48% 55%,var(--rule) 55%); }
+  .prefs-swatches { display: flex; flex-wrap: wrap; gap: .37rem; }
+  .prefs-swatches button { padding: 5px; background: none; width: 2.75rem; height: 2.75rem; border: 2px solid transparent; border-radius: 50%; }
+  .prefs-swatches button[data-active=true] { border-color: var(--swatch); }
+  .prefs-swatches span { display: grid; place-items: center; background: var(--swatch); width: 100%; height: 100%; border-radius: 50%; }
+  .prefs-swatches svg { opacity: 0; stroke: white; stroke-width: 3; }
+  .prefs-swatches [data-active=true] svg { opacity: 1; }
+  .prefs-segments {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr);
+    position: relative; isolation: isolate; padding: .23rem; background: var(--soft); border-radius: var(--card-radius);
+  }
+  .prefs-segments button {
+    z-index: 1; padding: .5rem .78rem; border-color: transparent; background: transparent;
+    min-height: 2.35rem; font-weight: 500; color: var(--muted); font-size: .79rem;
+  }
+  .prefs-segments button[data-active=true] { color: var(--ink); font-weight: 600; }
+  .prefs-segments::before {
+    content: ""; position: absolute; inset: .23rem auto .23rem .23rem;
+    width: calc((100% - .46rem) / var(--options,3)); transform: translateX(var(--marker,0));
+    background: var(--panel); border: 1px solid var(--line); box-shadow: 0 2px 4px #0000000b; border-radius: var(--radius);
+  }
+  [data-font-choice=poppins] { font-family: 'Poppins', sans-serif; }
+  [data-font-choice=inter] { font-family: 'Inter', sans-serif; }
+  [data-font-choice=system] { font-family: system-ui, sans-serif; }
+  [data-radius-choice] span {
+    width: .83rem; height: .83rem; flex-shrink: 0; border: solid currentColor; border-width: 2px 0 0 2px;
+  }
+  .prefs-switch-row { flex-wrap: nowrap; }
+  [role=switch] { position: relative; width: 2.8rem; height: 2.75rem; padding: 0; border: 0; background: none; }
+  [role=switch]::before { content: ""; position: absolute; width: 100%; height: 1.56rem; border-radius: 2rem; background: #80838f; }
+  [role=switch]::after {
+    content: ""; position: absolute; left: .2rem; width: 1.15rem; height: 1.15rem;
+    background: white; box-shadow: 0 1px 3px #0003; border-radius: 50%;
+  }
+  [role=switch][aria-checked=true]::before { background: var(--accent); }
+  [role=switch][aria-checked=true]::after { transform: translateX(1.25rem); }
+  input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: .62rem .8rem; background: var(--page); font-size: .9rem; font-weight: 400; }
+  input::placeholder { color: var(--muted); opacity: 1; }
+  section :is(button, input, a, summary) { scroll-margin-top: 9rem; }
+  .prefs-models { color: var(--muted); font-size: .81rem; max-height: 16rem; overflow: auto; accent-color: var(--accent); }
+  .prefs-models :global(label) { color: var(--ink); display: flex; gap: .65rem; align-items: center; padding: .51rem; cursor: pointer; }
+  .prefs-models :global(input) { width: 1rem; height: 1rem; flex-shrink: 0; }
+  .prefs-provider { margin-top: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--card-radius); }
+  .prefs-provider > label, fieldset, #custom-add, .cp-manual { display: block; margin-top: 1rem; min-width: 0; }
+  .prefs-provider .prefs-line { margin-top: 1rem; }
+  .prefs-provider input, .prefs-provider .prefs-segments, .cp-manual-save { margin-top: .4rem; }
+  .cp-active { margin-left: .4rem; color: var(--tint); font-size: .76rem; }
+  summary { cursor: pointer; }
+  details[open] > summary { margin-bottom: .75rem; }
+  dialog {
+    width: min(27rem, calc(100vw - 2rem)); margin: auto; padding: 1.5rem; color: var(--ink);
+    background: var(--panel); border-radius: var(--card-radius); border: 1px solid var(--line); box-shadow: 0 20px 60px #0002;
+  }
+  dialog::backdrop { background: rgba(12,13,19,.56); }
+  dialog .prefs-actions { justify-content: flex-end; margin-top: 1.5rem; }
+  dialog .prefs-danger { color: white; background: #b72131; border-color: #b72131; }
+  #prefs-toast {
+    position: fixed; inset: auto auto max(1rem,env(safe-area-inset-bottom)) 50%; z-index: 20;
+    padding: .7rem 1.1rem; border-radius: var(--card-radius); box-shadow: 0 5px 28px #0002;
+    width: max-content; max-width: calc(100vw - 2rem); pointer-events: none;
+    color: var(--page); background: var(--ink); font-weight: 500; font-size: .82rem;
+    opacity: 0; transform: translate(-50%, .4rem);
+  }
+  #prefs-toast[data-shown] { opacity: 1; transform: translate(-50%, 0); }
+  @container prefs (min-width: 51rem) {
+    section { grid-template-columns: 13rem minmax(0,1fr); gap: 2rem; margin-top: 2.7rem; }
+    section > div:first-child { padding-top: .5rem; }
+  }
+  @container prefs (max-width: 37rem) {
+    section { margin-top: 1.55rem; }
+    .prefs-nav { margin-top: .72rem; }
+    .prefs-nav a { flex-direction: column; gap: .35rem; padding: .28rem 0; font-size: clamp(.665rem,2.83cqw,.78rem); }
+    .prefs-row .prefs-segments, .prefs-actions > input { width: 100%; flex-basis: 100%; }
+    .prefs-segments button { padding-inline: .25rem; font-size: .77rem; }
+    .prefs-segments button[data-radius-choice] { flex-direction: column; }
+    .prefs-theme-name { padding: .55rem .43rem; font-size: .77rem; }
+    .prefs-row, .prefs-block { padding-block: .99rem; }
+    .prefs-row > div:not([role="group"]) { flex-basis: 9rem; }
+    .prefs-row > button { min-height: 2.75rem; }
+    input { font-size: 1rem; }
+  }
+  @container prefs (max-width: 25rem) {
+    .prefs-theme-name { justify-content: center; font-size: .72rem; }
+    .prefs-dot { width: .7rem; height: .7rem; }
+    [data-active=true] .prefs-dot { border-width: 3px; }
+    .prefs-row .prefs-swatches { flex: 1 1 100%; justify-content: space-between; }
+    .prefs-provider { padding: .72rem; }
+  }
+  @container prefs (max-width: 20.5rem) {
+    .prefs-nav a { letter-spacing: -.035em; }
+    .prefs-dot { display: none; }
+    [data-active=true] .prefs-theme-name { text-decoration: underline; text-underline-offset: .15rem; }
+    .prefs-segments button { font-size: .7rem; padding-inline: .1rem; }
+  }
+  @media (hover: hover) {
+    button:enabled:hover:not([data-active=true], [role=switch]) { border-color: var(--tint); }
+    .prefs-nav a:hover { background: var(--soft); color: var(--ink); }
+    .prefs-themes button:hover .prefs-mini { transform: scale(1.04); }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    button, a, [role=switch]::after, [role=switch]::before, .prefs-mini, .prefs-nav > span, .prefs-segments::before, #prefs-toast {
+      transition: transform 180ms ease, opacity 160ms, background-color 160ms, border-color 160ms, color 160ms;
+    }
+    .prefs-panel:not([hidden]), .prefs-provider[open] > :not(summary), dialog[open] { animation: prefs-in 180ms ease both; }
+    @keyframes prefs-in { from { opacity: 0; transform: translateY(4px); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(html:has(.prefs)) { scroll-behavior: auto; }
+    .prefs-themes button:hover .prefs-mini { transform: none; }
+  }
+</style>

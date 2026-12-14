@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { marked } from 'marked';
 import { diffLines } from 'diff';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { analyzeText } from '../lib/dataDevEngine';
 import { sanitizeHtml, downloadBlob } from '../lib/sanitize';
 import {
@@ -58,7 +58,8 @@ function transformBySlug(slug: string, text: string, findStr = '', repStr = '', 
     case 'upside-down-text': return text.split('').map((c) => FLIP[c] || c).reverse().join('');
     case 'bold-text-generator': return text.replace(/[A-Za-z]/g, (c) => String.fromCodePoint(c.charCodeAt(0) + (c <= 'Z' ? 0x1D400 - 65 : 0x1D41A - 97)));
     case 'fancy-text-generator': return fancyText(text, extra || 'bold');
-    case 'italic-text-generator': case 'cursive-text-generator': return text.replace(/[A-Za-z]/g, (c) => String.fromCodePoint(c.charCodeAt(0) + (c <= 'Z' ? 0x1D434 - 65 : 0x1D44E - 97)));
+    case 'cursive-text-generator': return fancyText(text, 'script');
+    case 'italic-text-generator': return text.replace(/[A-Za-z]/g, (c) => String.fromCodePoint(c.charCodeAt(0) + (c <= 'Z' ? 0x1D434 - 65 : 0x1D44E - 97)));
     case 'bubble-text': return text.replace(/[A-Za-z]/g, (c) => String.fromCodePoint(c.charCodeAt(0) + (c <= 'Z' ? 0x24B6 - 65 : 0x24D0 - 97)));
     case 'small-caps-text': return toSmallCaps(text);
     case 'fancy-to-plain-text': return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
@@ -87,12 +88,12 @@ export default function ZeroTextTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const [text, setText] = useState(
     s.startsWith('markdown-')
-      ? '# ZeroPDF Markdown\n\nWrite **clean** docs with [instant preview](https://zeropdf.pages.dev).\n\n## Features\n- 100% browser-side\n- Sanitized HTML preview'
+      ? '# ZeroPDF Markdown\n\nWrite **clean** docs with [instant preview](https://zeropdf.cv/).\n\n## Features\n- 100% browser-side\n- Sanitized HTML preview'
       : s === 'lorem-ipsum'
       ? 'Click Generate to create Lorem Ipsum placeholder copy.'
-      : 'ZeroPDF runs 627 tools locally in your browser! Contact hello@example.com or visit https://zeropdf.pages.dev #privacy'
+      : 'ZeroPDF runs tools in your browser. Contact hello@example.com or visit https://zeropdf.cv/ #privacy'
   );
-  const [text2, setText2] = useState('ZeroPDF runs 627 super-fast tools locally in your browser!');
+  const [text2, setText2] = useState('ZeroPDF runs PDF and image tools in your browser.');
   const [findStr, setFindStr] = useState('');
   const [repStr, setRepStr] = useState('');
   const [copied, setCopied] = useState(false);

@@ -2,7 +2,6 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PdfEditorPro from '../tools/PdfEditorPro';
 import { TOOL_MAP } from '../data/tools';
-import { ENGINE_SPECS } from '../lib/catMeta';
 import { getToolSeoGuide } from '../lib/toolSeoContent';
 
 const tool = TOOL_MAP.get('pdf-editor-pro') || {
@@ -13,7 +12,6 @@ const tool = TOOL_MAP.get('pdf-editor-pro') || {
   module: 'edit' as const,
 };
 const seoGuide = getToolSeoGuide(tool);
-const specs = ENGINE_SPECS.edit;
 const SITE = 'https://zeropdf.cv';
 const pageUrl = `${SITE}/pdf-editor-pro/`;
 const description = 'Edit existing PDF text, fill forms, sign, whiteout, permanently redact, run OCR, and organize pages directly in your browser with zero uploads.';
@@ -30,7 +28,6 @@ const jsonLd = {
       operatingSystem: 'Any',
       browserRequirements: 'Requires JavaScript and HTML5',
       isAccessibleForFree: true,
-      featureList: seoGuide.featureList,
       publisher: { '@id': `${SITE}/#org` },
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
       description,
@@ -79,15 +76,8 @@ const jsonLd = {
 
     <article class="mx-auto max-w-5xl px-4 pb-12 pt-10 space-y-6 text-sm leading-relaxed text-[#4b505c] dark:text-[#b4b6be]">
       <section class="rounded-2xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-6 space-y-3">
-        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">What PDF Editor Pro Does and When to Use It</h2>
+        <h2 class="text-lg font-bold text-[#14161c] dark:text-[#f2f2f4]">Working with PDF Editor Pro</h2>
         {seoGuide.intro.map((p) => <p>{p}</p>)}
-        <dl class="mt-4 grid gap-x-6 gap-y-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4 text-xs sm:grid-cols-2">
-          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Processing Mode</dt><dd>{specs.engine}</dd></div>
-          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Server Uploads</dt><dd class="font-semibold text-emerald-600 dark:text-emerald-400">None (0 bytes sent)</dd></div>
-
-          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Offline Support</dt><dd>{specs.offline}</dd></div>
-          <div class="flex justify-between gap-2"><dt class="font-semibold text-[#14161c] dark:text-[#f2f2f4]">Supported Input</dt><dd>{specs.input}</dd></div>
-        </dl>
       </section>
 
       {seoGuide.sections.map((sec) => (

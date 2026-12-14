@@ -1,10 +1,6 @@
 import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
 import JSZip from 'jszip';
-import * as XLSX from 'xlsx';
-import mammoth from 'mammoth';
 import { marked } from 'marked';
-import { Document, Packer, Paragraph, TextRun, ImageRun } from 'docx';
-import PptxGenJS from 'pptxgenjs';
 import { loadPdfJs, renderPageToCanvas, extractAllPagesText } from './pdfEngine';
 import { escapeHtml, sanitizeHtml, csvCellSafe, stripExt } from './sanitize';
 import { decodeTiffPages, decodeGifFrames, rgbaToCanvas, isTiffFile, isGifFile } from './audioWork';
@@ -223,53 +219,6 @@ export async function audioToPdf(
   return doc.save({ useObjectStreams: false });
 }
 
-export interface OcrWord {
-  text: string;
-  bbox: { x0: number; y0: number; x1: number; y1: number };
-}
-
-export interface OcrPage {
-  canvas: HTMLCanvasElement;
-  words: OcrWord[];
-  widthPt: number;
-  heightPt: number;
-}
-
-/** True searchable PDF: each page is the original rendered image with the
- * OCR words drawn on top as an invisible text layer — the PDF looks
- * identical to the scan and is fully searchable/selectable. */
-export async function buildSearchablePdf(pages: OcrPage[]): Promise<Uint8Array> {
-  const doc = await PDFDocument.create();
-  const font = await doc.embedFont(StandardFonts.Helvetica);
-  for (const pg of pages) {
-    const dataUrl = pg.canvas.toDataURL('image/png');
-    const raw = Uint8Array.from(atob(dataUrl.split(',')[1]), (c) => c.charCodeAt(0));
-    const img = await doc.embedPng(raw);
-    const page = doc.addPage([pg.widthPt, pg.heightPt]);
-    page.drawImage(img, { x: 0, y: 0, width: pg.widthPt, height: pg.heightPt });
-    const sx = pg.widthPt / pg.canvas.width;
-    const sy = pg.heightPt / pg.canvas.height;
-    for (const w of pg.words) {
-      const text = w.text.replace(/[^\x20-\x7E]/g, '').trim();
-      if (!text) continue;
-      const fs = Math.max(4, (w.bbox.y1 - w.bbox.y0) * sy);
-      try {
-        page.drawText(text, {
-          x: w.bbox.x0 * sx,
-          y: pg.heightPt - w.bbox.y1 * sy,
-          size: fs,
-          font,
-          color: rgb(0, 0, 0),
-          opacity: 0,
-        });
-      } catch {
-        // Skip words the font cannot render.
-      }
-    }
-  }
-  return doc.save({ useObjectStreams: true });
-}
-
 /** Decode an image data URL / blob into a canvas (white background, JPEG-safe). */
 async function imageToCanvas(dataUrl: string): Promise<HTMLCanvasElement | null> {
   try {
@@ -303,6 +252,7 @@ async function appendImagePages(doc: PDFDocument, dataUrls: string[]): Promise<v
 }
 
 export async function wordToPdf(file: File): Promise<Uint8Array> {
+  const { default: mammoth } = await import('mammoth');
   const buf = await file.arrayBuffer();
   const res = await mammoth.extractRawText({ arrayBuffer: buf });
   const textBytes = await textToPdf(res.value || '(Empty Word document)', { title: stripExt(file.name), fontSize: 11 });
@@ -329,6 +279,7 @@ export async function wordToPdf(file: File): Promise<Uint8Array> {
 }
 
 export async function excelOrCsvToPdf(file: File, landscape = true): Promise<Uint8Array> {
+  const XLSX = await import('xlsx');
   const buf = await file.arrayBuffer();
   const wb = XLSX.read(buf, { type: 'array' });
   const doc = await PDFDocument.create();
@@ -658,9 +609,10 @@ export async function pdfToImagesZip(
 }
 
 export async function pdfToDocx(bytes: Uint8Array): Promise<Blob> {
+  const { Document, Packer, Paragraph, TextRun, ImageRun } = await import('docx');
   const pdf = await loadPdfJs(bytes);
   const pages = await extractAllPagesText(bytes);
-  const children: Paragraph[] = [];
+  const children: import('docx').Paragraph[] = [];
   for (let idx = 0; idx < pdf.numPages; idx++) {
     const txt = pages[idx] || '';
     children.push(new Paragraph({ children: [new TextRun({ text: `Page ${idx + 1}`, bold: true, size: 24 })] }));
@@ -701,6 +653,7 @@ export async function pdfToExcelOrCsv(bytes: Uint8Array, format: 'xlsx' | 'csv')
     const csv = rows.map((r) => r.map((c) => csvCellSafe(c)).join(',')).join('\n');
     return new Blob([csv], { type: 'text/csv;charset=utf-8' });
   }
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   const ws = XLSX.utils.aoa_to_sheet(rows.length ? rows : [['Page', 'Content'], ['P1', '(No text layer found)']]);
   XLSX.utils.book_append_sheet(wb, ws, 'Extracted');
@@ -709,6 +662,7 @@ export async function pdfToExcelOrCsv(bytes: Uint8Array, format: 'xlsx' | 'csv')
 }
 
 export async function pdfToPptx(bytes: Uint8Array): Promise<Blob> {
+  const { default: PptxGenJS } = await import('pptxgenjs');
   const pdf = await loadPdfJs(bytes);
   const pptx = new PptxGenJS();
   pptx.layout = 'LAYOUT_16x9';

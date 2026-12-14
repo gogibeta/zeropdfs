@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import JSZip from 'jszip';
+import { uniqueZipName } from '../lib/zipNames';
 import QRCode from 'qrcode';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
@@ -81,6 +82,7 @@ const OP_CHAINS: Record<string, PixelOp[]> = {
 const FORMAT_MAP: Record<string, 'image/png' | 'image/jpeg' | 'image/webp'> = {
   'jpg-to-png': 'image/png', 'webp-to-png': 'image/png', 'avif-to-png': 'image/png', 'bmp-to-png': 'image/png', 'gif-to-png': 'image/png',
   'png-to-jpg': 'image/jpeg', 'webp-to-jpg': 'image/jpeg', 'avif-to-jpg': 'image/jpeg',
+  'image-compress': 'image/webp', 'batch-compress': 'image/webp',
   'jpg-to-webp': 'image/webp', 'png-to-webp': 'image/webp',
 };
 
@@ -156,7 +158,8 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const socialDim = SOCIAL_PRESETS[s] || (s === 'social-image-maker' ? SOCIAL_PRESETS[socialPreset] : undefined);
   const [files, setFiles] = useState<File[]>([]);
   const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>(FORMAT_MAP[s] || 'image/png');
-  const [quality, setQuality] = useState(0.98);
+  const isCompression = s === 'image-compress' || s === 'batch-compress';
+  const [quality, setQuality] = useState(isCompression ? 0.8 : 0.98);
   const [width, setWidth] = useState(socialDim ? socialDim[0] : s === 'placeholder-image' ? 800 : 0);
   const [height, setHeight] = useState(socialDim ? socialDim[1] : s === 'placeholder-image' ? 450 : 0);
   const [rotate, setRotate] = useState(0);
@@ -834,25 +837,30 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         }
       } else if (s === 'image-split') {
         const img = await fileToImage(f0);
-        const cols = Math.max(1, Math.min(8, splitCols));
-        const rows = Math.max(1, Math.min(8, splitRows));
-        const tw = Math.floor(img.naturalWidth / cols);
-        const th = Math.floor(img.naturalHeight / rows);
+        const cols = Math.max(1, Math.min(8, Math.trunc(splitCols)));
+        const rows = Math.max(1, Math.min(8, Math.trunc(splitRows)));
+        const { naturalWidth: w, naturalHeight: h } = img;
+        if (cols > w || rows > h) throw new Error(`This image is ${w}×${h} pixels. Choose fewer columns or rows so each tile contains at least one pixel.`);
         const zip = new JSZip();
-        const c = document.createElement('canvas'); c.width = tw; c.height = th;
+        const c = document.createElement('canvas');
         const ctx = c.getContext('2d')!;
+        // Round the shared edges, not each tile's size: the final edge
+        // always lands on the image boundary, even for an uneven grid.
         for (let r = 0; r < rows; r++) {
+          const y = Math.floor(r * h / rows);
+          c.height = Math.floor((r + 1) * h / rows) - y;
           for (let col = 0; col < cols; col++) {
-            ctx.clearRect(0, 0, tw, th);
-            ctx.drawImage(img, col * tw, r * th, tw, th, 0, 0, tw, th);
-            const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+            const x = Math.floor(col * w / cols);
+            c.width = Math.floor((col + 1) * w / cols) - x;
+            ctx.drawImage(img, x, y, c.width, c.height, 0, 0, c.width, c.height);
+            const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error('Could not encode a tile. Try a smaller image.')), 'image/png'));
             zip.file(`${base}_tile_${r + 1}x${col + 1}.png`, blob);
           }
         }
         setPreview(URL.createObjectURL(f0));
         const blob = await zip.generateAsync({ type: 'blob' });
         saveBlob(blob, `${base}_tiles_${cols}x${rows}.zip`);
-        setStatus(`Split into ${cols * rows} tiles of about ${tw}×${th} — ZIP downloaded.`);
+        setStatus(`Split into ${cols * rows} tiles covering all ${w}×${h} pixels. Tile sizes may vary by one pixel.`);
       } else if (s === 'pixel-art-maker') {
         const ext = format === 'image/png' ? 'png' : format === 'image/webp' ? 'webp' : 'jpg';
         const res = await processImageCanvas(f0, { format, pixelOp: [{ kind: 'pixelate', block: pixelArtSize }] });
@@ -874,7 +882,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
             else { const nh = rw / target; ry += (rh - nh) / 2; rh = nh; }
           }
           const res = await processImageCanvas(f, { format, crop: { x: Math.round(rx), y: Math.round(ry), w: Math.round(rw), h: Math.round(rh) } });
-          zip.file(`${f.name.replace(/\.[^.]+$/, '')}_cropped.${ext}`, res.blob);
+          zip.file(uniqueZipName(zip, `${f.name.replace(/\.[^.]+$/, '')}_cropped.${ext}`), res.blob);
         }
         const blob = await zip.generateAsync({ type: 'blob' });
         saveBlob(blob, `batch_cropped_${files.length}.zip`);
@@ -1005,21 +1013,26 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         if (s === 'sprite-sheet-generator') {
           // Grid comes from the Columns/Rows controls (0 = auto: square-ish
           // grid from the image count). Was: always auto-computed, no UI.
-          const cols = spriteCols > 0 ? spriteCols : Math.max(1, Math.ceil(Math.sqrt(imgs.length)));
-          const rows = spriteRows > 0 ? spriteRows : Math.ceil(imgs.length / cols);
+          if (!Number.isInteger(spriteCols) || !Number.isInteger(spriteRows)) throw new Error('Use whole numbers for columns and rows.');
+          const cols = spriteCols || (spriteRows ? Math.ceil(imgs.length / spriteRows) : Math.ceil(Math.sqrt(imgs.length)));
+          const rows = spriteRows || Math.ceil(imgs.length / cols);
+          if (rows * cols < imgs.length) throw new Error(`This grid only fits ${rows * cols} of ${imgs.length} images. Increase the grid or enter 0 for automatic sizing.`);
           const cellW = Math.max(...imgs.map((i) => i.naturalWidth));
           const cellH = Math.max(...imgs.map((i) => i.naturalHeight));
           const c = document.createElement('canvas'); c.width = cols * cellW; c.height = rows * cellH;
           const ctx = c.getContext('2d')!;
-          const frames: Record<string, { x: number; y: number; w: number; h: number }> = {};
+          const frames: Record<string, { x: number; y: number; w: number; h: number }> = Object.create(null);
           imgs.forEach((im, i) => {
             const x = (i % cols) * cellW, y = Math.floor(i / cols) * cellH;
             ctx.drawImage(im, x, y);
-            frames[stripExt(files[i].name)] = { x, y, w: im.naturalWidth, h: im.naturalHeight };
+            const stem = stripExt(files[i].name) || 'sprite';
+            let key = stem;
+            for (let n = 2; key in frames; n++) key = `${stem}_${n}`;
+            frames[key] = { x, y, w: im.naturalWidth, h: im.naturalHeight };
           });
           setPreview(c.toDataURL('image/png'));
           const zip = new JSZip();
-          const blob = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+          const blob = await new Promise<Blob>((res, rej) => c.toBlob((b) => b ? res(b) : rej(new Error('Could not encode the sprite sheet. Try a smaller grid.')), 'image/png'));
           zip.file('sprite-sheet.png', blob);
           zip.file('sprite.json', JSON.stringify({ frames, meta: { size: { w: c.width, h: c.height } } }, null, 2));
           const zblob = await zip.generateAsync({ type: 'blob' });
@@ -1144,7 +1157,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         const zip = new JSZip();
         for (const f of files) {
           const r = await processImageCanvas(f, { format, quality, width: width || undefined, height: height || undefined, rotate, flipH });
-          zip.file(`${stripExt(f.name)}.${format.split('/')[1]}`, r.blob);
+          zip.file(uniqueZipName(zip, `${stripExt(f.name)}.${format.split('/')[1]}`), r.blob);
         }
         const blob = await zip.generateAsync({ type: 'blob' });
         saveBlob(blob, `batch_${files.length}_images.zip`);
@@ -1326,7 +1339,10 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
             ? `Only ${pct}% of pixels removed — no solid background detected. Raise Tolerance or pick the background color. (${formatBytes(f0.size)} → ${formatBytes(res.blob.size)})`
             : `Background removed (${pct}% of pixels transparent). ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).`);
         } else {
-          setStatus(`Done! ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).`);
+          const notice = isCompression && res.blob.size >= f0.size
+            ? ' Output is not smaller. Keep the original or reduce quality or dimensions.'
+            : '';
+          setStatus(`Done! ${formatBytes(f0.size)} → ${formatBytes(res.blob.size)} (${res.width}×${res.height}).${notice}`);
         }
       }
     } catch (e) {
@@ -1340,6 +1356,12 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
     <div className="space-y-4 text-xs">
       <DropZone multiple={isMulti} accept="image/*" files={files} onFiles={(fs) => { setFiles(fs); if (fs[0]) eraseOriginalRef.current = fs[0]; }} label={isMulti ? 'Drop multiple images here' : 'Drop an image here or click to browse'} />
 
+      {(s === 'image-convert' || s === 'image-compress') && files.length > 0 && (
+        <p role="note" className="text-neutral-600 dark:text-neutral-300">
+          Still image export: animation and multi-page files are flattened to one frame.
+          {files[0].name.toLowerCase().endsWith('.gif') && <> Use <a className="underline" href="/gif-frames/">GIF Frames</a> to keep each frame.</>}
+        </p>
+      )}
       {s === 'image-compare' && compareUrls[0] && compareUrls[1] && (
         <div className="space-y-2">
           <input type="range" min={0} max={100} value={comparePct} onChange={(e) => setComparePct(Number(e.target.value))} className="w-full" />
@@ -1357,10 +1379,10 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
           <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Settings</div>
           <div className="space-y-3">
-        <select value={format} onChange={(e) => setFormat(e.target.value as typeof format)} className="input-field">
-          <option value="image/webp">WebP</option>
-          <option value="image/jpeg">JPEG</option>
-          <option value="image/png">PNG</option>
+        <select aria-label="Output format" disabled={s === 'remove-background'} value={s === 'remove-background' ? 'image/png' : format} onChange={(e) => setFormat(e.target.value as typeof format)} className="input-field">
+          {s !== 'remove-background' && <option value="image/webp">WebP</option>}
+          {s !== 'remove-background' && <option value="image/jpeg">JPEG</option>}
+          <option value="image/png">{s === 'remove-background' ? 'Transparent PNG' : 'PNG'}</option>
         </select>
         <input type="number" value={width} onChange={(e) => setWidth(Number(e.target.value))} placeholder="Width px (0=keep)" className="input-field" />
         <input type="number" value={height} onChange={(e) => setHeight(Number(e.target.value))} placeholder="Height px (0=keep)" className="input-field" />

@@ -1,4 +1,4 @@
-import { ToolCategory } from '../data/tools';
+import type { ToolCategory } from '../data/tools';
 
 export function categoryToSlug(cat: ToolCategory): string {
   return cat.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');

@@ -3,15 +3,25 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { TOOLS } from '../data/tools';
 ---
 <BaseLayout
-  title="About ZeroPDF — 100% Local & Private Online Tools"
-  description={`How ZeroPDF runs ${TOOLS.length} PDF, image, developer, and business tools right on your device with zero server uploads.`}
+  title="About ZeroPDF | File processing, privacy and online features"
+  description="See which file tasks run on your device, when ZeroPDF contacts online services, and how to manage recent tools, stored preferences and AI settings."
   canonicalPath="/about/"
 >
-  <main class="mx-auto max-w-3xl px-4 py-12 space-y-6 text-sm leading-relaxed">
-    <a href="/" class="text-xs text-indigo-500 hover:underline">← Back to Home</a>
-    <h1 class="text-3xl font-extrabold tracking-tight">About ZeroPDF &amp; Privacy</h1>
-    <p class="text-neutral-600 dark:text-neutral-400">
-      ZeroPDF is a free, zero-sponsor collection of {TOOLS.length} PDF, image, business, developer, audio, and calculator tools engineered to run directly on your own device. Your files never get uploaded to any server, there are zero watermarks on output, and tools work even when you go offline.
-    </p>
+  <main class="mx-auto max-w-3xl space-y-5 px-4 py-12 leading-relaxed">
+    <a href="/">← Home</a>
+    <h1 class="text-3xl font-bold tracking-tight">About ZeroPDF</h1>
+    <p>ZeroPDF brings together <a href="/tools/">{TOOLS.length} free browser tools</a>. You can combine PDFs, edit images and run calculations without creating an account.</p>
+    <h2>Which files stay on my device?</h2>
+    <p>Standard tasks such as <a href="/merge-pdf/">merging PDFs</a> and <a href="/image-compress/">compressing images</a> process your files in the browser. That does not mean the site makes no network requests.</p>
+    <h2>What needs a connection?</h2>
+    <p>The site loads scripts, fonts and analytics services, including Google Analytics and Microsoft Clarity. Some tools download models, language packs or codecs. An open tool may keep working offline once it has loaded, but reloading the page or switching tools can require a connection.</p>
+    <p>If you configure an external AI provider, the text you submit for analysis goes to that provider. Review your <a href="/settings/#ai">AI settings</a> before using these features with sensitive material. The <a href="/subtitle-translator/">subtitle translator</a> sends cue text to a public translation service when you choose automatic translation, independently of your AI settings. Sharing tools and external links can also contact other services.</p>
+    <h2>What’s stored here?</h2>
+    <p>Favorites, recently opened tools and preferences are stored in this browser. You can manage them in <a href="/settings/#data">Settings</a>. Downloaded files are separate from site data.</p>
+    <p>For troubleshooting or to report a problem, visit <a href="/help/">Help &amp; support</a>. Don’t send private documents when reporting a bug.</p>
   </main>
 </BaseLayout>
+<style>
+  main h2 { font-weight:650; font-size:1.25rem; }
+  a { text-decoration:underline; text-decoration-color:var(--accent); text-underline-offset:.25em; }
+</style>

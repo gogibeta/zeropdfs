@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import JSZip from 'jszip';
 import { diffLines } from 'diff';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { flattenJson, formatSql, sortJsonKeys } from '../lib/dataDevEngine';
 import { decodeJwt, detectMagicBytes, generateNanoId, generateSecurePassword, md5Hex, shaHex } from '../lib/cryptoEngine';

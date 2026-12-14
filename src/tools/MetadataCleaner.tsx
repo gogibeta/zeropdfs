@@ -1,6 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import JSZip from 'jszip';
-import { ToolDef } from '../data/tools';
+import { uniqueZipName } from '../lib/zipNames';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import {
@@ -132,7 +133,7 @@ export default function MetadataCleaner({ tool }: { tool: ToolDef }) {
 
   const downloadZip = async () => {
     const zip = new JSZip();
-    for (const e of entries) if (e.cleaned) zip.file(e.cleaned.name, e.cleaned.blob);
+    for (const e of entries) if (e.cleaned) zip.file(uniqueZipName(zip, e.cleaned.name), e.cleaned.blob);
     const blob = await zip.generateAsync({ type: 'blob' });
     downloadBlob(blob, 'cleaned-metadata.zip');
   };

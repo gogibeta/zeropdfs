@@ -1,12 +1,14 @@
 import JSZip from 'jszip';
+import { uniqueZipName } from '../lib/zipNames';
 import { PDF_AI_ALIAS } from '../lib/slugAliases';
 import React, { useState } from 'react';
 import { diffWords } from 'diff';
-import { ToolDef } from '../data/tools';
+import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
-import { extractAllPagesText, repairPdf, loadPdfJs, renderPageToCanvas, localPdfAnswer } from '../lib/pdfEngine';
-import { textToPdf, buildSearchablePdf, OcrPage, OcrWord } from '../lib/convertEngine';
+import { extractAllPagesText, repairPdf, localPdfAnswer } from '../lib/pdfEngine';
+import { textToPdf } from '../lib/convertEngine';
+import { createPdfOcrSession } from '../lib/pdfOcr';
 import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import { bumpAiUsage, readSetting, SETTINGS_KEYS, getActiveCustomProvider, callCustomChat } from '../lib/settings';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
@@ -66,35 +68,6 @@ function preprocessScanCanvas(canvas: HTMLCanvasElement, opts?: { binarize?: boo
     }
   }
   ctx.putImageData(img, 0, 0);
-}
-
-/** Map a page's embedded text-layer items to word boxes in canvas pixels,
- * so a page that needs no OCR still gets an invisible text layer in the
- * searchable PDF. `scale` is the render scale of the canvas. */
-function textItemsToCanvasWords(
-  tc: { items: Array<{ str?: string; transform?: number[] }> },
-  heightPt: number,
-  scale: number
-): OcrWord[] {
-  const words: OcrWord[] = [];
-  for (const it of tc.items) {
-    if (!it.str?.trim() || !it.transform) continue;
-    const [a, , , d, e, f] = it.transform;
-    const size = Math.max(4, Math.abs(d) || Math.abs(a) || 10);
-    const wPt = it.str.length * size * 0.5;
-    words.push({
-      text: it.str,
-      bbox: {
-        x0: e * scale,
-        // PDF y is bottom-left, canvas y is top-left: the glyphs sit above
-        // the baseline f, so the box top is (height - f - size).
-        y0: (heightPt - f - size) * scale,
-        x1: (e + wPt) * scale,
-        y1: (heightPt - f) * scale,
-      },
-    });
-  }
-  return words;
 }
 
 export default function AiSmartTools({ tool }: { tool: ToolDef }) {
@@ -181,7 +154,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (!files.length) return;
-    await beginJob(); setError(''); setStatus(''); setOutput(''); setDiffParts([]);
+    await beginJob(); setDl(null); setError(''); setStatus(''); setOutput(''); setDiffParts([]);
     try {
       const f0 = files[0];
       const base = stripExt(f0.name);
@@ -220,89 +193,38 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
           setStatus('Answered by local search — no API key needed. Add a key in Settings for full AI answers.');
         }
       } else if (slug === 'ocr-pdf') {
-        const w = window as unknown as { Tesseract?: { recognize: (src: HTMLCanvasElement, lang: string, opts?: Record<string, string>) => Promise<{ data: { text: string; confidence: number; words?: Array<{ text: string; confidence: number; bbox: { x0: number; y0: number; x1: number; y1: number } }> } }> } };
-        if (!w.Tesseract) {
-          setStatus('Loading local OCR language engine...');
-          await new Promise<void>((resolve, reject) => {
-            const sc = document.createElement('script');
-            sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js';
-            sc.onload = () => resolve();
-            sc.onerror = () => reject(new Error('Could not load OCR engine. Check your internet connection once to cache it.'));
-            document.head.appendChild(sc);
-          });
-        }
+        const session = createPdfOcrSession(ocrLang, ocrPsm);
         const zip = new JSZip();
         const allTexts: string[] = [];
-        for (let fi = 0; fi < files.length; fi++) {
-          const curFile = files[fi];
-          const curBytes = new Uint8Array(await curFile.arrayBuffer());
-          const pdf = await loadPdfJs(curBytes);
-          const texts: string[] = [];
-          const ocrPages: OcrPage[] = [];
-          const confidences: number[] = [];
-          let ocrCount = 0;
-          let textCount = 0;
-          for (let i = 1; i <= pdf.numPages; i++) {
-            const page = await pdf.getPage(i);
-            const vp = page.getViewport({ scale: 1 });
-            // Smart OCR (the Docling approach): if the page already has a
-            // real text layer, use it — OCR only the image pages. On a
-            // mixed deck this skips most pages entirely, which is the
-            // biggest real speed win available.
-            const tc = await page.getTextContent();
-            const embedded = tc.items
-              .map((it) => (it as { str?: string }).str || '')
-              .join(' ')
-              .replace(/\s+/g, ' ')
-              .trim();
-            if (embedded.length >= 50) {
-              textCount++;
-              texts.push(`--- Page ${i} (text layer, no OCR needed) ---\n${embedded}`);
-              const canvas = await renderPageToCanvas(pdf, i, 2.0);
-              ocrPages.push({
-                canvas,
-                words: textItemsToCanvasWords(tc, vp.height, 2.0),
-                widthPt: vp.width,
-                heightPt: vp.height,
-              });
-              setStatus(`File ${fi + 1}/${files.length} — page ${i}/${pdf.numPages} already has text, skipped OCR.`);
-              continue;
+        let empty = 0;
+        try {
+          for (let fi = 0; fi < files.length; fi++) {
+            const curFile = files[fi];
+            const result = await session.process(
+              fi === 0 ? bytes0 : new Uint8Array(await curFile.arrayBuffer()),
+              message => setStatus(`File ${fi + 1}/${files.length} — ${message}`),
+              enhanceScan ? canvas => preprocessScanCanvas(canvas, { binarize: ocrBinarize }) : undefined,
+            );
+            empty += result.empty;
+            allTexts.push(`=== ${curFile.name} ===\n${result.text}`);
+            const name = `${stripExt(curFile.name)}_ocr.pdf`;
+            if (files.length === 1) {
+              saveBytes(result.bytes, name);
+              const missing = result.empty ? ` No text detected on ${result.empty} page(s); those pages are unchanged.` : '';
+              setStatus(!result.scanned
+                ? `All ${result.skipped} page(s) already had text. Original PDF preserved.`
+                : `OCR finished! ${result.scanned} page(s) scanned, ${result.skipped} already had text. Mean confidence ${result.mean}%.${missing}${result.mean < 70 ? ' Low confidence: try another layout or Binarize.' : ''}`);
+            } else {
+              zip.file(uniqueZipName(zip, name), result.bytes);
             }
-            ocrCount++;
-            setStatus(`File ${fi + 1}/${files.length} — scanning page ${i}/${pdf.numPages} (${ocrLang})...`);
-            // 3.0x render (~300 DPI) with contrast boost: the single biggest
-            // accuracy win over the old 2.0x. PSM 6 for uniform blocks.
-            const canvas = await renderPageToCanvas(pdf, i, enhanceScan ? 3.0 : 2.5);
-            if (enhanceScan) preprocessScanCanvas(canvas, { binarize: ocrBinarize });
-            const res = await w.Tesseract!.recognize(canvas, ocrLang, {
-              tessedit_pageseg_mode: ocrPsm,
-              preserve_interword_spaces: '1',
-            });
-            const words = (res.data.words || []).filter((wd) => wd.text.trim());
-            const conf = Math.round(res.data.confidence || 0);
-            confidences.push(conf);
-            texts.push(`--- Page ${i} (confidence ${conf}%) ---\n${res.data.text.trim()}`);
-            ocrPages.push({ canvas, words, widthPt: vp.width, heightPt: vp.height });
           }
-          const full = texts.join('\n\n');
-          allTexts.push(`=== ${curFile.name} ===\n${full}`);
-          const meanConf = confidences.length ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length) : 0;
-          // True searchable PDF: original page images + invisible OCR text
-          // layer (looks identical to the scan, fully searchable/selectable).
-          const searchablePdf = await buildSearchablePdf(ocrPages);
-          if (files.length === 1) {
-            saveBytes(searchablePdf, `${stripExt(curFile.name)}_ocr.pdf`);
-          } else {
-            zip.file(`${stripExt(curFile.name)}_ocr.pdf`, searchablePdf);
+          setOutput(allTexts.join('\n\n'));
+          if (files.length > 1) {
+            saveBlob(await zip.generateAsync({ type: 'blob' }), `batch_ocr_${files.length}_pdfs.zip`);
+            setStatus(`Batch OCR finished on ${files.length} PDFs.${empty ? ` No text detected on ${empty} page(s); those pages are unchanged.` : ''}`);
           }
-          setStatus(ocrCount === 0
-            ? `All ${textCount} page(s) already had text — no OCR needed. Searchable PDF downloaded.`
-            : `OCR finished! ${ocrCount} page(s) OCR'd, ${textCount} used their text layer. Mean confidence ${meanConf}%.${meanConf < 70 ? ' Low confidence — try the other layout mode or Binarize for clean scans.' : ''} Searchable PDF downloaded.`);
-        }
-        setOutput(allTexts.join('\n\n'));
-        if (files.length > 1) {
-          saveBlob(await zip.generateAsync({ type: 'blob' }), `batch_ocr_${files.length}_pdfs.zip`);
-          setStatus(`Batch OCR finished on ${files.length} PDFs! ZIP downloaded.`);
+        } finally {
+          await session.close();
         }
       }
     } catch (e) {

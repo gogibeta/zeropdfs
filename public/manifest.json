@@ -1,7 +1,7 @@
 {
-  "name": "ZeroPDF — 875+ Local Browser PDF & Utility Tools",
+  "name": "ZeroPDF | PDF, Image & Browser Tools",
   "short_name": "ZeroPDF",
-  "description": "Free offline-first PDF, image, developer, and business toolkit running 100% inside your browser. Zero upload, zero watermark, zero sponsors.",
+  "description": "Merge and compress PDFs, convert photos, and work with text or data in your browser.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#1b1b1e",
