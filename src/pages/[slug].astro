@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import ToolCard from '../components/ToolCard.astro';
 import { TOOLS, ToolDef } from '../data/tools';
 import { CATEGORY_ACCENT, ENGINE_SPECS, categoryToSlug } from '../lib/catMeta';
-import { DEAD_SLUG_REDIRECTS } from '../lib/slugAliases';
+import { DEAD_SLUG_REDIRECTS, MERGED_SLUG_REDIRECTS } from '../lib/slugAliases';
 import { getToolSeoGuide } from '../lib/toolSeoContent';
 
 import EssentialPdfTools from '../tools/EssentialPdfTools';
@@ -45,10 +45,17 @@ export function getStaticPaths() {
     const tool = TOOLS.find((t) => t.slug === canonical);
     if (tool) paths.push({ params: { slug: alias }, props: { tool } });
   }
+  // Merged duplicates (batch 129): old tool URLs redirect to the single
+  // canonical tool page instead of rendering a copy of it.
+  for (const [alias, canonical] of Object.entries(MERGED_SLUG_REDIRECTS)) {
+    const tool = TOOLS.find((t) => t.slug === canonical);
+    if (tool) paths.push({ params: { slug: alias }, props: { tool, redirectTo: canonical } });
+  }
   return paths;
 }
 
-const { tool } = Astro.props as { tool: ToolDef };
+const { tool, redirectTo } = Astro.props as { tool: ToolDef; redirectTo?: string };
+if (redirectTo) return Astro.redirect(`/${redirectTo}/`, 301);
 const catSlug = categoryToSlug(tool.category);
 const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
 const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 6);
@@ -85,6 +92,15 @@ const jsonLd = {
       mainEntity: { '@id': `${pageUrl}#app` },
       breadcrumb: { '@id': `${pageUrl}#breadcrumb` },
     },
+    ...(seoGuide.faqs.length > 0 ? [{
+      '@type': 'FAQPage',
+      '@id': `${pageUrl}#faq`,
+      mainEntity: seoGuide.faqs.map((f) => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a },
+      })),
+    }] : []),
     {
       '@type': 'BreadcrumbList',
       '@id': `${pageUrl}#breadcrumb`,
