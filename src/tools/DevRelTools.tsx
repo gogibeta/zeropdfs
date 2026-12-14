@@ -9551,6 +9551,832 @@ function WaterfallTool() {
   );
 }
 
+/* ---------------- Batch 117: brokefounder pack part 11 ---------------- */
+/* Expense Splitter */
+
+interface Expense117 { desc: string; amount: number; payer: number; mode: 'everyone' | 'some' | 'shares' | 'exact'; included: boolean[]; weights: string; exact: string }
+const EXP_PEOPLE0 = ['Ana', 'Ben', 'Chloe', 'Dev', 'Emma'];
+const EXP0: Expense117[] = [
+  { desc: 'Hotel', amount: 1240, payer: 0, mode: 'everyone', included: [true, true, true, true, true], weights: '1,1,1,1,1', exact: '' },
+  { desc: 'Groceries', amount: 186.45, payer: 1, mode: 'everyone', included: [true, true, true, true, true], weights: '1,1,1,1,1', exact: '' },
+  { desc: 'Taxi', amount: 150, payer: 3, mode: 'some', included: [true, true, false, true, true], weights: '1,1,1,1,1', exact: '' },
+  { desc: 'Dinner', amount: 238.17, payer: 4, mode: 'shares', included: [true, true, true, true, true], weights: '1,1,2,0,1', exact: '' },
+  { desc: 'Tickets', amount: 160, payer: 1, mode: 'exact', included: [true, true, true, false, false], weights: '1,1,1,1,1', exact: '45,45,70,0,0' },
+];
+
+function splitCents117(totalCents: number, weights: number[], payer: number): number[] {
+  const sumW = weights.reduce((a, b) => a + b, 0);
+  if (sumW <= 0) return weights.map(() => 0);
+  const raw = weights.map((w) => (totalCents * w) / sumW);
+  const out = raw.map((x) => Math.floor(x));
+  let left = totalCents - out.reduce((a, b) => a + b, 0);
+  const order = weights.map((w, i) => i).filter((i) => weights[i] > 0)
+    .sort((a, b) => (a === payer ? -1 : b === payer ? 1 : (raw[b] - out[b]) - (raw[a] - out[a]) || a - b));
+  let k = 0;
+  while (left > 0 && order.length) { out[order[k % order.length]]++; left--; k++; }
+  while (left < 0 && order.length) { const i = order[k % order.length]; if (out[i] > 0) { out[i]--; left++; } k++; if (k > 10000) break; }
+  return out;
+}
+
+function ExpenseSplitterTool() {
+  const [people, setPeople] = useState<string[]>(EXP_PEOPLE0);
+  const [expenses, setExpenses] = useState<Expense117[]>(EXP0);
+  const [cur, setCur] = useState('$');
+  const [decimals, setDecimals] = useState(2);
+  const unit = Math.pow(10, decimals);
+  const fmt = (cents: number) => cur + (cents / unit).toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  const r = useMemo(() => {
+    const paid = people.map(() => 0); const share = people.map(() => 0); const warnings: string[] = [];
+    let total = 0;
+    for (const ex of expenses) {
+      const cents = Math.round(Math.max(0, ex.amount || 0) * unit);
+      if (!cents) continue;
+      total += cents;
+      const payer = Math.min(Math.max(0, ex.payer), people.length - 1);
+      paid[payer] += cents;
+      let shares: number[] = people.map(() => 0);
+      if (ex.mode === 'exact') {
+        const vals = ex.exact.split(',').map((x) => Math.round((parseFloat(x) || 0) * unit));
+        shares = people.map((_, i) => Math.max(0, vals[i] || 0));
+        const s = shares.reduce((a, b) => a + b, 0);
+        if (s !== cents) warnings.push(`"${ex.desc || 'Expense'}": exact amounts add to ${fmt(s)}, not ${fmt(cents)} — balances will not settle to zero until they match.`);
+      } else if (ex.mode === 'shares') {
+        const w = ex.weights.split(',').map((x) => Math.max(0, parseFloat(x) || 0));
+        shares = splitCents117(cents, people.map((_, i) => w[i] || 0), payer);
+        if (!w.some((x) => x > 0)) warnings.push(`"${ex.desc || 'Expense'}": all shares are zero, so nobody is charged for it.`);
+      } else {
+        const w = people.map((_, i) => (ex.mode === 'everyone' || ex.included[i] ? 1 : 0));
+        shares = splitCents117(cents, w, payer);
+        if (!w.some((x) => x > 0)) warnings.push(`"${ex.desc || 'Expense'}": nobody is included, so nobody is charged for it.`);
+      }
+      shares.forEach((s, i) => { share[i] += s; });
+    }
+    const balance = people.map((_, i) => paid[i] - share[i]);
+    // Settlement: exact matches first, then largest debtor pays largest creditor.
+    const bal = [...balance]; const transfers: { from: number; to: number; cents: number }[] = [];
+    for (let i = 0; i < bal.length; i++) for (let j = 0; j < bal.length; j++) {
+      if (bal[i] < 0 && bal[j] > 0 && -bal[i] === bal[j]) { transfers.push({ from: i, to: j, cents: bal[j] }); bal[i] = 0; bal[j] = 0; }
+    }
+    let guard = 0;
+    while (guard++ < 1000) {
+      let debtor = -1; let creditor = -1;
+      bal.forEach((b, i) => { if (b < 0 && (debtor < 0 || b < bal[debtor])) debtor = i; if (b > 0 && (creditor < 0 || b > bal[creditor])) creditor = i; });
+      if (debtor < 0 || creditor < 0) break;
+      const cents = Math.min(-bal[debtor], bal[creditor]);
+      transfers.push({ from: debtor, to: creditor, cents });
+      bal[debtor] += cents; bal[creditor] -= cents;
+    }
+    return { paid, share, balance, transfers, total, warnings };
+  }, [people, expenses, unit]); // eslint-disable-line react-hooks/exhaustive-deps
+  const summary = [`Expense split: ${people.length} people spent ${fmt(r.total)} in total.`,
+    ...r.transfers.map((t) => `${people[t.from]} pays ${people[t.to]} ${fmt(t.cents)}`),
+    r.transfers.length ? `${r.transfers.length} transfer${r.transfers.length === 1 ? '' : 's'} settle every balance.` : 'Everyone is already square — no transfers needed.'].join('\n');
+  const setEx = (i: number, patch: Partial<Expense117>) => setExpenses(expenses.map((e, j) => (j === i ? { ...e, ...patch } : e)));
+  const resize = (next: string[]) => {
+    setPeople(next);
+    setExpenses(expenses.map((e) => ({ ...e, payer: Math.min(e.payer, next.length - 1), included: next.map((_, i) => e.included[i] ?? true) })));
+  };
+  const preset = (kind: string) => {
+    if (kind === 'dinner') {
+      resize(['Ana', 'Ben', 'Chloe', 'Dev']);
+      setExpenses([
+        { desc: 'Dinner', amount: 186.40, payer: 0, mode: 'everyone', included: [true, true, true, true], weights: '1,1,1,1', exact: '' },
+        { desc: 'Wine (Ana, Chloe, Dev)', amount: 54, payer: 2, mode: 'some', included: [true, false, true, true], weights: '1,1,1,1', exact: '' },
+        { desc: 'Taxi home', amount: 32.50, payer: 1, mode: 'everyone', included: [true, true, true, true], weights: '1,1,1,1', exact: '' },
+      ]);
+    } else if (kind === 'trip') {
+      resize(['Ana', 'Ben', 'Chloe']);
+      setExpenses([
+        { desc: 'Flights', amount: 642, payer: 0, mode: 'everyone', included: [true, true, true], weights: '1,1,1', exact: '' },
+        { desc: 'Hotel (Chloe took the bigger room)', amount: 480, payer: 1, mode: 'shares', included: [true, true, true], weights: '1,1,2', exact: '' },
+        { desc: 'Car hire', amount: 210.75, payer: 2, mode: 'everyone', included: [true, true, true], weights: '1,1,1', exact: '' },
+      ]);
+    } else { resize(EXP_PEOPLE0); setExpenses(EXP0); }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Back from a trip or dinner with a pile of receipts? Add who paid for what and how each expense splits, and get the shortest list of who pays whom so everyone is square.</p>
+      <p className="text-sm" role="status"><strong>{r.transfers.length} transfer{r.transfers.length === 1 ? '' : 's'} settle {fmt(r.total)} spent by {people.length} people</strong> ({fmt(people.length ? Math.round(r.total / people.length) : 0)} each on average).</p>
+      {r.transfers.length > 0 && (
+        <ul className="space-y-1 text-sm">
+          {r.transfers.map((t, i) => <li key={i}><strong>{people[t.from]} pays {people[t.to]} {fmt(t.cents)}</strong></li>)}
+        </ul>
+      )}
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Person</th><th className="py-2 pr-3">Paid</th><th className="py-2 pr-3">Share</th><th className="py-2">Balance</th></tr></thead>
+          <tbody>
+            {people.map((p, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-2 pr-3 font-semibold">{p || `Person ${i + 1}`}</td>
+                <td className="py-2 pr-3 tabular-nums">{fmt(r.paid[i])}</td>
+                <td className="py-2 pr-3 tabular-nums">{fmt(r.share[i])}</td>
+                <td className="py-2 tabular-nums">{r.balance[i] > 0 ? `gets back ${fmt(r.balance[i])}` : r.balance[i] < 0 ? `owes ${fmt(-r.balance[i])}` : 'square'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {r.warnings.map((w, i) => <p key={i} className="text-sm text-[#b45309] dark:text-[#fbbf24]">{w}</p>)}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Currency symbol"><input className={inputCls} value={cur} onChange={(e) => setCur(e.target.value.slice(0, 4))} /></Field>
+        <Field label="Decimals (0 for yen or won)">
+          <select className={inputCls} value={decimals} onChange={(e) => setDecimals(parseInt(e.target.value, 10))}>
+            <option value={2}>2, like 12.50</option><option value={0}>0, like 1250</option>
+          </select>
+        </Field>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">People</span>
+        <div className="flex flex-wrap gap-2">
+          {people.map((p, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <input aria-label={`Person ${i + 1} name`} className="input-field min-h-[44px] w-32" value={p} onChange={(e) => resize(people.map((x, j) => (j === i ? e.target.value : x)))} />
+              {people.length > 2 && <button type="button" aria-label={`Remove ${p}`} className="btn-secondary min-h-[44px] px-3" onClick={() => resize(people.filter((_, j) => j !== i))}>×</button>}
+            </span>
+          ))}
+          <button type="button" className="btn-secondary min-h-[44px]" onClick={() => resize([...people, `Person ${people.length + 1}`])}>Add a person</button>
+        </div>
+      </div>
+      <div className="space-y-3">
+        {expenses.map((ex, i) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <div className="grid gap-3 sm:grid-cols-4">
+              <Field label="What for"><input className={inputCls} value={ex.desc} onChange={(e) => setEx(i, { desc: e.target.value })} /></Field>
+              <Field label={`Amount (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={ex.amount} onChange={(e) => { const x = parseFloat(e.target.value); setEx(i, { amount: Number.isFinite(x) ? x : 0 }); }} /></Field>
+              <Field label="Paid by">
+                <select className={inputCls} value={ex.payer} onChange={(e) => setEx(i, { payer: parseInt(e.target.value, 10) })}>
+                  {people.map((p, j) => <option key={j} value={j}>{p || `Person ${j + 1}`}</option>)}
+                </select>
+              </Field>
+              <Field label="Split">
+                <select className={inputCls} value={ex.mode} onChange={(e) => setEx(i, { mode: e.target.value as Expense117['mode'] })}>
+                  <option value="everyone">Everyone equally</option><option value="some">Some people equally</option>
+                  <option value="shares">By shares</option><option value="exact">Exact amounts</option>
+                </select>
+              </Field>
+            </div>
+            {ex.mode === 'some' && (
+              <div className="mt-3 flex flex-wrap gap-3">
+                {people.map((p, j) => (
+                  <label key={j} className="flex min-h-[44px] items-center gap-2 text-sm">
+                    <input type="checkbox" className="h-5 w-5" checked={!!ex.included[j]} onChange={(e) => setEx(i, { included: people.map((_, k) => (k === j ? e.target.checked : !!ex.included[k])) })} />{p}
+                  </label>
+                ))}
+              </div>
+            )}
+            {ex.mode === 'shares' && <div className="mt-3"><Field label={`Shares, one per person in order (${people.join(', ')}) — 2 means double`}><input className={inputCls} value={ex.weights} onChange={(e) => setEx(i, { weights: e.target.value })} /></Field></div>}
+            {ex.mode === 'exact' && <div className="mt-3"><Field label={`Exact amount per person in order (${people.join(', ')})`}><input className={inputCls} value={ex.exact} onChange={(e) => setEx(i, { exact: e.target.value })} /></Field></div>}
+            <button type="button" className="btn-secondary mt-3 min-h-[44px]" onClick={() => setExpenses(expenses.filter((_, j) => j !== i))}>Remove expense</button>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setExpenses([...expenses, { desc: '', amount: 0, payer: 0, mode: 'everyone', included: people.map(() => true), weights: people.map(() => '1').join(','), exact: '' }])}>Add an expense</button>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy summary" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('offsite')}>Example: team offsite</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('dinner')}>Example: team dinner</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('trip')}>Example: conference trip</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Amounts are worked out in whole minor units (cents), so the shares of every expense add up to exactly what was paid. When an amount does not divide evenly, leftover cents go first to whoever paid, then by largest remainder down the list. Transfers match exact debts first, then pay the largest debts to the largest creditors, so a group never needs more transfers than people minus one. Nothing is saved or sent.</p>
+    </div>
+  );
+}
+
+/* FAQ Page Builder */
+
+function escHtml117(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function sanitizeAnswer117(raw: string): { html: string; notes: string[] } {
+  const notes: string[] = [];
+  const allowed = new Set(['a', 'b', 'strong', 'i', 'em', 'ul', 'ol', 'li', 'br']);
+  let out = '';
+  const re = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)((?:\s+[^<>]*?)?)>/g;
+  let last = 0; let m: RegExpExecArray | null;
+  const pushText = (t: string) => { out += escHtml117(t); };
+  while ((m = re.exec(raw))) {
+    pushText(raw.slice(last, m.index));
+    last = re.lastIndex;
+    const tag = m[2].toLowerCase();
+    if (!allowed.has(tag)) { notes.push(`<${tag}> is not kept — it shows as text.`); pushText(m[0]); continue; }
+    if (tag === 'br') { out += '<br>'; continue; }
+    if (m[1] === '/') { out += `</${tag}>`; continue; }
+    if (tag === 'a') {
+      const href = (m[3].match(/href\s*=\s*"([^"]*)"|href\s*=\s*'([^']*)'/i) || [])[1] || (m[3].match(/href\s*=\s*'([^']*)'/i) || [])[1] || '';
+      if (!/^(https?:\/\/|\/|#|mailto:)/i.test(href)) { notes.push('A link with an unsafe or missing address was dropped (its text stays).'); continue; }
+      out += `<a href="${escHtml117(href)}">`;
+    } else {
+      out += tag === 'b' ? '<strong>' : tag === 'i' ? '<em>' : `<${tag}>`;
+    }
+  }
+  pushText(raw.slice(last));
+  // Close b/i renamed tags: normalise closers too.
+  out = out.replace(/<\/b>/g, '</strong>').replace(/<\/i>/g, '</em>');
+  // Paragraphs: blank lines split, unless block already starts with a list.
+  const paras = out.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean)
+    .map((p) => (/^<(ul|ol)>/.test(p) ? p : `<p>${p.replace(/\n/g, '<br>')}</p>`));
+  return { html: paras.join('\n'), notes };
+}
+function stripTags117(html: string): string {
+  return html.replace(/<br>/g, '\n').replace(/<\/p>/g, '\n\n').replace(/<li>/g, '- ').replace(/<\/li>/g, '\n').replace(/<[^>]+>/g, '')
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+interface Faq117 { q: string; a: string }
+const FAQ0: Faq117[] = [
+  { q: 'Is there a free trial?', a: 'Yes. Every plan starts with a <b>14-day free trial</b>, and you do not need a card to start. See <a href="/pricing">pricing</a> for what each plan includes.' },
+  { q: 'Can I cancel at any time?', a: 'Yes. Cancel from Settings, then Billing. You keep access until the end of the period you paid for, and we do not charge you again.' },
+  { q: 'Which payment methods do you take?', a: '<ul>\n<li>Visa, Mastercard and American Express</li>\n<li>PayPal</li>\n<li>Bank transfer on yearly plans</li>\n</ul>' },
+  { q: 'Where is my data stored?', a: 'On servers in the EU, in Frankfurt. You can export everything as CSV at any time.\n\nRead the <a href="https://example.com/security">security page</a> for the details.' },
+];
+
+function FaqPageBuilderTool() {
+  const [title, setTitle] = useState('Frequently asked questions');
+  const [intro, setIntro] = useState('Straight answers about plans, billing and your data.');
+  const [level, setLevel] = useState(2);
+  const [openOne, setOpenOne] = useState(false);
+  const [items, setItems] = useState<Faq117[]>(FAQ0);
+  const [tab, setTab] = useState<'accordion' | 'plain' | 'jsonld' | 'markdown'>('accordion');
+  const built = useMemo(() => {
+    const notes: string[] = [];
+    const seen = new Set<string>();
+    const clean = items.map((it, i) => {
+      const q = it.q.trim(); const { html, notes: n } = sanitizeAnswer117(it.a.trim());
+      n.forEach((x) => notes.push(`Question ${i + 1}: ${x}`));
+      if (q && seen.has(q.toLowerCase())) notes.push(`Question ${i + 1} repeats an earlier question.`);
+      seen.add(q.toLowerCase());
+      return { q, html, raw: it.a.trim() };
+    });
+    const used = clean.filter((c) => c.q && c.raw);
+    const leftOut = clean.length - used.length;
+    if (leftOut) notes.push(`${leftOut} question${leftOut === 1 ? '' : 's'} left out (empty question or answer).`);
+    const h = `h${level}`; const qh = `h${Math.min(6, level + 1)}`;
+    const head = [title.trim() ? `<${h} id="faq-title">${escHtml117(title.trim())}</${h}>` : '', intro.trim() ? `<p>${escHtml117(intro.trim())}</p>` : ''].filter(Boolean);
+    const indent = (s: string, n: number) => s.split('\n').map((l) => ' '.repeat(n) + l).join('\n');
+    const accordion = ['<section class="faq"' + (title.trim() ? ' aria-labelledby="faq-title"' : '') + '>', ...head.map((l) => indent(l, 2)),
+      ...used.flatMap((c) => ['  <details' + (openOne ? ' name="faq"' : '') + '>', `    <summary>${escHtml117(c.q)}</summary>`, '    <div>', indent(c.html, 6), '    </div>', '  </details>']),
+      '</section>'].join('\n');
+    const plain = ['<section class="faq"' + (title.trim() ? ' aria-labelledby="faq-title"' : '') + '>', ...head.map((l) => indent(l, 2)),
+      ...used.flatMap((c) => [`  <${qh}>${escHtml117(c.q)}</${qh}>`, indent(c.html, 2)]),
+      '</section>'].join('\n');
+    const jsonld = '<script type="application/ld+json">\n' + JSON.stringify({
+      '@context': 'https://schema.org', '@type': 'FAQPage',
+      mainEntity: used.map((c) => ({ '@type': 'Question', name: c.q, acceptedAnswer: { '@type': 'Answer', text: c.html.replace(/\n/g, '') } })),
+    }, null, 2) + '\n</' + 'script>';
+    const markdown = [title.trim() ? `${'#'.repeat(level)} ${title.trim()}` : '', intro.trim(),
+      ...used.flatMap((c) => [`${'#'.repeat(Math.min(6, level + 1))} ${c.q}`, stripTags117(c.html)])].filter(Boolean).join('\n\n') + '\n';
+    return { used, leftOut, notes, accordion, plain, jsonld, markdown };
+  }, [title, intro, level, openOne, items]);
+  const outputs = { accordion: built.accordion, plain: built.plain, jsonld: built.jsonld, markdown: built.markdown } as const;
+  const filenames = { accordion: 'faq.html', plain: 'faq.html', jsonld: 'faq-jsonld.html', markdown: 'faq.md' } as const;
+  const move = (i: number, d: number) => {
+    const j = i + d; if (j < 0 || j >= items.length) return;
+    const next = [...items]; [next[i], next[j]] = [next[j], next[i]]; setItems(next);
+  };
+  const preset = (kind: string) => {
+    if (kind === 'shop') {
+      setTitle('Delivery and returns'); setIntro('Everything about shipping, returns and refunds.');
+      setItems([
+        { q: 'How long does delivery take?', a: 'Orders leave within <b>one working day</b>. Standard delivery takes 2–4 working days; express is next day if you order before 2pm.' },
+        { q: 'Can I return an item?', a: 'Yes, within 30 days, unused and in its original packaging. Start a return from <a href="/returns">your account</a> and we email a prepaid label.' },
+        { q: 'When do I get my refund?', a: 'Refunds go back to the original payment method within 5 working days of the parcel reaching us.' },
+      ]);
+    } else if (kind === 'messy') {
+      setTitle('Frequently asked questions'); setIntro('');
+      setItems([
+        { q: 'Do you support <script>alert(1)</script>?', a: 'No. <script>alert("x")</script> and <img src=x onerror=alert(1)> show as text, never run. A <a href="javascript:alert(1)">bad link</a> loses its address.' },
+        { q: '', a: 'This answer has no question, so it is left out and noted.' },
+        { q: 'Do you support <script>alert(1)</script>?', a: 'A repeated question is flagged in the notes.' },
+      ]);
+    } else { setTitle('Frequently asked questions'); setIntro('Straight answers about plans, billing and your data.'); setItems(FAQ0); }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write your questions and answers once and get an FAQ section for your site: an accordion that works without JavaScript, a plain version, Markdown, and FAQPage JSON-LD that says exactly what the page shows.</p>
+      <p className="text-sm" role="status"><strong>{built.used.length} question{built.used.length === 1 ? '' : 's'} ready</strong>, {built.leftOut} left out, {built.notes.length} note{built.notes.length === 1 ? '' : 's'}.</p>
+      {built.notes.map((n, i) => <p key={i} className="text-sm text-[#b45309] dark:text-[#fbbf24]">{n}</p>)}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Section title (optional)"><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+        <Field label="Title heading level">
+          <select className={inputCls} value={level} onChange={(e) => setLevel(parseInt(e.target.value, 10))}>
+            <option value={2}>h2</option><option value={3}>h3</option><option value={4}>h4</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Intro (optional, one or two sentences)"><input className={inputCls} value={intro} onChange={(e) => setIntro(e.target.value)} /></Field>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={openOne} onChange={(e) => setOpenOne(e.target.checked)} />
+        Open one answer at a time (shared name on the accordion; current browsers close the others)
+      </label>
+      <div className="space-y-3">
+        {items.map((it, i) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <Field label={`Question ${i + 1}`}>
+              <input className={inputCls} value={it.q} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))} />
+            </Field>
+            <div className="mt-3">
+              <Field label="Answer — links, bold, italic and lists are kept; anything else shows as text. A blank line starts a new paragraph.">
+                <textarea className="input-field font-mono text-xs" rows={4} value={it.a} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)))} />
+              </Field>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button type="button" className="btn-secondary min-h-[44px]" aria-label={`Move question ${i + 1} up`} onClick={() => move(i, -1)}>Move up</button>
+              <button type="button" className="btn-secondary min-h-[44px]" aria-label={`Move question ${i + 1} down`} onClick={() => move(i, 1)}>Move down</button>
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setItems(items.filter((_, j) => j !== i))}>Remove</button>
+            </div>
+          </div>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setItems([...items, { q: '', a: '' }])}>Add a question</button>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Preview</span>
+        <div className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 text-sm dark:border-[#323238] dark:bg-[#161618]">
+          {title.trim() && <p className="text-base font-bold">{title.trim()}</p>}
+          {intro.trim() && <p className="mt-1">{intro.trim()}</p>}
+          {built.used.map((c, i) => (
+            <details key={i} className="mt-3" {...(openOne ? { name: 'faq-preview' } : {})}>
+              <summary className="min-h-[44px] cursor-pointer font-semibold">{c.q}</summary>
+              <div className="mt-1" dangerouslySetInnerHTML={{ __html: c.html }} />
+            </details>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Output format">
+        {(['accordion', 'plain', 'jsonld', 'markdown'] as const).map((t) => (
+          <button key={t} type="button" role="tab" aria-selected={tab === t} className={(tab === t ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px]'} onClick={() => setTab(t)}>
+            {t === 'accordion' ? 'Accordion HTML' : t === 'plain' ? 'Plain HTML' : t === 'jsonld' ? 'JSON-LD' : 'Markdown'}
+          </button>
+        ))}
+      </div>
+      <Output label={tab === 'accordion' ? 'Accordion: one <details> per question — works without JavaScript and with a keyboard' : tab === 'plain' ? 'Plain HTML: each question one heading level below the title' : tab === 'jsonld' ? 'FAQPage JSON-LD built from the same visible text' : 'Markdown'} text={outputs[tab]} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={outputs[tab]} label="Copy" />
+        <DlBtn text={outputs[tab]} filename={filenames[tab]} label={`Download ${filenames[tab]}`} />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('saas')}>Example: SaaS pricing</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('shop')}>Example: online shop</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset('messy')}>Example: messy paste</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Since August 2023 Google shows FAQ rich results only for well-known, authoritative government and health sites; on other sites the markup does no harm, but do not expect the dropdowns in Google. The JSON-LD is built from the same questions and answers as the HTML, because structured data must describe what readers can see. Answers keep only links (http, https, site-relative, anchors, mailto), bold, italic, lists and line breaks — anything else is escaped and flagged. Nothing is sent anywhere.</p>
+    </div>
+  );
+}
+
+/* Follower Growth Projector */
+
+function FollowerGrowthTool() {
+  const [platform, setPlatform] = useState('X');
+  const [today, setToday] = useState(2400);
+  const [mode, setMode] = useState<'pct' | 'weekly'>('pct');
+  const [growthPct, setGrowthPct] = useState(8);
+  const [weekly, setWeekly] = useState(60);
+  const [churnPct, setChurnPct] = useState(1);
+  const [milestones, setMilestones] = useState('1000, 10000, 100000, 1000000');
+  const [goal, setGoal] = useState(10000);
+  const [goalDate, setGoalDate] = useState('');
+  const r = useMemo(() => {
+    const start = Math.max(0, today);
+    const c = Math.max(0, churnPct) / 100;
+    const g = growthPct / 100;
+    const w = Math.max(0, weekly);
+    const step = (f: number) => (mode === 'pct' ? f * (1 - c + g) : f * (1 - c) + w * 4.35);
+    const months: number[] = [start];
+    let f = start;
+    for (let i = 1; i <= 600; i++) { f = step(f); months.push(f); if (!Number.isFinite(f) || f > 1e12) break; }
+    const at = (m: number) => months[Math.min(m, months.length - 1)];
+    const timeTo = (target: number): number | null => {
+      if (target <= start) return 0;
+      for (let i = 1; i < months.length; i++) {
+        if (months[i] >= target) {
+          const prev = months[i - 1]; const cur = months[i];
+          if (cur === prev) return i;
+          // Log interpolation fits compounding; linear is fine for fixed gains.
+          if (mode === 'pct' && prev > 0 && cur > 0) return (i - 1) + Math.log(target / prev) / Math.log(cur / prev);
+          return (i - 1) + (target - prev) / (cur - prev);
+        }
+      }
+      return null;
+    };
+    const ms = milestones.split(',').map((x) => parseFloat(x.replace(/[^0-9.]/g, ''))).filter((x) => x > 0).slice(0, 8);
+    const netPct = mode === 'pct' ? (growthPct - churnPct) : (start > 0 ? ((step(start) - start) / start) * 100 : 0);
+    const doubling = timeTo(start * 2);
+    const ceiling = mode === 'weekly' && c > 0 ? (w * 4.35) / c : null;
+    const goalMonths = goalDate
+      ? Math.max(0.1, (new Date(goalDate + 'T00:00:00').getTime() - Date.now()) / (30.4 * 86400000))
+      : 12;
+    // Solve the pace that lands on the goal: pct factor per month, or weekly gain.
+    let needPct: number | null = null; let needWeekly: number | null = null;
+    if (goal > 0 && start > 0) {
+      needPct = (Math.pow(goal / start, 1 / goalMonths) - 1 + c) * 100;
+      const keep = Math.pow(1 - c, goalMonths);
+      needWeekly = c > 0
+        ? ((goal - start * keep) * c) / (4.35 * (1 - keep))
+        : (goal - start) / (4.35 * goalMonths);
+    }
+    return { start, months, at, timeTo, ms, netPct, doubling, ceiling, goalMonths, needPct, needWeekly, nextChange: step(start) - start };
+  }, [today, mode, growthPct, weekly, churnPct, milestones, goal, goalDate]);
+  const fmtN = (n: number) => Math.round(n).toLocaleString('en-US');
+  const fmtT = (m: number | null) => (m === null ? 'not at this pace' : m === 0 ? 'already there' : m < 24 ? `${m.toFixed(1)} months` : `${(m / 12).toFixed(1)} years`);
+  const cal = (m: number) => new Date(Date.now() + m * 30.4 * 86400000).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+  const headline = r.ms.find((m) => m > r.start) ?? 10000;
+  const csv = ['month,calendar,followers,change', ...r.months.slice(0, 25).map((f, i) => `${i},${i === 0 ? 'Today' : cal(i)},${Math.round(f)},${i === 0 ? 0 : Math.round(f - r.months[i - 1])}`)].join('\n');
+  const summary = `${platform} followers: from ${fmtN(r.start)} today at ${mode === 'pct' ? `${growthPct}% growth` : `${weekly} new a week`} minus ${churnPct}% unfollows a month, you reach ${fmtN(headline)} in ${fmtT(r.timeTo(headline))}. In 12 months: ${fmtN(r.at(12))}. To hit ${fmtN(goal)} in ${r.goalMonths.toFixed(1)} months you need about ${r.needWeekly !== null ? Math.ceil(Math.max(0, r.needWeekly)) + ' new followers a week' : '—'} (or ${r.needPct !== null ? r.needPct.toFixed(1) + '% growth a month' : '—'}).`;
+  const preset = (p: [string, number, 'pct' | 'weekly', number, number, number]) => {
+    setPlatform(p[0]); setToday(p[1]); setMode(p[2]); setGrowthPct(p[3]); setWeekly(p[4]); setChurnPct(p[5]);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">When do you hit 10k followers? Enter what you have today and how fast it grows — a monthly percentage or new followers a week — and see the month you reach each milestone and the pace a goal date needs.</p>
+      <p className="text-sm" role="status"><strong>Time to {fmtN(headline)} followers: {fmtT(r.timeTo(headline))}.</strong> At {mode === 'pct' ? `${growthPct}% new followers a month` : `${weekly} new followers a week`} minus {churnPct}% who leave, you go from {fmtN(r.start)} to {fmtN(headline)}{r.timeTo(headline) ? ` around ${cal(r.timeTo(headline) || 0)}` : ''}.</p>
+      <StatCards items={[
+        ['Followers in 12 months', `${fmtN(r.at(12))} (+${fmtN(r.at(12) - r.start)} from today)`],
+        ['Net change next month', `${r.nextChange >= 0 ? '+' : ''}${fmtN(r.nextChange)} (${r.netPct.toFixed(1)}% a month after churn)`],
+        ['Doubling time', r.doubling === null ? 'not at this pace' : `${fmtT(r.doubling)} at this net rate`],
+        [`Weekly gain for ${fmtN(goal)} in ${r.goalMonths.toFixed(1)} months`, r.needWeekly === null ? '—' : `${Math.ceil(Math.max(0, r.needWeekly)).toLocaleString('en-US')} a week`],
+        ['Or monthly growth for that goal', r.needPct === null ? '—' : `${r.needPct.toFixed(1)}% a month`],
+        ...(r.ceiling !== null ? [['Where growth levels off', `${fmtN(r.ceiling)} followers (new = leaving)`] as [string, string]] : []),
+      ]} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Platform (only a label)">
+          <select className={inputCls} value={platform} onChange={(e) => setPlatform(e.target.value)}>
+            {['X', 'LinkedIn', 'YouTube', 'Instagram', 'TikTok', 'Threads', 'Bluesky', 'Newsletter', 'Podcast', 'Other'].map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </Field>
+        <Field label="Followers today"><input type="number" min={0} className={inputCls} value={today} onChange={(e) => parseNum(e.target.value, setToday)} /></Field>
+        <Field label="How you grow">
+          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value as 'pct' | 'weekly')}>
+            <option value="pct">% a month</option><option value="weekly">New per week</option>
+          </select>
+        </Field>
+        {mode === 'pct'
+          ? <Field label="New followers a month, as a % of what you have"><input type="number" step="any" className={inputCls} value={growthPct} onChange={(e) => parseNum(e.target.value, setGrowthPct)} /></Field>
+          : <Field label="New followers a week"><input type="number" min={0} step="any" className={inputCls} value={weekly} onChange={(e) => parseNum(e.target.value, setWeekly)} /></Field>}
+        <Field label="Unfollows a month (%)"><input type="number" min={0} step="any" className={inputCls} value={churnPct} onChange={(e) => parseNum(e.target.value, setChurnPct)} /></Field>
+        <Field label="Milestones (comma separated, up to 8)"><input className={inputCls} value={milestones} onChange={(e) => setMilestones(e.target.value)} /></Field>
+        <Field label="Goal, in followers"><input type="number" min={0} className={inputCls} value={goal} onChange={(e) => parseNum(e.target.value, setGoal)} /></Field>
+        <Field label="Goal date (empty means a year from today)"><input type="date" className={inputCls} value={goalDate} onChange={(e) => setGoalDate(e.target.value)} /></Field>
+      </div>
+      <div>
+        <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Time to each milestone</span>
+        <ul className="space-y-1 text-sm">
+          {r.ms.map((m) => <li key={m}><strong>{fmtN(m)} followers</strong> — {m <= r.start ? 'reached' : `${fmtT(r.timeTo(m))}${r.timeTo(m) !== null ? ` (around ${cal(r.timeTo(m) || 0)})` : ''}`}</li>)}
+        </ul>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Month</th><th className="py-2 pr-3">Calendar</th><th className="py-2 pr-3">Followers</th><th className="py-2">Change that month</th></tr></thead>
+          <tbody>
+            {r.months.slice(0, 25).map((f, i) => (
+              <tr key={i} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{i === 0 ? 'Today' : `Month ${i}`}</td>
+                <td className="py-1.5 pr-3">{i === 0 ? '—' : cal(i)}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{fmtN(f)}</td>
+                <td className="py-1.5 tabular-nums">{i === 0 ? '—' : `${f - r.months[i - 1] >= 0 ? '+' : ''}${fmtN(f - r.months[i - 1])}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <DlBtn text={csv} filename="follower-growth.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(['X', 2400, 'pct', 8, 60, 1])}>Example: X, 8% a month</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(['Newsletter', 850, 'weekly', 8, 60, 0.8])}>Example: newsletter, 60 a week</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(['YouTube', 12400, 'pct', 5, 60, 0.5])}>Example: YouTube, 5% a month</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset(['LinkedIn', 3200, 'weekly', 8, 150, 0.3])}>Example: LinkedIn, 150 a week</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each month you lose the unfollow share of the followers you start the month with, then gain your growth: a percentage of your audience, or your weekly new followers times 4.35 weeks. Percentage growth compounds; a fixed weekly gain does not, and since unfollows grow with your audience it levels off where new followers equal the ones who leave. Dates use an average month of 30.4 days. Real growth comes in bursts, so read this as a pace check, not a promise. Nothing is sent anywhere.</p>
+    </div>
+  );
+}
+
+/* Freemium Conversion Calculator */
+
+function FreemiumTool() {
+  const [target, setTarget] = useState(10000);
+  const [plan, setPlan] = useState(15);
+  const [conv, setConv] = useState(3);
+  const [signups, setSignups] = useState(1500);
+  const [cur, setCur] = useState('$');
+  const r = useMemo(() => {
+    const paying = plan > 0 ? Math.ceil(Math.max(0, target) / plan) : 0;
+    const free = conv > 0 ? Math.ceil(paying / (conv / 100)) : 0;
+    const months = signups > 0 ? free / signups : 0;
+    const perMonthYear = Math.ceil(free / 12);
+    const signupValue = plan * (conv / 100);
+    const band = conv < 2 ? 'below the usual 2–5% range' : conv <= 5 ? 'inside the usual 2–5% range' : conv <= 25 ? 'above typical freemium — closer to a trial' : 'trial-with-card territory, not freemium';
+    return { paying, free, months, perMonthYear, signupValue, band };
+  }, [target, plan, conv, signups]);
+  const fmtM = (n: number) => cur + Math.round(n).toLocaleString('en-US');
+  const summary = `Freemium: to reach ${fmtM(target)} MRR at ${fmtM(plan)} a month you need ${r.paying.toLocaleString('en-US')} paying customers. At ${conv}% free-to-paid conversion that takes ${r.free.toLocaleString('en-US')} free users — about ${Math.ceil(r.months)} months at ${signups.toLocaleString('en-US')} signups a month, ignoring churn. Each free signup is worth ${cur}${r.signupValue.toFixed(2)} in MRR.`;
+  const preset = (p: [number, number, number, number]) => { setTarget(p[0]); setPlan(p[1]); setConv(p[2]); setSignups(p[3]); };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How many free users does your MRR goal take? Enter your target, your average paid plan and your free-to-paid conversion rate.</p>
+      <p className="text-sm" role="status"><strong>Free users needed: {r.free.toLocaleString('en-US')}.</strong> To reach {fmtM(target)} MRR at {fmtM(plan)} a month you need {r.paying.toLocaleString('en-US')} paying customers. At {conv}% conversion that takes {r.free.toLocaleString('en-US')} free users, about {Math.ceil(r.months)} months of signups at today&apos;s pace.</p>
+      <StatCards items={[
+        ['Paying customers needed', r.paying.toLocaleString('en-US')],
+        ['Months at your signup rate', `${Math.ceil(r.months)} months (ignoring churn)`],
+        ['Signups needed per month', `${r.perMonthYear.toLocaleString('en-US')} to get there in a year`],
+        ['Value of a free signup', `${cur}${r.signupValue.toFixed(2)} in MRR`],
+        ['Conversion rate', `${conv}% — ${r.band}`],
+        ['MRR if every free user converted', fmtM(r.free * plan)],
+      ]} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Currency">
+          <select className={inputCls} value={cur} onChange={(e) => setCur(e.target.value)}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+        <Field label={`Target MRR (${cur})`}><input type="number" min={0} className={inputCls} value={target} onChange={(e) => parseNum(e.target.value, setTarget)} /></Field>
+        <Field label={`Average paid plan, per month (${cur})`}><input type="number" min={0} step="any" className={inputCls} value={plan} onChange={(e) => parseNum(e.target.value, setPlan)} /></Field>
+        <Field label="Free to paid conversion (%)"><input type="number" min={0} step="any" className={inputCls} value={conv} onChange={(e) => parseNum(e.target.value, setConv)} /></Field>
+        <Field label="Free signups per month"><input type="number" min={0} className={inputCls} value={signups} onChange={(e) => parseNum(e.target.value, setSignups)} /></Field>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">If conversion were</th><th className="py-2 pr-3">Free users needed</th><th className="py-2">Months at your signup rate</th></tr></thead>
+          <tbody>
+            {[1, 2, 3, 5, 10].map((c) => {
+              const free = Math.ceil(r.paying / (c / 100));
+              return (
+                <tr key={c} className={'border-b border-[#e6e7ea] dark:border-[#323238]' + (c === conv ? ' font-bold' : '')}>
+                  <td className="py-1.5 pr-3">{c}%{c === conv ? ' (yours)' : ''}</td>
+                  <td className="py-1.5 pr-3 tabular-nums">{free.toLocaleString('en-US')}</td>
+                  <td className="py-1.5 tabular-nums">{signups > 0 ? Math.ceil(free / signups) : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([10000, 15, 3, 1500])}>Example: indie SaaS</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([50000, 49, 4, 3000])}>Example: B2B freemium</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([25000, 8, 1.5, 20000])}>Example: consumer app</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Paying customers needed is target MRR divided by the average paid plan, rounded up. Free users needed is that divided by the conversion rate; months is free users divided by monthly signups. Typical free-to-paid conversion is 2% to 5% for self-serve freemium; free trials with a card upfront convert far higher but get fewer signups. Measure conversion as the share of a signup cohort that ever pays, not a monthly snapshot. Churn is not included — paying customers who leave have to be replaced, so treat the timeline as a best case.</p>
+    </div>
+  );
+}
+
+/* Fully Loaded Employee Cost */
+
+function FullyLoadedTool() {
+  const [salary, setSalary] = useState(120000);
+  const [taxPct, setTaxPct] = useState(8);
+  const [benefitPct, setBenefitPct] = useState(12);
+  const [equip, setEquip] = useState(2500);
+  const [equipYears, setEquipYears] = useState(3);
+  const [software, setSoftware] = useState(200);
+  const [office, setOffice] = useState(250);
+  const [recruiting, setRecruiting] = useState(15000);
+  const [stayYears, setStayYears] = useState(3);
+  const [hires, setHires] = useState(1);
+  const [hours, setHours] = useState(2080);
+  const [cur, setCur] = useState('$');
+  const r = useMemo(() => {
+    const rows: [string, number][] = [
+      ['Salary', Math.max(0, salary)],
+      ['Employer taxes', Math.max(0, salary) * Math.max(0, taxPct) / 100],
+      ['Benefits', Math.max(0, salary) * Math.max(0, benefitPct) / 100],
+      ['Equipment', Math.max(0, equip) / Math.max(0.25, equipYears)],
+      ['Software', Math.max(0, software) * 12],
+      ['Office and other', Math.max(0, office) * 12],
+      ['Recruiting', Math.max(0, recruiting) / Math.max(0.25, stayYears)],
+    ];
+    const total = rows.reduce((a, [, v]) => a + v, 0);
+    const firstYear = rows[0][1] + rows[1][1] + rows[2][1] + Math.max(0, equip) + rows[4][1] + rows[5][1] + Math.max(0, recruiting);
+    return { rows, total, firstYear, multiple: salary > 0 ? total / salary : 0, onTop: total - Math.max(0, salary) };
+  }, [salary, taxPct, benefitPct, equip, equipYears, software, office, recruiting, stayYears]);
+  const fmtM = (n: number) => cur + Math.round(n).toLocaleString('en-US');
+  const summary = `Fully loaded cost: a ${fmtM(salary)} salary really costs about ${fmtM(r.total)} a year per hire (${fmtM(r.total / 12)} a month, ${r.multiple.toFixed(2)}x the salary, ${fmtM(r.onTop)} on top). First-year cash is ${fmtM(r.firstYear)} with equipment and recruiting paid up front. For ${hires} hire${hires === 1 ? '' : 's'}: ${fmtM(r.total * hires)} a year.`;
+  const preset = (p: number[]) => {
+    setSalary(p[0]); setTaxPct(p[1]); setBenefitPct(p[2]); setEquip(p[3]); setEquipYears(p[4]);
+    setSoftware(p[5]); setOffice(p[6]); setRecruiting(p[7]); setStayYears(p[8]); setHires(p[9]);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A salary is only part of what a hire costs. Add employer taxes, benefits, kit, software and hiring costs to see the real monthly and yearly cost.</p>
+      <p className="text-sm" role="status"><strong>Fully loaded cost per hire: {fmtM(r.total)} a year.</strong> A {fmtM(salary)} salary really costs about {fmtM(r.total)} a year, or {fmtM(r.total / 12)} a month — {r.multiple.toFixed(2)} times the salary.</p>
+      <StatCards items={[
+        ['Per month, per hire', fmtM(r.total / 12)],
+        ['Multiple of salary', `${r.multiple.toFixed(2)}x (${fmtM(r.onTop)} a year on top)`],
+        ['First-year cash, per hire', `${fmtM(r.firstYear)} (equipment and recruiting up front)`],
+        ['Per paid hour', `${cur}${(hours > 0 ? r.total / hours : 0).toFixed(2)} (${hours.toLocaleString('en-US')} hours a year)`],
+        [`Total for ${hires} hire${hires === 1 ? '' : 's'}`, `${fmtM(r.total * hires)} a year, ${fmtM(r.total * hires / 12)} a month`],
+        ['First-year cash, all hires', fmtM(r.firstYear * hires)],
+      ]} />
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]"><th className="py-2 pr-3">Cost per hire</th><th className="py-2 pr-3">Per month</th><th className="py-2 pr-3">Per year</th><th className="py-2">Share</th></tr></thead>
+          <tbody>
+            {r.rows.map(([k, v]) => (
+              <tr key={k} className="border-b border-[#e6e7ea] dark:border-[#323238]">
+                <td className="py-1.5 pr-3">{k}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{fmtM(v / 12)}</td>
+                <td className="py-1.5 pr-3 tabular-nums">{fmtM(v)}</td>
+                <td className="py-1.5 tabular-nums">{r.total > 0 ? Math.round((v / r.total) * 100) : 0}%</td>
+              </tr>
+            ))}
+            <tr className="font-bold"><td className="py-1.5 pr-3">Total</td><td className="py-1.5 pr-3 tabular-nums">{fmtM(r.total / 12)}</td><td className="py-1.5 pr-3 tabular-nums">{fmtM(r.total)}</td><td className="py-1.5">100%</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Currency">
+          <select className={inputCls} value={cur} onChange={(e) => setCur(e.target.value)}>
+            <option value="$">USD $</option><option value="€">EUR €</option><option value="£">GBP £</option><option value="₹">INR ₹</option>
+          </select>
+        </Field>
+        <Field label={`Yearly salary, gross (${cur})`}><input type="number" min={0} className={inputCls} value={salary} onChange={(e) => parseNum(e.target.value, setSalary)} /></Field>
+        <Field label="Employer taxes (% of salary)"><input type="number" min={0} step="any" className={inputCls} value={taxPct} onChange={(e) => parseNum(e.target.value, setTaxPct)} /></Field>
+        <Field label="Benefits (% of salary)"><input type="number" min={0} step="any" className={inputCls} value={benefitPct} onChange={(e) => parseNum(e.target.value, setBenefitPct)} /></Field>
+        <Field label={`Equipment per hire, paid once (${cur})`}><input type="number" min={0} className={inputCls} value={equip} onChange={(e) => parseNum(e.target.value, setEquip)} /></Field>
+        <Field label="Equipment lasts (years)"><input type="number" min={0.25} step="any" className={inputCls} value={equipYears} onChange={(e) => parseNum(e.target.value, setEquipYears)} /></Field>
+        <Field label={`Software per month (${cur})`}><input type="number" min={0} className={inputCls} value={software} onChange={(e) => parseNum(e.target.value, setSoftware)} /></Field>
+        <Field label={`Office and other per month (${cur})`}><input type="number" min={0} className={inputCls} value={office} onChange={(e) => parseNum(e.target.value, setOffice)} /></Field>
+        <Field label={`Recruiting cost, paid once (${cur})`}><input type="number" min={0} className={inputCls} value={recruiting} onChange={(e) => parseNum(e.target.value, setRecruiting)} /></Field>
+        <Field label="Expected stay (years)"><input type="number" min={0.25} step="any" className={inputCls} value={stayYears} onChange={(e) => parseNum(e.target.value, setStayYears)} /></Field>
+        <Field label="Hires like this"><input type="number" min={1} className={inputCls} value={hires} onChange={(e) => parseNum(e.target.value, setHires)} /></Field>
+        <Field label="Paid hours a year"><input type="number" min={1} className={inputCls} value={hours} onChange={(e) => parseNum(e.target.value, setHours)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([120000, 8, 12, 2500, 3, 200, 250, 15000, 3, 1])}>Example: typical US (rough)</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([80000, 13, 8, 2000, 3, 150, 300, 10000, 3, 1])}>Example: typical UK (rough)</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([70000, 35, 5, 2000, 3, 150, 250, 9000, 4, 1])}>Example: EU, high charges (rough)</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => preset([90000, 8, 6, 1800, 3, 120, 100, 3000, 3, 3])}>Example: lean remote team of 3</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Equipment is spread over the years it lasts and recruiting over the expected stay; first-year cash counts both in full. Tax and benefit rates in the presets are rough typical figures — very roughly US employer taxes 7–10%, UK 11–15%, much of the EU 15–45% — and real rates vary by country, state, salary level and plan, with some taxes stopping at a salary cap. This is an estimate, not tax, legal or financial advice; check with your payroll provider or accountant.</p>
+    </div>
+  );
+}
+
+/* GDPR Checklist */
+
+interface GdprStep117 { title: string; why: string }
+const GDPR117: [string, GdprStep117[]][] = [
+  ['Map your data', [
+    { title: 'List the personal data you collect and where it lives', why: 'App database, analytics, email, support desk, payments, spreadsheets and backups. You cannot protect, export or delete data you do not know you have.' },
+    { title: 'Write down the purpose of each use', why: 'Data collected for one purpose cannot simply be reused for an unrelated one. Clear purposes make every later step easier.' },
+    { title: 'Cut the data you do not need', why: 'Data minimisation: collect only what each purpose needs. Every field you drop is one less thing to secure, explain and delete.' },
+    { title: 'Keep a record of processing activities (Article 30)', why: 'The under-250 exemption only helps if processing is occasional, low-risk and free of special category or criminal data — most SaaS does not qualify.' },
+    { title: 'Keep a processor record for customer data', why: 'If business customers put their users\u2019 data in your product, you process it for them and Article 30 asks processors for their own record.' },
+    { title: 'Set a retention period for each kind of data', why: 'Keep personal data no longer than its purpose needs. Some records, such as invoices, have minimum periods set by tax law.' },
+    { title: 'Delete or anonymise data on schedule', why: 'A retention period only counts if something enforces it: a scheduled job, a reminder, or the settings in each tool.' },
+  ]],
+  ['Lawful basis and consent', [
+    { title: 'Choose a lawful basis for each purpose (Article 6)', why: 'There are six. Running the account usually rests on contract; fraud prevention and security often on legitimate interests.' },
+    { title: 'Write a balancing test for legitimate interests', why: 'You must show your interest is not overridden by people\u2019s interests and rights, and regulators expect that reasoning written down.' },
+    { title: 'Make consent freely given, specific and easy to withdraw', why: 'No pre-ticked boxes or consent bundled into the terms, withdrawing as easy as giving, and a record of who agreed to what and when.' },
+    { title: 'Get consent for marketing emails, or check the soft opt-in', why: 'Marketing to individuals generally needs prior consent; existing customers may be emailable about similar products with an opt-out at collection and in every email. Business-address rules vary by country.' },
+    { title: 'Check for special category data and children', why: 'Health, biometric, religious and similar data need an extra Article 9 condition. Where consent covers children, the age is 13 to 16 depending on the country.' },
+  ]],
+  ['Privacy notice', [
+    { title: 'Publish a privacy notice in plain language', why: 'Articles 13 and 14 list what it must cover: who you are, purposes and lawful bases, recipients, transfers, retention, rights and complaining to a regulator.' },
+    { title: 'Link it where you collect data', why: 'Sign-up, forms, the app and emails — people should get the information when data is collected, not only from a footer page.' },
+    { title: 'Name your legitimate interests and privacy contact', why: 'The notice must say which legitimate interests you rely on and how to reach you (and your DPO, if you have one).' },
+    { title: 'Update the notice when things change', why: 'A new tool, purpose or country makes an old notice wrong in itself, and business customers read it during security reviews.' },
+  ]],
+  ['Cookies and tracking', [
+    { title: 'Audit cookies, pixels, SDKs and local storage', why: 'The ePrivacy rules cover storing or reading any information on a device, not only cookies. Tag managers and embedded videos often add their own.' },
+    { title: 'Ask before setting anything not strictly necessary', why: 'Analytics and advertising cookies need prior consent. Login or basket cookies that a requested service needs do not.' },
+    { title: 'Make refusing as easy as accepting', why: 'Pre-ticked boxes are not valid consent, and many regulators expect reject to be as visible as accept, with nothing optional loaded before the choice.' },
+    { title: 'Let people change their choice and keep consent records', why: 'A cookie settings link in the footer and a log of consents let you prove what each visitor agreed to.' },
+    { title: 'Check analytics against your regulator\u2019s guidance', why: 'Some regulators, such as France\u2019s CNIL, allow narrow exemptions for privacy-friendly measurement. Most analytics and ad tools still need consent.' },
+  ]],
+  ['Processors and DPAs', [
+    { title: 'List every vendor that handles personal data', why: 'Hosting, email, analytics, support, payments, CRM and AI tools — and whether each is your processor or a separate controller.' },
+    { title: 'Sign a data processing agreement with each processor (Article 28)', why: 'The contract must cover instructions, confidentiality, security, sub-processors, help with requests and deletion at the end. Most vendors offer a standard DPA.' },
+    { title: 'Check each vendor\u2019s security first', why: 'You may only use processors giving sufficient guarantees. A security page, SOC 2 or ISO 27001 report, or a questionnaire helps decide.' },
+    { title: 'Offer your own DPA to business customers', why: 'When customers put their users\u2019 data in your product you are their processor, and they need an Article 28 contract with you.' },
+    { title: 'Publish a sub-processor list and warn before changes', why: 'Under a general authorisation, customers must get a chance to object before a sub-processor changes.' },
+  ]],
+  ['International transfers', [
+    { title: 'Find out where each vendor stores and accesses data', why: 'A transfer includes remote access, such as a support team in another country viewing your users\u2019 data.' },
+    { title: 'Rely on adequacy decisions where they exist', why: 'The European Commission recognises some countries, such as Switzerland and Japan, as adequately protective; transfers there need no extra safeguards.' },
+    { title: 'For US vendors, check Data Privacy Framework certification', why: 'The EU–US Data Privacy Framework covers US companies that self-certify — check the vendor is listed as active on the official DPF list.' },
+    { title: 'Use Standard Contractual Clauses for other transfers', why: 'Most vendor DPAs include the Commission\u2019s SCCs; you also need a transfer impact assessment of the destination\u2019s laws.' },
+    { title: 'Say in the privacy notice where data goes', why: 'People have a right to know their data leaves the EEA and which safeguard covers it.' },
+  ]],
+  ['People\u2019s rights', [
+    { title: 'Give people a clear way to make a request', why: 'An email address or form in the privacy notice. Requests also arrive through support and social media, so the team must recognise them.' },
+    { title: 'Answer requests within one month', why: 'Extend by two more months for complex or numerous requests if you tell the person within the first month. Requests are free unless manifestly unfounded or excessive.' },
+    { title: 'Check identity before handing over or deleting data', why: 'Ask only for what confirms it is really them, such as a reply from the account\u2019s email address.' },
+    { title: 'Be able to export a user\u2019s data', why: 'Access (Article 15) gives people a copy of their data; portability (Article 20) a structured, commonly used, machine-readable file.' },
+    { title: 'Be able to correct and delete data everywhere', why: 'Including every tool it was copied to. For backups, many teams let them expire on a fixed schedule and re-apply deletions after a restore.' },
+    { title: 'Stop direct marketing as soon as someone objects', why: 'The right to object to direct marketing is absolute — unsubscribe links must work, every time.' },
+  ]],
+  ['Security and breaches', [
+    { title: 'Encrypt personal data in transit and at rest', why: 'Article 32 asks for security appropriate to the risk and names encryption and pseudonymisation as examples.' },
+    { title: 'Limit access, with MFA on admin accounts', why: 'Least privilege, individual accounts and multi-factor authentication make a stolen password far less dangerous.' },
+    { title: 'Back up, and test that restores work', why: 'Article 32 includes being able to restore access to personal data in good time after an incident.' },
+    { title: 'Write a breach response plan', why: 'Who decides, who investigates, who tells customers. A breach includes data lost, leaked, wrongly changed or made unavailable — not only hacks.' },
+    { title: 'Report breaches to the regulator within 72 hours where required', why: 'Notify within 72 hours of becoming aware unless the breach is unlikely to risk people. Tell affected people without undue delay when risk is high; as a processor, tell customers without undue delay.' },
+    { title: 'Log every breach, reported or not', why: 'Article 33 asks you to document the facts, the effects and what you did, so the regulator can check your decisions.' },
+  ]],
+  ['Accountability', [
+    { title: 'Decide whether you need a Data Protection Officer', why: 'Required for public bodies and where core activities involve large-scale regular monitoring or large-scale special category or criminal data. Some countries, such as Germany, add thresholds.' },
+    { title: 'If you appoint a DPO, publish contact details and tell your regulator', why: 'Article 37 asks for both, and the DPO must be able to work independently and report to the highest management level.' },
+    { title: 'Run a DPIA before high-risk processing', why: 'Article 35 requires a data protection impact assessment for processing likely to result in high risk — new tracking, profiling or large-scale sensitive data.' },
+    { title: 'Build privacy into new features (Article 25)', why: 'Data protection by design and by default: the most private setting is the starting point, not an option buried in settings.' },
+    { title: 'Train everyone who touches personal data', why: 'Support, sales and engineering all handle requests, exports and deletions. A short yearly refresher beats a policy nobody has read.' },
+    { title: 'Review the whole checklist on a schedule', why: 'Vendors, purposes and countries change. A quarterly review keeps the record, notice and DPAs matching reality.' },
+  ]],
+];
+
+function GdprChecklistTool() {
+  const [product, setProduct] = useState('');
+  const [done, setDone] = useState<Record<string, boolean>>({});
+  const [na, setNa] = useState<Record<string, boolean>>({});
+  const [own, setOwn] = useState<{ section: number; title: string }[]>([]);
+  const [draft, setDraft] = useState<Record<number, string>>({});
+  const [showWhy, setShowWhy] = useState(true);
+  const [hideDone, setHideDone] = useState(false);
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem('zp-gdpr-checklist-117');
+      if (raw) { const s = JSON.parse(raw); setProduct(s.product || ''); setDone(s.done || {}); setNa(s.na || {}); setOwn(s.own || []); }
+    } catch { /* storage unavailable */ }
+  }, []);
+  useEffect(() => {
+    try { window.localStorage.setItem('zp-gdpr-checklist-117', JSON.stringify({ product, done, na, own })); } catch { /* storage unavailable */ }
+  }, [product, done, na, own]);
+  const all = GDPR117.flatMap(([section, steps], si) => [
+    ...steps.map((s, i) => ({ key: `${si}-${i}`, section, si, title: s.title, why: s.why })),
+    ...own.filter((o) => o.section === si).map((o, i) => ({ key: `own-${si}-${i}`, section, si, title: o.title, why: 'Your own step.' })),
+  ]);
+  const applicable = all.filter((s) => !na[s.key]);
+  const doneCount = applicable.filter((s) => done[s.key]).length;
+  const pct = applicable.length ? Math.round((doneCount / applicable.length) * 100) : 100;
+  const next = applicable.find((s) => !done[s.key]);
+  const md = [`# GDPR checklist${product.trim() ? ` — ${product.trim()}` : ''}`, '', `${doneCount} of ${applicable.length} steps done (${pct}%).`, '',
+    ...GDPR117.flatMap(([section], si) => [`## ${section}`, '',
+      ...all.filter((s) => s.si === si).map((s) => `- [${done[s.key] ? 'x' : ' '}] ${s.title}${na[s.key] ? ' (not needed)' : ''}`), ''])].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A step-by-step GDPR checklist for small SaaS teams, from mapping your data to DPAs, cookie consent, data requests and breach reporting. Each step says why it matters.</p>
+      <p className="text-sm" role="status"><strong>{pct}% done — {doneCount} of {applicable.length} steps.</strong>{next ? ` Next up: ${next.title}.` : ' Every applicable step is ticked.'}</p>
+      <div className="h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Checklist progress">
+        <div className="h-full bg-[#2b8bf2]" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Product or company (optional, used as the export title)"><input className={inputCls} value={product} onChange={(e) => setProduct(e.target.value)} /></Field>
+        <div className="flex flex-wrap items-end gap-4">
+          <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={showWhy} onChange={(e) => setShowWhy(e.target.checked)} />Show why each step matters</label>
+          <label className="flex min-h-[44px] items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} />Hide steps that are done</label>
+        </div>
+      </div>
+      <p className="text-sm"><strong>Deadlines to know:</strong> one month to answer a request to access, correct, delete or export data (extendable by two months for complex requests), and 72 hours from becoming aware of a personal data breach to notify the regulator, unless it is unlikely to put people at risk. A practical checklist, not legal advice — for anything high risk or unclear, ask a data protection lawyer or your regulator.</p>
+      {GDPR117.map(([section], si) => {
+        const steps = all.filter((s) => s.si === si);
+        const secApplicable = steps.filter((s) => !na[s.key]);
+        const secDone = secApplicable.filter((s) => done[s.key]).length;
+        return (
+          <div key={section} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+            <h3 className="text-base font-bold">{section} <span className="text-sm font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{secDone} of {secApplicable.length}</span></h3>
+            <ul className="mt-2 space-y-2">
+              {steps.filter((s) => !(hideDone && done[s.key] && !na[s.key])).map((s) => (
+                <li key={s.key} className="flex flex-wrap items-start gap-2">
+                  <label className="flex min-h-[44px] flex-1 items-start gap-2 text-sm">
+                    <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={!!done[s.key]} disabled={!!na[s.key]}
+                      onChange={(e) => setDone({ ...done, [s.key]: e.target.checked })} />
+                    <span>
+                      <span className={done[s.key] ? 'line-through opacity-60' : 'font-semibold'}>{s.title}</span>
+                      {na[s.key] && <span className="opacity-60"> (not needed)</span>}
+                      {showWhy && <span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{s.why}</span>}
+                    </span>
+                  </label>
+                  <button type="button" className="btn-secondary min-h-[44px] px-3 text-xs" onClick={() => setNa({ ...na, [s.key]: !na[s.key] })}>
+                    {na[s.key] ? 'Needed after all' : 'Not needed'}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <input aria-label={`Add a step to ${section}`} className="input-field min-h-[44px] flex-1" placeholder="Add your own step…" value={draft[si] || ''}
+                onChange={(e) => setDraft({ ...draft, [si]: e.target.value })} />
+              <button type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+                const t = (draft[si] || '').trim(); if (!t) return;
+                setOwn([...own, { section: si, title: t }]); setDraft({ ...draft, [si]: '' });
+              }}>Add a step</button>
+            </div>
+          </div>
+        );
+      })}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md} label="Copy as Markdown" />
+        <DlBtn text={md} filename="gdpr-checklist.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setDone({})}>Untick everything</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setDone({}); setNa({}); setOwn([]); setProduct(''); }}>Reset to the starter checklist</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Some steps only apply in certain cases, such as a DPO or an EU representative — mark those Not needed and they leave the total. Your ticks and own steps are saved in this browser only; nothing is sent anywhere.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -9645,6 +10471,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'esop-pool-sizer': return <EsopTool />;
     case 'eu-vat-number-format-checker': return <VatTool />;
     case 'exit-waterfall-calculator': return <WaterfallTool />;
+    case 'expense-splitter': return <ExpenseSplitterTool />;
+    case 'faq-page-builder': return <FaqPageBuilderTool />;
+    case 'follower-growth-projector': return <FollowerGrowthTool />;
+    case 'freemium-conversion-calculator': return <FreemiumTool />;
+    case 'fully-loaded-employee-cost': return <FullyLoadedTool />;
+    case 'gdpr-checklist': return <GdprChecklistTool />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
