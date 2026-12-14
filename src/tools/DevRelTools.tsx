@@ -23164,6 +23164,679 @@ function RiceTool133() {
   );
 }
 
+/* ---------------- Batch 134 — brokefounder pack part 25 ----------------
+   risk-register, roadmap-builder, round-sizing-calculator,
+   rule-of-40-calculator, runway-calculator, saas-quick-ratio.
+   Implemented natively from the downloaded pages' logic; all on-device. */
+
+const CUR134: Record<string, string> = { USD: '$', EUR: '€', GBP: '£' };
+function CurSelect134({ value, set }: { value: string; set: (v: string) => void }) {
+  return (
+    <Field label="Currency">
+      <select className={inputCls} value={value} onChange={(e) => set(e.target.value)} aria-label="Currency">
+        <option value="USD">USD $</option><option value="EUR">EUR €</option><option value="GBP">GBP £</option>
+      </select>
+    </Field>
+  );
+}
+const monthName134 = (d: Date) => d.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+const addMonths134 = (base: Date, n: number) => new Date(base.getFullYear(), base.getMonth() + n, 1);
+
+/* ---- Risk register ---- */
+type Risk134 = { title: string; category: string; likelihood: string; impact: string; status: string; owner: string; plan: string; review: string };
+function riskSample134() {
+  const day = (offset: number) => {
+    const d = new Date(); d.setDate(d.getDate() + offset);
+    return d.toISOString().slice(0, 10);
+  };
+  const risks: Risk134[] = [
+    { title: 'Runway under 9 months', category: 'Financial', likelihood: '4', impact: '5', status: 'Mitigating', owner: 'Ana', plan: 'Start the seed raise now, cut unused tools, and draft a break-even plan on current revenue.', review: day(6) },
+    { title: 'One founder holds every admin password', category: 'Security', likelihood: '3', impact: '5', status: 'Mitigating', owner: 'Ana', plan: 'Move to a shared password manager with two admins and hardware keys on cloud and domain accounts.', review: day(4) },
+    { title: 'Only the lead engineer can deploy', category: 'Operations', likelihood: '3', impact: '4', status: 'Mitigating', owner: 'Kofi', plan: 'Write the deploy runbook and have someone else run the Friday deploy.', review: day(13) },
+    { title: 'Biggest customer is 35% of revenue', category: 'Financial', likelihood: '3', impact: '4', status: 'Open', owner: 'Ana', plan: 'Land three more customers of the same size before their March renewal.', review: day(17) },
+    { title: 'Customer data in an unencrypted backup bucket', category: 'Security', likelihood: '2', impact: '5', status: 'Open', owner: 'Ravi', plan: 'Turn on encryption at rest, block public access, and check access logs monthly.', review: day(11) },
+    { title: 'Privacy policy does not match what the app collects', category: 'Legal', likelihood: '3', impact: '3', status: 'Open', owner: 'Mei', plan: 'Map every data flow, then update the policy and the cookie banner.', review: day(24) },
+    { title: 'Phishing takes over a team account', category: 'Security', likelihood: '3', impact: '3', status: 'Mitigating', owner: 'Ravi', plan: 'Two-factor sign-in on every work account and a short phishing walkthrough for the team.', review: day(20) },
+    { title: 'No signed IP assignment from early contractors', category: 'Legal', likelihood: '2', impact: '4', status: 'Open', owner: 'Ana', plan: 'Get IP assignment agreements signed before any due diligence starts.', review: day(9) },
+    { title: 'Competitor launches a free tier', category: 'Business', likelihood: '4', impact: '2', status: 'Accepted', owner: 'Mei', plan: 'Ask ten customers why they stay and lean into the niche the free tier ignores.', review: day(42) },
+    { title: 'Cloud costs grow faster than revenue', category: 'Financial', likelihood: '3', impact: '2', status: 'Open', owner: 'Kofi', plan: 'Budget alerts at 80% and a bill review on the first Monday of each month.', review: day(31) },
+    { title: 'Payment provider freezes the account', category: 'Business', likelihood: '1', impact: '5', status: 'Open', owner: '', plan: '', review: '' },
+    { title: 'Office lease renews at a higher rent', category: 'Operations', likelihood: '2', impact: '2', status: 'Closed', owner: 'Mei', plan: 'Renegotiated for two years with a break clause.', review: day(-30) },
+  ];
+  return { risks, includeClosed: false, category: 'All', status: 'Not closed', cell: '' };
+}
+const riskScore134 = (r: Risk134) => num120(r.likelihood) * num120(r.impact);
+const riskLevel134 = (s: number) => (s >= 20 ? 'Critical' : s >= 10 ? 'High' : s >= 5 ? 'Medium' : 'Low');
+const riskColor134 = (s: number) => (s >= 20 ? '#c0392b' : s >= 10 ? '#e67e22' : s >= 5 ? '#d4a017' : '#2e9e5b');
+
+function RiskRegisterTool134() {
+  const [st, setSt] = useLocal120('zp-risk-register-134', riskSample134());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const risks = (st.risks || []) as Risk134[];
+  const open = risks.filter((r) => r.status !== 'Closed');
+  const sorted = [...risks].sort((a, b) => riskScore134(b) - riskScore134(a));
+  const top = [...open].sort((a, b) => riskScore134(b) - riskScore134(a))[0];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const dueSoon = open.filter((r) => r.review && new Date(r.review + 'T00:00:00') <= new Date(today.getTime() + 30 * 86400000));
+  const overdue = open.filter((r) => r.review && new Date(r.review + 'T00:00:00') < today);
+  const noDate = open.filter((r) => !r.review);
+  const noOwner = open.filter((r) => !r.owner.trim());
+  const noPlan = open.filter((r) => !r.plan.trim());
+  const categories = ['All', ...Array.from(new Set(risks.map((r) => r.category)))];
+  const shown = sorted.filter((r) =>
+    (st.includeClosed || r.status !== 'Closed') &&
+    (st.category === 'All' || r.category === st.category) &&
+    (st.status === 'All' || (st.status === 'Not closed' ? r.status !== 'Closed' : r.status === st.status)) &&
+    (!st.cell || st.cell === r.likelihood + 'x' + r.impact));
+  const patch = (idx: number, p: Partial<Risk134>) =>
+    set('risks', risks.map((r, j) => (j === idx ? { ...r, ...p } : r)));
+  const md = ['# Risk register', '', 'Score = likelihood x impact (each 1-5).', '',
+    '| Score | Level | Risk | Category | Likelihood | Impact | Status | Owner | Next review | Plan |',
+    '|---|---|---|---|---|---|---|---|---|---|',
+    ...sorted.map((r) => '| ' + riskScore134(r) + ' | ' + riskLevel134(riskScore134(r)) + ' | ' + (r.title || 'Untitled') +
+      ' | ' + r.category + ' | ' + r.likelihood + ' | ' + r.impact + ' | ' + r.status + ' | ' + (r.owner || '—') +
+      ' | ' + (r.review || '—') + ' | ' + (r.plan || '—') + ' |')].join('\n');
+  const csv = toCsvText([['score', 'level', 'risk', 'category', 'likelihood', 'impact', 'status', 'owner', 'next_review', 'plan'],
+    ...sorted.map((r) => [String(riskScore134(r)), riskLevel134(riskScore134(r)), r.title, r.category, r.likelihood, r.impact, r.status, r.owner, r.review, r.plan])]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write down what could hurt the company, score each risk by likelihood and impact, and keep an eye on the worst ones, their owners and when each is due for review. Everything stays in this browser.</p>
+      <p className="text-sm" role="status"><strong>{open.length} open risks</strong>
+        {risks.length - open.length ? ', ' + (risks.length - open.length) + ' closed' : ''}.
+        {top ? ' Highest: ' + top.title + ', score ' + riskScore134(top) + ' (' + riskLevel134(riskScore134(top)).toLowerCase() + ')' +
+          (top.owner ? ', owned by ' + top.owner : ', no owner') + '.' : ''}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Critical (20-25)" value={String(open.filter((r) => riskScore134(r) >= 20).length)} />
+        <Stat120 label="High (10-16)" value={String(open.filter((r) => riskScore134(r) >= 10 && riskScore134(r) < 20).length)} />
+        <Stat120 label="Reviews due in 30 days" value={String(dueSoon.length)} sub={overdue.length ? overdue.length + ' already overdue' : 'none overdue'} />
+        <Stat120 label="No owner / no plan" value={noOwner.length + ' / ' + noPlan.length} sub={noDate.length ? noDate.length + ' without a review date' : 'all have review dates'} />
+      </div>
+      <div>
+        <p className="mb-1.5 text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Heat map — rows are impact (5 severe at top), columns likelihood. Pick a cell to list only its risks.</p>
+        <div className="grid max-w-md grid-cols-5 gap-1" role="group" aria-label="Risk heat map">
+          {[5, 4, 3, 2, 1].map((impact) => [1, 2, 3, 4, 5].map((likelihood) => {
+            const count = open.filter((r) => num120(r.likelihood) === likelihood && num120(r.impact) === impact).length;
+            const score = likelihood * impact;
+            const active = st.cell === likelihood + 'x' + impact;
+            return (
+              <button key={likelihood + 'x' + impact} type="button" aria-pressed={active}
+                aria-label={'Likelihood ' + likelihood + ', impact ' + impact + ', score ' + score + ', ' + count + ' risks'}
+                className="min-h-[44px] rounded-lg text-sm font-bold text-white"
+                style={{ background: riskColor134(score), opacity: count ? 1 : 0.35, outline: active ? '3px solid #14161c' : 'none' }}
+                onClick={() => set('cell', active ? '' : likelihood + 'x' + impact)}>
+                {score}{count ? ' · ' + count : ''}
+              </button>
+            );
+          }))}
+        </div>
+        <p className="mt-1.5 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Low 1-4 · Medium 5-9 · High 10-16 · Critical 20-25. Score = likelihood × impact.{st.cell ? ' Showing only cell ' + st.cell + ' — pick it again to clear.' : ''}</p>
+      </div>
+      <div>
+        <p className="mb-1.5 text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">Top risks</p>
+        <ol className="space-y-2">
+          {[...open].sort((a, b) => riskScore134(b) - riskScore134(a)).slice(0, 5).map((r, i) => (
+            <li key={i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+              <span className="text-sm font-semibold">{i + 1}. {r.title || 'Untitled'} — {riskScore134(r)} {riskLevel134(riskScore134(r))}</span>
+              <span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.category}, {r.owner ? 'owner ' + r.owner : 'no owner'}, {r.status.toLowerCase()}{r.plan ? '. ' + r.plan : '. No plan yet.'}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Category">
+          <select className={inputCls} value={st.category} onChange={(e) => set('category', e.target.value)}>
+            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </Field>
+        <Field label="Status">
+          <select className={inputCls} value={st.status} onChange={(e) => set('status', e.target.value)}>
+            <option>Not closed</option><option>All</option><option>Open</option><option>Mitigating</option><option>Accepted</option><option>Closed</option>
+          </select>
+        </Field>
+        <label className="flex min-h-[44px] items-center gap-2 self-end text-sm">
+          <input type="checkbox" checked={!!st.includeClosed} onChange={(e) => set('includeClosed', e.target.checked)} />
+          Include closed risks
+        </label>
+      </div>
+      <p className="text-sm font-semibold">The register — {shown.length} shown</p>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Score</th><th className={thCls}>Risk</th><th className={thCls}>Category</th>
+            <th className={thCls}>Likelihood</th><th className={thCls}>Impact</th><th className={thCls}>Status</th><th className={thCls}>Next review</th>
+          </tr></thead>
+          <tbody>{shown.map((r, i) => (
+            <tr key={i} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls + ' font-bold'} style={{ color: riskColor134(riskScore134(r)) }}>{riskScore134(r)} {riskLevel134(riskScore134(r))}</td>
+              <td className={tdCls}>{r.title || 'Untitled'}<span className="block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.owner ? 'Owner: ' + r.owner + '. ' : 'No owner. '}{r.plan}</span></td>
+              <td className={tdCls}>{r.category}</td><td className={tdCls}>{r.likelihood}</td><td className={tdCls}>{r.impact}</td>
+              <td className={tdCls}>{r.status}</td><td className={tdCls}>{r.review || 'None'}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      {risks.map((r, i) => (
+        <div key={i} className="space-y-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm font-semibold">Risk {i + 1} — score {riskScore134(r)} ({riskLevel134(riskScore134(r))})</span>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete risk ' + (i + 1)}
+              onClick={() => set('risks', risks.filter((_, j) => j !== i))}>Delete</button>
+          </div>
+          <Field label="What could happen"><input className={inputCls} value={r.title} onChange={(e) => patch(i, { title: e.target.value })} /></Field>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <Field label="Category">
+              <select className={inputCls} value={r.category} onChange={(e) => patch(i, { category: e.target.value })}>
+                {['Business', 'Security', 'Legal', 'Operations', 'Financial'].map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </Field>
+            <Field label="Likelihood — 1 rare to 5 almost certain">
+              <select className={inputCls} value={r.likelihood} onChange={(e) => patch(i, { likelihood: e.target.value })}>
+                {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Field>
+            <Field label="Impact — 1 minor to 5 severe">
+              <select className={inputCls} value={r.impact} onChange={(e) => patch(i, { impact: e.target.value })}>
+                {[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </Field>
+            <Field label="Status">
+              <select className={inputCls} value={r.status} onChange={(e) => patch(i, { status: e.target.value })}>
+                {['Open', 'Mitigating', 'Accepted', 'Closed'].map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </Field>
+            <Field label="Owner"><input className={inputCls} value={r.owner} onChange={(e) => patch(i, { owner: e.target.value })} /></Field>
+            <Field label="Next review"><input type="date" className={inputCls} value={r.review} onChange={(e) => patch(i, { review: e.target.value })} /></Field>
+          </div>
+          <Field label="Mitigation plan"><textarea className={inputCls} rows={2} value={r.plan} onChange={(e) => patch(i, { plan: e.target.value })} /></Field>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => set('risks', [...risks, { title: '', category: 'Business', likelihood: '3', impact: '3', status: 'Open', owner: '', plan: '', review: '' }])}>Add a risk</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="risk-register.md" label="Download Markdown" />
+        <DlBtn text={csv} filename="risk-register.csv" label="Download CSV" type="text/csv" />
+        <DlBtn text={JSON.stringify(st, null, 2)} filename="risk-register-backup.json" label="Download JSON backup" type="application/json" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(riskSample134())}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The levels are a common convention, not a standard — use your own policy if you have one. Your register is saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Roadmap builder ---- */
+type RoadCard134 = { title: string; desc: string; theme: string; status: string; col: number };
+function roadmapSample134() {
+  const cards: RoadCard134[] = [
+    { title: 'Onboarding checklist', desc: 'Guide new accounts to their first sent invoice in under 5 minutes.', theme: 'Activation', status: 'In progress', col: 0 },
+    { title: 'Faster invoice editor', desc: 'Cut the editor load time from 3 seconds to under 1.', theme: 'Platform', status: 'In progress', col: 0 },
+    { title: 'Recurring invoices', desc: 'Send the same invoice every month without copying it.', theme: 'Retention', status: 'Shipped', col: 0 },
+    { title: 'Payment reminders', desc: 'Automatic, polite reminders before and after the due date.', theme: 'Retention', status: 'Planned', col: 1 },
+    { title: 'Annual plans', desc: 'Yearly billing with two months free.', theme: 'Growth', status: 'Planned', col: 1 },
+    { title: 'Card payments on invoices', desc: 'Clients pay by card straight from the invoice email.', theme: 'Growth', status: 'Blocked', col: 1 },
+    { title: 'Mobile app', desc: 'Send and track invoices from a phone.', theme: 'Activation', status: 'Idea', col: 2 },
+    { title: 'Public API', desc: 'Let customers connect their own tools.', theme: 'Platform', status: 'Idea', col: 2 },
+    { title: 'Team seats', desc: 'Invite an accountant or a partner with their own login.', theme: 'Retention', status: 'Idea', col: 2 },
+  ];
+  return {
+    title: 'Invoicing product roadmap', mode: 'now', cards,
+    themes: [
+      { name: 'Activation', color: '#3a95f5' }, { name: 'Retention', color: '#2e9e5b' },
+      { name: 'Growth', color: '#e67e22' }, { name: 'Platform', color: '#8e44ad' },
+    ],
+  };
+}
+function wrapText134(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let line = '';
+  for (const w of words) {
+    const trial = line ? line + ' ' + w : w;
+    if (ctx.measureText(trial).width > maxWidth && line) { lines.push(line); line = w; } else line = trial;
+  }
+  if (line) lines.push(line);
+  return lines.length ? lines : [''];
+}
+
+function RoadmapTool134() {
+  const [st, setSt] = useLocal120('zp-roadmap-134', roadmapSample134());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cards = (st.cards || []) as RoadCard134[];
+  const themes = (st.themes || []) as { name: string; color: string }[];
+  const cols = st.mode === 'quarters'
+    ? [['Q1', 'This quarter'], ['Q2', 'Next quarter'], ['Q3', 'The quarter after'], ['Q4', 'Later this year']]
+    : [['Now', 'Building it'], ['Next', 'Up next'], ['Later', 'Exploring']];
+  const themeColor = (name: string) => (themes.find((t) => t.name === name) || { color: '#7b7f8a' }).color;
+  const patch = (idx: number, p: Partial<RoadCard134>) =>
+    set('cards', cards.map((c, j) => (j === idx ? { ...c, ...p } : c)));
+  const move = (idx: number, dir: number) => {
+    const card = cards[idx];
+    const target = Math.min(cols.length - 1, Math.max(0, card.col + dir));
+    if (target !== card.col) patch(idx, { col: target });
+  };
+  const reorder = (idx: number, dir: number) => {
+    const colCards = cards.map((c, j) => ({ c, j })).filter((x) => x.c.col === cards[idx].col);
+    const pos = colCards.findIndex((x) => x.j === idx);
+    const swap = colCards[pos + dir];
+    if (!swap) return;
+    const next = [...cards];
+    const tmp = next[idx]; next[idx] = next[swap.j]; next[swap.j] = tmp;
+    set('cards', next);
+  };
+  const md = ['# ' + (st.title || 'Roadmap'), '',
+    ...cols.flatMap(([name, sub], ci) => ['## ' + name + ' — ' + sub, '',
+      ...cards.filter((c) => c.col === ci).map((c) =>
+        '- **' + (c.title || 'Untitled') + '** (' + c.theme + ', ' + c.status + ')' + (c.desc ? ' — ' + c.desc : '')),
+      ''])].join('\n').trim() + '\n';
+  const downloadPng = () => {
+    const pad = 40, gap = 24;
+    const width = cols.length === 4 ? 1920 : 1600;
+    const colW = (width - pad * 2 - (cols.length - 1) * gap) / cols.length;
+    const measure = document.createElement('canvas').getContext('2d')!;
+    const cardH = (c: RoadCard134) => {
+      measure.font = '600 26px system-ui, sans-serif';
+      const t = wrapText134(measure, c.title || 'Untitled', colW - 40).length;
+      measure.font = '22px system-ui, sans-serif';
+      const d = c.desc ? wrapText134(measure, c.desc, colW - 40).length : 0;
+      return 34 + t * 34 + d * 30 + 40;
+    };
+    const colH = cols.map((_, ci) => cards.filter((c) => c.col === ci).reduce((a, c) => a + cardH(c) + 16, 0));
+    const height = 150 + Math.max(...colH, 120) + pad;
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#161618'; ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = '#f2f2f4'; ctx.font = '700 44px system-ui, sans-serif';
+    ctx.fillText(st.title || 'Roadmap', pad, 76);
+    cols.forEach(([name, sub], ci) => {
+      const x = pad + ci * (colW + gap);
+      ctx.fillStyle = '#f2f2f4'; ctx.font = '700 32px system-ui, sans-serif';
+      ctx.fillText(name, x, 136);
+      ctx.fillStyle = '#9a9aa0'; ctx.font = '22px system-ui, sans-serif';
+      ctx.fillText(sub, x + ctx.measureText(name).width + 18, 136);
+      let y = 160;
+      for (const c of cards.filter((k) => k.col === ci)) {
+        const h = cardH(c);
+        ctx.fillStyle = '#1f1f23';
+        ctx.beginPath(); ctx.roundRect(x, y, colW, h, 16); ctx.fill();
+        ctx.fillStyle = themeColor(c.theme); ctx.fillRect(x, y, 8, h);
+        let ty = y + 44;
+        ctx.fillStyle = '#f2f2f4'; ctx.font = '600 26px system-ui, sans-serif';
+        for (const line of wrapText134(ctx, c.title || 'Untitled', colW - 40)) { ctx.fillText(line, x + 24, ty); ty += 34; }
+        ctx.fillStyle = '#b4b6be'; ctx.font = '22px system-ui, sans-serif';
+        for (const line of wrapText134(ctx, c.desc, colW - 40)) { if (c.desc) { ctx.fillText(line, x + 24, ty); ty += 30; } }
+        ctx.fillStyle = themeColor(c.theme); ctx.font = '600 20px system-ui, sans-serif';
+        ctx.fillText(c.theme + ' · ' + c.status, x + 24, y + h - 18);
+        y += h + 16;
+      }
+    });
+    canvas.toBlob((blob) => { if (blob) downloadBlob(blob, 'roadmap.png'); }, 'image/png');
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Lay out what you are building now, next and later on a simple board, then share it as an image or Markdown. No sign-up, no dates you cannot keep.</p>
+      <p className="text-sm" role="status"><strong>{st.title || 'Roadmap'}</strong> — {cards.length} cards: {cols.map(([name], ci) => name + ' ' + cards.filter((c) => c.col === ci).length).join(', ')}.</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Title"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Columns">
+          <select className={inputCls} value={st.mode} onChange={(e) => {
+            const mode = e.target.value;
+            const maxCol = mode === 'quarters' ? 3 : 2;
+            setSt({ ...st, mode, cards: cards.map((c) => ({ ...c, col: Math.min(c.col, maxCol) })) });
+          }}>
+            <option value="now">Now, Next, Later</option>
+            <option value="quarters">Quarters (Q1-Q4)</option>
+          </select>
+        </Field>
+      </div>
+      <div className={'grid gap-4 ' + (cols.length === 4 ? 'md:grid-cols-2 xl:grid-cols-4' : 'md:grid-cols-3')}>
+        {cols.map(([name, sub], ci) => (
+          <div key={name} className="space-y-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm font-bold">{name} <span className="font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">{sub}, {cards.filter((c) => c.col === ci).length}</span></p>
+            {cards.map((c, i) => c.col !== ci ? null : (
+              <div key={i} className="space-y-2 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]" style={{ borderLeft: '4px solid ' + themeColor(c.theme) }}>
+                <p className="text-sm font-semibold">{c.title || 'Untitled'}</p>
+                {c.desc ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{c.desc}</p> : null}
+                <p className="text-xs font-semibold" style={{ color: themeColor(c.theme) }}>{c.theme} · {c.status}</p>
+                <div className="flex flex-wrap gap-1">
+                  <button type="button" className="btn-secondary min-h-[44px] px-2" aria-label={'Move ' + (c.title || 'card') + ' to previous column'} disabled={ci === 0} onClick={() => move(i, -1)}>←</button>
+                  <button type="button" className="btn-secondary min-h-[44px] px-2" aria-label={'Move ' + (c.title || 'card') + ' to next column'} disabled={ci === cols.length - 1} onClick={() => move(i, 1)}>→</button>
+                  <button type="button" className="btn-secondary min-h-[44px] px-2" aria-label={'Move ' + (c.title || 'card') + ' up'} onClick={() => reorder(i, -1)}>↑</button>
+                  <button type="button" className="btn-secondary min-h-[44px] px-2" aria-label={'Move ' + (c.title || 'card') + ' down'} onClick={() => reorder(i, 1)}>↓</button>
+                  <button type="button" className="btn-secondary min-h-[44px] px-2" aria-label={'Delete ' + (c.title || 'card')}
+                    onClick={() => set('cards', cards.filter((_, j) => j !== i))}>Delete</button>
+                </div>
+              </div>
+            ))}
+            <button type="button" className="btn-secondary min-h-[44px] w-full"
+              onClick={() => set('cards', [...cards, { title: '', desc: '', theme: themes[0]?.name || 'General', status: ci === 0 ? 'In progress' : 'Planned', col: ci }])}>
+              Add a card to {name}
+            </button>
+          </div>
+        ))}
+      </div>
+      <p className="text-sm font-semibold">Edit cards</p>
+      {cards.map((c, i) => (
+        <div key={i} className="space-y-3 rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+          <span className="text-sm font-semibold">Card {i + 1} — {cols[c.col]?.[0] || 'Now'}</span>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Card title"><input className={inputCls} value={c.title} onChange={(e) => patch(i, { title: e.target.value })} /></Field>
+            <Field label="One-line description"><input className={inputCls} value={c.desc} onChange={(e) => patch(i, { desc: e.target.value })} /></Field>
+            <Field label="Theme">
+              <select className={inputCls} value={c.theme} onChange={(e) => patch(i, { theme: e.target.value })}>
+                {themes.map((t) => <option key={t.name} value={t.name}>{t.name}</option>)}
+                {!themes.some((t) => t.name === c.theme) ? <option value={c.theme}>{c.theme}</option> : null}
+              </select>
+            </Field>
+            <Field label="Status">
+              <select className={inputCls} value={c.status} onChange={(e) => patch(i, { status: e.target.value })}>
+                {['Idea', 'Planned', 'In progress', 'Blocked', 'Shipped'].map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </Field>
+            <Field label="Column">
+              <select className={inputCls} value={String(c.col)} onChange={(e) => patch(i, { col: Number(e.target.value) })}>
+                {cols.map(([name], ci) => <option key={name} value={ci}>{name}</option>)}
+              </select>
+            </Field>
+          </div>
+        </div>
+      ))}
+      <p className="text-sm font-semibold">Themes — tag cards with a theme; its colour shows on the card and in the image</p>
+      {themes.map((t, i) => (
+        <div key={i} className="flex flex-wrap items-end gap-3">
+          <div className="min-w-[200px] flex-1">
+            <Field label={'Theme name (' + cards.filter((c) => c.theme === t.name).length + ' cards)'}>
+              <input className={inputCls} value={t.name} onChange={(e) => {
+                const name = e.target.value;
+                setSt({ ...st, themes: themes.map((x, j) => (j === i ? { ...x, name } : x)),
+                  cards: cards.map((c) => (c.theme === t.name ? { ...c, theme: name } : c)) });
+              }} />
+            </Field>
+          </div>
+          <Field label="Colour">
+            <input type="color" className="min-h-[44px] w-16 cursor-pointer rounded-lg border border-[#e6e7ea] dark:border-[#323238]" value={t.color}
+              aria-label={'Colour for theme ' + t.name}
+              onChange={(e) => set('themes', themes.map((x, j) => (j === i ? { ...x, color: e.target.value } : x)))} />
+          </Field>
+          <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove theme ' + t.name}
+            onClick={() => set('themes', themes.filter((_, j) => j !== i))}>Remove</button>
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => set('themes', [...themes, { name: 'Theme ' + (themes.length + 1), color: '#3a95f5' }])}>Add a theme</button>
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadPng}>Download PNG</button>
+        <CopyBtn text={md} label="Copy Markdown" />
+        <DlBtn text={md} filename="roadmap.md" label="Download Markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(roadmapSample134())}>Reset to the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The image is {cols.length === 4 ? '1920' : '1600'} pixels wide and grows taller to fit every card. Switching columns keeps your cards — anything in a fourth column moves to Later. Your roadmap is saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Round sizing ---- */
+function roundSample134() {
+  return { currency: 'USD', cash: '300000', burn: '60000', revenue: '15000', growth: '6', mode: 'hires',
+    hires: '3', hireCost: '8000', spendGrowth: '3', target: '18', buffer: '20', preMoney: '12000000' };
+}
+function RoundSizingTool134() {
+  const [st, setSt] = useLocal120('zp-round-sizing-134', roundSample134());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const cash = num120(st.cash), burn = num120(st.burn), revenue = num120(st.revenue);
+  const growth = num120(st.growth) / 100, target = Math.max(1, Math.round(num120(st.target, 18)));
+  const buffer = num120(st.buffer) / 100, preMoney = num120(st.preMoney);
+  const spendToday = burn + revenue;
+  const rows: { m: number; rev: number; spend: number; net: number; cum: number }[] = [];
+  let cum = 0;
+  for (let m = 1; m <= Math.max(target, 24); m++) {
+    const rev = revenue * Math.pow(1 + growth, m - 1);
+    const spend = st.mode === 'percent'
+      ? spendToday * Math.pow(1 + num120(st.spendGrowth) / 100, m - 1)
+      : spendToday + num120(st.hires) * (Math.floor((m - 1) / 3) + 1) * num120(st.hireCost);
+    cum += spend - rev;
+    rows.push({ m, rev, spend, net: spend - rev, cum });
+  }
+  const needCash = rows[target - 1] ? rows[target - 1].cum : 0;
+  const raiseBeforeBuffer = Math.max(0, needCash - cash);
+  const raise = raiseBeforeBuffer * (1 + buffer);
+  const dilution = preMoney + raise > 0 ? (raise / (preMoney + raise)) * 100 : 0;
+  const runsOut = rows.find((r) => r.cum > cash);
+  const runwayWithRaise = (() => {
+    const idx = rows.findIndex((r) => r.cum > cash + raise);
+    return idx === -1 ? rows.length + '+' : String(idx);
+  })();
+  const summary = 'Raise ' + money120(cur, Math.round(raise)) + ' for ' + target + ' months of runway. Getting to month ' +
+    target + ' on this plan takes ' + money120(cur, Math.round(needCash)) + ' of cash; with ' + money120(cur, cash) +
+    ' in the bank you need ' + money120(cur, Math.round(raiseBeforeBuffer)) + ' before a ' + st.buffer + '% buffer. At a ' +
+    money120(cur, preMoney) + ' pre-money, new investors would own ' + dilution.toFixed(1) + '%.';
+  const presets: Record<string, any> = {
+    'Seed, 18 months': roundSample134(),
+    'Seed, 24 months': { ...roundSample134(), target: '24' },
+    'Lean pre-seed': { ...roundSample134(), cash: '80000', burn: '18000', revenue: '2000', growth: '8', hires: '1', hireCost: '6000', target: '18', buffer: '15', preMoney: '6000000' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How much should you raise? Enter your cash, burn, revenue and hiring plan, pick a runway target and a buffer, and see the round size, the dilution and a month-by-month cash table.</p>
+      <p className="text-sm" role="status"><strong>Raise {money120(cur, Math.round(raise))} for {target} months of runway.</strong> {summary.split('. ').slice(1).join('. ')}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Dilution" value={dilution.toFixed(1) + '%'} sub={money120(cur, Math.round(preMoney + raise)) + ' post-money'} />
+        <Stat120 label="Cash runs out without raising" value={runsOut ? 'Month ' + runsOut.m : 'Not in ' + rows.length + ' months'} sub={burn > 0 ? (cash / burn).toFixed(1) + ' months of runway today' : 'not burning today'} />
+        <Stat120 label="Raise before the buffer" value={money120(cur, Math.round(raiseBeforeBuffer))} sub={'keeps cash above zero to month ' + target} />
+        <Stat120 label="Runway with the raise" value={runwayWithRaise + ' months'} sub="buffer included" />
+      </div>
+      <div className={tableWrapCls}>
+        <table className="w-full text-sm">
+          <thead><tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+            <th className={thCls}>Month</th><th className={thCls}>Revenue</th><th className={thCls}>Spending</th>
+            <th className={thCls}>Net burn</th><th className={thCls}>Cash with the raise</th><th className={thCls}>Cash without</th>
+          </tr></thead>
+          <tbody>{rows.slice(0, target).map((r) => (
+            <tr key={r.m} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+              <td className={tdCls}>{r.m}</td><td className={tdCls}>{money120(cur, Math.round(r.rev))}</td>
+              <td className={tdCls}>{money120(cur, Math.round(r.spend))}</td><td className={tdCls}>{money120(cur, Math.round(r.net))}</td>
+              <td className={tdCls}>{money120(cur, Math.round(cash + raise - r.cum))}</td>
+              <td className={tdCls}>{money120(cur, Math.round(cash - r.cum))}</td>
+            </tr>))}</tbody>
+        </table>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label={'Cash in the bank (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.cash} onChange={(e) => set('cash', e.target.value)} /></Field>
+        <Field label={'Net burn per month, today (' + cur + ') — spending minus revenue'}><input className={inputCls} inputMode="decimal" value={st.burn} onChange={(e) => set('burn', e.target.value)} /></Field>
+        <Field label={'Revenue per month, today (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.revenue} onChange={(e) => set('revenue', e.target.value)} /></Field>
+        <Field label="Revenue growth per month — % (0 to leave growth out)"><input className={inputCls} inputMode="decimal" value={st.growth} onChange={(e) => set('growth', e.target.value)} /></Field>
+        <Field label="Spending grows with">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+            <option value="hires">New hires each quarter</option>
+            <option value="percent">A monthly percentage</option>
+          </select>
+        </Field>
+        {st.mode === 'percent' ? (
+          <Field label="Spending growth per month — %"><input className={inputCls} inputMode="decimal" value={st.spendGrowth} onChange={(e) => set('spendGrowth', e.target.value)} /></Field>
+        ) : (<>
+          <Field label="New hires per quarter — they join on the first day of each quarter"><input className={inputCls} inputMode="decimal" value={st.hires} onChange={(e) => set('hires', e.target.value)} /></Field>
+          <Field label={'Loaded cost per hire, per month (' + cur + ') — salary, payroll taxes, benefits, equipment'}><input className={inputCls} inputMode="decimal" value={st.hireCost} onChange={(e) => set('hireCost', e.target.value)} /></Field>
+        </>)}
+        <Field label="Runway target — months the round should last"><input className={inputCls} inputMode="decimal" value={st.target} onChange={(e) => set('target', e.target.value)} /></Field>
+        <Field label="Safety buffer — % extra on top, for a slow quarter or a late next round"><input className={inputCls} inputMode="decimal" value={st.buffer} onChange={(e) => set('buffer', e.target.value)} /></Field>
+        <Field label={'Pre-money valuation (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.preMoney} onChange={(e) => set('preMoney', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(roundSample134())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Month 1 is the first month after the money lands. Each quarter's hires join on its first day, in months 1, 4, 7 and so on, and stay on. The raise is the smallest amount that keeps cash at or above zero through the target month, plus the buffer. Dilution is the raise divided by the post-money and leaves out any option pool top-up. A round can take six months or more to close, so start early. An estimate, not financial advice. Your numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Rule of 40 ---- */
+function RuleOf40Tool134() {
+  const [st, setSt] = useLocal120('zp-rule-of-40-134', { growth: '85', margin: '-35' });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const growth = num120(st.growth), margin = num120(st.margin);
+  const score = growth + margin;
+  const passes = score >= 40;
+  const summary = (passes ? 'Passes' : 'Falls short') + ' — Rule of 40 score ' + score.toFixed(0) + '%: ' +
+    growth.toFixed(0) + '% growth plus a ' + margin.toFixed(0) + '% margin ' +
+    (passes ? 'clears the bar by ' + (score - 40).toFixed(0) + ' points.' : 'misses the bar by ' + (40 - score).toFixed(0) + ' points.');
+  const presets: Record<string, any> = {
+    'Growth mode': { growth: '85', margin: '-35' },
+    'Profitable and steady': { growth: '18', margin: '27' },
+    'Stuck in the middle': { growth: '22', margin: '4' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Does your growth make up for your losses? Add your yearly revenue growth and your profit margin — together they should reach 40%.</p>
+      <p className="text-sm" role="status"><strong>{passes ? 'Passes' : 'Falls short'} — Rule of 40 score {score.toFixed(0)}%.</strong> {growth.toFixed(0)}% growth plus a {margin.toFixed(0)}% margin {passes ? 'clears the bar by ' + (score - 40).toFixed(0) + ' points' : 'misses the bar by ' + (40 - score).toFixed(0) + ' points'}.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <Stat120 label="Score" value={score.toFixed(0) + '%'} sub={passes ? 'at or above 40' : 'below 40'} />
+        <Stat120 label="Growth needed" value={(40 - margin).toFixed(0) + '%'} sub="at your current margin" />
+        <Stat120 label="Margin needed" value={(40 - growth).toFixed(0) + '%'} sub="at your current growth" />
+      </div>
+      <div className="h-3 overflow-hidden rounded-full bg-[#eef0f3] dark:bg-[#26262b]" role="progressbar"
+        aria-valuenow={Math.max(0, Math.min(100, Math.round(score)))} aria-valuemin={0} aria-valuemax={100}
+        aria-label="Rule of 40 score against a 100 point scale, bar at 40">
+        <div className="h-full" style={{ width: Math.max(0, Math.min(100, score)) + '%', background: passes ? '#2e9e5b' : '#e67e22' }} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Revenue growth, year over year — % (or annualised recent growth)"><input className={inputCls} inputMode="decimal" value={st.growth} onChange={(e) => set('growth', e.target.value)} /></Field>
+        <Field label="Profit margin — % (EBITDA or free cash flow margin; negative if you lose money)"><input className={inputCls} inputMode="decimal" value={st.margin} onChange={(e) => set('margin', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ growth: '85', margin: '-35' })}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The rule of 40 is mostly used for SaaS companies past about $1M ARR — very early startups usually fail it while they grow. EBITDA margin is the common choice; free cash flow margin is stricter. Stay consistent when you compare over time. Your numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Runway ---- */
+function runwaySample134() {
+  return { currency: 'USD', cash: '450000', expenses: '40000', revenue: '8000', growth: '5' };
+}
+function RunwayTool134() {
+  const [st, setSt] = useLocal120('zp-runway-134', runwaySample134());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const cash = num120(st.cash), expenses = num120(st.expenses), revenue = num120(st.revenue);
+  const growth = num120(st.growth) / 100;
+  const burn = expenses - revenue;
+  let months = 0, balance = cash, rev = revenue, neverRunsOut = false;
+  while (months < 600) {
+    const net = expenses - rev;
+    if (net <= 0) { neverRunsOut = true; break; }
+    if (balance - net < 0) break;
+    balance -= net; months++; rev *= 1 + growth;
+  }
+  if (months >= 600) neverRunsOut = true;
+  const noGrowth = burn > 0 ? Math.floor(cash / burn) : 0;
+  const zeroDate = addMonths134(new Date(), months);
+  const raiseBy = addMonths134(new Date(), Math.max(0, months - 6));
+  const summary = neverRunsOut
+    ? 'Cash never runs out on these numbers: revenue catches up with expenses before the bank balance hits zero. Net burn today is ' + money120(cur, burn) + ' a month.'
+    : 'Runway ' + months + ' months. At today\'s burn of ' + money120(cur, burn) + ' a month and ' + st.growth +
+      '% revenue growth, cash runs out around ' + monthName134(zeroDate) + '. Without growth it is ' + noGrowth +
+      ' months. Start raising by ' + monthName134(raiseBy) + ' — a round takes about 6 months.';
+  const presets: Record<string, any> = {
+    'Seed startup': runwaySample134(),
+    'Solo founder': { ...runwaySample134(), cash: '60000', expenses: '6500', revenue: '3200', growth: '4' },
+    'Pre-revenue': { ...runwaySample134(), cash: '250000', expenses: '22000', revenue: '0', growth: '0' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How long until the money runs out? Enter your cash, monthly expenses and revenue, and add revenue growth to see how much it buys you.</p>
+      <p className="text-sm" role="status"><strong>{neverRunsOut ? 'Cash never runs out on these numbers.' : 'Runway ' + months + ' months.'}</strong>{' '}
+        {neverRunsOut
+          ? 'Revenue catches up with expenses before the bank balance hits zero.'
+          : 'At today\'s burn of ' + money120(cur, burn) + ' a month and ' + st.growth + '% revenue growth, cash runs out around ' + monthName134(zeroDate) + '.'}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="Net burn" value={money120(cur, burn)} sub="per month, today" />
+        <Stat120 label="Zero cash date" value={neverRunsOut ? 'Never' : monthName134(zeroDate)} sub="with growth" />
+        <Stat120 label="Runway without growth" value={burn > 0 ? noGrowth + ' months' : '—'} sub="cash divided by burn" />
+        <Stat120 label="Start raising by" value={neverRunsOut ? '—' : monthName134(raiseBy)} sub="a round takes about 6 months" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label={'Cash in the bank (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.cash} onChange={(e) => set('cash', e.target.value)} /></Field>
+        <Field label={'Monthly expenses (' + cur + ') — salaries, tools, rent, everything'}><input className={inputCls} inputMode="decimal" value={st.expenses} onChange={(e) => set('expenses', e.target.value)} /></Field>
+        <Field label={'Monthly revenue (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.revenue} onChange={(e) => set('revenue', e.target.value)} /></Field>
+        <Field label="Revenue growth per month — % (0 to ignore growth)"><input className={inputCls} inputMode="decimal" value={st.growth} onChange={(e) => set('growth', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(runwaySample134())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runway counts whole months from today. Growth is applied to revenue only; expenses stay flat — set growth to 0% for the worst case if growth stalls. Most investors like to see 18 to 24 months after a raise; under 12 months you should already be working on the next round or on profitability. Your numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- SaaS quick ratio ---- */
+function quickSample134() {
+  return { currency: 'USD', newMrr: '9000', expansion: '3000', churned: '2000', contraction: '600' };
+}
+function SaasQuickRatioTool134() {
+  const [st, setSt] = useLocal120('zp-saas-quick-ratio-134', quickSample134());
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = CUR134[st.currency] || '$';
+  const added = num120(st.newMrr) + num120(st.expansion);
+  const lost = num120(st.churned) + num120(st.contraction);
+  const ratio = lost > 0 ? added / lost : 0;
+  const verdict = lost === 0 ? 'No MRR lost' : ratio >= 4 ? 'Efficient growth' : ratio >= 1 ? 'Growing, but leaky' : 'Shrinking';
+  const summary = verdict + ' — quick ratio ' + (lost > 0 ? ratio.toFixed(2) : '—') + '. MRR added ' +
+    money120(cur, added) + ', MRR lost ' + money120(cur, lost) + ', net new MRR ' + money120(cur, added - lost) +
+    (lost > 0 ? '. For every ' + money120(cur, 1, 2) + ' of MRR lost, ' + money120(cur, ratio, 2) + ' is added.' : '.');
+  const presets: Record<string, any> = {
+    Healthy: quickSample134(),
+    Leaky: { ...quickSample134(), newMrr: '7000', expansion: '1000', churned: '4500', contraction: '1500' },
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Are you growing faster than you leak? Enter this month's MRR gains and losses to get your SaaS quick ratio.</p>
+      <p className="text-sm" role="status"><strong>{verdict} — quick ratio {lost > 0 ? ratio.toFixed(2) : '—'}.</strong>{' '}
+        {lost > 0 ? 'For every ' + money120(cur, 1, 2) + ' of MRR you lose, you add ' + money120(cur, ratio, 2) + '.' : 'Nothing was lost this month, so the ratio has no denominator.'}</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat120 label="MRR added" value={money120(cur, added)} />
+        <Stat120 label="MRR lost" value={money120(cur, lost)} />
+        <Stat120 label="Net new MRR" value={money120(cur, added - lost)} />
+        <Stat120 label="Lost per dollar added" value={added > 0 ? money120(cur, lost / added, 2) : '—'} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Stat120 label="Added needed for a ratio of 4" value={money120(cur, Math.max(0, 4 * lost - added)) + ' more'} sub={added >= 4 * lost ? 'already there' : 'at the current losses'} />
+        <Stat120 label="Most you can lose and keep 4" value={money120(cur, Math.floor(added / 4))} sub="at the current gains" />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <CurSelect134 value={st.currency} set={(v) => set('currency', v)} />
+        <Field label={'New MRR (' + cur + ')'}><input className={inputCls} inputMode="decimal" value={st.newMrr} onChange={(e) => set('newMrr', e.target.value)} /></Field>
+        <Field label={'Expansion MRR (' + cur + ') — upgrades and add-ons'}><input className={inputCls} inputMode="decimal" value={st.expansion} onChange={(e) => set('expansion', e.target.value)} /></Field>
+        <Field label={'Churned MRR (' + cur + ') — cancellations'}><input className={inputCls} inputMode="decimal" value={st.churned} onChange={(e) => set('churned', e.target.value)} /></Field>
+        <Field label={'Contraction MRR (' + cur + ') — downgrades'}><input className={inputCls} inputMode="decimal" value={st.contraction} onChange={(e) => set('contraction', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {Object.keys(presets).map((name) => (
+          <button key={name} type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(presets[name])}>{name}</button>
+        ))}
+        <CopyBtn text={summary} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(quickSample134())}>Reset and forget my numbers</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Mamoon Hamid, who popularised the metric, suggested 4 or more: you add four dollars of MRR for every dollar you lose. Between 1 and 4 you grow, but churn eats a lot of it. Monthly is common, but small companies have noisy months — a quarter gives a steadier picture. Your numbers are saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -23342,6 +24015,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'revenue-milestone-tracker': return <MilestoneTool133 />;
     case 'revenue-recognition-schedule': return <RecognitionTool133 />;
     case 'rice-prioritization': return <RiceTool133 />;
+    case 'risk-register': return <RiskRegisterTool134 />;
+    case 'roadmap-builder': return <RoadmapTool134 />;
+    case 'round-sizing-calculator': return <RoundSizingTool134 />;
+    case 'rule-of-40-calculator': return <RuleOf40Tool134 />;
+    case 'runway-calculator': return <RunwayTool134 />;
+    case 'saas-quick-ratio': return <SaasQuickRatioTool134 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
