@@ -660,6 +660,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Business & Collab",
     "module": "zp-devrel"
   },
+  {
+    "slug": "employee-turnover-calculator",
+    "name": "Employee Turnover Calculator",
+    "desc": "Turnover and retention rate over any period, split voluntary and involuntary, annualised, with the estimated cost of replacing leavers.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "env-diff-checker",
+    "name": ".env Diff Checker",
+    "desc": "Compare .env with .env.example: keys missing on each side, empty values, repeated keys, broken lines, secrets that look real, and a fresh example file with values emptied.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "error-budget-calculator",
+    "name": "Error Budget Calculator",
+    "desc": "How much of your SLO error budget is left, the burn rate, and when it runs out — from downtime minutes or failed requests.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "esop-pool-sizer",
+    "name": "ESOP Pool Sizer",
+    "desc": "Size an employee option pool from your hiring plan: grants in % or shares, a refresh buffer, and the shortfall against what is left in the pool.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "eu-vat-number-format-checker",
+    "name": "EU VAT Number Format Checker",
+    "desc": "Check a list of EU VAT numbers offline: right shape for the country and, where known, a correct check digit. No VIES lookup, nothing sent.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "exit-waterfall-calculator",
+    "name": "Exit Waterfall Calculator",
+    "desc": "Who gets what in a sale: debt and fees first, liquidation preferences by seniority, participating and capped classes, conversion solved together, common and options per share.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
 {
     "slug": "credit-note",
     "name": "Credit Note",
