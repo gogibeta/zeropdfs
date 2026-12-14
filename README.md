@@ -1298,3 +1298,7 @@ bill-of-sale-generator (price in figures and words, as-is/lien-free clauses, PDF
 ## Batch 144 (2026-12-15) — tinywow pack part 2: 6 new tools
 
 business-slogan-generator (24 deduped ideas, four tones, seeded shuffle), cold-email-generator (five subject lines, ~100-word body, follow-up, spam-word check), content-brief-generator (keyword/intent, word-budget structure, meta within 60/155), blog-outline-generator (five post shapes, H2/H3 outline, words per section, FAQ), landing-page-copy-generator (five hero headlines, feature blocks, objection FAQ, closing), press-release-generator (dateline lead, quote, boilerplate, contact, PDF). Honest templates from user inputs; tinywow's server model not faked. 1124 tools, sitemap 1270. Production 8ab7013e, live-verified PASS 6/6. See `muse changes/144th-changes.md`.
+
+## Batch 145 (2026-12-15) — tinywow pack part 3: 6 new tools
+
+meta-description-generator (8 options measured against 120–155 chars, keyword check), instagram-caption-generator (5 hook-first captions, hashtag block), facebook-ad-headline-generator (8 headlines vs 40-char truncation, primary text), content-planner (dated pillar × format calendar, CSV), business-plan-generator (break-even, payback, 12-month ramp), faq-generator (Q&A from real terms, missing answers flagged). Honest templates from user inputs; tinywow's server model not faked. 1130 tools, sitemap 1276. Production b2db3e48, live-verified PASS 6/6. See `muse changes/145th-changes.md`.
