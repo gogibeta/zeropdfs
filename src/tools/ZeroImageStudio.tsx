@@ -8,7 +8,7 @@ import LoadingState, { useBusyJob } from '../components/LoadingState';
 import QrGenerator from '../components/QrGenerator';
 import { CaptionOverlay, CaptionControls, CaptionDragChip, burnCaptionIntoBlob, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import { announceDownload, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
-import { validateImageCanvasSize, fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
+import { validateImageCanvasSize, applyPixelOp, fileToImage, processImageCanvas, removeAutoBackground, removeFastBackground, removePortraitBackground, removeHdBackground, getCachedBgModels, decodeGif, encodeGif, parseExif, encodeIco, FILTER_PRESETS as ENGINE_FILTERS, EFFECTS_21, type PixelOp, type CutoutProgress } from '../lib/imageEngine';
 import { encodeBarcode, validateBarcode, barcodeToSvg, BARCODE_FORMATS, type BarcodeFormat } from '../lib/barcode';
 import jsQR from 'jsqr';
 import { VideoToGif, BackgroundGenerator, WebcamPhoto, TextFavicon } from './ZeroImageSpecial';
@@ -167,6 +167,23 @@ function RegionOverlay({ img, rects, onRects, single, busy }: {
   );
 }
 
+async function encodeShape(canvas: HTMLCanvasElement, format: 'image/png' | 'image/jpeg' | 'image/webp', quality: number): Promise<Blob> {
+  if (format === 'image/jpeg') {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not open the image canvas.');
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+  }
+  return new Promise((resolve, reject) => canvas.toBlob((blob) => {
+    if (!blob || blob.type !== format || !blob.size) {
+      reject(new Error('Could not encode the selected format. Try a smaller image or PNG.'));
+    } else resolve(blob);
+  }, format, quality));
+}
+
 function regionPixels(region: ImageRegion, width: number, height: number) {
   const x = Math.min(width - 1, Math.floor(region.x * width / 100));
   const y = Math.min(height - 1, Math.floor(region.y * height / 100));
@@ -178,6 +195,9 @@ function regionPixels(region: ImageRegion, width: number, height: number) {
 export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   const isRedaction = s === 'image-redact';
+  const shapeExport = s === 'circle-crop' || s === 'rounded-corners' || s === 'image-border';
+  const fixedPng = s === 'screenshot-stitch-vertical' || s === 'contact-sheet';
+  const pngOnly = s === 'remove-background' || isRedaction || fixedPng;
   const isRegionTool = isRedaction || s === 'image-pixelate' || s === 'image-crop' || s === 'batch-crop';
   // Batch 128/129: ExifTool-style metadata viewer + cleaner (lossless byte
   // surgery, all image formats + PDF). One canonical tool; the old
@@ -1188,32 +1208,54 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         setPreview(c.toDataURL('image/png'));
         c.toBlob((b) => b && saveBlob(b, `${base}_mockup_${frame}.png`), 'image/png');
         setStatus(`Exported ${frame} mockup PNG.`);
-      } else if (s === 'rounded-corners') {
-        const res = await processImageCanvas(f0, { format: 'image/png', pixelOp: { kind: 'rounded', radius: Math.max(4, Math.min(200, borderWidth * 2)) } });
-        setPreview(res.dataUrl);
-        saveBlob(res.blob, `${base}_rounded.png`);
-        setStatus(`Rounded the corners (${res.width}×${res.height}).`);
-      } else if (s === 'circle-crop' || s === 'image-border' || s === 'meme-generator' || s === 'add-caption' || s === 'add-text-to-image') {
+      } else if (shapeExport) {
+        const img = await fileToImage(f0);
+        const { naturalWidth: w, naturalHeight: h } = img;
+        validateImageCanvasSize(w, h);
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) throw new Error('Could not open the image canvas. Try a smaller image.');
+        ctx.save();
+        if (s === 'circle-crop') {
+          ctx.beginPath();
+          ctx.arc(w / 2, h / 2, Math.min(w, h) / 2, 0, Math.PI * 2);
+          ctx.clip();
+        }
+        ctx.drawImage(img, 0, 0);
+        ctx.restore();
+        if (s === 'rounded-corners') {
+          const pixels = ctx.getImageData(0, 0, w, h);
+          applyPixelOp(pixels.data, w, h, { kind: 'rounded', radius: Math.max(4, Math.min(200, borderWidth * 2)) });
+          ctx.putImageData(pixels, 0, 0);
+        }
+        if (s === 'image-border') {
+          // A canvas stroke straddles the edge, so half of strokeRect(0,...)
+          // was clipped. Use fully inside integer bands instead.
+          const bw = Math.max(1, Math.min(Math.round(borderWidth), w, h));
+          ctx.fillStyle = bgColor;
+          ctx.fillRect(0, 0, w, bw);
+          ctx.fillRect(0, h - bw, w, bw);
+          ctx.fillRect(0, 0, bw, h);
+          ctx.fillRect(w - bw, 0, bw, h);
+        }
+        const out = await encodeShape(canvas, format, quality);
+        const ext = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
+        setPreview(URL.createObjectURL(out));
+        await saveBlob(out, base + '_' + s + '.' + ext);
+        setStatus('Exported ' + w + '×' + h + ' ' + ext.toUpperCase() + (format === 'image/jpeg' ? ' with a white matte.' : '.'));
+      } else if (s === 'meme-generator' || s === 'add-caption' || s === 'add-text-to-image') {
         const img = await fileToImage(f0);
         const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
         const ctx = c.getContext('2d')!;
-        if (s === 'circle-crop') {
-          const r = Math.min(c.width, c.height) / 2;
-          ctx.beginPath(); ctx.arc(c.width / 2, c.height / 2, r, 0, Math.PI * 2); ctx.clip();
-        }
         ctx.drawImage(img, 0, 0);
-        if (s === 'image-border') {
-          ctx.strokeStyle = bgColor; ctx.lineWidth = Math.max(4, borderWidth); ctx.strokeRect(0, 0, c.width, c.height);
-        }
-        if (s === 'meme-generator' || s === 'add-caption' || s === 'add-text-to-image') {
-          ctx.font = `900 ${Math.max(24, Math.round(c.width / 14))}px Impact, system-ui, sans-serif`;
-          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 4; ctx.textAlign = 'center';
-          ctx.strokeText(textOverlay, c.width / 2, 56); ctx.fillText(textOverlay, c.width / 2, 56);
-          if (s === 'meme-generator') { ctx.strokeText(bottomText, c.width / 2, c.height - 24); ctx.fillText(bottomText, c.width / 2, c.height - 24); }
-        }
+        ctx.font = '900 ' + Math.max(24, Math.round(c.width / 14)) + 'px Impact, system-ui, sans-serif';
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#000000'; ctx.lineWidth = 4; ctx.textAlign = 'center';
+        ctx.strokeText(textOverlay, c.width / 2, 56); ctx.fillText(textOverlay, c.width / 2, 56);
+        if (s === 'meme-generator') { ctx.strokeText(bottomText, c.width / 2, c.height - 24); ctx.fillText(bottomText, c.width / 2, c.height - 24); }
         setPreview(c.toDataURL('image/png'));
-        c.toBlob((b) => b && saveBlob(b, `${base}_${s}.png`), 'image/png');
-        setStatus(`Applied ${tool.name} cleanly.`);
+        c.toBlob((b) => b && saveBlob(b, base + '_' + s + '.png'), 'image/png');
+        setStatus('Applied ' + tool.name + ' cleanly.');
       } else if (s.startsWith('batch-') && files.length > 1) {
         const zip = new JSZip();
         for (const f of files) {
@@ -1423,30 +1465,42 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
           {files[0].name.toLowerCase().endsWith('.gif') && <> Use <a className="underline" href="/gif-frames/">GIF Frames</a> to keep each frame.</>}
         </p>
       )}
-      {s === 'image-compare' && compareUrls[0] && compareUrls[1] && (
+      {s === 'image-compare' && (
         <div className="space-y-2">
-          <input type="range" min={0} max={100} value={comparePct} onChange={(e) => setComparePct(Number(e.target.value))} className="w-full" />
-          <div className="relative overflow-hidden rounded-xl border">
-            <img src={compareUrls[0]} alt="Before" className="w-full max-h-96 object-contain" />
-            <div style={{ width: `${comparePct}%` }} className="absolute inset-y-0 left-0 overflow-hidden border-r-2 border-black">
-              <img src={compareUrls[1]} alt="After" className="h-full max-w-none object-contain" />
+          <p className="text-neutral-600 dark:text-neutral-300">The first image is Before, the second is After. Use the slider to reveal the After image.</p>
+          {compareUrls[0] && compareUrls[1] && <>
+            <label htmlFor="image-compare-reveal" className="block font-medium">Reveal After image</label>
+            <input id="image-compare-reveal" type="range" min={0} max={100} value={comparePct}
+              aria-valuetext={comparePct + '% of After image revealed'}
+              onChange={(e) => setComparePct(Number(e.currentTarget.value))} className="w-full" />
+            <div className="relative overflow-hidden rounded-xl border checkerboard bg-white dark:bg-neutral-900">
+              <img src={compareUrls[0]} alt="Before" className="block w-full max-h-96 object-contain" />
+              {/* Clip the full-stage layer, not its layout box. Both images
+                  stay fitted to the same coordinates at every slider value. */}
+              <div className="absolute inset-0 checkerboard bg-white dark:bg-neutral-900" style={{ clipPath: 'inset(0 ' + (100 - comparePct) + '% 0 0)' }}>
+                <img src={compareUrls[1]} alt="After" className="block h-full w-full object-contain" />
+              </div>
+              {comparePct > 0 && comparePct < 100 && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 border-l-2 border-white drop-shadow-[0_0_2px_black]" style={{ left: comparePct + '%' }} />
+              )}
             </div>
-          </div>
+          </>}
         </div>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+      {s !== 'image-compare' && <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
         {/* LEFT — settings panel (ZeroPDFs: ~320px, grouped controls). */}
         <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] p-4 space-y-4">
           <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-neutral-500">Settings</div>
           <div className="space-y-3">
-        <select aria-label="Output format" disabled={s === 'remove-background' || isRedaction} value={s === 'remove-background' || isRedaction ? 'image/png' : format} onChange={(e) => { if (isRegionTool) invalidateRegionResult(); setFormat(e.target.value as typeof format); }} className="input-field">
-          {s !== 'remove-background' && !isRedaction && <option value="image/webp">WebP</option>}
-          {s !== 'remove-background' && !isRedaction && <option value="image/jpeg">JPEG</option>}
+        <select aria-label="Output format" disabled={pngOnly} value={pngOnly ? 'image/png' : format} onChange={(e) => { if (isRegionTool) invalidateRegionResult(); setFormat(e.currentTarget.value as typeof format); }} className="input-field">
+          {!pngOnly && <option value="image/webp">WebP</option>}
+          {!pngOnly && <option value="image/jpeg">JPEG</option>}
           <option value="image/png">{s === 'remove-background' ? 'Transparent PNG' : isRedaction ? 'Flattened PNG' : 'PNG'}</option>
         </select>
-        {format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => { if (isRegionTool) invalidateRegionResult(); setQuality(Number(e.target.value)); }} className="w-full" /></label>}
-        {!isRegionTool && <>
+        {shapeExport && format === 'image/jpeg' && <p role="note" className="text-neutral-600 dark:text-neutral-300">JPEG does not support transparency. Transparent areas will be filled with white.</p>}
+        {!pngOnly && format !== 'image/png' && <label>Quality {Math.round(quality * 100)}%<input type="range" min={0.1} max={1} step={0.05} value={quality} onChange={(e) => { if (isRegionTool) invalidateRegionResult(); setQuality(Number(e.currentTarget.value)); }} className="w-full" /></label>}
+        {!isRegionTool && !shapeExport && !fixedPng && <>
         <input type="number" value={width} onChange={(e) => setWidth(Number(e.target.value))} placeholder="Width px (0=keep)" className="input-field" />
         <input type="number" value={height} onChange={(e) => setHeight(Number(e.target.value))} placeholder="Height px (0=keep)" className="input-field" />
         <select value={rotate} onChange={(e) => setRotate(Number(e.target.value))} className="input-field">
@@ -1857,7 +1911,7 @@ export default function ZeroImageStudio({ tool }: { tool: ToolDef }) {
         </div>
       )}
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

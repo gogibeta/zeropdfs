@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import type { ToolDef } from '../data/tools';
 import { wcagContrastRatio } from '../lib/imageEngine';
 import { downloadBlob } from '../lib/sanitize';
+import { rewriteCss } from '../lib/cssFormatting';
 import { CaptionOverlay, CaptionControls, drawCaptionOnCanvas, preloadCaptionDrawing, defaultCaption, type CaptionState } from '../components/CaptionOverlay';
 import {
-  paletteFrom, simulateColorBlindness, formatCss, minifyCss, optimizeSvg, inspectSvg,
+  paletteFrom, simulateColorBlindness, optimizeSvg, inspectSvg,
   ppiCalc, gridCalc, typeScale, spacingScale, blobCss, noiseDataUri, patternCss,
   meshGradientCss, neumorphismCss, glassCss, neoBrutalismCss, buttonCss, textShadowCss,
   FONT_PAIRINGS, clampCss, type PaletteScheme, type PatternKind, type ShadowLayer,
@@ -17,7 +18,7 @@ const SAMPLE_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100
  * cannot be typed into, so exact colours (#000000, #4f46e5) were
  * unenterable and untestable. Commits on blur/Enter when the value is a
  * valid 6-digit hex; otherwise restores the current value. */
-function HexField({ value, onCommit }: { value: string; onCommit: (hex: string) => void }) {
+function HexField({ value, onCommit, label = 'Hex color' }: { value: string; onCommit: (hex: string) => void; label?: string }) {
   return (
     <input
       type="text"
@@ -31,7 +32,7 @@ function HexField({ value, onCommit }: { value: string; onCommit: (hex: string) 
       }}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); }}
       className="input-field min-w-0 font-mono"
-      aria-label="Hex color"
+      aria-label={label}
     />
   );
 }
@@ -113,30 +114,51 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
 
   if (s === 'contrast-checker') {
     const ratio = wcagContrastRatio(c1, c3);
-    const verdict = `Contrast ${ratio.toFixed(2)}:1 — AA Normal ${ratio >= 4.5 ? 'PASS' : 'FAIL'} • AAA ${ratio >= 7 ? 'PASS' : 'FAIL'} • AA Large ${ratio >= 3 ? 'PASS' : 'FAIL'}`;
+    const levels = [
+      { label: 'AA Normal', minimum: 4.5 },
+      { label: 'AA Large', minimum: 3 },
+      { label: 'AAA Normal', minimum: 7 },
+      { label: 'AAA Large', minimum: 4.5 },
+    ];
+    const rounded = ratio.toFixed(2);
+    const roundedUp = levels.find(({ minimum }) => ratio < minimum && Number(rounded) === minimum);
+    const ratioText = roundedUp ? 'Below ' + rounded + ':1' : rounded + ':1';
+    const verdict = 'Contrast: ' + ratioText + '\n' + levels.map(({ label, minimum }) => label + ': ' + (ratio >= minimum ? 'PASS' : 'FAIL')).join('\n');
     return (
       <div className="space-y-4 text-xs">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>Foreground
-            <span className="flex gap-2">
-              <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
-              <HexField value={c1} onCommit={setC1} />
-            </span>
-          </label>
-          <label>Background
-            <span className="flex gap-2">
-              <input type="color" value={c3} onChange={(e) => setC3(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
-              <HexField value={c3} onCommit={setC3} />
-            </span>
-          </label>
+          <div className="space-y-1">
+            <div className="font-semibold">Foreground</div>
+            <div className="flex gap-2">
+              <input type="color" aria-label="Choose foreground color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+              <HexField label="Foreground hex color" value={c1} onCommit={setC1} />
+            </div>
+          </div>
+          <div className="space-y-1">
+            <div className="font-semibold">Background</div>
+            <div className="flex gap-2">
+              <input type="color" aria-label="Choose background color" value={c3} onChange={(e) => setC3(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+              <HexField label="Background hex color" value={c3} onCommit={setC3} />
+            </div>
+          </div>
         </div>
-        <div style={{ backgroundColor: c3, color: c1 }} className="rounded-xl border p-8 text-center">
-          <div className="text-3xl font-bold">{ratio.toFixed(2)}:1</div>
-          <div className="mt-1">AA Normal: {ratio >= 4.5 ? 'PASS' : 'FAIL'} • AAA: {ratio >= 7 ? 'PASS' : 'FAIL'} • AA Large: {ratio >= 3 ? 'PASS' : 'FAIL'}</div>
+        <section aria-label="WCAG contrast result" aria-live="polite" aria-atomic="true" className="space-y-3 rounded-xl border border-neutral-200 bg-white p-4 text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-50">
+          <div className="text-3xl font-bold">{ratioText}</div>
+          <dl className="grid grid-cols-2 gap-2">
+            {levels.map(({ label, minimum }) => (
+              <div key={label} className="flex flex-wrap items-baseline gap-x-1">
+                <dt>{label}:</dt><dd className="font-semibold">{ratio >= minimum ? 'PASS' : 'FAIL'}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <div aria-label="Color pair preview" role="region" className="space-y-1">
+          <div className="font-semibold">Color pair preview</div>
+          <div aria-hidden="true" style={{ backgroundColor: c3, color: c1 }} className="rounded-xl border p-5 text-center text-xl font-bold">Aa Sample text</div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn-primary" onClick={() => copy(verdict)}>{copied ? 'Copied!' : 'Copy result'}</button>
-          <button type="button" className="btn-secondary" onClick={() => dl(`${verdict}\nForeground: ${c1}\nBackground: ${c3}\n`, 'contrast-report.txt')}>Download report</button>
+          <button type="button" className="btn-secondary" onClick={() => dl(verdict + '\nForeground: ' + c1 + '\nBackground: ' + c3 + '\n', 'contrast-report.txt')}>Download report</button>
         </div>
       </div>
     );
@@ -434,19 +456,28 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
 
   if (s === 'css-formatter' || s === 'css-minifier') {
     const isMin = s === 'css-minifier';
-    const out = isMin ? minifyCss(cssInput) : formatCss(cssInput);
-    const saved = Math.max(0, Math.round(((cssInput.length - out.length) / Math.max(1, cssInput.length)) * 100));
+    const { text: out, issue } = rewriteCss(cssInput, isMin ? 'minify' : 'format');
+    const enc = new TextEncoder();
+    const inputBytes = enc.encode(cssInput).byteLength;
+    const outputBytes = enc.encode(out).byteLength;
+    const saved = Math.max(0, Math.round((inputBytes - outputBytes) / Math.max(1, inputBytes) * 100));
+    const ready = !issue && !!cssInput.trim();
     return (
       <div className="space-y-3 text-xs">
-        <textarea rows={7} value={cssInput} onChange={(e) => setCssInput(e.target.value)} placeholder="Paste CSS..." className="input-field font-mono" />
-        <div className="rounded-xl border p-3 font-mono">
-          {isMin ? `In ${cssInput.length} B → ${out.length} B • ${saved}% smaller` : `Formatted ${cssInput.length} B → ${out.length} B (one declaration per line, missing semicolons restored)`}
-        </div>
+        <textarea aria-label="CSS input" spellCheck={false} rows={7} value={cssInput} onChange={(e) => setCssInput(e.target.value)} placeholder="Paste CSS..." className="input-field font-mono" />
+        {issue ? <p role="alert" className="rounded-xl border p-3">{issue} Original input kept; no new download.</p> : (
+          <p role="status" className="rounded-xl border p-3 font-mono">
+            In {inputBytes} B → {outputBytes} B{isMin ? ' • ' + saved + '% smaller' : ''}
+          </p>
+        )}
+        <p className="text-neutral-600 dark:text-neutral-400">Changes layout between CSS statements. Keeps strings, comments, custom values and math intact. Does not validate CSS rules.</p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-primary" onClick={() => copy(out)}>{copied ? 'Copied!' : `Copy ${isMin ? 'Minified' : 'Formatted'} CSS`}</button>
-          <button type="button" className="btn-secondary" onClick={() => dl(out, isMin ? 'minified.css' : 'formatted.css', 'text/css')}>Download .css</button>
+          <button type="button" className="btn-primary" disabled={!ready} onClick={() => copy(out)}>
+            {copied && ready ? 'Copied!' : 'Copy ' + (isMin ? 'Minified' : 'Formatted') + ' CSS'}
+          </button>
+          <button type="button" className="btn-secondary" disabled={!ready} onClick={() => dl(out, isMin ? 'minified.css' : 'formatted.css', 'text/css')}>Download .css</button>
         </div>
-        <pre className="rounded-xl border p-3 font-mono overflow-auto max-h-64 whitespace-pre-wrap">{out}</pre>
+        <pre aria-label={issue ? 'Original CSS' : 'CSS output'} className="rounded-xl border p-3 font-mono overflow-auto max-h-64 whitespace-pre-wrap">{out}</pre>
       </div>
     );
   }
@@ -490,29 +521,38 @@ export default function ZeroDesignCssTools({ tool }: { tool: ToolDef }) {
   }
 
   if (s === 'color-blindness-simulator') {
-    const types = ['protanopia', 'deuteranopia', 'tritanopia', 'achromatopsia'] as const;
+    const views = [
+      { type: 'protanopia', label: 'Protanopia', method: 'Machado model · full severity' },
+      { type: 'deuteranopia', label: 'Deuteranopia', method: 'Machado model · full severity' },
+      { type: 'tritanopia', label: 'Tritanopia', method: 'Illustrative blue–yellow approximation' },
+      { type: 'achromatopsia', label: 'Achromatopsia', method: 'Luminance-based grayscale illustration' },
+    ] as const;
+    const simulations = views.map((view) => ({ ...view, hex: simulateColorBlindness(c1, view.type) }));
+    const note = 'These are design previews, not a test of color vision or a prediction of how someone sees. Check text contrast separately.';
     return (
       <div className="space-y-4 text-xs">
-        <label>Color to test
-          <span className="flex gap-2">
-            <input type="color" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
-            <HexField value={c1} onCommit={setC1} />
-          </span>
-        </label>
+        <div className="space-y-1">
+          <div className="font-semibold">Color to test</div>
+          <div className="flex gap-2">
+            <input type="color" aria-label="Choose color to test" value={c1} onChange={(e) => setC1(e.target.value)} className="block h-10 w-14 shrink-0 rounded border" />
+            <HexField label="Hex color to test" value={c1} onCommit={setC1} />
+          </div>
+        </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border p-4 text-center">
             <div className="h-16 rounded-lg" style={{ backgroundColor: c1 }} />
-            <div className="font-mono mt-2">Original {c1}</div>
+            <div className="font-mono mt-2">Original: {c1}</div>
           </div>
-          {types.map((t) => (
-            <div key={t} className="rounded-xl border p-4 text-center">
-              <div className="h-16 rounded-lg" style={{ backgroundColor: simulateColorBlindness(c1, t) }} />
-              <div className="font-mono mt-2 capitalize">{t}: {simulateColorBlindness(c1, t)}</div>
+          {simulations.map(({ type, label, method, hex }) => (
+            <div key={type} className="rounded-xl border p-4 text-center">
+              <div className="h-16 rounded-lg" style={{ backgroundColor: hex }} />
+              <div className="font-mono mt-2">{label}: {hex}</div>
+              <div className="mt-1 text-neutral-600 dark:text-neutral-300">{method}</div>
             </div>
           ))}
         </div>
-        <p className="text-neutral-500">Simulated with the Machado matrices (protanopia / deuteranopia / tritanopia / achromatopsia). Check that text on this color stays readable in every view — pair it with the contrast checker.</p>
-        <button type="button" className="btn-primary" onClick={() => copy(types.map((t) => `${t}: ${simulateColorBlindness(c1, t)}`).join('\n'))}>{copied ? 'Copied!' : 'Copy all simulations'}</button>
+        <p className="text-neutral-600 dark:text-neutral-300">{note}</p>
+        <button type="button" className="btn-primary" onClick={() => copy(['Original: ' + c1, ...simulations.map(({ label, method, hex }) => label + ': ' + hex + ' (' + method + ')'), note].join('\n'))}>{copied ? 'Copied!' : 'Copy all simulations'}</button>
       </div>
     );
   }

@@ -22,6 +22,13 @@ const FLIP: Record<string, string> = {
   '.':'˙',',':"'",'!':'¡','?':'¿','(':')',')':'(','[':']',']':'[','{':'}','}':'{','<':'>','>':'<','&':'⅋','_':'‾','"':'„',"'":',',
 };
 
+const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : undefined;
+function textClusters(text: string): string[] {
+  // Native graphemes retain joined emoji and combining marks. Even the
+  // fallback keeps whole code points instead of splitting surrogate pairs.
+  return segmenter ? Array.from(segmenter.segment(text), item => item.segment) : Array.from(text);
+}
+
 function transformBySlug(slug: string, text: string, findStr = '', repStr = '', extra = ''): string {
   const words = text.trim().split(/[\s_\-]+/).filter(Boolean);
   switch (slug) {
@@ -54,8 +61,8 @@ function transformBySlug(slug: string, text: string, findStr = '', repStr = '', 
     case 'smart-quotes': return text.replace(/(^|\s)"/g, '$1“').replace(/"/g, '”').replace(/(^|\s)'/g, '$1‘').replace(/'/g, '’');
     case 'rot13': return text.replace(/[a-zA-Z]/g, (c) => String.fromCharCode((c <= 'Z' ? 90 : 122) >= (c.charCodeAt(0) + 13) ? c.charCodeAt(0) + 13 : c.charCodeAt(0) - 13));
     case 'morse-code': return text.toLowerCase().split('').map((c) => MORSE[c] || (c === ' ' ? '/' : '')).filter(Boolean).join(' ');
-    case 'strikethrough-text': return text.split('').map((c) => c + '\u0336').join('');
-    case 'upside-down-text': return text.split('').map((c) => FLIP[c] || c).reverse().join('');
+    case 'strikethrough-text': return textClusters(text).map((c) => c + '\u0336').join('');
+    case 'upside-down-text': return textClusters(text).map((c) => FLIP[c] ?? c).reverse().join('');
     case 'bold-text-generator': return text.replace(/[A-Za-z]/g, (c) => String.fromCodePoint(c.charCodeAt(0) + (c <= 'Z' ? 0x1D400 - 65 : 0x1D41A - 97)));
     case 'fancy-text-generator': return fancyText(text, extra || 'bold');
     case 'cursive-text-generator': return fancyText(text, 'script');
@@ -69,7 +76,11 @@ function transformBySlug(slug: string, text: string, findStr = '', repStr = '', 
     // @example inside an email address is not a mention — emails are
     // stripped first.
     case 'extract-mentions': return extractMentions(text).join('\n');
-    case 'extract-numbers': return (text.match(/-?\d+(\.\d+)?/g) || []).join('\n');
+    case 'extract-numbers': {
+      // Retain Unicode minus, and read .5/-.5 as decimals without treating
+      // the next component of a dot-separated version like 1.2.3 as .3.
+      return Array.from(text.matchAll(/[-−]?\d+(?:\.\d+)?|[-−]\.\d+|(?:^|[^\d.])(\.\d+)/g), m => m[1] ?? m[0]).join('\n');
+    }
     // US 3-3-4, Indian +91 5+5, and international formats.
     case 'extract-phone-numbers': return extractPhones(text).join('\n');
     // Emails, phones, cards (13–19 digits), IPv4, plus a custom pattern.

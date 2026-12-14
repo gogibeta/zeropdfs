@@ -324,58 +324,85 @@ export async function cropOrResizePdf(
   bytes: Uint8Array,
   opts: { marginTop: number; marginRight: number; marginBottom: number; marginLeft: number; preset?: 'keep' | 'a4' | 'letter' }
 ): Promise<Uint8Array> {
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  if (opts.preset && opts.preset !== 'keep') {
-    const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;
-    const out = await PDFDocument.create();
-    const embedded = await out.embedPdf(src, src.getPageIndices());
-    for (const ep of embedded) {
-      const page = out.addPage([tw, th]);
-      const scale = Math.min((tw - opts.marginLeft - opts.marginRight) / ep.width, (th - opts.marginTop - opts.marginBottom) / ep.height);
-      const dw = ep.width * scale;
-      const dh = ep.height * scale;
-      page.drawPage(ep, { x: (tw - dw) / 2, y: (th - dh) / 2, width: dw, height: dh });
-    }
-    return out.save({ useObjectStreams: true });
+  const { marginLeft: left, marginRight: right, marginTop: top, marginBottom: bottom } = opts;
+  if (![left, right, top, bottom].every(n => Number.isFinite(n) && n >= 0)) {
+    throw new Error('Margins must be non-negative numbers. No file was saved.');
   }
-  src.getPages().forEach((p) => {
-    const { width, height } = p.getSize();
-    const x = Math.min(width - 20, Math.max(0, opts.marginLeft));
-    const y = Math.min(height - 20, Math.max(0, opts.marginBottom));
-    const w = Math.max(20, width - opts.marginLeft - opts.marginRight);
-    const h = Math.max(20, height - opts.marginTop - opts.marginBottom);
-    p.setCropBox(x, y, w, h);
-    p.setMediaBox(x, y, w, h);
-  });
-  return src.save({ useObjectStreams: true });
+  const src = await PDFDocument.load(bytes, { updateMetadata: false });
+  const pages = src.getPages();
+  if (!pages.length) throw new Error('This PDF has no pages. No file was saved.');
+  const cropOnly = !opts.preset || opts.preset === 'keep';
+  if (cropOnly && left + right + top + bottom === 0) return bytes;
+  const layout = await import('./pdfViewportLayout');
+  layout.assertUnsignedLayout(src);
+  const pdf = await loadPdfJs(bytes);
+  try {
+    if (cropOnly) {
+      // Edit boxes within the existing display viewport instead of resetting
+      // the MediaBox origin or treating display top/left as raw PDF axes.
+      for (const [index, page] of pages.entries()) {
+        const view = (await pdf.getPage(index + 1)).getViewport({ scale: 1 });
+        if (!(view.width - left - right >= 1 && view.height - top - bottom >= 1)) {
+          throw new Error(`The margins leave no usable area on page ${index + 1}. Reduce the margins. No file was saved.`);
+        }
+        const b = layout.displayRectToPdf(view, left, top, view.width - right, view.height - bottom);
+        page.setMediaBox(b.left, b.bottom, b.right - b.left, b.top - b.bottom);
+        page.setCropBox(b.left, b.bottom, b.right - b.left, b.top - b.bottom);
+      }
+      return await src.save({ useObjectStreams: true, updateFieldAppearances: false });
+    }
+    const [tw, th] = opts.preset === 'a4' ? PageSizes.A4 : PageSizes.Letter;
+    const width = tw - left - right, height = th - top - bottom;
+    if (!(width >= 1 && height >= 1)) throw new Error('The requested margins do not fit the target page size. No file was saved.');
+    const out = await PDFDocument.create({ updateMetadata: false });
+    const visible = await layout.readVisibleLayout(pdf, src, out);
+    const placements = visible.pages.map(p => {
+      const scale = Math.min(width / p.view.width, height / p.view.height);
+      // Center within the *requested content area*, not the whole paper.
+      const place = { dest: out.addPage([tw, th]), x: left + (width - p.view.width * scale) / 2,
+        y: bottom + (height - p.view.height * scale) / 2, scale };
+      layout.drawVisibleLayout(p, place);
+      return place;
+    });
+    layout.writeVisibleNavigation(out, visible.pages, placements, visible.bookmarks);
+    return await out.save({ useObjectStreams: true });
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
 }
 
 export async function nUpPdf(bytes: Uint8Array, pagesPerSheet: 2 | 4 | 6 | 9 | 16, landscape = true): Promise<Uint8Array> {
-  const src = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const out = await PDFDocument.create();
-  const embedded = await out.embedPdf(src, src.getPageIndices());
+  const src = await PDFDocument.load(bytes, { updateMetadata: false });
+  if (!src.getPageCount()) throw new Error('This PDF has no pages. No file was saved.');
+  const out = await PDFDocument.create({ updateMetadata: false });
+  const layout = await import('./pdfViewportLayout');
   const gridMap: Record<number, [number, number]> = { 2: [2, 1], 4: [2, 2], 6: [3, 2], 9: [3, 3], 16: [4, 4] };
   const [cols, rows] = gridMap[pagesPerSheet];
   const [pw, ph] = landscape ? [PageSizes.A4[1], PageSizes.A4[0]] : PageSizes.A4;
   const margin = 18;
   const cellW = (pw - margin * 2) / cols;
   const cellH = (ph - margin * 2) / rows;
-  for (let i = 0; i < embedded.length; i += pagesPerSheet) {
-    const sheet = out.addPage([pw, ph]);
-    for (let j = 0; j < pagesPerSheet && i + j < embedded.length; j++) {
-      const ep = embedded[i + j];
-      const c = j % cols;
-      const r = Math.floor(j / cols);
-      const scale = Math.min((cellW - 8) / ep.width, (cellH - 8) / ep.height);
-      const dw = ep.width * scale;
-      const dh = ep.height * scale;
-      const x = margin + c * cellW + (cellW - dw) / 2;
-      const y = ph - margin - (r + 1) * cellH + (cellH - dh) / 2;
-      sheet.drawPage(ep, { x, y, width: dw, height: dh });
-      sheet.drawRectangle({ x: margin + c * cellW + 2, y: ph - margin - (r + 1) * cellH + 2, width: cellW - 4, height: cellH - 4, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.5 });
+  const pdf = await loadPdfJs(bytes);
+  try {
+    const visible = await layout.readVisibleLayout(pdf, src, out);
+    const placements: import('./pdfViewportLayout').Placement[] = [];
+    for (let i = 0; i < visible.pages.length; i += pagesPerSheet) {
+      const sheet = out.addPage([pw, ph]);
+      for (let j = 0; j < pagesPerSheet && i + j < visible.pages.length; j++) {
+        const item = visible.pages[i + j], c = j % cols, r = Math.floor(j / cols);
+        const scale = Math.min((cellW - 8) / item.view.width, (cellH - 8) / item.view.height);
+        const place = { dest: sheet, x: margin + c * cellW + (cellW - item.view.width * scale) / 2,
+          y: ph - margin - (r + 1) * cellH + (cellH - item.view.height * scale) / 2, scale };
+        layout.drawVisibleLayout(item, place);
+        placements.push(place);
+        sheet.drawRectangle({ x: margin + c * cellW + 2, y: ph - margin - (r + 1) * cellH + 2, width: cellW - 4, height: cellH - 4, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.5 });
+      }
     }
+    layout.writeVisibleNavigation(out, visible.pages, placements, visible.bookmarks);
+    return await out.save({ useObjectStreams: true });
+  } finally {
+    await pdf.loadingTask.destroy();
   }
-  return out.save({ useObjectStreams: true });
 }
 
 export async function flipPdf(bytes: Uint8Array, direction: 'horizontal' | 'vertical' | 'both'): Promise<Uint8Array> {

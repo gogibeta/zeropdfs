@@ -1171,7 +1171,19 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
       const disc = b * b - 4 * a * c;
       if (a === 0) return 'a must be non-zero for a quadratic equation.';
       if (disc < 0) return `Complex roots: ${(-b / (2 * a)).toFixed(3)} ± ${(Math.sqrt(-disc) / (2 * a)).toFixed(3)}i`;
-      return `x₁ = ${((-b + Math.sqrt(disc)) / (2 * a)).toFixed(4)} • x₂ = ${((-b - Math.sqrt(disc)) / (2 * a)).toFixed(4)} (Δ = ${disc.toFixed(2)})`;
+      const sqrtDisc = Math.sqrt(disc);
+      // Choose the numerator with matching signs, then use x₁x₂=c/a.
+      // This avoids subtracting two nearly equal numbers for the small root.
+      const q = -0.5 * (b + (b >= 0 ? sqrtDisc : -sqrtDisc));
+      const same = -b / (2 * a);
+      const big = disc === 0 || q === 0 ? same : q / a;
+      const small = disc === 0 || q === 0 ? same : c / q;
+      const [x1, x2] = b >= 0 ? [small, big] : [big, small];
+      const formatRoot = (x: number) => {
+        const fixed = x.toFixed(4);
+        return x !== 0 && Number(fixed) === 0 ? x.toExponential(4) : fixed;
+      };
+      return `x₁ = ${formatRoot(x1)} • x₂ = ${formatRoot(x2)} (Δ = ${disc.toFixed(2)})`;
     }
     if (s === 'gcd-lcm') {
       // The third number used to be ignored — it now joins the calculation

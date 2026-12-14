@@ -427,7 +427,9 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
         } else {
           const out = await cropOrResizePdf(bytes0, { marginTop: cropMargins.top, marginRight: cropMargins.right, marginBottom: cropMargins.bottom, marginLeft: cropMargins.left, preset: resizePreset });
           saveBytes(out, `${base}_resized.pdf`);
-          setStatus(`Cropped/resized (${formatBytes(out.byteLength)}).`);
+          setStatus(resizePreset === 'keep'
+            ? out === bytes0 ? 'No crop margins requested. Saved the unchanged PDF.' : `Cropped from the displayed page edges (${formatBytes(out.byteLength)}).`
+            : `Fitted the visible pages to ${resizePreset === 'a4' ? 'A4 (595.28 × 841.89 pt)' : 'US Letter (612 × 792 pt)'} (${formatBytes(out.byteLength)}).`);
         }
       } else if (slug === 'split-pdf-by-size') {
         if (!Number.isSafeInteger(sizeCapKB) || sizeCapKB < 20) throw new Error('Enter a whole number of at least 20 KB.');
@@ -734,6 +736,9 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
               <input type="number" min={0} max={300} value={cropMargins[side]} onChange={(e) => setCropMargins((m) => ({ ...m, [side]: Number(e.target.value) }))} className="input-field" />
             </label>
           ))}
+          {!cropAutoTrim && (resizePreset === 'keep'
+            ? <p className="text-xs text-neutral-600 dark:text-neutral-400 sm:col-span-2">Margins are measured from the displayed page edges. Cropping hides content outside the new bounds; it does not securely remove it.</p>
+            : <p className="text-xs text-neutral-600 dark:text-neutral-400 sm:col-span-2">Fits the visible pages inside these paper margins. Simple web links and local page links are kept. Unsupported forms, annotations and other interactive features stop the export rather than disappearing.</p>)}
         </div>
       )}
 
@@ -891,6 +896,7 @@ export default function EssentialPdfTools({ tool }: { tool: ToolDef }) {
               {[2, 4, 6, 9, 16].map((n) => <option key={n} value={n}>{n} pages per sheet</option>)}
             </select>
           )}
+          {!bookletMode && <p className="text-xs text-neutral-600 dark:text-neutral-400">Keeps the displayed rotation and crop on each A4 sheet. Simple web links and local page links are kept; unsupported interactive features stop the export.</p>}
           {bookletMode && <p className="text-neutral-500">Print double-sided, flip on the short edge, then fold the stack in half — pages come out in reading order.</p>}
         </div>
       )}

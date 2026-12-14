@@ -85,72 +85,42 @@ export function paletteFrom(base: string, scheme: PaletteScheme): string[] {
   }
 }
 
-// Machado et al. (2009) colour-vision-deficiency simulation matrices.
-const CVD: Record<string, number[][]> = {
-  protanopia: [[0.567, 0.433, 0], [0.558, 0.442, 0], [0, 0.242, 0.758]],
-  deuteranopia: [[0.625, 0.375, 0], [0.7, 0.3, 0], [0, 0.3, 0.7]],
-  tritanopia: [[0.95, 0.05, 0], [0, 0.433, 0.567], [0, 0.475, 0.525]],
-  achromatopsia: [[0.299, 0.587, 0.114], [0.299, 0.587, 0.114], [0.299, 0.587, 0.114]],
+type ColorVisionPreview = 'protanopia' | 'deuteranopia' | 'tritanopia' | 'achromatopsia';
+
+// Full-severity Machado model coefficients, recorded in Colour's reference tables.
+// Apply only on linear-light sRGB before gamut clipping and sRGB encoding.
+const MACHADO = {
+  protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.011820, 0.042940, 0.968881]],
+} as const;
+
+const srgbToLinear = (channel: number) => {
+  const x = channel / 255;
+  return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
 };
-export function simulateColorBlindness(hex: string, type: keyof typeof CVD): string {
+
+const linearToSrgb = (channel: number) => {
+  const x = Math.max(0, Math.min(1, channel));
+  return 255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+};
+
+export function simulateColorBlindness(hex: string, type: ColorVisionPreview): string {
   const rgb = hexToRgb(hex);
   if (!rgb) return hex;
-  const m = CVD[type];
-  const r = m[0][0] * rgb.r + m[0][1] * rgb.g + m[0][2] * rgb.b;
-  const g = m[1][0] * rgb.r + m[1][1] * rgb.g + m[1][2] * rgb.b;
-  const b = m[2][0] * rgb.r + m[2][1] * rgb.g + m[2][2] * rgb.b;
-  return rgbToHex(r, g, b);
-}
-
-/** Real CSS formatter: one declaration per line, braces on their own lines. */
-export function formatCss(css: string): string {
-  const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  const tokens = noComments
-    .replace(/\s+/g, ' ')
-    .replace(/\s*([{}:;,])\s*/g, '$1')
-    .trim();
-  let depth = 0;
-  let out = '';
-  let buf = '';
-  const flush = () => {
-    let t = buf.trim();
-    // A declaration flushed without its ';' (e.g. the last one before '}')
-    // gets one — a formatter normalizes, it never drops punctuation.
-    if (t && depth > 0 && t.includes(':') && !t.endsWith(';')) t += ';';
-    if (t) out += '  '.repeat(depth) + t + '\n';
-    buf = '';
-  };
-  for (const ch of tokens) {
-    if (ch === '{') {
-      out += '  '.repeat(depth) + buf.trim() + ' {\n';
-      buf = '';
-      depth++;
-    } else if (ch === '}') {
-      flush();
-      depth = Math.max(0, depth - 1);
-      out += '  '.repeat(depth) + '}\n';
-    } else if (ch === ';') {
-      buf += ';';
-      flush();
-    } else {
-      buf += ch;
-    }
+  if (type === 'tritanopia') {
+    // Legacy illustrative blue–yellow approximation on display RGB, not Machado.
+    return rgbToHex(0.95 * rgb.r + 0.05 * rgb.g, 0.433 * rgb.g + 0.567 * rgb.b, 0.475 * rgb.g + 0.525 * rgb.b);
   }
-  flush();
-  return out.trim() + '\n';
+  const [r, g, b] = [rgb.r, rgb.g, rgb.b].map(srgbToLinear);
+  if (type === 'achromatopsia') {
+    const gray = linearToSrgb(0.2126 * r + 0.7152 * g + 0.0722 * b);
+    return rgbToHex(gray, gray, gray);
+  }
+  const [red, green, blue] = MACHADO[type].map(([x, y, z]) => linearToSrgb(x * r + y * g + z * b));
+  return rgbToHex(red, green, blue);
 }
 
-/** Real CSS minifier: strip comments, collapse whitespace, shorten hex, drop last `;`. */
-export function minifyCss(css: string): string {
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/\s+/g, ' ')
-    .replace(/\s*([{}:;,>+~])\s*/g, '$1')
-    .replace(/;}/g, '}')
-    .replace(/#([0-9a-fA-F])\1([0-9a-fA-F])\2([0-9a-fA-F])\3/g, '#$1$2$3')
-    .replace(/:0(px|em|rem|%|vh|vw)/g, ':0')
-    .trim();
-}
+export { formatCss, minifyCss } from './cssFormatting';
 
 export interface SvgOptimizeResult {
   svg: string;
