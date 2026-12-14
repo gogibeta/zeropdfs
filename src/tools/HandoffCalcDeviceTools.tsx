@@ -46,9 +46,7 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     'grade-calculator': [88, 92, 85],
     'gpa-calculator': [3.7, 3.3, 4.0],
     'test-grade-calculator': [42, 50, 0],
-    'final-grade-calculator': [84, 90, 30],
     'cgpa-calculator': [8.4, 8.8, 9.1],
-    'attendance-calculator': [32, 40, 75],
     'macro-calculator': [2200, 30, 40],
     'bac-calculator': [3, 75, 2],
     'water-intake-calculator': [70, 30, 0],
@@ -329,6 +327,10 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
         </div>
       </div>
     );
+  }
+
+  if (s === 'attendance-calculator' || s === 'final-grade-calculator') {
+    return <AcademicCalculator key={s} attendance={s === 'attendance-calculator'} />;
   }
 
   // ---- Batch 8: dedicated branches (were generic-template echoes) ----
@@ -820,9 +822,7 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     'grade-calculator': ['Assignment 1 Score (%)', 'Assignment 2 Score (%)', 'Assignment 3 Score (%)'],
     'gpa-calculator': ['Course 1 GPA (0–4)', 'Course 2 GPA (0–4)', 'Course 3 GPA (0–4)'],
     'test-grade-calculator': ['Correct Answers', 'Total Questions', 'Bonus Points'],
-    'final-grade-calculator': ['Current Grade (%)', 'Desired Final Grade (%)', 'Final Exam Weight (%)'],
     'cgpa-calculator': ['Semester 1 SGPA', 'Semester 2 SGPA', 'Semester 3 SGPA'],
-    'attendance-calculator': ['Classes Attended', 'Total Classes Held', 'Required Attendance (%)'],
     'macro-calculator': ['Daily Calories (kcal)', 'Protein (%)', 'Carbs (%)'],
     'bac-calculator': ['Standard Drinks', 'Body Weight (kg)', 'Hours Elapsed'],
     'water-intake-calculator': ['Body Weight (kg)', 'Exercise (min/day)', 'Warm Climate Bonus (0/1)'],
@@ -869,21 +869,9 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
       const letter = pct >= 90 ? 'A' : pct >= 80 ? 'B' : pct >= 70 ? 'C' : pct >= 60 ? 'D' : 'F';
       return `Score: ${a + c} / ${b} = ${pct.toFixed(2)}% (Grade: ${letter})`;
     }
-    if (s === 'final-grade-calculator') {
-      const w = Math.max(1, c) / 100;
-      const req = (b - a * (1 - w)) / w;
-      return `Score Needed on Final Exam (${c}% weight): ${req.toFixed(1)}%`;
-    }
     if (s === 'cgpa-calculator') {
       const cgpa = (a + b + c) / 3;
       return `CGPA: ${cgpa.toFixed(2)} / 10 • Approx. Percentage (×9.5): ${(cgpa * 9.5).toFixed(2)}%`;
-    }
-    if (s === 'attendance-calculator') {
-      const pct = b > 0 ? (a / b) * 100 : 0;
-      const target = Math.max(1, Math.min(99, c)) / 100;
-      const canBunk = Math.floor(a / target - b);
-      const mustAttend = Math.ceil((target * b - a) / (1 - target));
-      return `Current Attendance: ${pct.toFixed(2)}% (${a}/${b}) • ${pct >= c ? `You can safely miss ${Math.max(0, canBunk)} more class(es).` : `Attend next ${Math.max(1, mustAttend)} consecutive class(es) to reach ${c}%.`}`;
     }
     if (s === 'macro-calculator') {
       const pG = Math.round((a * (b / 100)) / 4);
@@ -1069,6 +1057,132 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
           downloadBlob(new Blob([rows.join('\n')], { type: 'text/csv' }), 'amortization_schedule.csv');
         }}>Export Amortization CSV</button>
       )}
+    </div>
+  );
+}
+
+type AcademicPercent = { numerator: bigint; scale: bigint };
+
+// Keep raw inputs in these two calculators. Percent arithmetic remains exact
+// through comparisons and rounding, even at 0/100 or a decimal threshold.
+function academicPercent(raw: string): AcademicPercent | null {
+  const text = raw.trim();
+  if (text.length > 32) return null;
+  const m = /^([+-]?)(?:(\d+)(?:\.(\d+))?|\.(\d+))$/.exec(text);
+  if (!m) return null;
+  const fraction = m[3] ?? m[4] ?? '';
+  const scale = 10n ** BigInt(fraction.length);
+  const numerator = (BigInt(m[2] ?? '0') * scale + BigInt(fraction || '0')) * (m[1] === '-' ? -1n : 1n);
+  return numerator >= 0n && numerator <= 100n * scale ? { numerator, scale } : null;
+}
+
+function academicCount(raw: string): bigint | null {
+  const text = raw.trim();
+  if (text.length > 32 || !/^\+?\d+$/.test(text)) return null;
+  const n = BigInt(text);
+  return n <= BigInt(Number.MAX_SAFE_INTEGER) ? n : null;
+}
+
+function AcademicCalculator({ attendance }: { attendance: boolean }) {
+  const labels = attendance
+    ? ['Classes Attended', 'Total Classes Held', 'Required Attendance (%)']
+    : ['Current Grade (%)', 'Desired Final Grade (%)', 'Final Exam Weight (%)'];
+  const [raw, setRaw] = useState(attendance ? ['32', '40', '75'] : ['84', '90', '30']);
+  const errors = raw.map((v, i) => !v.trim()
+    ? 'Enter ' + labels[i].replace(/ \(%\)$/, '').toLowerCase() + '.'
+    : attendance && i < 2
+      ? academicCount(v) === null ? 'Enter a non-negative whole class count up to 9,007,199,254,740,991.' : ''
+      : academicPercent(v) === null ? 'Enter a decimal percentage from 0 to 100 (up to 32 characters).' : '');
+  const lastLabel = raw[2].trim().replace(/^\+/, '').replace(/^\./, '0.');
+  let result = '';
+  let roundingNote = false;
+
+  if (!errors.some(Boolean)) {
+    if (attendance) {
+      const attended = academicCount(raw[0])!;
+      const held = academicCount(raw[1])!;
+      const target = academicPercent(raw[2])!;
+      const numerator = target.numerator;
+      const denominator = 100n * target.scale;
+      if (attended > held) {
+        errors[0] = 'Classes attended cannot exceed classes held.';
+      } else if (held === 0n) {
+        result = 'No attendance history yet. A percentage is unavailable until at least one class has been held.';
+      } else {
+        const pctHundredths = (2n * attended * 10_000n + held) / (2n * held);
+        const pct = `${pctHundredths / 100n}.${String(pctHundredths % 100n).padStart(2, '0')}`;
+        const delta = attended * denominator - held * numerator;
+        let advice: string;
+        if (numerator === 0n) {
+          advice = 'A 0% target has no attendance minimum.';
+        } else if (numerator === denominator && delta < 0n) {
+          advice = 'You cannot reach 100% attendance after missing a class, regardless of how many future classes you attend.';
+        } else if (delta >= 0n) {
+          advice = `You can safely miss ${delta / numerator} more class(es).`;
+        } else {
+          const improvement = denominator - numerator;
+          const needed = (-delta + improvement - 1n) / improvement;
+          advice = `Attend next ${needed} consecutive class(es) to reach ${lastLabel}%.`;
+        }
+        result = `Current Attendance: ${pct}% (${attended}/${held}) • ${advice}`;
+        roundingNote = attendance && numerator > 0n && numerator < denominator;
+      }
+    } else {
+      const current = academicPercent(raw[0])!;
+      const target = academicPercent(raw[1])!;
+      const weight = academicPercent(raw[2])!;
+      const fullWeight = 100n * weight.scale;
+      const combinedScales = current.scale * target.scale;
+      const remaining = target.numerator * current.scale * fullWeight
+        - current.numerator * (fullWeight - weight.numerator) * target.scale;
+      const examFactor = weight.numerator * combinedScales;
+      if (weight.numerator === 0n) {
+        result = remaining <= 0n
+          ? 'Target already met. A 0% exam weight leaves your current grade unchanged.'
+          : 'Target cannot be reached through this exam. A 0% exam weight leaves your current grade unchanged.';
+      } else if (remaining <= 0n) {
+        result = 'Target already met even with a score of 0% on the final exam.';
+      } else if (remaining > 100n * examFactor) {
+        result = 'Target cannot be reached even with a score of 100% on the final exam.';
+      } else {
+        // Round up to a tenth: a displayed minimum must actually meet the target.
+        const tenths = (remaining * 10n + examFactor - 1n) / examFactor;
+        result = `Score Needed on Final Exam (${lastLabel}% weight): at least ${tenths / 10n}.${tenths % 10n}%`;
+      }
+    }
+  }
+
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {labels.map((label, i) => {
+          const errorId = `academic-${attendance ? 'attendance' : 'final'}-${i}-error`;
+          return (
+            <div key={label} className="min-w-0">
+              <label>
+                {label}
+                <input
+                  type="text"
+                  inputMode={attendance && i < 2 ? 'numeric' : 'decimal'}
+                  className="input-field mt-1 font-mono"
+                  aria-invalid={errors[i] ? true : undefined}
+                  aria-describedby={errors[i] ? errorId : undefined}
+                  value={raw[i]}
+                  onChange={(e) => {
+                    const next = e.currentTarget.value;
+                    setRaw((prev) => prev.map((v, j) => j === i ? next : v));
+                  }}
+                />
+              </label>
+              {errors[i] && <p id={errorId} className="mt-1 text-red-700 dark:text-red-300">{errors[i]}</p>}
+            </div>
+          );
+        })}
+      </div>
+      <div role="status" aria-atomic="true" className="rounded-xl border-2 border-[#1a1917]/20 dark:border-[#e8e2d5]/20 bg-neutral-50 dark:bg-[#191816] p-5 font-mono text-sm font-bold break-words">
+        {result || 'Enter valid values above to calculate a result.'}
+      </div>
+      {roundingNote && <p>Advice is based on the exact attendance rate before rounding.</p>}
     </div>
   );
 }

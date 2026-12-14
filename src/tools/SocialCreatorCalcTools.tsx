@@ -259,18 +259,54 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
           downloadBlob(await burnCaptionIntoBlob(r.blob, caption), `${base}_${w}x${h}.png`);
           setStatus(`Exported exact ${w}×${h}px PNG.`);
         } else {
+          const count = slidesCount;
           const img = await fileToImage(f0);
+          const { naturalWidth: width, naturalHeight: height } = img;
+          if (width < count) {
+            const fix = width >= 2
+              ? `Choose ${width} slides or fewer, or use a wider image.`
+              : `Use an image at least 2 pixels wide. ${count} slides need at least ${count} pixels of width.`;
+            throw new Error(`Cannot make ${count} slides from an image ${width} ${width === 1 ? 'pixel' : 'pixels'} wide. ${fix}`);
+          }
+          const slideWidth = 1080, slideHeight = 1350;
           const zip = new JSZip();
-          const sw = Math.floor(img.naturalWidth / slidesCount);
-          for (let i = 0; i < slidesCount; i++) {
-            const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
-            c.getContext('2d')!.drawImage(img, i * sw, 0, sw, img.naturalHeight, 0, 0, 1080, 1350);
-            drawCaptionOnCanvas(c.getContext('2d')!, caption, 1080, 1350);
-            const b = await new Promise<Blob>((res) => c.toBlob((bl) => res(bl!), 'image/png'));
+          for (let i = 0; i < count; i++) {
+            // Shared integer boundaries cover the whole source, including any remainder.
+            const left = Math.floor(i * width / count);
+            const stripWidth = Math.floor((i + 1) * width / count) - left;
+            const c = document.createElement('canvas'); c.width = slideWidth; c.height = slideHeight;
+            const ctx = c.getContext('2d');
+            if (!ctx) throw new Error('Could not prepare the slide canvas. No ZIP was exported.');
+            if (stripWidth === slideWidth && height === slideHeight) {
+              ctx.drawImage(img, left, 0, stripWidth, height, 0, 0, slideWidth, slideHeight);
+            } else {
+              // Crop before resizing: filtering directly from the whole image can
+              // read neighboring columns, visibly blending single-column strips.
+              const strip = typeof createImageBitmap === 'function'
+                ? await createImageBitmap(img, left, 0, stripWidth, height, { resizeWidth: slideWidth, resizeHeight: slideHeight }).catch(() => null)
+                : null;
+              if (strip) {
+                try { ctx.drawImage(strip, 0, 0, slideWidth, slideHeight); }
+                finally { strip.close(); }
+              } else {
+                // Bound the temporary native-size surface on browsers without bitmap cropping.
+                if (stripWidth > 4096 || height > 4096) throw new Error('This browser could not resize the full-size panorama. Try a smaller image. No ZIP was exported.');
+                const crop = document.createElement('canvas'); crop.width = stripWidth; crop.height = height;
+                const cropCtx = crop.getContext('2d');
+                if (!cropCtx) throw new Error('Could not crop the complete slide. No ZIP was exported.');
+                try {
+                  cropCtx.drawImage(img, left, 0, stripWidth, height, 0, 0, stripWidth, height);
+                  ctx.drawImage(crop, 0, 0, slideWidth, slideHeight);
+                } finally { crop.width = crop.height = 0; }
+              }
+            }
+            drawCaptionOnCanvas(ctx, caption, slideWidth, slideHeight);
+            const b = await new Promise<Blob>((resolve, reject) => c.toBlob((blob) => blob
+              ? resolve(blob) : reject(new Error('Could not encode a slide. No ZIP was exported.')), 'image/png'));
             zip.file(`slide_${i + 1}.png`, b);
           }
-          downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_ig_carousel_${slidesCount}.zip`);
-          setStatus(`Exported ${slidesCount} seamless 1080×1350 carousel slides in ZIP!`);
+          downloadBlob(await zip.generateAsync({ type: 'blob' }), `${base}_ig_carousel_${count}.zip`);
+          setStatus(`Exported ${count} 1080×1350 PNG slides in ZIP.`);
         }
       } catch (e) { setError((e as Error).message); }
     };
@@ -278,12 +314,15 @@ export default function SocialCreatorCalcTools({ tool }: { tool: ToolDef }) {
       <div className="space-y-4 text-xs">
         <DropZone accept="image/*" files={files} onFiles={setFiles} />
         {s === 'instagram-carousel-splitter' && (
-          <label className="block max-w-xs">Number of Slides ({slidesCount})<input type="range" min={2} max={10} value={slidesCount} onChange={(e) => setSlidesCount(Number(e.target.value))} className="w-full" /></label>
+          <div className="space-y-2">
+            <label className="block max-w-xs">Number of Slides ({slidesCount})<input type="range" min={2} max={10} value={slidesCount} aria-describedby="carousel-slide-sizing" onChange={(e) => setSlidesCount(Number(e.target.value))} className="w-full" /></label>
+            <p id="carousel-slide-sizing" className="text-neutral-600 dark:text-neutral-300">Strips cover the source from left to right and can differ in width by one pixel. Each is resized to 1080×1350 (4:5), so other proportions can stretch.</p>
+          </div>
         )}
-        <div className="flex gap-3 items-center">
+        <div className={`flex gap-3 items-center${s === 'instagram-carousel-splitter' ? ' flex-wrap' : ''}`}>
           <button type="button" disabled={!files[0]} onClick={runCreatorImg} className="btn-primary">Run {tool.name}</button>
-          {status && <span className="text-emerald-600">{status}</span>}
-          {error && <span className="text-red-600">{error}</span>}
+          {status && <span role={s === 'instagram-carousel-splitter' ? 'status' : undefined} className="text-emerald-600">{status}</span>}
+          {error && <span role={s === 'instagram-carousel-splitter' ? 'alert' : undefined} className="text-red-600">{error}</span>}
         </div>
         <CaptionControls caption={caption} onChange={setCaption} />
         {preview && <CaptionOverlay src={preview} alt="Creator preview" caption={caption} onChange={setCaption} className="relative inline-block max-w-full rounded-xl border overflow-hidden" />}
