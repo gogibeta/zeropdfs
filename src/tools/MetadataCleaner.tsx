@@ -17,6 +17,7 @@ import {
 interface Entry {
   id: number;
   file: File;
+  bytes?: Uint8Array;
   report?: MetaReport;
   error?: string;
   cleaned?: { blob: Blob; name: string; removed: string[]; notes: string[]; verifyCount: number; ms: number };
@@ -47,6 +48,7 @@ export default function MetadataCleaner({ tool }: { tool: ToolDef }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const previewUrls = useRef<Map<number, string>>(new Map());
+  const statusRef = useRef<HTMLParagraphElement>(null);
 
   const opts: CleanOptions = { mode, keepIcc, keepOrientation };
   const current = entries[Math.min(selected, Math.max(0, entries.length - 1))];
@@ -62,7 +64,7 @@ export default function MetadataCleaner({ tool }: { tool: ToolDef }) {
       try {
         const bytes = new Uint8Array(await entry.file.arrayBuffer());
         const report = await readMetadata(bytes, entry.file.name);
-        setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, report } : e)));
+        setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, bytes, report } : e)));
       } catch (err) {
         setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, error: (err as Error).message } : e)));
       }
@@ -71,7 +73,7 @@ export default function MetadataCleaner({ tool }: { tool: ToolDef }) {
   };
 
   const cleanOne = async (entry: Entry): Promise<Entry['cleaned']> => {
-    const bytes = new Uint8Array(await entry.file.arrayBuffer());
+    const bytes = entry.bytes ?? new Uint8Array(await entry.file.arrayBuffer());
     const t0 = performance.now();
     const res = await cleanMetadata(bytes, entry.file.name, opts);
     const ms = performance.now() - t0;
@@ -87,22 +89,45 @@ export default function MetadataCleaner({ tool }: { tool: ToolDef }) {
     };
   };
 
+  const yieldUi = () => new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+
   const cleanAll = async () => {
     if (!entries.length || busy) return;
     setBusy(true);
+    setStatus('Cleaning…');
+    await yieldUi();
     let done = 0;
+    let failed = 0;
+    let lastCleaned: Entry['cleaned'];
     for (const entry of entries) {
       setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, cleaning: true, error: undefined } : e)));
+      setStatus(`Cleaning ${entry.file.name}…`);
+      await yieldUi();
       try {
         const cleaned = await cleanOne(entry);
         done++;
+        lastCleaned = cleaned;
         setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, cleaned, cleaning: false } : e)));
       } catch (err) {
+        failed++;
         setEntries((prev) => prev.map((e) => (e.id === entry.id ? { ...e, cleaning: false, error: (err as Error).message } : e)));
       }
+      await yieldUi();
     }
     setBusy(false);
-    setStatus(`Cleaned ${done} of ${entries.length} file${entries.length > 1 ? 's' : ''}. Every cleaned file was re-read to verify what remains.`);
+    // Single file: download it straight away so the tap has a visible
+    // result on mobile (the verified-clean line is on the card below).
+    if (entries.length === 1 && done === 1 && lastCleaned) {
+      downloadBlob(lastCleaned.blob, lastCleaned.name);
+      setStatus(`Done — ${lastCleaned.name} downloaded. Verified clean: ${lastCleaned.verifyCount} metadata fields remain.`);
+    } else {
+      setStatus(
+        `Cleaned ${done} of ${entries.length} file${entries.length > 1 ? 's' : ''}` +
+        (failed ? ` — ${failed} failed, see the red message on the file card` : '') +
+        '. Every cleaned file was re-read to verify what remains. Use the Download buttons below.'
+      );
+    }
+    statusRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   };
 
   const downloadZip = async () => {
@@ -217,7 +242,11 @@ export default function MetadataCleaner({ tool }: { tool: ToolDef }) {
                 Clear list
               </button>
             </div>
-            {status && <p className="text-xs text-emerald-600" role="status">{status}</p>}
+            {status && (
+              <p ref={statusRef} className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-sm font-medium text-emerald-700 dark:text-emerald-400" role="status" aria-live="polite">
+                {status}
+              </p>
+            )}
           </div>
 
           <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -292,7 +321,7 @@ export default function MetadataCleaner({ tool }: { tool: ToolDef }) {
                     </div>
                   </div>
                   {previewUrl(current) && (
-                    <img src={previewUrl(current)!} alt={`Preview of ${current.file.name}`} className="max-h-48 rounded-lg object-contain bg-neutral-100 dark:bg-neutral-900" />
+                    <img src={previewUrl(current)!} alt={`Preview of ${current.file.name}`} loading="lazy" decoding="async" className="max-h-48 rounded-lg object-contain bg-neutral-100 dark:bg-neutral-900" />
                   )}
                   {current.report.gps && (
                     <p className="text-xs">
