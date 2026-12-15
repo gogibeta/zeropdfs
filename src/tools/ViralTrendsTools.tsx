@@ -14,7 +14,6 @@ import { downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
 import SchemaGenerator from './SchemaGenerator';
 import ProseForgeTools from './ProseForgeTools';
 import DiscordTimestamp from './DiscordTimestamp';
-import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from './StudentPdfBatchTools';
 
 function encodeStill(canvas: HTMLCanvasElement, format: 'image/png' | 'image/jpeg'): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((blob) => {
@@ -63,9 +62,6 @@ const PASSPORT_SIZES: Record<string, { label: string; w: number; h: number }> = 
 
 export default function ViralTrendsTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
-  if (STUDENT_PDF_BATCH_SLUGS.has(s)) {
-    return <StudentPdfBatchTools tool={tool} />;
-  }
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');

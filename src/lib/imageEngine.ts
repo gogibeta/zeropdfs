@@ -108,27 +108,70 @@ function loadImageFromBlob(blob: Blob, name: string): Promise<HTMLImageElement> 
   });
 }
 
-/** Rasterize an SVG at its real size. Browsers decode a bare <svg> at
- * 300x150 when it has no width/height, so read viewBox / width / height
- * from the markup first and draw to a canvas at that size. */
+const SVG_ABSOLUTE_LENGTHS: Record<string, number> = {
+  '': 1, px: 1, in: 96, cm: 96 / 2.54, mm: 96 / 25.4, q: 96 / 101.6, pt: 96 / 72, pc: 16,
+};
+const SVG_NUMBER = '[+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?';
+const SVG_LENGTH = new RegExp(`^(${SVG_NUMBER})([a-z%]*)$`, 'i');
+const SVG_VIEWBOX_NUMBER = new RegExp(`^${SVG_NUMBER}$`);
+
+function svgAbsoluteLength(raw: string | null): number | null {
+  const match = raw?.trim().match(SVG_LENGTH);
+  if (!match) return null;
+  const value = Number(match[1]);
+  if (!Number.isFinite(value) || value <= 0) throw new Error('SVG width and height must be positive, finite lengths.');
+  const scale = SVG_ABSOLUTE_LENGTHS[match[2].toLowerCase()];
+  // Relative lengths need an embedding viewport/font context. They do not
+  // supply a stable pixel size for a standalone conversion.
+  return typeof scale === 'number' ? value * scale : null;
+}
+
+function svgRootDimensions(root: Element): [number | null, number | null] {
+  let w = svgAbsoluteLength(root.getAttribute('width'));
+  let h = svgAbsoluteLength(root.getAttribute('height'));
+  const viewBox = root.getAttribute('viewBox');
+  if (viewBox !== null) {
+    const parts = viewBox.trim().split(/\s*,\s*|\s+/);
+    const dims = parts.map(Number);
+    if (parts.length !== 4 || parts.some((p) => !SVG_VIEWBOX_NUMBER.test(p)) ||
+        dims.some((n) => !Number.isFinite(n)) || dims[2] <= 0 || dims[3] <= 0) {
+      throw new Error('SVG viewBox must contain four numbers with a positive width and height.');
+    }
+    if (w === null && h === null) [w, h] = [dims[2], dims[3]];
+    else if (w === null && h !== null) w = h * (dims[2] / dims[3]);
+    else if (h === null && w !== null) h = w * (dims[3] / dims[2]);
+  }
+  return [w, h];
+}
+
+/** Resolve the outer SVG viewport, not a path or child shape's dimensions. */
 async function svgToImage(file: File): Promise<HTMLImageElement> {
-  const text = await file.text();
-  const attr = (name: string) => {
-    const m = text.match(new RegExp(`${name}\\s*=\\s*["']([\\d.]+)(px)?["']`, 'i'));
-    return m ? Number(m[1]) : null;
-  };
-  const vb = text.match(/viewBox\s*=\s*["']([\d.\s-]+)["']/i);
-  const vbParts = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : [];
-  let w = attr('width'), h = attr('height');
-  if ((!w || !h) && vbParts.length === 4) { w = vbParts[2]; h = vbParts[3]; }
-  if (!w || !h) { w = 1024; h = Math.round(1024 * ((h && w) ? h / w : 1)); }
+  // Parse only to read root attributes; render the untouched, isolated image.
+  const doc = new DOMParser().parseFromString(await file.text(), 'image/svg+xml');
+  const root = doc.documentElement;
+  if (root?.localName !== 'svg' || root.namespaceURI !== 'http://www.w3.org/2000/svg' ||
+      doc.getElementsByTagNameNS('http://www.mozilla.org/newlayout/xml/parsererror.xml', 'parsererror').length) {
+    throw new Error('Could not read a valid SVG image.');
+  }
+  const [resolvedW, resolvedH] = svgRootDimensions(root);
+  const toPixels = (n: number) => Math.max(1, Math.round(n));
+  // Validate any known size before decoding or allocating a raster backing store.
+  validateImageCanvasSize(toPixels(resolvedW ?? 1), toPixels(resolvedH ?? 1));
   const img = await loadImageFromBlob(file, file.name);
-  // If the browser already decoded it at a real size, keep it.
-  if (img.naturalWidth > 300 || img.naturalHeight > 150) return img;
+  if (!img.naturalWidth || !img.naturalHeight) throw new Error('SVG has no drawable image size.');
+  const w = resolvedW === null ? img.naturalWidth : toPixels(resolvedW);
+  const h = resolvedH === null ? img.naturalHeight : toPixels(resolvedH);
+  validateImageCanvasSize(w, h);
+  if (resolvedW === null && resolvedH === null) return img;
+  // Keep the existing large-image fast path only at the checked target size.
+  if (w === img.naturalWidth && h === img.naturalHeight && (w > 300 || h > 150)) return img;
   const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
-  c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
-  const png = await new Promise<Blob>((res) => c.toBlob((b) => res(b!), 'image/png'));
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d');
+  if (!ctx) throw new Error('Could not render the SVG at this size. Try a smaller image.');
+  ctx.drawImage(img, 0, 0, w, h);
+  const png = await new Promise<Blob>((resolve, reject) => c.toBlob((blob) => blob
+    ? resolve(blob) : reject(new Error('Could not rasterize this SVG. Try a smaller image.')), 'image/png'));
   return await loadImageFromBlob(png, file.name);
 }
 

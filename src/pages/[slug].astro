@@ -22,6 +22,7 @@ import ZeroMediaTools from '../tools/ZeroMediaTools';
 import ZeroCalcTimeTools from '../tools/ZeroCalcTimeTools';
 import ExtraWasmSeoTools from '../tools/ExtraWasmSeoTools';
 import ViralTrendsTools from '../tools/ViralTrendsTools';
+import StudentPdfBatchTools, { STUDENT_PDF_BATCH_SLUGS } from '../tools/StudentPdfBatchTools';
 import SocialCreatorCalcTools from '../tools/SocialCreatorCalcTools';
 import HandoffDataDevTools from '../tools/HandoffDataDevTools';
 import HandoffCalcDeviceTools from '../tools/HandoffCalcDeviceTools';
@@ -180,7 +181,9 @@ const jsonLd = {
       {tool.module === 'zp-media' && <ZeroMediaTools client:only="preact" tool={tool} />}
       {tool.module === 'zp-calc' && <ZeroCalcTimeTools client:only="preact" tool={tool} />}
       {tool.module === 'zp-extra' && <ExtraWasmSeoTools client:only="preact" tool={tool} />}
-      {tool.module === 'zp-viral' && <ViralTrendsTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-viral' && (STUDENT_PDF_BATCH_SLUGS.has(tool.slug)
+        ? <StudentPdfBatchTools client:only="preact" tool={tool} />
+        : <ViralTrendsTools client:only="preact" tool={tool} />)}
       {tool.module === 'zp-social' && <SocialCreatorCalcTools client:only="preact" tool={tool} />}
       {tool.module === 'zp-hdev' && <HandoffDataDevTools client:only="preact" tool={tool} />}
       {tool.module === 'zp-hcalc' && <HandoffCalcDeviceTools client:only="preact" tool={tool} />}
