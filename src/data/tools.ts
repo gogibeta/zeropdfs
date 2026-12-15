@@ -2075,6 +2075,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "heart-rate-zones",
+    "name": "Heart Rate Zones Calculator",
+    "desc": "Five training heart-rate zones by the Karvonen method from age and resting heart rate.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "waist-hip-ratio",
+    "name": "Waist-Hip Ratio Calculator",
+    "desc": "Waist-hip ratio with WHO risk bands, plus waist-to-height ratio.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "lean-body-mass",
+    "name": "Lean Body Mass Calculator",
+    "desc": "Lean body mass by the Boer, James and Hume formulas, with implied fat mass.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "calories-burned-calculator",
+    "name": "Calories Burned Calculator",
+    "desc": "Calories burned by activity, weight and minutes using standard MET values.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "distance-calculator",
+    "name": "Distance Calculator",
+    "desc": "Distance between two points in 2D or 3D, or between two latitude/longitude places.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "credit-card-payoff-calculator",
+    "name": "Credit Card Payoff Calculator",
+    "desc": "Months to clear a credit-card balance at a fixed payment, and the total interest it costs.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
