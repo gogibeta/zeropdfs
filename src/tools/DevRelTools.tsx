@@ -40379,6 +40379,346 @@ function DedupeParagraphsTool163() {
   );
 }
 
+/* ============================================================
+   Batch 164 — utils.sbs pack part 14 (watchdog resume).
+   Dedupe by function against our 1238 tools: text-cleaner only
+   trims/collapses/dedupes lines and fixes punctuation spacing —
+   it never strips punctuation or digits. line-break-formatter
+   flattens breaks into paragraphs (the opposite direction);
+   remove-line-breaks deletes them. No tool merges several text
+   documents into one, random-number/random-string do not draw
+   letters or times of day. csv-delimiter-converter, json-escape/
+   json-unescape, unicode-converter/inspector are SAME as the
+   utils.sbs change-csv-delimiter, json-string-escape/unescape
+   and unicode-escape/lookup — skipped, not duplicated.
+   On-device; random tools are seeded so a draw can be re-checked.
+   ============================================================ */
+
+function rng164(seedText: string): () => number {
+  let a = (parseInt(seedText, 10) || 42) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ---- Remove Punctuation ---- */
+const REMPUNCT_EX164 = {
+  text: "Hello, world! It's a well-known fact: punctuation — commas, quotes \"like this\" and (brackets) — can clutter a word list.",
+  mode: 'delete',
+  keepApostrophe: 'yes',
+};
+function removePunctuation164(st: any): { text: string; removed: number; words: number } {
+  const src = String(st.text || '');
+  let removed = 0;
+  const out = src.replace(/[\p{P}\p{S}]/gu, (ch) => {
+    if (st.keepApostrophe === 'yes' && (ch === "'" || ch === '’' || ch === '-')) return ch;
+    removed++;
+    return st.mode === 'space' ? ' ' : '';
+  });
+  const cleaned = (st.mode === 'space' ? out.replace(/[ \t]+/g, ' ') : out).replace(/ +([.,!?])/g, '$1').trim();
+  return { text: cleaned ? cleaned + '\n' : 'Paste text to strip its punctuation.', removed, words: cleaned ? cleaned.split(/\s+/).filter(Boolean).length : 0 };
+}
+function RemovePunctuationTool164() {
+  const [st, setSt] = useLocal120('zp-remove-punctuation-164', REMPUNCT_EX164);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => removePunctuation164(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Strip commas, quotes, brackets and other punctuation from text while leaving the words and numbers — handy before word counts, keyword lists and data imports.</p>
+      <p className="text-sm" role="status"><strong>Remove punctuation ready — {r.removed} marks removed, {r.words} words left</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Replace each mark with">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Replace each mark with">
+            <option value="delete">Nothing (delete it)</option><option value="space">A space</option>
+          </select>
+        </Field>
+        <Field label="Apostrophes and hyphens">
+          <select className={inputCls} value={st.keepApostrophe} onChange={(e) => set('keepApostrophe', e.target.value)} aria-label="Apostrophes and hyphens">
+            <option value="yes">Keep them (it's, well-known)</option><option value="no">Remove them too</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Text — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Text without punctuation — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy cleaned text" />
+        <DlBtn text={r.text} filename="no-punctuation.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(REMPUNCT_EX164)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Letters, numbers and line breaks stay; only punctuation and symbols go. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Remove Numbers ---- */
+const REMNUM_EX164 = {
+  text: 'Order 4821 shipped on 12 March 2026.\nRoom 204, Building 7 — call 1800 419 0000 for help.\nVersion 2.5 fixes 14 bugs.',
+  mode: 'digits',
+};
+function removeNumbers164(st: any): { text: string; removed: number; lines: number } {
+  const src = String(st.text || '');
+  let removed = 0;
+  let out: string;
+  if (st.mode === 'whole') {
+    out = src.replace(/\d+(?:[.,]\d+)?/g, () => { removed++; return ''; });
+  } else {
+    out = src.replace(/\d/g, () => { removed++; return ''; });
+  }
+  out = out.replace(/[ \t]{2,}/g, ' ').replace(/ +([.,!?;:])/g, '$1').split('\n').map((l) => l.trim()).join('\n').trim();
+  return { text: out ? out + '\n' : 'Paste text to delete its numbers.', removed, lines: out ? out.split('\n').filter(Boolean).length : 0 };
+}
+function RemoveNumbersTool164() {
+  const [st, setSt] = useLocal120('zp-remove-numbers-164', REMNUM_EX164);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => removeNumbers164(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Delete digits from text — order numbers, dates, phone numbers and versions — leaving the words and punctuation readable.</p>
+      <p className="text-sm" role="status"><strong>Remove numbers ready — {r.removed} {st.mode === 'whole' ? 'numbers' : 'digits'} removed from {r.lines} lines</strong>.</p>
+      <Field label="What to remove">
+        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="What to remove">
+          <option value="digits">Every digit (2.5 becomes .)</option><option value="whole">Whole numbers incl. decimals (2.5 goes entirely)</option>
+        </select>
+      </Field>
+      <Field label="Text — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Text without numbers — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy cleaned text" />
+        <DlBtn text={r.text} filename="no-numbers.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(REMNUM_EX164)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Number words like “seven” are words, so they stay. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Add Line Breaks ---- */
+const ADDBREAK_EX164 = {
+  text: 'The train left at dawn. Priya watched the fields turn gold. By noon the city was loud again! Did anyone remember the tickets? Nobody answered.',
+  mode: 'sentence',
+  width: '40',
+};
+function addLineBreaks164(st: any): { text: string; lines: number; breaks: number } {
+  const flat = String(st.text || '').replace(/\s+/g, ' ').trim();
+  if (!flat) return { text: 'Paste text to add line breaks.', lines: 0, breaks: 0 };
+  let lines: string[] = [];
+  if (st.mode === 'width') {
+    const width = Math.max(10, parseInt(st.width, 10) || 40);
+    let line = '';
+    flat.split(' ').forEach((w) => {
+      if (line && (line + ' ' + w).length > width) { lines.push(line); line = w; }
+      else line = line ? line + ' ' + w : w;
+    });
+    if (line) lines.push(line);
+  } else {
+    lines = flat.match(/[^.!?]+[.!?]+["'”)]?|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) || [flat];
+  }
+  return { text: lines.join('\n') + '\n', lines: lines.length, breaks: Math.max(0, lines.length - 1) };
+}
+function AddLineBreaksTool164() {
+  const [st, setSt] = useLocal120('zp-add-line-breaks-164', ADDBREAK_EX164);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => addLineBreaks164(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Put each sentence on its own line, or wrap a paragraph at a set width — for scripts, captions, teleprompters and plain-text email.</p>
+      <p className="text-sm" role="status"><strong>Add line breaks ready — {r.lines} lines, {r.breaks} breaks added</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Break">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Break">
+            <option value="sentence">After every sentence</option><option value="width">At a character width</option>
+          </select>
+        </Field>
+        <Field label="Width (characters, width mode)"><input className={inputCls} inputMode="numeric" value={st.width} onChange={(e) => set('width', e.target.value)} /></Field>
+      </div>
+      <Field label="Text — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Text with line breaks — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy with breaks" />
+        <DlBtn text={r.text} filename="line-breaks.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ADDBREAK_EX164)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Words are never split; existing breaks are flattened first so the result is even. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Merge Text Files ---- */
+const MERGETEXT_EX164 = {
+  a: 'Chapter one notes.\nThe harbour was quiet before dawn.',
+  b: 'Chapter two notes.\nBy noon the market was loud.',
+  c: 'Appendix.\nMaps and tide tables follow.',
+  separator: 'blank',
+  headings: 'yes',
+};
+function mergeText164(st: any): { text: string; parts: number; words: number } {
+  const blocks = [st.a, st.b, st.c].map((x: any) => String(x || '').trim()).filter(Boolean);
+  const sep = st.separator === 'rule' ? '\n\n---\n\n' : st.separator === 'single' ? '\n' : '\n\n';
+  const merged = blocks.map((b, i) => (st.headings === 'yes' ? 'Part ' + (i + 1) + '\n' + b : b)).join(sep);
+  return { text: merged ? merged + '\n' : 'Paste at least one text block to merge.', parts: blocks.length, words: merged ? merged.split(/\s+/).filter(Boolean).length : 0 };
+}
+function MergeTextTool164() {
+  const [st, setSt] = useLocal120('zp-merge-text-files-164', MERGETEXT_EX164);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => mergeText164(st), [st]);
+  const load164 = (k: string) => (e: any) => {
+    const f = e.target.files && e.target.files[0];
+    if (f) f.text().then((t: string) => set(k, t));
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Combine up to three text documents into one — paste each part or load a .txt file into it, choose the separator, and download the merged document.</p>
+      <p className="text-sm" role="status"><strong>Merge text files ready — {r.parts} parts merged, {r.words} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Between parts">
+          <select className={inputCls} value={st.separator} onChange={(e) => set('separator', e.target.value)} aria-label="Between parts">
+            <option value="blank">Blank line</option><option value="rule">--- rule</option><option value="single">Single line break</option>
+          </select>
+        </Field>
+        <Field label="Part headings">
+          <select className={inputCls} value={st.headings} onChange={(e) => set('headings', e.target.value)} aria-label="Part headings">
+            <option value="yes">Add “Part 1”, “Part 2”…</option><option value="no">No headings</option>
+          </select>
+        </Field>
+      </div>
+      {(['a', 'b', 'c'] as const).map((k, i) => (
+        <div key={k} className="space-y-2">
+          <Field label={'Part ' + (i + 1) + ' — paste, or load a .txt file (never uploaded)'}><textarea className={inputCls} rows={5} value={st[k]} onChange={(e) => set(k, e.target.value)} spellCheck={false} /></Field>
+          <input type="file" accept=".txt,.md,.csv,.log,text/plain" aria-label={'Load a text file into part ' + (i + 1)} onChange={load164(k)} className="text-sm min-h-[44px]" />
+        </div>
+      ))}
+      <Output label="Merged document — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy merged text" />
+        <DlBtn text={r.text} filename="merged.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MERGETEXT_EX164)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Empty parts are skipped and order is kept. Files are read on your device only, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Random Letter Generator ---- */
+const RANDLETTER_EX164 = { count: '12', pool: 'all', casing: 'upper', unique: 'no', seed: '42' };
+function randomLetters164(st: any): { text: string; letters: string[]; count: number } {
+  const pools: Record<string, string> = {
+    all: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+    vowels: 'AEIOU',
+    consonants: 'BCDFGHJKLMNPQRSTVWXYZ',
+  };
+  const pool = pools[st.pool] || pools.all;
+  const wanted = Math.min(500, Math.max(1, parseInt(st.count, 10) || 12));
+  const rand = rng164(st.seed);
+  const letters: string[] = [];
+  const seen = new Set<string>();
+  let guard = 0;
+  while (letters.length < wanted && guard < wanted * 50) {
+    guard++;
+    let ch = pool[Math.floor(rand() * pool.length)];
+    if (st.casing === 'lower') ch = ch.toLowerCase();
+    else if (st.casing === 'mixed' && rand() < 0.5) ch = ch.toLowerCase();
+    if (st.unique === 'yes') {
+      const key = ch.toUpperCase();
+      if (seen.has(key)) { if (seen.size >= pool.length) break; continue; }
+      seen.add(key);
+    }
+    letters.push(ch);
+  }
+  return { text: letters.join(' ') + '\n', letters, count: letters.length };
+}
+function RandomLetterTool164() {
+  const [st, setSt] = useLocal120('zp-random-letter-generator-164', RANDLETTER_EX164);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => randomLetters164(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draw random letters for word games, classroom picks and test data — all letters, vowels only, or consonants only. The seed makes a draw reproducible.</p>
+      <p className="text-sm" role="status"><strong>Random letters ready — {r.count} letters drawn: {r.letters.slice(0, 12).join(' ')}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="How many letters"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same draw)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+        <Field label="Letters from">
+          <select className={inputCls} value={st.pool} onChange={(e) => set('pool', e.target.value)} aria-label="Letters from">
+            <option value="all">All 26 letters</option><option value="vowels">Vowels only</option><option value="consonants">Consonants only</option>
+          </select>
+        </Field>
+        <Field label="Case and repeats">
+          <select className={inputCls} value={st.casing + ':' + st.unique} onChange={(e) => { const [casing, unique] = e.target.value.split(':'); setSt({ ...st, casing, unique }); }} aria-label="Case and repeats">
+            <option value="upper:no">UPPERCASE, repeats allowed</option><option value="upper:yes">UPPERCASE, no repeats</option>
+            <option value="lower:no">lowercase, repeats allowed</option><option value="lower:yes">lowercase, no repeats</option>
+            <option value="mixed:no">Mixed case, repeats allowed</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Drawn letters — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy letters" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Draw again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RANDLETTER_EX164)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Share the seed and anyone can re-check the same draw. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Random Time Generator ---- */
+const RANDTIME_EX164 = { count: '6', format: '12h', from: '09:00', to: '17:00', seed: '42' };
+function randomTimes164(st: any): { text: string; times: string[]; count: number } {
+  const toMin164 = (v: string, fallback: number) => {
+    const m = String(v || '').match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return fallback;
+    return Math.min(1439, Math.max(0, parseInt(m[1], 10) * 60 + parseInt(m[2], 10)));
+  };
+  let lo = toMin164(st.from, 540);
+  let hi = toMin164(st.to, 1020);
+  if (hi < lo) { const t = lo; lo = hi; hi = t; }
+  const wanted = Math.min(200, Math.max(1, parseInt(st.count, 10) || 6));
+  const rand = rng164(st.seed);
+  const times: string[] = [];
+  for (let i = 0; i < wanted; i++) {
+    const mins = lo + Math.floor(rand() * (hi - lo + 1));
+    const h = Math.floor(mins / 60);
+    const mm = String(mins % 60).padStart(2, '0');
+    if (st.format === '24h') times.push(String(h).padStart(2, '0') + ':' + mm);
+    else times.push(((h + 11) % 12) + 1 + ':' + mm + ' ' + (h < 12 ? 'AM' : 'PM'));
+  }
+  return { text: times.join('\n') + '\n', times, count: times.length };
+}
+function RandomTimeTool164() {
+  const [st, setSt] = useLocal120('zp-random-time-generator-164', RANDTIME_EX164);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => randomTimes164(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate random times of day inside a window — for schedules, test data and practice questions. The seed makes a set reproducible.</p>
+      <p className="text-sm" role="status"><strong>Random times ready — {r.count} times between {st.from} and {st.to}: {r.times.slice(0, 3).join(', ')}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="How many times"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same times)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+        <Field label="Earliest (HH:MM)"><input className={inputCls} value={st.from} onChange={(e) => set('from', e.target.value)} /></Field>
+        <Field label="Latest (HH:MM)"><input className={inputCls} value={st.to} onChange={(e) => set('to', e.target.value)} /></Field>
+        <Field label="Format">
+          <select className={inputCls} value={st.format} onChange={(e) => set('format', e.target.value)} aria-label="Format">
+            <option value="12h">12-hour (2:45 PM)</option><option value="24h">24-hour (14:45)</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Random times — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy times" />
+        <DlBtn text={r.text} filename="random-times.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Draw again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RANDTIME_EX164)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Times are whole minutes inside the window, endpoints included. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
 
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
@@ -40736,6 +41076,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'csv-trim-whitespace': return <CsvTrimTool163 />;
     case 'csv-search-replace': return <CsvSearchReplaceTool163 />;
     case 'dedupe-paragraphs': return <DedupeParagraphsTool163 />;
+    case 'remove-punctuation': return <RemovePunctuationTool164 />;
+    case 'remove-numbers': return <RemoveNumbersTool164 />;
+    case 'add-line-breaks': return <AddLineBreaksTool164 />;
+    case 'merge-text-files': return <MergeTextTool164 />;
+    case 'random-letter-generator': return <RandomLetterTool164 />;
+    case 'random-time-generator': return <RandomTimeTool164 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
