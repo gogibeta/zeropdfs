@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb, PageSizes } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, PageSizes, concatTransformationMatrix, popGraphicsState, pushGraphicsState } from 'pdf-lib';
 import JSZip from 'jszip';
 import { marked } from 'marked';
 import { loadPdfJs, renderPageToCanvas, extractAllPagesText, PdfImageDecodeError } from './pdfEngine';
@@ -31,11 +31,76 @@ async function addCanvasPage(
   }
 }
 
+type JpegOrientation = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+
+/** Only read the main image's APP1/IFD0 orientation. Undefined means the
+ * header or an explicit orientation could not be read safely; no tag is 1. */
+function jpegExifOrientation(bytes: Uint8Array): JpegOrientation | undefined {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const limit = Math.min(bytes.length, 4 * 1024 * 1024);
+  let at = 2;
+  let orientation: JpegOrientation | undefined;
+  // Read bounded segments up to the first image scan, never the compressed pixels.
+  for (let segment = 0; segment < 1024 && at < limit; segment++) {
+    if (bytes[at++] !== 0xff) return undefined;
+    while (at < limit && bytes[at] === 0xff) at++;
+    if (at >= limit) return undefined;
+    const marker = bytes[at++];
+    if (marker === 0xda || marker === 0xd9) return orientation ?? 1;
+    if (marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (at + 2 > limit) return undefined;
+    const length = view.getUint16(at);
+    const end = at + length;
+    if (length < 2 || end > limit) return undefined;
+    const data = at + 2;
+    if (marker === 0xe1 && data + 6 <= end && view.getUint32(data) === 0x45786966 && view.getUint16(data + 4) === 0) {
+      const tiff = data + 6;
+      if (tiff + 8 > end) return undefined;
+      const order = view.getUint16(tiff);
+      if (order !== 0x4949 && order !== 0x4d4d) return undefined;
+      const little = order === 0x4949;
+      if (view.getUint16(tiff + 2, little) !== 42) return undefined;
+      const offset = view.getUint32(tiff + 4, little);
+      if (offset) {
+        const ifd = tiff + offset;
+        if (offset < 8 || ifd + 2 > end) return undefined;
+        const count = view.getUint16(ifd, little);
+        if (ifd + 2 + count * 12 > end) return undefined;
+        for (let i = 0; i < count; i++) {
+          const entry = ifd + 2 + i * 12;
+          if (view.getUint16(entry, little) !== 0x0112) continue;
+          if (view.getUint16(entry + 2, little) !== 3 || view.getUint32(entry + 4, little) !== 1) return undefined;
+          const value = view.getUint16(entry + 8, little);
+          if (value < 1 || value > 8 || (orientation !== undefined && orientation !== value)) return undefined;
+          orientation = value as JpegOrientation;
+        }
+      }
+    }
+    at = end;
+  }
+  return undefined;
+}
+
+function jpegPlacement(o: JpegOrientation, x: number, y: number, w: number, h: number): [number, number, number, number, number, number] {
+  // Map the unit square at the raw JPEG's lower-left into the visible box.
+  switch (o) {
+    case 2: return [-w, 0, 0, h, x + w, y];
+    case 3: return [-w, 0, 0, -h, x + w, y + h];
+    case 4: return [w, 0, 0, -h, x, y + h];
+    case 5: return [0, -h, -w, 0, x + w, y + h];
+    case 6: return [0, -h, w, 0, x, y + h];
+    case 7: return [0, h, w, 0, x, y];
+    case 8: return [0, h, -w, 0, x + w, y];
+    default: return [w, 0, 0, h, x, y];
+  }
+}
+
 /** Convert any browser-decodable image (JPG, PNG, WebP, JFIF, SVG, BMP, GIF) into PDF */
 export async function imagesToPdf(
   files: File[],
   pageSize: 'fit' | 'a4' | 'letter' = 'fit',
-  margin = 16
+  margin = 16,
+  options?: { honorJpegExifOrientation?: boolean },
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   for (const f of files) {
@@ -73,18 +138,27 @@ export async function imagesToPdf(
       const head = new Uint8Array(buf.slice(0, 3));
       const isJpeg = !isSvg && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
       if (isJpeg) {
-        const embedded = await doc.embedJpg(new Uint8Array(buf));
-        const ih = imgEl.naturalHeight || 600;
-        if (pageSize === 'fit') {
-          const p = doc.addPage([w, ih]);
-          p.drawImage(embedded, { x: 0, y: 0, width: w, height: ih });
+        const jpeg = new Uint8Array(buf);
+        const orientation = options?.honorJpegExifOrientation ? jpegExifOrientation(jpeg) : 1;
+        if (orientation === undefined) {
+          throw new Error(`Could not read the EXIF orientation for ${f.name}. Save it as an upright JPEG and try again. No PDF was created.`);
+        }
+        const embedded = await doc.embedJpg(jpeg);
+        // The opt-in path uses raw image dimensions and applies EXIF once.
+        // Other callers keep their prior HTML image sizing.
+        const iw = options?.honorJpegExifOrientation ? (orientation >= 5 ? embedded.height : embedded.width) : w;
+        const ih = options?.honorJpegExifOrientation ? (orientation >= 5 ? embedded.width : embedded.height) : (imgEl.naturalHeight || 600);
+        const [pw, ph] = pageSize === 'fit' ? [iw, ih] : pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;
+        const scale = pageSize === 'fit' ? 1 : Math.min((pw - margin * 2) / iw, (ph - margin * 2) / ih);
+        const dw = iw * scale, dh = ih * scale;
+        const x = (pw - dw) / 2, y = (ph - dh) / 2;
+        const p = doc.addPage([pw, ph]);
+        if (orientation === 1) {
+          p.drawImage(embedded, { x, y, width: dw, height: dh });
         } else {
-          const [pw, ph] = pageSize === 'a4' ? PageSizes.A4 : PageSizes.Letter;
-          const p = doc.addPage([pw, ph]);
-          const scale = Math.min((pw - margin * 2) / w, (ph - margin * 2) / ih);
-          const dw = w * scale;
-          const dh = ih * scale;
-          p.drawImage(embedded, { x: (pw - dw) / 2, y: (ph - dh) / 2, width: dw, height: dh });
+          p.pushOperators(pushGraphicsState(), concatTransformationMatrix(...jpegPlacement(orientation, x, y, dw, dh)));
+          p.drawImage(embedded, { x: 0, y: 0, width: 1, height: 1 });
+          p.pushOperators(popGraphicsState());
         }
         continue;
       }

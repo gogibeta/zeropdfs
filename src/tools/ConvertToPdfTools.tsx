@@ -22,6 +22,7 @@ const IMAGE_SLUGS = new Set(['images-to-pdf', 'png-to-pdf', 'tiff-to-pdf', 'webp
 
 export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_TO_ALIAS[tool.slug] || tool.slug;
+  const isJfif = slug === 'jfif-to-pdf';
 
   const [files, setFiles] = useState<File[]>([]);
   const [pageSize, setPageSize] = useState<'fit' | 'a4' | 'letter'>('a4');
@@ -63,6 +64,17 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
   const [sheetGrid, setSheetGrid] = useState(false);
   const excel = useRef({ file: null as File | null, fileVersion: 0, resultVersion: 0, blob: null as Blob | null, running: false }).current;
   const renderedExcelVersion = excel.resultVersion;
+  const jfif = useRef({ version: 0, blob: null as Blob | null, running: false }).current;
+  const renderedJfifVersion = jfif.version;
+
+  const resetJfifResult = () => {
+    jfif.version++;
+    if (jfif.blob) clearDownloadIfCurrent(jfif.blob);
+    jfif.blob = null;
+    setDl(null);
+    setStatus('');
+    setError('');
+  };
 
   const resetExcelResult = () => {
     excel.resultVersion++;
@@ -74,6 +86,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
   };
 
   const chooseFiles = (next: File[]) => {
+    if (isJfif) resetJfifResult();
     if (isExcel) {
       const file = next[0] ?? null;
       if (file === excel.file) return;
@@ -98,6 +111,14 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
       if (excel.blob) clearDownloadIfCurrent(excel.blob);
     };
   }, [isExcel, excel]);
+
+  useEffect(() => {
+    if (!isJfif) return;
+    return () => {
+      jfif.version++;
+      if (jfif.blob) clearDownloadIfCurrent(jfif.blob);
+    };
+  }, [isJfif, jfif]);
 
   useEffect(() => {
     const file = files[0];
@@ -147,6 +168,28 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
     }
   };
 
+  const runJfif = async () => {
+    if (jfif.running || renderedJfifVersion !== jfif.version) return;
+    if (!files.length) { setError('Select at least one image.'); return; }
+    resetJfifResult();
+    const version = jfif.version;
+    jfif.running = true;
+    try {
+      await beginJob();
+      if (version !== jfif.version) return;
+      const bytes = await imagesToPdf(files, pageSize, 16, { honorJpegExifOrientation: true });
+      if (version !== jfif.version) return;
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      jfif.blob = blob;
+      saveBlob(blob, `${stripExt(files[0].name)}_images.pdf`);
+      setStatus(`Converted ${files.length} image(s) to PDF (${formatBytes(bytes.byteLength)}).`);
+    } catch (e) {
+      if (version === jfif.version) setError((e as Error).message || 'Conversion failed.');
+    } finally {
+      jfif.running = false;
+      endJob();
+    }
+  };
 
   // LaTeX Resume fields
   const [resName, setResName] = useState('Alex Rivera');
@@ -195,6 +238,7 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
 
   const run = async () => {
     if (isExcel) return runExcel();
+    if (isJfif) return runJfif();
     await beginJob();
     setError('');
     setStatus('');
@@ -437,7 +481,10 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
       )}
 
       {isImg && (
-        <select value={pageSize} onChange={(e) => setPageSize(e.target.value as typeof pageSize)} className="input-field max-w-xs">
+        <select value={pageSize} onChange={(e) => {
+          if (isJfif) resetJfifResult();
+          setPageSize(e.target.value as typeof pageSize);
+        }} className="input-field max-w-xs">
           <option value="a4">A4 Page (centered)</option>
           <option value="letter">US Letter (centered)</option>
           <option value="fit">Fit to Image Dimensions</option>
@@ -521,12 +568,12 @@ export default function ConvertToPdfTools({ tool }: { tool: ToolDef }) {
         {isExcel && workbook && !sheetSel.length && <span role="status">Choose at least one sheet to export.</span>}
         {status && dl && (
           <button type="button" className="btn-primary" onClick={() => {
-            if (!isExcel || excel.blob === dl.blob) downloadBlob(dl.blob, dl.name);
+            if ((!isExcel || excel.blob === dl.blob) && (!isJfif || jfif.blob === dl.blob)) downloadBlob(dl.blob, dl.name);
           }}>
             Download {dl.name}
           </button>
         )}
-        {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
+        {error && <span role={isJfif ? 'alert' : undefined} className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
 
       {busy && <LoadingState status={status || 'Converting…'} variant="document" />}

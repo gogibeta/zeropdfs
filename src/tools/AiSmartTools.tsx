@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
 import { uniqueZipName } from '../lib/zipNames';
 import { PDF_AI_ALIAS } from '../lib/slugAliases';
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { diffWords } from 'diff';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
@@ -9,7 +9,7 @@ import PdfPreview from '../components/PdfPreview';
 import { extractAllPagesText, repairPdf, localPdfAnswer } from '../lib/pdfEngine';
 import { textToPdf } from '../lib/convertEngine';
 import { createPdfOcrSession } from '../lib/pdfOcr';
-import { downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
+import { clearDownloadIfCurrent, downloadBlob, downloadBytes, formatBytes, stripExt } from '../lib/sanitize';
 import { bumpAiUsage, readSetting, SETTINGS_KEYS, getActiveCustomProvider, callCustomChat } from '../lib/settings';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 
@@ -70,8 +70,20 @@ function preprocessScanCanvas(canvas: HTMLCanvasElement, opts?: { binarize?: boo
   ctx.putImageData(img, 0, 0);
 }
 
+// Blank pages, image-only pages and pages containing only whitespace/invisible
+// controls cannot support a claim about their content. Do not call them scans.
+function comparisonTextIssue(side: 'Original' | 'Revised', pages: string[]): string | null {
+  const missing = pages.flatMap((text, i) => /[^\s\p{Cc}\p{Cf}]/u.test(text) ? [] : [i + 1]);
+  if (!pages.length || missing.length === pages.length) return `${side} PDF has no selectable text`;
+  if (!missing.length) return null;
+  return missing.length === 1
+    ? `${side} PDF page ${missing[0]} has no selectable text`
+    : `${side} PDF pages ${missing.join(', ')} have no selectable text`;
+}
+
 export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_AI_ALIAS[tool.slug] || tool.slug;
+  const isCompare = slug === 'compare-pdfs';
   const [files, setFiles] = useState<File[]>([]);
   const [apiKey, setApiKey] = useState(() => {
     // A key saved in /settings (localStorage, persistent) wins; the tool's
@@ -94,6 +106,9 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
   // Auto-download from inside an async job is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
   const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
+  const compareGeneration = useRef(0);
+  const readyCompareGeneration = useRef<number | null>(null);
+  const ownedRedline = useRef<Blob | null>(null);
   const saveBlob = (blob: Blob, name: string) => { setDl({ blob, name }); downloadBlob(blob, name); };
   const saveBytes = (bytes: Uint8Array, name: string, mime?: string) => {
     setDl({ blob: new Blob([bytes], { type: mime || 'application/pdf' }), name });
@@ -152,8 +167,73 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
     return scored.sort((a, b) => b.score - a.score).slice(0, 7).sort((a, b) => a.idx - b.idx).map((x) => `• ${x.s}`).join('\n\n');
   };
 
+  const clearComparison = () => {
+    const generation = ++compareGeneration.current;
+    readyCompareGeneration.current = null;
+    if (ownedRedline.current) {
+      clearDownloadIfCurrent(ownedRedline.current);
+      ownedRedline.current = null;
+    }
+    setDl(null);
+    setError('');
+    setStatus('');
+    setDiffParts([]);
+    return generation;
+  };
+
+  const replaceFiles = (selected: File[]) => {
+    if (isCompare) clearComparison();
+    setFiles(selected);
+  };
+
+  const runComparison = async () => {
+    const generation = clearComparison();
+    const current = () => compareGeneration.current === generation;
+    const [original, revised] = files;
+    try {
+      await beginJob();
+      if (!current()) return;
+      if (!revised) throw new Error('Upload 2 PDFs to compare.');
+      const bytes = await Promise.all([original.arrayBuffer(), revised.arrayBuffer()]);
+      if (!current()) return;
+      const [originalPages, revisedPages] = await Promise.all(bytes.map((b) => extractAllPagesText(new Uint8Array(b))));
+      if (!current()) return;
+      const issues = [comparisonTextIssue('Original', originalPages), comparisonTextIssue('Revised', revisedPages)].filter(Boolean);
+      if (issues.length) throw new Error(`${issues.join('. ')}. Pages without selectable text can be blank or image-only. No comparison was produced.`);
+
+      const parts = diffWords(originalPages.join('\n\n'), revisedPages.join('\n\n'));
+      const changed = parts.filter((p) => p.added || p.removed).length;
+      readyCompareGeneration.current = generation;
+      setDiffParts(parts);
+      setStatus(changed
+        ? `Compared both PDFs: ${changed} changed segment(s) in selectable text.`
+        : 'No changes found in selectable text. Images and layout were not compared.');
+    } catch (e) {
+      if (current()) setError((e as Error).message || 'Comparison failed.');
+    } finally {
+      endJob();
+    }
+  };
+
+  const downloadRedline = async () => {
+    const generation = readyCompareGeneration.current;
+    if (generation === null || generation !== compareGeneration.current) return;
+    try {
+      const txt = diffParts.map((p) => (p.added ? `[+ ${p.value}]` : p.removed ? `[- ${p.value}]` : p.value)).join('');
+      const bytes = await textToPdf(txt, { title: 'PDF Redline Comparison' });
+      if (generation !== compareGeneration.current) return;
+      // Use the exact same Blob in the inline button and global fallback.
+      const blob = new Blob([Uint8Array.from(bytes).buffer], { type: 'application/pdf' });
+      ownedRedline.current = blob;
+      saveBlob(blob, 'pdf_redline_diff.pdf');
+    } catch (e) {
+      if (generation === compareGeneration.current) setError((e as Error).message || 'Could not create the redline.');
+    }
+  };
+
   const run = async () => {
     if (!files.length) return;
+    if (isCompare) return runComparison();
     await beginJob(); setDl(null); setError(''); setStatus(''); setOutput(''); setDiffParts([]);
     try {
       const f0 = files[0];
@@ -164,15 +244,6 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
         const res = await repairPdf(bytes0);
         saveBytes(res.bytes, `${base}_repaired.pdf`);
         setStatus(`Repaired document cleanly (${formatBytes(res.bytes.byteLength)}).`);
-      } else if (slug === 'compare-pdfs') {
-        if (files.length < 2) throw new Error('Upload 2 PDFs to compare.');
-        const [t1, t2] = await Promise.all([
-          extractAllPagesText(bytes0),
-          extractAllPagesText(new Uint8Array(await files[1].arrayBuffer())),
-        ]);
-        const parts = diffWords(t1.join('\n\n'), t2.join('\n\n'));
-        setDiffParts(parts);
-        setStatus(`Compared both PDFs: ${parts.filter((p) => p.added || p.removed).length} changed segment(s).`);
       } else if (slug === 'summarize-pdf') {
         const text = (await extractAllPagesText(bytes0)).join('\n\n');
         if (aiAvailable()) {
@@ -236,7 +307,12 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
 
   return (
     <div className="space-y-5">
-      <DropZone multiple={slug === 'compare-pdfs' || slug === 'ocr-pdf'} files={files} onFiles={setFiles} label={slug === 'compare-pdfs' ? 'Upload 2 PDFs (Original first, Revised second)' : 'Drop a PDF file here'} />
+      <DropZone multiple={isCompare || slug === 'ocr-pdf'} files={files} onFiles={isCompare ? replaceFiles : setFiles} label={isCompare ? 'Upload 2 PDFs (Original first, Revised second)' : 'Drop a PDF file here'} />
+      {isCompare && (
+        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+          Compares selectable text, not images or layout. If your pages contain text in images, try <a className="underline" href="/ocr-pdf/">OCR PDF</a> first.
+        </p>
+      )}
       {/* File bar (ZeroPDFs: name/size + Change file, above the workspace). */}
       {files.length > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#0c0c10] px-4 py-3 text-xs">
@@ -245,7 +321,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
               <span key={`${f.name}-${i}`} className="truncate font-semibold">{f.name} <span className="font-mono font-normal text-neutral-500">({formatBytes(f.size)})</span></span>
             ))}
           </div>
-          <button type="button" onClick={() => setFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
+          <button type="button" onClick={() => replaceFiles([])} className="shrink-0 rounded-full border px-3 py-1 text-xs font-semibold hover:border-blue-500 hover:text-blue-600 dark:hover:text-blue-400">✕ Change file</button>
         </div>
       )}
 
@@ -307,14 +383,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
           </>
         )}
         {diffParts.length > 0 && (
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={async () => {
-              const txt = diffParts.map((p) => (p.added ? `[+ ${p.value}]` : p.removed ? `[- ${p.value}]` : p.value)).join('');
-              saveBytes(await textToPdf(txt, { title: 'PDF Redline Comparison' }), 'pdf_redline_diff.pdf');
-            }}
-          >
+          <button type="button" className="btn-secondary" onClick={downloadRedline}>
             Download Redline PDF
           </button>
         )}
@@ -324,7 +393,7 @@ export default function AiSmartTools({ tool }: { tool: ToolDef }) {
             Download {dl.name}
           </button>
         )}
-        {error && <span className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
+        {error && <span role={isCompare ? 'alert' : undefined} className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
 
       {busy && <LoadingState status={status || 'Working…'} variant="lines" />}
