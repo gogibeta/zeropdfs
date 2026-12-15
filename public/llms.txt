@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1196 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1202 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1196 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1202 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -76,6 +76,9 @@
 - [CSV to HTML Table](https://zeropdf.cv/csv-to-html/): Turn CSV into a semantic HTML table with thead, tbody and an optional caption, special characters escaped.
 - [CSV to YAML](https://zeropdf.cv/csv-to-yaml/): Turn CSV rows into a YAML list of records for config files, with numbers kept as numbers and tricky text quoted.
 - [Canonical URL Generator](https://zeropdf.cv/canonical-url-generator/): Clean a URL into its canonical form — https, no tracking parameters, no fragment — with the canonical link tag ready to paste.
+- [Remove Null from JSON](https://zeropdf.cv/remove-null-json/): Strip null values from JSON at every depth, with optional empty string, array and object removal.
+- [JSON to Query String](https://zeropdf.cv/json-to-query-string/): Turn a JSON object into a percent-encoded URL query string, with bracket keys for nested data.
+- [Meta Viewport Generator](https://zeropdf.cv/meta-viewport-generator/): Build the viewport meta tag for correct mobile layout, plus a theme-color tag and zoom guidance.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -697,6 +700,7 @@
 - [Screenshot Annotator](https://zeropdf.cv/screenshot-annotator/): Upload a screenshot and drag to draw boxes and arrows or black out private areas, then download the annotated PNG — all on your device.
 - [Testimonial Card Maker](https://zeropdf.cv/testimonial-card-maker/): Turn a customer quote into a shareable image: stars, photo or initials, logo, six themes, square, X post or portrait PNG.
 - [YouTube Thumbnail Previewer](https://zeropdf.cv/youtube-thumbnail-previewer/): Preview your YouTube thumbnail and title in a lookalike home grid, search results, sidebar and phone feed, light or dark, next to competitors.
+- [Signature Maker](https://zeropdf.cv/signature-maker/): Draw your signature or type your name in a script style and download a transparent PNG for documents.
 - [Add Caption](https://zeropdf.cv/add-caption/): 100% browser-based Add Caption — instant local processing, zero upload.
 - [Add Text To Image](https://zeropdf.cv/add-text-to-image/): 100% browser-based Add Text To Image — instant local processing, zero upload.
 - [App Icon Generator](https://zeropdf.cv/app-icon-generator/): 100% browser-based App Icon Generator — instant local processing, zero upload.
@@ -955,6 +959,7 @@
 - [Leap Year Checker](https://zeropdf.cv/leap-year-checker/): Check whether a year is a leap year and why, with February days and a leap-year list for any range.
 - [Lottery Number Generator](https://zeropdf.cv/lottery-number-generator/): Sorted lottery lines with no duplicate numbers, plus an optional bonus ball, for any draw format.
 - [Playing Card Draw](https://zeropdf.cv/playing-card-draw/): Draw cards from a shuffled 52-card deck without replacement — up to the full deck.
+- [Random Date Generator](https://zeropdf.cv/random-date-generator/): Generate random dates inside any range, with weekday or weekend filters, for test data and draws.
 - [Add Days](https://zeropdf.cv/add-days/): Instant offline Add Days calculator & converter.
 - [Age Calculator](https://zeropdf.cv/age-calculator/): Instant offline Age Calculator calculator & converter.
 - [Amount In Words](https://zeropdf.cv/amount-in-words/): Instant offline Amount In Words calculator & converter.
@@ -1118,6 +1123,7 @@
 - [Design Tokens Generator](https://zeropdf.cv/design-tokens-generator/): Turn three brand colours into 50 to 950 OKLCH scales, plus spacing, radii, a type scale and shadows. Export CSS, Tailwind v4, Tailwind v3 or W3C JSON.
 - [Color Mixer](https://zeropdf.cv/color-mixer/): Mix two colours in any ratio and get the in-between steps as a HEX ramp plus a CSS gradient.
 - [CSS Unit Converter](https://zeropdf.cv/css-unit-converter/): Convert between CSS units — px, rem, em, pt, cm, vw, vh — with your own root font size and viewport.
+- [CSS Reset Generator](https://zeropdf.cv/css-reset-generator/): Generate a modern, minimal or strict CSS reset to start a project from a clean slate.
 - [Aspect Ratio](https://zeropdf.cv/aspect-ratio/): Interactive Aspect Ratio generator with live preview and instant copy.
 - [Border Radius](https://zeropdf.cv/border-radius/): Interactive Border Radius generator with live preview and instant copy.
 - [Clamp Generator](https://zeropdf.cv/clamp-generator/): Interactive Clamp Generator generator with live preview and instant copy.
