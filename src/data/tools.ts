@@ -2957,6 +2957,48 @@ export const TOOLS: ToolDef[] = [
       "module": "zp-devrel"
   },
   {
+      "slug": "gzip-compress",
+      "name": "Gzip Compress",
+      "desc": "Compress text or a file into a standard .gz gzip archive on your device.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "gzip-decompress",
+      "name": "Gzip Decompress",
+      "desc": "Open a .gz gzip archive from a file or base64 and recover the original.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "create-tar",
+      "name": "Create TAR",
+      "desc": "Pack text entries and files into a standard ustar .tar archive.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "extract-tar",
+      "name": "Extract TAR",
+      "desc": "List and extract a .tar or .tar.gz archive, one download per file.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "file-splitter",
+      "name": "File Splitter",
+      "desc": "Split a file into numbered .part001 pieces of a size you choose.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "file-joiner",
+      "name": "File Joiner",
+      "desc": "Join numbered .part001 pieces back into the original file.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
