@@ -2453,6 +2453,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "subtitle-splitter",
+    "name": "Subtitle Splitter",
+    "desc": "Split one SRT or VTT file into two at a chosen second, with part 2 optionally restarting at zero.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "subtitle-search-replace",
+    "name": "Subtitle Search & Replace",
+    "desc": "Find and replace a word across every subtitle cue at once, with case and whole-word options.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "srt-to-plain-text",
+    "name": "SRT to Plain Text",
+    "desc": "Turn SRT or VTT subtitles into a clean readable transcript, with optional [mm:ss] markers.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "srt-to-json",
+    "name": "SRT to JSON",
+    "desc": "Convert SRT or VTT cues to a JSON array with timestamps as text and as seconds.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "json-to-srt",
+    "name": "JSON to SRT",
+    "desc": "Convert a JSON cue list back into a standard SRT file, sorted and renumbered.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "subtitle-line-breaker",
+    "name": "Subtitle Line Breaker",
+    "desc": "Rewrap over-long subtitle lines to a readable width with balanced two-line splits.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
