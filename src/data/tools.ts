@@ -2285,6 +2285,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "css-variables-generator",
+    "name": "CSS Variables Generator",
+    "desc": "Turn design tokens into CSS custom properties with a var() usage list — colours, spacing and radii in one paste.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "responsive-breakpoint-generator",
+    "name": "Responsive Breakpoint Generator",
+    "desc": "Generate Tailwind, Bootstrap, Material or custom media queries, mobile-first or desktop-first, in px or em.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "z-index-manager",
+    "name": "Z-Index Manager",
+    "desc": "List layers bottom to top and get a named z-index scale as CSS variables, with room between each layer.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "json-size-analyzer",
+    "name": "JSON Size Analyzer",
+    "desc": "See what JSON really weighs — bytes, minified size, depth, key counts and the heaviest top-level keys.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "special-character-picker",
+    "name": "Special Character Picker",
+    "desc": "Find dashes, arrows, maths, currency and marks your keyboard lacks — tap to copy, with code point and HTML entity.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "meeting-notes-formatter",
+    "name": "Meeting Notes Formatter",
+    "desc": "Turn rough jottings into clean Markdown minutes — agenda, decisions and action items with owners and due dates.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
