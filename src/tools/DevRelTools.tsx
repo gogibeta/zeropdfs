@@ -42556,6 +42556,318 @@ function EmailRewriterTool169() {
 }
 
 
+
+
+/* ============================================================
+   Batch 170 — utils.sbs pack part 20 (watchdog resume).
+   Dedupe by function against our 1274 tools: tiktok-script-
+   generator writes the spoken script, not the caption under
+   the video; youtube-title-tag-optimizer checks title length,
+   it does not build a tag list; seo-title-generator and
+   meta-description-generator create new text, neither checks
+   an existing title or description for pixel width and
+   truncation; invoice-generator builds the document, it does
+   not total tax, discount and fees on their own; random-number
+   draws one whole number under a million, not decimals in a
+   chosen range at a chosen precision.
+   On-device; generators are seeded so a set can be re-checked.
+   ============================================================ */
+
+function num170(v: any, fallback: number): number {
+  const n = parseFloat(String(v).replace(/[^0-9.\-]/g, ''));
+  return isFinite(n) ? n : fallback;
+}
+function px170(s: string, scale: number): number {
+  let w = 0;
+  for (const ch of s) {
+    if (ch === ' ') w += 5.6;
+    else if ('iljI.,:;!|\''.indexOf(ch) >= 0) w += 4.6;
+    else if ('ftr()[]-'.indexOf(ch) >= 0) w += 6.8;
+    else if ('mwMW'.indexOf(ch) >= 0) w += 16.5;
+    else if (ch >= 'A' && ch <= 'Z') w += 13.2;
+    else if (ch >= '0' && ch <= '9') w += 11.1;
+    else w += 10.2;
+  }
+  return Math.round(w * scale);
+}
+function money170(n: number, symbol: string): string {
+  return symbol + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/* ---- TikTok Caption Writer ---- */
+const TIKTOKCAP_EX170 = { topic: 'rating street food in Delhi', detail: 'the ₹40 momos beat the fancy cafe', tags: 'delhi food, street food india, momos', seed: '42' };
+function tiktokCaptions170(st: any): { text: string; count: number; longest: number } {
+  const topic = clean169(st.topic, 'this');
+  const detail = clean169(st.detail, 'the ending surprised me');
+  const tags = clean169(st.tags, topic).split(',').map((t) => '#' + t.trim().toLowerCase().replace(/[^a-z0-9]+/g, '')).filter((t) => t.length > 1).join(' ');
+  const rand = rng165(st.seed);
+  const pool = [
+    cap169(topic) + ' — ' + detail + ' ' + tags,
+    'POV: ' + detail + '. Full breakdown in the video ' + tags,
+    'Nobody talks about this part of ' + topic + ' ' + tags,
+    cap169(detail) + '?? Watch till the end ' + tags,
+    'Day one of ' + topic + ' and already ' + detail + ' ' + tags,
+    'Save this before your next try: ' + topic + ', honest version ' + tags,
+  ];
+  const out = pool.map((t, i) => ({ t, k: rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  const longest = out.reduce((m, t) => Math.max(m, t.length), 0);
+  return { text: out.map((t) => t + '  (' + t.length + ' chars)').join('\n\n') + '\n', count: out.length, longest };
+}
+function TiktokCaptionTool170() {
+  const [st, setSt] = useLocal120('zp-tiktok-caption-writer-170', TIKTOKCAP_EX170);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => tiktokCaptions170(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write TikTok captions from what the video shows and the detail that makes people stop scrolling, hashtags included.</p>
+      <p className="text-sm" role="status"><strong>TikTok captions ready — {r.count} captions generated, longest is {r.longest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="What the video shows"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="The surprising detail"><input className={inputCls} value={st.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
+        <Field label="Hashtag topics (comma separated)"><input className={inputCls} value={st.tags} onChange={(e) => set('tags', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Caption options with character counts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy captions" />
+        <DlBtn text={r.text} filename="tiktok-captions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TIKTOKCAP_EX170)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">TikTok shows roughly the first 80 characters before the fold — the hook has to land there. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- YouTube Tag Generator ---- */
+const YTTAGS_EX170 = { topic: 'budget tripod review', keywords: 'tripod for phone, travel tripod, tripod under 2000', seed: '42' };
+function youtubeTags170(st: any): { text: string; count: number; chars: number } {
+  const topic = clean169(st.topic, 'my video').toLowerCase();
+  const keys = clean169(st.keywords, '').split(',').map((k) => k.trim().toLowerCase()).filter(Boolean);
+  const rand = rng165(st.seed);
+  const pool = [topic, topic + ' tutorial', 'how to choose ' + topic.replace(/ review$/, ''), topic + ' for beginners', topic + ' tips', topic + ' guide', topic + ' explained', 'best ' + topic, topic + ' honest review', topic + ' india'];
+  keys.forEach((k) => { pool.push(k); pool.push(k + ' review'); pool.push('best ' + k); });
+  const shuffled = pool.map((t, i) => ({ t, k: i === 0 ? -1 : rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  const out: string[] = [];
+  let chars = 0;
+  for (const t of shuffled) {
+    if (out.indexOf(t) >= 0) continue;
+    const add = t.length + (out.length ? 2 : 0);
+    if (chars + add > 500) continue;
+    out.push(t); chars += add;
+  }
+  return { text: out.join(', ') + '\n', count: out.length, chars };
+}
+function YoutubeTagsTool170() {
+  const [st, setSt] = useLocal120('zp-youtube-tag-generator-170', YTTAGS_EX170);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => youtubeTags170(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a YouTube tag list from your topic and keywords, kept inside the 500-character limit YouTube enforces.</p>
+      <p className="text-sm" role="status"><strong>YouTube tags ready — {r.count} tags generated, {r.chars} of 500 characters used</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Video topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Extra keywords (comma separated)"><input className={inputCls} value={st.keywords} onChange={(e) => set('keywords', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Tag list, ready to paste — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy tags" />
+        <DlBtn text={r.text} filename="youtube-tags.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(YTTAGS_EX170)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Tags matter less than the title and thumbnail now — keep them honest and specific. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- SEO Title Checker ---- */
+const SEOTITLE_EX170 = { title: 'Best Budget Tripods in India (Tested 2026) | Gear Guide', keyword: 'budget tripods' };
+function seoTitleCheck170(st: any): { text: string; chars: number; px: number; score: number } {
+  const title = clean169(st.title, '');
+  const keyword = clean169(st.keyword, '').toLowerCase();
+  const chars = title.length;
+  const px = px170(title, 1);
+  const pos = keyword ? title.toLowerCase().indexOf(keyword) : -1;
+  let score = 100;
+  const notes: string[] = [];
+  if (chars > 60) { score -= Math.min(25, chars - 60); notes.push('Over 60 characters — Google will likely cut the end off.'); }
+  else if (chars < 30) { score -= 10; notes.push('Under 30 characters — room to say more.'); }
+  else notes.push('Length is in the safe 30 to 60 character range.');
+  if (px > 580) { score -= 15; notes.push('About ' + px + ' pixels wide — past the roughly 580px Google shows, so expect truncation.'); }
+  else notes.push('About ' + px + ' pixels wide — inside the roughly 580px Google shows.');
+  if (keyword && pos < 0) { score -= 25; notes.push('Keyword "' + keyword + '" is missing from the title.'); }
+  else if (keyword && pos > 30) { score -= 10; notes.push('Keyword starts at character ' + (pos + 1) + ' — move it earlier.'); }
+  else if (keyword) notes.push('Keyword starts at character ' + (pos + 1) + ' — early enough.');
+  if (!/\d/.test(title)) { score -= 5; notes.push('No number — a year, count or price often lifts clicks.'); }
+  else notes.push('Has a number, which usually helps clicks.');
+  const caps = (title.match(/\b[A-Z]{3,}\b/g) || []).length;
+  if (caps > 1) { score -= 10; notes.push(caps + ' all-caps words — reads as shouting and Google may rewrite it.'); }
+  score = Math.max(0, Math.min(100, score));
+  const text = 'Title: ' + title + '\nCharacters: ' + chars + '\nEstimated width: ' + px + 'px (Google shows about 580px)\nScore: ' + score + '/100\n\n' + notes.map((n) => '- ' + n).join('\n') + '\n';
+  return { text, chars, px, score };
+}
+function SeoTitleCheckTool170() {
+  const [st, setSt] = useLocal120('zp-seo-title-checker-170', SEOTITLE_EX170);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => seoTitleCheck170(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Check an existing SEO title for length, pixel width, truncation risk and keyword position before you publish it.</p>
+      <p className="text-sm" role="status"><strong>SEO title checked — {r.chars} characters, about {r.px} pixels, score {r.score}/100</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Title to check"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Target keyword"><input className={inputCls} value={st.keyword} onChange={(e) => set('keyword', e.target.value)} /></Field>
+      </div>
+      <Output label="Check results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy report" />
+        <DlBtn text={r.text} filename="seo-title-check.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SEOTITLE_EX170)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pixel width is an estimate from character widths — Google truncates by width, not by character count. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- SEO Meta Checker ---- */
+const SEOMETA_EX170 = { description: 'We tested 5 budget tripods under ₹2,000 for wobble, low light and build quality. See which one is worth buying for phone and camera shoots.', keyword: 'budget tripods' };
+function seoMetaCheck170(st: any): { text: string; chars: number; px: number; score: number } {
+  const desc = clean169(st.description, '');
+  const keyword = clean169(st.keyword, '').toLowerCase();
+  const chars = desc.length;
+  const px = px170(desc, 0.7);
+  let score = 100;
+  const notes: string[] = [];
+  if (chars > 160) { score -= Math.min(25, Math.round((chars - 160) / 2)); notes.push('Over 160 characters — the end will likely be cut off in results.'); }
+  else if (chars < 70) { score -= 15; notes.push('Under 70 characters — too short to sell the click.'); }
+  else notes.push('Length is in the safe 70 to 160 character range.');
+  if (px > 920) { score -= 15; notes.push('About ' + px + ' pixels wide — past the roughly 920px Google shows on desktop.'); }
+  else notes.push('About ' + px + ' pixels wide — inside the roughly 920px Google shows on desktop.');
+  if (keyword && desc.toLowerCase().indexOf(keyword) < 0) { score -= 25; notes.push('Keyword "' + keyword + '" is missing — Google bolds it when present.'); }
+  else if (keyword) notes.push('Keyword is present and will be bolded in results.');
+  if (!/\b(see|learn|discover|get|find|try|check|read|compare|buy|book|start)\b/i.test(desc)) { score -= 10; notes.push('No call to action — add a verb like see, compare or get.'); }
+  else notes.push('Has a call to action.');
+  score = Math.max(0, Math.min(100, score));
+  const text = 'Description: ' + desc + '\nCharacters: ' + chars + '\nEstimated width: ' + px + 'px (Google shows about 920px on desktop)\nScore: ' + score + '/100\n\n' + notes.map((n) => '- ' + n).join('\n') + '\n';
+  return { text, chars, px, score };
+}
+function SeoMetaCheckTool170() {
+  const [st, setSt] = useLocal120('zp-seo-meta-checker-170', SEOMETA_EX170);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => seoMetaCheck170(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Check an existing meta description for length, pixel width, truncation risk, keyword and call to action.</p>
+      <p className="text-sm" role="status"><strong>Meta description checked — {r.chars} characters, about {r.px} pixels, score {r.score}/100</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Meta description to check"><textarea className="input-field min-h-[44px] w-full" rows={3} value={st.description} onChange={(e) => set('description', e.target.value)} /></Field>
+        <Field label="Target keyword"><input className={inputCls} value={st.keyword} onChange={(e) => set('keyword', e.target.value)} /></Field>
+      </div>
+      <Output label="Check results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy report" />
+        <DlBtn text={r.text} filename="seo-meta-check.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SEOMETA_EX170)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Google rewrites descriptions often — a good one still wins the click when it is used. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Invoice Total Calculator ---- */
+const INVTOTAL_EX170 = { items: 'Website design, 1, 45000\nHosting setup, 1, 5000\nSupport hours, 4, 1500', discount: '10', tax: '18', fee: '500', symbol: '₹' };
+function invoiceTotal170(st: any): { text: string; total: string; lines: number } {
+  const symbol = clean169(st.symbol, '₹');
+  const rows = String(st.items || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const parts = l.split(',').map((p) => p.trim());
+    const price = num170(parts[parts.length - 1], 0);
+    const qty = parts.length > 2 ? num170(parts[parts.length - 2], 1) : 1;
+    const name = parts.slice(0, parts.length > 2 ? -2 : -1).join(', ') || 'Item';
+    return { name, qty, price, amount: qty * price };
+  });
+  const subtotal = rows.reduce((s, r) => s + r.amount, 0);
+  const discount = subtotal * num170(st.discount, 0) / 100;
+  const taxable = subtotal - discount;
+  const tax = taxable * num170(st.tax, 0) / 100;
+  const fee = num170(st.fee, 0);
+  const total = taxable + tax + fee;
+  const lines = rows.map((r) => r.name + ' — ' + r.qty + ' x ' + money170(r.price, symbol) + ' = ' + money170(r.amount, symbol));
+  lines.push('', 'Subtotal: ' + money170(subtotal, symbol));
+  if (discount) lines.push('Discount (' + num170(st.discount, 0) + '%): -' + money170(discount, symbol));
+  if (tax) lines.push('Tax (' + num170(st.tax, 0) + '% on ' + money170(taxable, symbol) + '): ' + money170(tax, symbol));
+  if (fee) lines.push('Fee: ' + money170(fee, symbol));
+  lines.push('Total due: ' + money170(total, symbol));
+  return { text: lines.join('\n') + '\n', total: money170(total, symbol), lines: rows.length };
+}
+function InvoiceTotalTool170() {
+  const [st, setSt] = useLocal120('zp-invoice-total-calculator-170', INVTOTAL_EX170);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => invoiceTotal170(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Total an invoice from its line items — discount first, then tax on the discounted amount, plus any flat fee.</p>
+      <p className="text-sm" role="status"><strong>Invoice total ready — {r.total} due on {r.lines} lines</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Line items (name, quantity, price — one per line)"><textarea className="input-field min-h-[44px] w-full" rows={4} value={st.items} onChange={(e) => set('items', e.target.value)} /></Field>
+        <Field label="Discount %"><input className={inputCls} inputMode="decimal" value={st.discount} onChange={(e) => set('discount', e.target.value)} /></Field>
+        <Field label="Tax % (GST / VAT)"><input className={inputCls} inputMode="decimal" value={st.tax} onChange={(e) => set('tax', e.target.value)} /></Field>
+        <Field label="Flat fee"><input className={inputCls} inputMode="decimal" value={st.fee} onChange={(e) => set('fee', e.target.value)} /></Field>
+        <Field label="Currency symbol"><input className={inputCls} value={st.symbol} onChange={(e) => set('symbol', e.target.value)} /></Field>
+      </div>
+      <Output label="Breakdown — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy breakdown" />
+        <DlBtn text={r.text} filename="invoice-total.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(INVTOTAL_EX170)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Tax is charged on the discounted amount, the way GST and VAT invoices are normally raised. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Random Decimal Generator ---- */
+const RANDDEC_EX170 = { min: '0', max: '1', precision: '4', count: '10', seed: '42' };
+function randomDecimals170(st: any): { text: string; count: number; first: string } {
+  let lo = num170(st.min, 0);
+  let hi = num170(st.max, 1);
+  if (hi < lo) { const t = lo; lo = hi; hi = t; }
+  const precision = Math.min(10, Math.max(0, parseInt(st.precision, 10) || 0));
+  const count = count165(st.count, 10);
+  const rand = rng165(st.seed);
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) out.push((lo + rand() * (hi - lo)).toFixed(precision));
+  return { text: out.join('\n') + '\n', count: out.length, first: out[0] || '' };
+}
+function RandomDecimalTool170() {
+  const [st, setSt] = useLocal120('zp-random-decimal-generator-170', RANDDEC_EX170);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => randomDecimals170(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate random decimal numbers inside a range you choose, at the precision you choose — seeded, so a set can be reproduced.</p>
+      <p className="text-sm" role="status"><strong>Random decimals ready — {r.count} numbers generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Minimum"><input className={inputCls} inputMode="decimal" value={st.min} onChange={(e) => set('min', e.target.value)} /></Field>
+        <Field label="Maximum"><input className={inputCls} inputMode="decimal" value={st.max} onChange={(e) => set('max', e.target.value)} /></Field>
+        <Field label="Decimal places (0 to 10)"><input className={inputCls} inputMode="numeric" value={st.precision} onChange={(e) => set('precision', e.target.value)} /></Field>
+        <Field label="How many"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same numbers)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Numbers, one per line — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy numbers" />
+        <DlBtn text={r.text} filename="random-decimals.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RANDDEC_EX170)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Seeded numbers are for tests and simulations, not for passwords or prizes. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -42948,6 +43260,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'youtube-description-generator': return <YoutubeDescTool169 />;
     case 'seo-title-generator': return <SeoTitleTool169 />;
     case 'email-rewriter': return <EmailRewriterTool169 />;
+    case 'tiktok-caption-writer': return <TiktokCaptionTool170 />;
+    case 'youtube-tag-generator': return <YoutubeTagsTool170 />;
+    case 'seo-title-checker': return <SeoTitleCheckTool170 />;
+    case 'seo-meta-checker': return <SeoMetaCheckTool170 />;
+    case 'invoice-total-calculator': return <InvoiceTotalTool170 />;
+    case 'random-decimal-generator': return <RandomDecimalTool170 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
