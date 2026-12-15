@@ -1382,3 +1382,7 @@ remove-punctuation (strip marks, keep apostrophes/hyphens optional), remove-numb
 ## Batch 165 (2026-12-15) — utils.sbs pack part 15: 6 new tools
 
 fake-address-generator (fictional addresses, India/US/UK, seeded), fake-company-generator (industry name banks, seeded), fake-email-generator (reserved example domains only), fake-phone-generator (555 / 07700 900 fictional ranges), expand-text (contractions + abbreviations to full forms), emoji-adder (keyword-matched sentence emoji). random-name/username-generator/shorten-content/emoji-picker/remove-emojis checked not SAME. 1250 tools, sitemap 1396. Production 2db2229c, live-verified PASS 6/6. See `muse changes/165th-changes.md`.
+
+## Batch 166 (2026-12-15) — utils.sbs pack part 16: 6 new tools
+
+job-title-generator (industry + seniority, seeded), team-name-generator (theme + style, seeded), project-name-generator (codename / release / repo slug, seeded), keyword-extractor (words + phrases ranked by frequency), headline-generator (topic + audience + tone), social-bio-generator (name/role/interests, character counts). job-description-builder/team-generator/startup-name-generator/keyword-density-checker/headline-analyzer/instagram-bio-formatter checked not SAME. 1256 tools, sitemap 1402. Production 6da3fc7b, live-verified PASS 6/6. See `muse changes/166th-changes.md`.
