@@ -44878,6 +44878,307 @@ function WritingTitleTool176() {
   );
 }
 
+
+/* ============================================================
+   Batch 177 — utils.sbs pack part 27 (watchdog resume).
+   Dedupe by function against our 1316 tools: image-to-base64
+   encodes an image, nothing decodes base64 back to an image
+   or a PDF (base64-decode is generic text/file); file-hash
+   and file-info inspect files, neither emits base64 for an
+   audio file or a PDF; html-entity-reference dropped pre-deploy:
+   special-character-picker already covers it (batch 172);
+   number-to-words writes amounts, nothing parses them back; timestamp-
+   converter and iso-8601-formatter convert instants, neither
+   formats one date in every common style plus a custom
+   pattern. Directional pairs are different tools.
+   On-device; defaults are fixed examples.
+   ============================================================ */
+
+function b64ToBytes177(b64: string): Uint8Array | null {
+  const clean = b64.replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+  if (!clean || !/^[A-Za-z0-9+/=_-]+$/.test(clean)) return null;
+  try {
+    const bin = atob(clean.replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch { return null; }
+}
+function bytesToB64_177(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000)));
+  }
+  return btoa(bin);
+}
+function fmtBytes177(n: number): string {
+  if (n < 1024) return n + ' bytes';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / (1024 * 1024)).toFixed(2) + ' MB';
+}
+const SAMPLE_PDF177 = '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>endobj\n4 0 obj<</Length 58>>stream\nBT /F1 24 Tf 72 720 Td (Hello from ZeroPDF) Tj ET\nendstream endobj\n5 0 obj<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n';
+
+/* ---- Base64 to Image ---- */
+const B64IMG_EX177 = 'iVBORw0KGgoAAAANSUhEUgAAAAgAAAAIAQMAAAD+wSzIAAAABlBMVEX///+/v7+jQ3Y5AAAADklEQVQI12P4AIX8EAgALgAD/aNpbtEAAAAASUVORK5CYII=';
+function imageInfo177(bytes: Uint8Array): { type: string; mime: string; ext: string; w: number; h: number } | null {
+  const b = bytes;
+  if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
+    const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+    return { type: 'PNG', mime: 'image/png', ext: 'png', w: dv.getUint32(16), h: dv.getUint32(20) };
+  }
+  if (b.length > 10 && b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) {
+    return { type: 'GIF', mime: 'image/gif', ext: 'gif', w: b[6] | (b[7] << 8), h: b[8] | (b[9] << 8) };
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < b.length) {
+      if (b[i] !== 0xff) break;
+      const marker = b[i + 1];
+      const len = (b[i + 2] << 8) | b[i + 3];
+      if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+        return { type: 'JPEG', mime: 'image/jpeg', ext: 'jpg', h: (b[i + 5] << 8) | b[i + 6], w: (b[i + 7] << 8) | b[i + 8] };
+      }
+      i += 2 + len;
+    }
+    return { type: 'JPEG', mime: 'image/jpeg', ext: 'jpg', w: 0, h: 0 };
+  }
+  if (b.length > 12 && String.fromCharCode(b[0], b[1], b[2], b[3]) === 'RIFF' && String.fromCharCode(b[8], b[9], b[10], b[11]) === 'WEBP') {
+    return { type: 'WebP', mime: 'image/webp', ext: 'webp', w: 0, h: 0 };
+  }
+  const head = new TextDecoder().decode(b.slice(0, 256)).trimStart();
+  if (head.startsWith('<svg') || head.startsWith('<?xml')) return { type: 'SVG', mime: 'image/svg+xml', ext: 'svg', w: 0, h: 0 };
+  return null;
+}
+function Base64ToImageTool177() {
+  const [st, setSt] = useLocal120('zp-b64-image-177', { text: B64IMG_EX177 });
+  const bytes = b64ToBytes177(String(st.text || ''));
+  const info = bytes ? imageInfo177(bytes) : null;
+  const dataUri = bytes && info ? 'data:' + info.mime + ';base64,' + bytesToB64_177(bytes) : '';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste a base64 string or data URI and get the actual image back — type and dimensions are read from the file bytes, with a live preview and download. The reverse of image-to-base64.</p>
+      <p className="text-sm" role="status"><strong>{info && bytes ? 'Image ready — ' + info.type + (info.w ? ', ' + info.w + '×' + info.h : '') + ', ' + fmtBytes177(bytes.length) : 'Paste valid base64 image data to decode it'}</strong>.</p>
+      <Field label="Base64 or data URI"><textarea className={inputCls} rows={5} value={st.text} onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      {dataUri ? <img src={dataUri} alt="Decoded base64 preview" className="max-h-64 rounded-xl border border-[#e6e7ea] bg-white p-2 dark:border-[#323238]" /> : null}
+      <div className="flex flex-wrap gap-2">
+        {bytes && info ? <button type="button" className="btn-primary min-h-[44px]" onClick={() => downloadBlob(new Blob([bytes as BlobPart], { type: info.mime }), 'decoded-image.' + info.ext)}>Download image</button> : null}
+        {dataUri ? <CopyBtn text={dataUri} label="Copy data URI" /> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: B64IMG_EX177 })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Decoding runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Base64 to PDF ---- */
+function Base64ToPdfTool177() {
+  const [st, setSt] = useLocal120('zp-b64-pdf-177', { text: '' });
+  const text = String(st.text || '') || bytesToB64_177(new TextEncoder().encode(SAMPLE_PDF177));
+  const bytes = b64ToBytes177(text);
+  const head = bytes ? new TextDecoder().decode(bytes.slice(0, 8)) : '';
+  const isPdf = head.startsWith('%PDF-');
+  const pages = bytes && isPdf ? (new TextDecoder().decode(bytes).match(/\/Type\s*\/Page[^s]/g) || []).length : 0;
+  const version = isPdf ? head.slice(5, 8) : '';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste base64 PDF data (as returned by APIs and email gateways) and download the real PDF — the header, version and page count are checked from the bytes before you save it.</p>
+      <p className="text-sm" role="status"><strong>{isPdf && bytes ? 'PDF ready — version ' + version + ', ' + Math.max(pages, 1) + ' page' + (pages === 1 ? '' : 's') + ', ' + fmtBytes177(bytes.length) + (String(st.text || '') ? '' : ' (built-in sample)') : 'That base64 does not decode to a PDF'}</strong>.</p>
+      <Field label="Base64 PDF data (leave empty for the built-in sample)"><textarea className={inputCls} rows={5} value={st.text} placeholder="JVBERi0xLjQK…" onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      <div className="flex flex-wrap gap-2">
+        {isPdf && bytes ? <button type="button" className="btn-primary min-h-[44px]" onClick={() => downloadBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'decoded.pdf')}>Download PDF</button> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: '' })}>Reset with the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Decoding runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Audio to Base64 ---- */
+function sampleWav177(): Uint8Array {
+  const rate = 8000, seconds = 1, n = rate * seconds;
+  const buf = new ArrayBuffer(44 + n * 2);
+  const dv = new DataView(buf);
+  const wstr = (off: number, s: string) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+  wstr(0, 'RIFF'); dv.setUint32(4, 36 + n * 2, true); wstr(8, 'WAVEfmt ');
+  dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+  dv.setUint32(24, rate, true); dv.setUint32(28, rate * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+  wstr(36, 'data'); dv.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) dv.setInt16(44 + i * 2, Math.round(Math.sin(2 * Math.PI * 440 * i / rate) * 12000), true);
+  return new Uint8Array(buf);
+}
+function AudioToBase64Tool177() {
+  const [file, setFile] = useState<{ name: string; mime: string; bytes: Uint8Array } | null>(null);
+  const bytes = file ? file.bytes : sampleWav177();
+  const mime = file ? (file.mime || 'audio/mpeg') : 'audio/wav';
+  const name = file ? file.name : 'sample-tone.wav';
+  const b64 = bytesToB64_177(bytes);
+  const dataUri = 'data:' + mime + ';base64,' + b64;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn an audio file into base64 or a data URI for embedding in HTML, JSON or an API payload — with a playable preview so you can hear exactly what was encoded.</p>
+      <p className="text-sm" role="status"><strong>Encoded — {name}, {fmtBytes177(bytes.length)} to {b64.length.toLocaleString()} base64 characters</strong>.</p>
+      <Field label="Audio file (MP3, WAV, OGG, M4A…)">
+        <input className={inputCls} type="file" accept="audio/*" onChange={async (e) => {
+          const f = (e.target as HTMLInputElement).files && (e.target as HTMLInputElement).files![0];
+          if (f) setFile({ name: f.name, mime: f.type, bytes: new Uint8Array(await f.arrayBuffer()) });
+        }} />
+      </Field>
+      <audio controls src={dataUri} className="w-full" aria-label="Encoded audio preview" />
+      <Output label="Base64 (first 600 characters shown in full below the fold of the copy button)" text={b64.slice(0, 600) + (b64.length > 600 ? '\n… (' + b64.length.toLocaleString() + ' characters total — Copy gets all of it)' : '')} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={b64} label="Copy base64" />
+        <CopyBtn text={dataUri} label="Copy data URI" />
+        <DlBtn text={b64} filename={name + '.base64.txt'} label="Download base64 text" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setFile(null)}>Reset with the sample tone</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Encoding runs on your device; the audio is never uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- PDF to Base64 ---- */
+function PdfToBase64Tool177() {
+  const [file, setFile] = useState<{ name: string; bytes: Uint8Array } | null>(null);
+  const bytes = file ? file.bytes : new TextEncoder().encode(SAMPLE_PDF177);
+  const name = file ? file.name : 'sample.pdf';
+  const isPdf = new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-';
+  const b64 = bytesToB64_177(bytes);
+  const dataUri = 'data:application/pdf;base64,' + b64;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a PDF into base64 or a data URI for API payloads, email attachments and database storage — the exact reverse of base64-to-pdf, with the PDF header verified first.</p>
+      <p className="text-sm" role="status"><strong>{isPdf ? 'Encoded — ' + name + ', ' + fmtBytes177(bytes.length) + ' to ' + b64.length.toLocaleString() + ' base64 characters' : name + ' is not a PDF (no %PDF header)'}</strong>.</p>
+      <Field label="PDF file">
+        <input className={inputCls} type="file" accept="application/pdf,.pdf" onChange={async (e) => {
+          const f = (e.target as HTMLInputElement).files && (e.target as HTMLInputElement).files![0];
+          if (f) setFile({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+        }} />
+      </Field>
+      <Output label="Base64 preview" text={b64.slice(0, 600) + (b64.length > 600 ? '\n… (' + b64.length.toLocaleString() + ' characters total — Copy gets all of it)' : '')} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={b64} label="Copy base64" />
+        <CopyBtn text={dataUri} label="Copy data URI" />
+        <DlBtn text={b64} filename={name + '.base64.txt'} label="Download base64 text" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setFile(null)}>Reset with the sample PDF</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Encoding runs on your device; the PDF is never uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Words to Number ---- */
+const WORDS_EX177 = { text: 'two lakh fifty thousand three hundred forty-five' };
+function wordsToNumber177(text: string): { value: number | null; unknown: string[] } {
+  const ones: Record<string, number> = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+  const tens: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+  const scales: Record<string, number> = { hundred: 100, thousand: 1000, lakh: 100000, million: 1000000, crore: 10000000, billion: 1000000000, trillion: 1000000000000 };
+  const tokens = text.toLowerCase().replace(/-/g, ' ').replace(/[^a-z.\s]/g, ' ').split(/\s+/).filter(Boolean);
+  const unknown: string[] = [];
+  let total = 0, current = 0, seen = false, negative = false, decimal = '', inDecimal = false;
+  for (const tok of tokens) {
+    if (tok === 'and' || tok === 'only' || tok === 'rupees' || tok === 'dollars') continue;
+    if (tok === 'negative' || tok === 'minus') { negative = true; continue; }
+    if (tok === 'point') { inDecimal = true; continue; }
+    if (inDecimal) {
+      if (ones[tok] !== undefined && ones[tok] < 10) { decimal += String(ones[tok]); continue; }
+      unknown.push(tok); continue;
+    }
+    if (ones[tok] !== undefined) { current += ones[tok]; seen = true; }
+    else if (tens[tok] !== undefined) { current += tens[tok]; seen = true; }
+    else if (tok === 'hundred') { current = (current || 1) * 100; seen = true; }
+    else if (scales[tok] !== undefined) { total += (current || 1) * scales[tok]; current = 0; seen = true; }
+    else unknown.push(tok);
+  }
+  if (!seen) return { value: null, unknown };
+  let value = total + current;
+  if (decimal) value = parseFloat(String(value) + '.' + decimal);
+  return { value: negative ? -value : value, unknown };
+}
+function WordsToNumberTool177() {
+  const [st, setSt] = useLocal120('zp-words-number-177', WORDS_EX177);
+  const { value, unknown } = wordsToNumber177(String(st.text || ''));
+  const indian = value !== null ? value.toLocaleString('en-IN') : '';
+  const western = value !== null ? value.toLocaleString('en-US') : '';
+  const report = value !== null
+    ? 'Number       : ' + value + '\nIndian format: ' + indian + '\nWestern      : ' + western + (unknown.length ? '\nIgnored words: ' + unknown.join(', ') : '')
+    : 'No number words recognised — try “two lakh fifty thousand” or “one million two hundred”.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn written amounts back into digits — “two lakh fifty thousand” to 250000 — with Indian and Western grouping. Handles lakh and crore as well as thousand, million and billion; the reverse of number-to-words.</p>
+      <p className="text-sm" role="status"><strong>{value !== null ? 'Converted — ' + indian : 'Type an amount in words to convert it'}</strong>.</p>
+      <Field label="Amount in words"><textarea className={inputCls} rows={3} value={st.text} onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      <Output label="Digits" text={report} />
+      <div className="flex flex-wrap gap-2">
+        {value !== null ? <CopyBtn text={String(value)} label="Copy number" /> : null}
+        <CopyBtn text={report} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WORDS_EX177)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Date Formatter ---- */
+const DATEFMT_EX177 = { date: '2026-12-15', time: '23:05', pattern: 'dddd, DD MMMM YYYY' };
+function DateFormatterTool177() {
+  const [st, setSt] = useLocal120('zp-date-formatter-177', DATEFMT_EX177);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const m = String(st.date || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const tm = String(st.time || '').match(/^(\d{1,2}):(\d{2})/);
+  const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], tm ? +tm[1] : 0, tm ? +tm[2] : 0)) : null;
+  const valid = !!d && !isNaN(d.getTime());
+  const MONTHS177 = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const DAYS177 = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const pad177 = (n: number) => String(n).padStart(2, '0');
+  let custom = '';
+  let report = 'Pick a valid date.';
+  if (valid && d) {
+    const Y = d.getUTCFullYear(), Mo = d.getUTCMonth(), Da = d.getUTCDate(), H = d.getUTCHours(), Mi = d.getUTCMinutes();
+    const ordinal = Da + (Da % 10 === 1 && Da !== 11 ? 'st' : Da % 10 === 2 && Da !== 12 ? 'nd' : Da % 10 === 3 && Da !== 13 ? 'rd' : 'th');
+    const start = Date.UTC(Y, 0, 1);
+    const dayOfYear = Math.floor((Date.UTC(Y, Mo, Da) - start) / 86400000) + 1;
+    const tokens: Record<string, string> = {
+      YYYY: String(Y), YY: String(Y).slice(2), MMMM: MONTHS177[Mo], MMM: MONTHS177[Mo].slice(0, 3),
+      MM: pad177(Mo + 1), M: String(Mo + 1), DD: pad177(Da), D: String(Da), Do: ordinal,
+      dddd: DAYS177[d.getUTCDay()], ddd: DAYS177[d.getUTCDay()].slice(0, 3),
+      HH: pad177(H), H: String(H), hh: pad177(H % 12 || 12), mm: pad177(Mi),
+      A: H >= 12 ? 'PM' : 'AM', a: H >= 12 ? 'pm' : 'am',
+    };
+    custom = String(st.pattern || '').replace(/YYYY|YY|MMMM|MMM|MM|M|Do|DD|D|dddd|ddd|HH|H|hh|mm|A|a/g, (t) => tokens[t] || t);
+    report = [
+      'Custom pattern : ' + custom,
+      'ISO 8601       : ' + d.toISOString(),
+      'Date only      : ' + Y + '-' + pad177(Mo + 1) + '-' + pad177(Da),
+      'Long           : ' + DAYS177[d.getUTCDay()] + ', ' + ordinal + ' ' + MONTHS177[Mo] + ' ' + Y,
+      'US             : ' + pad177(Mo + 1) + '/' + pad177(Da) + '/' + Y,
+      'European       : ' + pad177(Da) + '/' + pad177(Mo + 1) + '/' + Y,
+      'RFC 2822       : ' + DAYS177[d.getUTCDay()].slice(0, 3) + ', ' + pad177(Da) + ' ' + MONTHS177[Mo].slice(0, 3) + ' ' + Y + ' ' + pad177(H) + ':' + pad177(Mi) + ':00 +0000',
+      'Unix seconds   : ' + Math.floor(d.getTime() / 1000),
+      'Day of year    : ' + dayOfYear + ' of ' + ((Y % 4 === 0 && Y % 100 !== 0) || Y % 400 === 0 ? 366 : 365),
+      'Weekday        : ' + DAYS177[d.getUTCDay()],
+    ].join('\n');
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Format one date every way you might need it — ISO, US, European, long form, RFC 2822, Unix time — plus your own pattern with YYYY, MMMM, DD, dddd and friends.</p>
+      <p className="text-sm" role="status"><strong>{valid ? 'Formatted — ' + custom : 'Pick a valid date'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Date"><input className={inputCls} type="date" value={st.date} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Time (UTC)"><input className={inputCls} type="time" value={st.time} onChange={(e) => set('time', e.target.value)} /></Field>
+        <Field label="Custom pattern"><input className={inputCls} value={st.pattern} onChange={(e) => set('pattern', e.target.value)} /></Field>
+      </div>
+      <Output label="Every format" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={custom} label="Copy custom format" />
+        <CopyBtn text={report} label="Copy all formats" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(DATEFMT_EX177)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pattern tokens: YYYY YY MMMM MMM MM M DD D Do dddd ddd HH H hh mm A a. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -45312,6 +45613,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'essay-outline-generator': return <EssayOutlineTool176 />;
     case 'tint-shade-generator': return <TintShadeTool176 />;
     case 'writing-title-generator': return <WritingTitleTool176 />;
+    case 'base64-to-image': return <Base64ToImageTool177 />;
+    case 'base64-to-pdf': return <Base64ToPdfTool177 />;
+    case 'audio-to-base64': return <AudioToBase64Tool177 />;
+    case 'pdf-to-base64': return <PdfToBase64Tool177 />;
+    case 'words-to-number': return <WordsToNumberTool177 />;
+    case 'date-formatter': return <DateFormatterTool177 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
