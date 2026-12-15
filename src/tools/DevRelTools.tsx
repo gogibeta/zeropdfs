@@ -39725,6 +39725,339 @@ function CoverLetterTool161() {
 }
 
 
+/* ============================================================
+   Batch 162 — utils.sbs pack part 12 (watchdog resume).
+   Dedupe by function against our 1226 tools: subtitle-editor
+   only shifts/edits individual cues, subtitle-merger joins
+   two files, subtitle-cleaner strips SDH/tags, srt-to-vtt /
+   vtt-to-srt only swap container format. None of them split
+   a file in two, search-replace across cues, export a plain
+   transcript or JSON, import JSON cues, or rewrap long lines.
+   On-device, reusing the batch-161 cue parser/formatter.
+   ============================================================ */
+
+/* ---- Subtitle Splitter ---- */
+const SUBSPLIT_EX162 = {
+  srt: '1\n00:00:01,000 --> 00:00:03,500\nWelcome back to the channel.\n\n2\n00:00:05,000 --> 00:00:08,000\nToday we fix the PDF that refuses to open.\n\n3\n00:00:10,000 --> 00:00:14,000\nFirst, make a copy of the file.\n\n4\n00:00:21,000 --> 00:00:24,000\nThen open the repair tool.\n\n5\n00:00:25,000 --> 00:00:28,500\nPick the copy you just made.\n\n6\n00:00:30,000 --> 00:00:33,000\nAnd the document opens again.\n',
+  splitAt: '20',
+  rezero: 'yes',
+};
+function subtitleSplit162(st: any): { part1: string; part2: string; n1: number; n2: number; at: number } {
+  const at = Math.max(0, Number(st.splitAt) || 0);
+  const cues = parseCues161(st.srt);
+  const first = cues.filter((c) => c.start < at);
+  const secondRaw = cues.filter((c) => c.start >= at);
+  const second = st.rezero === 'yes'
+    ? secondRaw.map((c) => ({ start: c.start - at, end: c.end - at, body: c.body }))
+    : secondRaw;
+  return {
+    part1: cuesToSrt161(first) || 'No cues start before the split point.',
+    part2: cuesToSrt161(second) || 'No cues start at or after the split point.',
+    n1: first.length, n2: second.length, at,
+  };
+}
+function SubtitleSplitterTool162() {
+  const [st, setSt] = useLocal120('zp-subtitle-splitter-162', SUBSPLIT_EX162);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => subtitleSplit162(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Split one SRT or VTT file into two at the second where your video was cut into parts. Part 2 can restart at zero so it syncs with the second video file on its own.</p>
+      <p className="text-sm" role="status"><strong>Subtitle splitter ready — {r.n1} cues in part 1, {r.n2} cues in part 2 (split at {r.at}s)</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Split at (seconds into the video)"><input className={inputCls} inputMode="decimal" value={st.splitAt} onChange={(e) => set('splitAt', e.target.value)} /></Field>
+        <Field label="Part 2 timing">
+          <select className={inputCls} value={st.rezero} onChange={(e) => set('rezero', e.target.value)} aria-label="Part 2 timing">
+            <option value="yes">Restart part 2 at 00:00:00</option><option value="no">Keep original timestamps</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="SRT or VTT subtitles — read on your device, never uploaded"><textarea className={inputCls} rows={9} value={st.srt} onChange={(e) => set('srt', e.target.value)} spellCheck={false} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Output label="Part 1 SRT" text={r.part1} />
+        <Output label="Part 2 SRT" text={r.part2} />
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={r.part1} filename="subtitles-part1.srt" label="Download part 1 .srt" />
+        <DlBtn text={r.part2} filename="subtitles-part2.srt" label="Download part 2 .srt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUBSPLIT_EX162)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A cue belongs to part 2 when it starts at or after the split second; both parts are renumbered from 1. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Subtitle Search & Replace ---- */
+const SUBSR_EX162 = {
+  srt: '1\n00:00:01,000 --> 00:00:03,500\nToday we fix the PDF that refuses to open.\n\n2\n00:00:04,000 --> 00:00:07,000\nThis PDF trick also works for scanned PDFs.\n\n3\n00:00:08,000 --> 00:00:11,000\nShare the PDF with anyone who needs it.\n',
+  find: 'PDF',
+  replace: 'document',
+  matchCase: 'no',
+  wholeWord: 'yes',
+};
+function subtitleSearchReplace162(st: any): { text: string; replacements: number; cuesChanged: number; cues: number } {
+  const cues = parseCues161(st.srt);
+  const find = String(st.find || '');
+  if (!find) return { text: cuesToSrt161(cues) || 'Paste an SRT or VTT file, then type what to find.', replacements: 0, cuesChanged: 0, cues: cues.length };
+  const escaped = find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const pattern = st.wholeWord === 'yes' ? '\\b' + escaped + '\\b' : escaped;
+  const re = new RegExp(pattern, st.matchCase === 'yes' ? 'g' : 'gi');
+  let replacements = 0;
+  let cuesChanged = 0;
+  const out = cues.map((c) => {
+    const hits = c.body.match(re);
+    if (!hits) return c;
+    replacements += hits.length;
+    cuesChanged++;
+    return { start: c.start, end: c.end, body: c.body.replace(re, String(st.replace ?? '')) };
+  });
+  return { text: cuesToSrt161(out) || 'Paste an SRT or VTT file to search it.', replacements, cuesChanged, cues: cues.length };
+}
+function SubtitleSearchReplaceTool162() {
+  const [st, setSt] = useLocal120('zp-subtitle-search-replace-162', SUBSR_EX162);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => subtitleSearchReplace162(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Fix a name, a product or a repeated typo across every subtitle cue at once — timing and cue numbers stay exactly as they were, only the words change.</p>
+      <p className="text-sm" role="status"><strong>Subtitle search and replace ready — {r.replacements} replacements in {r.cuesChanged} of {r.cues} cues</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Find"><input className={inputCls} value={st.find} onChange={(e) => set('find', e.target.value)} /></Field>
+        <Field label="Replace with"><input className={inputCls} value={st.replace} onChange={(e) => set('replace', e.target.value)} /></Field>
+        <Field label="Match case">
+          <select className={inputCls} value={st.matchCase} onChange={(e) => set('matchCase', e.target.value)} aria-label="Match case">
+            <option value="no">Ignore case (PDF = pdf)</option><option value="yes">Exact case only</option>
+          </select>
+        </Field>
+        <Field label="Whole word">
+          <select className={inputCls} value={st.wholeWord} onChange={(e) => set('wholeWord', e.target.value)} aria-label="Whole word">
+            <option value="yes">Whole words only (PDFs untouched)</option><option value="no">Anywhere, even inside words</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="SRT or VTT subtitles — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.srt} onChange={(e) => set('srt', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Updated SRT — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy updated SRT" />
+        <DlBtn text={r.text} filename="subtitles-replaced.srt" label="Download .srt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUBSR_EX162)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The find text is treated literally, never as a pattern, so dots and brackets are safe to search for. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- SRT to Plain Text ---- */
+const SRTPLAIN_EX162 = {
+  srt: '1\n00:00:01,000 --> 00:00:03,500\nWelcome back to the channel.\n\n2\n00:00:04,000 --> 00:00:07,000\nToday we fix the PDF\nthat refuses to open.\n\n3\n00:00:08,000 --> 00:00:11,000\n<i>First, make a copy</i> of the file.\n\n4\n00:01:02,000 --> 00:01:05,000\nThen open the repair tool and pick the copy.\n',
+  timestamps: 'no',
+  paragraphs: 'yes',
+};
+function srtPlain162(st: any): { text: string; cues: number; words: number } {
+  const cues = parseCues161(st.srt);
+  const stamp = (sec: number) => {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return '[' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + '] ';
+  };
+  const lines = cues.map((c) => {
+    const body = c.body.replace(/<[^>]+>/g, '').replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    return (st.timestamps === 'yes' ? stamp(c.start) : '') + body;
+  }).filter(Boolean);
+  const text = lines.join(st.paragraphs === 'yes' ? '\n\n' : '\n');
+  return { text: text || 'Paste an SRT or VTT file to read it as plain text.', cues: cues.length, words: text.split(/\s+/).filter(Boolean).length };
+}
+function SrtPlainTool162() {
+  const [st, setSt] = useLocal120('zp-srt-to-plain-text-162', SRTPLAIN_EX162);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => srtPlain162(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn subtitles into a readable transcript for notes, a blog post or a search index — cue numbers and timing lines removed, wrapped lines joined back into sentences.</p>
+      <p className="text-sm" role="status"><strong>Plain-text transcript ready — {r.cues} cues, {r.words} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Timestamps">
+          <select className={inputCls} value={st.timestamps} onChange={(e) => set('timestamps', e.target.value)} aria-label="Timestamps">
+            <option value="no">No timestamps, just the words</option><option value="yes">Keep a [mm:ss] marker per cue</option>
+          </select>
+        </Field>
+        <Field label="Spacing">
+          <select className={inputCls} value={st.paragraphs} onChange={(e) => set('paragraphs', e.target.value)} aria-label="Spacing">
+            <option value="yes">Blank line between cues</option><option value="no">One cue per line</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="SRT or VTT subtitles — read on your device, never uploaded"><textarea className={inputCls} rows={9} value={st.srt} onChange={(e) => set('srt', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Transcript — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy transcript" />
+        <DlBtn text={r.text} filename="transcript.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SRTPLAIN_EX162)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Italic and other HTML tags inside cues are stripped. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- SRT to JSON ---- */
+const SRTJSON_EX162 = {
+  srt: '1\n00:00:01,000 --> 00:00:03,500\nWelcome back to the channel.\n\n2\n00:00:04,000 --> 00:00:07,000\nToday we fix the PDF\nthat refuses to open.\n\n3\n00:01:02,500 --> 00:01:05,000\nThen open the repair tool.\n',
+  pretty: 'yes',
+};
+function srtJson162(st: any): { text: string; cues: number } {
+  const cues = parseCues161(st.srt).map((c, i) => ({
+    index: i + 1,
+    start: fmtTime161(c.start),
+    end: fmtTime161(c.end),
+    startSeconds: Math.round(c.start * 1000) / 1000,
+    endSeconds: Math.round(c.end * 1000) / 1000,
+    text: c.body,
+  }));
+  if (!cues.length) return { text: 'Paste an SRT or VTT file to convert its cues to JSON.', cues: 0 };
+  return { text: JSON.stringify(cues, null, st.pretty === 'yes' ? 2 : 0), cues: cues.length };
+}
+function SrtJsonTool162() {
+  const [st, setSt] = useLocal120('zp-srt-to-json-162', SRTJSON_EX162);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => srtJson162(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert SRT or VTT cues into a JSON array for your own player, search index or translation pipeline — each cue carries its timestamps both as text and as seconds.</p>
+      <p className="text-sm" role="status"><strong>SRT to JSON ready — {r.cues} cues converted</strong>.</p>
+      <Field label="Formatting">
+        <select className={inputCls} value={st.pretty} onChange={(e) => set('pretty', e.target.value)} aria-label="Formatting">
+          <option value="yes">Pretty-printed (readable)</option><option value="no">Compact (smallest file)</option>
+        </select>
+      </Field>
+      <Field label="SRT or VTT subtitles — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.srt} onChange={(e) => set('srt', e.target.value)} spellCheck={false} /></Field>
+      <Output label="JSON — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy JSON" />
+        <DlBtn text={r.text} filename="subtitles.json" label="Download .json" type="application/json" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SRTJSON_EX162)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Multi-line cues keep their line break inside the text field. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- JSON to SRT ---- */
+const JSONSRT_EX162 = {
+  json: '[\n  { "start": 1, "end": 3.5, "text": "Welcome back to the channel." },\n  { "start": "00:00:04,000", "end": "00:00:07,000", "text": "Today we fix the PDF that refuses to open." },\n  { "startSeconds": 62.5, "endSeconds": 65, "text": "Then open the repair tool." }\n]',
+};
+function jsonSrt162(st: any): { text: string; cues: number; skipped: number } {
+  let data: any;
+  try {
+    data = JSON.parse(String(st.json || ''));
+  } catch (e: any) {
+    return { text: 'That is not valid JSON yet: ' + e.message + '\n\nPaste a JSON array of cues with start, end and text.', cues: 0, skipped: 0 };
+  }
+  const list = Array.isArray(data) ? data : (Array.isArray(data?.cues) ? data.cues : null);
+  if (!list) return { text: 'Expected a JSON array of cues (or an object with a "cues" array). Each cue needs start, end and text.', cues: 0, skipped: 0 };
+  const toSec162 = (v: any): number | null => {
+    if (typeof v === 'number' && Number.isFinite(v)) return v;
+    const m = String(v ?? '').trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})[,.](\d{1,3})$/);
+    if (m) return Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4].padEnd(3, '0')) / 1000;
+    const n = Number(v);
+    return Number.isFinite(n) && String(v).trim() !== '' ? n : null;
+  };
+  let skipped = 0;
+  const cues: { start: number; end: number; body: string }[] = [];
+  list.forEach((item: any) => {
+    const start = toSec162(item?.start ?? item?.startSeconds ?? item?.startTime);
+    const end = toSec162(item?.end ?? item?.endSeconds ?? item?.endTime);
+    const body = String(item?.text ?? item?.body ?? '').trim();
+    if (start === null || end === null || !body) { skipped++; return; }
+    cues.push({ start, end: Math.max(end, start + 0.1), body });
+  });
+  cues.sort((a, b) => a.start - b.start);
+  return { text: cuesToSrt161(cues) || 'No usable cues found — each item needs start, end and text.', cues: cues.length, skipped };
+}
+function JsonSrtTool162() {
+  const [st, setSt] = useLocal120('zp-json-to-srt-162', JSONSRT_EX162);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => jsonSrt162(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a JSON cue list from your own tooling back into a standard SRT file. Times may be seconds (62.5) or timestamp text (00:01:02,500); startSeconds and endSeconds are understood too.</p>
+      <p className="text-sm" role="status"><strong>JSON to SRT ready — {r.cues} cues converted{r.skipped ? ', ' + r.skipped + ' skipped' : ''}</strong>.</p>
+      <Field label="JSON cue array — read on your device, never uploaded"><textarea className={inputCls} rows={9} value={st.json} onChange={(e) => set('json', e.target.value)} spellCheck={false} /></Field>
+      <Output label="SRT — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy SRT" />
+        <DlBtn text={r.text} filename="subtitles.srt" label="Download .srt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JSONSRT_EX162)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Cues are sorted by start time and renumbered; items missing a time or text are counted as skipped, never guessed. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Subtitle Line Breaker ---- */
+const SUBBREAK_EX162 = {
+  srt: '1\n00:00:01,000 --> 00:00:03,500\nWelcome back to the channel.\n\n2\n00:00:04,000 --> 00:00:08,000\nToday we are going to fix the PDF document that refuses to open no matter what you try.\n\n3\n00:00:09,000 --> 00:00:13,000\nFirst make a copy of the original file so the repair can never damage your only version.\n',
+  maxChars: '42',
+};
+function subtitleBreak162(st: any): { text: string; cues: number; rewrapped: number; max: number } {
+  const max = Math.max(10, Number(st.maxChars) || 42);
+  let rewrapped = 0;
+  const wrap162 = (body: string): string => {
+    const flat = body.replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    if (flat.length <= max) return flat;
+    const words = flat.split(' ');
+    // Prefer a balanced two-line split when the cue fits on two lines.
+    if (flat.length <= max * 2) {
+      let best = -1;
+      let bestDiff = Infinity;
+      let left = '';
+      for (let i = 0; i < words.length - 1; i++) {
+        left = left ? left + ' ' + words[i] : words[i];
+        const right = words.slice(i + 1).join(' ');
+        if (left.length <= max && right.length <= max) {
+          const diff = Math.abs(left.length - right.length);
+          if (diff < bestDiff) { bestDiff = diff; best = i; }
+        }
+      }
+      if (best >= 0) return words.slice(0, best + 1).join(' ') + '\n' + words.slice(best + 1).join(' ');
+    }
+    const lines: string[] = [];
+    let line = '';
+    words.forEach((w) => {
+      if (line && (line + ' ' + w).length > max) { lines.push(line); line = w; }
+      else line = line ? line + ' ' + w : w;
+    });
+    if (line) lines.push(line);
+    return lines.join('\n');
+  };
+  const cues = parseCues161(st.srt).map((c) => {
+    const body = wrap162(c.body);
+    if (body !== c.body) rewrapped++;
+    return { start: c.start, end: c.end, body };
+  });
+  return { text: cuesToSrt161(cues) || 'Paste an SRT or VTT file to rewrap its lines.', cues: cues.length, rewrapped, max };
+}
+function SubtitleLineBreakerTool162() {
+  const [st, setSt] = useLocal120('zp-subtitle-line-breaker-162', SUBBREAK_EX162);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => subtitleBreak162(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Rewrap over-long subtitle lines to a readable width — 42 characters is the broadcast standard. Cues that fit on two lines are split evenly so neither line looks stranded.</p>
+      <p className="text-sm" role="status"><strong>Subtitle line breaker ready — {r.cues} cues, {r.rewrapped} rewrapped to {r.max} characters</strong>.</p>
+      <Field label="Maximum characters per line"><input className={inputCls} inputMode="numeric" value={st.maxChars} onChange={(e) => set('maxChars', e.target.value)} /></Field>
+      <Field label="SRT or VTT subtitles — read on your device, never uploaded"><textarea className={inputCls} rows={9} value={st.srt} onChange={(e) => set('srt', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Rewrapped SRT — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy rewrapped SRT" />
+        <DlBtn text={r.text} filename="subtitles-rewrapped.srt" label="Download .srt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUBBREAK_EX162)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Words are never split and timing is untouched — only where lines break changes. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -40069,6 +40402,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'json-key-extractor': return <JsonKeysTool161 />;
     case 'csv-column-picker': return <CsvPickTool161 />;
     case 'cover-letter-generator': return <CoverLetterTool161 />;
+    case 'subtitle-splitter': return <SubtitleSplitterTool162 />;
+    case 'subtitle-search-replace': return <SubtitleSearchReplaceTool162 />;
+    case 'srt-to-plain-text': return <SrtPlainTool162 />;
+    case 'srt-to-json': return <SrtJsonTool162 />;
+    case 'json-to-srt': return <JsonSrtTool162 />;
+    case 'subtitle-line-breaker': return <SubtitleLineBreakerTool162 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
