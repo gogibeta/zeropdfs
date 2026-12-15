@@ -41523,6 +41523,338 @@ function SocialBioTool166() {
 }
 
 
+
+/* ============================================================
+   Batch 167 — utils.sbs pack part 17 (watchdog resume).
+   Dedupe by function against our 1256 tools: no alt-text writer
+   exists (metadata tools read files, they do not draft alt text);
+   blog-outline-generator outlines sections, it does not write an
+   introduction; essay-writer writes a whole essay, not standalone
+   conclusions; cover-letter-generator writes letters, not resume
+   bullets; linkedin-post-generator writes posts, not profile
+   headlines; story-generator writes stories, not writing prompts.
+   On-device; generators are seeded so a set can be re-checked.
+   ============================================================ */
+
+function unique167(make: () => string, wanted: number): string[] {
+  const out: string[] = [];
+  let guard = 0;
+  while (out.length < wanted && guard < wanted * 60) {
+    guard++;
+    const v = make();
+    if (v && out.indexOf(v) === -1) out.push(v);
+  }
+  return out;
+}
+function clean167(v: any, fallback: string): string {
+  const s = String(v || '').trim().replace(/\s+/g, ' ');
+  return s || fallback;
+}
+function cap167(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/* ---- Alt Text Generator ---- */
+const ALTTEXT_EX167 = { subject: 'a barista pouring latte art', setting: 'a small cafe', action: 'steaming milk in a steel jug', style: 'descriptive', seed: '42' };
+function altTexts167(st: any): { text: string; count: number; shortest: number } {
+  const subject = clean167(st.subject, 'the main subject');
+  const setting = clean167(st.setting, 'its setting');
+  const action = clean167(st.action, 'in the scene');
+  const rand = rng165(st.seed);
+  const templates = st.style === 'short'
+    ? [cap167(subject) + ' in ' + setting + '.', cap167(subject) + ', ' + action + '.', cap167(subject) + ' at ' + setting + '.']
+    : st.style === 'seo'
+      ? [cap167(subject) + ' in ' + setting + ' — ' + action + '.', cap167(subject) + ' ' + action + ' inside ' + setting + '.', 'Photo of ' + subject + ' in ' + setting + ', ' + action + '.']
+      : [cap167(subject) + ' in ' + setting + ', ' + action + '.', 'In ' + setting + ', ' + subject + ' is ' + action + '.', cap167(subject) + ' — ' + action + ' in ' + setting + '.'];
+  const order = templates.map((t, i) => ({ t, k: rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  const lines = order.concat(templates.filter((t) => order.indexOf(t) === -1));
+  const out = lines.slice(0, 3);
+  return { text: out.join('\n') + '\n', count: out.length, shortest: Math.min.apply(null, out.map((s) => s.length)) };
+}
+function AltTextTool167() {
+  const [st, setSt] = useLocal120('zp-alt-text-generator-167', ALTTEXT_EX167);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => altTexts167(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft alt text for an image from its subject, setting and action — three options to pick from, written for screen readers first.</p>
+      <p className="text-sm" role="status"><strong>Alt text ready — {r.count} options generated, shortest is {r.shortest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Main subject"><input className={inputCls} value={st.subject} onChange={(e) => set('subject', e.target.value)} /></Field>
+        <Field label="Setting"><input className={inputCls} value={st.setting} onChange={(e) => set('setting', e.target.value)} /></Field>
+        <Field label="What is happening"><input className={inputCls} value={st.action} onChange={(e) => set('action', e.target.value)} /></Field>
+        <Field label="Style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Style">
+            <option value="descriptive">Descriptive</option><option value="short">Short</option><option value="seo">Descriptive with keywords</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Alt text options — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy options" />
+        <DlBtn text={r.text} filename="alt-text.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ALTTEXT_EX167)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Good alt text says what the image shows, not &quot;image of&quot; — edit the option you pick so it matches the actual picture. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Blog Intro Generator ---- */
+const BLOGINTRO_EX167 = { topic: 'home coffee brewing', audience: 'beginners', promise: 'a cafe-quality cup with basic gear', tone: 'friendly', seed: '42' };
+function blogIntros167(st: any): { text: string; count: number; firstWords: number } {
+  const topic = clean167(st.topic, 'your topic');
+  const audience = clean167(st.audience, 'readers');
+  const promise = clean167(st.promise, 'a clear result');
+  const rand = rng165(st.seed);
+  const openers: Record<string, string[]> = {
+    friendly: [
+      'If you have ever wanted to get into ' + topic + ' but did not know where to start, you are in the right place.',
+      'Good news: ' + topic + ' is much simpler than it looks, especially for ' + audience + '.',
+      'Let us talk about ' + topic + ' — the friendly, no-jargon version for ' + audience + '.',
+    ],
+    bold: [
+      'Most advice on ' + topic + ' is overcomplicated. Here is what actually works.',
+      'Stop guessing at ' + topic + '. This guide cuts straight to what matters.',
+      'You do not need expensive gear or years of practice to master ' + topic + '.',
+    ],
+    curious: [
+      'What separates a great result in ' + topic + ' from an average one? It is rarely what people think.',
+      'Why do so many ' + audience + ' struggle with ' + topic + ' at first — and what changes that?',
+      'There is one small detail in ' + topic + ' that makes a bigger difference than everything else combined.',
+    ],
+  };
+  const closers = [
+    'By the end of this post, you will have ' + promise + '.',
+    'In the next few minutes you will learn how to get ' + promise + ', step by step.',
+    'Read on and you will walk away with ' + promise + ' — no fluff, just the method.',
+  ];
+  const pool = openers[st.tone] || openers.friendly;
+  const intros = unique167(() => pick165(rand, pool) + ' ' + pick165(rand, closers), 6);
+  return { text: intros.join('\n\n') + '\n', count: intros.length, firstWords: intros[0] ? intros[0].split(/\s+/).length : 0 };
+}
+function BlogIntroTool167() {
+  const [st, setSt] = useLocal120('zp-blog-intro-generator-167', BLOGINTRO_EX167);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => blogIntros167(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate opening paragraphs for a blog post from its topic, audience and the promise it makes — pick one and make it yours.</p>
+      <p className="text-sm" role="status"><strong>Blog intros ready — {r.count} introductions generated, first is {r.firstWords} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="What the reader gets"><input className={inputCls} value={st.promise} onChange={(e) => set('promise', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)} aria-label="Tone">
+            <option value="friendly">Friendly</option><option value="bold">Bold</option><option value="curious">Curious</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same intros)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Introductions — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy introductions" />
+        <DlBtn text={r.text} filename="blog-intros.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BLOGINTRO_EX167)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Templates, not magic — swap in a real detail from your post so the opening sounds like you. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Conclusion Generator ---- */
+const CONCLUSION_EX167 = { topic: 'home coffee brewing', point: 'fresh beans and a steady pour matter more than expensive gear', cta: 'try the method this weekend and tell us how it went', seed: '42' };
+function conclusions167(st: any): { text: string; count: number; firstWords: number } {
+  const topic = clean167(st.topic, 'your topic');
+  const point = clean167(st.point, 'the main point');
+  const cta = clean167(st.cta, 'take the next step');
+  const rand = rng165(st.seed);
+  const openers = [
+    'To wrap up, ' + topic + ' comes down to one thing: ' + point + '.',
+    'In short, the lesson of ' + topic + ' is simple — ' + point + '.',
+    'So there you have it: ' + point + ', and that is the heart of ' + topic + '.',
+    'If you remember one idea about ' + topic + ', make it this: ' + point + '.',
+  ];
+  const closers = [
+    'Now it is your turn — ' + cta + '.',
+    'Your next step is easy: ' + cta + '.',
+    'Do not just read about it — ' + cta + '.',
+  ];
+  const out = unique167(() => pick165(rand, openers) + ' ' + pick165(rand, closers), 6);
+  return { text: out.join('\n\n') + '\n', count: out.length, firstWords: out[0] ? out[0].split(/\s+/).length : 0 };
+}
+function ConclusionTool167() {
+  const [st, setSt] = useLocal120('zp-conclusion-generator-167', CONCLUSION_EX167);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => conclusions167(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate closing paragraphs that restate your main point and end with a call to action — for articles, essays and posts.</p>
+      <p className="text-sm" role="status"><strong>Conclusions ready — {r.count} conclusions generated, first is {r.firstWords} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same conclusions)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Field label="Main point"><textarea className={inputCls} rows={3} value={st.point} onChange={(e) => set('point', e.target.value)} spellCheck={false} /></Field>
+      <Field label="Call to action"><input className={inputCls} value={st.cta} onChange={(e) => set('cta', e.target.value)} /></Field>
+      <Output label="Conclusions — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy conclusions" />
+        <DlBtn text={r.text} filename="conclusions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CONCLUSION_EX167)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A conclusion should echo your opening promise — check the option you pick against your first paragraph. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Resume Bullet Generator ---- */
+const RESUMEBULLET_EX167 = { role: 'frontend developer', achievement: 'rebuilt the checkout flow', metric: 'cut checkout time by 35%', skill: 'React and TypeScript', seed: '42' };
+const BULLET_VERBS167 = ['Led', 'Built', 'Delivered', 'Improved', 'Launched', 'Redesigned', 'Automated', 'Streamlined'];
+function resumeBullets167(st: any): { text: string; count: number; first: string } {
+  const role = clean167(st.role, 'team member');
+  const achievement = clean167(st.achievement, 'completed a key project');
+  const metric = clean167(st.metric, 'improved results');
+  const skill = clean167(st.skill, 'modern tools');
+  const rand = rng165(st.seed);
+  const bullets = unique167(() => {
+    const verb = pick165(rand, BULLET_VERBS167);
+    const form = Math.floor(rand() * 3);
+    if (form === 0) return '• ' + verb + ' work that ' + achievement + ' using ' + skill + ', which ' + metric + '.';
+    if (form === 1) return '• As a ' + role + ', ' + achievement + ' with ' + skill + ' and ' + metric + '.';
+    return '• ' + cap167(achievement) + ' (' + skill + '), resulting in a change that ' + metric + '.';
+  }, 6);
+  return { text: bullets.join('\n') + '\n', count: bullets.length, first: bullets[0] || 'none' };
+}
+function ResumeBulletTool167() {
+  const [st, setSt] = useLocal120('zp-resume-bullet-generator-167', RESUMEBULLET_EX167);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => resumeBullets167(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn one achievement into strong resume bullets — action verb, what you did, the tools, and the measurable result.</p>
+      <p className="text-sm" role="status"><strong>Resume bullets ready — {r.count} bullets generated, first starts {r.first.split(' ').slice(0, 3).join(' ')}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Role"><input className={inputCls} value={st.role} onChange={(e) => set('role', e.target.value)} /></Field>
+        <Field label="Skills or tools used"><input className={inputCls} value={st.skill} onChange={(e) => set('skill', e.target.value)} /></Field>
+        <Field label="What you did"><input className={inputCls} value={st.achievement} onChange={(e) => set('achievement', e.target.value)} /></Field>
+        <Field label="Measurable result"><input className={inputCls} value={st.metric} onChange={(e) => set('metric', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same bullets)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Resume bullets — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy bullets" />
+        <DlBtn text={r.text} filename="resume-bullets.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RESUMEBULLET_EX167)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only keep numbers you can defend in an interview. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- LinkedIn Headline Generator ---- */
+const LINKEDINHEAD_EX167 = { role: 'Frontend Developer', specialty: 'React performance', audience: 'startups', value: 'faster, accessible web apps', seed: '42' };
+function linkedinHeadlines167(st: any): { text: string; count: number; longest: number } {
+  const role = clean167(st.role, 'Professional');
+  const specialty = clean167(st.specialty, 'my specialty');
+  const audience = clean167(st.audience, 'teams');
+  const value = clean167(st.value, 'better results');
+  const rand = rng165(st.seed);
+  const forms = [
+    role + ' | ' + cap167(specialty) + ' | Helping ' + audience + ' ship ' + value,
+    role + ' specialising in ' + specialty + ' — ' + value + ' for ' + audience,
+    cap167(specialty) + ' ' + role + ' | ' + cap167(value) + ' for ' + audience,
+    role + ' • ' + cap167(specialty) + ' • ' + cap167(value),
+    'Helping ' + audience + ' with ' + value + ' | ' + role + ' (' + specialty + ')',
+    role + ' | I build ' + value + ' | ' + cap167(specialty),
+  ];
+  const order = forms.map((t, i) => ({ t, k: rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  return { text: order.join('\n') + '\n', count: order.length, longest: Math.max.apply(null, order.map((s) => s.length)) };
+}
+function LinkedinHeadlineTool167() {
+  const [st, setSt] = useLocal120('zp-linkedin-headline-generator-167', LINKEDINHEAD_EX167);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => linkedinHeadlines167(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate LinkedIn profile headlines from your role, specialty and who you help — clearer than a bare job title.</p>
+      <p className="text-sm" role="status"><strong>LinkedIn headlines ready — {r.count} headlines generated, longest is {r.longest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Role"><input className={inputCls} value={st.role} onChange={(e) => set('role', e.target.value)} /></Field>
+        <Field label="Specialty"><input className={inputCls} value={st.specialty} onChange={(e) => set('specialty', e.target.value)} /></Field>
+        <Field label="Who you help"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Result you deliver"><input className={inputCls} value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Headlines — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy headlines" />
+        <DlBtn text={r.text} filename="linkedin-headlines.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LINKEDINHEAD_EX167)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">LinkedIn allows 220 characters in a headline; every option here is counted so you can check before pasting. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Writing Prompt Generator ---- */
+const WRITINGPROMPT_EX167 = { genre: 'mystery', theme: 'a locked door', count: '6', seed: '42' };
+const PROMPT_BANK167: Record<string, { who: string[]; where: string[]; twist: string[] }> = {
+  mystery: { who: ['a retired detective', 'a night-shift librarian', 'a locksmith who never forgets a face', 'a journalist on a deadline'], where: ['a rain-soaked harbour town', 'an old hotel with one floor too many', 'a village where everyone knows everyone', 'a train that stops between stations'], twist: ['the only witness refuses to speak', 'the evidence points at the investigator', 'the same clue appears twice, decades apart', 'nobody remembers the victim arriving'] },
+  fantasy: { who: ['a mapmaker who draws places that do not exist yet', 'a dragon keeper afraid of heights', 'a spell-seller with no magic of her own', 'a knight who has sworn off swords'], where: ['a city built inside a hollow mountain', 'a forest that moves at night', 'a floating market above the clouds', 'a kingdom where names hold power'], twist: ['the prophecy names the wrong hero', 'the magic works only when nobody watches', 'an old enemy arrives asking for help', 'the treasure turns out to be a promise'] },
+  romance: { who: ['two rival bakers on the same street', 'a wedding planner who avoids weddings', 'old classmates meeting after ten years', 'a bookseller and a travelling musician'], where: ['a small town during festival week', 'a bookshop on a rainy afternoon', 'a train journey across the country', 'a community garden in spring'], twist: ['they keep meeting by accident — or is it', 'a lost letter changes what they thought', 'they must work together for one week', 'one of them is about to move away'] },
+  scifi: { who: ['a repair tech on a generation ship', 'a memory archivist', 'the last human translator for an alien envoy', 'a weather engineer on a terraformed moon'], where: ['a station orbiting a silent planet', 'a city where memories are currency', 'a colony ship three generations from home', 'a laboratory that receives messages from tomorrow'], twist: ['the signal is coming from inside the ship', 'the archive contains a memory nobody lived', 'the machine asks a question back', 'home has stopped answering'] },
+};
+function writingPrompts167(st: any): { text: string; count: number; first: string } {
+  const wanted = count165(st.count, 6);
+  const rand = rng165(st.seed);
+  const bank = PROMPT_BANK167[st.genre] || PROMPT_BANK167.mystery;
+  const theme = clean167(st.theme, 'a turning point');
+  const prompts = unique167(() => {
+    const who = pick165(rand, bank.who);
+    const where = pick165(rand, bank.where);
+    const twist = pick165(rand, bank.twist);
+    return 'Write about ' + who + ' in ' + where + ', where ' + theme + ' sets everything in motion — and ' + twist + '.';
+  }, wanted);
+  return { text: prompts.join('\n\n') + '\n', count: prompts.length, first: prompts[0] || 'none' };
+}
+function WritingPromptTool167() {
+  const [st, setSt] = useLocal120('zp-writing-prompt-generator-167', WRITINGPROMPT_EX167);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => writingPrompts167(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Get story prompts by genre and theme — a character, a place and a twist to start from when the page is blank.</p>
+      <p className="text-sm" role="status"><strong>Writing prompts ready — {r.count} prompts generated, first starts {r.first.split(' ').slice(0, 6).join(' ')}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Genre">
+          <select className={inputCls} value={st.genre} onChange={(e) => set('genre', e.target.value)} aria-label="Genre">
+            <option value="mystery">Mystery</option><option value="fantasy">Fantasy</option><option value="romance">Romance</option><option value="scifi">Science fiction</option>
+          </select>
+        </Field>
+        <Field label="Theme or object"><input className={inputCls} value={st.theme} onChange={(e) => set('theme', e.target.value)} /></Field>
+        <Field label="How many"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same prompts)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Writing prompts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy prompts" />
+        <DlBtn text={r.text} filename="writing-prompts.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WRITINGPROMPT_EX167)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">No repeats inside one set. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -41897,6 +42229,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'keyword-extractor': return <KeywordExtractorTool166 />;
     case 'headline-generator': return <HeadlineGeneratorTool166 />;
     case 'social-bio-generator': return <SocialBioTool166 />;
+    case 'alt-text-generator': return <AltTextTool167 />;
+    case 'blog-intro-generator': return <BlogIntroTool167 />;
+    case 'conclusion-generator': return <ConclusionTool167 />;
+    case 'resume-bullet-generator': return <ResumeBulletTool167 />;
+    case 'linkedin-headline-generator': return <LinkedinHeadlineTool167 />;
+    case 'writing-prompt-generator': return <WritingPromptTool167 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
