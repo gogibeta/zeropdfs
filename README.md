@@ -1374,3 +1374,7 @@ subtitle-splitter (split at a chosen second, part 2 re-zeroed), subtitle-search-
 ## Batch 163 (2026-12-15) — utils.sbs pack part 13: 6 new tools
 
 csv-head-tail (header + first/last N rows), csv-rename-columns (old = new header mapping), add-column-csv (fixed or {row}/{header} templated column), csv-trim-whitespace (trim + collapse cell spaces), csv-search-replace (in-cell replace, optional single column), dedupe-paragraphs (repeated paragraphs removed, first kept). csv-studio/csv-cleaner/csv-column-picker/text-cleaner checked not SAME. 1238 tools, sitemap 1384. Production c827a2f0, live-verified PASS 6/6. See `muse changes/163rd-changes.md`.
+
+## Batch 164 (2026-12-15) — utils.sbs pack part 14: 6 new tools
+
+remove-punctuation (strip marks, keep apostrophes/hyphens optional), remove-numbers (digits or whole numbers), add-line-breaks (sentence-per-line or width wrap), merge-text-files (three parts, separator + headings), random-letter-generator (seeded, all/vowels/consonants), random-time-generator (seeded window, 12h/24h). text-cleaner/line-break-formatter/random-number checked not SAME. 1244 tools, sitemap 1390. Production 268e6c45, live-verified PASS 6/6. See `muse changes/164th-changes.md`.
