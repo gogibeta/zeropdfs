@@ -1422,3 +1422,7 @@ gzip-compress (text/file to .gz), gzip-decompress (.gz or base64 back to the ori
 ## Batch 175 (2026-12-15) — utils.sbs pack part 25: 6 new tools
 
 tar-to-zip (.tar/.tar.gz to .zip, own CRC32/ZIP writer), zip-to-tar (.zip stored+deflated to ustar .tar), csv-to-xlsx (real OOXML workbook, numbers kept), xlsx-to-json (header row as keys, shared strings + inline text), file-info (real type from signature bytes, size, SHA-256, preview), quote-estimate-generator (line items, discount then tax, validity). json-to-xlsx dropped pre-build: json-to-excel is SAME. 1310 tools, sitemap 1456. Production ff4f3b53, live-verified PASS 6/6. See `muse changes/175th-changes.md`.
+
+## Batch 176 (2026-12-15) — utils.sbs pack part 26: 6 new tools
+
+subtitle-case-converter (cue text case only, timestamps untouched), text-encoding-converter (UTF-8/UTF-16/ISO-8859-1/Windows-1252 bytes, hex, base64), secret-scanner (report-only leaked-key scan with line numbers), essay-outline-generator (thesis + points to full outline), tint-shade-generator (tint/shade scales + CSS variables), writing-title-generator (title ideas by form). subtitle-shifter/document-outline dropped pre-deploy: duplicates of subtitle-editor/heading-analyzer. 1316 tools, sitemap 1463. Production ea22b502, live-verified PASS 6/6. See `muse changes/176th-changes.md`.
