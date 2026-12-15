@@ -2117,6 +2117,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "ideal-weight-calculator",
+    "name": "Ideal Weight Calculator",
+    "desc": "Ideal weight from height by the Devine, Robinson, Miller and Hamwi formulas, with the healthy BMI range.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "time-card-calculator",
+    "name": "Time Card Calculator",
+    "desc": "Hours worked and pay from clock-in and clock-out times, with break, overtime and weekly totals.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "steps-to-distance",
+    "name": "Steps to Distance Calculator",
+    "desc": "Convert a step count into kilometres and miles using stride from height, with time and calories.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "protein-intake-calculator",
+    "name": "Protein Intake Calculator",
+    "desc": "Daily protein in grams from body weight and activity level, split per meal.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "crypto-profit-calculator",
+    "name": "Crypto Profit Calculator",
+    "desc": "Crypto trade profit or loss after exchange fees on both sides, with return and break-even price.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "auto-loan-calculator",
+    "name": "Auto Loan Calculator",
+    "desc": "Car loan EMI from price and down payment, with total interest and the true cost of the car.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
