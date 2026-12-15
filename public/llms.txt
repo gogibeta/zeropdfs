@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1268 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1274 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1268 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1274 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -716,6 +716,12 @@
 - [Email Subject Generator](https://zeropdf.cv/email-subject-generator/): Generate email subject lines with character counts from your topic and offer.
 - [Call To Action Generator](https://zeropdf.cv/call-to-action-generator/): Write call-to-action copy for buttons, banners and links.
 - [Ad Copy Generator](https://zeropdf.cv/ad-copy-generator/): Draft ad headlines with matching body copy from your product and offer.
+- [Proposal Generator](https://zeropdf.cv/proposal-generator/): Draft a client proposal with overview, deliverables, timeline, fixed price and next step.
+- [Reddit Title Generator](https://zeropdf.cv/reddit-title-generator/): Write Reddit post titles — story, question or discussion — with character counts.
+- [Pinterest Description Generator](https://zeropdf.cv/pinterest-description-generator/): Write Pinterest pin descriptions with search keywords, counted against the 500-character limit.
+- [YouTube Description Generator](https://zeropdf.cv/youtube-description-generator/): Build the full YouTube description box — hook, contents, chapter placeholders and links.
+- [SEO Title Generator](https://zeropdf.cv/seo-title-generator/): Write keyword-first SEO titles with a brand suffix, measured against the 60 characters Google shows.
+- [Email Rewriter](https://zeropdf.cv/email-rewriter/): Rewrite a whole email formal, friendly or concise — greeting, body and sign-off rebuilt.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
