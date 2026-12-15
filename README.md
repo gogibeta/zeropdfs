@@ -1430,3 +1430,7 @@ subtitle-case-converter (cue text case only, timestamps untouched), text-encodin
 ## Batch 177 (2026-12-15) — utils.sbs pack part 27: 6 new tools
 
 base64-to-image (decode to image, type/dimensions from bytes, preview), base64-to-pdf (header/version/pages checked, sample), audio-to-base64 (playable preview, sample tone), pdf-to-base64 (header verified, sample), words-to-number (lakh/crore + million/billion, Indian/Western grouping), date-formatter (ISO/US/European/long/RFC 2822/Unix + custom pattern). html-entity-reference dropped pre-deploy: special-character-picker already covers it. 1322 tools, sitemap 1469. Production 16f31bae, live-verified PASS 6/6. See `muse changes/177th-changes.md`.
+
+## Batch 178 (2026-12-15) — utils.sbs pack part 28: 6 new tools
+
+base64-to-audio (format from bytes, playable preview), mode-calculator (frequency table, mean/median, no-mode handled), energy-converter (J/cal/kWh/BTU/eV), pressure-converter (psi/bar/kPa/atm/mmHg), power-converter (W/kW/hp/PS/BTU/h), fraction-to-decimal (repeating digits in brackets, percent, mixed form). 1328 tools, sitemap 1475. Production bbf00a7c, live-verified PASS 6/6. See `muse changes/178th-changes.md`.
