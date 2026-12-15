@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1154 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1196 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1154 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1196 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -71,6 +71,11 @@
 - [Meta Description Generator](https://zeropdf.cv/meta-description-generator/): Draft meta descriptions from what the page offers, each measured against the 120–155 characters Google usually shows and checked for your keyword.
 - [CSV to XML](https://zeropdf.cv/csv-to-xml/): Convert CSV to XML in your browser — quoted cells, escaped characters and header names cleaned into valid XML tags.
 - [XML to CSV](https://zeropdf.cv/xml-to-csv/): Convert XML to CSV in your browser — the repeating record element is found for you and attributes become @columns.
+- [CSV to Markdown Table](https://zeropdf.cv/csv-to-markdown/): Turn CSV into a clean Markdown table for READMEs and docs, with quoted commas and pipes handled.
+- [CSV Transpose](https://zeropdf.cv/csv-transpose/): Swap rows and columns in a CSV table and download the transposed result.
+- [CSV to HTML Table](https://zeropdf.cv/csv-to-html/): Turn CSV into a semantic HTML table with thead, tbody and an optional caption, special characters escaped.
+- [CSV to YAML](https://zeropdf.cv/csv-to-yaml/): Turn CSV rows into a YAML list of records for config files, with numbers kept as numbers and tricky text quoted.
+- [Canonical URL Generator](https://zeropdf.cv/canonical-url-generator/): Clean a URL into its canonical form — https, no tracking parameters, no fragment — with the canonical link tag ready to paste.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -307,6 +312,7 @@
 - [GDPR Checklist](https://zeropdf.cv/gdpr-checklist/): A 49-step GDPR checklist for small SaaS teams: data mapping, lawful basis, privacy notice, cookies, DPAs, transfers, rights, breaches and accountability.
 - [security.txt Generator](https://zeropdf.cv/security-txt-generator/): Build an RFC 9116 security.txt so researchers can report problems to you, with every field checked as you type.
 - [SOC 2 Readiness Checklist](https://zeropdf.cv/soc-2-readiness-checklist/): Everything to have in place before a SOC 2 audit: scope, policies, access reviews, change management, incidents and evidence, with progress per section.
+- [Bulk Password Generator](https://zeropdf.cv/bulk-password-generator/): Generate a whole batch of strong passwords at once with cryptographic randomness, any length and count.
 - [Restrict PDF](https://zeropdf.cv/pdf-restrict/): Apply printing, copying and editing restrictions to a PDF — opens without a password.
 - [Encrypt / Protect PDF](https://zeropdf.cv/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
 - [Remove Password](https://zeropdf.cv/remove-password/): Decrypt password-protected PDFs you own right in your browser.
@@ -386,6 +392,9 @@
 - [Tone of Voice](https://zeropdf.cv/tone-of-voice/): Measure a draft's tone — formal, friendly, hedging or neutral — then shift it towards the register you want.
 - [Content Improver](https://zeropdf.cv/content-improver/): A clarity pass for your draft — filler shortened, weak words and repeats removed, long sentences split, every change listed.
 - [Sentence Rewriter](https://zeropdf.cv/sentence-rewriter/): Rewrite one sentence four ways — concise, formal, friendly and plain words, each measured in words.
+- [Instagram Line Breaks](https://zeropdf.cv/instagram-line-breaks/): Keep blank lines in Instagram captions so paragraphs don't collapse — invisible separators placed for you, ready to paste.
+- [Hashtag Generator](https://zeropdf.cv/hashtag-generator/): Build a deduplicated hashtag set from your topics — exact tags plus community and tips variants, up to Instagram's 30.
+- [Acronym Generator](https://zeropdf.cv/acronym-generator/): Turn a phrase or organisation name into its acronym, with small words like and, of and the dropped if you want.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -652,6 +661,7 @@
 - [Content Planner](https://zeropdf.cv/content-planner/): Turn content pillars into a dated posting calendar with rotating formats and a brief for every post, downloadable as CSV for any scheduler.
 - [Business Plan Generator](https://zeropdf.cv/business-plan-generator/): A lender-readable business plan from your own numbers — break-even customers, startup payback and a 12-month ramp that adds up.
 - [FAQ Generator](https://zeropdf.cv/faq-generator/): Draft an FAQ page from your real price, trial, delivery, refund and support terms, with a question per feature and missing answers flagged.
+- [Creator Rate Card Maker](https://zeropdf.cv/rate-card-maker/): Make the rate card you send brands — followers, average views, engagement, deliverables and prices in one copyable block.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -915,6 +925,36 @@
 - [Lumpsum Calculator](https://zeropdf.cv/lumpsum-calculator/): Growth of a one-time investment at a steady yearly return — maturity value, total gain, doubling time and a year-by-year table.
 - [Marks Percentage Calculator](https://zeropdf.cv/marks-percentage-calculator/): Total, percentage, grade and division from your marks in each subject, weighted correctly when subjects have different maximums.
 - [Time Zone Meeting Planner](https://zeropdf.cv/time-zone-meeting-planner/): Add cities and working hours, pick a date, and find the overlap slots with the local time for everyone, daylight saving handled.
+- [Loan Eligibility Calculator](https://zeropdf.cv/loan-eligibility-calculator/): Work back from your income, existing EMIs and the FOIR cap to the highest EMI and loan a lender is likely to allow.
+- [RD Calculator](https://zeropdf.cv/rd-calculator/): Recurring deposit maturity value for a fixed monthly saving, with quarterly compounding, deposits and interest split out.
+- [Event Countdown](https://zeropdf.cv/event-countdown/): Count down live to a named date and time — days, hours, minutes and seconds, with a share line ready to paste.
+- [Angle Converter](https://zeropdf.cv/angle-converter/): Convert angles between degrees, radians, gradians, turns, arcminutes and arcseconds in one table.
+- [Cooking Converter](https://zeropdf.cv/cooking-converter/): Convert cups, tablespoons, teaspoons, millilitres and grams — grams worked out by ingredient density.
+- [Circle Calculator](https://zeropdf.cv/circle-calculator/): Give radius, diameter, circumference or area and get the other three circle measurements worked out.
+- [Cylinder Calculator](https://zeropdf.cv/cylinder-calculator/): Cylinder volume, base area, curved surface and total surface from radius and height, with litres for cm.
+- [Triangle Calculator](https://zeropdf.cv/triangle-calculator/): Three side lengths in — area, perimeter, all three angles, height, inradius and circumradius out.
+- [Pythagorean Calculator](https://zeropdf.cv/pythagorean-calculator/): Solve a right-angled triangle — hypotenuse from two legs, or the missing leg from a leg and the hypotenuse.
+- [Slope Calculator](https://zeropdf.cv/slope-calculator/): Slope between two points with angle, percentage grade, distance, midpoint and the line equation y = mx + c.
+- [Rectangle Calculator](https://zeropdf.cv/rectangle-calculator/): Rectangle area, perimeter, diagonal and aspect ratio from length and width.
+- [Sphere Calculator](https://zeropdf.cv/sphere-calculator/): Give radius, diameter, circumference, surface or volume and get every other sphere measurement worked out.
+- [Permutation & Combination Calculator](https://zeropdf.cv/permutation-combination-calculator/): Exact nPr and nCr answers, with and without repetition — committees, orders and lottery-style picks.
+- [Prime Factorisation](https://zeropdf.cv/prime-factorization/): Break a whole number into prime factors, with divisor count, divisor sum and Euler's totient.
+- [Heart Rate Zones Calculator](https://zeropdf.cv/heart-rate-zones/): Five training heart-rate zones by the Karvonen method from age and resting heart rate.
+- [Waist-Hip Ratio Calculator](https://zeropdf.cv/waist-hip-ratio/): Waist-hip ratio with WHO risk bands, plus waist-to-height ratio.
+- [Lean Body Mass Calculator](https://zeropdf.cv/lean-body-mass/): Lean body mass by the Boer, James and Hume formulas, with implied fat mass.
+- [Calories Burned Calculator](https://zeropdf.cv/calories-burned-calculator/): Calories burned by activity, weight and minutes using standard MET values.
+- [Distance Calculator](https://zeropdf.cv/distance-calculator/): Distance between two points in 2D or 3D, or between two latitude/longitude places.
+- [Credit Card Payoff Calculator](https://zeropdf.cv/credit-card-payoff-calculator/): Months to clear a credit-card balance at a fixed payment, and the total interest it costs.
+- [Ideal Weight Calculator](https://zeropdf.cv/ideal-weight-calculator/): Ideal weight from height by the Devine, Robinson, Miller and Hamwi formulas, with the healthy BMI range.
+- [Time Card Calculator](https://zeropdf.cv/time-card-calculator/): Hours worked and pay from clock-in and clock-out times, with break, overtime and weekly totals.
+- [Steps to Distance Calculator](https://zeropdf.cv/steps-to-distance/): Convert a step count into kilometres and miles using stride from height, with time and calories.
+- [Protein Intake Calculator](https://zeropdf.cv/protein-intake-calculator/): Daily protein in grams from body weight and activity level, split per meal.
+- [Crypto Profit Calculator](https://zeropdf.cv/crypto-profit-calculator/): Crypto trade profit or loss after exchange fees on both sides, with return and break-even price.
+- [Auto Loan Calculator](https://zeropdf.cv/auto-loan-calculator/): Car loan EMI from price and down payment, with total interest and the true cost of the car.
+- [Midpoint Calculator](https://zeropdf.cv/midpoint-calculator/): Midpoint between two points, with the distance between them and the quarter points along the line.
+- [Leap Year Checker](https://zeropdf.cv/leap-year-checker/): Check whether a year is a leap year and why, with February days and a leap-year list for any range.
+- [Lottery Number Generator](https://zeropdf.cv/lottery-number-generator/): Sorted lottery lines with no duplicate numbers, plus an optional bonus ball, for any draw format.
+- [Playing Card Draw](https://zeropdf.cv/playing-card-draw/): Draw cards from a shuffled 52-card deck without replacement — up to the full deck.
 - [Add Days](https://zeropdf.cv/add-days/): Instant offline Add Days calculator & converter.
 - [Age Calculator](https://zeropdf.cv/age-calculator/): Instant offline Age Calculator calculator & converter.
 - [Amount In Words](https://zeropdf.cv/amount-in-words/): Instant offline Amount In Words calculator & converter.
@@ -1076,6 +1116,8 @@
 - [Cubic Bezier Editor](https://zeropdf.cv/cubic-bezier/): Design a CSS cubic-bezier easing curve with sliders and presets, preview the motion live, then copy the transition or animation CSS.
 - [Dark Mode Palette Generator](https://zeropdf.cv/dark-mode-palette-generator/): Turn a light theme's ten colours into a contrast-checked dark theme with side-by-side preview and CSS, light-dark(), Tailwind or JSON export.
 - [Design Tokens Generator](https://zeropdf.cv/design-tokens-generator/): Turn three brand colours into 50 to 950 OKLCH scales, plus spacing, radii, a type scale and shadows. Export CSS, Tailwind v4, Tailwind v3 or W3C JSON.
+- [Color Mixer](https://zeropdf.cv/color-mixer/): Mix two colours in any ratio and get the in-between steps as a HEX ramp plus a CSS gradient.
+- [CSS Unit Converter](https://zeropdf.cv/css-unit-converter/): Convert between CSS units — px, rem, em, pt, cm, vw, vh — with your own root font size and viewport.
 - [Aspect Ratio](https://zeropdf.cv/aspect-ratio/): Interactive Aspect Ratio generator with live preview and instant copy.
 - [Border Radius](https://zeropdf.cv/border-radius/): Interactive Border Radius generator with live preview and instant copy.
 - [Clamp Generator](https://zeropdf.cv/clamp-generator/): Interactive Clamp Generator generator with live preview and instant copy.
