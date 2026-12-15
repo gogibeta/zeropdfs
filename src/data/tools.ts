@@ -2999,6 +2999,48 @@ export const TOOLS: ToolDef[] = [
       "module": "zp-devrel"
   },
   {
+      "slug": "tar-to-zip",
+      "name": "TAR to ZIP",
+      "desc": "Convert a .tar or .tar.gz archive into a standard .zip on your device.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "zip-to-tar",
+      "name": "ZIP to TAR",
+      "desc": "Convert a .zip archive into a standard ustar .tar on your device.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "csv-to-xlsx",
+      "name": "CSV to XLSX",
+      "desc": "Turn CSV data into a real Excel .xlsx workbook, numbers kept as numbers.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "xlsx-to-json",
+      "name": "XLSX to JSON",
+      "desc": "Convert an Excel .xlsx sheet into JSON objects using the header row as keys.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "file-info",
+      "name": "File Info",
+      "desc": "Inspect any file: real type from its signature, size, SHA-256 and a preview.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "quote-estimate-generator",
+      "name": "Quote / Estimate Generator",
+      "desc": "Build a quotation with line items, discount, tax and validity, totals live.",
+      "category": "Business & Collab",
+      "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
