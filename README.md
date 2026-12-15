@@ -1454,3 +1454,7 @@ polaroid-frame, instagram-story-mockup, ringtone-maker, audio-equalizer, caption
 ## Batch 183 (2026-12-16) — utils.sbs pack part 33: 6 new tools
 
 twitter-card-generator, team-picker, fake-name-generator, vintage-photo, unicode-lookup, youtube-title-generator — all on-device with built-in samples, PNG/text export. excel-viewer/pdf-form-fields/document-outline/shorten-text/article-outline-generator/social-text-cleaner skipped (xlsx-viewer/fill-pdf-form/heading-analyzer/shorten-content/blog-outline-generator/text-cleaner cover them). 1358 tools, sitemap 1505. Production b351ca95, live-verified PASS 6/6. See `muse changes/183rd-changes.md`.
+
+## Batch 184 (2026-12-16) — utils.sbs pack part 34: 6 new tools
+
+subtract-days-from-date, password-strength-checker, wifi-password-generator, file-to-base64, html-entity-reference, csv-column-stats — all on-device with built-in samples, text export. add-days-to-date/bmr-calculator/tdee-calculator/median-calculator/bulk-rename/handle-generator/post-mockups skipped (add-days/calorie-calculator/mode-calculator/batch-rename/username-generator/post-mockup cover them). 1364 tools, sitemap 1511. Production f381a848, live-verified PASS 6/6. See `muse changes/184th-changes.md`.
