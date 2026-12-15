@@ -2747,6 +2747,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "proposal-generator",
+    "name": "Proposal Generator",
+    "desc": "Draft a client proposal with overview, deliverables, timeline, fixed price and next step.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "reddit-title-generator",
+    "name": "Reddit Title Generator",
+    "desc": "Write Reddit post titles — story, question or discussion — with character counts.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pinterest-description-generator",
+    "name": "Pinterest Description Generator",
+    "desc": "Write Pinterest pin descriptions with search keywords, counted against the 500-character limit.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "youtube-description-generator",
+    "name": "YouTube Description Generator",
+    "desc": "Build the full YouTube description box — hook, contents, chapter placeholders and links.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "seo-title-generator",
+    "name": "SEO Title Generator",
+    "desc": "Write keyword-first SEO titles with a brand suffix, measured against the 60 characters Google shows.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "email-rewriter",
+    "name": "Email Rewriter",
+    "desc": "Rewrite a whole email formal, friendly or concise — greeting, body and sign-off rebuilt.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
