@@ -44119,6 +44119,470 @@ function FileJoinerTool174() {
   );
 }
 
+/* ============================================================
+   Batch 175 — utils.sbs pack part 25 (watchdog resume).
+   Dedupe by function against our 1304 tools: create-tar /
+   extract-tar and zip-create / zip-browser make and open each
+   format, but nothing converts TAR to ZIP or ZIP to TAR;
+   xlsx-to-csv / xlsx-viewer / json-to-excel exist, but no
+   csv-to-xlsx and no xlsx-to-json; file-hash only hashes, no
+   file-info inspector (type, signature, size, preview) exists;
+   quote-generator makes inspirational quotes and the invoice
+   tools are billing documents — no quote/estimate builder with
+   line items, tax, discount and validity existed.
+   json-to-xlsx dropped pre-build: json-to-excel is SAME.
+   On-device; defaults are fixed examples.
+   ============================================================ */
+
+const CRC_TABLE175 = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c;
+  }
+  return table;
+})();
+function crc32_175(data: Uint8Array): number {
+  let crc = -1;
+  for (let i = 0; i < data.length; i++) crc = (crc >>> 8) ^ CRC_TABLE175[(crc ^ data[i]) & 0xff];
+  return (crc ^ -1) >>> 0;
+}
+function zipBuild175(entries: { name: string; data: Uint8Array }[]): Uint8Array {
+  const enc = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  const central: Uint8Array[] = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const nameBytes = enc.encode(entry.name);
+    const crc = crc32_175(entry.data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true);
+    local.setUint16(8, 0, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, entry.data.length, true);
+    local.setUint32(22, entry.data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    chunks.push(new Uint8Array(local.buffer), nameBytes, entry.data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true);
+    cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, entry.data.length, true);
+    cen.setUint32(24, entry.data.length, true);
+    cen.setUint16(28, nameBytes.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), nameBytes);
+    offset += 30 + nameBytes.length + entry.data.length;
+  }
+  const centralSize = central.reduce((a, b) => a + b.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  const all = [...chunks, ...central, new Uint8Array(end.buffer)];
+  const out = new Uint8Array(all.reduce((a, b) => a + b.length, 0));
+  let pos = 0;
+  for (const b of all) { out.set(b, pos); pos += b.length; }
+  return out;
+}
+async function inflateRaw175(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer]).stream().pipeThrough(new DecompressionStream('deflate-raw' as CompressionFormat));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function zipParse175(bytes: Uint8Array): Promise<{ name: string; data: Uint8Array }[]> {
+  const dec = new TextDecoder();
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const entries: { name: string; data: Uint8Array }[] = [];
+  let pos = 0;
+  while (pos + 30 <= bytes.length && view.getUint32(pos, true) === 0x04034b50) {
+    const method = view.getUint16(pos + 8, true);
+    const compSize = view.getUint32(pos + 18, true);
+    const nameLen = view.getUint16(pos + 26, true);
+    const extraLen = view.getUint16(pos + 28, true);
+    const name = dec.decode(bytes.subarray(pos + 30, pos + 30 + nameLen));
+    const dataStart = pos + 30 + nameLen + extraLen;
+    const comp = bytes.subarray(dataStart, dataStart + compSize);
+    if (name && !name.endsWith('/')) {
+      const data = method === 8 ? await inflateRaw175(comp) : new Uint8Array(comp);
+      entries.push({ name, data });
+    }
+    pos = dataStart + compSize;
+  }
+  return entries;
+}
+function parseCsv175(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  const src = String(text || '').replace(/\r\n/g, '\n');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+function xmlEsc175(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function colName175(n: number): string {
+  let s = '';
+  let x = n;
+  do { s = String.fromCharCode(65 + (x % 26)) + s; x = Math.floor(x / 26) - 1; } while (x >= 0);
+  return s;
+}
+function xlsxBuild175(rows: string[][]): Uint8Array {
+  const enc = new TextEncoder();
+  const sheetRows = rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((c, ci) => {
+    const ref = colName175(ci) + (ri + 1);
+    const num = c.trim() !== '' && !isNaN(Number(c));
+    return num
+      ? '<c r="' + ref + '"><v>' + Number(c) + '</v></c>'
+      : '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc175(c) + '</t></is></c>';
+  }).join('') + '</row>').join('');
+  const files: { name: string; data: Uint8Array }[] = [
+    { name: '[Content_Types].xml', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>') },
+    { name: '_rels/.rels', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>') },
+    { name: 'xl/workbook.xml', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>') },
+    { name: 'xl/_rels/workbook.xml.rels', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>') },
+    { name: 'xl/worksheets/sheet1.xml', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' + sheetRows + '</sheetData></worksheet>') },
+  ];
+  return zipBuild175(files);
+}
+async function xlsxRows175(bytes: Uint8Array): Promise<string[][]> {
+  const entries = await zipParse175(bytes);
+  const dec = new TextDecoder();
+  const byName = new Map(entries.map((e) => [e.name, e.data]));
+  const shared: string[] = [];
+  const ss = byName.get('xl/sharedStrings.xml');
+  if (ss) {
+    const xml = dec.decode(ss);
+    for (const m of xml.matchAll(/<si>([\s\S]*?)<\/si>/g)) {
+      shared.push(Array.from(m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)).map((t) => t[1]).join(''));
+    }
+  }
+  const sheetName = Array.from(byName.keys()).find((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)) || '';
+  const sheet = sheetName ? dec.decode(byName.get(sheetName) as Uint8Array) : '';
+  const rows: string[][] = [];
+  for (const rm of sheet.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
+    const cells: string[] = [];
+    for (const cm of rm[1].matchAll(/<c\s+([^>]*)>([\s\S]*?)<\/c>/g)) {
+      const attrs = cm[1];
+      const inner = cm[2];
+      const ref = (attrs.match(/r="([A-Z]+)\d+"/) || [])[1] || '';
+      let col = 0;
+      for (const ch of ref) col = col * 26 + (ch.charCodeAt(0) - 64);
+      col = Math.max(0, col - 1);
+      let val = '';
+      if (/t="s"/.test(attrs)) {
+        const idx = parseInt((inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1] || '-1', 10);
+        val = shared[idx] || '';
+      } else if (/t="inlineStr"/.test(attrs)) {
+        val = Array.from(inner.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)).map((t) => t[1]).join('');
+      } else {
+        val = (inner.match(/<v>([\s\S]*?)<\/v>/) || [])[1] || '';
+      }
+      val = val.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+      while (cells.length < col) cells.push('');
+      cells[col] = val;
+    }
+    rows.push(cells);
+  }
+  return rows;
+}
+
+/* ---- TAR to ZIP ---- */
+function TarToZipTool175() {
+  const sample = useMemo(() => tarBuild174([
+    { name: 'readme.txt', data: new TextEncoder().encode('Converted from TAR to ZIP on your device.\n') },
+    { name: 'data/notes.txt', data: new TextEncoder().encode('Every file inside keeps its name and bytes.\n') },
+  ]), []);
+  const [entries, setEntries] = useState<{ name: string; data: Uint8Array }[]>(() =>
+    tarParse174(sample).map((e) => ({ name: e.name, data: sample.subarray(e.offset, e.offset + e.size) })));
+  const [srcName, setSrcName] = useState('built-in sample.tar');
+  const [err, setErr] = useState('');
+  const zip = useMemo(() => (entries.length ? zipBuild175(entries) : null), [entries]);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      let data = new Uint8Array(await f.arrayBuffer());
+      if (/\.t?gz$/i.test(f.name)) data = await gunzipBytes174(data);
+      const parsed = tarParse174(data).map((e) => ({ name: e.name, data: data.subarray(e.offset, e.offset + e.size) }));
+      if (!parsed.length) { setErr('No files found — that does not look like a TAR archive.'); return; }
+      setEntries(parsed); setSrcName(f.name); setErr('');
+    } catch { setErr('Could not read that TAR archive.'); }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert a .tar or .tar.gz archive into a standard .zip with the same files inside — no upload, the conversion runs on your device.</p>
+      <p className="text-sm" role="status"><strong>{err || 'ZIP ready — ' + entries.length + ' files from ' + srcName + (zip ? ', ' + fmtBytes174(zip.length) + ' archive' : '')}</strong>.</p>
+      <Field label="TAR or TAR.GZ file"><input className={inputCls} type="file" accept=".tar,.tgz,.gz" aria-label="TAR file to convert" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+      <Output label="Files that will be in the ZIP" text={entries.map((e) => e.name + '  ' + fmtBytes174(e.data.length)).join('\n') + '\n'} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={!zip} onClick={() => zip && downloadBlob(new Blob([zip.buffer as ArrayBuffer], { type: 'application/zip' }), srcName.replace(/\.tar\.gz$|\.tgz$|\.tar$/i, '') + '.zip')}>Download ZIP</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setEntries(tarParse174(sample).map((e) => ({ name: e.name, data: sample.subarray(e.offset, e.offset + e.size) }))); setSrcName('built-in sample.tar'); setErr(''); }}>Back to the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">File names and bytes are preserved exactly; empty folders and permissions are not carried over. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- ZIP to TAR ---- */
+function ZipToTarTool175() {
+  const sample = useMemo(() => zipBuild175([
+    { name: 'readme.txt', data: new TextEncoder().encode('Converted from ZIP to TAR on your device.\n') },
+    { name: 'data/notes.txt', data: new TextEncoder().encode('Every file inside keeps its name and bytes.\n') },
+  ]), []);
+  const [entries, setEntries] = useState<{ name: string; data: Uint8Array }[]>([]);
+  const [srcName, setSrcName] = useState('built-in sample.zip');
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true;
+    zipParse175(sample).then((parsed) => { if (live) setEntries(parsed); }).catch(() => { if (live) setErr('Could not read the sample ZIP.'); });
+    return () => { live = false; };
+  }, [sample]);
+  const tar = useMemo(() => (entries.length ? tarBuild174(entries) : null), [entries]);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const parsed = await zipParse175(new Uint8Array(await f.arrayBuffer()));
+      if (!parsed.length) { setErr('No files found — that does not look like a ZIP archive.'); return; }
+      setEntries(parsed); setSrcName(f.name); setErr('');
+    } catch { setErr('Could not read that ZIP archive.'); }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert a .zip archive into a standard ustar .tar with the same files inside — stored and deflated entries both work, on your device.</p>
+      <p className="text-sm" role="status"><strong>{err || (entries.length ? 'TAR ready — ' + entries.length + ' files from ' + srcName + (tar ? ', ' + fmtBytes174(tar.length) + ' archive' : '') : 'Reading sample…')}</strong>.</p>
+      <Field label="ZIP file"><input className={inputCls} type="file" accept=".zip" aria-label="ZIP file to convert" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+      <Output label="Files that will be in the TAR" text={entries.map((e) => e.name + '  ' + fmtBytes174(e.data.length)).join('\n') + '\n'} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={!tar} onClick={() => tar && downloadBlob(new Blob([tar.buffer as ArrayBuffer], { type: 'application/x-tar' }), srcName.replace(/\.zip$/i, '') + '.tar')}>Download TAR</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { zipParse175(sample).then(setEntries); setSrcName('built-in sample.zip'); setErr(''); }}>Back to the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">File names and bytes are preserved exactly; empty folders are not carried over. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- CSV to XLSX ---- */
+const CSVX_EX175 = {
+  name: 'sales',
+  csv: 'month,product,units,revenue\nJanuary,Notebook,120,5988\nFebruary,Notebook,145,7230.5\nMarch,Pencil set,300,4470\n',
+};
+function CsvToXlsxTool175() {
+  const [st, setSt] = useLocal120('zp-csv-to-xlsx-175', CSVX_EX175);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const rows = useMemo(() => parseCsv175(String(st.csv || '')), [st.csv]);
+  const cols = rows.reduce((a, r) => Math.max(a, r.length), 0);
+  const xlsx = useMemo(() => (rows.length ? xlsxBuild175(rows) : null), [rows]);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    set('csv', await f.text());
+    set('name', f.name.replace(/\.csv$/i, ''));
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn CSV into a real Excel .xlsx workbook — numbers stay numbers, text stays text, and the file opens in Excel, LibreOffice and Sheets.</p>
+      <p className="text-sm" role="status"><strong>{rows.length ? 'XLSX ready — ' + rows.length + ' rows, ' + cols + ' columns' + (xlsx ? ', ' + fmtBytes174(xlsx.length) + ' workbook' : '') : 'Add some CSV rows to build the workbook'}</strong>.</p>
+      <Field label="CSV data"><textarea className={inputCls} rows={6} value={st.csv} onChange={(e) => set('csv', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Workbook name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Or load a .csv file"><input className={inputCls} type="file" accept=".csv,text/csv" aria-label="CSV file" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+      </div>
+      <Output label="Preview (first rows)" text={rows.slice(0, 8).map((r) => r.join(' | ')).join('\n') + '\n'} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={!xlsx} onClick={() => xlsx && downloadBlob(new Blob([xlsx.buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), String(st.name || 'workbook') + '.xlsx')}>Download XLSX</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVX_EX175)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Quoted cells with commas are handled. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- XLSX to JSON ---- */
+function XlsxToJsonTool175() {
+  const sample = useMemo(() => xlsxBuild175(parseCsv175(CSVX_EX175.csv)), []);
+  const [rows, setRows] = useState<string[][]>([]);
+  const [srcName, setSrcName] = useState('built-in sample.xlsx');
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true;
+    xlsxRows175(sample).then((r) => { if (live) setRows(r); }).catch(() => { if (live) setErr('Could not read the sample workbook.'); });
+    return () => { live = false; };
+  }, [sample]);
+  const objects = useMemo(() => {
+    if (rows.length < 2) return [];
+    const head = rows[0];
+    return rows.slice(1).map((r) => {
+      const obj: Record<string, string | number> = {};
+      head.forEach((h, i) => {
+        const v = r[i] ?? '';
+        obj[h || 'column' + (i + 1)] = v.trim() !== '' && !isNaN(Number(v)) ? Number(v) : v;
+      });
+      return obj;
+    });
+  }, [rows]);
+  const json = JSON.stringify(objects, null, 2);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const r = await xlsxRows175(new Uint8Array(await f.arrayBuffer()));
+      if (r.length < 2) { setErr('No data rows found — the first sheet needs a header row plus data.'); return; }
+      setRows(r); setSrcName(f.name); setErr('');
+    } catch { setErr('Could not read that workbook — is it a real .xlsx file?'); }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert the first sheet of an Excel .xlsx workbook into JSON objects, using the first row as keys and keeping numbers as numbers.</p>
+      <p className="text-sm" role="status"><strong>{err || (objects.length ? 'JSON ready — ' + objects.length + ' records from ' + srcName : 'Reading sample…')}</strong>.</p>
+      <Field label="XLSX file"><input className={inputCls} type="file" accept=".xlsx" aria-label="XLSX file to convert" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+      <Output label="JSON" text={json + '\n'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={json} label="Copy JSON" />
+        <DlBtn text={json} filename={srcName.replace(/\.xlsx$/i, '') + '.json'} label="Download JSON" type="application/json" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { xlsxRows175(sample).then(setRows); setSrcName('built-in sample.xlsx'); setErr(''); }}>Back to the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Shared strings and inline text both work; formulas export their last calculated value. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- File Info ---- */
+function sniffType175(bytes: Uint8Array): string {
+  const hex = Array.from(bytes.subarray(0, 12)).map((b) => b.toString(16).padStart(2, '0')).join(' ');
+  if (hex.startsWith('89 50 4e 47')) return 'PNG image';
+  if (hex.startsWith('ff d8 ff')) return 'JPEG image';
+  if (hex.startsWith('47 49 46 38')) return 'GIF image';
+  if (hex.startsWith('25 50 44 46')) return 'PDF document';
+  if (hex.startsWith('50 4b 03 04')) return 'ZIP-based file (zip, docx, xlsx, jar…)';
+  if (hex.startsWith('1f 8b')) return 'gzip archive';
+  if (hex.startsWith('52 61 72 21')) return 'RAR archive';
+  if (hex.startsWith('37 7a bc af')) return '7-Zip archive';
+  if (hex.startsWith('49 44 33') || hex.startsWith('ff fb')) return 'MP3 audio';
+  if (bytes.length > 8 && new TextDecoder().decode(bytes.subarray(4, 8)) === 'ftyp') return 'MP4 / MOV video';
+  if (bytes.length > 262 && new TextDecoder().decode(bytes.subarray(257, 262)) === 'ustar') return 'TAR archive';
+  const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 512));
+  if (!/[\x00-\x08\x0e-\x1f]/.test(text)) return 'Plain text';
+  return 'Binary data (unknown signature)';
+}
+function FileInfoTool175() {
+  const sampleText = 'ZeroPDF file info sample.\nPick any file above and this page shows its real type from its signature bytes, its exact size, a SHA-256 fingerprint and a text preview — all computed on your device.\n';
+  const [info, setInfo] = useState<{ name: string; type: string; size: number; modified: string; sniffed: string; hash: string; preview: string } | null>(null);
+  useEffect(() => {
+    let live = true;
+    const bytes = new TextEncoder().encode(sampleText);
+    crypto.subtle.digest('SHA-256', bytes.buffer as ArrayBuffer).then((digest) => {
+      if (!live) return;
+      setInfo({
+        name: 'sample.txt', type: 'text/plain', size: bytes.length, modified: 'built-in sample',
+        sniffed: sniffType175(bytes),
+        hash: Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join(''),
+        preview: sampleText,
+      });
+    }).catch(() => { /* hash unavailable */ });
+    return () => { live = false; };
+  }, []);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    let hash = 'unavailable in this browser';
+    try {
+      const digest = await crypto.subtle.digest('SHA-256', bytes.buffer as ArrayBuffer);
+      hash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
+    } catch { /* keep fallback */ }
+    setInfo({
+      name: f.name, type: f.type || '(browser did not report one)', size: f.size,
+      modified: new Date(f.lastModified).toLocaleString(),
+      sniffed: sniffType175(bytes), hash,
+      preview: new TextDecoder('utf-8', { fatal: false }).decode(bytes.subarray(0, 600)),
+    });
+  };
+  const report = info
+    ? 'Name: ' + info.name + '\nReal type (signature): ' + info.sniffed + '\nBrowser MIME type: ' + info.type + '\nSize: ' + fmtBytes174(info.size) + ' (' + info.size + ' bytes)\nLast modified: ' + info.modified + '\nSHA-256: ' + info.hash + '\n'
+    : 'Reading sample…\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Inspect any file: its real type from the signature bytes (not just the extension), exact size, modified date, SHA-256 fingerprint and a preview.</p>
+      <p className="text-sm" role="status"><strong>{info ? 'File read — ' + info.name + ' is ' + info.sniffed + ', ' + fmtBytes174(info.size) : 'Reading sample…'}</strong>.</p>
+      <Field label="File to inspect"><input className={inputCls} type="file" aria-label="File to inspect" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+      <Output label="File report" text={report} />
+      {info ? <Output label="Preview (first 600 bytes as text)" text={info.preview} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy report" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A renamed file keeps its true signature — this shows what the file really is. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Quote / Estimate Generator ---- */
+const QUOTE_EX175 = {
+  business: 'Sharma Web Studio', client: 'Priya Nair, Bloom Bakery', number: 'EST-2026-014',
+  validDays: '15', taxPct: '18', discountPct: '5', currency: '₹',
+  items: 'Website design and build | 1 | 45000\nOnline ordering setup | 1 | 12000\nStaff training session | 2 | 2500',
+  notes: '50% advance to start, balance on launch. Hosting and domain billed at cost.',
+};
+function QuoteEstimateTool175() {
+  const [st, setSt] = useLocal120('zp-quote-estimate-175', QUOTE_EX175);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const cur = String(st.currency || '₹');
+  const lines = String(st.items || '').split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const parts = l.split('|').map((p) => p.trim());
+    const qty = parseFloat(parts[1]) || 1;
+    const rate = parseFloat(parts[2]) || 0;
+    return { desc: parts[0] || 'Item', qty, rate, amount: qty * rate };
+  });
+  const subtotal = lines.reduce((a, l) => a + l.amount, 0);
+  const discount = subtotal * (parseFloat(String(st.discountPct)) || 0) / 100;
+  const tax = (subtotal - discount) * (parseFloat(String(st.taxPct)) || 0) / 100;
+  const total = subtotal - discount + tax;
+  const money = (n: number) => cur + n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const doc = 'QUOTATION / ESTIMATE ' + st.number + '\nFrom: ' + st.business + '\nTo: ' + st.client + '\nValid for: ' + st.validDays + ' days\n\n'
+    + lines.map((l, i) => (i + 1) + '. ' + l.desc + ' — ' + l.qty + ' × ' + money(l.rate) + ' = ' + money(l.amount)).join('\n')
+    + '\n\nSubtotal: ' + money(subtotal) + '\nDiscount (' + st.discountPct + '%): −' + money(discount) + '\nTax (' + st.taxPct + '%): ' + money(tax) + '\nTOTAL: ' + money(total)
+    + (String(st.notes || '').trim() ? '\n\nNotes: ' + st.notes : '') + '\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a clean quote or estimate with line items, discount and tax — totals add up live, ready to copy, download or send.</p>
+      <p className="text-sm" role="status"><strong>Estimate ready — {lines.length} items, total {money(total)}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Your business"><input className={inputCls} value={st.business} onChange={(e) => set('business', e.target.value)} /></Field>
+        <Field label="Client"><input className={inputCls} value={st.client} onChange={(e) => set('client', e.target.value)} /></Field>
+        <Field label="Estimate number"><input className={inputCls} value={st.number} onChange={(e) => set('number', e.target.value)} /></Field>
+        <Field label="Currency symbol"><input className={inputCls} value={st.currency} onChange={(e) => set('currency', e.target.value)} /></Field>
+        <Field label="Valid for (days)"><input className={inputCls} inputMode="numeric" value={st.validDays} onChange={(e) => set('validDays', e.target.value)} /></Field>
+        <Field label="Discount %"><input className={inputCls} inputMode="decimal" value={st.discountPct} onChange={(e) => set('discountPct', e.target.value)} /></Field>
+        <Field label="Tax % (GST/VAT)"><input className={inputCls} inputMode="decimal" value={st.taxPct} onChange={(e) => set('taxPct', e.target.value)} /></Field>
+      </div>
+      <Field label="Line items — one per line: description | quantity | rate"><textarea className={inputCls} rows={5} value={st.items} onChange={(e) => set('items', e.target.value)} /></Field>
+      <Field label="Notes / terms"><textarea className={inputCls} rows={3} value={st.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
+      <Output label="Quotation" text={doc} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={doc} label="Copy quotation" />
+        <DlBtn text={doc} filename={String(st.number || 'estimate') + '.txt'} label="Download quotation" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(QUOTE_EX175)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Tax is charged after the discount. Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -44541,6 +45005,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'extract-tar': return <ExtractTarTool174 />;
     case 'file-splitter': return <FileSplitterTool174 />;
     case 'file-joiner': return <FileJoinerTool174 />;
+    case 'tar-to-zip': return <TarToZipTool175 />;
+    case 'zip-to-tar': return <ZipToTarTool175 />;
+    case 'csv-to-xlsx': return <CsvToXlsxTool175 />;
+    case 'xlsx-to-json': return <XlsxToJsonTool175 />;
+    case 'file-info': return <FileInfoTool175 />;
+    case 'quote-estimate-generator': return <QuoteEstimateTool175 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
