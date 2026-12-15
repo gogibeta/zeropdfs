@@ -2873,6 +2873,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "reverse-words",
+    "name": "Reverse Words",
+    "desc": "Reverse the order of the words in a text, line by line or across the whole text.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "random-yes-no",
+    "name": "Random Yes or No",
+    "desc": "Ask a yes-or-no question and flip for it, once or best-of several flips.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "youtube-timestamp-link",
+    "name": "YouTube Timestamp Link",
+    "desc": "Make a YouTube link that starts at an exact time, with watch and embed versions.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "split-text",
+    "name": "Split Text",
+    "desc": "Split a long text into numbered parts by words, characters or lines.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "text-randomizer",
+    "name": "Text Randomizer",
+    "desc": "Shuffle a text word by word or character by character, seeded and repeatable.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "faq-schema-generator",
+    "name": "FAQ Schema Generator",
+    "desc": "Turn question-and-answer pairs into FAQPage JSON-LD for search engines.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
