@@ -143,7 +143,7 @@ function buildMidiFile(notes: { note: number; startTick: number; durTick: number
 }
 
 /* ---------- Real Vector Image Tracer (Quantized Color Region Runs -> SVG Paths) ---------- */
-function traceImageToSvg(img: HTMLImageElement, maxColors: number, detailScale: number): string {
+function traceImageToSvg(img: HTMLImageElement, maxColors: number, detailScale: number, preserveSourceGeometry = false): string {
   const w = Math.min(240, Math.max(48, Math.round(img.width * detailScale)));
   const h = Math.min(240, Math.max(48, Math.round(img.height * detailScale)));
   const c = document.createElement('canvas');
@@ -181,6 +181,12 @@ function traceImageToSvg(img: HTMLImageElement, maxColors: number, detailScale: 
   const paths = Array.from(groups.entries())
     .map(([fill, d]) => `  <path fill="${fill}" d="${d.join('')}"/>`)
     .join('\n');
+  const { width, height } = img;
+  if (preserveSourceGeometry && width * h !== height * w) {
+    // The sampled grid can have a different aspect ratio. Map it back to
+    // source coordinates before the SVG viewport fits it to the display.
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" shape-rendering="crispEdges">\n  <g transform="scale(${width / w} ${height / h})">\n${paths}\n  </g>\n</svg>`;
+  }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${img.width}" height="${img.height}" shape-rendering="crispEdges">\n${paths}\n</svg>`;
 }
 
@@ -1046,7 +1052,7 @@ export default function HandoffMediaViewerTools({ tool }: Props) {
       const img = new Image();
       img.src = URL.createObjectURL(mediaFile);
       await new Promise<void>((res) => { img.onload = () => res(); });
-      const svg = traceImageToSvg(img, traceColors, 0.35);
+      const svg = traceImageToSvg(img, traceColors, 0.35, slug === 'png-to-svg');
       setSvgOut(svg);
       setStatus(`Vectorized into clean SVG paths (${(svg.length / 1024).toFixed(1)} KB).`);
       endJob();

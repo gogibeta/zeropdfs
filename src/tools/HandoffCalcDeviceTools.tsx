@@ -246,8 +246,8 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const [ovuLmp, setOvuLmp] = useState(() => { const d = new Date(); d.setDate(d.getDate() - 10); return d.toISOString().slice(0, 10); });
   const [ovuCycle, setOvuCycle] = useState(28);
   const [ohmSolve, setOhmSolve] = useState<'V' | 'I' | 'R' | 'P'>('R');
-  const [ohmX, setOhmX] = useState(12);
-  const [ohmY, setOhmY] = useState(2);
+  const [ohmX, setOhmX] = useState('12');
+  const [ohmY, setOhmY] = useState('2');
   const [debts, setDebts] = useState<Array<{ name: string; balance: string; apr: string; min: string }>>([
     { name: 'Credit Card', balance: '8000', apr: '24', min: '200' },
     { name: 'Personal Loan', balance: '12000', apr: '12', min: '300' },
@@ -621,19 +621,47 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     );
   }
 
-  // Ohm's Law — solve for V, I, R or P (was: resistance only).
+  // Ohm's Law — calculate only from complete, finite values.
   if (s === 'ohms-law-calculator') {
-    const labels: Record<string, [string, string]> = {
+    const labels = {
       V: ['Current (A)', 'Resistance (Ω)'], I: ['Voltage (V)', 'Resistance (Ω)'],
       R: ['Voltage (V)', 'Current (A)'], P: ['Voltage (V)', 'Current (A)'],
+    }[ohmSolve];
+    const fields = [
+      { raw: ohmX, set: setOhmX },
+      { raw: ohmY, set: setOhmY },
+    ];
+    const text = fields.map(({ raw }) => raw.trim());
+    const numbers = text.map((raw) => {
+      if (!raw) return null;
+      const n = Number(raw);
+      // A nonzero decimal that underflows is not an explicitly entered zero.
+      if (!Number.isFinite(n) || (n === 0 && /[1-9]/.test(raw.split(/[eE]/, 1)[0]))) return null;
+      return n;
+    });
+    const [x, y] = numbers;
+    const divisionByZero = y === 0 && (ohmSolve === 'I' || ohmSolve === 'R');
+    let message = '';
+    let result: Record<typeof ohmSolve, number | null> | null = null;
+    if (text.some((raw) => !raw)) {
+      message = 'Enter both values to calculate a result.';
+    } else if (x === null || y === null) {
+      message = 'Enter two numbers within the supported range.';
+    } else if (divisionByZero) {
+      message = ohmSolve === 'I' ? 'Current is undefined when resistance is zero.'
+        : 'Resistance is undefined when current is zero.';
+    } else {
+      const V = ohmSolve === 'V' ? x * y : x;
+      const I = ohmSolve === 'I' ? x / y : ohmSolve === 'V' ? x : y;
+      const R = ohmSolve === 'P' || ohmSolve === 'R' ? (y === 0 ? null : x / y) : y;
+      result = { V, I, R, P: V * I };
+    }
+    const answer = result?.[ohmSolve];
+    const unit = { V: 'V', I: 'A', R: 'Ω', P: 'W' }[ohmSolve];
+    const format = (value: number | null, digits: number, suffix: string) => {
+      if (value === null) return 'undefined (zero current)';
+      return Number.isFinite(value) ? value.toFixed(digits) + ' ' + suffix : 'out of range';
     };
-    const [lx, ly] = labels[ohmSolve];
-    const V = ohmSolve === 'V' ? ohmX * ohmY : ohmSolve === 'I' ? ohmX : ohmSolve === 'R' ? ohmX : ohmX;
-    const I = ohmSolve === 'I' ? (ohmY !== 0 ? ohmX / ohmY : 0) : ohmSolve === 'V' ? ohmX : ohmY;
-    const R = ohmSolve === 'R' ? (ohmY !== 0 ? ohmX / ohmY : 0) : ohmSolve === 'V' ? ohmY : ohmSolve === 'I' ? ohmY : (ohmY !== 0 ? ohmX / ohmY : 0);
-    const P = V * I;
-    const solveVal = ohmSolve === 'V' ? V : ohmSolve === 'I' ? I : ohmSolve === 'R' ? R : P;
-    const solveUnit = ohmSolve === 'V' ? 'V' : ohmSolve === 'I' ? 'A' : ohmSolve === 'R' ? 'Ω' : 'W';
     return (
       <div className="space-y-4 text-xs">
         <label>Solve for
@@ -645,12 +673,20 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
           </select>
         </label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <NumField label={lx} value={ohmX} onChange={setOhmX} />
-          <NumField label={ly} value={ohmY} onChange={setOhmY} />
+          {fields.map(({ raw, set }, index) => (
+            <label key={index}>{labels[index]} <input type="text" inputMode="decimal" required value={raw}
+              onChange={(e) => set(e.currentTarget.value)}
+              aria-invalid={numbers[index] === null || (index === 1 && divisionByZero) || undefined}
+              className="input-field mt-1 font-mono" /></label>
+          ))}
         </div>
-        <div className="rounded-xl border p-5 font-mono text-sm font-semibold space-y-1">
-          <div>{ohmSolve} = <strong>{solveVal.toFixed(3)} {solveUnit}</strong></div>
-          <div>Voltage: {V.toFixed(2)} V • Current: {I.toFixed(3)} A • Resistance: {R.toFixed(2)} Ω • Power: {P.toFixed(2)} W</div>
+        <div role="status" aria-atomic="true" className="rounded-xl border p-5 font-mono text-sm font-semibold space-y-1 break-words">
+          {result && answer !== undefined && answer !== null && Number.isFinite(answer) ? (
+            <>
+              <div>{ohmSolve} = <strong>{answer.toFixed(3)} {unit}</strong></div>
+              <div>Voltage: {format(result.V, 2, 'V')} • Current: {format(result.I, 3, 'A')} • Resistance: {format(result.R, 2, 'Ω')} • Power: {format(result.P, 2, 'W')}</div>
+            </>
+          ) : (message || 'Result is outside the supported numeric range.')}
         </div>
       </div>
     );
