@@ -9868,6 +9868,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate ten YouTube title options from a topic and keyword, with character counts for truncation.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "subtract-days-from-date",
+    "name": "Subtract Days From Date",
+    "desc": "Count backwards from a date by days, weeks, months or years, with a business-days option and milestones.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "password-strength-checker",
+    "name": "Password Strength Checker",
+    "desc": "Score a password out of 100 with entropy, crack-time estimate and exact fixes, checked on your device only.",
+    "category": "Security & Privacy",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "wifi-password-generator",
+    "name": "Wi-Fi Password Generator",
+    "desc": "Generate WPA-length Wi-Fi passphrases as memorable word phrases or fully random strings, 8 to 63 characters.",
+    "category": "Security & Privacy",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "file-to-base64",
+    "name": "File to Base64",
+    "desc": "Convert any file to Base64 text or a data URI on your device, with 76-character wrapping for email and PEM.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "html-entity-reference",
+    "name": "HTML Entity Reference",
+    "desc": "Search HTML entities by name, description or character, with named, decimal and hexadecimal forms.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-column-stats",
+    "name": "CSV Column Stats",
+    "desc": "Profile each CSV column with filled, empty and unique counts plus min, max, average and sum for numbers.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
