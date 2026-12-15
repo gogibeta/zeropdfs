@@ -2789,6 +2789,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "tiktok-caption-writer",
+    "name": "TikTok Caption Writer",
+    "desc": "Write TikTok captions with hooks and hashtags from what the video shows.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "youtube-tag-generator",
+    "name": "YouTube Tag Generator",
+    "desc": "Build a YouTube tag list from your topic and keywords, inside the 500-character limit.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "seo-title-checker",
+    "name": "SEO Title Checker",
+    "desc": "Check a title for length, pixel width, truncation risk and keyword position.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "seo-meta-checker",
+    "name": "SEO Meta Checker",
+    "desc": "Check a meta description for length, pixel width, keyword and call to action.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "invoice-total-calculator",
+    "name": "Invoice Total Calculator",
+    "desc": "Total invoice line items with discount, tax and a flat fee.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "random-decimal-generator",
+    "name": "Random Decimal Generator",
+    "desc": "Generate seeded random decimals in a chosen range at a chosen precision.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
