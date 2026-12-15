@@ -37034,6 +37034,307 @@ function AutoLoanTool154() {
 }
 
 
+
+/* ============================================================
+   BATCH 155 — utils.sbs pack part 5 (watchdog resume 2026-12-15).
+   Dedupe by function against our 1184 tools: statistics-calculator
+   already covers median/mode, working-days covers workdays,
+   salary-calculator already converts annual to hourly, savings-goal,
+   percentage-change, week-number, standard-deviation, reading-time
+   and password-entropy-analyzer exist (SAME, skipped). No midpoint,
+   leap-year, lottery-pick, playing-card draw, CSV-to-Markdown or
+   CSV-transpose tool existed (json-to-markdown-table takes JSON, not
+   CSV — directional pair, different tool). On-device.
+   ============================================================ */
+
+const parseCsv155 = (src: string): string[][] => {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  const s = String(src || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (quoted) {
+      if (ch === '"' && s[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell.trim()); cell = ''; }
+    else if (ch === '\n') { row.push(cell.trim()); cell = ''; rows.push(row); row = []; }
+    else cell += ch;
+  }
+  row.push(cell.trim());
+  rows.push(row);
+  return rows.filter((r) => r.some((c) => c !== ''));
+};
+const csvCell155 = (c: string) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c);
+
+/* ---- Midpoint Calculator (midpoint, distance, quarter points) ---- */
+const MIDPOINT_EX155 = { x1: '2', y1: '3', x2: '8', y2: '11' };
+function MidpointTool155() {
+  const [st, setSt] = useLocal120('zp-midpoint-155', MIDPOINT_EX155);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const x1 = num150(st.x1); const y1 = num150(st.y1);
+    const x2 = num150(st.x2); const y2 = num150(st.y2);
+    const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2;
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const q1x = x1 + (x2 - x1) / 4; const q1y = y1 + (y2 - y1) / 4;
+    const q3x = x1 + (3 * (x2 - x1)) / 4; const q3y = y1 + (3 * (y2 - y1)) / 4;
+    const slope = x2 === x1 ? 'vertical line (undefined slope)' : fmt152((y2 - y1) / (x2 - x1), 4);
+    const text = [
+      'Point A (' + fmt152(x1, 4) + ', ' + fmt152(y1, 4) + ') to point B (' + fmt152(x2, 4) + ', ' + fmt152(y2, 4) + ')',
+      '• Midpoint: (' + fmt152(mx, 4) + ', ' + fmt152(my, 4) + ')',
+      '• Distance A to B: ' + fmt152(dist, 4) + ' units (each half is ' + fmt152(dist / 2, 4) + ')',
+      '• Quarter point (25% from A): (' + fmt152(q1x, 4) + ', ' + fmt152(q1y, 4) + ')',
+      '• Three-quarter point (75% from A): (' + fmt152(q3x, 4) + ', ' + fmt152(q3y, 4) + ')',
+      '• Slope of the line: ' + slope,
+      'Midpoint formula: ((x1 + x2) / 2, (y1 + y2) / 2).',
+    ].join('\n');
+    return { mx, my, dist, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Find the exact middle of two points — plus the distance between them and the quarter points along the line.</p>
+      <p className="text-sm" role="status"><strong>Midpoint ({fmt152(r.mx, 4)}, {fmt152(r.my, 4)})</strong> — the two points are {fmt152(r.dist, 4)} units apart.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Point A — x1"><input className={inputCls} inputMode="decimal" value={st.x1} onChange={(e) => set('x1', e.target.value)} /></Field>
+        <Field label="Point A — y1"><input className={inputCls} inputMode="decimal" value={st.y1} onChange={(e) => set('y1', e.target.value)} /></Field>
+        <Field label="Point B — x2"><input className={inputCls} inputMode="decimal" value={st.x2} onChange={(e) => set('x2', e.target.value)} /></Field>
+        <Field label="Point B — y2"><input className={inputCls} inputMode="decimal" value={st.y2} onChange={(e) => set('y2', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MIDPOINT_EX155)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Leap Year Checker (rule, neighbours, range list) ---- */
+const LEAP_EX155 = { year: '2026', from: '2020', to: '2040' };
+function LeapYearTool155() {
+  const [st, setSt] = useLocal120('zp-leap-year-155', LEAP_EX155);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const isLeap155 = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+    const year = Math.round(num150(st.year, 2026));
+    const leap = isLeap155(year);
+    let next = year + 1; while (!isLeap155(next)) next++;
+    let prev = year - 1; while (!isLeap155(prev)) prev--;
+    const from = Math.min(Math.round(num150(st.from, 2020)), Math.round(num150(st.to, 2040)));
+    const to = Math.max(Math.round(num150(st.from, 2020)), Math.round(num150(st.to, 2040)));
+    const list: number[] = [];
+    for (let y = from; y <= to && list.length < 200; y++) if (isLeap155(y)) list.push(y);
+    const why = year % 400 === 0
+      ? year + ' is divisible by 400, so it is a leap year even though it ends a century.'
+      : year % 100 === 0
+        ? year + ' ends a century and is not divisible by 400, so it is not a leap year.'
+        : year % 4 === 0
+          ? year + ' is divisible by 4 and does not end a century, so it is a leap year.'
+          : year + ' is not divisible by 4, so it is not a leap year.';
+    const text = [
+      why,
+      '• February ' + year + ' has ' + (leap ? 29 : 28) + ' days · the year has ' + (leap ? 366 : 365) + ' days',
+      '• Previous leap year: ' + prev + ' · next leap year: ' + next,
+      '• Leap years from ' + from + ' to ' + to + ' (' + list.length + '): ' + (list.join(', ') || 'none'),
+      'Rule: divisible by 4, except century years, unless also divisible by 400 (2000 was leap, 1900 was not).',
+    ].join('\n');
+    return { year, leap, next, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Check whether a year is a leap year, why, and list every leap year in a range.</p>
+      <p className="text-sm" role="status"><strong>{r.year} is {r.leap ? 'a leap year' : 'not a leap year'}</strong> — February has {r.leap ? 29 : 28} days{r.leap ? '' : ', next leap year is ' + r.next}.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Year to check"><input className={inputCls} inputMode="numeric" value={st.year} onChange={(e) => set('year', e.target.value)} /></Field>
+        <Field label="List from year"><input className={inputCls} inputMode="numeric" value={st.from} onChange={(e) => set('from', e.target.value)} /></Field>
+        <Field label="List to year"><input className={inputCls} inputMode="numeric" value={st.to} onChange={(e) => set('to', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LEAP_EX155)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Lottery Number Generator (sorted unique picks + bonus) ---- */
+const LOTTERY_EX155 = { picks: '6', max: '49', bonusMax: '10', lines: '3' };
+function LotteryTool155() {
+  const [st, setSt] = useLocal120('zp-lottery-155', LOTTERY_EX155);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [draw, setDraw] = useState<string[]>([
+    'Line 1: 4, 11, 18, 27, 35, 44  +  bonus 7',
+    'Line 2: 2, 9, 16, 23, 31, 47  +  bonus 3',
+    'Line 3: 6, 14, 21, 29, 38, 49  +  bonus 9',
+  ]);
+  const generate155 = () => {
+    const picks = Math.max(1, Math.min(15, Math.round(num150(st.picks, 6))));
+    const max = Math.max(picks, Math.min(999, Math.round(num150(st.max, 49))));
+    const bonusMax = Math.max(0, Math.min(99, Math.round(num150(st.bonusMax, 0))));
+    const lines = Math.max(1, Math.min(20, Math.round(num150(st.lines, 3))));
+    const out: string[] = [];
+    for (let l = 0; l < lines; l++) {
+      const pool = Array.from({ length: max }, (_, i) => i + 1);
+      const chosen: number[] = [];
+      for (let i = 0; i < picks; i++) {
+        const idx = Math.floor(Math.random() * pool.length);
+        chosen.push(pool.splice(idx, 1)[0]);
+      }
+      chosen.sort((a, b) => a - b);
+      const bonus = bonusMax > 0 ? '  +  bonus ' + (1 + Math.floor(Math.random() * bonusMax)) : '';
+      out.push('Line ' + (l + 1) + ': ' + chosen.join(', ') + bonus);
+    }
+    setDraw(out);
+  };
+  const text = draw.join('\n') + '\n\nPicks are sorted, with no duplicates in a line. Random picks do not change your odds — every combination is equally likely.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate sorted lottery lines with no duplicate numbers, plus an optional bonus ball — set it up for your draw.</p>
+      <p className="text-sm" role="status"><strong>{draw[0]}</strong> — {draw.length} line{draw.length === 1 ? '' : 's'} ready, tap Generate for fresh picks.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Numbers per line"><input className={inputCls} inputMode="numeric" value={st.picks} onChange={(e) => set('picks', e.target.value)} /></Field>
+        <Field label="Highest number"><input className={inputCls} inputMode="numeric" value={st.max} onChange={(e) => set('max', e.target.value)} /></Field>
+        <Field label="Bonus ball up to (0 = none)"><input className={inputCls} inputMode="numeric" value={st.bonusMax} onChange={(e) => set('bonusMax', e.target.value)} /></Field>
+        <Field label="Lines"><input className={inputCls} inputMode="numeric" value={st.lines} onChange={(e) => set('lines', e.target.value)} /></Field>
+      </div>
+      <Output label="Your picks" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={generate155}>Generate fresh picks</button>
+        <CopyBtn text={draw.join('\n')} label="Copy picks" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Settings saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Playing Card Draw (draw from a shuffled 52-card deck) ---- */
+function CardDrawTool155() {
+  const [count, setCount] = useState('5');
+  const [hand, setHand] = useState<string[]>(['A of Spades', 'K of Hearts', '7 of Clubs', 'Q of Diamonds', '3 of Spades']);
+  const drawCards155 = () => {
+    const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    const suits = ['Spades', 'Hearts', 'Diamonds', 'Clubs'];
+    const deck: string[] = [];
+    suits.forEach((s) => ranks.forEach((r) => deck.push(r + ' of ' + s)));
+    const n = Math.max(1, Math.min(52, Math.round(num150(count, 5))));
+    const out: string[] = [];
+    for (let i = 0; i < n; i++) {
+      const idx = Math.floor(Math.random() * deck.length);
+      out.push(deck.splice(idx, 1)[0]);
+    }
+    setHand(out);
+  };
+  const text = hand.map((c, i) => (i + 1) + '. ' + c).join('\n') +
+    '\n\nDrawn without replacement from one 52-card deck — no card can repeat. ' + (52 - hand.length) + ' cards stay in the deck.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draw cards from a shuffled 52-card deck — for a tie-break, a game decision, or picking who goes first.</p>
+      <p className="text-sm" role="status"><strong>Drew {hand.join(', ')}</strong> — tap Draw for a fresh hand.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Cards to draw (1–52)"><input className={inputCls} inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} /></Field>
+      </div>
+      <Output label="Your hand" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={drawCards155}>Shuffle and draw</button>
+        <CopyBtn text={hand.join(', ')} label="Copy hand" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- CSV to Markdown Table ---- */
+const CSVM_EX155 = {
+  csv: 'Product,Price,Stock\n"Widget, large",499,32\nGadget,1299,8\nCable | braided,249,120',
+  align: 'left',
+};
+function CsvMarkdownTool155() {
+  const [st, setSt] = useLocal120('zp-csv-markdown-155', CSVM_EX155);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const rows = parseCsv155(st.csv);
+    if (!rows.length) return { md: 'Paste CSV above — the first row becomes the table header.', cols: 0, dataRows: 0 };
+    const cols = Math.max(...rows.map((row) => row.length));
+    const pad = (row: string[]) => Array.from({ length: cols }, (_, i) => (row[i] || '').replace(/\|/g, '\\|'));
+    const sep = st.align === 'center' ? ':---:' : st.align === 'right' ? '---:' : '---';
+    const lines = [
+      '| ' + pad(rows[0]).join(' | ') + ' |',
+      '| ' + Array.from({ length: cols }, () => sep).join(' | ') + ' |',
+      ...rows.slice(1).map((row) => '| ' + pad(row).join(' | ') + ' |'),
+    ];
+    return { md: lines.join('\n'), cols, dataRows: rows.length - 1 };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn CSV into a clean Markdown table for a README, issue or doc — quoted commas and pipe characters handled.</p>
+      <p className="text-sm" role="status"><strong>Markdown table ready — {r.cols} columns, {r.dataRows} data rows</strong> from your CSV.</p>
+      <Field label="CSV — first row is the header">
+        <textarea className={inputCls} rows={6} value={st.csv} onChange={(e) => set('csv', e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Column alignment">
+          <select className={inputCls} value={st.align} onChange={(e) => set('align', e.target.value)} aria-label="Column alignment">
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Markdown table — updates as you type" text={r.md} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.md} label="Copy Markdown" />
+        <DlBtn text={r.md} filename="table.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVM_EX155)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CSV Transpose (swap rows and columns) ---- */
+const CSVT_EX155 = {
+  csv: 'Metric,Jan,Feb,Mar\nSignups,120,150,190\nRevenue,45000,52000,61000\nChurn %,2.1,1.9,1.7',
+};
+function CsvTransposeTool155() {
+  const [st, setSt] = useLocal120('zp-csv-transpose-155', CSVT_EX155);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const rows = parseCsv155(st.csv);
+    if (!rows.length) return { out: 'Paste CSV above to transpose it.', before: '0 x 0', after: '0 x 0' };
+    const cols = Math.max(...rows.map((row) => row.length));
+    const grid = rows.map((row) => Array.from({ length: cols }, (_, i) => row[i] || ''));
+    const flipped = Array.from({ length: cols }, (_, c) => grid.map((row) => row[c]));
+    return {
+      out: flipped.map((row) => row.map(csvCell155).join(',')).join('\n'),
+      before: rows.length + ' rows x ' + cols + ' columns',
+      after: cols + ' rows x ' + rows.length + ' columns',
+    };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Swap rows and columns in a CSV table — months across the top become months down the side, and back again.</p>
+      <p className="text-sm" role="status"><strong>Transposed — {r.before} became {r.after}</strong>.</p>
+      <Field label="CSV to transpose">
+        <textarea className={inputCls} rows={6} value={st.csv} onChange={(e) => set('csv', e.target.value)} />
+      </Field>
+      <Output label="Transposed CSV — updates as you type" text={r.out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.out} label="Copy transposed CSV" />
+        <DlBtn text={r.out} filename="transposed.csv" label="Download .csv" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVT_EX155)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -37336,6 +37637,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'protein-intake-calculator': return <ProteinIntakeTool154 />;
     case 'crypto-profit-calculator': return <CryptoProfitTool154 />;
     case 'auto-loan-calculator': return <AutoLoanTool154 />;
+    case 'midpoint-calculator': return <MidpointTool155 />;
+    case 'leap-year-checker': return <LeapYearTool155 />;
+    case 'lottery-number-generator': return <LotteryTool155 />;
+    case 'playing-card-draw': return <CardDrawTool155 />;
+    case 'csv-to-markdown': return <CsvMarkdownTool155 />;
+    case 'csv-transpose': return <CsvTransposeTool155 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
