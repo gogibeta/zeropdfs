@@ -36046,6 +36046,329 @@ function TriangleTool151() {
   );
 }
 
+/* ============================================================
+   BATCH 152 — utils.sbs pack part 2 (watchdog resume 2026-12-15).
+   Dedupe by function: quadratic-solver, standard-deviation,
+   statistics-calculator, prime-checker, roman-numerals and
+   text-to-nato-alphabet already cover their utils.sbs twins
+   (SAME, skipped). No Pythagorean, slope, rectangle, sphere,
+   permutation/combination or prime-factorisation tool existed —
+   geometry had only circle/cylinder/triangle from batch 151.
+   Everything on-device.
+   ============================================================ */
+const fmt152 = (n: number, d = 4) => {
+  if (!Number.isFinite(n)) return '—';
+  const r = Math.round(n * Math.pow(10, d)) / Math.pow(10, d);
+  return r.toLocaleString('en-IN', { maximumFractionDigits: d });
+};
+
+/* ---- Pythagorean Calculator (legs or leg + hypotenuse) ---- */
+const PYTH_EX152 = { mode: 'legs', a: '3', b: '4', unit: 'cm' };
+function PythagoreanTool152() {
+  const [st, setSt] = useLocal120('zp-pythagorean-152', PYTH_EX152);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const a = Math.max(0, num150(st.a));
+    const b = Math.max(0, num150(st.b));
+    const valid = st.mode === 'hyp' ? a > 0 && b > a : a > 0 && b > 0;
+    const legB = st.mode === 'hyp' ? Math.sqrt(Math.max(0, b * b - a * a)) : b;
+    const hyp = st.mode === 'hyp' ? b : Math.sqrt(a * a + b * b);
+    const area = a * legB / 2;
+    const perimeter = a + legB + hyp;
+    const angA = valid ? Math.atan2(a, legB) * 180 / Math.PI : 0;
+    const angB = valid ? 90 - angA : 0;
+    const u = st.unit || 'cm';
+    const text = valid ? [
+      'Right triangle: legs ' + fmt152(a) + ' and ' + fmt152(legB) + ' ' + u + ', hypotenuse ' + fmt152(hyp) + ' ' + u,
+      '• Hypotenuse c = √(a² + b²) = ' + fmt152(hyp, 6) + ' ' + u,
+      '• Area: ' + fmt152(area) + ' ' + u + '² · perimeter: ' + fmt152(perimeter) + ' ' + u,
+      '• Acute angles: ' + fmt152(angA, 2) + '° (opposite a) and ' + fmt152(angB, 2) + '° (opposite b)',
+      '• Check: ' + fmt152(a) + '² + ' + fmt152(legB) + '² = ' + fmt152(a * a + legB * legB) + ' = ' + fmt152(hyp) + '²',
+    ].join('\n') : 'In leg + hypotenuse mode the hypotenuse must be longer than the leg.';
+    return { valid, legB, hyp, area, perimeter, angA, angB, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Solve a right-angled triangle with Pythagoras — two legs in and the hypotenuse out, or one leg and the hypotenuse to find the missing leg.</p>
+      <p className="text-sm" role="status">{r.valid
+        ? <><strong>Hypotenuse {fmt152(r.hyp)} {st.unit}</strong> — legs {fmt152(num150(st.a))} and {fmt152(r.legB)} {st.unit}, area {fmt152(r.area)} {st.unit}², angles {fmt152(r.angA, 1)}° / {fmt152(r.angB, 1)}°.</>
+        : <strong>The hypotenuse must be longer than the leg.</strong>}</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="I know">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+            <option value="legs">Both legs (a and b)</option>
+            <option value="hyp">Leg a and hypotenuse</option>
+          </select>
+        </Field>
+        <Field label="Leg a"><input className={inputCls} inputMode="decimal" value={st.a} onChange={(e) => set('a', e.target.value)} /></Field>
+        <Field label={st.mode === 'hyp' ? 'Hypotenuse c' : 'Leg b'}><input className={inputCls} inputMode="decimal" value={st.b} onChange={(e) => set('b', e.target.value)} /></Field>
+        <Field label="Unit"><input className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PYTH_EX152)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Slope Calculator (two points: slope, angle, line equation) ---- */
+const SLOPE_EX152 = { x1: '1', y1: '2', x2: '7', y2: '10' };
+function SlopeTool152() {
+  const [st, setSt] = useLocal120('zp-slope-152', SLOPE_EX152);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const x1 = num150(st.x1); const y1 = num150(st.y1);
+    const x2 = num150(st.x2); const y2 = num150(st.y2);
+    const dx = x2 - x1; const dy = y2 - y1;
+    const vertical = dx === 0;
+    const slope = vertical ? NaN : dy / dx;
+    const angle = Math.atan2(dy, dx) * 180 / Math.PI;
+    const intercept = vertical ? NaN : y1 - slope * x1;
+    const distance = Math.sqrt(dx * dx + dy * dy);
+    const mx = (x1 + x2) / 2; const my = (y1 + y2) / 2;
+    const kind = vertical ? 'vertical line' : dy === 0 ? 'horizontal line' : slope > 0 ? 'rising line' : 'falling line';
+    const text = [
+      'Points (' + fmt152(x1) + ', ' + fmt152(y1) + ') and (' + fmt152(x2) + ', ' + fmt152(y2) + ') — ' + kind,
+      vertical ? '• Slope: undefined (vertical line x = ' + fmt152(x1) + ')'
+        : '• Slope m = Δy/Δx = ' + fmt152(dy) + '/' + fmt152(dx) + ' = ' + fmt152(slope, 6),
+      vertical ? '• Angle from horizontal: 90°' : '• Angle from horizontal: ' + fmt152(angle, 2) + '° · grade: ' + fmt152(slope * 100, 2) + '%',
+      vertical ? '• Equation: x = ' + fmt152(x1)
+        : '• Equation: y = ' + fmt152(slope, 6) + 'x ' + (intercept >= 0 ? '+ ' : '− ') + fmt152(Math.abs(intercept), 6),
+      '• Distance between points: ' + fmt152(distance, 6) + ' · midpoint: (' + fmt152(mx) + ', ' + fmt152(my) + ')',
+    ].join('\n');
+    return { slope, angle, intercept, distance, vertical, kind, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Slope between two points, with the angle, percentage grade and the line equation y = mx + c worked out.</p>
+      <p className="text-sm" role="status">{r.vertical
+        ? <><strong>Slope undefined — vertical line</strong>, distance {fmt152(r.distance)}.</>
+        : <><strong>Slope {fmt152(r.slope, 4)}</strong> — {r.kind}, angle {fmt152(r.angle, 1)}°, distance {fmt152(r.distance)}.</>}</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="x₁"><input className={inputCls} inputMode="decimal" value={st.x1} onChange={(e) => set('x1', e.target.value)} /></Field>
+        <Field label="y₁"><input className={inputCls} inputMode="decimal" value={st.y1} onChange={(e) => set('y1', e.target.value)} /></Field>
+        <Field label="x₂"><input className={inputCls} inputMode="decimal" value={st.x2} onChange={(e) => set('x2', e.target.value)} /></Field>
+        <Field label="y₂"><input className={inputCls} inputMode="decimal" value={st.y2} onChange={(e) => set('y2', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SLOPE_EX152)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Rectangle Calculator (area, perimeter, diagonal) ---- */
+const RECT_EX152 = { length: '12', width: '8', unit: 'cm' };
+function RectangleTool152() {
+  const [st, setSt] = useLocal120('zp-rectangle-152', RECT_EX152);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const l = Math.max(0, num150(st.length));
+    const w = Math.max(0, num150(st.width));
+    const area = l * w;
+    const perimeter = 2 * (l + w);
+    const diagonal = Math.sqrt(l * l + w * w);
+    const aspect = w > 0 ? l / w : 0;
+    const u = st.unit || 'cm';
+    const text = [
+      'Rectangle ' + fmt152(l) + ' × ' + fmt152(w) + ' ' + u + (l === w && l > 0 ? ' (a square)' : ''),
+      '• Area: ' + fmt152(area) + ' ' + u + '²',
+      '• Perimeter: ' + fmt152(perimeter) + ' ' + u,
+      '• Diagonal: ' + fmt152(diagonal, 6) + ' ' + u,
+      '• Aspect ratio: ' + fmt152(aspect, 4) + ' : 1',
+    ].join('\n');
+    return { area, perimeter, diagonal, aspect, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Rectangle area, perimeter and diagonal from length and width — flooring, frames, screens and plots.</p>
+      <p className="text-sm" role="status"><strong>Area {fmt152(r.area)} {st.unit}², perimeter {fmt152(r.perimeter)} {st.unit}</strong> — diagonal {fmt152(r.diagonal)} {st.unit}.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Length"><input className={inputCls} inputMode="decimal" value={st.length} onChange={(e) => set('length', e.target.value)} /></Field>
+        <Field label="Width"><input className={inputCls} inputMode="decimal" value={st.width} onChange={(e) => set('width', e.target.value)} /></Field>
+        <Field label="Unit"><input className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RECT_EX152)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Sphere Calculator (volume and surface from radius) ---- */
+const SPHERE_EX152 = { given: 'radius', value: '6', unit: 'cm' };
+function SphereTool152() {
+  const [st, setSt] = useLocal120('zp-sphere-152', SPHERE_EX152);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const v = Math.max(0, num150(st.value));
+    let radius = v;
+    if (st.given === 'diameter') radius = v / 2;
+    else if (st.given === 'circumference') radius = v / (2 * Math.PI);
+    else if (st.given === 'volume') radius = Math.cbrt(3 * v / (4 * Math.PI));
+    else if (st.given === 'surface') radius = Math.sqrt(v / (4 * Math.PI));
+    const diameter = radius * 2;
+    const circumference = 2 * Math.PI * radius;
+    const surface = 4 * Math.PI * radius * radius;
+    const volume = 4 / 3 * Math.PI * Math.pow(radius, 3);
+    const u = st.unit || 'cm';
+    const text = [
+      'Sphere with ' + st.given + ' ' + fmt152(v) + ' ' + u,
+      '• Radius: ' + fmt152(radius, 6) + ' ' + u + ' · diameter: ' + fmt152(diameter, 6) + ' ' + u,
+      '• Circumference (great circle): ' + fmt152(circumference, 6) + ' ' + u,
+      '• Surface area: ' + fmt152(surface, 6) + ' ' + u + '²',
+      '• Volume: ' + fmt152(volume, 6) + ' ' + u + '³' + (u === 'cm' ? ' (' + fmt152(volume / 1000, 4) + ' litres)' : ''),
+      '• Hemisphere volume: ' + fmt152(volume / 2, 6) + ' ' + u + '³',
+    ].join('\n');
+    return { radius, diameter, circumference, surface, volume, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Give any one sphere measurement — radius, diameter, circumference, surface or volume — and get the rest worked out.</p>
+      <p className="text-sm" role="status"><strong>Volume {fmt152(r.volume)} {st.unit}³, surface {fmt152(r.surface)} {st.unit}²</strong> — radius {fmt152(r.radius)} {st.unit}.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="I know the">
+          <select className={inputCls} value={st.given} onChange={(e) => set('given', e.target.value)}>
+            <option value="radius">Radius</option><option value="diameter">Diameter</option>
+            <option value="circumference">Circumference</option><option value="surface">Surface area</option>
+            <option value="volume">Volume</option>
+          </select>
+        </Field>
+        <Field label="Value"><input className={inputCls} inputMode="decimal" value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="Unit"><input className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SPHERE_EX152)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Permutation & Combination (exact BigInt nPr / nCr) ---- */
+const PERM_EX152 = { n: '10', r: '3' };
+const fact152 = (n: number) => {
+  let f = BigInt(1);
+  for (let i = 2; i <= n; i++) f *= BigInt(i);
+  return f;
+};
+const perm152 = (n: number, r: number) => {
+  let p = BigInt(1);
+  for (let i = 0; i < r; i++) p *= BigInt(n - i);
+  return p;
+};
+const comb152 = (n: number, r: number) => {
+  const k = Math.min(r, n - r);
+  let c = BigInt(1);
+  for (let i = 1; i <= k; i++) c = c * BigInt(n - k + i) / BigInt(i);
+  return c;
+};
+function PermutationTool152() {
+  const [st, setSt] = useLocal120('zp-permutation-152', PERM_EX152);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const n = Math.min(1000, Math.max(0, Math.floor(num150(st.n))));
+    const rr = Math.max(0, Math.floor(num150(st.r)));
+    const valid = rr <= n;
+    const nPr = valid ? perm152(n, rr) : BigInt(0);
+    const nCr = valid ? comb152(n, rr) : BigInt(0);
+    let withRepP = BigInt(1);
+    for (let i = 0; i < rr; i++) withRepP *= BigInt(n);
+    const withRepC = n > 0 ? comb152(n + rr - 1, rr) : BigInt(0);
+    const fmtBig = (x: bigint) => x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const text = valid ? [
+      'Choosing ' + rr + ' from ' + n + ' items',
+      '• Permutations nPr (order matters): ' + fmtBig(nPr),
+      '• Combinations nCr (order does not matter): ' + fmtBig(nCr),
+      '• With repetition, ordered: n^r = ' + fmtBig(withRepP),
+      '• With repetition, unordered: C(n+r−1, r) = ' + fmtBig(withRepC),
+      '• ' + n + '! = ' + fmtBig(fact152(Math.min(n, 100))),
+    ].join('\n') : 'r cannot be bigger than n when choosing without repetition.';
+    return { n, rr, valid, nPr: fmtBig(nPr), nCr: fmtBig(nCr), text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Permutations and combinations with exact whole-number answers — committees, podium orders, lottery-style picks, with and without repetition.</p>
+      <p className="text-sm" role="status">{r.valid
+        ? <><strong>{r.n}P{r.rr} = {r.nPr}, {r.n}C{r.rr} = {r.nCr}</strong> — order matters for the first, not the second.</>
+        : <strong>r cannot be bigger than n.</strong>}</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Total items (n)"><input className={inputCls} inputMode="numeric" value={st.n} onChange={(e) => set('n', e.target.value)} /></Field>
+        <Field label="Chosen (r)"><input className={inputCls} inputMode="numeric" value={st.r} onChange={(e) => set('r', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PERM_EX152)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Exact integer arithmetic on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Prime Factorisation (factors, divisors, totient) ---- */
+const PRIMEF_EX152 = { value: '360' };
+function PrimeFactorTool152() {
+  const [st, setSt] = useLocal120('zp-prime-factor-152', PRIMEF_EX152);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const raw = Math.floor(Math.abs(num150(st.value)));
+    const n = Math.min(1000000000000, raw);
+    let rest = n;
+    const factors: { p: number; e: number }[] = [];
+    for (let p = 2; p * p <= rest; p += p === 2 ? 1 : 2) {
+      if (rest % p === 0) {
+        let e = 0;
+        while (rest % p === 0) { rest /= p; e++; }
+        factors.push({ p, e });
+      }
+    }
+    if (rest > 1) factors.push({ p: rest, e: 1 });
+    const isPrime = n > 1 && factors.length === 1 && factors[0].e === 1 && factors[0].p === n;
+    const divisorCount = factors.reduce((acc, f) => acc * (f.e + 1), 1);
+    const divisorSum = factors.reduce((acc, f) => acc * (Math.pow(f.p, f.e + 1) - 1) / (f.p - 1), 1);
+    const totient = factors.reduce((acc, f) => acc * (1 - 1 / f.p), n);
+    const withMult = factors.reduce((acc, f) => acc + f.e, 0);
+    const expanded = factors.map((f) => Array(f.e).fill(String(f.p)).join(' × ')).join(' × ');
+    const powers = factors.map((f) => f.e > 1 ? f.p + '^' + f.e : String(f.p)).join(' × ');
+    const text = n < 2 ? 'Enter a whole number of 2 or more.' : [
+      fmt152(n, 0) + ' = ' + powers + (isPrime ? ' — this number is prime' : ''),
+      '• Expanded: ' + expanded,
+      '• Distinct prime factors: ' + factors.length + ' · with multiplicity: ' + withMult,
+      '• Number of divisors: ' + fmt152(divisorCount, 0) + ' · sum of divisors: ' + fmt152(divisorSum, 0),
+      '• Euler totient φ(' + fmt152(n, 0) + '): ' + fmt152(Math.round(totient), 0) + ' numbers below it share no factor with it',
+      '• Largest prime factor: ' + fmt152(factors[factors.length - 1].p, 0),
+    ].join('\n');
+    return { n, isPrime, powers, divisorCount, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Break any whole number into its prime factors, with divisor count, divisor sum and Euler's totient.</p>
+      <p className="text-sm" role="status">{r.n >= 2
+        ? <><strong>{fmt152(r.n, 0)} = {r.powers}</strong>{r.isPrime ? ' — prime' : ' — ' + r.divisorCount + ' divisors'}.</>
+        : <strong>Enter a whole number of 2 or more.</strong>}</p>
+      <Field label="Number"><input className={inputCls} inputMode="numeric" value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRIMEF_EX152)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Works up to a trillion, on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -36330,6 +36653,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'circle-calculator': return <CircleTool151 />;
     case 'cylinder-calculator': return <CylinderTool151 />;
     case 'triangle-calculator': return <TriangleTool151 />;
+    case 'pythagorean-calculator': return <PythagoreanTool152 />;
+    case 'slope-calculator': return <SlopeTool152 />;
+    case 'rectangle-calculator': return <RectangleTool152 />;
+    case 'sphere-calculator': return <SphereTool152 />;
+    case 'permutation-combination-calculator': return <PermutationTool152 />;
+    case 'prime-factorization': return <PrimeFactorTool152 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
