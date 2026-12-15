@@ -1398,3 +1398,7 @@ mission-statement-generator (company/audience/purpose/value, seeded), elevator-p
 ## Batch 169 (2026-12-15) — utils.sbs pack part 19: 6 new tools
 
 proposal-generator (client/service/outcome/price/timeline, 5 sections), reddit-title-generator (story/question/discussion, character counts), pinterest-description-generator (keywords worked in, 500-char counts), youtube-description-generator (hook/contents/chapters/links, 3 versions), seo-title-generator (keyword-first, brand suffix, 60-char check), email-rewriter (formal/friendly/concise whole-email rewrite). proforma-invoice/instagram-caption-generator/headline-generator/meta-description-generator/sentence-rewriter checked not SAME. 1274 tools, sitemap 1420. Production 7dd5e42f, live-verified PASS 6/6 after example fix. See `muse changes/169th-changes.md`.
+
+## Batch 170 (2026-12-15) — utils.sbs pack part 20: 6 new tools
+
+tiktok-caption-writer (hooks + hashtags, character counts), youtube-tag-generator (500-char limit), seo-title-checker (pixel width, truncation, keyword position, score), seo-meta-checker (pixel width, keyword, CTA, score), invoice-total-calculator (discount, tax, fee), random-decimal-generator (range, precision, seeded). tiktok-script-generator/youtube-title-tag-optimizer/seo-title-generator/meta-description-generator/invoice-generator/random-number checked not SAME. 1280 tools, sitemap 1426. Production f9263460, live-verified PASS 6/6. See `muse changes/170th-changes.md`.
