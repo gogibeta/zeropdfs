@@ -1358,3 +1358,7 @@ css-variables-generator (tokens to custom properties + var() list), responsive-b
 ## Batch 159 (2026-12-15) — utils.sbs pack part 9: 6 new tools
 
 flexbox-generator (direction/wrap/justify/align/gap with live preview), gradient-text-generator (three-stop gradient clipped in text), heading-analyzer (HTML/Markdown outline + issues), password-policy-generator (policy + regex, NIST guidance), youtube-embed-code (responsive nocookie lazy embed), username-generator (stable seeded username ideas). Rem-to-px/html-entity-reference/background-pattern/grid/document-outline twins already ours, skipped. 1214 tools, sitemap 1360. Production 0839cfcc, live-verified PASS 6/6. See `muse changes/159th-changes.md`.
+
+## Batch 160 (2026-12-15) — utils.sbs pack part 10: 6 new tools
+
+domain-name-generator (keyword combinations with prefixes/suffixes/TLD sets), line-endings (CRLF/LF/CR detect + convert, file load), payment-reminder-generator (polite/firm/final overdue-invoice email), quoted-printable (RFC 2045 encode/decode, UTF-8), share-links (X/Facebook/LinkedIn/WhatsApp/Telegram/Reddit/email), subtitle-stats (SRT/VTT cues, words, reading speed, fast cues flagged). Finish-time/button-css/hashtag-extractor/keyword-extractor/email-signature twins already ours, skipped. 1220 tools, sitemap 1366. Production 29818414, live-verified PASS 6/6. See `muse changes/160th-changes.md`.
