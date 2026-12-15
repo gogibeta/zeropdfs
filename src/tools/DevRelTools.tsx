@@ -43425,6 +43425,323 @@ function TextRandomizerTool172() {
   );
 }
 
+/* ============================================================
+   Batch 173 — utils.sbs pack part 23 (watchdog resume).
+   Dedupe by function against our 1292 tools: date-difference
+   only measures the gap, it does not count weekdays or add
+   workdays; duration-calculator measures elapsed time, it
+   does not project a finish clock time with breaks; no
+   box-shadow generator exists (border-radius / glassmorphism
+   are different CSS); no CMYK converter exists (hex/rgb/hsl
+   tools never touch print CMYK); json-to-typescript emits
+   types, not a runnable JavaScript object literal; no screen
+   ruler exists. On-device; defaults are fixed examples.
+   ============================================================ */
+
+function num173(v: any, fallback: number): number {
+  const n = parseFloat(String(v).replace(/[^0-9.\-]/g, ''));
+  return isFinite(n) ? n : fallback;
+}
+function parseDate173(v: any): Date | null {
+  const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return isNaN(d.getTime()) ? null : d;
+}
+function fmtDate173(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/* ---- Workdays Calculator ---- */
+const WORKDAYS_EX173 = { start: '2026-12-15', end: '2026-12-31', add: '10' };
+function workdays173(st: any): { text: string; count: number; weekend: number; added: string; ok: boolean } {
+  const start = parseDate173(st.start);
+  const end = parseDate173(st.end);
+  if (!start || !end) return { text: 'Enter both dates as YYYY-MM-DD.\n', count: 0, weekend: 0, added: '', ok: false };
+  const lo = start <= end ? start : end;
+  const hi = start <= end ? end : start;
+  let count = 0;
+  let weekend = 0;
+  for (let t = lo.getTime(); t <= hi.getTime(); t += 86400000) {
+    const day = new Date(t).getUTCDay();
+    if (day === 0 || day === 6) weekend++; else count++;
+  }
+  const add = Math.min(3650, Math.max(0, Math.round(num173(st.add, 10))));
+  const cursor = new Date(start.getTime());
+  let left = add;
+  while (left > 0) {
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    const day = cursor.getUTCDay();
+    if (day !== 0 && day !== 6) left--;
+  }
+  const added = fmtDate173(cursor);
+  const text = 'Workdays (Mon-Fri) from ' + fmtDate173(lo) + ' to ' + fmtDate173(hi) + ' inclusive: ' + count + '\nWeekend days in range: ' + weekend + '\n' + fmtDate173(start) + ' + ' + add + ' workdays = ' + added + '\nHolidays are not subtracted — check your local calendar for those.\n';
+  return { text, count, weekend, added, ok: true };
+}
+function WorkdaysTool173() {
+  const [st, setSt] = useLocal120('zp-workdays-calculator-173', WORKDAYS_EX173);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => workdays173(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Count working days between two dates, and find the date a set number of workdays after a start date — weekends skipped both ways.</p>
+      <p className="text-sm" role="status"><strong>{r.ok ? 'Workdays counted — ' + r.count + ' weekdays between ' + st.start + ' and ' + st.end : 'Enter both dates as YYYY-MM-DD'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Start date"><input className={inputCls} type="date" value={st.start} onChange={(e) => set('start', e.target.value)} /></Field>
+        <Field label="End date (inclusive)"><input className={inputCls} type="date" value={st.end} onChange={(e) => set('end', e.target.value)} /></Field>
+        <Field label="Add this many workdays to start"><input className={inputCls} inputMode="numeric" value={st.add} onChange={(e) => set('add', e.target.value)} /></Field>
+      </div>
+      <Output label="Result — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WORKDAYS_EX173)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Monday to Friday count as workdays; public holidays are not subtracted. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Finish Time Calculator ---- */
+const FINISH_EX173 = { start: '09:30', hours: '6', minutes: '30', breakMins: '45' };
+function finishTime173(st: any): { text: string; finish: string; totalMins: number; nextDay: boolean; ok: boolean } {
+  const m = String(st.start || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return { text: 'Enter a start time as HH:MM.\n', finish: '', totalMins: 0, nextDay: false, ok: false };
+  const startMins = (+m[1]) * 60 + (+m[2]);
+  const work = Math.max(0, Math.round(num173(st.hours, 0)) * 60 + Math.round(num173(st.minutes, 0)));
+  const brk = Math.max(0, Math.round(num173(st.breakMins, 0)));
+  const totalMins = work + brk;
+  const end = startMins + totalMins;
+  const nextDay = end >= 1440;
+  const clock = ((end % 1440) + 1440) % 1440;
+  const finish = String(Math.floor(clock / 60)).padStart(2, '0') + ':' + String(clock % 60).padStart(2, '0');
+  const text = 'Start: ' + st.start + '\nWork: ' + Math.floor(work / 60) + 'h ' + (work % 60) + 'm\nBreak: ' + brk + 'm\nFinish: ' + finish + (nextDay ? ' (next day)' : '') + '\nTotal elapsed: ' + Math.floor(totalMins / 60) + 'h ' + (totalMins % 60) + 'm\n';
+  return { text, finish, totalMins, nextDay, ok: true };
+}
+function FinishTimeTool173() {
+  const [st, setSt] = useLocal120('zp-finish-time-calculator-173', FINISH_EX173);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => finishTime173(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Work out what time you finish: start time plus the work to do plus your break, with next-day rollover handled.</p>
+      <p className="text-sm" role="status"><strong>{r.ok ? 'Finish time — ' + r.finish + (r.nextDay ? ' next day' : '') + ' (' + Math.floor(r.totalMins / 60) + 'h ' + (r.totalMins % 60) + 'm after ' + st.start + ')' : 'Enter a start time as HH:MM'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Start time"><input className={inputCls} type="time" value={st.start} onChange={(e) => set('start', e.target.value)} /></Field>
+        <Field label="Work hours"><input className={inputCls} inputMode="numeric" value={st.hours} onChange={(e) => set('hours', e.target.value)} /></Field>
+        <Field label="Work minutes"><input className={inputCls} inputMode="numeric" value={st.minutes} onChange={(e) => set('minutes', e.target.value)} /></Field>
+        <Field label="Break minutes"><input className={inputCls} inputMode="numeric" value={st.breakMins} onChange={(e) => set('breakMins', e.target.value)} /></Field>
+      </div>
+      <Output label="Result — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FINISH_EX173)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Clock arithmetic only — daylight-saving jumps are not applied. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Box Shadow Generator ---- */
+const SHADOW_EX173 = { x: '4', y: '8', blur: '24', spread: '0', color: '#000000', opacity: '25', inset: 'no' };
+function boxShadow173(st: any): { css: string; value: string } {
+  const hex = /^#[0-9a-fA-F]{6}$/.test(String(st.color || '')) ? String(st.color) : '#000000';
+  const rC = parseInt(hex.slice(1, 3), 16);
+  const gC = parseInt(hex.slice(3, 5), 16);
+  const bC = parseInt(hex.slice(5, 7), 16);
+  const alpha = Math.min(100, Math.max(0, num173(st.opacity, 25))) / 100;
+  const value = (st.inset === 'yes' ? 'inset ' : '') + Math.round(num173(st.x, 0)) + 'px ' + Math.round(num173(st.y, 0)) + 'px ' + Math.max(0, Math.round(num173(st.blur, 0))) + 'px ' + Math.round(num173(st.spread, 0)) + 'px rgba(' + rC + ', ' + gC + ', ' + bC + ', ' + alpha + ')';
+  return { css: 'box-shadow: ' + value + ';\n', value };
+}
+function BoxShadowTool173() {
+  const [st, setSt] = useLocal120('zp-box-shadow-generator-173', SHADOW_EX173);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => boxShadow173(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a CSS box-shadow with a live preview — offset, blur, spread, colour, opacity and inset.</p>
+      <p className="text-sm" role="status"><strong>Box shadow ready — {r.value}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Horizontal offset (px)"><input className={inputCls} inputMode="numeric" value={st.x} onChange={(e) => set('x', e.target.value)} /></Field>
+        <Field label="Vertical offset (px)"><input className={inputCls} inputMode="numeric" value={st.y} onChange={(e) => set('y', e.target.value)} /></Field>
+        <Field label="Blur radius (px)"><input className={inputCls} inputMode="numeric" value={st.blur} onChange={(e) => set('blur', e.target.value)} /></Field>
+        <Field label="Spread (px)"><input className={inputCls} inputMode="numeric" value={st.spread} onChange={(e) => set('spread', e.target.value)} /></Field>
+        <Field label="Shadow colour"><input className={inputCls} type="color" value={st.color} onChange={(e) => set('color', e.target.value)} /></Field>
+        <Field label="Opacity (%)"><input className={inputCls} inputMode="numeric" value={st.opacity} onChange={(e) => set('opacity', e.target.value)} /></Field>
+      </div>
+      <Field label="Inset">
+        <select className={inputCls} value={st.inset} onChange={(e) => set('inset', e.target.value)} aria-label="Inset">
+          <option value="no">Outer shadow</option><option value="yes">Inset shadow</option>
+        </select>
+      </Field>
+      <div className="flex items-center justify-center rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-10 dark:border-[#323238] dark:bg-[#161618]" aria-label="Shadow preview">
+        <div style={{ boxShadow: r.value }} className="flex h-24 w-40 items-center justify-center rounded-xl bg-white text-sm text-[#14161c]">Preview</div>
+      </div>
+      <Output label="CSS — updates as you type" text={r.css} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.css} label="Copy CSS" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SHADOW_EX173)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Negative offsets move the shadow left or up. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CMYK Converter ---- */
+const CMYK_EX173 = { c: '0', m: '50', y: '100', k: '0', hex: '#3a95f5', mode: 'cmyk-to-rgb' };
+function cmyk173(st: any): { text: string; summary: string; swatch: string } {
+  if (st.mode === 'hex-to-cmyk') {
+    const hex = /^#[0-9a-fA-F]{6}$/.test(String(st.hex || '')) ? String(st.hex).toLowerCase() : '#000000';
+    const rC = parseInt(hex.slice(1, 3), 16) / 255;
+    const gC = parseInt(hex.slice(3, 5), 16) / 255;
+    const bC = parseInt(hex.slice(5, 7), 16) / 255;
+    const k = 1 - Math.max(rC, gC, bC);
+    const c = k === 1 ? 0 : (1 - rC - k) / (1 - k);
+    const m = k === 1 ? 0 : (1 - gC - k) / (1 - k);
+    const y = k === 1 ? 0 : (1 - bC - k) / (1 - k);
+    const pct = (v: number) => Math.round(v * 100) + '%';
+    const summary = 'cmyk(' + pct(c) + ', ' + pct(m) + ', ' + pct(y) + ', ' + pct(k) + ')';
+    return { text: hex + ' = ' + summary + '\nPrint values are a starting point — proof on paper before a big run.\n', summary, swatch: hex };
+  }
+  const clampPct = (v: any) => Math.min(100, Math.max(0, num173(v, 0))) / 100;
+  const c = clampPct(st.c); const m = clampPct(st.m); const y = clampPct(st.y); const k = clampPct(st.k);
+  const rC = Math.round(255 * (1 - c) * (1 - k));
+  const gC = Math.round(255 * (1 - m) * (1 - k));
+  const bC = Math.round(255 * (1 - y) * (1 - k));
+  const hex = '#' + [rC, gC, bC].map((v) => v.toString(16).padStart(2, '0')).join('');
+  const summary = 'rgb(' + rC + ', ' + gC + ', ' + bC + ') / ' + hex;
+  return { text: 'cmyk(' + Math.round(c * 100) + '%, ' + Math.round(m * 100) + '%, ' + Math.round(y * 100) + '%, ' + Math.round(k * 100) + '%) = ' + summary + '\nScreen colours look brighter than print — proof on paper before a big run.\n', summary, swatch: hex };
+}
+function CmykTool173() {
+  const [st, setSt] = useLocal120('zp-cmyk-converter-173', CMYK_EX173);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => cmyk173(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert print CMYK to screen RGB and hex, or a hex colour back to CMYK percentages for print.</p>
+      <p className="text-sm" role="status"><strong>CMYK converted — {r.summary}</strong>.</p>
+      <Field label="Direction">
+        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Direction">
+          <option value="cmyk-to-rgb">CMYK to RGB / hex</option><option value="hex-to-cmyk">Hex to CMYK</option>
+        </select>
+      </Field>
+      {st.mode === 'hex-to-cmyk' ? (
+        <Field label="Hex colour"><input className={inputCls} type="color" value={st.hex} onChange={(e) => set('hex', e.target.value)} /></Field>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Field label="Cyan (%)"><input className={inputCls} inputMode="numeric" value={st.c} onChange={(e) => set('c', e.target.value)} /></Field>
+          <Field label="Magenta (%)"><input className={inputCls} inputMode="numeric" value={st.m} onChange={(e) => set('m', e.target.value)} /></Field>
+          <Field label="Yellow (%)"><input className={inputCls} inputMode="numeric" value={st.y} onChange={(e) => set('y', e.target.value)} /></Field>
+          <Field label="Black K (%)"><input className={inputCls} inputMode="numeric" value={st.k} onChange={(e) => set('k', e.target.value)} /></Field>
+        </div>
+      )}
+      <div className="flex items-center gap-3">
+        <div style={{ background: r.swatch }} className="h-12 w-20 rounded-xl border border-[#e6e7ea] dark:border-[#323238]" aria-label="Colour swatch" />
+        <span className="font-mono text-sm">{r.swatch}</span>
+      </div>
+      <Output label="Result — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CMYK_EX173)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Plain device conversion with no ICC profile. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- JSON to JavaScript ---- */
+const JSONJS_EX173 = { input: '{"name": "ZeroPDF", "tools": 1298, "free": true, "tags": ["pdf", "image"]}', varName: 'data' };
+function jsLiteral173(v: any, indent: number): string {
+  const pad = '  '.repeat(indent);
+  const padIn = '  '.repeat(indent + 1);
+  if (v === null) return 'null';
+  if (Array.isArray(v)) {
+    if (!v.length) return '[]';
+    return '[\n' + v.map((item) => padIn + jsLiteral173(item, indent + 1)).join(',\n') + '\n' + pad + ']';
+  }
+  if (typeof v === 'object') {
+    const keys = Object.keys(v);
+    if (!keys.length) return '{}';
+    return '{\n' + keys.map((key) => padIn + (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(key) ? key : JSON.stringify(key)) + ': ' + jsLiteral173(v[key], indent + 1)).join(',\n') + '\n' + pad + '}';
+  }
+  if (typeof v === 'string') return "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'";
+  return String(v);
+}
+function jsonToJs173(st: any): { text: string; keys: number; ok: boolean; varName: string } {
+  const varName = /^[A-Za-z_$][A-Za-z0-9_$]*$/.test(String(st.varName || '')) ? String(st.varName) : 'data';
+  try {
+    const parsed = JSON.parse(String(st.input || ''));
+    const keys = parsed && typeof parsed === 'object' ? Object.keys(parsed).length : 0;
+    return { text: 'const ' + varName + ' = ' + jsLiteral173(parsed, 0) + ';\n', keys, ok: true, varName };
+  } catch (e) {
+    return { text: 'That is not valid JSON yet — check for trailing commas and unquoted keys.\n', keys: 0, ok: false, varName };
+  }
+}
+function JsonToJsTool173() {
+  const [st, setSt] = useLocal120('zp-json-to-javascript-173', JSONJS_EX173);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => jsonToJs173(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn JSON into a runnable JavaScript object literal — unquoted keys where legal, single-quoted strings, ready to paste.</p>
+      <p className="text-sm" role="status"><strong>{r.ok ? 'JavaScript ready — const ' + r.varName + ' with ' + r.keys + ' keys' : 'Not valid JSON yet'}</strong>.</p>
+      <Field label="JSON input"><textarea className={inputCls} rows={5} value={st.input} onChange={(e) => set('input', e.target.value)} /></Field>
+      <Field label="Variable name"><input className={inputCls} value={st.varName} onChange={(e) => set('varName', e.target.value)} /></Field>
+      <Output label="JavaScript — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy JavaScript" />
+        <DlBtn text={r.text} filename="data.js" label="Download .js" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JSONJS_EX173)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keys that are not valid identifiers stay quoted. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Screen Ruler ---- */
+const RULER_EX173 = { pxPerCm: '37.8', lengthCm: '15' };
+function screenRuler173(st: any): { text: string; pxPerCm: number; lengthCm: number; widthPx: number } {
+  const pxPerCm = Math.min(200, Math.max(10, num173(st.pxPerCm, 37.8)));
+  const lengthCm = Math.min(40, Math.max(1, Math.round(num173(st.lengthCm, 15))));
+  const widthPx = Math.round(pxPerCm * lengthCm);
+  const text = 'Screen ruler: ' + lengthCm + ' cm at ' + pxPerCm + ' px per cm = ' + widthPx + ' px wide.\nCalibrate: a bank card is 8.56 cm wide — hold one to the ruler and adjust px per cm until the 8.56 mark lines up.\n';
+  return { text, pxPerCm, lengthCm, widthPx };
+}
+function ScreenRulerTool173() {
+  const [st, setSt] = useLocal120('zp-screen-ruler-173', RULER_EX173);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => screenRuler173(st), [st]);
+  const ticks = [];
+  for (let mm = 0; mm <= r.lengthCm * 10; mm++) {
+    const isCm = mm % 10 === 0;
+    const isHalf = mm % 5 === 0;
+    ticks.push(
+      <div key={mm} style={{ left: (mm / 10) * r.pxPerCm + 'px' }} className="absolute top-0">
+        <div style={{ height: isCm ? '22px' : isHalf ? '14px' : '8px' }} className="w-px bg-[#14161c] dark:bg-[#f2f2f4]" />
+        {isCm ? <span className="absolute left-0 top-6 -translate-x-1/2 text-xs">{mm / 10}</span> : null}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A centimetre ruler on your screen for measuring small objects — calibrate it once with a bank card and it stays accurate on this display.</p>
+      <p className="text-sm" role="status"><strong>Screen ruler ready — {r.lengthCm} cm at {r.pxPerCm} px per cm ({r.widthPx} px wide)</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Pixels per centimetre (37.8 at 96 dpi)"><input className={inputCls} inputMode="decimal" value={st.pxPerCm} onChange={(e) => set('pxPerCm', e.target.value)} /></Field>
+        <Field label="Ruler length (cm)"><input className={inputCls} inputMode="numeric" value={st.lengthCm} onChange={(e) => set('lengthCm', e.target.value)} /></Field>
+      </div>
+      <div className="overflow-x-auto rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]" aria-label="Centimetre ruler">
+        <div style={{ width: r.widthPx + 'px' }} className="relative h-12">{ticks}</div>
+      </div>
+      <Output label="Calibration note" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy calibration" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RULER_EX173)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Browser zoom changes the true size — calibrate at 100% zoom. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -43835,6 +44152,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'split-text': return <SplitTextTool172 />;
     case 'text-randomizer': return <TextRandomizerTool172 />;
     case 'faq-schema-generator': return <FaqSchemaTool172 />;
+    case 'workdays-calculator': return <WorkdaysTool173 />;
+    case 'finish-time-calculator': return <FinishTimeTool173 />;
+    case 'box-shadow-generator': return <BoxShadowTool173 />;
+    case 'cmyk-converter': return <CmykTool173 />;
+    case 'json-to-javascript': return <JsonToJsTool173 />;
+    case 'screen-ruler': return <ScreenRulerTool173 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
