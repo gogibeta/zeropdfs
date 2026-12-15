@@ -1350,3 +1350,7 @@ csv-to-html (semantic table, caption, escaping), csv-to-yaml (records list, type
 ## Batch 157 (2026-12-15) — utils.sbs / school4geeks pack part 7: 6 new tools
 
 signature-maker (draw or type, transparent PNG), random-date-generator (range + weekday filters), remove-null-json (deep null/empty strip with count), json-to-query-string (bracket keys, array styles), css-reset-generator (modern/minimal/strict), meta-viewport-generator (viewport + theme-color, zoom warning). Subtitle-shifter/hex-to-text/csv-stats/whatsapp/typing/flashcard/unit-price/weighted-average/duration/stopwatch/ascii/code-point/query-string/json-sort/border-radius/shadow/glassmorphism twins already ours, skipped. 1202 tools, sitemap 1348. Production 4119d5f3, live-verified PASS 6/6. See `muse changes/157th-changes.md`.
+
+## Batch 158 (2026-12-15) — utils.sbs pack part 8: 6 new tools
+
+css-variables-generator (tokens to custom properties + var() list), responsive-breakpoint-generator (Tailwind/Bootstrap/Material/custom media queries, px/em), z-index-manager (named layer scale as CSS variables), json-size-analyzer (bytes, minified size, depth, heaviest keys), special-character-picker (72 symbols, tap to copy, code points), meeting-notes-formatter (agenda/decisions/action items to Markdown minutes). Twitter-card/list-shuffler/team-picker/sort-words/reverse-words/hreflang/invisible-character/password-entropy twins already ours, skipped. 1208 tools, sitemap 1354. Production b3877d23 after a live-found regex fix, live-verified PASS 6/6. See `muse changes/158th-changes.md`.
