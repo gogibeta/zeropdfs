@@ -36706,6 +36706,334 @@ function CreditCardPayoffTool153() {
   );
 }
 
+/* ============================================================
+   BATCH 154 — utils.sbs pack part 4 (watchdog resume 2026-12-15).
+   Dedupe by function: pregnancy-calculator, ovulation-calculator,
+   bac-calculator, water-intake, one-rep-max and sleep-cycle
+   calculators already exist (SAME, skipped); finish-time is
+   covered by our existing pace-calculator (pace + speed), so
+   running-pace/finish-time were dropped as duplicates pre-deploy. Macro calculator gives
+   protein from calories; the protein tool here works from body
+   weight and activity (the missing part). Loan calculator is a
+   plain EMI; the auto-loan tool adds down payment and fees.
+   No ideal-weight, time-card, steps-to-distance, protein-by-
+   weight, crypto-profit or auto-loan tool existed. On-device.
+   ============================================================ */
+
+const fmtTime154 = (sec: number) => {
+  if (!Number.isFinite(sec) || sec < 0) return '—';
+  const s = Math.round(sec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  const mm = h > 0 ? String(m).padStart(2, '0') : String(m);
+  return (h > 0 ? h + ':' : '') + mm + ':' + String(r).padStart(2, '0');
+};
+
+/* ---- Ideal Weight (Devine/Robinson/Miller/Hamwi + BMI range) ---- */
+const IDEALW_EX154 = { height: '175', sex: 'male', weight: '70' };
+function IdealWeightTool154() {
+  const [st, setSt] = useLocal120('zp-ideal-weight-154', IDEALW_EX154);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const h = Math.max(0, num150(st.height));
+    const w = Math.max(0, num150(st.weight));
+    const male = st.sex !== 'female';
+    const inchesOver = h / 2.54 - 60;
+    const devine = (male ? 50 : 45.5) + 2.3 * inchesOver;
+    const robinson = (male ? 52 : 49) + (male ? 1.9 : 1.7) * inchesOver;
+    const miller = (male ? 56.2 : 53.1) + (male ? 1.41 : 1.36) * inchesOver;
+    const hamwi = (male ? 48 : 45.5) + (male ? 2.7 : 2.2) * inchesOver;
+    const hm = h / 100;
+    const lo = 18.5 * hm * hm;
+    const hi = 24.9 * hm * hm;
+    const text = h > 0 ? [
+      'Height ' + fmt152(h, 0) + ' cm (' + st.sex + ')' + (w > 0 ? ', current weight ' + fmt152(w, 1) + ' kg' : ''),
+      '• Healthy BMI range (18.5–24.9): ' + fmt152(lo, 1) + '–' + fmt152(hi, 1) + ' kg',
+      '• Devine formula: ' + fmt152(devine, 1) + ' kg',
+      '• Robinson formula: ' + fmt152(robinson, 1) + ' kg · Miller: ' + fmt152(miller, 1) + ' kg · Hamwi: ' + fmt152(hamwi, 1) + ' kg',
+      w > 0 ? '• You are ' + fmt152(Math.abs(w - devine), 1) + ' kg ' + (w >= devine ? 'above' : 'below') + ' the Devine estimate' + (w >= lo && w <= hi ? ', inside the healthy BMI range.' : ', outside the healthy BMI range.') : '• Add your current weight to see how far it sits from these estimates.',
+      'Formulas were built for drug dosing, not body composition — muscle, frame and age all shift what is healthy for you. Not medical advice.',
+    ].join('\n') : 'Enter your height in cm.';
+    return { devine, lo, hi, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Ideal weight from height — the Devine, Robinson, Miller and Hamwi formulas side by side, with the healthy BMI range.</p>
+      <p className="text-sm" role="status"><strong>Ideal weight about {fmt152(r.devine, 1)} kg</strong> (Devine) — healthy BMI range {fmt152(r.lo, 1)}–{fmt152(r.hi, 1)} kg for {fmt152(num150(st.height), 0)} cm.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Height (cm)"><input className={inputCls} inputMode="decimal" value={st.height} onChange={(e) => set('height', e.target.value)} /></Field>
+        <Field label="Current weight (kg, optional)"><input className={inputCls} inputMode="decimal" value={st.weight} onChange={(e) => set('weight', e.target.value)} /></Field>
+        <Field label="Sex">
+          <select className={inputCls} value={st.sex} onChange={(e) => set('sex', e.target.value)}>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(IDEALW_EX154)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Time Card (shift hours, break, pay, overtime, weekly) ---- */
+const TIMECARD_EX154 = { start: '09:00', end: '17:30', breakMins: '30', rate: '300', days: '5' };
+function TimeCardTool154() {
+  const [st, setSt] = useLocal120('zp-time-card-154', TIMECARD_EX154);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const parse = (v: string) => {
+      const m = String(v || '').match(/^(\d{1,2}):(\d{2})$/);
+      return m ? Math.min(23, Number(m[1])) * 60 + Math.min(59, Number(m[2])) : null;
+    };
+    const s = parse(st.start);
+    const e = parse(st.end);
+    const brk = Math.max(0, num150(st.breakMins));
+    const rate = Math.max(0, num150(st.rate));
+    const days = Math.max(1, Math.min(7, Math.round(num150(st.days, 5))));
+    let span = s !== null && e !== null ? e - s : 0;
+    if (span <= 0) span += 1440;
+    const workedMins = Math.max(0, span - brk);
+    const hours = workedMins / 60;
+    const otHours = Math.max(0, hours - 8);
+    const regHours = hours - otHours;
+    const pay = regHours * rate + otHours * rate * 1.5;
+    const text = s !== null && e !== null ? [
+      'Shift ' + st.start + ' to ' + st.end + (e <= s ? ' (next day)' : '') + ', break ' + fmt152(brk, 0) + ' minutes',
+      '• Time on site: ' + fmtTime154(span * 60) + ' · worked: ' + fmtTime154(workedMins * 60) + ' (' + fmt152(hours, 2) + ' hours)',
+      otHours > 0
+        ? '• Regular ' + fmt152(regHours, 2) + ' h at ₹' + fmt152(rate, 0) + '/h + overtime ' + fmt152(otHours, 2) + ' h at 1.5× = ₹' + fmt152(pay, 0) + ' for the shift'
+        : '• Pay at ₹' + fmt152(rate, 0) + '/h: ₹' + fmt152(pay, 0) + ' for the shift (no overtime — under 8 worked hours)',
+      '• ' + days + ' shifts a week: ' + fmt152(hours * days, 1) + ' hours, ₹' + fmt152(pay * days, 0) + '/week, about ₹' + fmt152(pay * days * 52 / 12, 0) + '/month',
+      'Overtime here is anything past 8 worked hours in the shift at time-and-a-half; your contract may count it weekly instead.',
+    ].join('\n') : 'Enter start and end times as HH:MM.';
+    return { hours, pay, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Time card hours and pay from clock-in and clock-out — unpaid break removed, overtime past 8 hours at time-and-a-half, weekly and monthly totals.</p>
+      <p className="text-sm" role="status"><strong>{fmt152(r.hours, 1)} hours worked — ₹{fmt152(r.pay, 0)} pay</strong> for this shift.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Clock in (HH:MM)"><input className={inputCls} value={st.start} onChange={(e) => set('start', e.target.value)} placeholder="09:00" /></Field>
+        <Field label="Clock out (HH:MM)"><input className={inputCls} value={st.end} onChange={(e) => set('end', e.target.value)} placeholder="17:30" /></Field>
+        <Field label="Unpaid break (minutes)"><input className={inputCls} inputMode="numeric" value={st.breakMins} onChange={(e) => set('breakMins', e.target.value)} /></Field>
+        <Field label="Hourly rate (₹)"><input className={inputCls} inputMode="decimal" value={st.rate} onChange={(e) => set('rate', e.target.value)} /></Field>
+        <Field label="Shifts per week"><input className={inputCls} inputMode="numeric" value={st.days} onChange={(e) => set('days', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TIMECARD_EX154)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Steps to Distance (stride from height, calories, time) ---- */
+const STEPS_EX154 = { steps: '10000', height: '175', weight: '70', sex: 'male' };
+function StepsDistanceTool154() {
+  const [st, setSt] = useLocal120('zp-steps-distance-154', STEPS_EX154);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const steps = Math.max(0, num150(st.steps));
+    const h = Math.max(0, num150(st.height));
+    const w = Math.max(0, num150(st.weight));
+    const strideCm = h * (st.sex === 'female' ? 0.413 : 0.415);
+    const km = steps * strideCm / 100000;
+    const kcal = km * w * 0.53;
+    const mins = km / 5 * 60;
+    const text = steps > 0 && h > 0 ? [
+      fmt152(steps, 0) + ' steps at a ' + fmt152(strideCm, 0) + ' cm stride (from ' + fmt152(h, 0) + ' cm height)',
+      '• Distance: ' + fmt152(km, 2) + ' km · ' + fmt152(km / 1.609344, 2) + ' miles',
+      '• Walking time at 5 km/h: about ' + fmt152(mins, 0) + ' minutes',
+      w > 0 ? '• Calories: roughly ' + fmt152(kcal, 0) + ' kcal at ' + fmt152(w, 0) + ' kg (0.53 kcal per kg per km walked)' : '• Add your weight for a calorie estimate.',
+      '• Steps for 1 km at your stride: ' + fmt152(100000 / strideCm, 0) + ' · for 5 km: ' + fmt152(500000 / strideCm, 0),
+      'Stride length is an average — measure 10 natural steps and divide for your real number.',
+    ].join('\n') : 'Enter your step count and height.';
+    return { km, kcal, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a step count into distance — stride estimated from your height, with miles, walking time and calories.</p>
+      <p className="text-sm" role="status"><strong>{fmt152(num150(st.steps), 0)} steps ≈ {fmt152(r.km, 1)} km</strong> — about {fmt152(r.kcal, 0)} kcal walked.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Steps"><input className={inputCls} inputMode="numeric" value={st.steps} onChange={(e) => set('steps', e.target.value)} /></Field>
+        <Field label="Height (cm)"><input className={inputCls} inputMode="decimal" value={st.height} onChange={(e) => set('height', e.target.value)} /></Field>
+        <Field label="Weight (kg)"><input className={inputCls} inputMode="decimal" value={st.weight} onChange={(e) => set('weight', e.target.value)} /></Field>
+        <Field label="Sex">
+          <select className={inputCls} value={st.sex} onChange={(e) => set('sex', e.target.value)}>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(STEPS_EX154)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Protein Intake (grams per kg by activity level) ---- */
+const PROTEIN_EX154 = { weight: '70', level: '1.6' };
+function ProteinIntakeTool154() {
+  const [st, setSt] = useLocal120('zp-protein-intake-154', PROTEIN_EX154);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const w = Math.max(0, num150(st.weight));
+    const per = Math.max(0, num150(st.level, 1.6));
+    const grams = w * per;
+    const levels = [
+      { name: 'Sedentary (RDA minimum)', v: 0.8 },
+      { name: 'Lightly active', v: 1.2 },
+      { name: 'Strength training / building muscle', v: 1.6 },
+      { name: 'Athlete or cutting fat', v: 2.2 },
+    ];
+    const text = w > 0 ? [
+      'Weight ' + fmt152(w, 1) + ' kg at ' + fmt152(per, 1) + ' g of protein per kg',
+      '• Daily protein target: ' + fmt152(grams, 0) + ' g/day (' + fmt152(grams * 4, 0) + ' kcal from protein)',
+      '• Per meal: ' + fmt152(grams / 3, 0) + ' g across 3 meals · ' + fmt152(grams / 4, 0) + ' g across 4',
+      '• Every level for your weight:',
+      ...levels.map((l) => '  – ' + l.name + ' (' + l.v.toFixed(1) + ' g/kg): ' + fmt152(w * l.v, 0) + ' g/day'),
+      'Use lean body weight instead if body fat is high. Kidney conditions change this — ask a doctor first.',
+    ].join('\n') : 'Enter your weight in kg.';
+    return { grams, per, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Daily protein from body weight and activity — grams per day and per meal, from the RDA minimum to athlete levels.</p>
+      <p className="text-sm" role="status"><strong>{fmt152(r.grams, 0)} g of protein a day</strong> — {fmt152(r.per, 1)} g/kg at {fmt152(num150(st.weight), 0)} kg.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Weight (kg)"><input className={inputCls} inputMode="decimal" value={st.weight} onChange={(e) => set('weight', e.target.value)} /></Field>
+        <Field label="Activity / goal">
+          <select className={inputCls} value={st.level} onChange={(e) => set('level', e.target.value)}>
+            <option value="0.8">Sedentary — 0.8 g/kg (RDA)</option>
+            <option value="1.2">Lightly active — 1.2 g/kg</option>
+            <option value="1.6">Strength training — 1.6 g/kg</option>
+            <option value="2.2">Athlete / cutting — 2.2 g/kg</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PROTEIN_EX154)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Crypto Profit (buy/sell, quantity, fees, break-even) ---- */
+const CRYPTO_EX154 = { buy: '50000', sell: '65000', qty: '0.5', fee: '0.1', sym: '₹' };
+function CryptoProfitTool154() {
+  const [st, setSt] = useLocal120('zp-crypto-profit-154', CRYPTO_EX154);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const buy = Math.max(0, num150(st.buy));
+    const sell = Math.max(0, num150(st.sell));
+    const qty = Math.max(0, num150(st.qty));
+    const feePct = Math.max(0, num150(st.fee)) / 100;
+    const invested = buy * qty * (1 + feePct);
+    const proceeds = sell * qty * (1 - feePct);
+    const profit = proceeds - invested;
+    const roi = invested > 0 ? profit / invested * 100 : 0;
+    const breakEven = qty > 0 && feePct < 1 ? invested / (qty * (1 - feePct)) : 0;
+    const sym = st.sym || '₹';
+    const text = buy > 0 && qty > 0 ? [
+      'Bought ' + fmt152(qty, 6) + ' at ' + sym + fmt152(buy, 2) + ', sold at ' + sym + fmt152(sell, 2) + ', fee ' + fmt152(feePct * 100, 2) + '% each side',
+      '• Invested (incl. buy fee): ' + sym + fmt152(invested, 2),
+      '• Proceeds (after sell fee): ' + sym + fmt152(proceeds, 2),
+      '• ' + (profit >= 0 ? 'Profit' : 'Loss') + ': ' + sym + fmt152(Math.abs(profit), 2) + ' (' + (roi >= 0 ? '+' : '') + fmt152(roi, 2) + '% return)',
+      '• Break-even sell price: ' + sym + fmt152(breakEven, 2) + ' — fees mean selling at your buy price still loses a little',
+      'Taxes are not included; most countries tax crypto gains separately.',
+    ].join('\n') : 'Enter buy price and quantity.';
+    return { profit, roi, sym, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Crypto trade profit with exchange fees on both sides — invested, proceeds, return and the break-even sell price.</p>
+      <p className="text-sm" role="status"><strong>{r.profit >= 0 ? 'Profit' : 'Loss'} {r.sym}{fmt152(Math.abs(r.profit), 0)}</strong> — {r.roi >= 0 ? '+' : ''}{fmt152(r.roi, 1)}% return after fees.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Buy price"><input className={inputCls} inputMode="decimal" value={st.buy} onChange={(e) => set('buy', e.target.value)} /></Field>
+        <Field label="Sell price"><input className={inputCls} inputMode="decimal" value={st.sell} onChange={(e) => set('sell', e.target.value)} /></Field>
+        <Field label="Quantity"><input className={inputCls} inputMode="decimal" value={st.qty} onChange={(e) => set('qty', e.target.value)} /></Field>
+        <Field label="Fee each side (%)"><input className={inputCls} inputMode="decimal" value={st.fee} onChange={(e) => set('fee', e.target.value)} /></Field>
+        <Field label="Currency">
+          <select className={inputCls} value={st.sym} onChange={(e) => set('sym', e.target.value)}>
+            <option value="₹">₹ Rupee</option>
+            <option value="$">$ Dollar</option>
+            <option value="€">€ Euro</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CRYPTO_EX154)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Auto Loan (price, down payment, fees, EMI, total cost) ---- */
+const AUTOLOAN_EX154 = { price: '800000', down: '160000', fees: '0', rate: '9', years: '5' };
+function AutoLoanTool154() {
+  const [st, setSt] = useLocal120('zp-auto-loan-154', AUTOLOAN_EX154);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const price = Math.max(0, num150(st.price));
+    const down = Math.max(0, num150(st.down));
+    const fees = Math.max(0, num150(st.fees));
+    const rate = Math.max(0, num150(st.rate));
+    const months = Math.max(1, Math.round(Math.max(0, num150(st.years)) * 12));
+    const loan = Math.max(0, price - down + fees);
+    const i = rate / 100 / 12;
+    const emi = loan > 0 ? (i > 0 ? loan * i * Math.pow(1 + i, months) / (Math.pow(1 + i, months) - 1) : loan / months) : 0;
+    const interest = emi * months - loan;
+    const text = price > 0 && loan > 0 ? [
+      'Car price ₹' + fmt152(price, 0) + ', down payment ₹' + fmt152(down, 0) + (fees > 0 ? ', fees/tax financed ₹' + fmt152(fees, 0) : ''),
+      '• Loan amount: ₹' + fmt152(loan, 0) + ' at ' + fmt152(rate, 2) + '% for ' + months + ' months',
+      '• Monthly payment (EMI): ₹' + fmt152(emi, 0),
+      '• Total interest: ₹' + fmt152(interest, 0) + ' · total paid for the loan: ₹' + fmt152(emi * months, 0),
+      '• True cost of the car: ₹' + fmt152(down + emi * months, 0) + ' (down payment + all EMIs)',
+      '• A bigger down payment cuts both EMI and interest — try raising it above.',
+      'Insurance, fuel and maintenance are extra; lenders may quote a flat rate, which costs more than the same reducing-balance rate here.',
+    ].join('\n') : 'Enter the car price and down payment.';
+    return { emi, interest, loan, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Car loan EMI from price and down payment — loan amount, monthly payment, total interest and the true cost of the car.</p>
+      <p className="text-sm" role="status"><strong>EMI ₹{fmt152(r.emi, 0)}/month</strong> — ₹{fmt152(r.loan, 0)} loan, ₹{fmt152(r.interest, 0)} total interest.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Car price (₹)"><input className={inputCls} inputMode="decimal" value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label="Down payment (₹)"><input className={inputCls} inputMode="decimal" value={st.down} onChange={(e) => set('down', e.target.value)} /></Field>
+        <Field label="Fees / tax financed (₹)"><input className={inputCls} inputMode="decimal" value={st.fees} onChange={(e) => set('fees', e.target.value)} /></Field>
+        <Field label="Interest rate (%/year)"><input className={inputCls} inputMode="decimal" value={st.rate} onChange={(e) => set('rate', e.target.value)} /></Field>
+        <Field label="Term (years)"><input className={inputCls} inputMode="decimal" value={st.years} onChange={(e) => set('years', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(AUTOLOAN_EX154)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -37002,6 +37330,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'calories-burned-calculator': return <CaloriesBurnedTool153 />;
     case 'distance-calculator': return <DistanceTool153 />;
     case 'credit-card-payoff-calculator': return <CreditCardPayoffTool153 />;
+    case 'ideal-weight-calculator': return <IdealWeightTool154 />;
+    case 'time-card-calculator': return <TimeCardTool154 />;
+    case 'steps-to-distance': return <StepsDistanceTool154 />;
+    case 'protein-intake-calculator': return <ProteinIntakeTool154 />;
+    case 'crypto-profit-calculator': return <CryptoProfitTool154 />;
+    case 'auto-loan-calculator': return <AutoLoanTool154 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
