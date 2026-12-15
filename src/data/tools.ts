@@ -9742,6 +9742,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Show a logo or illustration on a canvas tote bag mockup and download a PNG.",
     "category": "Image & Design",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "app-store-screenshot-mockup",
+    "name": "App Store Screenshot Mockup",
+    "desc": "Frame an app screenshot in a phone on an App Store style listing card and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "play-store-screenshot-mockup",
+    "name": "Play Store Screenshot Mockup",
+    "desc": "Frame an app screenshot in a phone on a Google Play style listing card and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "desktop-monitor-mockup",
+    "name": "Desktop Monitor Mockup",
+    "desc": "Show a screenshot or artwork on a desktop monitor mockup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "dual-monitor-mockup",
+    "name": "Dual Monitor Mockup",
+    "desc": "Show a screenshot or artwork across a dual-monitor desk setup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "poster-wall-mockup",
+    "name": "Poster Wall Mockup",
+    "desc": "Hang poster art in a frame on a gallery wall mockup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tablet-mockup",
+    "name": "Tablet Mockup",
+    "desc": "Show a screenshot, ebook page or artwork on a tablet mockup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
   }
 ];
 
