@@ -1449,3 +1449,5 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 159: utils.sbs pack part 9 — 6 new tools (flexbox-generator, gradient-text-generator, heading-analyzer, password-policy-generator, youtube-embed-code, username-generator; honest on-device logic), production 0839cfcc, live PASS 6/6, 1214 tools.
 
 - [x] Batch 160: utils.sbs pack part 10 — 6 new tools (domain-name-generator, line-endings, payment-reminder-generator, quoted-printable, share-links, subtitle-stats; honest on-device logic), production 29818414, live PASS 6/6, 1220 tools.
+
+- [x] Batch 161: utils.sbs pack part 11 — 6 new tools (subtitle-merger, subtitle-fps-converter, subtitle-cleaner, json-key-extractor, csv-column-picker, cover-letter-generator; honest on-device logic), production e9a6f960, live PASS 6/6, 1226 tools.
