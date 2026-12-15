@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1274 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1280 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1274 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1280 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -722,6 +722,12 @@
 - [YouTube Description Generator](https://zeropdf.cv/youtube-description-generator/): Build the full YouTube description box — hook, contents, chapter placeholders and links.
 - [SEO Title Generator](https://zeropdf.cv/seo-title-generator/): Write keyword-first SEO titles with a brand suffix, measured against the 60 characters Google shows.
 - [Email Rewriter](https://zeropdf.cv/email-rewriter/): Rewrite a whole email formal, friendly or concise — greeting, body and sign-off rebuilt.
+- [TikTok Caption Writer](https://zeropdf.cv/tiktok-caption-writer/): Write TikTok captions with hooks and hashtags from what the video shows.
+- [YouTube Tag Generator](https://zeropdf.cv/youtube-tag-generator/): Build a YouTube tag list from your topic and keywords, inside the 500-character limit.
+- [SEO Title Checker](https://zeropdf.cv/seo-title-checker/): Check a title for length, pixel width, truncation risk and keyword position.
+- [SEO Meta Checker](https://zeropdf.cv/seo-meta-checker/): Check a meta description for length, pixel width, keyword and call to action.
+- [Invoice Total Calculator](https://zeropdf.cv/invoice-total-calculator/): Total invoice line items with discount, tax and a flat fee.
+- [Random Decimal Generator](https://zeropdf.cv/random-decimal-generator/): Generate seeded random decimals in a chosen range at a chosen precision.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
