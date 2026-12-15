@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1202 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1220 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1202 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1220 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -79,6 +79,12 @@
 - [Remove Null from JSON](https://zeropdf.cv/remove-null-json/): Strip null values from JSON at every depth, with optional empty string, array and object removal.
 - [JSON to Query String](https://zeropdf.cv/json-to-query-string/): Turn a JSON object into a percent-encoded URL query string, with bracket keys for nested data.
 - [Meta Viewport Generator](https://zeropdf.cv/meta-viewport-generator/): Build the viewport meta tag for correct mobile layout, plus a theme-color tag and zoom guidance.
+- [JSON Size Analyzer](https://zeropdf.cv/json-size-analyzer/): See what JSON really weighs — bytes, minified size, depth, key counts and the heaviest top-level keys.
+- [Heading Analyzer](https://zeropdf.cv/heading-analyzer/): Check a page heading outline from HTML or Markdown — H1 count, skipped levels, empty and duplicate headings.
+- [YouTube Embed Code Generator](https://zeropdf.cv/youtube-embed-code/): Turn any YouTube link into responsive, privacy-enhanced, lazy-loaded embed code.
+- [Domain Name Generator](https://zeropdf.cv/domain-name-generator/): Turn keywords into domain name combinations with prefixes, suffixes and your choice of extensions.
+- [Line Endings Converter](https://zeropdf.cv/line-endings/): Detect CRLF, LF and CR line endings in text or a file and convert everything to one style.
+- [Quoted-Printable Encoder](https://zeropdf.cv/quoted-printable/): Encode text to quoted-printable (=XX) email format or decode it back, UTF-8 handled properly.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -316,6 +322,7 @@
 - [security.txt Generator](https://zeropdf.cv/security-txt-generator/): Build an RFC 9116 security.txt so researchers can report problems to you, with every field checked as you type.
 - [SOC 2 Readiness Checklist](https://zeropdf.cv/soc-2-readiness-checklist/): Everything to have in place before a SOC 2 audit: scope, policies, access reviews, change management, incidents and evidence, with progress per section.
 - [Bulk Password Generator](https://zeropdf.cv/bulk-password-generator/): Generate a whole batch of strong passwords at once with cryptographic randomness, any length and count.
+- [Password Policy Generator](https://zeropdf.cv/password-policy-generator/): Set length, classes, expiry, history and lockout; get a plain-language policy and validation regex with NIST guidance.
 - [Restrict PDF](https://zeropdf.cv/pdf-restrict/): Apply printing, copying and editing restrictions to a PDF — opens without a password.
 - [Encrypt / Protect PDF](https://zeropdf.cv/encrypt-pdf/): Protect PDFs locally with strong AES-256 encryption.
 - [Remove Password](https://zeropdf.cv/remove-password/): Decrypt password-protected PDFs you own right in your browser.
@@ -398,6 +405,8 @@
 - [Instagram Line Breaks](https://zeropdf.cv/instagram-line-breaks/): Keep blank lines in Instagram captions so paragraphs don't collapse — invisible separators placed for you, ready to paste.
 - [Hashtag Generator](https://zeropdf.cv/hashtag-generator/): Build a deduplicated hashtag set from your topics — exact tags plus community and tips variants, up to Instagram's 30.
 - [Acronym Generator](https://zeropdf.cv/acronym-generator/): Turn a phrase or organisation name into its acronym, with small words like and, of and the dropped if you want.
+- [Special Character Picker](https://zeropdf.cv/special-character-picker/): Find dashes, arrows, maths, currency and marks your keyboard lacks — tap to copy, with code point and HTML entity.
+- [Username Generator](https://zeropdf.cv/username-generator/): Turn your name and a keyword into stable username ideas for GitHub, Instagram, X and more.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -665,6 +674,9 @@
 - [Business Plan Generator](https://zeropdf.cv/business-plan-generator/): A lender-readable business plan from your own numbers — break-even customers, startup payback and a 12-month ramp that adds up.
 - [FAQ Generator](https://zeropdf.cv/faq-generator/): Draft an FAQ page from your real price, trial, delivery, refund and support terms, with a question per feature and missing answers flagged.
 - [Creator Rate Card Maker](https://zeropdf.cv/rate-card-maker/): Make the rate card you send brands — followers, average views, engagement, deliverables and prices in one copyable block.
+- [Meeting Notes Formatter](https://zeropdf.cv/meeting-notes-formatter/): Turn rough jottings into clean Markdown minutes — agenda, decisions and action items with owners and due dates.
+- [Payment Reminder Generator](https://zeropdf.cv/payment-reminder-generator/): Write a polite, firm or final overdue-invoice reminder with the days overdue counted for you.
+- [Share Link Generator](https://zeropdf.cv/share-links/): Build ready-to-post share links for X, Facebook, LinkedIn, WhatsApp, Telegram, Reddit and email.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -856,6 +868,7 @@
 ## Audio & Video (https://zeropdf.cv/category/audio-and-video/)
 
 - [Stream Overlays for OBS](https://zeropdf.cv/stream-overlays/): Make OBS lower-thirds, starting-soon countdowns, be-right-back and ending screens — preview live, then download a 1920×1080 PNG or a browser-source HTML file.
+- [Subtitle Statistics](https://zeropdf.cv/subtitle-stats/): Count SRT/VTT cues, words and reading speed, with cues over 20 characters per second flagged.
 - [Audio Converter](https://zeropdf.cv/audio-converter/): Zero-upload browser Audio Converter running privately in your browser.
 - [Audio Fade](https://zeropdf.cv/audio-fade/): Zero-upload browser Audio Fade running privately in your browser.
 - [Audio Inspector](https://zeropdf.cv/audio-inspector/): Zero-upload browser Audio Inspector running privately in your browser.
@@ -1124,6 +1137,11 @@
 - [Color Mixer](https://zeropdf.cv/color-mixer/): Mix two colours in any ratio and get the in-between steps as a HEX ramp plus a CSS gradient.
 - [CSS Unit Converter](https://zeropdf.cv/css-unit-converter/): Convert between CSS units — px, rem, em, pt, cm, vw, vh — with your own root font size and viewport.
 - [CSS Reset Generator](https://zeropdf.cv/css-reset-generator/): Generate a modern, minimal or strict CSS reset to start a project from a clean slate.
+- [CSS Variables Generator](https://zeropdf.cv/css-variables-generator/): Turn design tokens into CSS custom properties with a var() usage list — colours, spacing and radii in one paste.
+- [Responsive Breakpoint Generator](https://zeropdf.cv/responsive-breakpoint-generator/): Generate Tailwind, Bootstrap, Material or custom media queries, mobile-first or desktop-first, in px or em.
+- [Z-Index Manager](https://zeropdf.cv/z-index-manager/): List layers bottom to top and get a named z-index scale as CSS variables, with room between each layer.
+- [Flexbox Generator](https://zeropdf.cv/flexbox-generator/): Pick direction, wrapping, alignment and gap, watch the boxes move, then copy clean flexbox CSS.
+- [Gradient Text Generator](https://zeropdf.cv/gradient-text-generator/): Clip a three-stop colour gradient inside headline text and copy the background-clip CSS.
 - [Aspect Ratio](https://zeropdf.cv/aspect-ratio/): Interactive Aspect Ratio generator with live preview and instant copy.
 - [Border Radius](https://zeropdf.cv/border-radius/): Interactive Border Radius generator with live preview and instant copy.
 - [Clamp Generator](https://zeropdf.cv/clamp-generator/): Interactive Clamp Generator generator with live preview and instant copy.
