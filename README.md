@@ -1338,3 +1338,7 @@ heart-rate-zones (Karvonen five zones from age + resting HR), waist-hip-ratio (W
 ## Batch 154 (2026-12-15) — utils.sbs pack part 4: 6 new tools
 
 ideal-weight-calculator (Devine/Robinson/Miller/Hamwi + healthy BMI range), time-card-calculator (clock in/out, break, overtime 1.5x past 8h, weekly/monthly pay), steps-to-distance (stride from height, km/miles, time, calories), protein-intake-calculator (g/kg by activity, per-meal split), crypto-profit-calculator (fees both sides, return %, break-even price), auto-loan-calculator (price/down payment/fees to EMI, interest, true cost). Running-pace dropped pre-deploy as a duplicate of pace-calculator. 1184 tools, sitemap 1330. Production 18f5c039, live-verified PASS 6/6. See `muse changes/154th-changes.md`.
+
+## Batch 155 (2026-12-15) — utils.sbs pack part 5: 6 new tools
+
+midpoint-calculator (midpoint, distance, quarter points, slope), leap-year-checker (4/100/400 rule, February days, range list), lottery-number-generator (sorted unique picks, optional bonus ball, up to 20 lines), playing-card-draw (1–52 cards without replacement), csv-to-markdown (alignment choice, quoted commas/pipes handled), csv-transpose (swap rows and columns, download). Statistics/working-days/salary-hourly/savings-goal/percentage-change/week-number/standard-deviation/reading-time/password-entropy twins already ours, skipped. 1190 tools, sitemap 1336. Production a537c181, live-verified PASS 6/6. See `muse changes/155th-changes.md`.
