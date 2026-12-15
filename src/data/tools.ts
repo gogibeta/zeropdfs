@@ -9532,6 +9532,48 @@ export const TOOLS: ToolDef[] = [
     "category": "Text & Markdown",
     "module": "zp-viral",
     "icon": "FileText"
+  },
+  {
+    "slug": "subtitle-case-converter",
+    "name": "Subtitle Case Converter",
+    "desc": "Convert subtitle cue text to sentence, title, upper or lower case, timestamps untouched.",
+    "category": "Media & Audio",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "text-encoding-converter",
+    "name": "Text Encoding Converter",
+    "desc": "Compare text as UTF-8, UTF-16, ISO-8859-1 and Windows-1252 bytes, hex and base64.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "secret-scanner",
+    "name": "Secret Scanner",
+    "desc": "Scan pasted code for leaked API keys, tokens and private keys before you share it.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "essay-outline-generator",
+    "name": "Essay Outline Generator",
+    "desc": "Turn a topic, thesis and main points into a full essay outline with counterargument.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tint-shade-generator",
+    "name": "Tint & Shade Generator",
+    "desc": "Generate tint and shade scales from any hex colour with CSS variables.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "writing-title-generator",
+    "name": "Writing Title Generator",
+    "desc": "Title ideas for a story, essay or poem from a short description of what it is about.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
   }
 ];
 
