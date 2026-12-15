@@ -1326,3 +1326,7 @@ loan-eligibility-calculator (income + FOIR back to max EMI and loan), rd-calcula
 ## Batch 151 (2026-12-15) — utils.sbs pack: 6 new tools
 
 acronym-generator (initials of a phrase, small words optional), angle-converter (degrees/radians/gradians/turns/arcminutes/arcseconds), cooking-converter (cups/spoons/ml/grams by ingredient density), circle-calculator (any one measurement in, the rest out), cylinder-calculator (volume and surface from radius + height), triangle-calculator (three sides in, area/angles/perimeter out). add-days-to-date dropped pre-deploy as a duplicate of add-days. 1166 tools, sitemap 1312. Production 3a62a3c7, live-verified PASS 6/6. See `muse changes/151st-changes.md`.
+
+## Batch 152 (2026-12-15) — utils.sbs pack part 2: 6 new tools
+
+pythagorean-calculator (legs or leg+hypotenuse, angles/area), slope-calculator (two points: slope/angle/grade/equation/distance/midpoint), rectangle-calculator (area/perimeter/diagonal/aspect), sphere-calculator (any one measurement in, the rest out), permutation-combination-calculator (exact BigInt nPr/nCr, with repetition), prime-factorization (factors, divisor count/sum, totient). quadratic/statistics/prime-checker/roman/nato twins already ours, skipped. 1172 tools, sitemap 1318. Production 0c1301aa, live-verified PASS 6/6. See `muse changes/152nd-changes.md`.
