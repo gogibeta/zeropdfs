@@ -9784,6 +9784,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Show a screenshot, ebook page or artwork on a tablet mockup and download a PNG.",
     "category": "Image & Design",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "polaroid-frame",
+    "name": "Polaroid Frame",
+    "desc": "Drop a photo into a classic instant-film frame with a handwritten caption, date line and film look, then download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "instagram-story-mockup",
+    "name": "Instagram Story Mockup",
+    "desc": "Place artwork into a phone-sized Instagram story frame with progress bars, handle and reply box, then download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "ringtone-maker",
+    "name": "Ringtone Maker",
+    "desc": "Trim a song to a 15, 30 or 40 second phone ringtone with fade in and out, and export it as WAV.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "audio-equalizer",
+    "name": "Audio Equalizer",
+    "desc": "Apply low, mid and high shelf adjustments with presets like bass boost and podcast voice, then export WAV.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "caption-generator",
+    "name": "Caption Generator",
+    "desc": "Create caption options in warm, playful, short and question-hook tones from what your post is about.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "story-starter-generator",
+    "name": "Story Starter Generator",
+    "desc": "Generate eight story opening lines from a genre, hero, setting and one charged object.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
   }
 ];
 
