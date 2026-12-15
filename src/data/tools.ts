@@ -2327,6 +2327,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "flexbox-generator",
+    "name": "Flexbox Generator",
+    "desc": "Pick direction, wrapping, alignment and gap, watch the boxes move, then copy clean flexbox CSS.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "gradient-text-generator",
+    "name": "Gradient Text Generator",
+    "desc": "Clip a three-stop colour gradient inside headline text and copy the background-clip CSS.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "heading-analyzer",
+    "name": "Heading Analyzer",
+    "desc": "Check a page heading outline from HTML or Markdown — H1 count, skipped levels, empty and duplicate headings.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "password-policy-generator",
+    "name": "Password Policy Generator",
+    "desc": "Set length, classes, expiry, history and lockout; get a plain-language policy and validation regex with NIST guidance.",
+    "category": "Security & Privacy",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "youtube-embed-code",
+    "name": "YouTube Embed Code Generator",
+    "desc": "Turn any YouTube link into responsive, privacy-enhanced, lazy-loaded embed code.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "username-generator",
+    "name": "Username Generator",
+    "desc": "Turn your name and a keyword into stable username ideas for GitHub, Instagram, X and more.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
