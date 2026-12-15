@@ -1386,3 +1386,7 @@ fake-address-generator (fictional addresses, India/US/UK, seeded), fake-company-
 ## Batch 166 (2026-12-15) — utils.sbs pack part 16: 6 new tools
 
 job-title-generator (industry + seniority, seeded), team-name-generator (theme + style, seeded), project-name-generator (codename / release / repo slug, seeded), keyword-extractor (words + phrases ranked by frequency), headline-generator (topic + audience + tone), social-bio-generator (name/role/interests, character counts). job-description-builder/team-generator/startup-name-generator/keyword-density-checker/headline-analyzer/instagram-bio-formatter checked not SAME. 1256 tools, sitemap 1402. Production 6da3fc7b, live-verified PASS 6/6. See `muse changes/166th-changes.md`.
+
+## Batch 167 (2026-12-15) — utils.sbs pack part 17: 6 new tools
+
+alt-text-generator (subject/setting/action, 3 options), blog-intro-generator (topic/audience/promise/tone, seeded), conclusion-generator (main point + call to action, seeded), resume-bullet-generator (role/achievement/result/skills, seeded), linkedin-headline-generator (role/specialty/audience/value, character counts), writing-prompt-generator (genre + theme, seeded). blog-outline-generator/essay-writer/cover-letter-generator/linkedin-post-generator/story-generator checked not SAME. 1262 tools, sitemap 1408. Production f7969279, live-verified PASS 6/6. See `muse changes/167th-changes.md`.
