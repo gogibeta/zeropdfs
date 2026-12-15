@@ -434,12 +434,10 @@ export async function decodeGifFrames(ab: ArrayBuffer): Promise<GifFrame[]> {
   if (!frames.length) throw new Error('This GIF has no image frames.');
   // Composite with disposal handling so transparent deltas render correctly.
   const canvas = new Uint8ClampedArray(width * height * 4);
-  let previous: Uint8ClampedArray | null = null;
   const out: GifFrame[] = [];
   for (const f of frames) {
     const { dims } = f;
-    if (f.disposalType === 3 && previous) canvas.set(previous);
-    previous = canvas.slice();
+    const beforeFrame = f.disposalType === 3 ? canvas.slice() : null;
     const patch = f.patch as Uint8ClampedArray;
     for (let y = 0; y < dims.height; y++) {
       for (let x = 0; x < dims.width; x++) {
@@ -455,7 +453,10 @@ export async function decodeGifFrames(ab: ArrayBuffer): Promise<GifFrame[]> {
       }
     }
     out.push({ rgba: canvas.slice(), width, height, delayMs: f.delay || 100 });
-    if (f.disposalType === 2) {
+    if (beforeFrame) {
+      // Restore this frame's starting canvas only after displaying it.
+      canvas.set(beforeFrame);
+    } else if (f.disposalType === 2) {
       // restore to background: clear the frame's rect
       for (let y = 0; y < dims.height; y++) {
         for (let x = 0; x < dims.width; x++) {

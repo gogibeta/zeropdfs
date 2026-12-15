@@ -230,13 +230,21 @@ export function loremIpsum(paragraphs: number, wordsPerParagraph: number): strin
   return out.join('\n\n');
 }
 
-/** Mentions without the email false positive: strip emails first, then match. */
+/** Extract literal mention labels, not an email domain or a shortened Unicode token. */
 export function extractMentions(text: string): string[] {
   const stripped = text.replace(
-    /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g,
-    ''
+    /(^|[^\p{L}\p{M}\p{N}._%+-])[\p{L}\p{M}\p{N}._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/gu,
+    '$1 '
   );
-  return Array.from(new Set(stripped.match(/@[A-Za-z0-9_]+/g) || []));
+  const matches = stripped.matchAll(
+    /(?:^|[^\p{L}\p{M}\p{N}_@\u200C\u200D])(@[\p{L}\p{N}_][\p{L}\p{M}\p{N}_\u200C\u200D]*)/gu
+  );
+  const mentions = new Set<string>();
+  for (const [, mention] of matches) {
+    // Leave joiner-dependent labels out whole rather than returning a different prefix.
+    if (!/[\u200C\u200D]/u.test(mention)) mentions.add(mention);
+  }
+  return Array.from(mentions);
 }
 
 /**
