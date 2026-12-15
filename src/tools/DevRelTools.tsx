@@ -38523,6 +38523,418 @@ function MeetingNotesTool158() {
 }
 
 
+/* ============================================================
+   Batch 159 — utils.sbs pack part 9 (watchdog resume).
+   Dedupe by function against our 1208 tools: rem-to-px is the
+   reverse of px-to-rem, html-entity-reference is covered by
+   html-entities, background-pattern-generator by
+   css-pattern-generator, grid-generator by grid-calculator,
+   document-outline overlaps heading analysis (SAME/partly,
+   skipped). gradient-generator makes background gradients,
+   not clipped gradient text; password-generator makes
+   passwords, not a policy; startup-name-generator makes
+   brand names, not usernames. No flexbox, gradient-text,
+   heading-analyzer, password-policy, YouTube-embed or
+   username tool existed. On-device.
+   ============================================================ */
+
+/* ---- Flexbox Generator ---- */
+const FLEX_EX159 = { direction: 'row', wrap: 'wrap', justify: 'space-between', align: 'center', gap: '16', items: '5' };
+function flexbox159(st: any): { css: string; gap: number; items: number } {
+  const gap = Math.max(0, Math.floor(num150(st.gap, 16)));
+  const items = Math.min(12, Math.max(1, Math.floor(num150(st.items, 5))));
+  const css = [
+    '.flex-container {',
+    '  display: flex;',
+    '  flex-direction: ' + st.direction + ';',
+    '  flex-wrap: ' + st.wrap + ';',
+    '  justify-content: ' + st.justify + ';',
+    '  align-items: ' + st.align + ';',
+    '  gap: ' + gap + 'px;',
+    '}',
+  ].join('\n');
+  return { css, gap, items };
+}
+function FlexboxTool159() {
+  const [st, setSt] = useLocal120('zp-flexbox-159', FLEX_EX159);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => flexbox159(st), [st]);
+  const preview: any = {
+    display: 'flex', flexDirection: st.direction, flexWrap: st.wrap,
+    justifyContent: st.justify, alignItems: st.align, gap: r.gap + 'px',
+    minHeight: '140px', padding: '12px',
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Pick a direction, wrapping, alignment and gap, watch the boxes move, then copy the flexbox CSS.</p>
+      <p className="text-sm" role="status"><strong>Flexbox CSS ready — {st.direction}, {st.justify}, gap {r.gap}px</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Direction">
+          <select className={inputCls} value={st.direction} onChange={(e) => set('direction', e.target.value)} aria-label="Direction">
+            <option value="row">row</option><option value="row-reverse">row-reverse</option>
+            <option value="column">column</option><option value="column-reverse">column-reverse</option>
+          </select>
+        </Field>
+        <Field label="Wrap">
+          <select className={inputCls} value={st.wrap} onChange={(e) => set('wrap', e.target.value)} aria-label="Wrap">
+            <option value="nowrap">nowrap</option><option value="wrap">wrap</option><option value="wrap-reverse">wrap-reverse</option>
+          </select>
+        </Field>
+        <Field label="Justify content (main axis)">
+          <select className={inputCls} value={st.justify} onChange={(e) => set('justify', e.target.value)} aria-label="Justify content">
+            {['flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly'].map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </Field>
+        <Field label="Align items (cross axis)">
+          <select className={inputCls} value={st.align} onChange={(e) => set('align', e.target.value)} aria-label="Align items">
+            {['stretch', 'flex-start', 'center', 'flex-end', 'baseline'].map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </Field>
+        <Field label="Gap (px)"><input className={inputCls} inputMode="numeric" value={st.gap} onChange={(e) => set('gap', e.target.value)} /></Field>
+        <Field label="Preview boxes (1–12)"><input className={inputCls} inputMode="numeric" value={st.items} onChange={(e) => set('items', e.target.value)} /></Field>
+      </div>
+      <div style={preview} className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] dark:border-[#323238] dark:bg-[#161618]" aria-label="Flexbox preview">
+        {Array.from({ length: r.items }, (_, i) => (
+          <div key={i} className="flex min-h-[44px] min-w-[56px] items-center justify-center rounded-lg bg-[#3a95f5] px-3 font-semibold text-white">{i + 1}</div>
+        ))}
+      </div>
+      <Output label="CSS — updates as you pick" text={r.css} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.css} label="Copy CSS" />
+        <DlBtn text={r.css} filename="flexbox.css" label="Download .css" type="text/css" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FLEX_EX159)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Gradient Text Generator ---- */
+const GTEXT_EX159 = { text: 'ZeroPDF tools', from: '#3a95f5', mid: '#8b5cf6', to: '#ec4899', angle: '90', size: '48', weight: '800' };
+function gradientText159(st: any): { css: string; angle: number; size: number } {
+  const angle = Math.floor(num150(st.angle, 90));
+  const size = Math.min(160, Math.max(12, Math.floor(num150(st.size, 48))));
+  const css = [
+    '.gradient-text {',
+    '  background: linear-gradient(' + angle + 'deg, ' + st.from + ', ' + st.mid + ', ' + st.to + ');',
+    '  -webkit-background-clip: text;',
+    '  background-clip: text;',
+    '  -webkit-text-fill-color: transparent;',
+    '  color: transparent;',
+    '  font-size: ' + size + 'px;',
+    '  font-weight: ' + st.weight + ';',
+    '}',
+  ].join('\n');
+  return { css, angle, size };
+}
+function GradientTextTool159() {
+  const [st, setSt] = useLocal120('zp-gradient-text-159', GTEXT_EX159);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => gradientText159(st), [st]);
+  const preview: any = {
+    background: 'linear-gradient(' + r.angle + 'deg, ' + st.from + ', ' + st.mid + ', ' + st.to + ')',
+    WebkitBackgroundClip: 'text', backgroundClip: 'text', WebkitTextFillColor: 'transparent', color: 'transparent',
+    fontSize: r.size + 'px', fontWeight: Number(st.weight) || 800, lineHeight: 1.15,
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Make headline text with a colour gradient clipped inside the letters — pick three stops and an angle, then copy the CSS.</p>
+      <p className="text-sm" role="status"><strong>Gradient text ready — {r.angle}°, {r.size}px, weight {st.weight}</strong>.</p>
+      <Field label="Preview text"><input className={inputCls} value={st.text} onChange={(e) => set('text', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Start colour"><input className={inputCls} type="color" value={st.from} onChange={(e) => set('from', e.target.value)} aria-label="Start colour" /></Field>
+        <Field label="Middle colour"><input className={inputCls} type="color" value={st.mid} onChange={(e) => set('mid', e.target.value)} aria-label="Middle colour" /></Field>
+        <Field label="End colour"><input className={inputCls} type="color" value={st.to} onChange={(e) => set('to', e.target.value)} aria-label="End colour" /></Field>
+        <Field label="Angle (degrees)"><input className={inputCls} inputMode="numeric" value={st.angle} onChange={(e) => set('angle', e.target.value)} /></Field>
+        <Field label="Font size (px)"><input className={inputCls} inputMode="numeric" value={st.size} onChange={(e) => set('size', e.target.value)} /></Field>
+        <Field label="Font weight">
+          <select className={inputCls} value={st.weight} onChange={(e) => set('weight', e.target.value)} aria-label="Font weight">
+            {['400', '600', '700', '800', '900'].map((v) => <option key={v} value={v}>{v}</option>)}
+          </select>
+        </Field>
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 dark:border-[#323238] dark:bg-[#161618]">
+        <span style={preview}>{st.text || 'Gradient text'}</span>
+      </div>
+      <Output label="CSS — updates as you pick" text={r.css} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.css} label="Copy CSS" />
+        <DlBtn text={r.css} filename="gradient-text.css" label="Download .css" type="text/css" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(GTEXT_EX159)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keep a solid fallback colour in mind for very old browsers, and check contrast — gradient text can be hard to read at small sizes. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Heading Analyzer ---- */
+const HEADING_EX159 = {
+  html: '<h1>ZeroPDF — free browser tools</h1>\n<h2>PDF tools</h2>\n<h3>Merge PDF</h3>\n<h3>Split PDF</h3>\n<h2>Image tools</h2>\n<h3>Compress image</h3>\n<h2>Pricing</h2>',
+};
+function heading159(text: string): { report: string; total: number; h1: number; issues: string[] } {
+  const heads: { level: number; text: string }[] = [];
+  const re = /<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(text)) !== null) {
+    heads.push({ level: Number(m[1]), text: m[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() });
+  }
+  if (!heads.length) {
+    for (const line of String(text || '').split('\n')) {
+      const mm = line.match(/^(#{1,6})\s+(.+)$/);
+      if (mm) heads.push({ level: mm[1].length, text: mm[2].trim() });
+    }
+  }
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+  heads.forEach((h) => { counts[h.level]++; });
+  const issues: string[] = [];
+  if (heads.length && counts[1] === 0) issues.push('No H1 — every page needs exactly one main heading.');
+  if (counts[1] > 1) issues.push(counts[1] + ' H1 headings — keep one H1 and demote the rest to H2.');
+  let prev = 0;
+  heads.forEach((h) => {
+    if (prev && h.level > prev + 1) issues.push('Skipped level: H' + prev + ' jumps to H' + h.level + ' at “' + (h.text || '(empty)') + '”.');
+    if (!h.text) issues.push('Empty H' + h.level + ' heading — screen readers and search engines get nothing from it.');
+    if (h.text.length > 70) issues.push('Long H' + h.level + ' (' + h.text.length + ' chars): “' + h.text.slice(0, 60) + '…” — aim for under 70.');
+    prev = h.level;
+  });
+  const seen = new Set<string>();
+  heads.forEach((h) => {
+    const key = h.text.toLowerCase();
+    if (key && seen.has(key)) issues.push('Duplicate heading text: “' + h.text + '”.');
+    seen.add(key);
+  });
+  const lines = [
+    'Headings: ' + heads.length + '  (' + [1, 2, 3, 4, 5, 6].map((l) => 'H' + l + ' × ' + counts[l]).join(', ') + ')',
+    '',
+    ...heads.map((h) => '  '.repeat(h.level - 1) + 'H' + h.level + '  ' + (h.text || '(empty)')),
+    '',
+    issues.length ? 'Issues (' + issues.length + '):' : 'No issues — one H1, no skipped levels, no empty or duplicate headings.',
+    ...issues.map((i) => '- ' + i),
+  ];
+  return { report: lines.join('\n'), total: heads.length, h1: counts[1], issues };
+}
+function HeadingTool159() {
+  const [st, setSt] = useLocal120('zp-heading-159', HEADING_EX159);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => heading159(st.html), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste a page&apos;s HTML (or Markdown headings) and check the heading outline — H1 count, skipped levels, empty, duplicate and over-long headings.</p>
+      <p className="text-sm" role="status"><strong>Headings analysed — {r.total} headings, {r.h1} H1, {r.issues.length} issue{r.issues.length === 1 ? '' : 's'}</strong>.</p>
+      <Field label="HTML or Markdown — read on your device, never uploaded">
+        <textarea className={inputCls} rows={9} value={st.html} onChange={(e) => set('html', e.target.value)} spellCheck={false} />
+      </Field>
+      <Output label="Outline and issues — updates as you type" text={r.report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.report} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(HEADING_EX159)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Password Policy Generator ---- */
+const PWPOL_EX159 = { min: '12', max: '64', upper: 'yes', lower: 'yes', digit: 'yes', symbol: 'no', expiry: '0', history: '5', lockout: '10', blocklist: 'yes' };
+function passwordPolicy159(st: any): { text: string; regex: string; min: number; classes: number } {
+  const min = Math.min(64, Math.max(8, Math.floor(num150(st.min, 12))));
+  const max = Math.max(min, Math.floor(num150(st.max, 64)));
+  const expiry = Math.max(0, Math.floor(num150(st.expiry, 0)));
+  const history = Math.max(0, Math.floor(num150(st.history, 5)));
+  const lockout = Math.max(0, Math.floor(num150(st.lockout, 10)));
+  const req: string[] = [];
+  const looks: string[] = [];
+  if (st.upper === 'yes') { req.push('at least one uppercase letter (A–Z)'); looks.push('(?=.*[A-Z])'); }
+  if (st.lower === 'yes') { req.push('at least one lowercase letter (a–z)'); looks.push('(?=.*[a-z])'); }
+  if (st.digit === 'yes') { req.push('at least one digit (0–9)'); looks.push('(?=.*\\d)'); }
+  if (st.symbol === 'yes') { req.push('at least one symbol (e.g. !@#$%^&*)'); looks.push('(?=.*[^A-Za-z0-9])'); }
+  const regex = '^' + looks.join('') + '.{' + min + ',' + max + '}$';
+  const lines = [
+    'Password policy',
+    '- Length: ' + min + '–' + max + ' characters.',
+    ...(req.length ? ['- Must contain ' + req.join(', ') + '.'] : ['- No character-class rules — length is what counts (NIST SP 800-63B).']),
+    '- Spaces and all printable characters are allowed; paste is never blocked.',
+    st.blocklist === 'yes'
+      ? '- Reject passwords found in known breach lists and common-password lists.'
+      : '- No breach-list screening (turn this on — it stops the passwords attackers try first).',
+    expiry > 0
+      ? '- Expires every ' + expiry + ' days. (NIST advises against forced rotation unless a breach is suspected.)'
+      : '- No forced expiry — change only if compromise is suspected (NIST SP 800-63B).',
+    history > 0 ? '- The last ' + history + ' passwords cannot be reused.' : '- No reuse history kept.',
+    lockout > 0 ? '- Lock the account for a cooling-off period after ' + lockout + ' failed attempts, with rate limiting before that.' : '- No lockout — add rate limiting and a lockout threshold.',
+    '- Offer a show-password toggle and support password managers and passkeys.',
+    '',
+    'Validation regex (length + classes only):',
+    regex,
+  ];
+  return { text: lines.join('\n'), regex, min, classes: req.length };
+}
+function PasswordPolicyTool159() {
+  const [st, setSt] = useLocal120('zp-password-policy-159', PWPOL_EX159);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => passwordPolicy159(st), [st]);
+  const yesNo = (k: string, label: string) => (
+    <Field label={label}>
+      <select className={inputCls} value={st[k]} onChange={(e) => set(k, e.target.value)} aria-label={label}>
+        <option value="yes">Required</option><option value="no">Not required</option>
+      </select>
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Set length, character classes, expiry, history and lockout, and get a plain-language password policy plus a validation regex — with NIST guidance baked in.</p>
+      <p className="text-sm" role="status"><strong>Password policy ready — minimum {r.min} characters, {r.classes} character class{r.classes === 1 ? '' : 'es'} required</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Minimum length"><input className={inputCls} inputMode="numeric" value={st.min} onChange={(e) => set('min', e.target.value)} /></Field>
+        <Field label="Maximum length"><input className={inputCls} inputMode="numeric" value={st.max} onChange={(e) => set('max', e.target.value)} /></Field>
+        <Field label="Expiry days (0 = never)"><input className={inputCls} inputMode="numeric" value={st.expiry} onChange={(e) => set('expiry', e.target.value)} /></Field>
+        {yesNo('upper', 'Uppercase A–Z')}
+        {yesNo('lower', 'Lowercase a–z')}
+        {yesNo('digit', 'Digit 0–9')}
+        {yesNo('symbol', 'Symbol')}
+        {yesNo('blocklist', 'Breach-list screening')}
+        <Field label="Reuse history (count)"><input className={inputCls} inputMode="numeric" value={st.history} onChange={(e) => set('history', e.target.value)} /></Field>
+        <Field label="Lockout after failed attempts"><input className={inputCls} inputMode="numeric" value={st.lockout} onChange={(e) => set('lockout', e.target.value)} /></Field>
+      </div>
+      <Output label="Policy — updates as you pick" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy policy" />
+        <DlBtn text={r.text} filename="password-policy.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PWPOL_EX159)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- YouTube Embed Code Generator ---- */
+const YT_EX159 = { url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ', start: '0', privacy: 'yes', autoplay: 'no', controls: 'yes', responsive: 'yes', title: 'YouTube video player' };
+function youtubeEmbed159(st: any): { code: string; id: string } {
+  const raw = String(st.url || '').trim();
+  const m = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/|live\/))([A-Za-z0-9_-]{6,})/) || raw.match(/^([A-Za-z0-9_-]{6,})$/);
+  const id = m ? m[1] : '';
+  if (!id) return { code: 'Paste a YouTube watch, share, shorts or embed URL — or just the video ID.', id: '' };
+  const start = Math.max(0, Math.floor(num150(st.start, 0)));
+  const params: string[] = [];
+  if (start > 0) params.push('start=' + start);
+  if (st.autoplay === 'yes') { params.push('autoplay=1'); params.push('mute=1'); }
+  if (st.controls === 'no') params.push('controls=0');
+  params.push('rel=0');
+  const host = st.privacy === 'yes' ? 'www.youtube-nocookie.com' : 'www.youtube.com';
+  const src = 'https://' + host + '/embed/' + id + '?' + params.join('&');
+  const title = String(st.title || 'YouTube video player').replace(/"/g, '&quot;');
+  const iframe = '<iframe src="' + src + '" title="' + title + '" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"';
+  const code = st.responsive === 'yes'
+    ? '<div style="position:relative;padding-top:56.25%">\n  ' + iframe + ' style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>\n</div>'
+    : iframe + ' width="560" height="315" style="border:0"></iframe>';
+  return { code, id };
+}
+function YoutubeEmbedTool159() {
+  const [st, setSt] = useLocal120('zp-youtube-embed-159', YT_EX159);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => youtubeEmbed159(st), [st]);
+  const yesNo = (k: string, label: string) => (
+    <Field label={label}>
+      <select className={inputCls} value={st[k]} onChange={(e) => set(k, e.target.value)} aria-label={label}>
+        <option value="yes">Yes</option><option value="no">No</option>
+      </select>
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn any YouTube link into clean embed code — responsive 16:9 wrapper, privacy-enhanced nocookie host, start time and lazy loading.</p>
+      <p className="text-sm" role="status">{r.id
+        ? <strong>Embed code ready — video {r.id}, {st.responsive === 'yes' ? 'responsive 16:9' : '560×315 fixed'}</strong>
+        : <strong>No video ID found in that link yet</strong>}.</p>
+      <Field label="YouTube URL or video ID"><input className={inputCls} value={st.url} onChange={(e) => set('url', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Start at (seconds)"><input className={inputCls} inputMode="numeric" value={st.start} onChange={(e) => set('start', e.target.value)} /></Field>
+        <Field label="Iframe title (accessibility)"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        {yesNo('responsive', 'Responsive 16:9 wrapper')}
+        {yesNo('privacy', 'Privacy-enhanced (nocookie)')}
+        {yesNo('autoplay', 'Autoplay (starts muted)')}
+        {yesNo('controls', 'Show controls')}
+      </div>
+      <Output label="Embed code — updates as you type" text={r.code} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.code} label="Copy embed code" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(YT_EX159)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Username Generator ---- */
+const USER_EX159 = { base: 'satwik', keyword: 'builds', style: 'mixed', sep: 'dot', numbers: 'yes', count: '24' };
+const USER_WORDS159 = ['dev', 'labs', 'hq', 'works', 'craft', 'forge', 'pixel', 'byte', 'nova', 'orbit', 'echo', 'drift', 'spark', 'loop', 'stack', 'cloud', 'zen', 'arc', 'flux', 'wave'];
+function usernames159(st: any): { list: string[]; base: string } {
+  const base = String(st.base || '').toLowerCase().replace(/[^a-z0-9]/g, '') || 'user';
+  const keyword = String(st.keyword || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const count = Math.min(60, Math.max(4, Math.floor(num150(st.count, 24))));
+  const sep = st.sep === 'underscore' ? '_' : st.sep === 'none' ? '' : '.';
+  let seed = 0;
+  for (const ch of base + '|' + keyword + '|' + st.style) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const pick = <T,>(arr: T[]) => arr[Math.floor(rand() * arr.length)];
+  const out = new Set<string>();
+  let guard = 0;
+  while (out.size < count && guard++ < 500) {
+    const word = keyword && rand() < 0.4 ? keyword : pick(USER_WORDS159);
+    let name: string;
+    const roll = rand();
+    if (st.style === 'professional' || roll < 0.25) name = base + sep + word;
+    else if (roll < 0.45) name = word + sep + base;
+    else if (roll < 0.6) name = base + sep + pick(USER_WORDS159) + sep + word;
+    else if (roll < 0.75) name = 'the' + sep + base;
+    else if (roll < 0.9) name = base + pick(['x', 'io', 'dev', 'hq', 'pro']);
+    else name = base.slice(0, Math.max(3, base.length - 1)) + sep + word;
+    if (st.numbers === 'yes' && rand() < 0.35) name += String(2 + Math.floor(rand() * 97));
+    name = name.replace(/^[._]+|[._]+$/g, '').slice(0, 30);
+    if (name.length >= 3) out.add(name);
+  }
+  return { list: Array.from(out), base };
+}
+function UsernameTool159() {
+  const [st, setSt] = useLocal120('zp-username-159', USER_EX159);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => usernames159(st), [st]);
+  const text = r.list.join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn your name and a keyword into username ideas for GitHub, Instagram, X and everywhere else — same inputs always give the same list, so your favourites stay put.</p>
+      <p className="text-sm" role="status"><strong>Usernames ready — {r.list.length} ideas for {r.base}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Your name or base word"><input className={inputCls} value={st.base} onChange={(e) => set('base', e.target.value)} /></Field>
+        <Field label="Keyword (optional)"><input className={inputCls} value={st.keyword} onChange={(e) => set('keyword', e.target.value)} /></Field>
+        <Field label="Style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Style">
+            <option value="mixed">Mixed</option><option value="professional">Professional</option>
+          </select>
+        </Field>
+        <Field label="Separator">
+          <select className={inputCls} value={st.sep} onChange={(e) => set('sep', e.target.value)} aria-label="Separator">
+            <option value="dot">dot (name.dev)</option><option value="underscore">underscore (name_dev)</option><option value="none">none (namedev)</option>
+          </select>
+        </Field>
+        <Field label="Number suffixes">
+          <select className={inputCls} value={st.numbers} onChange={(e) => set('numbers', e.target.value)} aria-label="Number suffixes">
+            <option value="yes">Sometimes</option><option value="no">Never</option>
+          </select>
+        </Field>
+        <Field label="How many (4–60)"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+      </div>
+      <Output label="Username ideas — updates as you type" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy all" />
+        <DlBtn text={text} filename="usernames.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(USER_EX159)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Availability is not checked — try your favourites on the platform itself. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -38849,6 +39261,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'json-size-analyzer': return <JsonSizeTool158 />;
     case 'special-character-picker': return <SpecialCharTool158 />;
     case 'meeting-notes-formatter': return <MeetingNotesTool158 />;
+    case 'flexbox-generator': return <FlexboxTool159 />;
+    case 'gradient-text-generator': return <GradientTextTool159 />;
+    case 'heading-analyzer': return <HeadingTool159 />;
+    case 'password-policy-generator': return <PasswordPolicyTool159 />;
+    case 'youtube-embed-code': return <YoutubeEmbedTool159 />;
+    case 'username-generator': return <UsernameTool159 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
