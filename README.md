@@ -1362,3 +1362,7 @@ flexbox-generator (direction/wrap/justify/align/gap with live preview), gradient
 ## Batch 160 (2026-12-15) — utils.sbs pack part 10: 6 new tools
 
 domain-name-generator (keyword combinations with prefixes/suffixes/TLD sets), line-endings (CRLF/LF/CR detect + convert, file load), payment-reminder-generator (polite/firm/final overdue-invoice email), quoted-printable (RFC 2045 encode/decode, UTF-8), share-links (X/Facebook/LinkedIn/WhatsApp/Telegram/Reddit/email), subtitle-stats (SRT/VTT cues, words, reading speed, fast cues flagged). Finish-time/button-css/hashtag-extractor/keyword-extractor/email-signature twins already ours, skipped. 1220 tools, sitemap 1366. Production 29818414, live-verified PASS 6/6. See `muse changes/160th-changes.md`.
+
+## Batch 161 (2026-12-15) — utils.sbs pack part 11: 6 new tools
+
+subtitle-merger (two SRT/VTT files, second shifted, renumbered), subtitle-fps-converter (23.976/24/25/29.97/30 timing conversion), subtitle-cleaner (SDH/speaker/tag/repeat stripping), json-key-extractor (keys, counts, types, example paths), csv-column-picker (keep/reorder named columns), cover-letter-generator (honest template from user details, three tones). Subtitle-editor/csv-studio twins checked not SAME. 1226 tools, sitemap 1372. Production e9a6f960, live-verified PASS 6/6. See `muse changes/161st-changes.md`.
