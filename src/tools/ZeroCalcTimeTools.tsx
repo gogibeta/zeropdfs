@@ -291,6 +291,40 @@ function parseWeightedList(raw: string, label: 'values' | 'weights'): number[] {
   });
 }
 
+// Represent the browser's local clock on a UTC scale. Keep historical offset
+// seconds and years 1–99 (Date.UTC alone would interpret them as 1901–1999).
+function localClock(instant: number): number {
+  const d = new Date(instant);
+  const clock = new Date(0);
+  clock.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+  return clock.setUTCHours(d.getHours(), d.getMinutes(), d.getSeconds(), 0);
+}
+
+// null: incomplete/invalid; []: skipped local time; multiple matches: fold.
+function localTimestampChoices(date: string, time: string) {
+  const iso = `${date}T${time}:00.000Z`;
+  const wall = Date.parse(iso);
+  if (!Number.isFinite(wall) || new Date(wall).toISOString() !== iso) return null;
+  // Sample both sides of nearby clock changes, including half-hour transitions
+  // and skipped calendar days. Never accept a normalized local time.
+  const offsets = new Set<number>();
+  for (let h = -36; h <= 36; h += 6) {
+    const sample = wall + h * 3600000;
+    offsets.add(localClock(sample) - sample);
+  }
+  return [...offsets].map(offset => wall - offset)
+    .filter(instant => localClock(instant) === wall)
+    .sort((a, b) => a - b);
+}
+
+function localOffsetLabel(instant: number) {
+  const offset = (localClock(instant) - instant) / 1000;
+  const seconds = Math.abs(offset);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `UTC${offset < 0 ? '-' : '+'}${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}`
+    + (seconds % 60 ? ':' + pad(seconds % 60) : '');
+}
+
 export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
   if (s === 'factorial-calculator') return <FactorialCalculator />;
@@ -360,6 +394,7 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   const [tsDate, setTsDate] = useState(new Date().toISOString().slice(0, 10));
   const [tsTime, setTsTime] = useState('12:00');
   const [tsInput, setTsInput] = useState(String(Math.floor(Date.now() / 1000)));
+  const [tsChoice, setTsChoice] = useState<number | null>(null);
   const [calGender, setCalGender] = useState<'male' | 'female'>('male');
   const [calActivity, setCalActivity] = useState(1.55);
   const [pct, setPct] = useState(90);
@@ -766,16 +801,32 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
   if (s === 'timestamp-converter' || s === 'unix-timestamp') {
     let out: React.ReactNode = '';
     if (tsMode === 'to-ts') {
-      const d = new Date(`${tsDate}T${tsTime}:00`);
-      const valid = !Number.isNaN(d.getTime());
-      out = valid ? (
-        <>
-          <div>Unix timestamp (seconds): <strong>{Math.floor(d.getTime() / 1000)}</strong></div>
-          <div>Milliseconds: <strong>{d.getTime()}</strong></div>
-          <div>ISO-8601: <strong>{d.toISOString()}</strong></div>
-          <div>UTC: <strong>{d.toUTCString()}</strong></div>
-        </>
-      ) : 'Pick a valid date and time.';
+      const choices = localTimestampChoices(tsDate, tsTime);
+      const fold = choices && choices.length > 1;
+      const instant = fold ? choices.find(t => t === tsChoice) : choices?.[0];
+      const d = instant === undefined ? null : new Date(instant);
+      out = !choices ? 'Pick a valid date and time.'
+        : !choices.length ? 'This local time does not exist because the clock moved forward. Choose another time.'
+        : <>
+          {fold && <fieldset className="space-y-2 font-sans text-sm">
+            <legend>This local time occurs twice. Choose an occurrence:</legend>
+            <div className="flex flex-wrap gap-2">
+              {choices.map((t, i) => (
+                <button key={t} type="button" aria-pressed={tsChoice === t}
+                  className={tsChoice === t ? 'btn-primary' : 'btn-secondary'}
+                  onClick={() => setTsChoice(t)}>
+                  {i === 0 ? 'Earlier' : 'Later'} ({localOffsetLabel(t)})
+                </button>
+              ))}
+            </div>
+          </fieldset>}
+          {d && <>
+            <div>Unix timestamp (seconds): <strong>{Math.floor(d.getTime() / 1000)}</strong></div>
+            <div>Milliseconds: <strong>{d.getTime()}</strong></div>
+            <div>ISO-8601: <strong>{d.toISOString()}</strong></div>
+            <div>UTC: <strong>{d.toUTCString()}</strong></div>
+          </>}
+        </>;
     } else {
       const sec = tsInput.trim() === '' ? Number.NaN : Number(tsInput);
       const d = new Date(sec * 1000);
@@ -796,8 +847,8 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
         </div>
         {tsMode === 'to-ts' ? (
           <div className="grid gap-3 sm:grid-cols-2">
-            <label>Date <input type="date" value={tsDate} onChange={(e) => setTsDate(e.target.value)} className="input-field mt-1" /></label>
-            <label>Time <input type="time" value={tsTime} onChange={(e) => setTsTime(e.target.value)} className="input-field mt-1" /></label>
+            <label>Date <input type="date" value={tsDate} onChange={(e) => { setTsDate(e.target.value); setTsChoice(null); }} className="input-field mt-1" /></label>
+            <label>Time <input type="time" value={tsTime} onChange={(e) => { setTsTime(e.target.value); setTsChoice(null); }} className="input-field mt-1" /></label>
           </div>
         ) : (
           <label>Unix timestamp (seconds) <input type="text" inputMode="numeric" value={tsInput} onChange={(e) => setTsInput(e.target.value)} className="input-field mt-1 font-mono" /></label>

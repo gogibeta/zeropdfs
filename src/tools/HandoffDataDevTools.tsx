@@ -136,7 +136,7 @@ function jsonLinesToArray(input: string): string {
 
 export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
-  const isJsonlConverter = s === 'jsonl-to-json';
+  const isLosslessJsonl = s === 'jsonl-to-json' || s === 'jsonl-viewer';
   const jsonlDownload = useRef<Blob | null>(null);
   const [input, setInput] = useState(
     s.startsWith('json-to-') && s !== 'json-to-jsonl' ? '{\n  "id": 101,\n  "name": "ZeroPDF",\n  "price": 0.0,\n  "active": true,\n  "tags": ["pdf", "fast"]\n}'
@@ -380,7 +380,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
   };
 
   const updateRunnerInput = (value: string) => {
-    if (isJsonlConverter && value !== input) {
+    if (isLosslessJsonl && value !== input) {
       clearJsonlResult();
       setError('');
     }
@@ -389,26 +389,23 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
 
   const downloadRunnerResult = () => {
     const blob = new Blob([output], { type: 'text/plain' });
-    if (isJsonlConverter) jsonlDownload.current = blob;
+    if (isLosslessJsonl) jsonlDownload.current = blob;
     downloadBlob(blob, `${s}-output.txt`);
   };
 
   // Unified runner for all remaining §2 & §4 tools
   const run = async () => {
     setError('');
-    if (isJsonlConverter) clearJsonlResult();
+    if (isLosslessJsonl) clearJsonlResult();
     else if (s === 'csv-to-jsonl' || s === 'jsonl-to-csv') setOutput('');
     try {
-      if (isJsonlConverter) {
+      if (isLosslessJsonl) {
         setOutput(jsonLinesToArray(input));
       } else if (s.startsWith('json-to-') && s !== 'json-to-jsonl') {
         setOutput(generateCodeFromJson(input, s));
       } else if (s === 'json-to-jsonl') {
         const arr = JSON.parse(input);
         setOutput((Array.isArray(arr) ? arr : [arr]).map((x) => JSON.stringify(x)).join('\n'));
-      } else if (s === 'jsonl-viewer') {
-        const rows = input.split(/\r?\n/).filter((l) => l.trim()).map((l, i) => { try { return JSON.parse(l); } catch { throw new Error(`Invalid JSON on line ${i + 1}`); } });
-        setOutput(JSON.stringify(rows, null, 2));
       } else if (s === 'jsonl-to-csv') {
         setOutput(writeDelimited(jsonTable(parseJsonLines(input))));
       } else if (s === 'csv-to-jsonl') {
@@ -621,7 +618,7 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
           <option value={24}>24 words (256-bit)</option>
         </select>
       )}
-      {isJsonlConverter && <p>Blank lines are ignored. Number text and repeated keys are kept as entered; other JSON readers may handle them differently.</p>}
+      {isLosslessJsonl && <p>Blank lines are ignored. Number text and repeated keys are kept as entered; other JSON readers may handle them differently.</p>}
       <textarea rows={6} value={input} onChange={(e) => updateRunnerInput(e.target.value)} onPaste={(e) => {
         // Paste verbatim (see ZeroDevDataTools): the default paste path
         // in some browsers/automation collapses newlines, breaking pasted
@@ -631,11 +628,11 @@ export default function HandoffDataDevTools({ tool }: { tool: ToolDef }) {
         e.preventDefault();
         const ta = e.currentTarget;
         // Textarea selection offsets count CRLF as one displayed newline.
-        const current = isJsonlConverter ? ta.value : input;
+        const current = isLosslessJsonl ? ta.value : input;
         const start = ta.selectionStart ?? current.length;
         const end = ta.selectionEnd ?? current.length;
         updateRunnerInput(current.slice(0, start) + text + current.slice(end));
-        const pos = start + (isJsonlConverter ? text.replace(/\r\n?/g, '\n').length : text.length);
+        const pos = start + (isLosslessJsonl ? text.replace(/\r\n?/g, '\n').length : text.length);
         requestAnimationFrame(() => { try { ta.setSelectionRange(pos, pos); } catch {} });
       }} className="input-field font-mono" />
       <div className="flex flex-wrap gap-2 items-center">
