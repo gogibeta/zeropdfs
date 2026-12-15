@@ -44583,6 +44583,301 @@ function QuoteEstimateTool175() {
   );
 }
 
+
+/* ===== Batch 176 — utils.sbs pack part 26 ===== */
+
+/* ---- Subtitle Case Converter ---- */
+const SRT_EX176 = '1\n00:00:01,000 --> 00:00:03,500\nWELCOME BACK TO THE CHANNEL.\n\n2\n00:00:04,000 --> 00:00:06,250\ntoday we FIX the audio sync.\n\n3\n00:00:07,000 --> 00:00:09,000\nEVERY CUE KEEPS ITS TIMING.\n';
+function subtitleCase176(text: string, mode: string) {
+  let cues = 0;
+  const conv = (line: string) => {
+    if (mode === 'upper') return line.toUpperCase();
+    if (mode === 'lower') return line.toLowerCase();
+    if (mode === 'title') return line.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+    return line.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, (m) => m.toUpperCase()).replace(/\bi\b/g, 'I');
+  };
+  const out = text.split('\n').map((line) => {
+    const t = line.trim();
+    if (!t || /^\d+$/.test(t) || t.includes('-->') || /^WEBVTT/i.test(t)) { if (t.includes('-->')) cues++; return line; }
+    return conv(line);
+  }).join('\n');
+  return { out, cues };
+}
+function SubtitleCaseTool176() {
+  const [st, setSt] = useLocal120('zp-subtitle-case-176', { text: SRT_EX176, mode: 'sentence' });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const { out, cues } = subtitleCase176(String(st.text || ''), String(st.mode || 'sentence'));
+  const isVtt = /^\s*WEBVTT/.test(String(st.text || ''));
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Fix SHOUTING or all-lowercase subtitles: convert only the cue text to sentence, title, upper or lower case — timestamps and numbering are never touched.</p>
+      <p className="text-sm" role="status"><strong>Converted — {cues} cues to {st.mode} case</strong>.</p>
+      <Field label="Case style">
+        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+          <option value="sentence">Sentence case</option>
+          <option value="title">Title Case</option>
+          <option value="upper">UPPERCASE</option>
+          <option value="lower">lowercase</option>
+        </select>
+      </Field>
+      <Field label="Subtitles (SRT or WebVTT)"><textarea className={inputCls} rows={9} value={st.text} onChange={(e) => set('text', e.target.value)} /></Field>
+      <Output label="Converted subtitles" text={out} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy converted subtitles" />
+        <DlBtn text={out} filename={isVtt ? 'subtitles-case.vtt' : 'subtitles-case.srt'} label="Download converted file" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: SRT_EX176, mode: 'sentence' })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Text Encoding Converter ---- */
+const ENC_EX176 = { text: 'Café — ₹500 · naïve façade', from: 'utf-8' };
+function encodeBytes176(text: string, enc: string): Uint8Array {
+  if (enc === 'utf-8') return new TextEncoder().encode(text);
+  if (enc === 'utf-16le' || enc === 'utf-16be') {
+    const out = new Uint8Array(text.length * 2);
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      if (enc === 'utf-16le') { out[i * 2] = c & 255; out[i * 2 + 1] = c >> 8; }
+      else { out[i * 2] = c >> 8; out[i * 2 + 1] = c & 255; }
+    }
+    return out;
+  }
+  const win1252: Record<string, number> = { '€': 0x80, '‚': 0x82, 'ƒ': 0x83, '„': 0x84, '…': 0x85, '†': 0x86, '‡': 0x87, 'ˆ': 0x88, '‰': 0x89, 'Š': 0x8a, '‹': 0x8b, 'Œ': 0x8c, 'Ž': 0x8e, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '–': 0x96, '—': 0x97, '˜': 0x98, '™': 0x99, 'š': 0x9a, '›': 0x9b, 'œ': 0x9c, 'ž': 0x9e, 'Ÿ': 0x9f };
+  const bytes: number[] = [];
+  let lost = 0;
+  for (const ch of text) {
+    const c = ch.codePointAt(0) || 0;
+    if (c < 256) bytes.push(c);
+    else if (enc === 'windows-1252' && win1252[ch] !== undefined) bytes.push(win1252[ch]);
+    else { bytes.push(0x3f); lost++; }
+  }
+  (encodeBytes176 as any).lost = lost;
+  return new Uint8Array(bytes);
+}
+function TextEncodingTool176() {
+  const [st, setSt] = useLocal120('zp-text-encoding-176', ENC_EX176);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const encs = ['utf-8', 'utf-16le', 'utf-16be', 'iso-8859-1', 'windows-1252'];
+  const rows = encs.map((enc) => {
+    const bytes = encodeBytes176(String(st.text || ''), enc);
+    const lost = (encodeBytes176 as any).lost || 0;
+    const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, '0')).join(' ');
+    let bin = ''; bytes.forEach((b) => { bin += String.fromCharCode(b); });
+    return { enc, bytes, hex, b64: btoa(bin), lost };
+  });
+  const chosen = rows.find((r) => r.enc === st.from) || rows[0];
+  const report = rows.map((r) => r.enc.toUpperCase() + ' — ' + r.bytes.length + ' bytes' + (r.lost ? ' (' + r.lost + ' characters cannot be represented, shown as ?)' : '') + '\n  hex: ' + r.hex + '\n  base64: ' + r.b64).join('\n\n') + '\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">See exactly how your text is stored in UTF-8, UTF-16, ISO-8859-1 and Windows-1252 — byte counts, hex and base64 for each, including which characters an old encoding would lose.</p>
+      <p className="text-sm" role="status"><strong>Encoded — {String(st.text || '').length} characters, {chosen.bytes.length} bytes in {chosen.enc.toUpperCase()}</strong>.</p>
+      <Field label="Text"><textarea className={inputCls} rows={3} value={st.text} onChange={(e) => set('text', e.target.value)} /></Field>
+      <Field label="Highlight encoding">
+        <select className={inputCls} value={st.from} onChange={(e) => set('from', e.target.value)}>
+          {encs.map((e) => <option key={e} value={e}>{e.toUpperCase()}</option>)}
+        </select>
+      </Field>
+      <Output label="Every encoding, side by side" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={chosen.hex} label={'Copy ' + chosen.enc.toUpperCase() + ' hex'} />
+        <CopyBtn text={report} label="Copy full report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ENC_EX176)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Secret Scanner ---- */
+const SECRET_EX176 = 'const config = {\n  apiKey: "sk_live_4eC39HqLyjWDarjtT1zdp7dc",\n  aws: "AKIAIOSFODNN7EXAMPLE",\n  token: "ghp_1234567890abcdefghijklmnopqrstuvwx",\n  note: "rotate these before shipping",\n};\n';
+const SECRET_PATTERNS176: { name: string; re: RegExp }[] = [
+  { name: 'Stripe live key', re: /\b[rs]k_live_[A-Za-z0-9]{16,}\b/g },
+  { name: 'AWS access key ID', re: /\b(AKIA|ASIA)[A-Z0-9]{16}\b/g },
+  { name: 'GitHub token', re: /\b(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g },
+  { name: 'GitHub fine-grained token', re: /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g },
+  { name: 'OpenAI-style key', re: /\bsk-(proj-)?[A-Za-z0-9_-]{20,}\b/g },
+  { name: 'Google API key', re: /\bAIza[A-Za-z0-9_-]{30,}\b/g },
+  { name: 'Slack token', re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g },
+  { name: 'Private key block', re: /-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----/g },
+  { name: 'JWT', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g },
+  { name: 'Bearer token', re: /\bBearer\s+[A-Za-z0-9._-]{20,}\b/g },
+  { name: 'Password assignment', re: /\b(password|passwd|pwd)\s*[:=]\s*["'][^"']{4,}["']/gi },
+  { name: 'Generic secret assignment', re: /\b(api[_-]?key|secret|access[_-]?token|auth[_-]?token)\s*[:=]\s*["'][A-Za-z0-9._-]{12,}["']/gi },
+];
+function scanSecrets176(text: string) {
+  const hits: { line: number; kind: string; preview: string }[] = [];
+  text.split('\n').forEach((lineText, i) => {
+    for (const p of SECRET_PATTERNS176) {
+      p.re.lastIndex = 0;
+      let m: RegExpExecArray | null;
+      while ((m = p.re.exec(lineText))) {
+        const raw = m[0];
+        hits.push({ line: i + 1, kind: p.name, preview: raw.length > 14 ? raw.slice(0, 8) + '…' + raw.slice(-4) : raw });
+        if (!raw.length) break;
+      }
+    }
+  });
+  return hits;
+}
+function SecretScannerTool176() {
+  const [st, setSt] = useLocal120('zp-secret-scanner-176', { text: SECRET_EX176 });
+  const hits = scanSecrets176(String(st.text || ''));
+  const report = hits.length
+    ? hits.map((h) => 'Line ' + h.line + ' — ' + h.kind + ': ' + h.preview).join('\n') + '\n\nRotate every credential above, then remove it from the code and load it from an environment variable or secret manager instead.'
+    : 'No known secret patterns found. This is a pattern check, not a guarantee — still review before sharing.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste code or a config before you share or commit it — this scans for leaked API keys, tokens and private keys and reports exactly where they are. Report only; nothing is changed or sent anywhere.</p>
+      <p className="text-sm" role="status"><strong>{hits.length ? 'Warning — ' + hits.length + ' possible secrets found' : 'Clean — no known secret patterns found'}</strong>.</p>
+      <Field label="Code or config to scan"><textarea className={inputCls} rows={9} value={st.text} onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      <Output label="Scan report" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: SECRET_EX176 })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Previews are masked. The scan runs entirely on your device — pasted secrets never leave this page.</p>
+    </div>
+  );
+}
+
+/* ---- Essay Outline Generator ---- */
+const ESSAY_EX176 = { topic: 'Why school should start later', thesis: 'Later start times improve sleep, grades and safety for teenagers', points: 'Teen sleep cycles shift later at puberty\nBetter-rested students score higher and miss fewer classes\nLater buses mean fewer drowsy-driving accidents', counter: 'Sports and jobs would finish later in the evening' };
+function EssayOutlineTool176() {
+  const [st, setSt] = useLocal120('zp-essay-outline-176', ESSAY_EX176);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const points = String(st.points || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+  const doc = String(st.topic || 'Untitled essay') + '\n\n'
+    + 'I. Introduction\n   A. Hook — open with a scene, stat or question about: ' + st.topic + '\n   B. Background — 2–3 sentences of context\n   C. Thesis — ' + st.thesis + '\n\n'
+    + points.map((pt, i) => roman[i + 1] + '. Body paragraph ' + (i + 1) + '\n   A. Topic sentence — ' + pt + '\n   B. Evidence — a fact, quote or example that proves it\n   C. Analysis — explain how the evidence supports the thesis\n   D. Transition — lead into the next point').join('\n\n')
+    + (String(st.counter || '').trim() ? '\n\n' + roman[points.length + 1] + '. Counterargument & rebuttal\n   A. Opposing view — ' + st.counter + '\n   B. Rebuttal — why the thesis still holds despite it' : '')
+    + '\n\n' + roman[points.length + (String(st.counter || '').trim() ? 2 : 1)] + '. Conclusion\n   A. Restate the thesis in fresh words\n   B. Summarise the ' + points.length + ' main points\n   C. Closing line — why this matters beyond the essay\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a topic, thesis and your main points into a full essay outline — introduction, body paragraphs with evidence slots, counterargument and conclusion.</p>
+      <p className="text-sm" role="status"><strong>Outline ready — {points.length} body paragraphs plus intro and conclusion</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Essay topic / title"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Counterargument (optional)"><input className={inputCls} value={st.counter} onChange={(e) => set('counter', e.target.value)} /></Field>
+      </div>
+      <Field label="Thesis statement"><input className={inputCls} value={st.thesis} onChange={(e) => set('thesis', e.target.value)} /></Field>
+      <Field label="Main points — one per line, each becomes a body paragraph"><textarea className={inputCls} rows={4} value={st.points} onChange={(e) => set('points', e.target.value)} /></Field>
+      <Output label="Essay outline" text={doc} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={doc} label="Copy outline" />
+        <DlBtn text={doc} filename="essay-outline.txt" label="Download outline" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ESSAY_EX176)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Tint & Shade Generator ---- */
+function hexToRgb176(hex: string) {
+  const m = hex.trim().replace(/^#/, '').match(/^([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return null;
+  let h = m[1];
+  if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+  return { r: parseInt(h.slice(0, 2), 16), g: parseInt(h.slice(2, 4), 16), b: parseInt(h.slice(4, 6), 16) };
+}
+function rgbToHex176(r: number, g: number, b: number) {
+  const c = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0');
+  return '#' + c(r) + c(g) + c(b);
+}
+function TintShadeTool176() {
+  const [st, setSt] = useLocal120('zp-tint-shade-176', { hex: '#3a95f5', steps: '5' });
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const rgb = hexToRgb176(String(st.hex || ''));
+  const steps = Math.max(1, Math.min(20, parseInt(String(st.steps)) || 5));
+  const tints: string[] = [], shades: string[] = [];
+  if (rgb) {
+    for (let i = 1; i <= steps; i++) {
+      const f = i / (steps + 1);
+      tints.push(rgbToHex176(rgb.r + (255 - rgb.r) * f, rgb.g + (255 - rgb.g) * f, rgb.b + (255 - rgb.b) * f));
+      shades.push(rgbToHex176(rgb.r * (1 - f), rgb.g * (1 - f), rgb.b * (1 - f)));
+    }
+  }
+  const base = rgb ? rgbToHex176(rgb.r, rgb.g, rgb.b) : '';
+  const css = rgb ? ':root {\n' + tints.map((t, i) => '  --color-tint-' + (i + 1) + ': ' + t + ';').join('\n') + '\n  --color-base: ' + base + ';\n' + shades.map((t, i) => '  --color-shade-' + (i + 1) + ': ' + t + ';').join('\n') + '\n}\n' : '';
+  const swatch = (hex: string, label: string) => (
+    <div key={label + hex} className="min-w-[76px] flex-1">
+      <div className="h-14 rounded-lg border border-[#e6e7ea] dark:border-[#323238]" style={{ background: hex }} aria-label={label + ' ' + hex} />
+      <p className="mt-1 text-center font-mono text-xs">{hex}</p>
+      <p className="text-center text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{label}</p>
+    </div>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Pick a base colour and get its full tint scale (mixed toward white) and shade scale (mixed toward black), with copy-ready CSS variables.</p>
+      <p className="text-sm" role="status"><strong>{rgb ? 'Scale ready — ' + steps + ' tints and ' + steps + ' shades of ' + base : 'Enter a hex colour like #3a95f5'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Base colour (hex)"><input className={inputCls} value={st.hex} onChange={(e) => set('hex', e.target.value)} /></Field>
+        <Field label="Colour picker"><input className={inputCls} type="color" aria-label="Pick base colour" value={base || '#3a95f5'} onChange={(e) => set('hex', e.target.value)} /></Field>
+        <Field label="Steps each way (1–20)"><input className={inputCls} inputMode="numeric" value={st.steps} onChange={(e) => set('steps', e.target.value)} /></Field>
+      </div>
+      {rgb && <div className="flex flex-wrap gap-2">{[...tints].reverse().map((t, i) => swatch(t, 'tint ' + (steps - i)))}{swatch(base, 'base')}{shades.map((t, i) => swatch(t, 'shade ' + (i + 1)))}</div>}
+      <Output label="CSS variables" text={css || '—'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={css} label="Copy CSS variables" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ hex: '#3a95f5', steps: '5' })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Writing Title Generator ---- */
+const TITLE_EX176 = { topic: 'a lighthouse keeper who befriends a whale', genre: 'story', count: '10' };
+function WritingTitleTool176() {
+  const [st, setSt] = useLocal120('zp-writing-title-176', TITLE_EX176);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const topic = String(st.topic || '').trim() || 'an untold story';
+  const cap = topic.charAt(0).toUpperCase() + topic.slice(1);
+  const words = topic.replace(/^(a|an|the)\s+/i, '').split(/\s+/).filter(Boolean);
+  const key = words.slice(0, 3).join(' ');
+  const templates176 = [
+    cap, 'The ' + (words[words.length - 1] || 'Story') + ' Diaries', 'Notes on ' + key,
+    'What ' + key + ' Taught Me', 'In Praise of ' + key, 'The Last ' + (words[0] || 'Chapter'),
+    key + ': A ' + (st.genre === 'essay' ? 'Personal Essay' : st.genre === 'poem' ? 'Poem in Fragments' : 'Short Story'),
+    'How ' + topic + ' Changed Everything', 'Letters from ' + key, 'The Quiet Art of ' + key,
+    'Where ' + key + ' Begins', 'A Field Guide to ' + key, 'The Weight of ' + key,
+    'Everything I Know About ' + key, 'Between ' + (words[0] || 'Here') + ' and ' + (words[words.length - 1] || 'There'),
+  ];
+  const seen = new Set<string>();
+  const titles = templates176.filter((t) => { const k = t.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; })
+    .slice(0, Math.max(1, Math.min(15, parseInt(String(st.count)) || 10)));
+  const doc = titles.map((t, i) => (i + 1) + '. ' + t).join('\n') + '\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Describe your story, essay or poem in a few words and get title ideas in different styles — plain, evocative, how-to and letter-form.</p>
+      <p className="text-sm" role="status"><strong>Titles ready — {titles.length} ideas for “{topic}”</strong>.</p>
+      <Field label="What is it about?"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Form">
+          <select className={inputCls} value={st.genre} onChange={(e) => set('genre', e.target.value)}>
+            <option value="story">Short story</option>
+            <option value="essay">Essay</option>
+            <option value="poem">Poem</option>
+            <option value="novel">Novel</option>
+          </select>
+        </Field>
+        <Field label="How many titles (1–15)"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+      </div>
+      <Output label="Title ideas" text={doc} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={doc} label="Copy titles" />
+        <DlBtn text={doc} filename="title-ideas.txt" label="Download titles" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TITLE_EX176)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -45011,6 +45306,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'xlsx-to-json': return <XlsxToJsonTool175 />;
     case 'file-info': return <FileInfoTool175 />;
     case 'quote-estimate-generator': return <QuoteEstimateTool175 />;
+    case 'subtitle-case-converter': return <SubtitleCaseTool176 />;
+    case 'text-encoding-converter': return <TextEncodingTool176 />;
+    case 'secret-scanner': return <SecretScannerTool176 />;
+    case 'essay-outline-generator': return <EssayOutlineTool176 />;
+    case 'tint-shade-generator': return <TintShadeTool176 />;
+    case 'writing-title-generator': return <WritingTitleTool176 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
