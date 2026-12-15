@@ -2915,6 +2915,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+      "slug": "workdays-calculator",
+      "name": "Workdays Calculator",
+      "desc": "Count weekdays between two dates and add workdays to a date, weekends skipped.",
+      "category": "Calculators & Time",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "finish-time-calculator",
+      "name": "Finish Time Calculator",
+      "desc": "Start time plus work and break time gives your finish clock time.",
+      "category": "Calculators & Time",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "box-shadow-generator",
+      "name": "Box Shadow Generator",
+      "desc": "Build a CSS box-shadow with live preview \u2014 offset, blur, spread, colour and inset.",
+      "category": "CSS & Color Design",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "cmyk-converter",
+      "name": "CMYK Converter",
+      "desc": "Convert print CMYK to RGB and hex, or hex back to CMYK percentages.",
+      "category": "CSS & Color Design",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "json-to-javascript",
+      "name": "JSON to JavaScript",
+      "desc": "Turn JSON into a runnable JavaScript object literal ready to paste.",
+      "category": "Developer & Data",
+      "module": "zp-devrel"
+  },
+  {
+      "slug": "screen-ruler",
+      "name": "Screen Ruler",
+      "desc": "A calibratable centimetre ruler on your screen for measuring small objects.",
+      "category": "Calculators & Time",
+      "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
