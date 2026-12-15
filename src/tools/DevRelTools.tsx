@@ -42868,6 +42868,284 @@ function RandomDecimalTool170() {
   );
 }
 
+/* ============================================================
+   Batch 171 — utils.sbs pack part 21 (watchdog resume).
+   Dedupe by function against our 1280 tools: css-shadow and
+   text-shadow-generator make shadows, sepia-filter edits a
+   photo — none builds a CSS filter chain; base32-encoder
+   only encodes, the decoder direction was missing;
+   html-decode only decodes entities, encoding was missing;
+   sort-lines sorts whole lines, not the words inside a text;
+   emoji-picker searches and emoji-adder inserts, neither
+   generates a random set; meeting-notes-formatter formats
+   notes, it is not an autosaved notepad.
+   On-device; the emoji generator is seeded.
+   ============================================================ */
+
+function num171(v: any, fallback: number): number {
+  const n = parseFloat(String(v).replace(/[^0-9.\-]/g, ''));
+  return isFinite(n) ? n : fallback;
+}
+
+/* ---- CSS Filter Generator ---- */
+const CSSFILTER_EX171 = { blur: '0', brightness: '110', contrast: '105', grayscale: '0', hue: '0', invert: '0', opacity: '100', saturate: '120', sepia: '20' };
+function cssFilter171(st: any): { text: string; css: string; count: number } {
+  const parts: string[] = [];
+  const add = (name: string, value: number, unit: string, neutral: number) => {
+    if (value !== neutral) parts.push(name + '(' + value + unit + ')');
+  };
+  add('blur', Math.max(0, num171(st.blur, 0)), 'px', 0);
+  add('brightness', Math.max(0, num171(st.brightness, 100)), '%', 100);
+  add('contrast', Math.max(0, num171(st.contrast, 100)), '%', 100);
+  add('grayscale', Math.min(100, Math.max(0, num171(st.grayscale, 0))), '%', 0);
+  add('hue-rotate', num171(st.hue, 0), 'deg', 0);
+  add('invert', Math.min(100, Math.max(0, num171(st.invert, 0))), '%', 0);
+  add('opacity', Math.min(100, Math.max(0, num171(st.opacity, 100))), '%', 100);
+  add('saturate', Math.max(0, num171(st.saturate, 100)), '%', 100);
+  add('sepia', Math.min(100, Math.max(0, num171(st.sepia, 0))), '%', 0);
+  const css = parts.length ? parts.join(' ') : 'none';
+  const text = '.filtered {\n  filter: ' + css + ';\n}\n\n/* Same chain for a backdrop, e.g. a frosted header: */\n.frosted {\n  backdrop-filter: ' + css + ';\n}\n';
+  return { text, css, count: parts.length };
+}
+function CssFilterTool171() {
+  const [st, setSt] = useLocal120('zp-css-filter-generator-171', CSSFILTER_EX171);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => cssFilter171(st), [st]);
+  const fields: [string, string][] = [['blur', 'Blur (px)'], ['brightness', 'Brightness %'], ['contrast', 'Contrast %'], ['grayscale', 'Grayscale %'], ['hue', 'Hue rotate (deg)'], ['invert', 'Invert %'], ['opacity', 'Opacity %'], ['saturate', 'Saturate %'], ['sepia', 'Sepia %']];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a CSS filter chain — blur, brightness, contrast, hue and the rest — with a live preview and copy-ready CSS. Neutral values are left out.</p>
+      <p className="text-sm" role="status"><strong>CSS filter ready — {r.count} functions, filter: {r.css}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {fields.map(([k, label]) => (
+          <Field key={k} label={label}><input className={inputCls} inputMode="decimal" value={(st as any)[k]} onChange={(e) => set(k, e.target.value)} /></Field>
+        ))}
+      </div>
+      <div aria-hidden="true" className="h-28 w-full rounded-lg" style={{ background: 'linear-gradient(120deg,#f59e0b,#ef4444 35%,#8b5cf6 65%,#0ea5e9)', filter: r.css === 'none' ? undefined : r.css }} />
+      <Output label="CSS — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy CSS" />
+        <DlBtn text={r.text} filename="css-filter.css" label="Download .css" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSSFILTER_EX171)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Order matters — filters apply left to right, so grayscale before hue-rotate gives a different result than the reverse. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Base32 Decoder ---- */
+const BASE32DEC_EX171 = { input: 'JBSWY3DPEBLW64TMMQQQ====' };
+function base32Decode171(st: any): { text: string; chars: number; bytes: number; ok: boolean } {
+  const raw = String(st.input || '').toUpperCase().replace(/[\s\-]/g, '');
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const clean = raw.replace(/=+$/, '');
+  if (!clean) return { text: '', chars: 0, bytes: 0, ok: false };
+  let bits = 0;
+  let value = 0;
+  const out: number[] = [];
+  for (const ch of clean) {
+    const idx = alphabet.indexOf(ch);
+    if (idx < 0) return { text: 'Invalid Base32 character: ' + ch + '\nBase32 uses A-Z and 2-7, with = padding at the end.\n', chars: 0, bytes: 0, ok: false };
+    value = (value << 5) | idx;
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      out.push((value >>> bits) & 0xff);
+    }
+  }
+  let text = '';
+  try { text = new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(out)); } catch { text = ''; }
+  return { text: text + '\n', chars: text.length, bytes: out.length, ok: true };
+}
+function Base32DecoderTool171() {
+  const [st, setSt] = useLocal120('zp-base32-decoder-171', BASE32DEC_EX171);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => base32Decode171(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Decode Base32 (RFC 4648, A-Z and 2-7) back to plain text. Spaces and hyphens are ignored, padding is optional.</p>
+      <p className="text-sm" role="status"><strong>{r.ok ? 'Base32 decoded — ' + r.chars + ' characters from ' + r.bytes + ' bytes' : 'Base32 could not be decoded — check the input uses A-Z and 2-7'}</strong>.</p>
+      <Field label="Base32 to decode"><textarea className={inputCls} rows={3} value={st.input} onChange={(e) => set('input', e.target.value)} /></Field>
+      <Output label="Decoded text — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy decoded text" />
+        <DlBtn text={r.text} filename="base32-decoded.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BASE32DEC_EX171)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">This is the reverse of the Base32 Encoder. Decoded bytes are read as UTF-8 text. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- HTML Entity Encoder ---- */
+const ENTITY_EX171 = { input: 'Fish & Chips <tasty> "quoted" ₹500', mode: 'named' };
+function htmlEntities171(st: any): { text: string; encoded: number } {
+  const named: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  let encoded = 0;
+  let out = '';
+  for (const ch of String(st.input || '')) {
+    if (named[ch]) { out += named[ch]; encoded++; }
+    else if (st.mode !== 'named' && ch.codePointAt(0)! > 127) {
+      out += st.mode === 'hex' ? '&#x' + ch.codePointAt(0)!.toString(16).toUpperCase() + ';' : '&#' + ch.codePointAt(0) + ';';
+      encoded++;
+    } else out += ch;
+  }
+  return { text: out + '\n', encoded };
+}
+function HtmlEntityTool171() {
+  const [st, setSt] = useLocal120('zp-html-entity-encoder-171', ENTITY_EX171);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => htmlEntities171(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Encode text as HTML entities so it can sit safely inside a page — ampersands, angle brackets and quotes, plus non-ASCII characters if you want them numbered.</p>
+      <p className="text-sm" role="status"><strong>HTML entities ready — {r.encoded} characters encoded</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Text to encode"><textarea className={inputCls} rows={3} value={st.input} onChange={(e) => set('input', e.target.value)} /></Field>
+        <Field label="Non-ASCII characters">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Non-ASCII characters">
+            <option value="named">Leave as-is (named entities only)</option><option value="decimal">Decimal entities, like &amp;#8377;</option><option value="hex">Hex entities, like &amp;#x20B9;</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Encoded HTML — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy encoded HTML" />
+        <DlBtn text={r.text} filename="html-entities.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ENTITY_EX171)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The ampersand is encoded first in effect — existing entities in the input will be double-encoded, which is the safe behaviour for plain text. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Sort Words ---- */
+const SORTWORDS_EX171 = { input: 'banana apple cherry apple mango kiwi', order: 'az', dedupe: 'yes', separator: 'space' };
+function sortWords171(st: any): { text: string; count: number; original: number } {
+  const words = String(st.input || '').split(/[\s,;]+/).map((w) => w.trim()).filter(Boolean);
+  let out = words.slice().sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()));
+  if (st.order === 'za') out.reverse();
+  if (st.order === 'length') out = words.slice().sort((a, b) => a.length - b.length || a.toLowerCase().localeCompare(b.toLowerCase()));
+  if (st.dedupe === 'yes') {
+    const seen = new Set<string>();
+    out = out.filter((w) => { const k = w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  const sep = st.separator === 'comma' ? ', ' : st.separator === 'newline' ? '\n' : ' ';
+  return { text: out.join(sep) + '\n', count: out.length, original: words.length };
+}
+function SortWordsTool171() {
+  const [st, setSt] = useLocal120('zp-sort-words-171', SORTWORDS_EX171);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => sortWords171(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Sort the words inside a text alphabetically — A to Z, Z to A, or shortest first — with duplicates removed if you want.</p>
+      <p className="text-sm" role="status"><strong>Words sorted — {r.count} words out of {r.original} in the input</strong>.</p>
+      <Field label="Words to sort (spaces, commas or lines between them)"><textarea className={inputCls} rows={3} value={st.input} onChange={(e) => set('input', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Order">
+          <select className={inputCls} value={st.order} onChange={(e) => set('order', e.target.value)} aria-label="Order">
+            <option value="az">A to Z</option><option value="za">Z to A</option><option value="length">Shortest first</option>
+          </select>
+        </Field>
+        <Field label="Duplicates">
+          <select className={inputCls} value={st.dedupe} onChange={(e) => set('dedupe', e.target.value)} aria-label="Duplicates">
+            <option value="yes">Remove duplicates</option><option value="no">Keep duplicates</option>
+          </select>
+        </Field>
+        <Field label="Join with">
+          <select className={inputCls} value={st.separator} onChange={(e) => set('separator', e.target.value)} aria-label="Join with">
+            <option value="space">Spaces</option><option value="comma">Commas</option><option value="newline">One per line</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Sorted words — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy sorted words" />
+        <DlBtn text={r.text} filename="sorted-words.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SORTWORDS_EX171)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Sorting ignores case; the first spelling of a duplicated word is the one kept. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Random Emoji Generator ---- */
+const RANDEMOJI_EX171 = { category: 'mixed', count: '12', seed: '42' };
+const EMOJI_BANK171: Record<string, string[]> = {
+  faces: ['😀', '😂', '😍', '🤔', '😎', '🥳', '😴', '🤯', '🙃', '😇'],
+  food: ['🍕', '🍔', '🍜', '🍣', '🥭', '🍓', '☕', '🍩', '🌮', '🍦'],
+  nature: ['🌿', '🌸', '🌊', '🔥', '⭐', '🌙', '🦋', '🐢', '🌈', '🍀'],
+  objects: ['🚀', '🎧', '📚', '💡', '🎸', '⚽', '🧲', '🔑', '📷', '🎁'],
+};
+function randomEmojis171(st: any): { text: string; count: number; first: string } {
+  const bank = st.category === 'mixed'
+    ? EMOJI_BANK171.faces.concat(EMOJI_BANK171.food, EMOJI_BANK171.nature, EMOJI_BANK171.objects)
+    : (EMOJI_BANK171[st.category] || EMOJI_BANK171.faces);
+  const count = count165(st.count, 12);
+  const rand = rng165(st.seed);
+  const out: string[] = [];
+  for (let i = 0; i < count; i++) out.push(bank[Math.floor(rand() * bank.length)]);
+  return { text: out.join(' ') + '\n', count: out.length, first: out[0] || '' };
+}
+function RandomEmojiTool171() {
+  const [st, setSt] = useLocal120('zp-random-emoji-generator-171', RANDEMOJI_EX171);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => randomEmojis171(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate a random set of emojis by category — for captions, reactions, or picking a reaction when you cannot decide.</p>
+      <p className="text-sm" role="status"><strong>Random emojis ready — {r.count} emojis generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Category">
+          <select className={inputCls} value={st.category} onChange={(e) => set('category', e.target.value)} aria-label="Category">
+            <option value="mixed">Mixed</option><option value="faces">Faces</option><option value="food">Food and drink</option><option value="nature">Nature</option><option value="objects">Objects</option>
+          </select>
+        </Field>
+        <Field label="How many"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same set)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Emoji set — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy emojis" />
+        <DlBtn text={r.text} filename="random-emojis.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RANDEMOJI_EX171)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Repeats are allowed — each draw is independent, like rolling a die. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Online Notepad ---- */
+const NOTEPAD_EX171 = { title: 'scratch-note', body: 'Ideas for the weekend\n- finish the photo backup\n- call the plumber about the tap\n- book train tickets before prices rise' };
+function notepadStats171(st: any): { words: number; chars: number; lines: number; minutes: number } {
+  const body = String(st.body || '');
+  const words = body.trim() ? body.trim().split(/\s+/).length : 0;
+  return { words, chars: body.length, lines: body ? body.split('\n').length : 0, minutes: Math.max(1, Math.round(words / 200)) };
+}
+function NotepadTool171() {
+  const [st, setSt] = useLocal120('zp-online-notepad-171', NOTEPAD_EX171);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => notepadStats171(st), [st]);
+  const filename = (clean169(st.title, 'note').replace(/[^a-z0-9\-]+/gi, '-').replace(/^-+|-+$/g, '') || 'note') + '.txt';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A plain notepad that saves itself in this browser as you type — no account, no upload. Download it as a .txt whenever you want a copy.</p>
+      <p className="text-sm" role="status"><strong>Notepad ready — {r.words} words, {r.chars} characters, {r.lines} lines</strong>.</p>
+      <Field label="Note title (used for the download filename)"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+      <Field label="Your note"><textarea className={inputCls} rows={10} value={st.body} onChange={(e) => set('body', e.target.value)} /></Field>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={String(st.body || '')} label="Copy note" />
+        <DlBtn text={String(st.body || '')} filename={filename} label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('body', '')}>Clear note</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(NOTEPAD_EX171)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">About {r.minutes} minute{r.minutes === 1 ? '' : 's'} to read aloud. The note lives only in this browser's storage — clearing site data deletes it, so download anything important.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -43266,6 +43544,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'seo-meta-checker': return <SeoMetaCheckTool170 />;
     case 'invoice-total-calculator': return <InvoiceTotalTool170 />;
     case 'random-decimal-generator': return <RandomDecimalTool170 />;
+    case 'css-filter-generator': return <CssFilterTool171 />;
+    case 'base32-decoder': return <Base32DecoderTool171 />;
+    case 'html-entity-encoder': return <HtmlEntityTool171 />;
+    case 'sort-words': return <SortWordsTool171 />;
+    case 'random-emoji-generator': return <RandomEmojiTool171 />;
+    case 'online-notepad': return <NotepadTool171 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
