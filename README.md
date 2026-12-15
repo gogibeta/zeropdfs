@@ -1378,3 +1378,7 @@ csv-head-tail (header + first/last N rows), csv-rename-columns (old = new header
 ## Batch 164 (2026-12-15) — utils.sbs pack part 14: 6 new tools
 
 remove-punctuation (strip marks, keep apostrophes/hyphens optional), remove-numbers (digits or whole numbers), add-line-breaks (sentence-per-line or width wrap), merge-text-files (three parts, separator + headings), random-letter-generator (seeded, all/vowels/consonants), random-time-generator (seeded window, 12h/24h). text-cleaner/line-break-formatter/random-number checked not SAME. 1244 tools, sitemap 1390. Production 268e6c45, live-verified PASS 6/6. See `muse changes/164th-changes.md`.
+
+## Batch 165 (2026-12-15) — utils.sbs pack part 15: 6 new tools
+
+fake-address-generator (fictional addresses, India/US/UK, seeded), fake-company-generator (industry name banks, seeded), fake-email-generator (reserved example domains only), fake-phone-generator (555 / 07700 900 fictional ranges), expand-text (contractions + abbreviations to full forms), emoji-adder (keyword-matched sentence emoji). random-name/username-generator/shorten-content/emoji-picker/remove-emojis checked not SAME. 1250 tools, sitemap 1396. Production 2db2229c, live-verified PASS 6/6. See `muse changes/165th-changes.md`.
