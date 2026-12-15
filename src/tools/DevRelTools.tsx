@@ -37687,6 +37687,452 @@ function CssUnitTool156() {
   );
 }
 
+/* ============================================================
+   Batch 157 — utils.sbs / school4geeks pack part 7 (watchdog
+   resume, 2026-12-15). Dedupe by function against our 1196
+   tools: subtitle-editor already shifts/syncs subtitles,
+   hex-encoder/hex-decoder cover hex-to-text, csv-analyzer
+   covers column stats, whatsapp-link-generator, typing-speed-
+   test, flashcard-maker, unit-price, weighted-average,
+   duration-calculator, stopwatch, ascii-table, code-point-
+   converter, query-string-parser/builder, json-sort-keys,
+   border-radius, css-shadow and glassmorphism-generator
+   already cover their twins (SAME, skipped). No signature
+   maker (signature-extractor only extracts), random-date,
+   remove-null-JSON, JSON-to-query-string, CSS-reset or
+   meta-viewport generator existed. On-device.
+   ============================================================ */
+
+/* ---- Signature Maker ---- */
+const SIG_EX157 = { name: 'Satwik Samanta', color: '#1d4ed8', width: '3', size: '64' };
+function SignatureMakerTool157() {
+  const [st, setSt] = useLocal120('zp-signature-maker-157', SIG_EX157);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const drawing = useRef(false);
+  const last = useRef<{ x: number; y: number } | null>(null);
+  const [drawn, setDrawn] = useState(false);
+  const pos157 = (e: React.PointerEvent) => {
+    const c = canvasRef.current!;
+    const r = c.getBoundingClientRect();
+    return { x: ((e.clientX - r.left) / r.width) * c.width, y: ((e.clientY - r.top) / r.height) * c.height };
+  };
+  const start157 = (e: React.PointerEvent) => {
+    drawing.current = true;
+    last.current = pos157(e);
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const move157 = (e: React.PointerEvent) => {
+    if (!drawing.current || !last.current || !canvasRef.current) return;
+    const ctx = canvasRef.current.getContext('2d');
+    if (!ctx) return;
+    const p = pos157(e);
+    ctx.strokeStyle = st.color;
+    ctx.lineWidth = Math.max(1, num150(st.width, 3));
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(last.current.x, last.current.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    last.current = p;
+    setDrawn(true);
+  };
+  const clear157 = () => {
+    const c = canvasRef.current;
+    if (c) c.getContext('2d')?.clearRect(0, 0, c.width, c.height);
+    setDrawn(false);
+  };
+  const downloadDrawn157 = () => {
+    canvasRef.current?.toBlob((b) => { if (b) downloadBlob(b, 'signature.png'); }, 'image/png');
+  };
+  const downloadTyped157 = () => {
+    const size = Math.min(160, Math.max(24, num150(st.size, 64)));
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d');
+    if (!ctx) return;
+    ctx.font = 'italic ' + size + 'px "Segoe Script", "Brush Script MT", cursive';
+    c.width = Math.ceil(ctx.measureText(st.name || 'Signature').width) + 48;
+    c.height = Math.ceil(size * 1.8);
+    const ctx2 = c.getContext('2d')!;
+    ctx2.font = 'italic ' + size + 'px "Segoe Script", "Brush Script MT", cursive';
+    ctx2.fillStyle = st.color;
+    ctx2.textBaseline = 'middle';
+    ctx2.fillText(st.name || 'Signature', 24, c.height / 2);
+    c.toBlob((b) => { if (b) downloadBlob(b, 'signature-typed.png'); }, 'image/png');
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draw your signature with a mouse, finger or stylus — or type your name in a script style — and download a transparent PNG for documents.</p>
+      <p className="text-sm" role="status"><strong>Signature maker ready — {drawn ? 'drawing captured, download it below' : 'draw in the box or type your name'}</strong>, then download a transparent PNG.</p>
+      <canvas
+        ref={canvasRef}
+        width={900}
+        height={300}
+        aria-label="Draw your signature here"
+        className="h-[180px] w-full touch-none rounded-xl border border-[#e6e7ea] bg-white dark:border-[#323238]"
+        onPointerDown={start157}
+        onPointerMove={move157}
+        onPointerUp={() => { drawing.current = false; }}
+        onPointerLeave={() => { drawing.current = false; }}
+      />
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Or type your name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Ink colour"><input className={inputCls} type="color" value={st.color} onChange={(e) => set('color', e.target.value)} aria-label="Ink colour" /></Field>
+        <Field label="Pen width (px)"><input className={inputCls} inputMode="numeric" value={st.width} onChange={(e) => set('width', e.target.value)} /></Field>
+        <Field label="Typed size (px)"><input className={inputCls} inputMode="numeric" value={st.size} onChange={(e) => set('size', e.target.value)} /></Field>
+      </div>
+      <div className="rounded-xl border border-[#e6e7ea] bg-white p-4 dark:border-[#323238]" aria-label="Typed signature preview">
+        <span style={{ color: st.color, fontSize: Math.min(96, Math.max(24, num150(st.size, 64))), fontFamily: '"Segoe Script", "Brush Script MT", cursive', fontStyle: 'italic' }}>{st.name || 'Signature'}</span>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={downloadDrawn157}>Download drawn PNG</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={downloadTyped157}>Download typed PNG</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={clear157}>Clear drawing</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SIG_EX157)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — your signature is never uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Random Date Generator ---- */
+const RDATE_EX157 = { start: '2026-01-01', end: '2026-12-31', count: '10', weekdays: 'any', sort: 'yes' };
+function makeDates157(st: any): string[] {
+  const a = Date.parse(st.start + 'T00:00:00Z');
+  const b = Date.parse(st.end + 'T00:00:00Z');
+  if (!isFinite(a) || !isFinite(b) || b < a) return [];
+  const count = Math.min(500, Math.max(1, Math.floor(num150(st.count, 10))));
+  const spanDays = Math.floor((b - a) / 86400000);
+  const out: string[] = [];
+  let guard = 0;
+  while (out.length < count && guard < count * 200) {
+    guard++;
+    const d = new Date(a + Math.floor(Math.random() * (spanDays + 1)) * 86400000);
+    const day = d.getUTCDay();
+    if (st.weekdays === 'weekday' && (day === 0 || day === 6)) continue;
+    if (st.weekdays === 'weekend' && day !== 0 && day !== 6) continue;
+    out.push(d.toISOString().slice(0, 10));
+  }
+  if (st.sort === 'yes') out.sort();
+  return out;
+}
+function RandomDateTool157() {
+  const [st, setSt] = useLocal120('zp-random-date-157', RDATE_EX157);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [dates, setDates] = useState<string[]>(() => makeDates157(RDATE_EX157));
+  const text = dates.map((d, i) => (i + 1) + '. ' + d + ' (' + new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }) + ')').join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate random dates inside any range — for test data, draws, sample schedules or picking a day without arguing about it.</p>
+      <p className="text-sm" role="status"><strong>{dates.length} random dates ready</strong> between {st.start} and {st.end}.</p>
+      <div className="grid gap-3 sm:grid-cols-5">
+        <Field label="Start date"><input className={inputCls} type="date" value={st.start} onChange={(e) => set('start', e.target.value)} /></Field>
+        <Field label="End date"><input className={inputCls} type="date" value={st.end} onChange={(e) => set('end', e.target.value)} /></Field>
+        <Field label="How many"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Days allowed">
+          <select className={inputCls} value={st.weekdays} onChange={(e) => set('weekdays', e.target.value)} aria-label="Days allowed">
+            <option value="any">Any day</option>
+            <option value="weekday">Weekdays only</option>
+            <option value="weekend">Weekends only</option>
+          </select>
+        </Field>
+        <Field label="Sort results">
+          <select className={inputCls} value={st.sort} onChange={(e) => set('sort', e.target.value)} aria-label="Sort results">
+            <option value="yes">Sorted</option>
+            <option value="no">As drawn</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Random dates" text={text || 'Pick a valid start and end date, then generate.'} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => setDates(makeDates157(st))}>Generate new dates</button>
+        <CopyBtn text={dates.join('\n')} label="Copy dates" />
+        <DlBtn text={dates.join('\n') + '\n'} filename="random-dates.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(RDATE_EX157); setDates(makeDates157(RDATE_EX157)); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Remove Null from JSON ---- */
+const RNULL_EX157 = {
+  json: '{\n  "name": "Asha",\n  "email": null,\n  "phone": "",\n  "tags": [],\n  "address": { "city": "Kolkata", "pin": null, "landmark": "" },\n  "orders": [{ "id": 1, "note": null }, null, { "id": 2 }]\n}',
+  emptyText: 'yes',
+  emptyBox: 'yes',
+};
+function cleanJson157(v: any, st: any, counter: { n: number }): any {
+  if (Array.isArray(v)) {
+    const out: any[] = [];
+    for (const item of v) {
+      if (item === null || (st.emptyText === 'yes' && item === '')) { counter.n++; continue; }
+      const cleaned = cleanJson157(item, st, counter);
+      if (st.emptyBox === 'yes' && cleaned !== null && typeof cleaned === 'object' && Object.keys(cleaned).length === 0) { counter.n++; continue; }
+      out.push(cleaned);
+    }
+    return out;
+  }
+  if (v !== null && typeof v === 'object') {
+    const out: Record<string, any> = {};
+    for (const [k, val] of Object.entries(v)) {
+      if (val === null || (st.emptyText === 'yes' && val === '')) { counter.n++; continue; }
+      const cleaned = cleanJson157(val, st, counter);
+      if (st.emptyBox === 'yes' && cleaned !== null && typeof cleaned === 'object' && Object.keys(cleaned).length === 0) { counter.n++; continue; }
+      out[k] = cleaned;
+    }
+    return out;
+  }
+  return v;
+}
+function RemoveNullJsonTool157() {
+  const [st, setSt] = useLocal120('zp-remove-null-json-157', RNULL_EX157);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    try {
+      const counter = { n: 0 };
+      const cleaned = cleanJson157(JSON.parse(st.json), st, counter);
+      return { text: JSON.stringify(cleaned, null, 2), removed: counter.n, ok: true };
+    } catch (e: any) {
+      return { text: 'That is not valid JSON yet — ' + String(e && e.message ? e.message : e), removed: 0, ok: false };
+    }
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Strip null values out of JSON at every depth — and optionally empty strings, empty arrays and empty objects too.</p>
+      <p className="text-sm" role="status"><strong>{r.ok ? 'Cleaned JSON ready — ' + r.removed + ' empty values removed' : 'Waiting for valid JSON'}</strong>.</p>
+      <Field label="JSON to clean">
+        <textarea className={inputCls} rows={8} value={st.json} onChange={(e) => set('json', e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Also remove empty strings">
+          <select className={inputCls} value={st.emptyText} onChange={(e) => set('emptyText', e.target.value)} aria-label="Also remove empty strings">
+            <option value="yes">Yes, remove "" too</option>
+            <option value="no">No, keep ""</option>
+          </select>
+        </Field>
+        <Field label="Also remove empty arrays/objects">
+          <select className={inputCls} value={st.emptyBox} onChange={(e) => set('emptyBox', e.target.value)} aria-label="Also remove empty arrays and objects">
+            <option value="yes">Yes, remove [] and {'{}'} too</option>
+            <option value="no">No, keep them</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Cleaned JSON — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy cleaned JSON" />
+        <DlBtn text={r.text + '\n'} filename="cleaned.json" label="Download .json" type="application/json" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RNULL_EX157)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- JSON to Query String ---- */
+const JQS_EX157 = {
+  json: '{\n  "q": "pdf tools",\n  "page": 2,\n  "filters": { "type": "free", "sort": "new" },\n  "tags": ["pdf", "image"],\n  "exact": true\n}',
+  arrays: 'repeat',
+  prefix: '?',
+};
+function flattenQuery157(v: any, key: string, arrays: string, out: [string, string][]) {
+  if (Array.isArray(v)) {
+    v.forEach((item, i) => {
+      const k = arrays === 'bracket' ? key + '[]' : arrays === 'index' ? key + '[' + i + ']' : key;
+      flattenQuery157(item, k, arrays, out);
+    });
+    return;
+  }
+  if (v !== null && typeof v === 'object') {
+    Object.entries(v).forEach(([k, val]) => flattenQuery157(val, key ? key + '[' + k + ']' : k, arrays, out));
+    return;
+  }
+  if (v === null || v === undefined) return;
+  out.push([key, String(v)]);
+}
+function JsonToQueryTool157() {
+  const [st, setSt] = useLocal120('zp-json-query-157', JQS_EX157);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    try {
+      const pairs: [string, string][] = [];
+      flattenQuery157(JSON.parse(st.json), '', st.arrays, pairs);
+      const qs = pairs.map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+      return { text: (st.prefix === '?' ? '?' : '') + qs, pairs: pairs.length, ok: true };
+    } catch (e: any) {
+      return { text: 'That is not valid JSON yet — ' + String(e && e.message ? e.message : e), pairs: 0, ok: false };
+    }
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a JSON object into a URL query string — nested objects become bracket keys, arrays repeat, everything percent-encoded.</p>
+      <p className="text-sm" role="status"><strong>{r.ok ? 'Query string ready — ' + r.pairs + ' parameters' : 'Waiting for valid JSON'}</strong>.</p>
+      <Field label="JSON object">
+        <textarea className={inputCls} rows={8} value={st.json} onChange={(e) => set('json', e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Array style">
+          <select className={inputCls} value={st.arrays} onChange={(e) => set('arrays', e.target.value)} aria-label="Array style">
+            <option value="repeat">Repeat the key (tags=a&amp;tags=b)</option>
+            <option value="bracket">Bracket key (tags[]=a)</option>
+            <option value="index">Indexed key (tags[0]=a)</option>
+          </select>
+        </Field>
+        <Field label="Leading question mark">
+          <select className={inputCls} value={st.prefix} onChange={(e) => set('prefix', e.target.value)} aria-label="Leading question mark">
+            <option value="?">Include ?</option>
+            <option value="">No prefix</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Query string — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy query string" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JQS_EX157)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CSS Reset Generator ---- */
+const CSSRESET_EX157 = { style: 'modern', dark: 'yes' };
+function cssReset157(st: any): string {
+  const modern = [
+    '/* Modern CSS reset — generated on zeropdf.cv */',
+    '*, *::before, *::after { box-sizing: border-box; }',
+    '* { margin: 0; }',
+    'html { -webkit-text-size-adjust: 100%; }',
+    'body { min-height: 100vh; line-height: 1.5; -webkit-font-smoothing: antialiased; }',
+    'img, picture, video, canvas, svg { display: block; max-width: 100%; }',
+    'input, button, textarea, select { font: inherit; }',
+    'p, h1, h2, h3, h4, h5, h6 { overflow-wrap: break-word; }',
+    'ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }',
+    'a { color: inherit; }',
+    'button { cursor: pointer; background: none; border: 0; }',
+  ];
+  const minimal = [
+    '/* Minimal CSS reset — generated on zeropdf.cv */',
+    '*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }',
+    'body { line-height: 1.5; }',
+    'img, video { max-width: 100%; display: block; }',
+    'input, button, textarea, select { font: inherit; }',
+  ];
+  const strict = [
+    '/* Strict CSS reset — generated on zeropdf.cv */',
+    'html, body, div, span, h1, h2, h3, h4, h5, h6, p, a, img, ul, ol, li,',
+    'form, label, table, tr, td, th, article, aside, footer, header, nav, section {',
+    '  margin: 0; padding: 0; border: 0; font-size: 100%; font: inherit;',
+    '  vertical-align: baseline; box-sizing: border-box;',
+    '}',
+    'article, aside, footer, header, nav, section { display: block; }',
+    'body { line-height: 1; }',
+    'ol, ul { list-style: none; }',
+    'table { border-collapse: collapse; border-spacing: 0; }',
+    'img { max-width: 100%; display: block; }',
+    'input, button, textarea, select { font: inherit; }',
+  ];
+  const lines = st.style === 'minimal' ? minimal : st.style === 'strict' ? strict : modern;
+  if (st.dark === 'yes') {
+    lines.push('', '@media (prefers-reduced-motion: reduce) {', '  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }', '}');
+  }
+  return lines.join('\n') + '\n';
+}
+function CssResetTool157() {
+  const [st, setSt] = useLocal120('zp-css-reset-157', CSSRESET_EX157);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const css = useMemo(() => cssReset157(st), [st]);
+  const name = st.style === 'minimal' ? 'Minimal' : st.style === 'strict' ? 'Strict' : 'Modern';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate a CSS reset to start a project from a clean slate — modern sensible defaults, a tiny minimal version, or a strict everything-zeroed one.</p>
+      <p className="text-sm" role="status"><strong>{name} CSS reset ready — {css.split('\n').length - 1} lines</strong>, paste it at the top of your stylesheet.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Reset style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Reset style">
+            <option value="modern">Modern — sensible defaults</option>
+            <option value="minimal">Minimal — five rules</option>
+            <option value="strict">Strict — zero everything</option>
+          </select>
+        </Field>
+        <Field label="Reduced-motion guard">
+          <select className={inputCls} value={st.dark} onChange={(e) => set('dark', e.target.value)} aria-label="Reduced-motion guard">
+            <option value="yes">Include it</option>
+            <option value="no">Leave it out</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="CSS reset — updates as you pick" text={css} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={css} label="Copy CSS reset" />
+        <DlBtn text={css} filename="reset.css" label="Download reset.css" type="text/css" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSSRESET_EX157)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Meta Viewport Generator ---- */
+const VIEWPORT_EX157 = { width: 'device-width', customWidth: '1200', scale: '1', minScale: '', maxScale: '', scalable: 'yes', fit: 'auto', theme: '#ffffff' };
+function MetaViewportTool157() {
+  const [st, setSt] = useLocal120('zp-meta-viewport-157', VIEWPORT_EX157);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const parts: string[] = [];
+    parts.push('width=' + (st.width === 'custom' ? String(Math.max(200, Math.floor(num150(st.customWidth, 1200)))) : 'device-width'));
+    if (st.scale) parts.push('initial-scale=' + st.scale);
+    if (st.minScale) parts.push('minimum-scale=' + st.minScale);
+    if (st.maxScale) parts.push('maximum-scale=' + st.maxScale);
+    if (st.scalable === 'no') parts.push('user-scalable=no');
+    if (st.fit === 'cover') parts.push('viewport-fit=cover');
+    const tag = '<meta name="viewport" content="' + parts.join(', ') + '">';
+    const theme = st.theme ? '\n<meta name="theme-color" content="' + st.theme + '">' : '';
+    const warn = st.scalable === 'no' || (st.maxScale && num150(st.maxScale, 5) < 2)
+      ? '\n\nWarning: blocking or capping zoom hurts low-vision users and fails WCAG resize checks — most sites should leave zoom alone.'
+      : '\n\nZoom stays available, which is what accessibility guidelines recommend.';
+    return { tag, text: tag + theme + warn, parts: parts.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build the viewport meta tag that makes a page lay out correctly on phones — plus a theme-color tag for the browser chrome.</p>
+      <p className="text-sm" role="status"><strong>Viewport tag ready — {r.parts} settings</strong> for your page head.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Width">
+          <select className={inputCls} value={st.width} onChange={(e) => set('width', e.target.value)} aria-label="Width">
+            <option value="device-width">device-width (responsive)</option>
+            <option value="custom">Fixed pixel width</option>
+          </select>
+        </Field>
+        <Field label="Fixed width (px)"><input className={inputCls} inputMode="numeric" value={st.customWidth} onChange={(e) => set('customWidth', e.target.value)} /></Field>
+        <Field label="Initial scale"><input className={inputCls} inputMode="decimal" value={st.scale} onChange={(e) => set('scale', e.target.value)} /></Field>
+        <Field label="Theme colour"><input className={inputCls} type="color" value={st.theme} onChange={(e) => set('theme', e.target.value)} aria-label="Theme colour" /></Field>
+        <Field label="Minimum scale (optional)"><input className={inputCls} inputMode="decimal" value={st.minScale} onChange={(e) => set('minScale', e.target.value)} /></Field>
+        <Field label="Maximum scale (optional)"><input className={inputCls} inputMode="decimal" value={st.maxScale} onChange={(e) => set('maxScale', e.target.value)} /></Field>
+        <Field label="User can zoom">
+          <select className={inputCls} value={st.scalable} onChange={(e) => set('scalable', e.target.value)} aria-label="User can zoom">
+            <option value="yes">Yes (recommended)</option>
+            <option value="no">No — user-scalable=no</option>
+          </select>
+        </Field>
+        <Field label="Viewport fit">
+          <select className={inputCls} value={st.fit} onChange={(e) => set('fit', e.target.value)} aria-label="Viewport fit">
+            <option value="auto">auto (default)</option>
+            <option value="cover">cover (notch / safe areas)</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Meta tags — updates as you pick" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.tag} label="Copy viewport tag" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(VIEWPORT_EX157)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -38001,6 +38447,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'bulk-password-generator': return <BulkPasswordTool156 />;
     case 'color-mixer': return <ColorMixerTool156 />;
     case 'css-unit-converter': return <CssUnitTool156 />;
+    case 'signature-maker': return <SignatureMakerTool157 />;
+    case 'random-date-generator': return <RandomDateTool157 />;
+    case 'remove-null-json': return <RemoveNullJsonTool157 />;
+    case 'json-to-query-string': return <JsonToQueryTool157 />;
+    case 'css-reset-generator': return <CssResetTool157 />;
+    case 'meta-viewport-generator': return <MetaViewportTool157 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
