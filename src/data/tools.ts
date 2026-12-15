@@ -2033,6 +2033,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "pythagorean-calculator",
+    "name": "Pythagorean Calculator",
+    "desc": "Solve a right-angled triangle \u2014 hypotenuse from two legs, or the missing leg from a leg and the hypotenuse.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "slope-calculator",
+    "name": "Slope Calculator",
+    "desc": "Slope between two points with angle, percentage grade, distance, midpoint and the line equation y = mx + c.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rectangle-calculator",
+    "name": "Rectangle Calculator",
+    "desc": "Rectangle area, perimeter, diagonal and aspect ratio from length and width.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sphere-calculator",
+    "name": "Sphere Calculator",
+    "desc": "Give radius, diameter, circumference, surface or volume and get every other sphere measurement worked out.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "permutation-combination-calculator",
+    "name": "Permutation & Combination Calculator",
+    "desc": "Exact nPr and nCr answers, with and without repetition \u2014 committees, orders and lottery-style picks.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "prime-factorization",
+    "name": "Prime Factorisation",
+    "desc": "Break a whole number into prime factors, with divisor count, divisor sum and Euler's totient.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
