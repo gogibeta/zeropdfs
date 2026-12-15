@@ -1406,3 +1406,7 @@ tiktok-caption-writer (hooks + hashtags, character counts), youtube-tag-generato
 ## Batch 171 (2026-12-15) — utils.sbs pack part 21: 6 new tools
 
 css-filter-generator (9 filter functions, neutral values omitted, live preview), base32-decoder (RFC 4648, padding optional), html-entity-encoder (named/decimal/hex), sort-words (A-Z/Z-A/length, dedupe), random-emoji-generator (seeded, by category), online-notepad (autosaved, counts, .txt download). css-shadow/sepia-filter/base32-encoder/html-decode/sort-lines/emoji-picker/meeting-notes-formatter checked not SAME. 1286 tools, sitemap 1432. Production 28429afa, live-verified PASS 6/6. See `muse changes/171st-changes.md`.
+
+## Batch 172 (2026-12-15) — utils.sbs pack part 22: 6 new tools
+
+reverse-words (per line or whole text), random-yes-no (seeded best-of flips), youtube-timestamp-link (share/watch/embed start-at links), split-text (numbered parts by words/chars/lines), text-randomizer (seeded word/character shuffle), faq-schema-generator (Q:/A: blocks to FAQPage JSON-LD). reverse-text/random-picker/youtube-timestamp-chapters/thread-splitter/shuffle-lines/schema-jsonld-generator checked not SAME; team-picker/html-entity-reference caught as duplicates of team-generator/special-character-picker and replaced pre-documentation. 1292 tools, sitemap 1438. Production 4c8b776a, live-verified PASS 6/6. See `muse changes/172nd-changes.md`.
