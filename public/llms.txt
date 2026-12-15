@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1340 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1370 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1340 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1370 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -346,6 +346,12 @@
 - [Text Encoding Converter](https://zeropdf.cv/text-encoding-converter/): Compare text as UTF-8, UTF-16, ISO-8859-1 and Windows-1252 bytes, hex and base64.
 - [Secret Scanner](https://zeropdf.cv/secret-scanner/): Scan pasted code for leaked API keys, tokens and private keys before you share it.
 - [Base64 to Image](https://zeropdf.cv/base64-to-image/): Decode a base64 string or data URI back into an image with preview and download.
+- [Twitter Card Generator](https://zeropdf.cv/twitter-card-generator/): Generate Twitter / X card meta tags with a live preview and title and description length checks.
+- [Fake Name Generator](https://zeropdf.cv/fake-name-generator/): Generate one complete fictional identity with reserved example email and 555 phone for test data.
+- [Unicode Lookup](https://zeropdf.cv/unicode-lookup/): Look up Unicode characters by name, group or code point, with HTML entity and JavaScript escape.
+- [File to Base64](https://zeropdf.cv/file-to-base64/): Convert any file to Base64 text or a data URI on your device, with 76-character wrapping for email and PEM.
+- [HTML Entity Reference](https://zeropdf.cv/html-entity-reference/): Search HTML entities by name, description or character, with named, decimal and hexadecimal forms.
+- [CSV Column Stats](https://zeropdf.cv/csv-column-stats/): Profile each CSV column with filled, empty and unique counts plus min, max, average and sum for numbers.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
@@ -387,6 +393,8 @@
 - [Password Entropy Analyzer](https://zeropdf.cv/password-entropy-analyzer/): Calculate exact Shannon entropy bits and brute-force crack time locally.
 - [Luhn Checksum Validator](https://zeropdf.cv/luhn-card-validator/): Validate credit/debit card numbers offline using the Luhn mod-10 algorithm.
 - [PEM Certificate Inspector](https://zeropdf.cv/pem-cert-inspector/): Inspect X.509 PEM certificate headers, length, and SHA-256 fingerprint.
+- [Password Strength Checker](https://zeropdf.cv/password-strength-checker/): Score a password out of 100 with entropy, crack-time estimate and exact fixes, checked on your device only.
+- [Wi-Fi Password Generator](https://zeropdf.cv/wifi-password-generator/): Generate WPA-length Wi-Fi passphrases as memorable word phrases or fully random strings, 8 to 63 characters.
 
 ## Text & Markdown (https://zeropdf.cv/category/text-and-markdown/)
 
@@ -550,6 +558,12 @@
 - [Readability & Essay Grade Checker](https://zeropdf.cv/readability-score-checker/): Check Flesch Reading Ease, Flesch-Kincaid, Gunning Fog, SMOG, Coleman-Liau, ARI, long sentences, and passive voice privately.
 - [Essay Outline Generator](https://zeropdf.cv/essay-outline-generator/): Turn a topic, thesis and main points into a full essay outline with counterargument.
 - [Writing Title Generator](https://zeropdf.cv/writing-title-generator/): Title ideas for a story, essay or poem from a short description of what it is about.
+- [Caption Generator](https://zeropdf.cv/caption-generator/): Create caption options in warm, playful, short and question-hook tones from what your post is about.
+- [Story Starter Generator](https://zeropdf.cv/story-starter-generator/): Generate eight story opening lines from a genre, hero, setting and one charged object.
+- [YouTube Title Generator](https://zeropdf.cv/youtube-title-generator/): Generate ten YouTube title options from a topic and keyword, with character counts for truncation.
+- [DOCX to HTML](https://zeropdf.cv/docx-to-html/): Convert a Word .docx to clean semantic HTML with headings, lists and links kept, entirely on your device.
+- [DOCX to Text](https://zeropdf.cv/docx-to-text/): Extract plain text from a Word .docx with paragraphs and line breaks kept, entirely on your device.
+- [Text to DOCX](https://zeropdf.cv/text-to-docx/): Turn plain text into a real Word .docx with headings from # lines, generated on your device.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -786,6 +800,7 @@
 - [Japan Corporate Number (法人番号) & T-Number Validator](https://zeropdf.cv/houjin-bangou-validator/): Verify 13-digit Japanese Corporate Numbers and Qualified Invoice T-Numbers locally using official check-digit math.
 - [French SIREN / TVA Intracommunautaire / NIR Validator](https://zeropdf.cv/verificateur-siren-tva-nir/): Compute French intra-EU VAT (TVA) from a 9-digit SIREN or validate 15-digit NIR Sécurité Sociale check keys.
 - [India GSTIN Validator & State/PAN Decoder](https://zeropdf.cv/india-gstin-validator-decoder/): Validate 15-character Indian GSTIN numbers locally and decode the state code, PAN, and entity number.
+- [Team Picker](https://zeropdf.cv/team-picker/): Split a roster into balanced teams with a snake-style deal, then reshuffle, copy or download the split.
 
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
@@ -950,6 +965,16 @@
 - [Billboard Mockup](https://zeropdf.cv/billboard-mockup/): Show a campaign headline or image on a roadside billboard and download a PNG.
 - [Packaging Box Mockup](https://zeropdf.cv/packaging-box-mockup/): Place artwork on a standing product box mockup and download a PNG.
 - [Tote Bag Mockup](https://zeropdf.cv/tote-bag-mockup/): Show a logo or illustration on a canvas tote bag mockup and download a PNG.
+- [App Store Screenshot Mockup](https://zeropdf.cv/app-store-screenshot-mockup/): Frame an app screenshot in a phone on an App Store style listing card and download a PNG.
+- [Play Store Screenshot Mockup](https://zeropdf.cv/play-store-screenshot-mockup/): Frame an app screenshot in a phone on a Google Play style listing card and download a PNG.
+- [Desktop Monitor Mockup](https://zeropdf.cv/desktop-monitor-mockup/): Show a screenshot or artwork on a desktop monitor mockup and download a PNG.
+- [Dual Monitor Mockup](https://zeropdf.cv/dual-monitor-mockup/): Show a screenshot or artwork across a dual-monitor desk setup and download a PNG.
+- [Poster Wall Mockup](https://zeropdf.cv/poster-wall-mockup/): Hang poster art in a frame on a gallery wall mockup and download a PNG.
+- [Tablet Mockup](https://zeropdf.cv/tablet-mockup/): Show a screenshot, ebook page or artwork on a tablet mockup and download a PNG.
+- [Polaroid Frame](https://zeropdf.cv/polaroid-frame/): Drop a photo into a classic instant-film frame with a handwritten caption, date line and film look, then download a PNG.
+- [Instagram Story Mockup](https://zeropdf.cv/instagram-story-mockup/): Place artwork into a phone-sized Instagram story frame with progress bars, handle and reply box, then download a PNG.
+- [Vintage Photo](https://zeropdf.cv/vintage-photo/): Apply an old-film look with fade, grain, vignette and warmth, using decade presets, and download a PNG.
+- [Email QR Code](https://zeropdf.cv/email-qr-code/): Make a QR code that opens a ready-to-send email with address, subject and message pre-filled, as a PNG.
 
 ## Audio & Video (https://zeropdf.cv/category/audio-and-video/)
 
@@ -1024,6 +1049,9 @@
 - [MP3 to MIDI (melody)](https://zeropdf.cv/mp3-to-midi/): Free browser-based MP3 to MIDI (melody). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [Audio to Base64](https://zeropdf.cv/audio-to-base64/): Encode an audio file to base64 or a data URI with a playable preview.
 - [Base64 to Audio](https://zeropdf.cv/base64-to-audio/): Decode a base64 string or data URI back into audio with playable preview and download.
+- [Ringtone Maker](https://zeropdf.cv/ringtone-maker/): Trim a song to a 15, 30 or 40 second phone ringtone with fade in and out, and export it as WAV.
+- [Audio Equalizer](https://zeropdf.cv/audio-equalizer/): Apply low, mid and high shelf adjustments with presets like bass boost and podcast voice, then export WAV.
+- [Images to Video](https://zeropdf.cv/images-to-video/): Turn images into a slideshow WebM video in the browser, with seconds per image and 16:9, square or vertical sizes.
 
 ## Calculators & Time (https://zeropdf.cv/category/calculators-and-time/)
 
@@ -1241,6 +1269,7 @@
 - [Fuel Economy Converter](https://zeropdf.cv/fuel-economy-converter/): Convert between US mpg, imperial mpg, litres per 100 km and km per litre.
 - [Acceleration Converter](https://zeropdf.cv/acceleration-converter/): Convert acceleration between m/s², g-force, ft/s² and mph per second.
 - [Density Converter](https://zeropdf.cv/density-converter/): Convert density between kg/m³, g/cm³, kg/L and pounds per cubic foot.
+- [Subtract Days From Date](https://zeropdf.cv/subtract-days-from-date/): Count backwards from a date by days, weeks, months or years, with a business-days option and milestones.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
@@ -1359,6 +1388,7 @@
 - [Zero-Ink Print Saver PDF](https://zeropdf.cv/zero-ink-pdf/): Convert dark slides & heavy-background PDFs into crisp white ink-saving printouts (saves 70% ink).
 - [Deskew PDF](https://zeropdf.cv/deskew-pdf/): Automatically detect and straighten crooked or tilted scanned PDF pages right in your browser with live alignment preview.
 - [Grayscale PDF](https://zeropdf.cv/grayscale-pdf/): Convert color PDF pages to print-ready grayscale, ink-saver high-contrast, or crisp black-and-white offline with zero uploads.
+- [PDF Page Count](https://zeropdf.cv/pdf-page-count/): Count a PDF's pages and see every page size, rotation, title and author without opening an editor.
 
 ## Edit & Annotate (https://zeropdf.cv/category/edit-and-annotate/)
 
