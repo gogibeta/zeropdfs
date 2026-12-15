@@ -36369,6 +36369,343 @@ function PrimeFactorTool152() {
   );
 }
 
+/* ============================================================
+   BATCH 153 — utils.sbs pack part 3 (watchdog resume 2026-12-15).
+   Dedupe by function: calorie-calculator already covers BMR/TDEE
+   (Mifflin-St Jeor + activity multiplier), bmi/body-fat/macro
+   calculators exist, week-number/working-days/savings-goal/
+   simple-interest exist, ohms-law/golden-ratio/weighted-average
+   exist (SAME, skipped). No heart-rate-zone, waist-hip-ratio,
+   lean-body-mass, calories-burned (MET), point/lat-long distance
+   or credit-card payoff tool existed. Everything on-device.
+   ============================================================ */
+
+/* ---- Heart Rate Zones (Karvonen, from age + resting HR) ---- */
+const HRZ_EX153 = { age: '30', resting: '60' };
+function HeartRateZonesTool153() {
+  const [st, setSt] = useLocal120('zp-heart-rate-zones-153', HRZ_EX153);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const age = Math.min(110, Math.max(5, num150(st.age, 30)));
+    const resting = Math.min(120, Math.max(30, num150(st.resting, 60)));
+    const maxHr = 220 - age;
+    const tanaka = Math.round(208 - 0.7 * age);
+    const reserve = Math.max(0, maxHr - resting);
+    const zones = [
+      { name: 'Zone 1 · Recovery', lo: 0.5, hi: 0.6 },
+      { name: 'Zone 2 · Fat burn / base', lo: 0.6, hi: 0.7 },
+      { name: 'Zone 3 · Aerobic', lo: 0.7, hi: 0.8 },
+      { name: 'Zone 4 · Threshold', lo: 0.8, hi: 0.9 },
+      { name: 'Zone 5 · VO₂ max', lo: 0.9, hi: 1.0 },
+    ].map((z) => ({ ...z, loBpm: Math.round(resting + reserve * z.lo), hiBpm: Math.round(resting + reserve * z.hi) }));
+    const text = [
+      'Age ' + age + ', resting heart rate ' + resting + ' bpm',
+      '• Estimated max heart rate: ' + maxHr + ' bpm (220 − age) · Tanaka estimate: ' + tanaka + ' bpm',
+      '• Heart-rate reserve (Karvonen): ' + reserve + ' bpm',
+      ...zones.map((z) => '• ' + z.name + ' (' + Math.round(z.lo * 100) + '–' + Math.round(z.hi * 100) + '%): ' + z.loBpm + '–' + z.hiBpm + ' bpm'),
+      'Estimates only — a measured max heart rate beats any formula. Not medical advice.',
+    ].join('\n');
+    return { maxHr, tanaka, zones, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Your five training heart-rate zones by the Karvonen method — age and resting heart rate in, zone ranges in bpm out.</p>
+      <p className="text-sm" role="status"><strong>Max heart rate {r.maxHr} bpm</strong> — Zone 2 (fat burn) {r.zones[1].loBpm}–{r.zones[1].hiBpm} bpm, Zone 4 (threshold) {r.zones[3].loBpm}–{r.zones[3].hiBpm} bpm.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Age (years)"><input className={inputCls} inputMode="numeric" value={st.age} onChange={(e) => set('age', e.target.value)} /></Field>
+        <Field label="Resting heart rate (bpm)"><input className={inputCls} inputMode="numeric" value={st.resting} onChange={(e) => set('resting', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(HRZ_EX153)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Waist-Hip Ratio (WHO risk bands + waist-to-height) ---- */
+const WHR_EX153 = { waist: '80', hip: '100', height: '175', sex: 'male' };
+function WaistHipTool153() {
+  const [st, setSt] = useLocal120('zp-waist-hip-153', WHR_EX153);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const waist = Math.max(0, num150(st.waist));
+    const hip = Math.max(0, num150(st.hip));
+    const height = Math.max(0, num150(st.height));
+    const ratio = hip > 0 ? waist / hip : 0;
+    const whtr = height > 0 ? waist / height : 0;
+    const cut = st.sex === 'female' ? 0.85 : 0.9;
+    const band = ratio <= 0 ? '—' : ratio < cut - 0.05 ? 'low' : ratio < cut ? 'moderate' : 'high';
+    const text = waist > 0 && hip > 0 ? [
+      'Waist ' + fmt152(waist, 1) + ' cm, hip ' + fmt152(hip, 1) + ' cm (' + st.sex + ')',
+      '• Waist-hip ratio: ' + fmt152(ratio, 3) + ' — ' + band + ' risk band (WHO cut-off for ' + (st.sex === 'female' ? 'women' : 'men') + ': under ' + cut.toFixed(2) + ')',
+      height > 0 ? '• Waist-to-height ratio: ' + fmt152(whtr, 3) + ' — ' + (whtr < 0.5 ? 'under 0.5, the healthy side of the line' : '0.5 or over; keeping waist under half your height is the usual target') : '• Add your height for the waist-to-height ratio.',
+      '• Waist at the cut-off for your hips: ' + fmt152(hip * cut, 1) + ' cm',
+      'Screening ratios only, not a diagnosis.',
+    ].join('\n') : 'Enter waist and hip measurements in cm.';
+    return { ratio, band, cut, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Waist-hip ratio with the WHO risk bands, plus waist-to-height — a better belly-fat signal than weight alone.</p>
+      <p className="text-sm" role="status">{r.ratio > 0
+        ? <><strong>Waist-hip ratio {fmt152(r.ratio, 2)} — {r.band} risk band</strong> for {st.sex === 'female' ? 'women' : 'men'} (cut-off {r.cut.toFixed(2)}).</>
+        : <strong>Enter waist and hip measurements.</strong>}</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Waist (cm)"><input className={inputCls} inputMode="decimal" value={st.waist} onChange={(e) => set('waist', e.target.value)} /></Field>
+        <Field label="Hip (cm)"><input className={inputCls} inputMode="decimal" value={st.hip} onChange={(e) => set('hip', e.target.value)} /></Field>
+        <Field label="Height (cm)"><input className={inputCls} inputMode="decimal" value={st.height} onChange={(e) => set('height', e.target.value)} /></Field>
+        <Field label="Sex">
+          <select className={inputCls} value={st.sex} onChange={(e) => set('sex', e.target.value)}>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WHR_EX153)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Lean Body Mass (Boer / James / Hume) ---- */
+const LBM_EX153 = { weight: '70', height: '175', sex: 'male' };
+function LeanBodyMassTool153() {
+  const [st, setSt] = useLocal120('zp-lean-body-mass-153', LBM_EX153);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const w = Math.max(0, num150(st.weight));
+    const h = Math.max(0, num150(st.height));
+    const male = st.sex !== 'female';
+    const boer = male ? 0.407 * w + 0.267 * h - 19.2 : 0.252 * w + 0.473 * h - 48.3;
+    const james = male ? 1.1 * w - 128 * Math.pow(w / h, 2) : 1.07 * w - 148 * Math.pow(w / h, 2);
+    const hume = male ? 0.32810 * w + 0.33929 * h - 29.5336 : 0.29569 * w + 0.41813 * h - 43.2933;
+    const fat = w - boer;
+    const fatPct = w > 0 ? fat / w * 100 : 0;
+    const text = w > 0 && h > 0 ? [
+      'Weight ' + fmt152(w, 1) + ' kg, height ' + fmt152(h, 0) + ' cm (' + st.sex + ')',
+      '• Lean body mass (Boer): ' + fmt152(boer, 1) + ' kg — ' + fmt152(w > 0 ? boer / w * 100 : 0, 1) + '% of body weight',
+      '• James formula: ' + fmt152(james, 1) + ' kg · Hume formula: ' + fmt152(hume, 1) + ' kg',
+      '• Implied fat mass: ' + fmt152(fat, 1) + ' kg (' + fmt152(fatPct, 1) + '% body fat by Boer)',
+      'Formulas estimate from weight and height only — a DEXA or caliper test measures it.',
+    ].join('\n') : 'Enter weight and height.';
+    return { boer, fatPct, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Lean body mass from weight and height — Boer, James and Hume formulas side by side, with the implied fat mass.</p>
+      <p className="text-sm" role="status"><strong>Lean body mass {fmt152(r.boer, 1)} kg</strong> — about {fmt152(100 - r.fatPct, 0)}% of {fmt152(num150(st.weight), 0)} kg (Boer formula).</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Weight (kg)"><input className={inputCls} inputMode="decimal" value={st.weight} onChange={(e) => set('weight', e.target.value)} /></Field>
+        <Field label="Height (cm)"><input className={inputCls} inputMode="decimal" value={st.height} onChange={(e) => set('height', e.target.value)} /></Field>
+        <Field label="Sex">
+          <select className={inputCls} value={st.sex} onChange={(e) => set('sex', e.target.value)}>
+            <option value="male">Male</option>
+            <option value="female">Female</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LBM_EX153)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Calories Burned (MET-based activity burn) ---- */
+const MET153: Record<string, { label: string; met: number }> = {
+  walking: { label: 'Walking (brisk, 6 km/h)', met: 4.3 },
+  running: { label: 'Running (10 km/h)', met: 9.8 },
+  cycling: { label: 'Cycling (moderate)', met: 8.0 },
+  swimming: { label: 'Swimming (laps, moderate)', met: 8.3 },
+  yoga: { label: 'Yoga', met: 2.5 },
+  weights: { label: 'Weight training', met: 5.0 },
+  badminton: { label: 'Badminton', met: 5.5 },
+  football: { label: 'Football', met: 7.0 },
+  dancing: { label: 'Dancing', met: 5.5 },
+  housework: { label: 'Housework / cleaning', met: 3.3 },
+};
+const BURN_EX153 = { activity: 'running', weight: '70', minutes: '30' };
+function CaloriesBurnedTool153() {
+  const [st, setSt] = useLocal120('zp-calories-burned-153', BURN_EX153);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const act = MET153[st.activity] || MET153.running;
+    const w = Math.max(0, num150(st.weight));
+    const mins = Math.max(0, num150(st.minutes));
+    const kcal = act.met * w * mins / 60;
+    const text = [
+      act.label + ' — ' + act.met + ' MET, ' + fmt152(w, 0) + ' kg, ' + fmt152(mins, 0) + ' minutes',
+      '• Calories burned: ' + fmt152(kcal, 0) + ' kcal',
+      '• Rate: ' + fmt152(mins > 0 ? kcal / mins : 0, 1) + ' kcal/min · ' + fmt152(act.met * w, 0) + ' kcal/hour',
+      '• To burn 500 kcal at this pace: ' + fmt152(act.met * w > 0 ? 500 / (act.met * w) * 60 : 0, 0) + ' minutes',
+      'MET values are population averages — your real burn varies with fitness and intensity.',
+    ].join('\n');
+    return { act, kcal, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Calories burned by activity, weight and minutes, using standard MET values — walking to football.</p>
+      <p className="text-sm" role="status"><strong>{fmt152(r.kcal, 0)} kcal burned</strong> — {r.act.label.toLowerCase()} for {fmt152(num150(st.minutes), 0)} minutes at {fmt152(num150(st.weight), 0)} kg.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Activity">
+          <select className={inputCls} value={st.activity} onChange={(e) => set('activity', e.target.value)}>
+            {Object.entries(MET153).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+          </select>
+        </Field>
+        <Field label="Weight (kg)"><input className={inputCls} inputMode="decimal" value={st.weight} onChange={(e) => set('weight', e.target.value)} /></Field>
+        <Field label="Minutes"><input className={inputCls} inputMode="decimal" value={st.minutes} onChange={(e) => set('minutes', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BURN_EX153)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Distance Calculator (2D/3D points + lat/long haversine) ---- */
+const DIST_EX153 = { mode: 'points', x1: '0', y1: '0', z1: '0', x2: '3', y2: '4', z2: '0', lat1: '28.6139', lon1: '77.2090', lat2: '19.0760', lon2: '72.8777' };
+function DistanceTool153() {
+  const [st, setSt] = useLocal120('zp-distance-153', DIST_EX153);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    if (st.mode === 'latlong') {
+      const la1 = num150(st.lat1) * Math.PI / 180; const la2 = num150(st.lat2) * Math.PI / 180;
+      const dla = (num150(st.lat2) - num150(st.lat1)) * Math.PI / 180;
+      const dlo = (num150(st.lon2) - num150(st.lon1)) * Math.PI / 180;
+      const a = Math.sin(dla / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dlo / 2) ** 2;
+      const km = 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const text = [
+        'From (' + st.lat1 + ', ' + st.lon1 + ') to (' + st.lat2 + ', ' + st.lon2 + ')',
+        '• Great-circle distance: ' + fmt152(km, 1) + ' km (' + fmt152(km * 0.621371, 1) + ' miles)',
+        '• In metres: ' + fmt152(km * 1000, 0) + ' m · nautical miles: ' + fmt152(km / 1.852, 1),
+        'Straight line over the Earth — road distance will be longer.',
+      ].join('\n');
+      return { headline: 'Distance ' + fmt152(km, 1) + ' km', sub: fmt152(km * 0.621371, 1) + ' miles, great-circle', text };
+    }
+    const dx = num150(st.x2) - num150(st.x1);
+    const dy = num150(st.y2) - num150(st.y1);
+    const dz = num150(st.z2) - num150(st.z1);
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const mx = (num150(st.x1) + num150(st.x2)) / 2;
+    const my = (num150(st.y1) + num150(st.y2)) / 2;
+    const mz = (num150(st.z1) + num150(st.z2)) / 2;
+    const text = [
+      'Points (' + st.x1 + ', ' + st.y1 + ', ' + st.z1 + ') and (' + st.x2 + ', ' + st.y2 + ', ' + st.z2 + ')',
+      '• Distance: ' + fmt152(d, 6) + ' units',
+      '• Δx ' + fmt152(dx) + ', Δy ' + fmt152(dy) + ', Δz ' + fmt152(dz),
+      '• Midpoint: (' + fmt152(mx) + ', ' + fmt152(my) + ', ' + fmt152(mz) + ')',
+      'Set both z values to 0 for a flat 2D distance.',
+    ].join('\n');
+    return { headline: 'Distance ' + fmt152(d) + ' units', sub: 'Δx ' + fmt152(dx) + ', Δy ' + fmt152(dy) + (dz !== 0 ? ', Δz ' + fmt152(dz) : ''), text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Distance between two points in 2D or 3D, or between two latitude/longitude places on Earth.</p>
+      <p className="text-sm" role="status"><strong>{r.headline}</strong> — {r.sub}.</p>
+      <Field label="Mode">
+        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
+          <option value="points">Points (x, y, z)</option>
+          <option value="latlong">Places (latitude, longitude)</option>
+        </select>
+      </Field>
+      {st.mode === 'latlong' ? (
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Field label="Latitude 1"><input className={inputCls} inputMode="decimal" value={st.lat1} onChange={(e) => set('lat1', e.target.value)} /></Field>
+          <Field label="Longitude 1"><input className={inputCls} inputMode="decimal" value={st.lon1} onChange={(e) => set('lon1', e.target.value)} /></Field>
+          <Field label="Latitude 2"><input className={inputCls} inputMode="decimal" value={st.lat2} onChange={(e) => set('lat2', e.target.value)} /></Field>
+          <Field label="Longitude 2"><input className={inputCls} inputMode="decimal" value={st.lon2} onChange={(e) => set('lon2', e.target.value)} /></Field>
+        </div>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <Field label="x₁"><input className={inputCls} inputMode="decimal" value={st.x1} onChange={(e) => set('x1', e.target.value)} /></Field>
+          <Field label="y₁"><input className={inputCls} inputMode="decimal" value={st.y1} onChange={(e) => set('y1', e.target.value)} /></Field>
+          <Field label="z₁"><input className={inputCls} inputMode="decimal" value={st.z1} onChange={(e) => set('z1', e.target.value)} /></Field>
+          <Field label="x₂"><input className={inputCls} inputMode="decimal" value={st.x2} onChange={(e) => set('x2', e.target.value)} /></Field>
+          <Field label="y₂"><input className={inputCls} inputMode="decimal" value={st.y2} onChange={(e) => set('y2', e.target.value)} /></Field>
+          <Field label="z₂"><input className={inputCls} inputMode="decimal" value={st.z2} onChange={(e) => set('z2', e.target.value)} /></Field>
+        </div>
+      )}
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(DIST_EX153)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Credit Card Payoff (months + interest at a fixed payment) ---- */
+const CCP_EX153 = { balance: '50000', apr: '42', payment: '5000' };
+function CreditCardPayoffTool153() {
+  const [st, setSt] = useLocal120('zp-credit-card-payoff-153', CCP_EX153);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const balance = Math.max(0, num150(st.balance));
+    const apr = Math.max(0, num150(st.apr));
+    const payment = Math.max(0, num150(st.payment));
+    const monthlyRate = apr / 100 / 12;
+    const firstInterest = balance * monthlyRate;
+    const never = balance > 0 && payment <= firstInterest;
+    let months = 0; let interest = 0; let bal = balance; let lastPayment = 0;
+    while (bal > 0 && months < 1200 && !never) {
+      const i = bal * monthlyRate;
+      interest += i;
+      const due = bal + i;
+      lastPayment = Math.min(payment, due);
+      bal = due - lastPayment;
+      months++;
+    }
+    const payoff = new Date();
+    payoff.setMonth(payoff.getMonth() + months);
+    const payoffLabel = payoff.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    const text = balance <= 0 ? 'Enter a card balance.' : never ? [
+      'Balance ₹' + fmt152(balance, 0) + ' at ' + fmt152(apr, 1) + '% APR, paying ₹' + fmt152(payment, 0) + '/month',
+      '• This payment never clears the card — the first month alone adds ₹' + fmt152(firstInterest, 0) + ' of interest.',
+      '• Pay more than ₹' + fmt152(firstInterest, 0) + '/month to start reducing the balance.',
+    ].join('\n') : [
+      'Balance ₹' + fmt152(balance, 0) + ' at ' + fmt152(apr, 1) + '% APR, paying ₹' + fmt152(payment, 0) + '/month',
+      '• Debt-free in ' + months + ' months (' + payoffLabel + '), last payment ₹' + fmt152(lastPayment, 0),
+      '• Total interest: ₹' + fmt152(interest, 0) + ' · total paid: ₹' + fmt152(balance + interest, 0),
+      '• Paying ₹' + fmt152(payment * 2, 0) + '/month instead would clear it far sooner — try it above.',
+      'Assumes no new spending and the same APR throughout.',
+    ].join('\n');
+    return { never, months, interest, payoffLabel, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How long a credit-card balance really takes to clear at a fixed monthly payment — and what the interest costs you.</p>
+      <p className="text-sm" role="status">{r.never
+        ? <strong>This payment never clears the card</strong>
+        : <><strong>Debt-free in {r.months} months</strong> — total interest ₹{fmt152(r.interest, 0)} on ₹{fmt152(num150(st.balance), 0)}, clear by {r.payoffLabel}.</>}</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Balance (₹)"><input className={inputCls} inputMode="decimal" value={st.balance} onChange={(e) => set('balance', e.target.value)} /></Field>
+        <Field label="APR (% per year)"><input className={inputCls} inputMode="decimal" value={st.apr} onChange={(e) => set('apr', e.target.value)} /></Field>
+        <Field label="Monthly payment (₹)"><input className={inputCls} inputMode="decimal" value={st.payment} onChange={(e) => set('payment', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CCP_EX153)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -36659,6 +36996,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'sphere-calculator': return <SphereTool152 />;
     case 'permutation-combination-calculator': return <PermutationTool152 />;
     case 'prime-factorization': return <PrimeFactorTool152 />;
+    case 'heart-rate-zones': return <HeartRateZonesTool153 />;
+    case 'waist-hip-ratio': return <WaistHipTool153 />;
+    case 'lean-body-mass': return <LeanBodyMassTool153 />;
+    case 'calories-burned-calculator': return <CaloriesBurnedTool153 />;
+    case 'distance-calculator': return <DistanceTool153 />;
+    case 'credit-card-payoff-calculator': return <CreditCardPayoffTool153 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
