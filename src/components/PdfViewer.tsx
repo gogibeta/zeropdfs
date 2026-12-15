@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from './Layout';
@@ -269,6 +269,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const bytesRef = useRef<Uint8Array | null>(null);
+  const exportOwner = useRef<symbol | null>(null);
   const renderToken = useRef(0);
   const thumbsToken = useRef(0);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -280,6 +281,14 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
 
   const annotCount = Object.values(annotations).reduce((n, arr) => n + arr.length, 0);
 
+  const setSourceBytes = useCallback((bytes: Uint8Array | null) => {
+    exportOwner.current = null;
+    bytesRef.current = bytes;
+    setDownloading(false);
+  }, []);
+
+  useLayoutEffect(() => () => { exportOwner.current = null; }, []);
+
   const closeDoc = useCallback(() => {
     try { pdf?.destroy?.(); } catch {}
     setPdf(null);
@@ -290,7 +299,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
     setZoomText('100');
     setPreviewZoom(null);
     setRotation(0);
-    bytesRef.current = null;
+    setSourceBytes(null);
     setSourceName('');
     setSourceSize(0);
     setNeedPassword(false);
@@ -302,7 +311,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
     histRef.current = { undo: [], redo: [] };
     setHistVersion((v) => v + 1);
     setSourceId('');
-  }, [pdf]);
+  }, [pdf, setSourceBytes]);
 
   useEffect(() => () => { try { pdf?.destroy?.(); } catch {} }, [pdf]);
 
@@ -313,7 +322,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
     setLoadLabel('Opening PDF…');
     try {
       const doc = await loadPdfJs(bytes, pwd);
-      bytesRef.current = bytes;
+      setSourceBytes(bytes);
       setPdf(doc);
       setNumPages(doc.numPages);
       setPage(1);
@@ -335,7 +344,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
       setHistVersion((v) => v + 1);
     } catch (e: any) {
       if (e && (e.name === 'PasswordException' || /password/i.test(String(e.message || '')))) {
-        bytesRef.current = bytes;
+        setSourceBytes(bytes);
         setSourceName(name);
         setSourceSize(bytes.length);
         setSourceId(id);
@@ -347,7 +356,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setSourceBytes]);
 
   useEffect(() => { annotationsRef.current = annotations; }, [annotations]);
 
@@ -715,32 +724,41 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
 
   // ---- download the annotated PDF (vector first, raster fallback) ----
   const downloadAnnotated = useCallback(async () => {
-    if (!pdf || !bytesRef.current || !annotCount) return;
+    const sourceBytes = bytesRef.current;
+    if (!pdf || !sourceBytes || !annotCount || exportOwner.current) return;
+    const owner = Symbol();
+    exportOwner.current = owner;
+    const isCurrent = () => exportOwner.current === owner && bytesRef.current === sourceBytes;
     setDownloading(true);
     setError('');
     try {
-      const doc = await PDFDocument.load(bytesRef.current.slice(), { ignoreEncryption: true });
-      const font = await doc.embedFont(StandardFonts.Helvetica);
-      const pages = doc.getPages();
-      for (let i = 0; i < pages.length; i++) {
-        const list = annotations[i + 1];
-        if (!list?.length) continue;
-        const pg = pages[i];
-        const { width: W, height: H } = pg.getSize();
-        for (const a of list) drawVectorAnnot(pg, a, W, H, rotation, cssSizeRef.current.w, font);
-      }
-      const out = await doc.save();
       const base = (sourceName || 'document.pdf').replace(/\.pdf$/i, '');
-      downloadBytes(out, `${base}-annotated.pdf`, 'application/pdf');
-      return;
-    } catch (e) {
-      // Vector write failed (e.g. unusual PDF structure) — raster fallback.
-    }
-    try {
+      try {
+        const doc = await PDFDocument.load(sourceBytes.slice(), { ignoreEncryption: true });
+        if (!isCurrent()) return;
+        const font = await doc.embedFont(StandardFonts.Helvetica);
+        if (!isCurrent()) return;
+        const pages = doc.getPages();
+        for (let i = 0; i < pages.length; i++) {
+          const list = annotations[i + 1];
+          if (!list?.length) continue;
+          const pg = pages[i];
+          const { width: W, height: H } = pg.getSize();
+          for (const a of list) drawVectorAnnot(pg, a, W, H, rotation, cssSizeRef.current.w, font);
+        }
+        const out = await doc.save();
+        if (isCurrent()) downloadBytes(out, `${base}-annotated.pdf`, 'application/pdf');
+        return;
+      } catch {
+        // Vector write failed (e.g. unusual PDF structure) — raster fallback.
+      }
+      if (!isCurrent()) return;
       const doc = await PDFDocument.create();
       const scale = numPages > 50 ? 2 : 3;
+      if (!isCurrent()) return;
       for (let i = 1; i <= numPages; i++) {
         const canvas = await renderPageCanvas(pdf, i, scale, rotation);
+        if (!isCurrent()) return;
         const ctx = canvas.getContext('2d')!;
         const list = annotations[i] || [];
         if (list.length) {
@@ -748,21 +766,27 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
           for (const a of list) drawAnnotOnCanvas(ctx, a, canvas.width, canvas.height, pxScale);
         }
         const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.95));
+        if (!isCurrent()) return;
         if (!blob) throw new Error('canvas export failed');
         const buf = new Uint8Array(await blob.arrayBuffer());
+        if (!isCurrent()) return;
         const img = await doc.embedJpg(buf);
+        if (!isCurrent()) return;
         const p = await pdf.getPage(i);
+        if (!isCurrent()) return;
         const vp = p.getViewport({ scale: 1, rotation: 0 });
         const pg = doc.addPage([vp.width, vp.height]);
         pg.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
       }
       const out = await doc.save();
-      const base = (sourceName || 'document.pdf').replace(/\.pdf$/i, '');
-      downloadBytes(out, `${base}-annotated.pdf`, 'application/pdf');
+      if (isCurrent()) downloadBytes(out, `${base}-annotated.pdf`, 'application/pdf');
     } catch {
-      setError('Could not write the annotations into this PDF. You can still download the original below.');
+      if (isCurrent()) setError('Could not write the annotations into this PDF. You can still download the original below.');
     } finally {
-      setDownloading(false);
+      if (exportOwner.current === owner) {
+        exportOwner.current = null;
+        setDownloading(false);
+      }
     }
   }, [pdf, annotations, annotCount, numPages, rotation, sourceName]);
 
@@ -907,7 +931,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
               Unlock &amp; view
             </button>
           </div>
-          <button type="button" className="text-xs underline" onClick={() => { setNeedPassword(false); setError(''); bytesRef.current = null; }}>Cancel</button>
+          <button type="button" className="text-xs underline" onClick={() => { setNeedPassword(false); setError(''); setSourceBytes(null); }}>Cancel</button>
         </div>
       )}
 

@@ -777,7 +777,7 @@ export default function ZeroCalcTimeTools({ tool }: { tool: ToolDef }) {
         </>
       ) : 'Pick a valid date and time.';
     } else {
-      const sec = Number(tsInput);
+      const sec = tsInput.trim() === '' ? Number.NaN : Number(tsInput);
       const d = new Date(sec * 1000);
       out = Number.isFinite(sec) && !Number.isNaN(d.getTime()) ? (
         <>
