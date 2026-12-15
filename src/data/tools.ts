@@ -9910,6 +9910,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Profile each CSV column with filled, empty and unique counts plus min, max, average and sum for numbers.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "docx-to-html",
+    "name": "DOCX to HTML",
+    "desc": "Convert a Word .docx to clean semantic HTML with headings, lists and links kept, entirely on your device.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "email-qr-code",
+    "name": "Email QR Code",
+    "desc": "Make a QR code that opens a ready-to-send email with address, subject and message pre-filled, as a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pdf-page-count",
+    "name": "PDF Page Count",
+    "desc": "Count a PDF's pages and see every page size, rotation, title and author without opening an editor.",
+    "category": "Essential PDF",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "images-to-video",
+    "name": "Images to Video",
+    "desc": "Turn images into a slideshow WebM video in the browser, with seconds per image and 16:9, square or vertical sizes.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "docx-to-text",
+    "name": "DOCX to Text",
+    "desc": "Extract plain text from a Word .docx with paragraphs and line breaks kept, entirely on your device.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "text-to-docx",
+    "name": "Text to DOCX",
+    "desc": "Turn plain text into a real Word .docx with headings from # lines, generated on your device.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
   }
 ];
 
