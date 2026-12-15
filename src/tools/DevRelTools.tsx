@@ -38935,6 +38935,411 @@ function UsernameTool159() {
 }
 
 
+/* ============================================================
+   Batch 160 — utils.sbs pack part 10 (watchdog resume).
+   Dedupe by function against our 1214 tools: finish-time-
+   calculator is race pace (pace-calculator, SAME, skipped),
+   button-css-generator is css-button-generator, hashtag-
+   extractor is extract-hashtags, keyword-extractor is covered
+   by keyword-density-checker, email-signature-generator is
+   email-signature-builder (all SAME, skipped). startup-name-
+   generator makes brand names, not domain combinations with
+   TLDs; subtitle-editor shifts timing, it does not report
+   reading-speed statistics; late-payment-interest-calculator
+   computes interest, it does not write the reminder. No
+   domain-name, line-endings, payment-reminder, quoted-
+   printable, share-links or subtitle-stats tool existed.
+   On-device.
+   ============================================================ */
+
+/* ---- Domain Name Generator ---- */
+const DOMAIN_EX160 = { keywords: 'zero pdf', tlds: 'popular', hyphens: 'yes' };
+function domainNames160(st: any): { text: string; count: number; base: string } {
+  const words = String(st.keywords || '').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').split(/[\s-]+/).filter(Boolean).slice(0, 3);
+  const joined = words.join('') || 'example';
+  const bases: string[] = [joined];
+  if (st.hyphens === 'yes' && words.length > 1) bases.push(words.join('-'));
+  ['get', 'try', 'use', 'go'].forEach((p) => bases.push(p + joined));
+  ['hq', 'app', 'lab', 'tools', 'online'].forEach((s) => { if (!joined.endsWith(s)) bases.push(joined + s); });
+  const tldSets: Record<string, string[]> = {
+    popular: ['.com', '.io', '.app', '.dev'],
+    classic: ['.com', '.net', '.org', '.co'],
+    india: ['.in', '.co.in', '.com', '.io'],
+    all: ['.com', '.io', '.app', '.dev', '.co', '.net', '.org', '.in'],
+  };
+  const tlds = tldSets[st.tlds] || tldSets.popular;
+  const names: string[] = [];
+  bases.forEach((b) => tlds.forEach((t) => names.push(b + t)));
+  const unique = Array.from(new Set(names)).slice(0, 88);
+  const lines = [
+    'Domain ideas for "' + (words.join(' ') || 'example') + '" (' + unique.length + '):',
+    '',
+    ...unique,
+    '',
+    'Availability and price are not checked here — paste a favourite into your registrar to confirm it is free.',
+    'Shorter is better: under 15 characters before the dot, no numbers, easy to spell out loud.',
+  ];
+  return { text: lines.join('\n'), count: unique.length, base: joined };
+}
+function DomainNameTool160() {
+  const [st, setSt] = useLocal120('zp-domain-name-160', DOMAIN_EX160);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => domainNames160(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn one to three keywords into domain name combinations — plain, hyphenated, get/try/use prefixes and hq/app/lab suffixes across the TLDs you pick.</p>
+      <p className="text-sm" role="status"><strong>Domain ideas ready — {r.count} names for {r.base}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Keywords (1–3 words)"><input className={inputCls} value={st.keywords} onChange={(e) => set('keywords', e.target.value)} /></Field>
+        <Field label="Extensions">
+          <select className={inputCls} value={st.tlds} onChange={(e) => set('tlds', e.target.value)} aria-label="Extensions">
+            <option value="popular">Popular — .com .io .app .dev</option>
+            <option value="classic">Classic — .com .net .org .co</option>
+            <option value="india">India — .in .co.in .com .io</option>
+            <option value="all">All eight</option>
+          </select>
+        </Field>
+        <Field label="Hyphenated version">
+          <select className={inputCls} value={st.hyphens} onChange={(e) => set('hyphens', e.target.value)} aria-label="Hyphenated version">
+            <option value="yes">Include it</option><option value="no">Skip hyphens</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Domain ideas — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy list" />
+        <DlBtn text={r.text} filename="domain-ideas.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(DOMAIN_EX160)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Availability is not checked — confirm at your registrar before you fall in love with a name. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Line Endings Converter ---- */
+const LINE_EX160 = { text: 'first line\r\nsecond line\nthird line\r\nfourth line', target: 'lf' };
+function lineEndings160(st: any): { report: string; converted: string; crlf: number; lf: number; cr: number; lines: number } {
+  const text = String(st.text || '');
+  const crlf = (text.match(/\r\n/g) || []).length;
+  const lf = (text.match(/(?<!\r)\n/g) || []).length;
+  const cr = (text.match(/\r(?!\n)/g) || []).length;
+  const normalised = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  const eol = st.target === 'crlf' ? '\r\n' : st.target === 'cr' ? '\r' : '\n';
+  const converted = normalised.split('\n').join(eol);
+  const lines = normalised === '' ? 0 : normalised.split('\n').length;
+  const symbol = st.target === 'crlf' ? '␍␊' : st.target === 'cr' ? '␍' : '␊';
+  const visible = normalised.split('\n').map((l, i, arr) => l + (i < arr.length - 1 ? symbol : '')).join('\n');
+  const targetName = st.target === 'crlf' ? 'CRLF (Windows)' : st.target === 'cr' ? 'CR (classic Mac)' : 'LF (Unix/macOS)';
+  const report = [
+    'Detected: ' + crlf + ' CRLF, ' + lf + ' LF, ' + cr + ' CR across ' + lines + ' lines.',
+    crlf && lf ? 'Mixed endings — that is what breaks diffs and shell scripts. Converting fixes it.' : 'Single consistent style.',
+    'Converting to: ' + targetName,
+    '',
+    'Preview (␍ = CR, ␊ = LF):',
+    visible,
+  ].join('\n');
+  return { report, converted, crlf, lf, cr, lines };
+}
+function LineEndingsTool160() {
+  const [st, setSt] = useLocal120('zp-line-endings-160', LINE_EX160);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => lineEndings160(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Detect CRLF, LF and CR line endings in text or a file, then convert everything to one style — the fix for scripts that fail with “bad interpreter” and diffs that touch every line.</p>
+      <p className="text-sm" role="status"><strong>Line endings detected — {r.crlf} CRLF, {r.lf} LF, {r.cr} CR</strong>.</p>
+      <Field label="Text — or load a file below; read on your device, never uploaded">
+        <textarea className={inputCls} rows={7} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Load a text file (keeps its exact endings)">
+          <input className={inputCls} type="file" accept=".txt,.md,.csv,.log,.sh,.bat,text/plain" aria-label="Load a text file"
+            onChange={async (e) => { const f = e.target.files && e.target.files[0]; if (f) set('text', await f.text()); }} />
+        </Field>
+        <Field label="Convert to">
+          <select className={inputCls} value={st.target} onChange={(e) => set('target', e.target.value)} aria-label="Convert to">
+            <option value="lf">LF — Unix, macOS, Git</option>
+            <option value="crlf">CRLF — Windows</option>
+            <option value="cr">CR — classic Mac</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Detection and preview — updates as you type" text={r.report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.converted} label="Copy converted" />
+        <DlBtn text={r.converted} filename="converted.txt" label="Download converted .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LINE_EX160)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pasting into the box can normalise endings in some browsers — load the file itself for an exact reading. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Payment Reminder Generator ---- */
+const PAYREM_EX160 = { client: 'Priya Sharma', invoice: 'INV-1042', amount: '45000', currency: '₹', due: '2026-12-01', tone: 'polite', sender: 'Satwik', link: '' };
+function paymentReminder160(st: any): { text: string; days: number } {
+  const due = new Date(String(st.due || '') + 'T00:00:00');
+  const days = isNaN(due.getTime()) ? 0 : Math.max(0, Math.floor((Date.now() - due.getTime()) / 86400000));
+  const amount = st.currency + Number(String(st.amount).replace(/[^0-9.]/g, '') || 0).toLocaleString('en-IN');
+  const dueText = isNaN(due.getTime()) ? String(st.due || '') : due.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+  const payLine = st.link ? '\nYou can pay here: ' + st.link + '\n' : '';
+  const bodies: Record<string, string[]> = {
+    polite: [
+      'Subject: Gentle reminder — invoice ' + st.invoice + ' (' + amount + ')',
+      '',
+      'Hi ' + st.client + ',',
+      '',
+      'Hope you are well. Just a friendly nudge that invoice ' + st.invoice + ' for ' + amount + ' was due on ' + dueText + (days ? ' (' + days + ' days ago)' : '') + '.',
+      'If it is already paid, please ignore this — and thank you. If not, I would appreciate payment when you get a moment.' + payLine,
+      'Happy to resend the invoice or answer any questions.',
+      '',
+      'Thanks,',
+      st.sender,
+    ],
+    firm: [
+      'Subject: Payment overdue — invoice ' + st.invoice + ' (' + amount + ', due ' + dueText + ')',
+      '',
+      'Hi ' + st.client + ',',
+      '',
+      'Invoice ' + st.invoice + ' for ' + amount + ' is now ' + days + ' days overdue (due ' + dueText + ').',
+      'Please arrange payment this week so we can keep everything on track.' + payLine,
+      'If there is a problem with the invoice, tell me today and we will sort it out — silence is the only outcome that does not work.',
+      '',
+      'Regards,',
+      st.sender,
+    ],
+    final: [
+      'Subject: Final reminder — invoice ' + st.invoice + ' (' + amount + ') before further action',
+      '',
+      'Hi ' + st.client + ',',
+      '',
+      'Despite previous reminders, invoice ' + st.invoice + ' for ' + amount + ' (due ' + dueText + ', ' + days + ' days overdue) remains unpaid.',
+      'Please pay in full within 7 days.' + payLine,
+      'If payment is not received, I will pause further work and pursue recovery of the amount, including any late-payment interest your contract allows.',
+      'If you dispute any part of this invoice, reply in writing within the same 7 days with specifics.',
+      '',
+      st.sender,
+    ],
+  };
+  return { text: (bodies[st.tone] || bodies.polite).join('\n'), days };
+}
+function PaymentReminderTool160() {
+  const [st, setSt] = useLocal120('zp-payment-reminder-160', PAYREM_EX160);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => paymentReminder160(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write an overdue-invoice reminder in the tone the situation needs — a polite nudge, a firm chase, or a final notice with a deadline — with the days overdue counted for you.</p>
+      <p className="text-sm" role="status"><strong>Payment reminder ready — invoice {st.invoice}, {st.tone} tone, {r.days} days overdue</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Client name"><input className={inputCls} value={st.client} onChange={(e) => set('client', e.target.value)} /></Field>
+        <Field label="Invoice number"><input className={inputCls} value={st.invoice} onChange={(e) => set('invoice', e.target.value)} /></Field>
+        <Field label="Amount"><input className={inputCls} inputMode="decimal" value={st.amount} onChange={(e) => set('amount', e.target.value)} /></Field>
+        <Field label="Currency">
+          <select className={inputCls} value={st.currency} onChange={(e) => set('currency', e.target.value)} aria-label="Currency">
+            {['₹', '$', '€', '£'].map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </Field>
+        <Field label="Due date"><input className={inputCls} type="date" value={st.due} onChange={(e) => set('due', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)} aria-label="Tone">
+            <option value="polite">Polite nudge</option><option value="firm">Firm chase</option><option value="final">Final notice</option>
+          </select>
+        </Field>
+        <Field label="Your name"><input className={inputCls} value={st.sender} onChange={(e) => set('sender', e.target.value)} /></Field>
+        <Field label="Payment link (optional)"><input className={inputCls} value={st.link} onChange={(e) => set('link', e.target.value)} placeholder="https://…" /></Field>
+      </div>
+      <Output label="Reminder email — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy email" />
+        <DlBtn text={r.text} filename="payment-reminder.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PAYREM_EX160)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Attach the original invoice when you send it — “never received it” is the most common reply. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Quoted-Printable Encoder / Decoder ---- */
+const QP_EX160 = { mode: 'encode', text: 'Café — price ₹500 = paid ✓\nSecond line stays readable.' };
+function quotedPrintable160(st: any): { text: string; outLen: number } {
+  const input = String(st.text || '');
+  if (st.mode === 'decode') {
+    const joined = input.replace(/=\r?\n/g, '');
+    const bytes: number[] = [];
+    for (let i = 0; i < joined.length; i++) {
+      if (joined[i] === '=' && /^[0-9A-Fa-f]{2}$/.test(joined.slice(i + 1, i + 3))) {
+        bytes.push(parseInt(joined.slice(i + 1, i + 3), 16));
+        i += 2;
+      } else {
+        const enc = new TextEncoder().encode(joined[i]);
+        enc.forEach((b) => bytes.push(b));
+      }
+    }
+    const text = new TextDecoder('utf-8').decode(new Uint8Array(bytes));
+    return { text, outLen: text.length };
+  }
+  const bytes = new TextEncoder().encode(input);
+  let raw = '';
+  bytes.forEach((b) => {
+    if (b === 10) raw += '\n';
+    else if (b >= 33 && b <= 126 && b !== 61) raw += String.fromCharCode(b);
+    else if (b === 32 || b === 9) raw += String.fromCharCode(b);
+    else raw += '=' + b.toString(16).toUpperCase().padStart(2, '0');
+  });
+  const lines: string[] = [];
+  raw.split('\n').forEach((line) => {
+    let rest = line.replace(/[ \t]+$/, (m) => m.split('').map((c) => '=' + c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')).join(''));
+    while (rest.length > 75) {
+      let cut = 75;
+      if (rest[cut - 1] === '=' || rest[cut - 2] === '=') cut = rest.lastIndexOf('=', cut - 1);
+      lines.push(rest.slice(0, cut) + '=');
+      rest = rest.slice(cut);
+    }
+    lines.push(rest);
+  });
+  const text = lines.join('\r\n');
+  return { text, outLen: text.length };
+}
+function QuotedPrintableTool160() {
+  const [st, setSt] = useLocal120('zp-quoted-printable-160', QP_EX160);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => quotedPrintable160(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Encode text as quoted-printable (the =XX format inside emails and .eml files) or decode it back — UTF-8 handled properly, soft line breaks at 75 characters, trailing spaces protected.</p>
+      <p className="text-sm" role="status"><strong>Quoted-printable ready — {st.mode}, {r.outLen} characters out</strong>.</p>
+      <Field label="Mode">
+        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Mode">
+          <option value="encode">Encode — text to quoted-printable</option>
+          <option value="decode">Decode — quoted-printable to text</option>
+        </select>
+      </Field>
+      <Field label={st.mode === 'encode' ? 'Text to encode' : 'Quoted-printable to decode'}>
+        <textarea className={inputCls} rows={6} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} />
+      </Field>
+      <Output label="Result — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy result" />
+        <DlBtn text={r.text} filename="quoted-printable.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(QP_EX160)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">This is body quoted-printable (RFC 2045); underscores are left as underscores, not turned into spaces like header Q-encoding. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Share Link Generator ---- */
+const SHARE_EX160 = { url: 'https://zeropdf.cv', title: 'ZeroPDF — 1200+ free browser tools', hashtags: 'pdf,tools' };
+function shareLinks160(st: any): { text: string; count: number; host: string } {
+  let url = String(st.url || '').trim();
+  if (url && !/^https?:\/\//i.test(url)) url = 'https://' + url;
+  let host = url;
+  try { host = new URL(url).hostname; } catch { /* keep raw */ }
+  const u = encodeURIComponent(url);
+  const t = encodeURIComponent(String(st.title || ''));
+  const tags = String(st.hashtags || '').replace(/#/g, '').split(/[,\s]+/).filter(Boolean).join(',');
+  const links: [string, string][] = [
+    ['X (Twitter)', 'https://twitter.com/intent/tweet?url=' + u + '&text=' + t + (tags ? '&hashtags=' + encodeURIComponent(tags) : '')],
+    ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u],
+    ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u],
+    ['WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(String(st.title || '') + ' ' + url)],
+    ['Telegram', 'https://t.me/share/url?url=' + u + '&text=' + t],
+    ['Reddit', 'https://www.reddit.com/submit?url=' + u + '&title=' + t],
+    ['Email', 'mailto:?subject=' + t + '&body=' + encodeURIComponent(String(st.title || '') + '\n' + url)],
+  ];
+  const text = links.map(([name, link]) => name + ':\n' + link).join('\n\n');
+  return { text, count: links.length, host };
+}
+function ShareLinksTool160() {
+  const [st, setSt] = useLocal120('zp-share-links-160', SHARE_EX160);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => shareLinks160(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build ready-to-post share links for X, Facebook, LinkedIn, WhatsApp, Telegram, Reddit and email from one URL and title — paste them behind buttons, in emails or in docs.</p>
+      <p className="text-sm" role="status"><strong>Share links ready — {r.count} platforms for {r.host}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Page URL"><input className={inputCls} value={st.url} onChange={(e) => set('url', e.target.value)} /></Field>
+        <Field label="Title / message"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Hashtags for X (comma separated)"><input className={inputCls} value={st.hashtags} onChange={(e) => set('hashtags', e.target.value)} /></Field>
+      </div>
+      <Output label="Share links — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy all links" />
+        <DlBtn text={r.text} filename="share-links.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SHARE_EX160)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Facebook and LinkedIn read the title and image from the page&apos;s Open Graph tags, not from the link — check those tags if the preview looks wrong. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Subtitle Statistics ---- */
+const SUBSTATS_EX160 = {
+  srt: '1\n00:00:01,000 --> 00:00:03,500\nWelcome back to the channel.\n\n2\n00:00:04,000 --> 00:00:07,000\nToday we fix the PDF that\nrefuses to open.\n\n3\n00:00:07,500 --> 00:00:09,000\nIt takes two minutes.\n\n4\n00:00:10,000 --> 00:00:14,000\nNo upload, no watermark,\njust your browser doing the work.\n',
+};
+function subtitleStats160(text: string): { report: string; cues: number; words: number; maxCps: number } {
+  const toSec = (s: string) => {
+    const m = s.trim().match(/(\d+):(\d{2}):(\d{2})[,.](\d{1,3})/);
+    if (!m) return 0;
+    return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4].padEnd(3, '0')) / 1000;
+  };
+  const blocks = String(text || '').replace(/\r\n/g, '\n').split(/\n\s*\n/).filter((b) => b.includes('-->'));
+  const rows: { n: number; start: number; end: number; chars: number; words: number; cps: number }[] = [];
+  blocks.forEach((b, i) => {
+    const lines = b.split('\n').filter((l) => l.trim() !== '');
+    const timeLine = lines.find((l) => l.includes('-->')) || '';
+    const [a, z] = timeLine.split('-->');
+    const body = lines.filter((l) => !l.includes('-->') && !/^\d+$/.test(l.trim()) && l.trim() !== 'WEBVTT')
+      .join(' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    const start = toSec(a || '');
+    const end = toSec(z || '');
+    const dur = Math.max(0.1, end - start);
+    rows.push({ n: i + 1, start, end, chars: body.length, words: body ? body.split(' ').length : 0, cps: body.length / dur });
+  });
+  const words = rows.reduce((s, r) => s + r.words, 0);
+  const chars = rows.reduce((s, r) => s + r.chars, 0);
+  const speak = rows.reduce((s, r) => s + Math.max(0, r.end - r.start), 0);
+  const span = rows.length ? Math.max(...rows.map((r) => r.end)) - Math.min(...rows.map((r) => r.start)) : 0;
+  const maxCps = rows.length ? Math.max(...rows.map((r) => r.cps)) : 0;
+  const fast = rows.filter((r) => r.cps > 20);
+  const overlaps = rows.filter((r, i) => i > 0 && r.start < rows[i - 1].end);
+  const fmt = (s: number) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const report = [
+    'Cues: ' + rows.length + '   Words: ' + words + '   Characters: ' + chars,
+    'Subtitle span: ' + fmt(span) + '   On-screen time: ' + fmt(speak) + ' (' + (span ? Math.round((speak / span) * 100) : 0) + '% of the span)',
+    'Average reading speed: ' + (speak ? (chars / speak).toFixed(1) : '0') + ' chars/sec   Fastest cue: ' + maxCps.toFixed(1) + ' chars/sec',
+    'Cues over 20 chars/sec (hard to read): ' + fast.length + (fast.length ? ' — cue ' + fast.map((r) => r.n).join(', ') : ''),
+    'Overlapping cues: ' + overlaps.length + (overlaps.length ? ' — cue ' + overlaps.map((r) => r.n).join(', ') : ''),
+    '',
+    'Per cue (start, seconds on screen, chars, chars/sec):',
+    ...rows.map((r) => '  #' + r.n + '  ' + fmt(r.start) + '  ' + (r.end - r.start).toFixed(1) + 's  ' + r.chars + ' chars  ' + r.cps.toFixed(1) + ' cps' + (r.cps > 20 ? '  ← too fast' : '')),
+  ].join('\n');
+  return { report, cues: rows.length, words, maxCps };
+}
+function SubtitleStatsTool160() {
+  const [st, setSt] = useLocal120('zp-subtitle-stats-160', SUBSTATS_EX160);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => subtitleStats160(st.srt), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste an SRT or VTT subtitle file and see cue count, words, on-screen time and reading speed — with every cue over 20 characters per second flagged before viewers complain.</p>
+      <p className="text-sm" role="status"><strong>Subtitle stats ready — {r.cues} cues, {r.words} words, fastest {r.maxCps.toFixed(1)} chars/sec</strong>.</p>
+      <Field label="SRT or VTT subtitles — read on your device, never uploaded">
+        <textarea className={inputCls} rows={10} value={st.srt} onChange={(e) => set('srt', e.target.value)} spellCheck={false} />
+      </Field>
+      <Output label="Statistics — updates as you type" text={r.report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.report} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUBSTATS_EX160)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Under 17 chars/sec is comfortable for most viewers; 20+ is where people start rewinding. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -39267,6 +39672,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'password-policy-generator': return <PasswordPolicyTool159 />;
     case 'youtube-embed-code': return <YoutubeEmbedTool159 />;
     case 'username-generator': return <UsernameTool159 />;
+    case 'domain-name-generator': return <DomainNameTool160 />;
+    case 'line-endings': return <LineEndingsTool160 />;
+    case 'payment-reminder-generator': return <PaymentReminderTool160 />;
+    case 'quoted-printable': return <QuotedPrintableTool160 />;
+    case 'share-links': return <ShareLinksTool160 />;
+    case 'subtitle-stats': return <SubtitleStatsTool160 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
