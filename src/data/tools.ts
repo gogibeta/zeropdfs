@@ -9658,6 +9658,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Convert a fraction to a decimal with repeating digits shown, plus percent and mixed form.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "force-converter",
+    "name": "Force Converter",
+    "desc": "Convert force between newtons, kilogram-force, pound-force, kips and dynes.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "torque-converter",
+    "name": "Torque Converter",
+    "desc": "Convert torque between newton metres, pound-feet, pound-inches and kgf·m.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "frequency-converter",
+    "name": "Frequency Converter",
+    "desc": "Convert frequency between hertz, kHz, MHz, GHz, rpm and radians per second.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fuel-economy-converter",
+    "name": "Fuel Economy Converter",
+    "desc": "Convert between US mpg, imperial mpg, litres per 100 km and km per litre.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "acceleration-converter",
+    "name": "Acceleration Converter",
+    "desc": "Convert acceleration between m/s², g-force, ft/s² and mph per second.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "density-converter",
+    "name": "Density Converter",
+    "desc": "Convert density between kg/m³, g/cm³, kg/L and pounds per cubic foot.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
