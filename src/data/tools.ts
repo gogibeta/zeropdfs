@@ -2537,6 +2537,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "remove-punctuation",
+    "name": "Remove Punctuation",
+    "desc": "Strip commas, quotes and brackets from text while leaving words and numbers.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "remove-numbers",
+    "name": "Remove Numbers",
+    "desc": "Delete digits or whole numbers from text, leaving the words readable.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "add-line-breaks",
+    "name": "Add Line Breaks",
+    "desc": "Put each sentence on its own line or wrap text at a set character width.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "merge-text-files",
+    "name": "Merge Text Files",
+    "desc": "Combine up to three text documents into one merged file with your separator.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "random-letter-generator",
+    "name": "Random Letter Generator",
+    "desc": "Draw seeded random letters — all, vowels or consonants — for games and tests.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "random-time-generator",
+    "name": "Random Time Generator",
+    "desc": "Generate seeded random times of day inside a window, 12-hour or 24-hour.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
