@@ -2705,6 +2705,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "mission-statement-generator",
+    "name": "Mission Statement Generator",
+    "desc": "Draft mission statements from who you serve, your purpose and your core value.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "elevator-pitch-generator",
+    "name": "Elevator Pitch Generator",
+    "desc": "Turn your product, audience, problem and proof into a 30-second pitch.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "product-description-generator",
+    "name": "Product Description Generator",
+    "desc": "Write product descriptions from the product, audience, best feature and material.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "email-subject-generator",
+    "name": "Email Subject Generator",
+    "desc": "Generate email subject lines with character counts from your topic and offer.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "call-to-action-generator",
+    "name": "Call To Action Generator",
+    "desc": "Write call-to-action copy for buttons, banners and links.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "ad-copy-generator",
+    "name": "Ad Copy Generator",
+    "desc": "Draft ad headlines with matching body copy from your product and offer.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
