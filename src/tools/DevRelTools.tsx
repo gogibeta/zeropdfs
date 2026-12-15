@@ -45804,6 +45804,551 @@ function PosterWallMockupTool181() { return <MockupTool180 kind="posterwall" />;
 function TabletMockupTool181() { return <MockupTool180 kind="tablet" />; }
 
 
+
+/* ============================================================
+   Batch 182 — utils.sbs pack part 32 (watchdog resume).
+   Dedupe by function against our 1346 tools: color-eyedropper
+   is SAME as image-color-picker, compare-files SAME as
+   file-compare, youtube-thumbnail-grabber SAME as
+   youtube-thumbnail-downloader, handle-generator SAME as
+   username-generator, hashtag-set-generator SAME as
+   hashtag-generator, grammar-cleanup SAME as grammar-fixer —
+   all skipped, not duplicated. Six genuinely missing tools,
+   all on-device with a built-in sample so they work before any
+   upload: polaroid-frame, instagram-story-mockup (story-image
+   makes the artwork, not the phone story frame), ringtone-maker
+   (30-second trim + fades for phones), audio-equalizer (low /
+   mid / high shelves), caption-generator (generic multi-tone,
+   not Instagram/TikTok specific), story-starter-generator
+   (opening lines; writing-prompt gives character/place/twist).
+   ============================================================ */
+function encodeWav182(buffer: AudioBuffer): Blob {
+  const channels = Math.min(2, buffer.numberOfChannels);
+  const rate = buffer.sampleRate;
+  const frames = buffer.length;
+  const bytes = 44 + frames * channels * 2;
+  const out = new ArrayBuffer(bytes);
+  const view = new DataView(out);
+  const writeStr = (off: number, s: string) => { for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i)); };
+  writeStr(0, 'RIFF'); view.setUint32(4, bytes - 8, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, channels, true); view.setUint32(24, rate, true);
+  view.setUint32(28, rate * channels * 2, true); view.setUint16(32, channels * 2, true);
+  view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, frames * channels * 2, true);
+  const data: Float32Array[] = [];
+  for (let c = 0; c < channels; c++) data.push(buffer.getChannelData(c));
+  let off = 44;
+  for (let i = 0; i < frames; i++) {
+    for (let c = 0; c < channels; c++) {
+      const v = Math.max(-1, Math.min(1, data[c][i]));
+      view.setInt16(off, v < 0 ? v * 0x8000 : v * 0x7fff, true);
+      off += 2;
+    }
+  }
+  return new Blob([out], { type: 'audio/wav' });
+}
+async function sampleAudio182(): Promise<AudioBuffer> {
+  const rate = 44100;
+  const seconds = 12;
+  const ctx = new OfflineAudioContext(2, rate * seconds, rate);
+  const notes = [261.63, 329.63, 392.0, 523.25, 392.0, 440.0, 349.23, 293.66, 261.63, 329.63, 392.0, 659.25];
+  notes.forEach((freq, i) => {
+    const t = i * 1.0;
+    [freq, freq / 2].forEach((f, layer) => {
+      const osc = ctx.createOscillator();
+      osc.type = layer === 0 ? 'triangle' : 'sine';
+      osc.frequency.value = f;
+      const gain = ctx.createGain();
+      const peak = layer === 0 ? 0.32 : 0.18;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(peak, t + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.95);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t); osc.stop(t + 1.0);
+    });
+  });
+  return ctx.startRendering();
+}
+async function decodeAudio182(file: File): Promise<AudioBuffer> {
+  const AC = window.AudioContext || (window as any).webkitAudioContext;
+  const ctx = new AC();
+  try {
+    return await ctx.decodeAudioData(await file.arrayBuffer());
+  } finally {
+    ctx.close().catch(() => undefined);
+  }
+}
+function useAudioSource182() {
+  const [buffer, setBuffer] = useState<AudioBuffer | null>(null);
+  const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const loadSample = async (): Promise<AudioBuffer> => {
+    if (buffer) return buffer;
+    const sample = await sampleAudio182();
+    setBuffer(sample); setName('');
+    return sample;
+  };
+  const onFile = async (file: File | null) => {
+    if (!file) return;
+    setBusy(true); setError('');
+    try {
+      const decoded = await decodeAudio182(file);
+      setBuffer(decoded); setName(file.name);
+    } catch {
+      setError('That file could not be decoded as audio in this browser. Try MP3, WAV, M4A or OGG.');
+    } finally { setBusy(false); }
+  };
+  return { buffer, name, error, busy, loadSample, onFile, clear: () => { setBuffer(null); setName(''); setError(''); } };
+}
+
+const RINGTONE_EX182 = { start: '0', length: '30', fadeIn: '0.5', fadeOut: '2', volume: '90' };
+function RingtoneMakerTool182() {
+  const [st, setSt] = useLocal120('zp-ringtone-182', RINGTONE_EX182);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const src = useAudioSource182();
+  const [rendering, setRendering] = useState(false);
+  const start = Math.max(0, parseFloat(String(st.start || '0')) || 0);
+  const length = Math.max(1, Math.min(40, parseFloat(String(st.length || '30')) || 30));
+  const sourceSeconds = src.buffer ? src.buffer.duration : 12;
+  const usable = Math.max(0, Math.min(length, sourceSeconds - start));
+  const render = async (): Promise<Blob | null> => {
+    setRendering(true);
+    try {
+      const buffer = await src.loadSample();
+      const from = Math.min(start, Math.max(0, buffer.duration - 0.1));
+      const secs = Math.max(0.1, Math.min(length, buffer.duration - from));
+      const rate = buffer.sampleRate;
+      const ctx = new OfflineAudioContext(Math.min(2, buffer.numberOfChannels), Math.ceil(rate * secs), rate);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const gain = ctx.createGain();
+      const peak = Math.max(0.05, Math.min(1.5, (parseFloat(String(st.volume || '90')) || 90) / 100));
+      const fadeIn = Math.max(0, Math.min(secs / 2, parseFloat(String(st.fadeIn || '0')) || 0));
+      const fadeOut = Math.max(0, Math.min(secs / 2, parseFloat(String(st.fadeOut || '0')) || 0));
+      gain.gain.setValueAtTime(fadeIn > 0 ? 0 : peak, 0);
+      if (fadeIn > 0) gain.gain.linearRampToValueAtTime(peak, fadeIn);
+      if (fadeOut > 0) {
+        gain.gain.setValueAtTime(peak, Math.max(fadeIn, secs - fadeOut));
+        gain.gain.linearRampToValueAtTime(0, secs);
+      }
+      source.connect(gain); gain.connect(ctx.destination);
+      source.start(0, from, secs);
+      return encodeWav182(await ctx.startRendering());
+    } finally { setRendering(false); }
+  };
+  const play = async () => {
+    const blob = await render();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.onended = () => URL.revokeObjectURL(url);
+    audio.play().catch(() => undefined);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Trim any song or recording to a phone ringtone — 30 seconds for iPhone, up to 40 for Android — with fade in and out so it does not start or stop abruptly. Everything is processed on your device.</p>
+      <p className="text-sm" role="status"><strong>Ringtone ready — {usable.toFixed(1)} seconds from {src.name ? src.name : 'the built-in sample melody'}, starting at {start.toFixed(1)}s, WAV download</strong>.</p>
+      {src.error ? <p className="text-sm" role="alert">{src.error}</p> : null}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Your song or recording (optional, replaces the sample)"><input className={inputCls} type="file" accept="audio/*" onChange={(e) => src.onFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)} /></Field>
+        <Field label="Phone preset">
+          <select className={inputCls} value={String(st.length)} onChange={(e) => set('length', e.target.value)}>
+            <option value="15">Short alert — 15 seconds</option>
+            <option value="30">iPhone ringtone — 30 seconds</option>
+            <option value="40">Android ringtone — 40 seconds</option>
+          </select>
+        </Field>
+        <Field label={'Start at — ' + start.toFixed(1) + ' seconds into the track'}><input className={inputCls} type="range" min="0" max="120" step="0.5" value={st.start} onChange={(e) => set('start', e.target.value)} /></Field>
+        <Field label={'Volume — ' + st.volume + '%'}><input className={inputCls} type="range" min="10" max="150" value={st.volume} onChange={(e) => set('volume', e.target.value)} /></Field>
+        <Field label={'Fade in — ' + st.fadeIn + ' seconds'}><input className={inputCls} type="range" min="0" max="5" step="0.5" value={st.fadeIn} onChange={(e) => set('fadeIn', e.target.value)} /></Field>
+        <Field label={'Fade out — ' + st.fadeOut + ' seconds'}><input className={inputCls} type="range" min="0" max="5" step="0.5" value={st.fadeOut} onChange={(e) => set('fadeOut', e.target.value)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={rendering || src.busy} onClick={async () => { const b = await render(); if (b) downloadBlob(b, 'ringtone.wav'); }}>{rendering ? 'Rendering…' : 'Download ringtone WAV'}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={rendering || src.busy} onClick={play}>Play preview</button>
+        {src.name ? <button type="button" className="btn-secondary min-h-[44px]" onClick={src.clear}>Back to sample melody</button> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(RINGTONE_EX182); src.clear(); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">iPhone needs the file converted to .m4r in Finder/iTunes after download; Android accepts the WAV directly. Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+const EQ_PRESETS182: Record<string, { label: string; low: number; mid: number; high: number }> = {
+  flat: { label: 'Flat', low: 0, mid: 0, high: 0 },
+  bass: { label: 'Bass boost', low: 8, mid: 0, high: 2 },
+  vocal: { label: 'Vocal clarity', low: -3, mid: 5, high: 3 },
+  treble: { label: 'Treble sparkle', low: -2, mid: 0, high: 8 },
+  podcast: { label: 'Podcast voice', low: -5, mid: 4, high: 2 },
+  warm: { label: 'Warm / lo-fi', low: 5, mid: 2, high: -6 },
+};
+const EQ_EX182 = { preset: 'bass', low: '8', mid: '0', high: '2' };
+function AudioEqualizerTool182() {
+  const [st, setSt] = useLocal120('zp-equalizer-182', EQ_EX182);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const src = useAudioSource182();
+  const [rendering, setRendering] = useState(false);
+  const low = parseFloat(String(st.low || '0')) || 0;
+  const mid = parseFloat(String(st.mid || '0')) || 0;
+  const high = parseFloat(String(st.high || '0')) || 0;
+  const presetLabel = (EQ_PRESETS182[String(st.preset)] || EQ_PRESETS182.flat).label;
+  const applyPreset = (key: string) => {
+    const p = EQ_PRESETS182[key] || EQ_PRESETS182.flat;
+    setSt({ preset: key, low: String(p.low), mid: String(p.mid), high: String(p.high) });
+  };
+  const render = async (): Promise<Blob | null> => {
+    setRendering(true);
+    try {
+      const buffer = await src.loadSample();
+      const rate = buffer.sampleRate;
+      const ctx = new OfflineAudioContext(Math.min(2, buffer.numberOfChannels), buffer.length, rate);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const lowShelf = ctx.createBiquadFilter();
+      lowShelf.type = 'lowshelf'; lowShelf.frequency.value = 200; lowShelf.gain.value = low;
+      const midPeak = ctx.createBiquadFilter();
+      midPeak.type = 'peaking'; midPeak.frequency.value = 1000; midPeak.Q.value = 0.7; midPeak.gain.value = mid;
+      const highShelf = ctx.createBiquadFilter();
+      highShelf.type = 'highshelf'; highShelf.frequency.value = 4000; highShelf.gain.value = high;
+      source.connect(lowShelf); lowShelf.connect(midPeak); midPeak.connect(highShelf); highShelf.connect(ctx.destination);
+      source.start(0);
+      return encodeWav182(await ctx.startRendering());
+    } finally { setRendering(false); }
+  };
+  const play = async () => {
+    const blob = await render();
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.onended = () => URL.revokeObjectURL(url);
+    audio.play().catch(() => undefined);
+  };
+  const band = (label: string, key: string, value: number, hint: string) => (
+    <Field label={label + ' — ' + (value > 0 ? '+' : '') + value + ' dB (' + hint + ')'}>
+      <input className={inputCls} type="range" min="-12" max="12" step="1" value={String(st[key])} onChange={(e) => setSt({ ...st, preset: 'custom', [key]: e.target.value })} />
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Shape a track with three honest bands — a low shelf at 200 Hz, a mid peak at 1 kHz and a high shelf at 4 kHz — then export the result as WAV. Processed on your device; long files take a moment to render.</p>
+      <p className="text-sm" role="status"><strong>Equalizer ready — {String(st.preset) === 'custom' ? 'custom bands' : presetLabel + ' preset'} (low {low > 0 ? '+' : ''}{low} dB, mid {mid > 0 ? '+' : ''}{mid} dB, high {high > 0 ? '+' : ''}{high} dB) on {src.name ? src.name : 'the built-in sample'}</strong>.</p>
+      {src.error ? <p className="text-sm" role="alert">{src.error}</p> : null}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Your audio file (optional, replaces the sample)"><input className={inputCls} type="file" accept="audio/*" onChange={(e) => src.onFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)} /></Field>
+        <Field label="Preset">
+          <select className={inputCls} value={String(st.preset)} onChange={(e) => applyPreset(e.target.value)}>
+            {Object.keys(EQ_PRESETS182).map((k) => <option key={k} value={k}>{EQ_PRESETS182[k].label}</option>)}
+            <option value="custom">Custom bands</option>
+          </select>
+        </Field>
+        {band('Low shelf', 'low', low, 'bass and warmth')}
+        {band('Mid peak', 'mid', mid, 'voices and presence')}
+        {band('High shelf', 'high', high, 'sparkle and air')}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={rendering || src.busy} onClick={async () => { const b = await render(); if (b) downloadBlob(b, 'equalized.wav'); }}>{rendering ? 'Rendering…' : 'Download equalized WAV'}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={rendering || src.busy} onClick={play}>Play preview</button>
+        {src.name ? <button type="button" className="btn-secondary min-h-[44px]" onClick={src.clear}>Back to sample</button> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(EQ_EX182); src.clear(); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Boosting all three bands can clip; if the export sounds harsh, pull the loudest band back. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const POLAROID_EX182 = { caption: 'golden hour, finally', dateLine: 'DEC 2026', frame: '#ffffff', bg: '#e8edf5', filter: 'warm', headline: 'GOLDEN HOUR', sub: 'SAMPLE PHOTO' };
+function PolaroidFrameTool182() {
+  const [st, setSt] = useLocal120('zp-polaroid-182', POLAROID_EX182);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [imgName, setImgName] = useState('');
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = String(st.bg || '#e8edf5'); ctx.fillRect(0, 0, 1000, 1200);
+    ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(168, 92, 680, 1040);
+    ctx.fillStyle = String(st.frame || '#ffffff'); ctx.fillRect(150, 70, 680, 1040);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(205, 125, 570, 570); ctx.clip();
+    const filterMap: Record<string, string> = { none: 'none', warm: 'sepia(0.35) saturate(1.25) contrast(1.05)', bw: 'grayscale(1) contrast(1.08)', sepia: 'sepia(0.8) contrast(1.02)', faded: 'saturate(0.65) brightness(1.08) contrast(0.92)' };
+    try { (ctx as any).filter = filterMap[String(st.filter)] || 'none'; } catch { /* older canvas */ }
+    if (img && img.naturalWidth > 0) {
+      const scale = Math.max(570 / img.naturalWidth, 570 / img.naturalHeight);
+      const dw = img.naturalWidth * scale; const dh = img.naturalHeight * scale;
+      ctx.drawImage(img, 205 + (570 - dw) / 2, 125 + (570 - dh) / 2, dw, dh);
+    } else {
+      drawArt180(ctx, 205, 125, 570, 570, { art: '#ea580c', headline: st.headline, sub: st.sub }, null);
+    }
+    ctx.restore();
+    const dark = String(st.frame).toLowerCase() === '#1c1c1e';
+    ctx.fillStyle = dark ? '#f2f2f4' : '#2b2e36';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '54px "Segoe Script", "Brush Script MT", cursive';
+    ctx.fillText(String(st.caption || ''), 490, 835, 600);
+    ctx.font = '600 24px system-ui, sans-serif';
+    ctx.fillStyle = dark ? '#b4b6be' : '#7b7f8a';
+    ctx.fillText(String(st.dateLine || ''), 490, 930);
+  }, [st, img]);
+  const onFile = (file: File | null) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => { setImg(image); setImgName(file.name); };
+    image.src = url;
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop a photo into a classic instant-film frame with a handwritten caption and date line, pick a film look, and download a PNG. Your photo never leaves the device.</p>
+      <p className="text-sm" role="status"><strong>Polaroid ready — 1000 × 1200 PNG{img ? ' with your photo (' + imgName + ')' : ' with built-in sample photo'}, {String(st.filter)} film look</strong>.</p>
+      <canvas ref={canvasRef} width={1000} height={1200} className="w-full max-w-[520px] rounded-xl border border-[#e6e7ea] dark:border-[#323238]" aria-label="Polaroid frame preview" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Caption under the photo"><input className={inputCls} value={st.caption} onChange={(e) => set('caption', e.target.value)} /></Field>
+        <Field label="Date line"><input className={inputCls} value={st.dateLine} onChange={(e) => set('dateLine', e.target.value)} /></Field>
+        <Field label="Film look">
+          <select className={inputCls} value={st.filter} onChange={(e) => set('filter', e.target.value)}>
+            <option value="none">Clean — no filter</option>
+            <option value="warm">Warm instant</option>
+            <option value="bw">Black and white</option>
+            <option value="sepia">Sepia</option>
+            <option value="faded">Faded vintage</option>
+          </select>
+        </Field>
+        <Field label="Frame colour">
+          <select className={inputCls} value={st.frame} onChange={(e) => set('frame', e.target.value)}>
+            <option value="#ffffff">Classic white</option>
+            <option value="#1c1c1e">Black frame</option>
+            <option value="#fdf3d8">Cream</option>
+          </select>
+        </Field>
+        <Field label="Background colour"><input className={inputCls} type="color" value={st.bg} onChange={(e) => set('bg', e.target.value)} /></Field>
+        <Field label="Your photo (optional, replaces the sample)"><input className={inputCls} type="file" accept="image/*" onChange={(e) => onFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => canvasRef.current?.toBlob((b) => { if (b) downloadBlob(b, 'polaroid-frame.png'); }, 'image/png')}>Download PNG</button>
+        {img ? <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setImg(null); setImgName(''); }}>Remove my photo</button> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(POLAROID_EX182); setImg(null); setImgName(''); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Photos are centre-cropped to the square instant-film window. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const STORY_EX182 = { handle: 'zeropdf.cv', headline: 'NEW TOOLS DROP', sub: 'SWIPE UP · ZERO UPLOADS', art: '#7c3aed', bg: '#e8edf5' };
+function InstagramStoryMockupTool182() {
+  const [st, setSt] = useLocal120('zp-story-mockup-182', STORY_EX182);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [imgName, setImgName] = useState('');
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.fillStyle = String(st.bg || '#e8edf5'); ctx.fillRect(0, 0, 900, 1200);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)';
+    ctx.beginPath(); ctx.ellipse(450, 1125, 260, 34, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1c1c1e'; ctx.fillRect(255, 55, 390, 1060);
+    drawArt180(ctx, 270, 70, 360, 1030, st, img);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let i = 0; i < 4; i++) ctx.fillRect(292 + i * 82, 92, 70, 6);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(292, 92, 46, 6);
+    ctx.beginPath(); ctx.arc(322, 148, 26, 0, Math.PI * 2);
+    ctx.fillStyle = String(st.art || '#7c3aed'); ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '800 26px system-ui, sans-serif';
+    ctx.fillText(String(st.handle || 'z').charAt(0).toUpperCase(), 322, 150);
+    ctx.textAlign = 'left'; ctx.font = '700 27px system-ui, sans-serif';
+    ctx.fillText(String(st.handle || ''), 362, 148, 210);
+    ctx.font = '500 22px system-ui, sans-serif'; ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillText('2h', 585, 148);
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(292, 1018, 300, 58, 29); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.92)'; ctx.font = '500 24px system-ui, sans-serif';
+    ctx.fillText('Send message', 318, 1048);
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(632, 1062);
+    ctx.bezierCurveTo(600, 1032, 618, 1002, 632, 1018);
+    ctx.bezierCurveTo(646, 1002, 664, 1032, 632, 1062);
+    ctx.stroke();
+  }, [st, img]);
+  const onFile = (file: File | null) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => { setImg(image); setImgName(file.name); };
+    image.src = url;
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Place artwork into a phone-sized Instagram story frame with progress bars, profile handle and reply box, then download a PNG to preview the story before posting. Drawn on your device.</p>
+      <p className="text-sm" role="status"><strong>Mockup ready — Instagram Story Mockup, 900 × 1200 PNG{img ? ' with your artwork (' + imgName + ')' : ' with built-in sample artwork'}</strong>.</p>
+      <canvas ref={canvasRef} width={900} height={1200} className="w-full max-w-[520px] rounded-xl border border-[#e6e7ea] dark:border-[#323238]" aria-label="Instagram story mockup preview" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Profile handle"><input className={inputCls} value={st.handle} onChange={(e) => set('handle', e.target.value)} /></Field>
+        <Field label="Headline on the story"><input className={inputCls} value={st.headline} onChange={(e) => set('headline', e.target.value)} /></Field>
+        <Field label="Small line under the headline"><input className={inputCls} value={st.sub} onChange={(e) => set('sub', e.target.value)} /></Field>
+        <Field label="Artwork colour"><input className={inputCls} type="color" value={st.art} onChange={(e) => set('art', e.target.value)} /></Field>
+        <Field label="Scene background colour"><input className={inputCls} type="color" value={st.bg} onChange={(e) => set('bg', e.target.value)} /></Field>
+        <Field label="Your artwork image (optional, replaces the sample)"><input className={inputCls} type="file" accept="image/*" onChange={(e) => onFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => canvasRef.current?.toBlob((b) => { if (b) downloadBlob(b, 'instagram-story-mockup.png'); }, 'image/png')}>Download PNG</button>
+        {img ? <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setImg(null); setImgName(''); }}>Remove my artwork</button> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(STORY_EX182); setImg(null); setImgName(''); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keep key text away from the top progress bars and the bottom reply box — that is where Instagram puts its own controls. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CAPTION_EX182 = { topic: 'a sunrise hike above the clouds', audience: 'friends', tags: 'hiking, sunrise, mountains' };
+function captionOptions182(st: any): Array<[string, string[]]> {
+  const topic = String(st.topic || 'this moment').trim() || 'this moment';
+  const audience = String(st.audience || 'everyone').trim() || 'everyone';
+  const tags = String(st.tags || '').split(/[,\n]/).map((t) => t.trim().replace(/^#/, '').replace(/\s+/g, '')).filter(Boolean).slice(0, 6);
+  const tagLine = tags.length ? '\n' + tags.map((t) => '#' + t).join(' ') : '';
+  return [
+    ['Warm', [
+      'Some moments ask you to slow down. ' + cap182(topic) + ' was one of them.' + tagLine,
+      'Grateful for ' + topic + ' — and for everyone who makes days like this possible.' + tagLine,
+    ]],
+    ['Playful', [
+      'POV: ' + topic + ' and zero regrets. 10/10, would do it again tomorrow.' + tagLine,
+      'Proof that ' + topic + ' beats scrolling. Tag your ' + audience + ' who needs this.' + tagLine,
+    ]],
+    ['Short and punchy', [
+      cap182(topic) + '. That is the whole caption.' + tagLine,
+      'Less talk. More ' + topic + '.' + tagLine,
+    ]],
+    ['Question hook', [
+      'When did you last try ' + topic + '? Tell me in the comments.' + tagLine,
+      'Be honest, ' + audience + ': would you wake up early for ' + topic + '?' + tagLine,
+    ]],
+  ];
+}
+function cap182(s: string): string { return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function CaptionGeneratorTool182() {
+  const [st, setSt] = useLocal120('zp-caption-182', CAPTION_EX182);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const groups = captionOptions182(st);
+  const flat = groups.flatMap(([tone, items]) => items.map((text) => tone + ': ' + text));
+  const report = groups.map(([tone, items]) => tone.toUpperCase() + '\n' + items.map((t, i) => (i + 1) + '. ' + t).join('\n\n')).join('\n\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Create caption options in several tones from what the post is about — warm, playful, short and question-hook versions, with your hashtag block attached. Edit the winner in your own voice before posting.</p>
+      <p className="text-sm" role="status"><strong>Captions ready — {flat.length} options in {groups.length} tones for “{String(st.topic || 'this moment')}”</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="What is the post about?"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Who is it for?"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Hashtags (comma separated, optional)"><input className={inputCls} value={st.tags} onChange={(e) => set('tags', e.target.value)} /></Field>
+      </div>
+      <Output label="Caption options by tone" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy all captions" />
+        <DlBtn text={report + '\n'} filename="captions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CAPTION_EX182)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Templates built from your words on this device — no model, no upload. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const STORY_STARTER_EX182 = { genre: 'mystery', hero: 'Mira', setting: 'a lighthouse that had been dark for forty years', object: 'a brass key with no lock' };
+function storyStarters182(st: any): string[] {
+  const hero = String(st.hero || 'Alex').trim() || 'Alex';
+  const setting = String(st.setting || 'a town nobody could find on a map').trim();
+  const object = String(st.object || 'a letter with no stamp').trim();
+  const genre = String(st.genre || 'mystery');
+  const byGenre: Record<string, string[]> = {
+    mystery: [
+      'The morning ' + hero + ' found ' + object + ', the tide had taken every footprint but one.',
+      'Nobody in ' + setting + ' would say who had been there the night before, and that silence was the first clue.',
+      hero + ' had exactly one hour to explain ' + object + ' before the inspector arrived.',
+      'The last entry in the logbook was in ' + hero + '’s handwriting. ' + hero + ' had never written it.',
+    ],
+    fantasy: [
+      'On the day the river ran uphill, ' + hero + ' was given ' + object + ' and told never to use it twice.',
+      'Every map of ' + setting + ' ended at the same door, and ' + hero + ' had just knocked.',
+      'The dragon was not guarding gold. It was guarding ' + object + ', and it was tired of waiting.',
+      hero + ' could hear the stones of ' + setting + ' arguing about what to do with a human.',
+    ],
+    'sci-fi': [
+      'The signal from ' + setting + ' repeated every eleven minutes, and the eleventh minute had just begun.',
+      hero + ' woke to find ' + object + ' on the console, logged as cargo that did not exist.',
+      'Gravity failed politely, one room at a time, starting with the one ' + hero + ' was standing in.',
+      'The colony ship had been silent for nine years when it answered ' + hero + ' by name.',
+    ],
+    romance: [
+      hero + ' had sworn off ' + setting + ' forever, which is exactly where the wedding was.',
+      'It started with ' + object + ', an apology, and the wrong train platform.',
+      'Every summer, ' + hero + ' promised not to look. Every summer, the same person was already looking back.',
+      'The note said: meet me where we almost kissed. ' + hero + ' knew the place by heart.',
+    ],
+    horror: [
+      'The house at ' + setting + ' had one more window than ' + hero + ' remembered counting.',
+      'At 3:11 every night, something in the walls practised saying ' + hero + '’s name.',
+      hero + ' buried ' + object + ' on Monday. On Tuesday it was on the kitchen table, washed clean.',
+      'Nobody warned ' + hero + ' that the neighbours only came out when the streetlights failed.',
+    ],
+    adventure: [
+      'With ' + object + ' in one pocket and no plan at all, ' + hero + ' jumped before the bridge finished falling.',
+      'The map to ' + setting + ' was drawn on the back of a wanted poster — of ' + hero + '.',
+      'Three days from the nearest road, ' + hero + ' heard an engine where no engine should be.',
+      'The storm took the boat, the radio and the compass. It left ' + hero + ' the one thing that mattered: ' + object + '.',
+    ],
+  };
+  const lines = byGenre[genre] || byGenre.mystery;
+  return [
+    ...lines,
+    'By the time ' + hero + ' understood what ' + object + ' was for, ' + setting + ' was already changing.',
+    'It began, as the worst and best things do, with ' + hero + ' saying: “Fine. I will do it myself.”',
+    'Nobody believed ' + hero + ' about ' + setting + ' — until the day it followed ' + hero + ' home.',
+    'The first rule was simple: never ask about ' + object + '. ' + hero + ' asked on the first day.',
+  ];
+}
+function StoryStarterGeneratorTool182() {
+  const [st, setSt] = useLocal120('zp-story-starter-182', STORY_STARTER_EX182);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const lines = storyStarters182(st);
+  const report = lines.map((l, i) => (i + 1) + '. ' + l).join('\n\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate opening lines for a story from its genre, hero, setting and one charged object — eight first lines you can steal, bend or argue with until the second line arrives.</p>
+      <p className="text-sm" role="status"><strong>Story starters ready — {lines.length} opening lines, {String(st.genre)} genre, hero {String(st.hero || 'Alex')}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Genre">
+          <select className={inputCls} value={st.genre} onChange={(e) => set('genre', e.target.value)}>
+            <option value="mystery">Mystery</option>
+            <option value="fantasy">Fantasy</option>
+            <option value="sci-fi">Science fiction</option>
+            <option value="romance">Romance</option>
+            <option value="horror">Horror</option>
+            <option value="adventure">Adventure</option>
+          </select>
+        </Field>
+        <Field label="Hero name"><input className={inputCls} value={st.hero} onChange={(e) => set('hero', e.target.value)} /></Field>
+        <Field label="Setting"><input className={inputCls} value={st.setting} onChange={(e) => set('setting', e.target.value)} /></Field>
+        <Field label="One charged object"><input className={inputCls} value={st.object} onChange={(e) => set('object', e.target.value)} /></Field>
+      </div>
+      <Output label="Opening lines" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy all opening lines" />
+        <DlBtn text={report + '\n'} filename="story-starters.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(STORY_STARTER_EX182)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Built from your inputs on this device. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -46268,6 +46813,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'dual-monitor-mockup': return <DualMonitorMockupTool181 />;
     case 'poster-wall-mockup': return <PosterWallMockupTool181 />;
     case 'tablet-mockup': return <TabletMockupTool181 />;
+    case 'polaroid-frame': return <PolaroidFrameTool182 />;
+    case 'instagram-story-mockup': return <InstagramStoryMockupTool182 />;
+    case 'ringtone-maker': return <RingtoneMakerTool182 />;
+    case 'audio-equalizer': return <AudioEqualizerTool182 />;
+    case 'caption-generator': return <CaptionGeneratorTool182 />;
+    case 'story-starter-generator': return <StoryStarterGeneratorTool182 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
