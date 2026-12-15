@@ -43146,6 +43146,285 @@ function NotepadTool171() {
   );
 }
 
+/* ============================================================
+   Batch 172 — utils.sbs pack part 22 (watchdog resume).
+   Dedupe by function against our 1286 tools: reverse-text
+   reverses characters and reverse-lines reverses line order,
+   neither reverses word order; random-picker picks from a
+   list, it does not answer yes/no with a best-of tally;
+   youtube-timestamp-chapters formats chapter lists, it does
+   not build a start-at link; thread-splitter is for social
+   posts, not arbitrary text chunks; shuffle-lines shuffles
+   lines, not the words or characters inside a text;
+   schema-jsonld-
+   generator covers WebApplication/Article/Organization, not
+   FAQPage. On-device; random tools are seeded.
+   ============================================================ */
+
+function num172(v: any, fallback: number): number {
+  const n = parseInt(String(v).replace(/[^0-9\-]/g, ''), 10);
+  return isFinite(n) ? n : fallback;
+}
+
+/* ---- Reverse Words ---- */
+const REVWORDS_EX172 = { input: 'the quick brown fox\njumps over the lazy dog', mode: 'per-line' };
+function reverseWords172(st: any): { text: string; words: number; lines: number } {
+  const lines = String(st.input || '').split('\n');
+  const words = lines.join(' ').split(/\s+/).filter(Boolean).length;
+  let out: string[];
+  if (st.mode === 'whole') {
+    out = [lines.join(' ').split(/\s+/).filter(Boolean).reverse().join(' ')];
+  } else {
+    out = lines.map((line) => line.trim() ? line.trim().split(/\s+/).reverse().join(' ') : '');
+  }
+  return { text: out.join('\n') + '\n', words, lines: lines.filter((l) => l.trim()).length };
+}
+function ReverseWordsTool172() {
+  const [st, setSt] = useLocal120('zp-reverse-words-172', REVWORDS_EX172);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => reverseWords172(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Reverse the order of the words in a text — line by line, keeping each line in place, or across the whole text at once.</p>
+      <p className="text-sm" role="status"><strong>Words reversed — {r.words} words across {r.lines} lines</strong>.</p>
+      <Field label="Text to reverse"><textarea className={inputCls} rows={4} value={st.input} onChange={(e) => set('input', e.target.value)} /></Field>
+      <Field label="Mode">
+        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Mode">
+          <option value="per-line">Reverse words in each line</option><option value="whole">Reverse all words in the whole text</option>
+        </select>
+      </Field>
+      <Output label="Reversed words — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy reversed text" />
+        <DlBtn text={r.text} filename="reversed-words.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(REVWORDS_EX172)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Punctuation stays attached to its word. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Random Yes or No ---- */
+const YESNO_EX172 = { question: 'Should I take the train instead of driving?', flips: '5', seed: '42' };
+function yesNo172(st: any): { text: string; answer: string; yes: number; no: number; flips: number } {
+  const flips = Math.min(99, Math.max(1, num172(st.flips, 5)));
+  const rand = rng165(st.seed);
+  let yes = 0;
+  const seq: string[] = [];
+  for (let i = 0; i < flips; i++) {
+    const isYes = rand() < 0.5;
+    if (isYes) yes++;
+    seq.push(isYes ? 'Yes' : 'No');
+  }
+  const no = flips - yes;
+  const answer = yes === no ? 'Tie' : yes > no ? 'Yes' : 'No';
+  const text = String(st.question || 'Yes or no?') + '\nAnswer: ' + answer + ' (' + yes + ' Yes, ' + no + ' No out of ' + flips + ' flips)\nFlips: ' + seq.join(', ') + '\n';
+  return { text, answer, yes, no, flips };
+}
+function YesNoTool172() {
+  const [st, setSt] = useLocal120('zp-random-yes-no-172', YESNO_EX172);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => yesNo172(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Ask a yes-or-no question and flip for it — once, or best-of several flips so one unlucky toss does not decide everything.</p>
+      <p className="text-sm" role="status"><strong>Answer: {r.answer} — {r.yes} Yes, {r.no} No out of {r.flips} flips</strong>.</p>
+      <Field label="Your question"><input className={inputCls} value={st.question} onChange={(e) => set('question', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Flips (odd numbers cannot tie)"><input className={inputCls} inputMode="numeric" value={st.flips} onChange={(e) => set('flips', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same flips)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Result — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy answer" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Flip again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(YESNO_EX172)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">For small decisions and tie-breaks, not for anything that matters. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Split Text ---- */
+const SPLITTEXT_EX172 = { input: 'ZeroPDF keeps every file on your device while you merge split compress and convert documents without uploading anything to a server at all', mode: 'words', size: '8' };
+function splitText172(st: any): { text: string; parts: number; size: number; unit: string; total: number } {
+  const size = Math.min(100000, Math.max(1, num172(st.size, 8)));
+  const input = String(st.input || '');
+  let chunks: string[] = [];
+  let unit = 'words';
+  let total = 0;
+  if (st.mode === 'chars') {
+    unit = 'characters';
+    total = input.length;
+    for (let i = 0; i < input.length; i += size) chunks.push(input.slice(i, i + size));
+  } else if (st.mode === 'lines') {
+    unit = 'lines';
+    const lines = input.split('\n');
+    total = lines.length;
+    for (let i = 0; i < lines.length; i += size) chunks.push(lines.slice(i, i + size).join('\n'));
+  } else {
+    const words = input.split(/\s+/).filter(Boolean);
+    total = words.length;
+    for (let i = 0; i < words.length; i += size) chunks.push(words.slice(i, i + size).join(' '));
+  }
+  if (!chunks.length) chunks = [''];
+  const text = chunks.map((chunk, i) => '--- Part ' + (i + 1) + ' of ' + chunks.length + ' ---\n' + chunk).join('\n\n') + '\n';
+  return { text, parts: chunks.length, size, unit, total };
+}
+function SplitTextTool172() {
+  const [st, setSt] = useLocal120('zp-split-text-172', SPLITTEXT_EX172);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => splitText172(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Split a long text into numbered parts of a fixed size — by words, characters or lines — for pasting into tools with size limits.</p>
+      <p className="text-sm" role="status"><strong>Text split — {r.parts} parts of up to {r.size} {r.unit} from {r.total} {r.unit}</strong>.</p>
+      <Field label="Text to split"><textarea className={inputCls} rows={5} value={st.input} onChange={(e) => set('input', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Split by">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Split by">
+            <option value="words">Words per part</option><option value="chars">Characters per part</option><option value="lines">Lines per part</option>
+          </select>
+        </Field>
+        <Field label="Size of each part"><input className={inputCls} inputMode="numeric" value={st.size} onChange={(e) => set('size', e.target.value)} /></Field>
+      </div>
+      <Output label="Parts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy all parts" />
+        <DlBtn text={r.text} filename="split-text.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SPLITTEXT_EX172)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Word and line splits never cut a word or line in half; character splits cut exactly at the size. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- FAQ Schema Generator ---- */
+const FAQSCHEMA_EX172 = { input: 'Q: Is ZeroPDF free to use?\nA: Yes, the tools run in your browser and the core tools are free.\n\nQ: Are my files uploaded?\nA: No, files are processed on your device and never leave it.\n\nQ: Which browsers are supported?\nA: Any modern browser on phone, tablet or desktop.' };
+function faqSchema172(st: any): { text: string; count: number } {
+  const blocks = String(st.input || '').split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+  const faqs: { q: string; a: string }[] = [];
+  blocks.forEach((block) => {
+    const qMatch = block.match(/Q:\s*([\s\S]*?)(?=\nA:|$)/);
+    const aMatch = block.match(/A:\s*([\s\S]*)$/);
+    if (qMatch && aMatch && qMatch[1].trim() && aMatch[1].trim()) {
+      faqs.push({ q: qMatch[1].trim().replace(/\s+/g, ' '), a: aMatch[1].trim().replace(/\s+/g, ' ') });
+    }
+  });
+  const data = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  };
+  const text = '<script type="application/ld+json">\n' + JSON.stringify(data, null, 2) + '\n</' + 'script>\n';
+  return { text, count: faqs.length };
+}
+function FaqSchemaTool172() {
+  const [st, setSt] = useLocal120('zp-faq-schema-generator-172', FAQSCHEMA_EX172);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => faqSchema172(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn question-and-answer pairs into FAQPage JSON-LD for search engines — one Q: and A: per block, blank line between blocks.</p>
+      <p className="text-sm" role="status"><strong>FAQ schema ready — {r.count} questions in valid JSON-LD</strong>.</p>
+      <Field label="Questions and answers"><textarea className={inputCls} rows={10} value={st.input} onChange={(e) => set('input', e.target.value)} /></Field>
+      <Output label="JSON-LD — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy JSON-LD" />
+        <DlBtn text={r.text} filename="faq-schema.html" label="Download .html" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FAQSCHEMA_EX172)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Paste the script into the page head, and keep the visible FAQ text matching the schema. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- YouTube Timestamp Link ---- */
+const YTTIME_EX172 = { url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', time: '1:30' };
+function youtubeTimestamp172(st: any): { text: string; id: string; seconds: number; link: string } {
+  const raw = String(st.url || '').trim();
+  const idMatch = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/))([A-Za-z0-9_-]{6,})/) || raw.match(/^([A-Za-z0-9_-]{6,})$/);
+  const id = idMatch ? idMatch[1] : '';
+  const parts = String(st.time || '0').trim().split(':').map((p) => num172(p, 0));
+  let seconds = 0;
+  if (parts.length === 1) seconds = parts[0];
+  else if (parts.length === 2) seconds = parts[0] * 60 + parts[1];
+  else seconds = parts[0] * 3600 + parts[1] * 60 + parts[2];
+  seconds = Math.max(0, seconds);
+  const link = id ? 'https://youtu.be/' + id + '?t=' + seconds + 's' : '';
+  const text = id
+    ? 'Share link (starts at ' + seconds + 's):\n' + link + '\n\nWatch link:\nhttps://www.youtube.com/watch?v=' + id + '&t=' + seconds + 's\n\nEmbed link:\nhttps://www.youtube.com/embed/' + id + '?start=' + seconds + '\n'
+    : 'Paste a YouTube video link or video ID first.\n';
+  return { text, id, seconds, link };
+}
+function YoutubeTimestampTool172() {
+  const [st, setSt] = useLocal120('zp-youtube-timestamp-link-172', YTTIME_EX172);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => youtubeTimestamp172(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Make a YouTube link that starts at the exact moment you mean — paste the video link and a time like 1:30 or 1:02:03.</p>
+      <p className="text-sm" role="status"><strong>{r.id ? 'Timestamp link ready — starts at ' + r.seconds + ' seconds: ' + r.link : 'Timestamp link — paste a valid YouTube link or ID'}</strong>.</p>
+      <Field label="YouTube link or video ID"><input className={inputCls} value={st.url} onChange={(e) => set('url', e.target.value)} /></Field>
+      <Field label="Start time (seconds, mm:ss or hh:mm:ss)"><input className={inputCls} value={st.time} onChange={(e) => set('time', e.target.value)} /></Field>
+      <Output label="Links — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.link} label="Copy share link" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(YTTIME_EX172)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Works with watch, shorts, live, embed and youtu.be links. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Text Randomizer ---- */
+const TEXTRAND_EX172 = { input: 'the quick brown fox jumps over the lazy dog', mode: 'words', seed: '42' };
+function textRandomizer172(st: any): { text: string; count: number; unit: string; first: string } {
+  const rand = rng165(st.seed);
+  const units = st.mode === 'chars'
+    ? String(st.input || '').split('')
+    : String(st.input || '').split(/\s+/).filter(Boolean);
+  const shuffled = units.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = shuffled[i]; shuffled[i] = shuffled[j]; shuffled[j] = tmp;
+  }
+  const text = (st.mode === 'chars' ? shuffled.join('') : shuffled.join(' ')) + '\n';
+  return { text, count: units.length, unit: st.mode === 'chars' ? 'characters' : 'words', first: shuffled[0] || '' };
+}
+function TextRandomizerTool172() {
+  const [st, setSt] = useLocal120('zp-text-randomizer-172', TEXTRAND_EX172);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => textRandomizer172(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Shuffle a text into a random order — word by word for word games and exercises, or character by character for scrambled puzzles.</p>
+      <p className="text-sm" role="status"><strong>Text randomized — {r.count} {r.unit} shuffled, first is {r.first}</strong>.</p>
+      <Field label="Text to shuffle"><textarea className={inputCls} rows={4} value={st.input} onChange={(e) => set('input', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Shuffle">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Shuffle">
+            <option value="words">Words</option><option value="chars">Characters</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same shuffle)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Shuffled text — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy shuffled text" />
+        <DlBtn text={r.text} filename="randomized-text.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TEXTRAND_EX172)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Every word or character is kept exactly once — nothing is added or dropped. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -43550,6 +43829,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'sort-words': return <SortWordsTool171 />;
     case 'random-emoji-generator': return <RandomEmojiTool171 />;
     case 'online-notepad': return <NotepadTool171 />;
+    case 'reverse-words': return <ReverseWordsTool172 />;
+    case 'random-yes-no': return <YesNoTool172 />;
+    case 'youtube-timestamp-link': return <YoutubeTimestampTool172 />;
+    case 'split-text': return <SplitTextTool172 />;
+    case 'text-randomizer': return <TextRandomizerTool172 />;
+    case 'faq-schema-generator': return <FaqSchemaTool172 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
