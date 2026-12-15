@@ -45604,7 +45604,7 @@ function FuelEconomyTool179() {
    built-in sample design or the user's own uploaded artwork,
    on-device. Scenes are drawn natively; no competitor assets.
    ============================================================ */
-type MockupKind180 = 'tshirt' | 'book' | 'card' | 'billboard' | 'box' | 'tote';
+type MockupKind180 = 'tshirt' | 'book' | 'card' | 'billboard' | 'box' | 'tote' | 'appstore' | 'playstore' | 'monitor' | 'dualmonitor' | 'posterwall' | 'tablet';
 const MOCKUP_CFG180: Record<MockupKind180, { title: string; intro: string; headline: string; sub: string; art: string; bg: string }> = {
   tshirt: { title: 'T-Shirt Mockup', intro: 'Print your artwork or headline onto a clean t-shirt mockup and download it as a PNG for listings, launches and social posts.', headline: 'WANDER MORE', sub: 'EST. 2026 · ZERO PDF CLUB', art: '#2563eb', bg: '#e8edf5' },
   book: { title: 'Book Cover Mockup', intro: 'Wrap your cover art or title onto a standing book mockup with spine and page edges, then download a PNG for store pages and announcements.', headline: 'The Quiet Launch', sub: 'A FIELD GUIDE · S. SAMANTA', art: '#7c3aed', bg: '#f0eaf8' },
@@ -45612,6 +45612,12 @@ const MOCKUP_CFG180: Record<MockupKind180, { title: string; intro: string; headl
   billboard: { title: 'Billboard Mockup', intro: 'Show a campaign headline or image on a roadside billboard scene and download a PNG to judge how it reads at a distance.', headline: 'PDF TOOLS. ZERO UPLOADS.', sub: 'ZEROPDF.CV', art: '#dc2626', bg: '#fdecec' },
   box: { title: 'Packaging Box Mockup', intro: 'Place artwork on the front of a standing product box with side and top faces, then download a PNG for product pages and pitches.', headline: 'ZERO COLA', sub: 'SPARKLING · 330 ML', art: '#ea580c', bg: '#fdf0e6' },
   tote: { title: 'Tote Bag Mockup', intro: 'Show a logo or illustration on a canvas tote bag mockup and download a PNG for merch listings and event posts.', headline: 'CARRY EVERYTHING', sub: 'CANVAS · MADE TO LAST', art: '#15803d', bg: '#eaf5ec' },
+  appstore: { title: 'App Store Screenshot Mockup', intro: 'Frame your app screenshot or headline inside a phone on an App Store style listing card and download a PNG to preview the store page before you submit.', headline: 'Every PDF tool, offline', sub: 'ZERO UPLOADS · 1340 TOOLS', art: '#2563eb', bg: '#e8edf5' },
+  playstore: { title: 'Play Store Screenshot Mockup', intro: 'Frame your app screenshot or headline inside a phone on a Google Play style listing card and download a PNG to preview the store page before you publish.', headline: 'Every PDF tool, offline', sub: 'ZERO UPLOADS · 1340 TOOLS', art: '#15803d', bg: '#eaf5ec' },
+  monitor: { title: 'Desktop Monitor Mockup', intro: 'Show your screenshot, dashboard or artwork on a desktop monitor with stand and download a PNG for product pages and launch posts.', headline: 'YOUR DASHBOARD HERE', sub: 'DESKTOP · 16:9', art: '#0f766e', bg: '#e6f2f0' },
+  dualmonitor: { title: 'Dual Monitor Mockup', intro: 'Show your screenshot or artwork across a two-monitor desk setup and download a PNG for workspace, product and launch posts.', headline: 'TWO SCREENS, ONE FLOW', sub: 'DUAL MONITOR SETUP', art: '#7c3aed', bg: '#f0eaf8' },
+  posterwall: { title: 'Poster Wall Mockup', intro: 'Hang your poster art or campaign headline on a gallery wall with a framed print and download a PNG to judge size and margins.', headline: 'LESS, BUT BETTER', sub: 'POSTER · A2 · MATTE', art: '#dc2626', bg: '#fdecec' },
+  tablet: { title: 'Tablet Mockup', intro: 'Show your screenshot, ebook page or artwork on a tablet mockup and download a PNG for store pages, decks and social posts.', headline: 'READ ANYWHERE', sub: 'TABLET · PORTRAIT', art: '#ea580c', bg: '#fdf0e6' },
 };
 function wrapLines180(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const words = text.split(/\s+/).filter(Boolean);
@@ -45700,6 +45706,41 @@ function drawMockup180(canvas: HTMLCanvasElement, kind: MockupKind180, st: any, 
     ctx.fillStyle = '#faf7f1'; ctx.fillRect(400, 300, 400, 440);
     ctx.strokeRect(400, 300, 400, 440);
     const r = scaledRect180(442, 355, 316, 315, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+  } else if (kind === 'appstore' || kind === 'playstore') {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(300, 90, 600, 720);
+    ctx.strokeStyle = '#d7dae1'; ctx.lineWidth = 3; ctx.strokeRect(300, 90, 600, 720);
+    ctx.fillStyle = String(st.art || '#2563eb');
+    ctx.beginPath(); ctx.arc(370, 160, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '800 30px system-ui, sans-serif'; ctx.fillText('Z', 370, 162);
+    ctx.fillStyle = '#2b2e36'; ctx.textAlign = 'left'; ctx.font = '700 34px system-ui, sans-serif';
+    ctx.fillText(kind === 'appstore' ? 'ZeroPDF Tools' : 'ZeroPDF Tools', 425, 148);
+    ctx.fillStyle = '#7b7f8a'; ctx.font = '500 22px system-ui, sans-serif';
+    ctx.fillText(kind === 'appstore' ? 'Utilities · 4.9 ★' : 'Tools · 4.8 ★ · 1M+ downloads', 425, 186);
+    ctx.fillStyle = '#1c1c1e'; ctx.fillRect(455, 235, 290, 545);
+    const r = scaledRect180(468, 248, 264, 519, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+    ctx.fillStyle = '#1c1c1e'; ctx.fillRect(555, 248, 90, 20);
+  } else if (kind === 'monitor') {
+    ctx.fillStyle = '#1c1c1e'; ctx.fillRect(190, 150, 820, 500);
+    const r = scaledRect180(212, 172, 776, 456, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+    ctx.fillStyle = '#3a3d46'; ctx.fillRect(565, 650, 70, 95);
+    ctx.fillRect(430, 745, 340, 22);
+  } else if (kind === 'dualmonitor') {
+    ctx.fillStyle = '#1c1c1e'; ctx.fillRect(105, 210, 470, 330); ctx.fillRect(625, 210, 470, 330);
+    const r1 = scaledRect180(123, 228, 434, 294, pct); drawArt180(ctx, r1[0], r1[1], r1[2], r1[3], st, img);
+    const r2 = scaledRect180(643, 228, 434, 294, pct); drawArt180(ctx, r2[0], r2[1], r2[2], r2[3], st, img);
+    ctx.fillStyle = '#3a3d46'; ctx.fillRect(312, 540, 56, 120); ctx.fillRect(832, 540, 56, 120);
+    ctx.fillRect(205, 660, 270, 20); ctx.fillRect(725, 660, 270, 20);
+    ctx.fillStyle = '#c9ccd4'; ctx.fillRect(150, 725, 900, 16);
+  } else if (kind === 'posterwall') {
+    ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(0, 730, W, 170);
+    ctx.fillStyle = '#2b2e36'; ctx.fillRect(390, 105, 420, 600);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(412, 127, 376, 556);
+    const r = scaledRect180(442, 157, 316, 496, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+  } else if (kind === 'tablet') {
+    ctx.fillStyle = '#1c1c1e'; ctx.fillRect(360, 95, 480, 700);
+    const r = scaledRect180(384, 119, 432, 652, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+    ctx.fillStyle = '#1c1c1e'; ctx.beginPath(); ctx.arc(600, 107, 5, 0, Math.PI * 2); ctx.fill();
   } else {
     ctx.strokeStyle = '#b8a888'; ctx.lineWidth = 22;
     ctx.beginPath(); ctx.arc(520, 330, 95, Math.PI, 0); ctx.stroke();
@@ -45755,6 +45796,12 @@ function BusinessCardMockupTool180() { return <MockupTool180 kind="card" />; }
 function BillboardMockupTool180() { return <MockupTool180 kind="billboard" />; }
 function PackagingBoxMockupTool180() { return <MockupTool180 kind="box" />; }
 function ToteBagMockupTool180() { return <MockupTool180 kind="tote" />; }
+function AppStoreScreenshotMockupTool181() { return <MockupTool180 kind="appstore" />; }
+function PlayStoreScreenshotMockupTool181() { return <MockupTool180 kind="playstore" />; }
+function DesktopMonitorMockupTool181() { return <MockupTool180 kind="monitor" />; }
+function DualMonitorMockupTool181() { return <MockupTool180 kind="dualmonitor" />; }
+function PosterWallMockupTool181() { return <MockupTool180 kind="posterwall" />; }
+function TabletMockupTool181() { return <MockupTool180 kind="tablet" />; }
 
 
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
@@ -46215,6 +46262,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'billboard-mockup': return <BillboardMockupTool180 />;
     case 'packaging-box-mockup': return <PackagingBoxMockupTool180 />;
     case 'tote-bag-mockup': return <ToteBagMockupTool180 />;
+    case 'app-store-screenshot-mockup': return <AppStoreScreenshotMockupTool181 />;
+    case 'play-store-screenshot-mockup': return <PlayStoreScreenshotMockupTool181 />;
+    case 'desktop-monitor-mockup': return <DesktopMonitorMockupTool181 />;
+    case 'dual-monitor-mockup': return <DualMonitorMockupTool181 />;
+    case 'poster-wall-mockup': return <PosterWallMockupTool181 />;
+    case 'tablet-mockup': return <TabletMockupTool181 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
