@@ -39340,6 +39340,391 @@ function SubtitleStatsTool160() {
 }
 
 
+/* ============================================================
+   Batch 161 — utils.sbs pack part 11 (watchdog resume).
+   Dedupe by function against our 1220 tools: subtitle-editor
+   only shifts/edits cues in one file — it does not merge two
+   files, convert frame rates, or clean SDH/tags; csv-studio
+   edits cells but cannot pick/reorder columns; no JSON key
+   listing or cover-letter tool existed. On-device.
+   ============================================================ */
+
+/* ---- shared subtitle helpers (161) ---- */
+function parseCues161(text: string): { start: number; end: number; body: string }[] {
+  const toSec = (s: string) => {
+    const m = String(s || '').trim().match(/(?:(\d+):)?(\d{1,2}):(\d{2})[,.](\d{1,3})/);
+    if (!m) return 0;
+    return Number(m[1] || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4].padEnd(3, '0')) / 1000;
+  };
+  return String(text || '').replace(/\r\n/g, '\n').split(/\n\s*\n/)
+    .filter((b) => b.includes('-->'))
+    .map((b) => {
+      const lines = b.split('\n').filter((l) => l.trim() !== '');
+      const timeLine = lines.find((l) => l.includes('-->')) || '';
+      const [a, z] = timeLine.split('-->');
+      const body = lines.filter((l) => !l.includes('-->') && !/^\d+$/.test(l.trim()) && l.trim() !== 'WEBVTT').join('\n').trim();
+      return { start: toSec(a), end: toSec(z), body };
+    })
+    .filter((c) => c.body !== '');
+}
+function fmtTime161(sec: number): string {
+  const ms = Math.max(0, Math.round(sec * 1000));
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  const r = ms % 1000;
+  return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0') + ',' + String(r).padStart(3, '0');
+}
+function cuesToSrt161(cues: { start: number; end: number; body: string }[]): string {
+  return cues.map((c, i) => (i + 1) + '\n' + fmtTime161(c.start) + ' --> ' + fmtTime161(Math.max(c.end, c.start + 0.1)) + '\n' + c.body).join('\n\n') + (cues.length ? '\n' : '');
+}
+
+/* ---- Subtitle Merger ---- */
+const SUBMERGE_EX161 = {
+  a: '1\n00:00:01,000 --> 00:00:03,500\nWelcome back to the channel.\n\n2\n00:00:04,000 --> 00:00:07,000\nToday we fix the PDF that refuses to open.\n',
+  b: '1\n00:00:00,500 --> 00:00:03,000\nFirst, make a copy of the file.\n\n2\n00:00:03,500 --> 00:00:06,000\nThen open the repair tool.\n',
+  offset: '12',
+};
+function subtitleMerge161(st: any): { text: string; total: number; overlaps: number; offset: number } {
+  const offset = Number(st.offset) || 0;
+  const a = parseCues161(st.a);
+  const b = parseCues161(st.b).map((c) => ({ start: c.start + offset, end: c.end + offset, body: c.body }));
+  const all = [...a, ...b].sort((x, y) => x.start - y.start || x.end - y.end);
+  let overlaps = 0;
+  for (let i = 1; i < all.length; i++) if (all[i].start < all[i - 1].end) overlaps++;
+  return { text: cuesToSrt161(all) || 'Paste two SRT or VTT files to merge them.', total: all.length, overlaps, offset };
+}
+function SubtitleMergerTool161() {
+  const [st, setSt] = useLocal120('zp-subtitle-merger-161', SUBMERGE_EX161);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => subtitleMerge161(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Merge two SRT or VTT subtitle files into one — for a film split across two parts, shift the second file by the length of the first and every cue is re-sorted and renumbered.</p>
+      <p className="text-sm" role="status"><strong>Subtitle merger ready — {r.total} cues merged, second file offset {r.offset >= 0 ? '+' : ''}{r.offset}s</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="First subtitle file (SRT or VTT)"><textarea className={inputCls} rows={8} value={st.a} onChange={(e) => set('a', e.target.value)} spellCheck={false} /></Field>
+        <Field label="Second subtitle file (SRT or VTT)"><textarea className={inputCls} rows={8} value={st.b} onChange={(e) => set('b', e.target.value)} spellCheck={false} /></Field>
+      </div>
+      <Field label="Shift second file by (seconds — use the first part's length, negative pulls it earlier)"><input className={inputCls} inputMode="decimal" value={st.offset} onChange={(e) => set('offset', e.target.value)} /></Field>
+      <Output label="Merged SRT — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy merged SRT" />
+        <DlBtn text={r.text} filename="merged-subtitles.srt" label="Download .srt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUBMERGE_EX161)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.overlaps ? r.overlaps + ' cue(s) overlap the previous cue — check the offset.' : 'No overlapping cues.'} Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Subtitle FPS Converter ---- */
+const SUBFPS_EX161 = {
+  srt: '1\n00:00:01,000 --> 00:00:03,500\nWelcome back to the channel.\n\n2\n00:01:04,000 --> 00:01:07,000\nOne minute in, still in sync.\n\n3\n00:10:00,000 --> 00:10:04,000\nTen minutes in — this is where drift shows.\n',
+  from: '23.976',
+  to: '25',
+};
+function subtitleFps161(st: any): { text: string; cues: number; factor: number } {
+  const from = Number(st.from) || 23.976;
+  const to = Number(st.to) || 25;
+  const factor = from / to;
+  const cues = parseCues161(st.srt).map((c) => ({ start: c.start * factor, end: c.end * factor, body: c.body }));
+  return { text: cuesToSrt161(cues) || 'Paste an SRT or VTT file to convert its timing.', cues: cues.length, factor };
+}
+function SubtitleFpsTool161() {
+  const [st, setSt] = useLocal120('zp-subtitle-fps-161', SUBFPS_EX161);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => subtitleFps161(st), [st]);
+  const fpsOptions = ['23.976', '24', '25', '29.97', '30'];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Subtitles made for one frame rate drift further out of sync the longer a film runs. Convert every timestamp from the frame rate they were timed for to the frame rate of your video.</p>
+      <p className="text-sm" role="status"><strong>Subtitle FPS conversion ready — {r.cues} cues, {st.from} to {st.to} fps (×{r.factor.toFixed(4)})</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Subtitles were timed for">
+          <select className={inputCls} value={st.from} onChange={(e) => set('from', e.target.value)} aria-label="Subtitles were timed for">
+            {fpsOptions.map((f) => <option key={f} value={f}>{f} fps</option>)}
+          </select>
+        </Field>
+        <Field label="Your video is">
+          <select className={inputCls} value={st.to} onChange={(e) => set('to', e.target.value)} aria-label="Your video is">
+            {fpsOptions.map((f) => <option key={f} value={f}>{f} fps</option>)}
+          </select>
+        </Field>
+      </div>
+      <Field label="SRT or VTT subtitles — read on your device, never uploaded"><textarea className={inputCls} rows={9} value={st.srt} onChange={(e) => set('srt', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Converted SRT — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy converted SRT" />
+        <DlBtn text={r.text} filename="subtitles-fps-converted.srt" label="Download .srt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUBFPS_EX161)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A constant shift fixes a fixed delay; a frame-rate conversion fixes drift that grows over time. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Subtitle Cleaner ---- */
+const SUBCLEAN_EX161 = {
+  srt: '1\n00:00:01,000 --> 00:00:03,500\n[door slams] <i>JOHN: We need to leave now.</i>\n\n2\n00:00:04,000 --> 00:00:06,000\n♪ (soft piano music) ♪\n\n3\n00:00:06,500 --> 00:00:09,000\nWe need to leave now.\n\n4\n00:00:09,500 --> 00:00:12,000\nMARY: The car is already outside.\n',
+  sdh: 'yes',
+  speakers: 'yes',
+  dupes: 'yes',
+};
+function subtitleClean161(st: any): { text: string; kept: number; removed: number } {
+  const raw = parseCues161(st.srt);
+  let removed = 0;
+  const cleaned: { start: number; end: number; body: string }[] = [];
+  raw.forEach((c) => {
+    let body = c.body.replace(/<[^>]+>/g, '').replace(/\{\\[^}]*\}/g, '');
+    if (st.sdh === 'yes') {
+      body = body.replace(/\[[^\]]*\]/g, '').replace(/\([^)]*\)/g, '').replace(/[♪♫]/g, '');
+    }
+    if (st.speakers === 'yes') {
+      body = body.split('\n').map((l) => l.replace(/^\s*-?\s*[A-Z][A-Z0-9 .'-]{1,30}:\s*/, '')).join('\n');
+    }
+    body = body.split('\n').map((l) => l.replace(/\s+/g, ' ').trim()).filter(Boolean).join('\n').trim();
+    if (!body) { removed++; return; }
+    if (st.dupes === 'yes' && cleaned.length && cleaned[cleaned.length - 1].body === body) {
+      cleaned[cleaned.length - 1].end = Math.max(cleaned[cleaned.length - 1].end, c.end);
+      removed++;
+      return;
+    }
+    cleaned.push({ start: c.start, end: c.end, body });
+  });
+  return { text: cuesToSrt161(cleaned) || 'Paste an SRT or VTT file to clean it.', kept: cleaned.length, removed };
+}
+function SubtitleCleanerTool161() {
+  const [st, setSt] = useLocal120('zp-subtitle-cleaner-161', SUBCLEAN_EX161);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => subtitleClean161(st), [st]);
+  const yesNo = (label: string, k: string) => (
+    <Field label={label}>
+      <select className={inputCls} value={st[k]} onChange={(e) => set(k, e.target.value)} aria-label={label}>
+        <option value="yes">Remove</option><option value="no">Keep</option>
+      </select>
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Clean hearing-impaired (SDH) subtitles for normal viewing: strip [sound effects], (music notes), SPEAKER: labels, HTML tags and repeated lines, and drop cues left empty.</p>
+      <p className="text-sm" role="status"><strong>Subtitle cleaner ready — {r.kept} cues kept, {r.removed} removed or merged</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {yesNo('Sound effects [door slams]', 'sdh')}
+        {yesNo('Speaker labels JOHN:', 'speakers')}
+        {yesNo('Repeated consecutive lines', 'dupes')}
+      </div>
+      <Field label="SRT or VTT subtitles — read on your device, never uploaded"><textarea className={inputCls} rows={9} value={st.srt} onChange={(e) => set('srt', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Cleaned SRT — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy cleaned SRT" />
+        <DlBtn text={r.text} filename="subtitles-cleaned.srt" label="Download .srt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUBCLEAN_EX161)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">HTML and ASS style tags are always stripped; repeated lines merge into one longer cue. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- JSON Key Extractor ---- */
+const JSONKEYS_EX161 = {
+  json: '{\n  "user": { "id": 42, "name": "Priya", "roles": ["admin", "editor"] },\n  "orders": [\n    { "id": 1001, "total": 499, "paid": true },\n    { "id": 1002, "total": 1299, "paid": false, "coupon": "FEST10" }\n  ],\n  "meta": { "page": 1, "total": 2 }\n}',
+  paths: 'yes',
+};
+function jsonKeys161(st: any): { text: string; unique: number; total: number } {
+  let data: any;
+  try {
+    data = JSON.parse(String(st.json || ''));
+  } catch (e: any) {
+    return { text: 'That is not valid JSON yet: ' + e.message + '\n\nFix the syntax and the key list will appear here.', unique: 0, total: 0 };
+  }
+  const found = new Map<string, { count: number; types: Set<string>; example: string }>();
+  let total = 0;
+  const typeOf = (v: any) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v);
+  const walk = (v: any, path: string) => {
+    if (Array.isArray(v)) { v.forEach((item) => walk(item, path + '[]')); return; }
+    if (v && typeof v === 'object') {
+      Object.keys(v).forEach((k) => {
+        total++;
+        const p = path ? path + '.' + k : k;
+        const cur = found.get(k) || { count: 0, types: new Set<string>(), example: p };
+        cur.count++;
+        cur.types.add(typeOf(v[k]));
+        found.set(k, cur);
+        walk(v[k], p);
+      });
+    }
+  };
+  walk(data, '');
+  const keys = Array.from(found.keys()).sort();
+  const lines = [
+    'Unique keys: ' + keys.length + '   Total key occurrences: ' + total,
+    '',
+    ...keys.map((k) => {
+      const f = found.get(k)!;
+      return k + '  ×' + f.count + '  (' + Array.from(f.types).join(', ') + ')' + (st.paths === 'yes' ? '  e.g. ' + f.example : '');
+    }),
+  ];
+  return { text: lines.join('\n'), unique: keys.length, total };
+}
+function JsonKeysTool161() {
+  const [st, setSt] = useLocal120('zp-json-keys-161', JSONKEYS_EX161);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => jsonKeys161(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste any JSON — an API response, a config, an export — and list every key it contains, how often each appears, its value types and an example path. The fastest way to learn an unfamiliar payload's shape.</p>
+      <p className="text-sm" role="status"><strong>JSON keys ready — {r.unique} unique keys, {r.total} total occurrences</strong>.</p>
+      <Field label="Example paths">
+        <select className={inputCls} value={st.paths} onChange={(e) => set('paths', e.target.value)} aria-label="Example paths">
+          <option value="yes">Show an example path per key</option><option value="no">Keys and counts only</option>
+        </select>
+      </Field>
+      <Field label="JSON — read on your device, never uploaded"><textarea className={inputCls} rows={10} value={st.json} onChange={(e) => set('json', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Keys — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy key list" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JSONKEYS_EX161)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Arrays are walked into every element, so keys inside list items are counted too. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CSV Column Picker ---- */
+const CSVPICK_EX161 = {
+  csv: 'id,name,city,plan,signup_date\n1,Priya Sharma,Pune,Pro,2026-01-14\n2,Rahul Verma,Delhi,Free,2026-02-03\n3,Ananya Iyer,Bengaluru,Team,2026-02-19\n',
+  columns: 'name, city, plan',
+};
+function parseCsv161(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  const src = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+function csvPick161(st: any): { text: string; kept: number; of: number; rows: number; missing: string[] } {
+  const rows = parseCsv161(st.csv);
+  if (!rows.length) return { text: 'Paste CSV with a header row to pick columns.', kept: 0, of: 0, rows: 0, missing: [] };
+  const headers = rows[0].map((h) => h.trim());
+  const wanted = String(st.columns || '').split(',').map((c) => c.trim()).filter(Boolean);
+  const idx: number[] = [];
+  const missing: string[] = [];
+  wanted.forEach((w) => {
+    const i = headers.findIndex((h) => h.toLowerCase() === w.toLowerCase());
+    if (i >= 0) idx.push(i); else missing.push(w);
+  });
+  const use = idx.length ? idx : headers.map((_, i) => i);
+  const esc = (v: string) => (/[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+  const out = rows.map((r) => use.map((i) => esc(r[i] ?? '')).join(',')).join('\n') + '\n';
+  return { text: out, kept: use.length, of: headers.length, rows: rows.length - 1, missing };
+}
+function CsvPickTool161() {
+  const [st, setSt] = useLocal120('zp-csv-column-picker-161', CSVPICK_EX161);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => csvPick161(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Keep only the CSV columns you name, in the order you name them — drop IDs, dates and internal fields before sharing an export, or reorder columns for the sheet that expects them differently.</p>
+      <p className="text-sm" role="status"><strong>CSV column picker ready — keeping {r.kept} of {r.of} columns, {r.rows} data rows</strong>.</p>
+      <Field label="Columns to keep, in order (comma-separated header names)"><input className={inputCls} value={st.columns} onChange={(e) => set('columns', e.target.value)} /></Field>
+      <Field label="CSV with a header row — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.csv} onChange={(e) => set('csv', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Picked CSV — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy CSV" />
+        <DlBtn text={r.text} filename="columns-picked.csv" label="Download .csv" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVPICK_EX161)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.missing.length ? 'Not found in the header: ' + r.missing.join(', ') + '. ' : ''}Quoted cells with commas inside are handled. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Cover Letter Generator ---- */
+const COVER_EX161 = {
+  name: 'Priya Sharma',
+  role: 'Frontend Developer',
+  company: 'Northwind Labs',
+  years: '4',
+  skills: 'React, TypeScript and accessible design systems',
+  achievement: 'rebuilt our checkout flow and lifted conversion by 18%',
+  tone: 'professional',
+};
+function coverLetter161(st: any): { text: string; words: number } {
+  const name = String(st.name || 'Your Name').trim();
+  const role = String(st.role || 'the role').trim();
+  const company = String(st.company || 'your company').trim();
+  const years = String(st.years || '').trim();
+  const skills = String(st.skills || 'the skills this role needs').trim();
+  const achievement = String(st.achievement || 'delivered work I am proud of').trim().replace(/\.$/, '');
+  const openers: Record<string, string> = {
+    professional: 'I am writing to apply for the ' + role + ' position at ' + company + '.',
+    warm: 'I was excited to see the ' + role + ' opening at ' + company + ' — it is exactly the kind of work I want to do next.',
+    direct: 'I am applying for the ' + role + ' role at ' + company + ', and I can start contributing quickly.',
+  };
+  const lines = [
+    'Dear Hiring Team,',
+    '',
+    openers[st.tone] || openers.professional,
+    '',
+    (years ? 'Over the past ' + years + ' years, I have built my practice around ' : 'I have built my practice around ') + skills + '. Most recently, I ' + achievement + ' — work that taught me to measure success by what users actually experience, not just what ships.',
+    '',
+    'What draws me to ' + company + ' is the chance to bring that same care to your team: clear communication, honest timelines, and work that holds up after launch. I would welcome the chance to talk through how my experience fits what you are building.',
+    '',
+    'Thank you for your time and consideration. I look forward to speaking with you.',
+    '',
+    'Warm regards,',
+    name,
+  ];
+  const text = lines.join('\n');
+  return { text, words: text.split(/\s+/).filter(Boolean).length };
+}
+function CoverLetterTool161() {
+  const [st, setSt] = useLocal120('zp-cover-letter-161', COVER_EX161);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => coverLetter161(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn your role, company, skills and one real achievement into a cover letter you can send — an honest template built from your own details, ready to personalise before you hit apply.</p>
+      <p className="text-sm" role="status"><strong>Cover letter ready — {st.role} at {st.company}, {r.words} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Your name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Role you are applying for"><input className={inputCls} value={st.role} onChange={(e) => set('role', e.target.value)} /></Field>
+        <Field label="Company"><input className={inputCls} value={st.company} onChange={(e) => set('company', e.target.value)} /></Field>
+        <Field label="Years of experience"><input className={inputCls} inputMode="numeric" value={st.years} onChange={(e) => set('years', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)} aria-label="Tone">
+            <option value="professional">Professional</option><option value="warm">Warm</option><option value="direct">Direct</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Your strongest skills (one line)"><input className={inputCls} value={st.skills} onChange={(e) => set('skills', e.target.value)} /></Field>
+      <Field label="One achievement, starting with a verb (I …)"><input className={inputCls} value={st.achievement} onChange={(e) => set('achievement', e.target.value)} /></Field>
+      <Output label="Cover letter — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy letter" />
+        <DlBtn text={r.text} filename="cover-letter.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(COVER_EX161)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Swap in one specific detail about the company before sending — that sentence is what separates your letter from every template. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -39678,6 +40063,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'quoted-printable': return <QuotedPrintableTool160 />;
     case 'share-links': return <ShareLinksTool160 />;
     case 'subtitle-stats': return <SubtitleStatsTool160 />;
+    case 'subtitle-merger': return <SubtitleMergerTool161 />;
+    case 'subtitle-fps-converter': return <SubtitleFpsTool161 />;
+    case 'subtitle-cleaner': return <SubtitleCleanerTool161 />;
+    case 'json-key-extractor': return <JsonKeysTool161 />;
+    case 'csv-column-picker': return <CsvPickTool161 />;
+    case 'cover-letter-generator': return <CoverLetterTool161 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
