@@ -9616,6 +9616,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Format a date as ISO, US, European, long form, RFC 2822 or your own pattern.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "base64-to-audio",
+    "name": "Base64 to Audio",
+    "desc": "Decode a base64 string or data URI back into audio with playable preview and download.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "mode-calculator",
+    "name": "Mode Calculator",
+    "desc": "Find the most frequent value in a list, with frequency table, mean and median.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "energy-converter",
+    "name": "Energy Converter",
+    "desc": "Convert energy between joules, calories, kilowatt-hours, BTU and electronvolts.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pressure-converter",
+    "name": "Pressure Converter",
+    "desc": "Convert pressure between psi, bar, kilopascals, atmospheres and mmHg.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "power-converter",
+    "name": "Power Converter",
+    "desc": "Convert power between watts, kilowatts, horsepower, PS and BTU per hour.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fraction-to-decimal",
+    "name": "Fraction to Decimal",
+    "desc": "Convert a fraction to a decimal with repeating digits shown, plus percent and mixed form.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
