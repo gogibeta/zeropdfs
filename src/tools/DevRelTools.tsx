@@ -41123,6 +41123,406 @@ function EmojiAdderTool165() {
 }
 
 
+/* ============================================================
+   Batch 166 — utils.sbs pack part 16 (watchdog resume).
+   Dedupe by function against our 1250 tools: job-description-builder
+   writes a full description, it does not generate title lists;
+   team-generator splits people into teams, it does not name them;
+   startup-name-generator makes brandable company names, not project
+   codenames; keyword-density-checker counts a keyword you give it,
+   it does not extract keywords from text; headline-analyzer scores
+   a headline and facebook-ad-headline-generator is ad-specific;
+   instagram-bio-formatter formats a bio you already wrote.
+   On-device; generators are seeded so a set can be re-checked.
+   ============================================================ */
+
+function unique166(make: () => string, wanted: number): string[] {
+  const out: string[] = [];
+  let guard = 0;
+  while (out.length < wanted && guard < wanted * 60) {
+    guard++;
+    const v = make();
+    if (v && out.indexOf(v) === -1) out.push(v);
+  }
+  return out;
+}
+function title166(s: string): string {
+  return s.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/* ---- Job Title Generator ---- */
+const JOBTITLE_EX166 = { industry: 'tech', level: 'senior', count: '6', seed: '42' };
+const JOB_BANK166: Record<string, string[]> = {
+  tech: ['Software Engineer', 'Product Manager', 'Data Analyst', 'DevOps Engineer', 'UX Designer', 'QA Engineer', 'Machine Learning Engineer', 'Technical Writer', 'Systems Architect', 'Support Engineer'],
+  health: ['Registered Nurse', 'Physiotherapist', 'Clinical Researcher', 'Radiographer', 'Pharmacist', 'Health Educator', 'Medical Technician', 'Care Coordinator', 'Dietitian', 'Paramedic'],
+  finance: ['Financial Analyst', 'Accountant', 'Risk Manager', 'Auditor', 'Credit Analyst', 'Treasury Officer', 'Compliance Analyst', 'Investment Advisor', 'Payroll Specialist', 'Budget Analyst'],
+  education: ['Teacher', 'Curriculum Designer', 'School Counsellor', 'Lecturer', 'Tutor', 'Education Coordinator', 'Librarian', 'Exam Officer', 'Learning Designer', 'Admissions Officer'],
+  retail: ['Store Manager', 'Sales Associate', 'Merchandiser', 'Inventory Controller', 'Customer Service Lead', 'Visual Merchandiser', 'Buyer', 'Loss Prevention Officer', 'E-commerce Coordinator', 'Shift Supervisor'],
+};
+const JOB_LEVEL166: Record<string, string[]> = {
+  junior: ['Junior', 'Associate', 'Trainee', 'Assistant'],
+  mid: ['', '', 'Specialist', 'Officer'],
+  senior: ['Senior', 'Senior', 'Principal', 'Lead'],
+  lead: ['Head of', 'Manager,', 'Director,', 'Team Lead,'],
+};
+function jobTitles166(st: any): { text: string; count: number; first: string } {
+  const wanted = count165(st.count, 6);
+  const rand = rng165(st.seed);
+  const roles = JOB_BANK166[st.industry] || JOB_BANK166.tech;
+  const prefixes = JOB_LEVEL166[st.level] || JOB_LEVEL166.senior;
+  const names = unique166(() => {
+    const p = pick165(rand, prefixes);
+    const role = pick165(rand, roles);
+    if (!p) return role;
+    return p.endsWith(',') ? p + ' ' + role : p + ' ' + role;
+  }, wanted);
+  return { text: names.join('\n') + '\n', count: names.length, first: names[0] || 'none' };
+}
+function JobTitleTool166() {
+  const [st, setSt] = useLocal120('zp-job-title-generator-166', JOBTITLE_EX166);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => jobTitles166(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate plausible job titles by industry and seniority — for org charts, mockups, test data and role planning.</p>
+      <p className="text-sm" role="status"><strong>Job titles ready — {r.count} titles generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Industry">
+          <select className={inputCls} value={st.industry} onChange={(e) => set('industry', e.target.value)} aria-label="Industry">
+            <option value="tech">Technology</option><option value="health">Healthcare</option><option value="finance">Finance</option><option value="education">Education</option><option value="retail">Retail</option>
+          </select>
+        </Field>
+        <Field label="Seniority">
+          <select className={inputCls} value={st.level} onChange={(e) => set('level', e.target.value)} aria-label="Seniority">
+            <option value="junior">Junior</option><option value="mid">Mid-level</option><option value="senior">Senior</option><option value="lead">Lead / manager</option>
+          </select>
+        </Field>
+        <Field label="How many"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same titles)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Job titles — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy titles" />
+        <DlBtn text={r.text} filename="job-titles.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Draw again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JOBTITLE_EX166)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Titles combine a seniority prefix with a real role from the chosen industry, with no repeats in a set. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Team Name Generator ---- */
+const TEAMNAME_EX166 = { theme: 'animals', style: 'fun', count: '6', seed: '42' };
+const TEAM_BANK166: Record<string, { nouns: string[]; fun: string[]; fierce: string[]; clean: string[] }> = {
+  animals: { nouns: ['Foxes', 'Owls', 'Wolves', 'Pandas', 'Falcons', 'Otters', 'Badgers', 'Lynxes', 'Ravens', 'Tigers'], fun: ['Sleepy', 'Dancing', 'Bouncy', 'Snacky', 'Wobbly', 'Cheeky'], fierce: ['Iron', 'Shadow', 'Savage', 'Rogue', 'Venom', 'Storm'], clean: ['North', 'Summit', 'Harbour', 'Meadow', 'Cedar', 'Atlas'] },
+  space: { nouns: ['Comets', 'Orbiters', 'Novae', 'Rockets', 'Asteroids', 'Voyagers', 'Eclipses', 'Quasars', 'Meteors', 'Pulsars'], fun: ['Lost', 'Dizzy', 'Floating', 'Snack', 'Sleepy', 'Wobbly'], fierce: ['Void', 'Dark', 'Solar', 'Cosmic', 'Iron', 'Rogue'], clean: ['Lunar', 'Stellar', 'Orbit', 'Zenith', 'Astra', 'Nova'] },
+  food: { nouns: ['Noodles', 'Dumplings', 'Pickles', 'Muffins', 'Tacos', 'Waffles', 'Pretzels', 'Bagels', 'Samosas', 'Pancakes'], fun: ['Extra', 'Soggy', 'Happy', 'Midnight', 'Double', 'Secret'], fierce: ['Spicy', 'Burnt', 'Savage', 'Iron', 'Smoky', 'Wild'], clean: ['Golden', 'Fresh', 'Harvest', 'Orchard', 'Ember', 'Willow'] },
+  nature: { nouns: ['Rivers', 'Peaks', 'Forests', 'Waves', 'Embers', 'Meadows', 'Cliffs', 'Lakes', 'Thorns', 'Breezes'], fun: ['Muddy', 'Sunny', 'Wandering', 'Sleepy', 'Bouncy', 'Cheeky'], fierce: ['Storm', 'Iron', 'Wild', 'Shadow', 'Rogue', 'Savage'], clean: ['North', 'Summit', 'Harbour', 'Cedar', 'Atlas', 'Meadow'] },
+};
+function teamNames166(st: any): { text: string; count: number; first: string } {
+  const wanted = count165(st.count, 6);
+  const rand = rng165(st.seed);
+  const bank = TEAM_BANK166[st.theme] || TEAM_BANK166.animals;
+  const adjectives = bank[st.style as 'fun' | 'fierce' | 'clean'] || bank.fun;
+  const names = unique166(() => pick165(rand, adjectives) + ' ' + pick165(rand, bank.nouns), wanted);
+  return { text: names.join('\n') + '\n', count: names.length, first: names[0] || 'none' };
+}
+function TeamNameTool166() {
+  const [st, setSt] = useLocal120('zp-team-name-generator-166', TEAMNAME_EX166);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => teamNames166(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Find a team name for a league, quiz night, hackathon or project — pick a theme and a mood.</p>
+      <p className="text-sm" role="status"><strong>Team names ready — {r.count} names generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Theme">
+          <select className={inputCls} value={st.theme} onChange={(e) => set('theme', e.target.value)} aria-label="Theme">
+            <option value="animals">Animals</option><option value="space">Space</option><option value="food">Food</option><option value="nature">Nature</option>
+          </select>
+        </Field>
+        <Field label="Style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Style">
+            <option value="fun">Fun</option><option value="fierce">Fierce</option><option value="clean">Clean</option>
+          </select>
+        </Field>
+        <Field label="How many"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same names)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Team names — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy names" />
+        <DlBtn text={r.text} filename="team-names.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Draw again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TEAMNAME_EX166)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">No repeats inside one set. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Project Name Generator ---- */
+const PROJECTNAME_EX166 = { theme: 'space', style: 'codename', count: '6', seed: '42' };
+const PROJECT_BANK166: Record<string, { first: string[]; second: string[] }> = {
+  space: { first: ['Lunar', 'Solar', 'Stellar', 'Cosmic', 'Orbital', 'Astral', 'Nebula', 'Zenith'], second: ['Bridge', 'Harbour', 'Signal', 'Voyage', 'Beacon', 'Drift', 'Orbit', 'Comet'] },
+  nature: { first: ['Cedar', 'River', 'Ember', 'Willow', 'Summit', 'Meadow', 'Harbour', 'Stone'], second: ['Path', 'Bridge', 'Garden', 'Peak', 'Stream', 'Grove', 'Field', 'Shore'] },
+  tech: { first: ['Pixel', 'Vector', 'Kernel', 'Circuit', 'Signal', 'Binary', 'Quantum', 'Cache'], second: ['Forge', 'Stack', 'Engine', 'Grid', 'Relay', 'Vault', 'Loop', 'Works'] },
+};
+function projectNames166(st: any): { text: string; count: number; first: string } {
+  const wanted = count165(st.count, 6);
+  const rand = rng165(st.seed);
+  const bank = PROJECT_BANK166[st.theme] || PROJECT_BANK166.space;
+  const names = unique166(() => {
+    const base = pick165(rand, bank.first) + ' ' + pick165(rand, bank.second);
+    if (st.style === 'codename') return 'Project ' + base;
+    if (st.style === 'release') return base + ' ' + (1 + Math.floor(rand() * 9)) + '.' + Math.floor(rand() * 10);
+    return base.toLowerCase().replace(/\s+/g, '-');
+  }, wanted);
+  return { text: names.join('\n') + '\n', count: names.length, first: names[0] || 'none' };
+}
+function ProjectNameTool166() {
+  const [st, setSt] = useLocal120('zp-project-name-generator-166', PROJECTNAME_EX166);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => projectNames166(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate codenames for projects and releases — memorable two-word names instead of &quot;final-v2-really&quot;.</p>
+      <p className="text-sm" role="status"><strong>Project names ready — {r.count} names generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Theme">
+          <select className={inputCls} value={st.theme} onChange={(e) => set('theme', e.target.value)} aria-label="Theme">
+            <option value="space">Space</option><option value="nature">Nature</option><option value="tech">Tech</option>
+          </select>
+        </Field>
+        <Field label="Style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Style">
+            <option value="codename">Codename (Project …)</option><option value="release">Release name with version</option><option value="slug">Repo slug (kebab-case)</option>
+          </select>
+        </Field>
+        <Field label="How many"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same names)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Project names — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy names" />
+        <DlBtn text={r.text} filename="project-names.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Draw again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PROJECTNAME_EX166)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">No repeats inside one set. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Keyword Extractor ---- */
+const KEYWORD_EX166 = {
+  text: 'Home coffee brewing is easier than most people think. Fresh coffee beans, clean water and a simple coffee grinder make better coffee at home. Brewing coffee slowly with a pour over dripper brings out sweet coffee flavour, and home brewing saves money every single week.',
+  top: '10',
+  mode: 'both',
+};
+const STOP166 = new Set(('a an and are as at be but by for from has have if in into is it its of on or so than that the their then there these they this to was we were will with you your our can every most more make makes using used use over under per via').split(' '));
+function extractKeywords166(st: any): { text: string; count: number; top: string; words: number } {
+  const words = (String(st.text || '').toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []).filter((w: string) => !STOP166.has(w));
+  const freq = new Map<string, number>();
+  for (const w of words) freq.set(w, (freq.get(w) || 0) + 1);
+  const phrases = new Map<string, number>();
+  if (st.mode !== 'single') {
+    for (let i = 0; i + 1 < words.length; i++) {
+      const p = words[i] + ' ' + words[i + 1];
+      phrases.set(p, (phrases.get(p) || 0) + 1);
+    }
+  }
+  const wanted = Math.min(100, Math.max(1, parseInt(st.top, 10) || 10));
+  const singles = Array.from(freq.entries()).map(([k, v]) => ({ k, v, score: v }));
+  const doubles = Array.from(phrases.entries()).filter(([, v]) => v > 1).map(([k, v]) => ({ k, v, score: v * 1.5 }));
+  const pool = st.mode === 'phrases' ? doubles : st.mode === 'single' ? singles : singles.concat(doubles);
+  pool.sort((a, b) => b.score - a.score || b.v - a.v || a.k.localeCompare(b.k));
+  const chosen = pool.slice(0, wanted);
+  const total = Math.max(1, words.length);
+  const lines = chosen.map((c) => c.k + ' — ' + c.v + '× (' + ((c.v / total) * 100).toFixed(1) + '%)');
+  return { text: (lines.join('\n') || 'No keywords found — paste a longer text.') + '\n', count: chosen.length, top: chosen[0] ? chosen[0].k : 'none', words: words.length };
+}
+function KeywordExtractorTool166() {
+  const [st, setSt] = useLocal120('zp-keyword-extractor-166', KEYWORD_EX166);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => extractKeywords166(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Pull the likely keywords and two-word phrases out of a page of text, ranked by how often they appear.</p>
+      <p className="text-sm" role="status"><strong>Keywords ready — {r.count} keywords extracted from {r.words} content words, top is {r.top}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Show">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Show">
+            <option value="both">Words and phrases</option><option value="single">Single words only</option><option value="phrases">Two-word phrases only</option>
+          </select>
+        </Field>
+        <Field label="Top how many"><input className={inputCls} inputMode="numeric" value={st.top} onChange={(e) => set('top', e.target.value)} /></Field>
+      </div>
+      <Field label="Text — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Keywords — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy keywords" />
+        <DlBtn text={r.text} filename="keywords.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(KEYWORD_EX166)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Common stop words are ignored; a repeated phrase ranks above a single word with the same count. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Headline Generator ---- */
+const HEADLINE_EX166 = { topic: 'home coffee brewing', audience: 'beginners', tone: 'helpful', count: '6', seed: '42' };
+const HEADLINE_TEMPLATES166: Record<string, string[]> = {
+  helpful: [
+    'How to Get Started With {topic}: A {audience} Guide',
+    '{topic} Explained: What {audience} Need to Know First',
+    'The Simple {topic} Checklist for {audience}',
+    '7 {topic} Mistakes {audience} Make (and How to Fix Them)',
+    'A Practical Introduction to {topic} for {audience}',
+    '{topic} Basics: Start Here, Then Go Deeper',
+    'What Nobody Tells {audience} About {topic}',
+    'The {audience} Roadmap to Better {topic}',
+  ],
+  bold: [
+    'Stop Doing {topic} the Hard Way',
+    'Everything {audience} Believe About {topic} Is Wrong',
+    '{topic} Will Never Be the Same Again',
+    'The {topic} Shortcut {audience} Are Not Supposed to Know',
+    'Why {audience} Are Switching Their {topic} Routine',
+    'Forget What You Know About {topic}',
+    'The Uncomfortable Truth About {topic}',
+    '{topic}, But Make It Effortless',
+  ],
+  curious: [
+    'Why Does {topic} Work Better in the Morning?',
+    'What Happens When {audience} Try {topic} for 30 Days?',
+    'Is {topic} Worth It? We Asked {audience}',
+    'The Hidden History of {topic}',
+    'Can {audience} Master {topic} in a Weekend?',
+    'What {topic} Teaches Us About Patience',
+    'How Did {topic} Become So Popular?',
+    'The Science Behind {topic}, in Plain Words',
+  ],
+};
+function headlines166(st: any): { text: string; count: number; first: string } {
+  const wanted = count165(st.count, 6);
+  const rand = rng165(st.seed);
+  const templates = (HEADLINE_TEMPLATES166[st.tone] || HEADLINE_TEMPLATES166.helpful).slice();
+  for (let i = templates.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = templates[i]; templates[i] = templates[j]; templates[j] = tmp;
+  }
+  const topic = title166(String(st.topic || 'your topic').trim() || 'your topic');
+  const audience = title166(String(st.audience || 'readers').trim() || 'readers');
+  const names = templates.slice(0, wanted).map((t) => t.replace(/\{topic\}/g, topic).replace(/\{audience\}/g, audience));
+  return { text: names.join('\n') + '\n', count: names.length, first: names[0] || 'none' };
+}
+function HeadlineGeneratorTool166() {
+  const [st, setSt] = useLocal120('zp-headline-generator-166', HEADLINE_EX166);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => headlines166(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate headline variations for an article from a topic and audience — then edit the best one into your own.</p>
+      <p className="text-sm" role="status"><strong>Headlines ready — {r.count} headlines generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)} aria-label="Tone">
+            <option value="helpful">Helpful</option><option value="bold">Bold</option><option value="curious">Curious</option>
+          </select>
+        </Field>
+        <Field label="How many"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Headlines — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy headlines" />
+        <DlBtn text={r.text} filename="headlines.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Draw again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(HEADLINE_EX166)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Templates are shuffled by the seed, so a set can be re-checked. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Social Bio Generator ---- */
+const BIO_EX166 = { name: 'Priya', role: 'product designer', interest: 'trail running and film photography', tone: 'professional', seed: '42' };
+const BIO_TEMPLATES166: Record<string, string[]> = {
+  professional: [
+    '{name} · {role}. Focused on clear, useful work. Outside work: {interest}.',
+    '{role} helping teams ship better products. {name} also enjoys {interest}.',
+    '{name} — {role}. Building in public, learning every week. Into {interest}.',
+    '{role} by day, {interest} enthusiast the rest of the time. Say hello.',
+    'Hi, I am {name}, a {role}. I care about craft, clarity and {interest}.',
+    '{name} | {role} | {interest}. Open to interesting conversations.',
+  ],
+  fun: [
+    '{name}. {role}. Powered by coffee and {interest}.',
+    'Professional {role}, amateur at {interest}, undefeated at snacking. — {name}',
+    '{name} does {role} things, then disappears into {interest}.',
+    'Here for {interest}. Staying for the {role} work. — {name}',
+    '{role} with a {interest} habit I refuse to quit. — {name}',
+    '{name}: {role}, part-time {interest} devotee, full-time optimist.',
+  ],
+  minimal: [
+    '{name} · {role} · {interest}',
+    '{role}. {interest}.',
+    '{name} — {role}',
+    '{interest} · {role}',
+    '{name} | {interest}',
+    '{role} · {name}',
+  ],
+};
+function socialBios166(st: any): { text: string; count: number; shortest: number } {
+  const rand = rng165(st.seed);
+  const templates = (BIO_TEMPLATES166[st.tone] || BIO_TEMPLATES166.professional).slice();
+  for (let i = templates.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const tmp = templates[i]; templates[i] = templates[j]; templates[j] = tmp;
+  }
+  const name = String(st.name || 'Alex').trim() || 'Alex';
+  const role = String(st.role || 'maker').trim() || 'maker';
+  const interest = String(st.interest || 'good books').trim() || 'good books';
+  const bios = templates.map((t) => t.replace(/\{name\}/g, name).replace(/\{role\}/g, role).replace(/\{interest\}/g, interest));
+  const lines = bios.map((b) => b + '  (' + b.length + ' chars)');
+  return { text: lines.join('\n\n') + '\n', count: bios.length, shortest: Math.min.apply(null, bios.map((b) => b.length)) };
+}
+function SocialBioTool166() {
+  const [st, setSt] = useLocal120('zp-social-bio-generator-166', BIO_EX166);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => socialBios166(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate short, punchy bios for social profiles from your name, role and interests — character counts included.</p>
+      <p className="text-sm" role="status"><strong>Bios ready — {r.count} bios generated, shortest is {r.shortest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Your name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Role"><input className={inputCls} value={st.role} onChange={(e) => set('role', e.target.value)} /></Field>
+        <Field label="Interests"><input className={inputCls} value={st.interest} onChange={(e) => set('interest', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)} aria-label="Tone">
+            <option value="professional">Professional</option><option value="fun">Fun</option><option value="minimal">Minimal</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Bios — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy bios" />
+        <DlBtn text={r.text} filename="social-bios.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Draw again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BIO_EX166)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Edit any line before pasting it into a profile. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -41491,6 +41891,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'fake-phone-generator': return <FakePhoneTool165 />;
     case 'expand-text': return <ExpandTextTool165 />;
     case 'emoji-adder': return <EmojiAdderTool165 />;
+    case 'job-title-generator': return <JobTitleTool166 />;
+    case 'team-name-generator': return <TeamNameTool166 />;
+    case 'project-name-generator': return <ProjectNameTool166 />;
+    case 'keyword-extractor': return <KeywordExtractorTool166 />;
+    case 'headline-generator': return <HeadlineGeneratorTool166 />;
+    case 'social-bio-generator': return <SocialBioTool166 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
