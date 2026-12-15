@@ -2369,6 +2369,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "domain-name-generator",
+    "name": "Domain Name Generator",
+    "desc": "Turn keywords into domain name combinations with prefixes, suffixes and your choice of extensions.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "line-endings",
+    "name": "Line Endings Converter",
+    "desc": "Detect CRLF, LF and CR line endings in text or a file and convert everything to one style.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "payment-reminder-generator",
+    "name": "Payment Reminder Generator",
+    "desc": "Write a polite, firm or final overdue-invoice reminder with the days overdue counted for you.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "quoted-printable",
+    "name": "Quoted-Printable Encoder",
+    "desc": "Encode text to quoted-printable (=XX) email format or decode it back, UTF-8 handled properly.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "share-links",
+    "name": "Share Link Generator",
+    "desc": "Build ready-to-post share links for X, Facebook, LinkedIn, WhatsApp, Telegram, Reddit and email.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "subtitle-stats",
+    "name": "Subtitle Statistics",
+    "desc": "Count SRT/VTT cues, words and reading speed, with cues over 20 characters per second flagged.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
