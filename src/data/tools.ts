@@ -1949,6 +1949,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "loan-eligibility-calculator",
+    "name": "Loan Eligibility Calculator",
+    "desc": "Work back from your income, existing EMIs and the FOIR cap to the highest EMI and loan a lender is likely to allow.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rd-calculator",
+    "name": "RD Calculator",
+    "desc": "Recurring deposit maturity value for a fixed monthly saving, with quarterly compounding, deposits and interest split out.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rate-card-maker",
+    "name": "Creator Rate Card Maker",
+    "desc": "Make the rate card you send brands \u2014 followers, average views, engagement, deliverables and prices in one copyable block.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "instagram-line-breaks",
+    "name": "Instagram Line Breaks",
+    "desc": "Keep blank lines in Instagram captions so paragraphs don't collapse \u2014 invisible separators placed for you, ready to paste.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "hashtag-generator",
+    "name": "Hashtag Generator",
+    "desc": "Build a deduplicated hashtag set from your topics \u2014 exact tags plus community and tips variants, up to Instagram's 30.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "event-countdown",
+    "name": "Event Countdown",
+    "desc": "Count down live to a named date and time \u2014 days, hours, minutes and seconds, with a share line ready to paste.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
