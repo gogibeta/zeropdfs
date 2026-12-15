@@ -9574,6 +9574,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Title ideas for a story, essay or poem from a short description of what it is about.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "base64-to-image",
+    "name": "Base64 to Image",
+    "desc": "Decode a base64 string or data URI back into an image with preview and download.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "base64-to-pdf",
+    "name": "Base64 to PDF",
+    "desc": "Decode base64 PDF data from APIs into a real PDF, header and pages checked.",
+    "category": "Convert to PDF",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "audio-to-base64",
+    "name": "Audio to Base64",
+    "desc": "Encode an audio file to base64 or a data URI with a playable preview.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pdf-to-base64",
+    "name": "PDF to Base64",
+    "desc": "Encode a PDF to base64 or a data URI for APIs, email and storage.",
+    "category": "Convert from PDF",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "words-to-number",
+    "name": "Words to Number",
+    "desc": "Convert written amounts like two lakh fifty thousand back into digits.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "date-formatter",
+    "name": "Date Formatter",
+    "desc": "Format a date as ISO, US, European, long form, RFC 2822 or your own pattern.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
