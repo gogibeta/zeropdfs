@@ -1446,3 +1446,7 @@ tshirt-mockup, book-cover-mockup, business-card-mockup, billboard-mockup, packag
 ## Batch 181 (2026-12-16) — utils.sbs pack part 31: 6 new tools
 
 app-store-screenshot-mockup, play-store-screenshot-mockup, desktop-monitor-mockup, dual-monitor-mockup, poster-wall-mockup, tablet-mockup — extended the batch-180 native canvas scene renderer, built-in sample design or uploaded artwork, PNG download. x/linkedin/instagram post mockups skipped (post-mockup covers them), youtube-thumbnail-mockup skipped (youtube-thumbnail-previewer covers it), browser-window-mockup skipped (browser-mockup covers it). 1346 tools, sitemap 1493. Production a80f2ba3, live-verified PASS 6/6. See `muse changes/181st-changes.md`.
+
+## Batch 182 (2026-12-16) — utils.sbs pack part 32: 6 new tools
+
+polaroid-frame, instagram-story-mockup, ringtone-maker, audio-equalizer, caption-generator, story-starter-generator — all on-device with built-in samples, PNG/WAV/text export. color-eyedropper/compare-files/youtube-thumbnail-grabber/handle-generator/hashtag-set-generator/grammar-cleanup skipped (image-color-picker/file-compare/youtube-thumbnail-downloader/username-generator/hashtag-generator/grammar-fixer cover them). 1352 tools, sitemap 1499. Production 6eb6f202, live-verified PASS 6/6. See `muse changes/182nd-changes.md`.
