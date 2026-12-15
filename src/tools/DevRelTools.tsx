@@ -46349,6 +46349,436 @@ function StoryStarterGeneratorTool182() {
 }
 
 
+
+/* ============================================================
+   Batch 183 — utils.sbs pack part 33 (watchdog resume).
+   Dedupe by function against our 1352 tools: excel-viewer is
+   SAME as xlsx-viewer, pdf-form-fields SAME as fill-pdf-form,
+   document-outline SAME as heading-analyzer, shorten-text
+   SAME as shorten-content, article-outline-generator SAME as
+   blog-outline-generator, social-text-cleaner SAME as
+   text-cleaner — all skipped, not duplicated. Six genuinely
+   missing tools, all on-device with a built-in sample:
+   twitter-card-generator (meta-tag code; meta-og-serp-preview
+   only previews), team-picker (balanced teams; random-picker
+   picks winners), fake-name-generator (one full fictional
+   identity; random-name is a name only, fake-* are single
+   fields), vintage-photo (fade + grain + vignette film look;
+   sepia-filter is sepia only), unicode-lookup (search by name
+   or code point; unicode-inspector inspects pasted text),
+   youtube-title-generator (generates titles; the optimizer
+   only checks one).
+   ============================================================ */
+
+const TWITTER_CARD_EX183 = {
+  card: 'summary_large_image', title: 'ZeroPDF — free tools that run in your browser',
+  desc: 'Convert, edit and create PDFs, images and text without uploading a single file.',
+  image: 'https://zeropdf.cv/og.png', url: 'https://zeropdf.cv/', site: '@zeropdf', creator: '@zeropdf',
+};
+function TwitterCardGeneratorTool183() {
+  const [st, setSt] = useLocal120('zp-twitter-card-183', TWITTER_CARD_EX183);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const esc = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  const tags = [
+    '<meta name="twitter:card" content="' + esc(st.card) + '">',
+    '<meta name="twitter:title" content="' + esc(st.title) + '">',
+    '<meta name="twitter:description" content="' + esc(st.desc) + '">',
+    '<meta name="twitter:image" content="' + esc(st.image) + '">',
+    '<meta name="twitter:url" content="' + esc(st.url) + '">',
+    '<meta name="twitter:site" content="' + esc(st.site) + '">',
+    '<meta name="twitter:creator" content="' + esc(st.creator) + '">',
+  ].join('\n');
+  const titleLen = String(st.title || '').length;
+  const descLen = String(st.desc || '').length;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate the Twitter / X card meta tags for a page, with a live preview of how the card reads. Paste the tags into your page head; nothing leaves your device.</p>
+      <p className="text-sm" role="status"><strong>Twitter card ready — {String(st.card)} card, title {titleLen} characters, description {descLen} characters, 7 meta tags</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Card type">
+          <select className={inputCls} value={String(st.card)} onChange={(e) => set('card', e.target.value)}>
+            <option value="summary_large_image">Summary with large image</option>
+            <option value="summary">Summary (small thumbnail)</option>
+            <option value="app">App card</option>
+            <option value="player">Player card</option>
+          </select>
+        </Field>
+        <Field label="Page URL"><input className={inputCls} value={String(st.url)} onChange={(e) => set('url', e.target.value)} /></Field>
+        <Field label={'Title — ' + titleLen + ' / 70 characters'}><input className={inputCls} value={String(st.title)} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Image URL (1200 × 628 works best)"><input className={inputCls} value={String(st.image)} onChange={(e) => set('image', e.target.value)} /></Field>
+        <Field label="Site handle"><input className={inputCls} value={String(st.site)} onChange={(e) => set('site', e.target.value)} /></Field>
+        <Field label="Creator handle"><input className={inputCls} value={String(st.creator)} onChange={(e) => set('creator', e.target.value)} /></Field>
+      </div>
+      <Field label={'Description — ' + descLen + ' / 200 characters'}>
+        <textarea className="input-field" rows={3} value={String(st.desc)} onChange={(e) => set('desc', e.target.value)} />
+      </Field>
+      <div className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]" aria-label="Card preview">
+        <p className="text-xs font-semibold text-[#7b7f8a] dark:text-[#9a9aa0]">{String(st.site)} · {String(st.url).replace(/^https?:\/\//, '')}</p>
+        <p className="mt-1 font-bold">{String(st.title)}</p>
+        <p className="mt-1 text-sm">{String(st.desc)}</p>
+      </div>
+      <Output label="Meta tags — paste into your page head" text={tags} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={tags} label="Copy meta tags" />
+        <DlBtn text={tags} filename="twitter-card.html" label="Download tags" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TWITTER_CARD_EX183)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{titleLen > 70 ? 'Title is over 70 characters and may be cut off. ' : ''}{descLen > 200 ? 'Description is over 200 characters and may be cut off. ' : ''}Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const TEAM_EX183 = {
+  roster: ['Asha', 'Rohan', 'Meera', 'Kabir', 'Priya', 'Arjun', 'Sana', 'Vikram', 'Isha', 'Dev', 'Nina', 'Rahul'].join('\n'),
+  teams: '3', seed: '7',
+};
+function seededShuffle183<T,>(items: T[], seed: number): T[] {
+  const out = items.slice();
+  let s = (seed * 2654435761) >>> 0 || 1;
+  const next = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    const tmp = out[i]; out[i] = out[j]; out[j] = tmp;
+  }
+  return out;
+}
+function TeamPickerTool183() {
+  const [st, setSt] = useLocal120('zp-team-picker-183', TEAM_EX183);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const players = String(st.roster || '').split('\n').map((s: string) => s.trim()).filter(Boolean);
+  const teamCount = Math.max(2, Math.min(12, parseInt(String(st.teams || '3'), 10) || 3));
+  const seed = parseInt(String(st.seed || '7'), 10) || 7;
+  const shuffled = seededShuffle183(players, seed);
+  const teams: string[][] = Array.from({ length: teamCount }, () => []);
+  shuffled.forEach((p, i) => {
+    const round = Math.floor(i / teamCount);
+    const idx = round % 2 === 0 ? i % teamCount : teamCount - 1 - (i % teamCount);
+    teams[idx].push(p);
+  });
+  const text = teams.map((t, i) => 'Team ' + (i + 1) + ' (' + t.length + '): ' + t.join(', ')).join('\n');
+  const sizes = teams.map((t) => t.length);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Split a roster into balanced teams. Players are shuffled, then dealt snake-style (1-2-3, 3-2-1) so no team stacks the early picks. Reshuffle until the split feels fair.</p>
+      <p className="text-sm" role="status"><strong>Teams ready — {players.length} players split into {teamCount} teams ({sizes.join(' / ')})</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Players — one name per line">
+          <textarea className="input-field" rows={10} value={String(st.roster)} onChange={(e) => set('roster', e.target.value)} />
+        </Field>
+        <div className="space-y-3">
+          <Field label="Number of teams">
+            <select className={inputCls} value={String(st.teams)} onChange={(e) => set('teams', e.target.value)}>
+              {[2, 3, 4, 5, 6, 8, 10].map((n) => <option key={n} value={String(n)}>{n} teams</option>)}
+            </select>
+          </Field>
+          <Output label="Teams" text={text} />
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => set('seed', String(seed + 1))}>Reshuffle teams</button>
+        <CopyBtn text={text} label="Copy teams" />
+        <DlBtn text={text} filename="teams.txt" label="Download teams" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TEAM_EX183)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Same roster and shuffle number always give the same teams, so a split can be reproduced. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const FAKE_FIRST183 = ['Aarav', 'Maya', 'Liam', 'Sofia', 'Noah', 'Ananya', 'Lucas', 'Priya', 'Ethan', 'Zara', 'Kabir', 'Elena', 'Rohan', 'Isla', 'Dev', 'Nora'];
+const FAKE_LAST183 = ['Sharma', 'Patel', 'Garcia', 'Kim', 'Novak', 'Iyer', 'Brown', 'Khan', 'Muller', 'Rossi', 'Das', 'Larsen', 'Costa', 'Weber', 'Nair', 'Fischer'];
+const FAKE_JOB183 = ['Product designer', 'School teacher', 'Backend developer', 'Nurse', 'Data analyst', 'Chef', 'Architect', 'Marketing lead', 'Electrician', 'Librarian'];
+const FAKE_CITY183 = ['Springfield', 'Riverton', 'Lakeview', 'Fairhaven', 'Brookfield', 'Cedar Grove', 'Maplewood', 'Stonebridge'];
+const FAKE_STREET183 = ['Example Street', 'Sample Avenue', 'Demo Road', 'Test Lane', 'Placeholder Drive'];
+function pick183(list: string[], seed: number, salt: number): string {
+  return list[Math.abs(seed * 31 + salt * 17) % list.length];
+}
+function FakeNameGeneratorTool183() {
+  const [st, setSt] = useLocal120('zp-fake-name-183', { seed: '42' });
+  const seed = parseInt(String(st.seed || '42'), 10) || 42;
+  const first = pick183(FAKE_FIRST183, seed, 1);
+  const last = pick183(FAKE_LAST183, seed, 2);
+  const job = pick183(FAKE_JOB183, seed, 3);
+  const city = pick183(FAKE_CITY183, seed, 4);
+  const street = pick183(FAKE_STREET183, seed, 5);
+  const house = 10 + (Math.abs(seed * 13) % 890);
+  const year = 1975 + (Math.abs(seed * 7) % 30);
+  const month = 1 + (Math.abs(seed * 11) % 12);
+  const day = 1 + (Math.abs(seed * 19) % 28);
+  const dob = year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  const age = 2026 - year;
+  const username = (first + '.' + last).toLowerCase() + (Math.abs(seed) % 90 + 10);
+  const identity = [
+    'Name: ' + first + ' ' + last,
+    'Username: ' + username,
+    'Email: ' + username + '@example.com',
+    'Phone: +1 (555) 01' + String(Math.abs(seed) % 90 + 10) + '-' + String(1000 + (Math.abs(seed * 3) % 9000)),
+    'Date of birth: ' + dob + ' (age ' + age + ')',
+    'Job: ' + job,
+    'Address: ' + house + ' ' + street + ', ' + city,
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">One complete fictional identity for forms, demos and test data — name, username, reserved example email, 555 phone number, date of birth, job and address. Clearly fake by design; never use it as a real identity.</p>
+      <p className="text-sm" role="status"><strong>Fake identity ready — {first} {last}, {job}, {city} (fictional test data)</strong>.</p>
+      <Output label="Fictional identity" text={identity} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => setSt({ seed: String(seed + 1) })}>Generate another identity</button>
+        <CopyBtn text={identity} label="Copy identity" />
+        <DlBtn text={identity} filename="fake-identity.txt" label="Download identity" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ seed: '42' })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Emails use the reserved example.com domain and phones use the reserved 555 range, so nothing here can reach a real person. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const VINTAGE_PRESETS183: Record<string, { label: string; fade: number; grain: number; vignette: number; warmth: number }> = {
+  twenties: { label: '1920s sepia print', fade: 45, grain: 55, vignette: 70, warmth: 80 },
+  sixties: { label: '1960s faded colour', fade: 35, grain: 30, vignette: 40, warmth: 45 },
+  eighties: { label: '1980s warm snapshot', fade: 18, grain: 22, vignette: 25, warmth: 65 },
+  nineties: { label: '1990s disposable camera', fade: 12, grain: 40, vignette: 55, warmth: 30 },
+};
+const VINTAGE_EX183 = { preset: 'sixties', fade: '35', grain: '30', vignette: '40', warmth: '45' };
+function VintagePhotoTool183() {
+  const [st, setSt] = useLocal120('zp-vintage-photo-183', VINTAGE_EX183);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [imgName, setImgName] = useState('');
+  const fade = parseFloat(String(st.fade || '0')) || 0;
+  const grain = parseFloat(String(st.grain || '0')) || 0;
+  const vignette = parseFloat(String(st.vignette || '0')) || 0;
+  const warmth = parseFloat(String(st.warmth || '0')) || 0;
+  const presetLabel = (VINTAGE_PRESETS183[String(st.preset)] || VINTAGE_PRESETS183.sixties).label;
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = canvas.width;
+    const H = canvas.height;
+    if (img) {
+      const scale = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+      const w = img.naturalWidth * scale;
+      const h = img.naturalHeight * scale;
+      ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    } else {
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#7fb2d9'); sky.addColorStop(0.55, '#cfe3ee'); sky.addColorStop(1, '#e8d9b0');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#f5c542';
+      ctx.beginPath(); ctx.arc(W * 0.78, H * 0.24, 62, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5b7f5e';
+      ctx.beginPath(); ctx.moveTo(0, H * 0.72); ctx.lineTo(W * 0.35, H * 0.42); ctx.lineTo(W * 0.62, H * 0.72); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#49684d';
+      ctx.beginPath(); ctx.moveTo(W * 0.4, H * 0.74); ctx.lineTo(W * 0.72, H * 0.48); ctx.lineTo(W, H * 0.74); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#7a9a5b'; ctx.fillRect(0, H * 0.72, W, H * 0.28);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 54px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('SAMPLE PHOTO', W / 2, H * 0.88);
+    }
+    if (warmth > 0) {
+      ctx.fillStyle = 'rgba(196, 120, 40, ' + (warmth / 100 * 0.35).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (fade > 0) {
+      ctx.fillStyle = 'rgba(245, 238, 220, ' + (fade / 100 * 0.45).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    if (vignette > 0) {
+      const rad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.72);
+      rad.addColorStop(0, 'rgba(40, 26, 12, 0)');
+      rad.addColorStop(1, 'rgba(40, 26, 12, ' + (vignette / 100 * 0.75).toFixed(3) + ')');
+      ctx.fillStyle = rad; ctx.fillRect(0, 0, W, H);
+    }
+    if (grain > 0) {
+      let s = 1234567;
+      const next = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      const dots = Math.floor(grain * 90);
+      for (let i = 0; i < dots; i++) {
+        const x = next() * W;
+        const y = next() * H;
+        ctx.fillStyle = next() > 0.5 ? 'rgba(255,250,235,0.20)' : 'rgba(30,20,10,0.20)';
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+  }, [img, fade, grain, vignette, warmth]);
+  const onFile = (file: File | null) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => { setImg(image); setImgName(file.name); };
+    image.src = url;
+  };
+  const applyPreset = (key: string) => {
+    const p = VINTAGE_PRESETS183[key] || VINTAGE_PRESETS183.sixties;
+    setSt({ preset: key, fade: String(p.fade), grain: String(p.grain), vignette: String(p.vignette), warmth: String(p.warmth) });
+  };
+  const slider = (label: string, key: string, value: number) => (
+    <Field label={label + ' — ' + value + '%'}>
+      <input className={inputCls} type="range" min="0" max="100" value={String(st[key])} onChange={(e) => setSt({ ...st, preset: 'custom', [key]: e.target.value })} />
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Give a photo an old-film look — faded blacks, warm cast, grain and a darkened vignette — with decade presets from 1920s sepia prints to 1990s disposable cameras. Processed on your device.</p>
+      <p className="text-sm" role="status"><strong>Vintage photo ready — {String(st.preset) === 'custom' ? 'custom film look' : presetLabel} on {imgName ? imgName : 'the built-in sample photo'}, 1000 × 750 PNG</strong>.</p>
+      <canvas ref={canvasRef} width={1000} height={750} className="w-full rounded-xl border border-[#e6e7ea] dark:border-[#323238]" aria-label="Vintage photo preview" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Your photo (optional, replaces the sample)"><input className={inputCls} type="file" accept="image/*" onChange={(e) => onFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)} /></Field>
+        <Field label="Decade preset">
+          <select className={inputCls} value={String(st.preset)} onChange={(e) => applyPreset(e.target.value)}>
+            {Object.keys(VINTAGE_PRESETS183).map((k) => <option key={k} value={k}>{VINTAGE_PRESETS183[k].label}</option>)}
+            <option value="custom">Custom look</option>
+          </select>
+        </Field>
+        {slider('Fade', 'fade', fade)}
+        {slider('Film grain', 'grain', grain)}
+        {slider('Vignette', 'vignette', vignette)}
+        {slider('Warmth', 'warmth', warmth)}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => { const c = canvasRef.current; if (c) c.toBlob((b) => { if (b) downloadBlob(b, 'vintage-photo.png'); }, 'image/png'); }}>Download vintage PNG</button>
+        {imgName ? <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setImg(null); setImgName(''); }}>Back to sample photo</button> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(VINTAGE_EX183); setImg(null); setImgName(''); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Your photo is centre-cropped to 4:3 for the export. Saved settings stay in this browser; the photo itself is never uploaded.</p>
+    </div>
+  );
+}
+
+const UNICODE_TABLE183: { ch: string; name: string; group: string }[] = [
+  { ch: '★', name: 'BLACK STAR', group: 'Stars' }, { ch: '☆', name: 'WHITE STAR', group: 'Stars' },
+  { ch: '✦', name: 'BLACK FOUR POINTED STAR', group: 'Stars' }, { ch: '✧', name: 'WHITE FOUR POINTED STAR', group: 'Stars' },
+  { ch: '⭐', name: 'GLOWING STAR', group: 'Stars' }, { ch: '🌟', name: 'SHOOTING STAR', group: 'Stars' },
+  { ch: '♥', name: 'BLACK HEART SUIT', group: 'Hearts' }, { ch: '♡', name: 'WHITE HEART SUIT', group: 'Hearts' },
+  { ch: '❤', name: 'HEAVY BLACK HEART', group: 'Hearts' }, { ch: '💙', name: 'BLUE HEART', group: 'Hearts' },
+  { ch: '→', name: 'RIGHTWARDS ARROW', group: 'Arrows' }, { ch: '←', name: 'LEFTWARDS ARROW', group: 'Arrows' },
+  { ch: '↑', name: 'UPWARDS ARROW', group: 'Arrows' }, { ch: '↓', name: 'DOWNWARDS ARROW', group: 'Arrows' },
+  { ch: '⇒', name: 'RIGHTWARDS DOUBLE ARROW', group: 'Arrows' }, { ch: '↔', name: 'LEFT RIGHT ARROW', group: 'Arrows' },
+  { ch: '✓', name: 'CHECK MARK', group: 'Marks' }, { ch: '✔', name: 'HEAVY CHECK MARK', group: 'Marks' },
+  { ch: '✗', name: 'BALLOT X', group: 'Marks' }, { ch: '✘', name: 'HEAVY BALLOT X', group: 'Marks' },
+  { ch: '⚠', name: 'WARNING SIGN', group: 'Marks' }, { ch: 'ℹ', name: 'INFORMATION SOURCE', group: 'Marks' },
+  { ch: '©', name: 'COPYRIGHT SIGN', group: 'Symbols' }, { ch: '®', name: 'REGISTERED SIGN', group: 'Symbols' },
+  { ch: '™', name: 'TRADE MARK SIGN', group: 'Symbols' }, { ch: '°', name: 'DEGREE SIGN', group: 'Symbols' },
+  { ch: '€', name: 'EURO SIGN', group: 'Currency' }, { ch: '£', name: 'POUND SIGN', group: 'Currency' },
+  { ch: '₹', name: 'INDIAN RUPEE SIGN', group: 'Currency' }, { ch: '¥', name: 'YEN SIGN', group: 'Currency' },
+  { ch: 'π', name: 'GREEK SMALL LETTER PI', group: 'Math' }, { ch: '∞', name: 'INFINITY', group: 'Math' },
+  { ch: '√', name: 'SQUARE ROOT', group: 'Math' }, { ch: '≠', name: 'NOT EQUAL TO', group: 'Math' },
+  { ch: '≤', name: 'LESS-THAN OR EQUAL TO', group: 'Math' }, { ch: '≥', name: 'GREATER-THAN OR EQUAL TO', group: 'Math' },
+  { ch: '×', name: 'MULTIPLICATION SIGN', group: 'Math' }, { ch: '÷', name: 'DIVISION SIGN', group: 'Math' },
+  { ch: '☀', name: 'BLACK SUN WITH RAYS', group: 'Weather' }, { ch: '☁', name: 'CLOUD', group: 'Weather' },
+  { ch: '☂', name: 'UMBRELLA', group: 'Weather' }, { ch: '❄', name: 'SNOWFLAKE', group: 'Weather' },
+  { ch: '♞', name: 'BLACK CHESS KNIGHT', group: 'Chess' }, { ch: '♟', name: 'BLACK CHESS PAWN', group: 'Chess' },
+  { ch: '♪', name: 'EIGHTH NOTE', group: 'Music' }, { ch: '♫', name: 'BEAMED EIGHTH NOTES', group: 'Music' },
+  { ch: '●', name: 'BLACK CIRCLE', group: 'Shapes' }, { ch: '○', name: 'WHITE CIRCLE', group: 'Shapes' },
+  { ch: '■', name: 'BLACK SQUARE', group: 'Shapes' }, { ch: '▲', name: 'BLACK UP-POINTING TRIANGLE', group: 'Shapes' },
+  { ch: '—', name: 'EM DASH', group: 'Punctuation' }, { ch: '–', name: 'EN DASH', group: 'Punctuation' },
+  { ch: '…', name: 'HORIZONTAL ELLIPSIS', group: 'Punctuation' }, { ch: '•', name: 'BULLET', group: 'Punctuation' },
+];
+function UnicodeLookupTool183() {
+  const [st, setSt] = useLocal120('zp-unicode-lookup-183', { query: 'star' });
+  const query = String(st.query || '').trim();
+  const hexMatch = query.match(/^(?:u\+)?([0-9a-fA-F]{4,6})$/);
+  let results = UNICODE_TABLE183.filter((r) => !query || r.name.toLowerCase().includes(query.toLowerCase()) || r.group.toLowerCase().includes(query.toLowerCase()) || r.ch === query);
+  if (hexMatch) {
+    const cp = parseInt(hexMatch[1], 16);
+    if (cp >= 0 && cp <= 0x10ffff) {
+      const known = UNICODE_TABLE183.find((r) => r.ch.codePointAt(0) === cp);
+      results = known ? [known] : [{ ch: String.fromCodePoint(cp), name: 'CODE POINT U+' + cp.toString(16).toUpperCase().padStart(4, '0'), group: 'Lookup' }];
+    }
+  }
+  const lines = results.map((r) => {
+    const cp = r.ch.codePointAt(0) || 0;
+    const hex = cp.toString(16).toUpperCase().padStart(4, '0');
+    return r.ch + '  U+' + hex + '  ' + r.name + '  HTML &#x' + hex + ';  JS \\u{' + hex + '}';
+  });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Look up a Unicode character by name (“star”, “arrow”, “heart”), by group, or by code point (2605 or U+2605). Each result gives the HTML entity and JavaScript escape, ready to paste.</p>
+      <p className="text-sm" role="status"><strong>Unicode lookup ready — {results.length} match{results.length === 1 ? '' : 'es'} for “{query || 'all'}”</strong>.</p>
+      <Field label="Search by name, group or code point">
+        <input className={inputCls} value={String(st.query)} onChange={(e) => setSt({ query: e.target.value })} placeholder="star, arrow, 2605, U+2764…" />
+      </Field>
+      {results.length ? <Output label="Matches" text={lines.join('\n')} /> : <p className="text-sm" role="alert">No matches in the built-in table. Try a code point like U+2605, or a shorter word like “star”.</p>}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={lines.join('\n')} label="Copy matches" />
+        <DlBtn text={lines.join('\n')} filename="unicode-lookup.txt" label="Download matches" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ query: 'star' })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The built-in table covers {UNICODE_TABLE183.length} common symbols; any valid code point up to U+10FFFF resolves even when it is not in the table. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const YT_TITLE_EX183 = { topic: 'I tried waking up at 5 AM for 30 days', keyword: 'morning routine', style: 'curiosity' };
+function YoutubeTitleGeneratorTool183() {
+  const [st, setSt] = useLocal120('zp-youtube-title-183', YT_TITLE_EX183);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const topic = String(st.topic || '').trim() || 'my experiment';
+  const keyword = String(st.keyword || '').trim();
+  const cap = topic.charAt(0).toUpperCase() + topic.slice(1);
+  const templates: Record<string, string[]> = {
+    curiosity: [
+      cap + ' (honest results)',
+      'What nobody tells you about ' + (keyword || topic),
+      cap + ' — day 1 vs day 30',
+      'I was wrong about ' + (keyword || topic),
+      cap + '… then this happened',
+    ],
+    howto: [
+      'How to master ' + (keyword || topic) + ' (step by step)',
+      cap + ': the complete beginner guide',
+      '7 ' + (keyword || 'simple') + ' mistakes killing your progress',
+      cap + ' without burning out',
+      'The only ' + (keyword || topic) + ' video you need',
+    ],
+    list: [
+      '10 lessons from ' + topic,
+      '5 things I wish I knew before ' + topic,
+      cap + ': 7 wins, 3 fails',
+      'Ranking every ' + (keyword || 'method') + ' I tried',
+      '9 ' + (keyword || 'tips') + ' that actually work',
+    ],
+  };
+  const chosen = templates[String(st.style)] || templates.curiosity;
+  const extra = [
+    cap + ' | full breakdown',
+    'Stop doing ' + (keyword || topic) + ' wrong',
+    cap + ' (before you try it)',
+    'The truth about ' + (keyword || topic),
+    cap + ' — worth it?',
+  ];
+  const titles = chosen.concat(extra).slice(0, 10);
+  const longest = titles.reduce((m, t) => Math.max(m, t.length), 0);
+  const text = titles.map((t, i) => (i + 1) + '. ' + t + ' (' + t.length + ' chars)').join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a video topic into ten title options in curiosity, how-to or list styles, each with its character count so you can see what survives truncation on phones.</p>
+      <p className="text-sm" role="status"><strong>YouTube titles ready — 10 options for “{topic}”, longest {longest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Video topic"><input className={inputCls} value={String(st.topic)} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Keyword viewers search for"><input className={inputCls} value={String(st.keyword)} onChange={(e) => set('keyword', e.target.value)} /></Field>
+        <Field label="Title style">
+          <select className={inputCls} value={String(st.style)} onChange={(e) => set('style', e.target.value)}>
+            <option value="curiosity">Curiosity hook</option>
+            <option value="howto">How-to / guide</option>
+            <option value="list">List / ranking</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Title options" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy titles" />
+        <DlBtn text={text} filename="youtube-titles.txt" label="Download titles" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(YT_TITLE_EX183)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Titles under about 60 characters usually show in full on mobile. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -46819,6 +47249,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'audio-equalizer': return <AudioEqualizerTool182 />;
     case 'caption-generator': return <CaptionGeneratorTool182 />;
     case 'story-starter-generator': return <StoryStarterGeneratorTool182 />;
+    case 'twitter-card-generator': return <TwitterCardGeneratorTool183 />;
+    case 'team-picker': return <TeamPickerTool183 />;
+    case 'fake-name-generator': return <FakeNameGeneratorTool183 />;
+    case 'vintage-photo': return <VintagePhotoTool183 />;
+    case 'unicode-lookup': return <UnicodeLookupTool183 />;
+    case 'youtube-title-generator': return <YoutubeTitleGeneratorTool183 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
