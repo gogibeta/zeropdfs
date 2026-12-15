@@ -1453,3 +1453,5 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 161: utils.sbs pack part 11 — 6 new tools (subtitle-merger, subtitle-fps-converter, subtitle-cleaner, json-key-extractor, csv-column-picker, cover-letter-generator; honest on-device logic), production e9a6f960, live PASS 6/6, 1226 tools.
 
 - [x] Batch 162: utils.sbs pack part 12 — 6 new tools (subtitle-splitter, subtitle-search-replace, srt-to-plain-text, srt-to-json, json-to-srt, subtitle-line-breaker; honest on-device logic), production c680be91, live PASS 6/6, 1232 tools.
+
+- [x] Batch 163: utils.sbs pack part 13 — 6 new tools (csv-head-tail, csv-rename-columns, add-column-csv, csv-trim-whitespace, csv-search-replace, dedupe-paragraphs; honest on-device logic), production c827a2f0, live PASS 6/6, 1238 tools.
