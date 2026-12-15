@@ -1402,3 +1402,7 @@ proposal-generator (client/service/outcome/price/timeline, 5 sections), reddit-t
 ## Batch 170 (2026-12-15) — utils.sbs pack part 20: 6 new tools
 
 tiktok-caption-writer (hooks + hashtags, character counts), youtube-tag-generator (500-char limit), seo-title-checker (pixel width, truncation, keyword position, score), seo-meta-checker (pixel width, keyword, CTA, score), invoice-total-calculator (discount, tax, fee), random-decimal-generator (range, precision, seeded). tiktok-script-generator/youtube-title-tag-optimizer/seo-title-generator/meta-description-generator/invoice-generator/random-number checked not SAME. 1280 tools, sitemap 1426. Production f9263460, live-verified PASS 6/6. See `muse changes/170th-changes.md`.
+
+## Batch 171 (2026-12-15) — utils.sbs pack part 21: 6 new tools
+
+css-filter-generator (9 filter functions, neutral values omitted, live preview), base32-decoder (RFC 4648, padding optional), html-entity-encoder (named/decimal/hex), sort-words (A-Z/Z-A/length, dedupe), random-emoji-generator (seeded, by category), online-notepad (autosaved, counts, .txt download). css-shadow/sepia-filter/base32-encoder/html-decode/sort-lines/emoji-picker/meeting-notes-formatter checked not SAME. 1286 tools, sitemap 1432. Production 28429afa, live-verified PASS 6/6. See `muse changes/171st-changes.md`.
