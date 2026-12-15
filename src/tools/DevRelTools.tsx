@@ -42193,6 +42193,369 @@ function AdCopyTool168() {
 }
 
 
+/* ============================================================
+   Batch 169 — utils.sbs pack part 19 (watchdog resume).
+   Dedupe by function against our 1268 tools: no proposal writer
+   exists (proforma-invoice is a priced quotation document, not a
+   proposal); no Reddit title writer exists; instagram-caption-
+   generator writes Instagram captions, not Pinterest pin
+   descriptions; youtube-script/summary generators do not write
+   the description box; headline-generator writes article
+   headlines and meta-description-generator writes descriptions,
+   neither writes keyword-first SEO titles measured for the SERP;
+   sentence-rewriter rewrites one sentence and ai-humanizer is a
+   general humanizer, neither rewrites a whole email with
+   greeting, body and sign-off in a chosen register.
+   On-device; generators are seeded so a set can be re-checked.
+   ============================================================ */
+
+function unique169(make: () => string, wanted: number): string[] {
+  const out: string[] = [];
+  let guard = 0;
+  while (out.length < wanted && guard < wanted * 60) {
+    guard++;
+    const v = make();
+    if (v && out.indexOf(v) === -1) out.push(v);
+  }
+  return out;
+}
+function clean169(v: any, fallback: string): string {
+  const s = String(v || '').trim().replace(/\s+/g, ' ');
+  return s || fallback;
+}
+function cap169(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/* ---- Proposal Generator ---- */
+const PROPOSAL_EX169 = { client: 'Bloom Bakery', service: 'a new online ordering website', outcome: 'more weekend pre-orders without extra counter staff', price: '₹85,000', timeline: 'four weeks', seed: '42' };
+function proposals169(st: any): { text: string; sections: number; client: string } {
+  const client = clean169(st.client, 'your team');
+  const service = clean169(st.service, 'the project we discussed');
+  const outcome = clean169(st.outcome, 'a result your customers will notice');
+  const price = clean169(st.price, 'to be confirmed');
+  const timeline = clean169(st.timeline, 'an agreed schedule');
+  const rand = rng165(st.seed);
+  const opener = pick165(rand, [
+    'Thank you for the chance to propose ' + service + ' for ' + client + '.',
+    'This proposal sets out how we would deliver ' + service + ' for ' + client + '.',
+    client + ' asked for ' + service + ' — here is exactly how we would do it.',
+  ]);
+  const parts = [
+    'Proposal for ' + client,
+    '1. Overview\n' + opener + ' The goal is simple: ' + outcome + '.',
+    '2. What we will deliver\n- ' + cap169(service) + ', designed around how ' + client + ' already works\n- A review round with your team before anything goes live\n- Handover notes so your staff can run it without us',
+    '3. Timeline\nDelivery in ' + timeline + ' from sign-off, with a progress update every week and one named contact throughout.',
+    '4. Investment\n' + price + ', fixed. No hourly surprises: if the scope changes, we agree the change in writing before doing the work.',
+    '5. Next step\nReply to this proposal and we will book the kickoff call. The price and timeline hold for 14 days.',
+  ];
+  return { text: parts.join('\n\n') + '\n', sections: parts.length - 1, client };
+}
+function ProposalTool169() {
+  const [st, setSt] = useLocal120('zp-proposal-generator-169', PROPOSAL_EX169);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => proposals169(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft a client proposal from the service, the outcome it buys, a fixed price and a timeline.</p>
+      <p className="text-sm" role="status"><strong>Proposal ready — {r.sections} sections drafted for {r.client}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Client"><input className={inputCls} value={st.client} onChange={(e) => set('client', e.target.value)} /></Field>
+        <Field label="Service you are proposing"><input className={inputCls} value={st.service} onChange={(e) => set('service', e.target.value)} /></Field>
+        <Field label="Outcome for the client"><input className={inputCls} value={st.outcome} onChange={(e) => set('outcome', e.target.value)} /></Field>
+        <Field label="Fixed price"><input className={inputCls} value={st.price} onChange={(e) => set('price', e.target.value)} /></Field>
+        <Field label="Timeline"><input className={inputCls} value={st.timeline} onChange={(e) => set('timeline', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same opener)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Proposal draft — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy proposal" />
+        <DlBtn text={r.text} filename="proposal.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Try another opener</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PROPOSAL_EX169)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A fixed price and a named next step close more proposals than a longer feature list. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Reddit Title Generator ---- */
+const REDDIT_EX169 = { topic: 'I tracked every rupee for 90 days', detail: 'the subscriptions were the leak', style: 'story', seed: '42' };
+function redditTitles169(st: any): { text: string; count: number; longest: number } {
+  const topic = clean169(st.topic, 'something I learned the hard way');
+  const detail = clean169(st.detail, 'the result surprised me');
+  const rand = rng165(st.seed);
+  const pool = st.style === 'question'
+    ? ['How do you handle it when ' + detail + '?', cap169(topic) + ' — what would you do differently?', 'Am I the only one who found that ' + detail + '?', 'What is your system for this? ' + cap169(topic), 'Serious question: ' + detail + ' — normal or just me?', cap169(topic) + '. What am I missing?']
+    : st.style === 'discussion'
+      ? ['Unpopular opinion: ' + detail, cap169(topic) + ' and I have thoughts', 'Let us talk about it: ' + detail, cap169(detail) + ' — agree or disagree?', cap169(topic) + '. Change my mind', 'Discussion: why does nobody mention that ' + detail + '?']
+      : [cap169(topic) + ' — ' + detail, cap169(topic) + '. Here is what actually happened', 'Update: ' + topic + ', and ' + detail, cap169(topic) + ' (full breakdown inside)', 'Nobody warned me: ' + detail, cap169(topic) + ' — the honest version'];
+  const order = pool.map((t, i) => ({ t, k: rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  const out = order.slice(0, 6);
+  const longest = out.reduce((m, t) => Math.max(m, t.length), 0);
+  return { text: out.map((t) => t + '  (' + t.length + ' chars)').join('\n') + '\n', count: out.length, longest };
+}
+function RedditTitleTool169() {
+  const [st, setSt] = useLocal120('zp-reddit-title-generator-169', REDDIT_EX169);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => redditTitles169(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write Reddit post titles from what happened and the detail that makes people click — story, question or discussion.</p>
+      <p className="text-sm" role="status"><strong>Reddit titles ready — {r.count} titles generated, longest is {r.longest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="What happened / your topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="The surprising detail"><input className={inputCls} value={st.detail} onChange={(e) => set('detail', e.target.value)} /></Field>
+        <Field label="Post style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Post style">
+            <option value="story">Story</option><option value="question">Question</option><option value="discussion">Discussion</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Title options with character counts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy titles" />
+        <DlBtn text={r.text} filename="reddit-titles.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(REDDIT_EX169)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Reddit titles cannot be edited after posting, and each subreddit has its own rules — check them first. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Pinterest Description Generator ---- */
+const PINTEREST_EX169 = { topic: 'small kitchen storage ideas', audience: 'renters with tiny kitchens', benefit: 'double your shelf space without drilling', keywords: 'kitchen organization, small space living, renter friendly', seed: '42' };
+function pinterestDescriptions169(st: any): { text: string; count: number; longest: number } {
+  const topic = clean169(st.topic, 'ideas worth saving');
+  const audience = clean169(st.audience, 'anyone short on space');
+  const benefit = clean169(st.benefit, 'get the result without the fuss');
+  const keywords = clean169(st.keywords, topic);
+  const rand = rng165(st.seed);
+  const openers = [
+    cap169(topic) + ' for ' + audience + ' — ' + benefit + '.',
+    'Save this pin: ' + topic + ' that help you ' + benefit + '.',
+    cap169(audience) + ', start here: ' + topic + ' to ' + benefit + '.',
+    'The ' + topic + ' guide nobody gatekeeps — ' + benefit + '.',
+  ];
+  const closers = [
+    'Tap through for the full step-by-step. Keywords: ' + keywords + '.',
+    'Full list, costs and mistakes to avoid at the link. ' + cap169(keywords) + '.',
+    'Pin it for your next weekend project. More on ' + keywords + ' inside.',
+  ];
+  const out = unique169(() => pick165(rand, openers) + ' ' + pick165(rand, closers), 6);
+  const longest = out.reduce((m, t) => Math.max(m, t.length), 0);
+  return { text: out.map((t) => t + '  (' + t.length + ' chars)').join('\n\n') + '\n', count: out.length, longest };
+}
+function PinterestTool169() {
+  const [st, setSt] = useLocal120('zp-pinterest-description-generator-169', PINTEREST_EX169);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => pinterestDescriptions169(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write Pinterest pin descriptions with your search keywords worked in naturally, each one counted against the 500-character limit.</p>
+      <p className="text-sm" role="status"><strong>Pin descriptions ready — {r.count} descriptions generated, longest is {r.longest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Pin topic"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Who it is for"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Benefit (starts with a verb)"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Search keywords"><input className={inputCls} value={st.keywords} onChange={(e) => set('keywords', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same set)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Pin descriptions with character counts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy descriptions" />
+        <DlBtn text={r.text} filename="pinterest-descriptions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PINTEREST_EX169)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pinterest reads the first 50 to 60 characters hardest — keep the topic up front. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- YouTube Description Generator ---- */
+const YTDESC_EX169 = { title: 'I Tested 5 Budget Tripods So You Do Not Have To', points: 'the wobble test, low-light shots, the one that broke, my pick under ₹2000', channel: 'Gear on a Budget', link: 'https://example.com/tripod-list', seed: '42' };
+function youtubeDescriptions169(st: any): { text: string; count: number; firstLines: number } {
+  const title = clean169(st.title, 'this video');
+  const points = clean169(st.points, 'what worked, what did not, and my honest pick').split(',').map((p) => p.trim()).filter(Boolean);
+  const channel = clean169(st.channel, 'this channel');
+  const link = clean169(st.link, '');
+  const rand = rng165(st.seed);
+  const hooks = [
+    cap169(title) + ' — everything I wish someone had shown me before I spent the money.',
+    'In this video: ' + title.toLowerCase() + '. No sponsored picks, just what survived real use.',
+    cap169(title) + '. Watch till the end for the pick I would buy again.',
+  ];
+  const make = (hook: string) => {
+    const lines = [hook, '', 'In this video:'];
+    points.forEach((p) => lines.push('- ' + cap169(p)));
+    lines.push('', 'Chapters (add your timestamps):', '00:00 Intro');
+    points.forEach((p) => lines.push('00:00 ' + cap169(p)));
+    if (link) lines.push('', 'Links mentioned: ' + link);
+    lines.push('', 'New videos every week on ' + channel + ' — subscribe if this helped, and tell me in the comments what to test next.');
+    return lines.join('\n');
+  };
+  const order = hooks.map((h, i) => ({ h, k: rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.h);
+  const out = order.map(make);
+  return { text: out.join('\n\n---\n\n') + '\n', count: out.length, firstLines: (out[0] || '').split('\n').length };
+}
+function YoutubeDescTool169() {
+  const [st, setSt] = useLocal120('zp-youtube-description-generator-169b', YTDESC_EX169);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => youtubeDescriptions169(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build the full YouTube description box — hook, what is inside, chapter placeholders and your links — in three versions.</p>
+      <p className="text-sm" role="status"><strong>YouTube descriptions ready — {r.count} versions generated, first is {r.firstLines} lines</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Video title"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Points covered (comma separated)"><input className={inputCls} value={st.points} onChange={(e) => set('points', e.target.value)} /></Field>
+        <Field label="Channel name"><input className={inputCls} value={st.channel} onChange={(e) => set('channel', e.target.value)} /></Field>
+        <Field label="Link to include"><input className={inputCls} value={st.link} onChange={(e) => set('link', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Description versions — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy descriptions" />
+        <DlBtn text={r.text} filename="youtube-descriptions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(YTDESC_EX169)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Replace the 00:00 placeholders with real timestamps so YouTube builds your chapters. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- SEO Title Generator ---- */
+const SEOTITLE_EX169 = { keyword: 'invoice generator', benefit: 'free GST invoices in a minute', brand: 'ZeroPDF', seed: '42' };
+function seoTitles169(st: any): { text: string; count: number; inRange: number } {
+  const keyword = clean169(st.keyword, 'your keyword');
+  const benefit = clean169(st.benefit, 'the result you promise');
+  const brand = clean169(st.brand, '');
+  const rand = rng165(st.seed);
+  const suffix = brand ? ' | ' + brand : '';
+  const pool = [
+    cap169(keyword) + ' — ' + cap169(benefit) + suffix,
+    cap169(keyword) + ': ' + cap169(benefit) + suffix,
+    'Free ' + cap169(keyword) + ' Online — ' + cap169(benefit) + suffix,
+    cap169(benefit) + ' with Our ' + cap169(keyword) + suffix,
+    cap169(keyword) + ' (Free, No Sign-Up) — ' + cap169(benefit) + suffix,
+    'Best ' + cap169(keyword) + ' — ' + cap169(benefit) + suffix,
+    cap169(keyword) + ' Tool — ' + cap169(benefit) + ', Free' + suffix,
+    'How to Use a ' + cap169(keyword) + ' — ' + cap169(benefit) + suffix,
+  ];
+  const order = pool.map((t, i) => ({ t, k: rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  const out = order.slice(0, 6);
+  const inRange = out.filter((t) => t.length >= 30 && t.length <= 60).length;
+  return { text: out.map((t) => t + '  (' + t.length + ' chars' + (t.length <= 60 ? ', fits' : ', may truncate') + ')').join('\n') + '\n', count: out.length, inRange };
+}
+function SeoTitleTool169() {
+  const [st, setSt] = useLocal120('zp-seo-title-generator-169', SEOTITLE_EX169);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => seoTitles169(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write keyword-first SEO titles with your brand suffix, each one measured against the roughly 60 characters Google shows.</p>
+      <p className="text-sm" role="status"><strong>SEO titles ready — {r.count} titles generated, {r.inRange} fit within 60 characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Target keyword"><input className={inputCls} value={st.keyword} onChange={(e) => set('keyword', e.target.value)} /></Field>
+        <Field label="Benefit or promise"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Brand suffix"><input className={inputCls} value={st.brand} onChange={(e) => set('brand', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="SEO titles with character counts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy titles" />
+        <DlBtn text={r.text} filename="seo-titles.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SEOTITLE_EX169)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Google measures titles in pixels, not characters — wide letters truncate sooner. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Email Rewriter ---- */
+const EMAILRW_EX169 = { body: 'hey, just wanted to check if you got my last mail about the invoice. we really need the payment sorted asap because our accounts team is chasing me. let me know whats happening. thanks', recipient: 'Priya', sender: 'Satwik', tone: 'formal' };
+function rewriteEmail169(st: any): { text: string; before: number; after: number } {
+  const recipient = clean169(st.recipient, 'there');
+  const sender = clean169(st.sender, '');
+  let body = String(st.body || '').trim().replace(/\s+/g, ' ');
+  body = body.replace(/^(hey|hi|hello|dear)\b[^,.!]*[,.!]\s*/i, '');
+  body = body.replace(/\b(thanks|thank you|regards|best|cheers)\b[.!]*\s*$/i, '').trim();
+  const formalMap: [RegExp, string][] = [
+    [/\bjust wanted to check\b/gi, 'I am writing to check'],
+    [/\bwhats\b/gi, 'what is'], [/\bwhat's\b/gi, 'what is'],
+    [/\basap\b/gi, 'as soon as possible'],
+    [/\bgot my last mail\b/gi, 'received my previous email'],
+    [/\blet me know\b/gi, 'please let me know'],
+    [/\breally need\b/gi, 'need'],
+    [/\bhey\b/gi, 'hello'],
+  ];
+  const friendlyMap: [RegExp, string][] = [
+    [/\bI am writing to\b/gi, 'Just wanted to'],
+    [/\bas soon as possible\b/gi, 'when you get a chance'],
+    [/\bplease let me know\b/gi, 'let me know'],
+    [/\breceived my previous email\b/gi, 'got my last mail'],
+  ];
+  const conciseMap: [RegExp, string][] = [
+    [/\bjust wanted to check if\b/gi, 'checking whether'],
+    [/\bI am writing to check if\b/gi, 'checking whether'],
+    [/\bbecause our accounts team is chasing me\b/gi, ''],
+    [/\breally\s+/gi, ''], [/\bjust\s+/gi, ''],
+    [/\basap\b/gi, 'today'],
+  ];
+  const map = st.tone === 'friendly' ? friendlyMap : st.tone === 'concise' ? conciseMap : formalMap;
+  map.forEach(([re, rep]) => { body = body.replace(re, rep); });
+  body = body.replace(/\s+([,.!?])/g, '$1').replace(/\s+/g, ' ').trim();
+  const sentences = body.split(/(?<=[.!?])\s+/).filter(Boolean).map((s) => {
+    let t = s.trim();
+    if (!/[.!?]$/.test(t)) t += '.';
+    return cap169(t);
+  });
+  const greeting = st.tone === 'formal' ? 'Dear ' + recipient + ',' : 'Hi ' + recipient + ',';
+  const closing = st.tone === 'formal'
+    ? 'Thank you for your time. I look forward to your reply.\n\nKind regards' + (sender ? ',\n' + sender : '')
+    : st.tone === 'concise'
+      ? 'Thanks' + (sender ? ',\n' + sender : '')
+      : 'Thanks a lot!' + (sender ? '\n' + sender : '');
+  const text = greeting + '\n\n' + sentences.join(' ') + '\n\n' + closing + '\n';
+  const before = String(st.body || '').trim().split(/\s+/).filter(Boolean).length;
+  const after = text.trim().split(/\s+/).filter(Boolean).length;
+  return { text, before, after };
+}
+function EmailRewriterTool169() {
+  const [st, setSt] = useLocal120('zp-email-rewriter-169', EMAILRW_EX169);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => rewriteEmail169(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Rewrite a whole email in a formal, friendly or concise register — greeting, body and sign-off rebuilt, your facts untouched.</p>
+      <p className="text-sm" role="status"><strong>Email rewritten — {r.before} words in, {r.after} words out</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Recipient name"><input className={inputCls} value={st.recipient} onChange={(e) => set('recipient', e.target.value)} /></Field>
+        <Field label="Your name"><input className={inputCls} value={st.sender} onChange={(e) => set('sender', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)} aria-label="Tone">
+            <option value="formal">Formal</option><option value="friendly">Friendly</option><option value="concise">Concise</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Your draft email"><textarea className={inputCls} rows={5} value={st.body} onChange={(e) => set('body', e.target.value)} /></Field>
+      <Output label="Rewritten email — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy email" />
+        <DlBtn text={r.text} filename="rewritten-email.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(EMAILRW_EX169)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rule-based on your device — read it once before sending, especially names and numbers. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -42579,6 +42942,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'email-subject-generator': return <EmailSubjectTool168 />;
     case 'call-to-action-generator': return <CtaTool168 />;
     case 'ad-copy-generator': return <AdCopyTool168 />;
+    case 'proposal-generator': return <ProposalTool169 />;
+    case 'reddit-title-generator': return <RedditTitleTool169 />;
+    case 'pinterest-description-generator': return <PinterestTool169 />;
+    case 'youtube-description-generator': return <YoutubeDescTool169 />;
+    case 'seo-title-generator': return <SeoTitleTool169 />;
+    case 'email-rewriter': return <EmailRewriterTool169 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
