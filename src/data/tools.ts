@@ -2663,6 +2663,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "alt-text-generator",
+    "name": "Alt Text Generator",
+    "desc": "Draft alt text for an image from its subject, setting and action, with three options to pick from.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "blog-intro-generator",
+    "name": "Blog Intro Generator",
+    "desc": "Generate opening paragraphs for a blog post from its topic, audience and promise.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "conclusion-generator",
+    "name": "Conclusion Generator",
+    "desc": "Generate closing paragraphs that restate your main point and end with a call to action.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "resume-bullet-generator",
+    "name": "Resume Bullet Generator",
+    "desc": "Turn one achievement into strong resume bullets with action verbs and a measurable result.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "linkedin-headline-generator",
+    "name": "LinkedIn Headline Generator",
+    "desc": "Generate LinkedIn profile headlines from your role, specialty and who you help.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "writing-prompt-generator",
+    "name": "Writing Prompt Generator",
+    "desc": "Get story prompts by genre and theme — a character, a place and a twist to start from.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
