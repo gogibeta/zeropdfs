@@ -1330,3 +1330,7 @@ acronym-generator (initials of a phrase, small words optional), angle-converter 
 ## Batch 152 (2026-12-15) — utils.sbs pack part 2: 6 new tools
 
 pythagorean-calculator (legs or leg+hypotenuse, angles/area), slope-calculator (two points: slope/angle/grade/equation/distance/midpoint), rectangle-calculator (area/perimeter/diagonal/aspect), sphere-calculator (any one measurement in, the rest out), permutation-combination-calculator (exact BigInt nPr/nCr, with repetition), prime-factorization (factors, divisor count/sum, totient). quadratic/statistics/prime-checker/roman/nato twins already ours, skipped. 1172 tools, sitemap 1318. Production 0c1301aa, live-verified PASS 6/6. See `muse changes/152nd-changes.md`.
+
+## Batch 153 (2026-12-15) — utils.sbs pack part 3: 6 new tools
+
+heart-rate-zones (Karvonen five zones from age + resting HR), waist-hip-ratio (WHO risk bands + waist-to-height), lean-body-mass (Boer/James/Hume), calories-burned-calculator (MET-based, 10 activities), distance-calculator (2D/3D points + lat/long great-circle), credit-card-payoff-calculator (months + total interest at a fixed payment, never-clears warning). BMR/TDEE/bmi/body-fat/macro twins already ours, skipped. 1178 tools, sitemap 1324. Production f1ccab0d, live-verified PASS 6/6. See `muse changes/153rd-changes.md`.
