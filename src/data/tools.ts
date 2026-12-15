@@ -2159,6 +2159,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "midpoint-calculator",
+    "name": "Midpoint Calculator",
+    "desc": "Midpoint between two points, with the distance between them and the quarter points along the line.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "leap-year-checker",
+    "name": "Leap Year Checker",
+    "desc": "Check whether a year is a leap year and why, with February days and a leap-year list for any range.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "lottery-number-generator",
+    "name": "Lottery Number Generator",
+    "desc": "Sorted lottery lines with no duplicate numbers, plus an optional bonus ball, for any draw format.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "playing-card-draw",
+    "name": "Playing Card Draw",
+    "desc": "Draw cards from a shuffled 52-card deck without replacement — up to the full deck.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-to-markdown",
+    "name": "CSV to Markdown Table",
+    "desc": "Turn CSV into a clean Markdown table for READMEs and docs, with quoted commas and pipes handled.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-transpose",
+    "name": "CSV Transpose",
+    "desc": "Swap rows and columns in a CSV table and download the transposed result.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
