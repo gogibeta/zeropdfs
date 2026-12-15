@@ -37335,6 +37335,358 @@ function CsvTransposeTool155() {
   );
 }
 
+/* ============================================================
+   BATCH 156 — utils.sbs / devykit pack part 6 (watchdog resume
+   2026-12-15). Dedupe by function against our 1190 tools:
+   base32-encoder/decoder code, line-numbers, aspect-ratio,
+   compound-interest, bytes-converter, clamp-generator,
+   cron-expression-parser, curl-converter, ohms-law-calculator,
+   golden-ratio, split-bill, simple-interest, mortgage-calculator,
+   conversion-rate, random-hex, secret-generator, user-agent and
+   query-string-parser already cover their twins (SAME, skipped).
+   No CSV-to-HTML, CSV-to-YAML, canonical-URL cleaner,
+   bulk-password, colour-mixer or CSS-unit converter existed
+   (csv-to-markdown/csv-to-json are different outputs; password-
+   generator makes one at a time). On-device.
+   ============================================================ */
+
+const escHtml156 = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+/* ---- CSV to HTML Table ---- */
+const CSVH_EX156 = {
+  csv: 'Product,Price,Stock\n"Widget, large",499,32\nGadget & Co,1299,8\nCable,249,120',
+  caption: 'Price list',
+};
+function CsvHtmlTool156() {
+  const [st, setSt] = useLocal120('zp-csv-html-156', CSVH_EX156);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const rows = parseCsv155(st.csv);
+    if (!rows.length) return { html: '<!-- Paste CSV above — the first row becomes the table header. -->', cols: 0, dataRows: 0 };
+    const cols = Math.max(...rows.map((row) => row.length));
+    const pad = (row: string[]) => Array.from({ length: cols }, (_, i) => escHtml156(row[i] || ''));
+    const lines = ['<table>'];
+    if (st.caption.trim()) lines.push('  <caption>' + escHtml156(st.caption.trim()) + '</caption>');
+    lines.push('  <thead>', '    <tr>' + pad(rows[0]).map((c) => '<th>' + c + '</th>').join('') + '</tr>', '  </thead>', '  <tbody>');
+    rows.slice(1).forEach((row) => lines.push('    <tr>' + pad(row).map((c) => '<td>' + c + '</td>').join('') + '</tr>'));
+    lines.push('  </tbody>', '</table>');
+    return { html: lines.join('\n'), cols, dataRows: rows.length - 1 };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn CSV into a semantic HTML table with thead, tbody and an optional caption — special characters escaped for you.</p>
+      <p className="text-sm" role="status"><strong>HTML table ready — {r.cols} columns, {r.dataRows} data rows</strong> from your CSV.</p>
+      <Field label="CSV — first row is the header">
+        <textarea className={inputCls} rows={6} value={st.csv} onChange={(e) => set('csv', e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Caption (optional)"><input className={inputCls} value={st.caption} onChange={(e) => set('caption', e.target.value)} /></Field>
+      </div>
+      <Output label="HTML table — updates as you type" text={r.html} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.html} label="Copy HTML" />
+        <DlBtn text={r.html} filename="table.html" label="Download .html" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVH_EX156)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CSV to YAML ---- */
+const CSVY_EX156 = {
+  csv: 'name,role,salary\nAsha,Designer,85000\nRavi,Developer,120000\nMeera,Manager,150000',
+};
+const yamlScalar156 = (v: string) => {
+  if (v === '') return "''";
+  if (/^-?\d+(\.\d+)?$/.test(v) || /^(true|false|null)$/i.test(v)) return v;
+  if (/[:#\[\]{}&*!|>'"%@`,]/.test(v) || /^\s|\s$/.test(v)) return "'" + v.replace(/'/g, "''") + "'";
+  return v;
+};
+function CsvYamlTool156() {
+  const [st, setSt] = useLocal120('zp-csv-yaml-156', CSVY_EX156);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const rows = parseCsv155(st.csv);
+    if (rows.length < 2) return { yaml: '# Paste CSV with a header row plus at least one data row.', records: 0, cols: 0 };
+    const head = rows[0].map((h, i) => h || 'column_' + (i + 1));
+    const lines: string[] = [];
+    rows.slice(1).forEach((row) => {
+      head.forEach((h, i) => {
+        lines.push((i === 0 ? '- ' : '  ') + yamlScalar156(h) + ': ' + yamlScalar156(row[i] || ''));
+      });
+    });
+    return { yaml: lines.join('\n'), records: rows.length - 1, cols: head.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn CSV rows into a YAML list of records, ready for a config file — numbers stay numbers, tricky text gets quoted.</p>
+      <p className="text-sm" role="status"><strong>YAML ready — {r.records} records, {r.cols} fields each</strong> from your CSV.</p>
+      <Field label="CSV — first row is the header">
+        <textarea className={inputCls} rows={6} value={st.csv} onChange={(e) => set('csv', e.target.value)} />
+      </Field>
+      <Output label="YAML — updates as you type" text={r.yaml} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.yaml} label="Copy YAML" />
+        <DlBtn text={r.yaml} filename="data.yaml" label="Download .yaml" type="text/yaml" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVY_EX156)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Canonical URL Generator ---- */
+const CANON_EX156 = {
+  url: 'http://www.Example.com/blog/my-post/?utm_source=newsletter&utm_medium=email&ref=home&b=2&a=1#comments',
+  stripWww: 'yes',
+  trailing: 'remove',
+};
+const TRACKING156 = /^(utm_|gclid|fbclid|msclkid|mc_cid|mc_eid|igshid|ref|ref_src|source|_ga|yclid|dclid)$/i;
+function CanonicalUrlTool156() {
+  const [st, setSt] = useLocal120('zp-canonical-url-156', CANON_EX156);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const raw = String(st.url || '').trim();
+    try {
+      const u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw);
+      const removed: string[] = [];
+      u.protocol = 'https:';
+      u.hostname = u.hostname.toLowerCase();
+      if (st.stripWww === 'yes' && u.hostname.startsWith('www.')) u.hostname = u.hostname.slice(4);
+      if (st.stripWww === 'add' && !u.hostname.startsWith('www.')) u.hostname = 'www.' + u.hostname;
+      const kept: [string, string][] = [];
+      u.searchParams.forEach((v, k) => { if (TRACKING156.test(k) || k.toLowerCase().startsWith('utm_')) removed.push(k); else kept.push([k, v]); });
+      kept.sort((a, b) => a[0].localeCompare(b[0]));
+      u.search = kept.length ? '?' + kept.map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&') : '';
+      u.hash = '';
+      u.pathname = u.pathname.replace(/\/{2,}/g, '/').replace(/\/index\.(html?|php)$/i, '/');
+      if (st.trailing === 'remove' && u.pathname.length > 1) u.pathname = u.pathname.replace(/\/+$/, '');
+      if (st.trailing === 'add' && !u.pathname.endsWith('/')) u.pathname += '/';
+      const canon = u.toString();
+      const text = [
+        canon,
+        '',
+        '<link rel="canonical" href="' + canon + '">',
+        '',
+        'Cleaned: forced https, lower-cased host, dropped the #fragment' +
+          (removed.length ? ', removed tracking parameters (' + removed.join(', ') + ')' : ', no tracking parameters found') +
+          ', sorted the remaining parameters.',
+        'Use one canonical form everywhere — same host, same trailing slash — so search engines merge the duplicates.',
+      ].join('\n');
+      return { canon, text, removed: removed.length, ok: true };
+    } catch {
+      return { canon: '', text: 'Paste a full URL above — for example https://example.com/page?utm_source=x', removed: 0, ok: false };
+    }
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Clean a URL into its canonical form — https, no tracking parameters, no fragment — with the link tag ready to paste.</p>
+      <p className="text-sm" role="status">{r.ok ? <><strong>Canonical URL: {r.canon}</strong> — {r.removed} tracking parameter{r.removed === 1 ? '' : 's'} removed.</> : <strong>Paste a URL to clean it.</strong>}</p>
+      <Field label="URL to clean">
+        <input className={inputCls} value={st.url} onChange={(e) => set('url', e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="www in the host">
+          <select className={inputCls} value={st.stripWww} onChange={(e) => set('stripWww', e.target.value)} aria-label="www in the host">
+            <option value="yes">Remove www</option>
+            <option value="add">Add www</option>
+            <option value="keep">Keep as pasted</option>
+          </select>
+        </Field>
+        <Field label="Trailing slash">
+          <select className={inputCls} value={st.trailing} onChange={(e) => set('trailing', e.target.value)} aria-label="Trailing slash">
+            <option value="remove">Remove it</option>
+            <option value="add">Always add it</option>
+            <option value="keep">Keep as pasted</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Canonical URL and link tag — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.canon} label="Copy canonical URL" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CANON_EX156)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Bulk Password Generator ---- */
+const BULKPW_EX156 = { count: '10', length: '16', symbols: 'yes', ambiguous: 'no' };
+const makePasswords156 = (count: number, length: number, symbols: boolean, noAmbiguous: boolean): string[] => {
+  let pool = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  if (!noAmbiguous) pool += 'iloILO01';
+  if (symbols) pool += '!@#$%^&*()-_=+[]{}<>?';
+  const out: string[] = [];
+  const buf = new Uint32Array(length);
+  for (let i = 0; i < count; i++) {
+    crypto.getRandomValues(buf);
+    out.push(Array.from(buf, (n) => pool[n % pool.length]).join(''));
+  }
+  return out;
+};
+function BulkPasswordTool156() {
+  const [st, setSt] = useLocal120('zp-bulk-password-156', BULKPW_EX156);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [list, setList] = useState<string[]>(() => makePasswords156(10, 16, true, false));
+  const generate156 = () => {
+    const count = Math.max(1, Math.min(500, Math.round(num150(st.count, 10))));
+    const length = Math.max(6, Math.min(128, Math.round(num150(st.length, 16))));
+    setList(makePasswords156(count, length, st.symbols === 'yes', st.ambiguous === 'no'));
+  };
+  const text = list.join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate a whole batch of strong passwords at once with your browser's cryptographic random source — for new accounts, Wi-Fi guests or test users.</p>
+      <p className="text-sm" role="status"><strong>{list.length} passwords ready — {list[0] ? list[0].length : 0} characters each</strong>, tap Generate for a fresh batch.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="How many (1–500)"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Length (6–128)"><input className={inputCls} inputMode="numeric" value={st.length} onChange={(e) => set('length', e.target.value)} /></Field>
+        <Field label="Symbols">
+          <select className={inputCls} value={st.symbols} onChange={(e) => set('symbols', e.target.value)} aria-label="Symbols">
+            <option value="yes">Include symbols</option>
+            <option value="no">Letters and numbers only</option>
+          </select>
+        </Field>
+        <Field label="Look-alike characters (l, I, 1, O, 0)">
+          <select className={inputCls} value={st.ambiguous} onChange={(e) => set('ambiguous', e.target.value)} aria-label="Look-alike characters">
+            <option value="no">Leave them out</option>
+            <option value="yes">Keep them in</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Your passwords — one per line" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={generate156}>Generate fresh batch</button>
+        <CopyBtn text={text} label="Copy all" />
+        <DlBtn text={text} filename="passwords.txt" label="Download .txt" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Generated on your device with crypto.getRandomValues — nothing is uploaded or saved. Store them in a password manager, not in plain text.</p>
+    </div>
+  );
+}
+
+/* ---- Color Mixer ---- */
+const MIX_EX156 = { a: '#3a95f5', b: '#ffdd00', ratio: '50', steps: '7' };
+const hexRgb156 = (hex: string): [number, number, number] => {
+  const h = String(hex || '').replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.padEnd(6, '0').slice(0, 6);
+  const n = parseInt(full, 16);
+  return Number.isNaN(n) ? [0, 0, 0] : [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const rgbHex156 = (r: number, g: number, b: number) =>
+  '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+function ColorMixerTool156() {
+  const [st, setSt] = useLocal120('zp-color-mixer-156', MIX_EX156);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const A = hexRgb156(st.a); const B = hexRgb156(st.b);
+    const t = Math.max(0, Math.min(100, num150(st.ratio, 50))) / 100;
+    const mix: [number, number, number] = [
+      A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t,
+    ];
+    const steps = Math.max(2, Math.min(21, Math.round(num150(st.steps, 7))));
+    const ramp = Array.from({ length: steps }, (_, i) => {
+      const f = steps === 1 ? 0 : i / (steps - 1);
+      return rgbHex156(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f);
+    });
+    const hex = rgbHex156(mix[0], mix[1], mix[2]);
+    const text = [
+      'Mix of ' + rgbHex156(A[0], A[1], A[2]) + ' and ' + rgbHex156(B[0], B[1], B[2]) + ' at ' + Math.round(t * 100) + '% toward the second colour:',
+      '• HEX: ' + hex,
+      '• RGB: rgb(' + mix.map((v) => Math.round(v)).join(', ') + ')',
+      '• CSS gradient: linear-gradient(90deg, ' + rgbHex156(A[0], A[1], A[2]) + ', ' + rgbHex156(B[0], B[1], B[2]) + ')',
+      '• ' + steps + '-step ramp: ' + ramp.join('  '),
+    ].join('\n');
+    return { hex, ramp, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Mix two colours in any ratio and get the in-between steps as a ready-to-use ramp.</p>
+      <p className="text-sm" role="status"><strong>Mixed colour {r.hex}</strong> — {r.ramp.length}-step ramp below.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="First colour">
+          <span className="flex items-center gap-2">
+            <input type="color" aria-label="First colour picker" className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-[#e6e7ea] bg-transparent dark:border-[#323238]" value={rgbHex156(...hexRgb156(st.a))} onChange={(e) => set('a', e.target.value)} />
+            <input className={inputCls} value={st.a} onChange={(e) => set('a', e.target.value)} aria-label="First colour hex" />
+          </span>
+        </Field>
+        <Field label="Second colour">
+          <span className="flex items-center gap-2">
+            <input type="color" aria-label="Second colour picker" className="h-11 w-12 shrink-0 cursor-pointer rounded-lg border border-[#e6e7ea] bg-transparent dark:border-[#323238]" value={rgbHex156(...hexRgb156(st.b))} onChange={(e) => set('b', e.target.value)} />
+            <input className={inputCls} value={st.b} onChange={(e) => set('b', e.target.value)} aria-label="Second colour hex" />
+          </span>
+        </Field>
+        <Field label="Mix toward second (%)"><input className={inputCls} inputMode="decimal" value={st.ratio} onChange={(e) => set('ratio', e.target.value)} /></Field>
+        <Field label="Ramp steps (2–21)"><input className={inputCls} inputMode="numeric" value={st.steps} onChange={(e) => set('steps', e.target.value)} /></Field>
+      </div>
+      <div className="flex overflow-hidden rounded-xl border border-[#e6e7ea] dark:border-[#323238]" role="img" aria-label={'Colour ramp from ' + st.a + ' to ' + st.b}>
+        {r.ramp.map((c, i) => (
+          <div key={i} className="h-14 flex-1" style={{ background: c }} title={c} />
+        ))}
+      </div>
+      <Output label="Mixed colour and ramp — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.hex} label="Copy mixed HEX" />
+        <CopyBtn text={r.ramp.join(', ')} label="Copy ramp" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MIX_EX156)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CSS Unit Converter ---- */
+const CSSU_EX156 = { value: '24', from: 'px', root: '16', vw: '1440', vh: '900' };
+function CssUnitTool156() {
+  const [st, setSt] = useLocal120('zp-css-units-156', CSSU_EX156);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const v = num150(st.value, 24);
+    const root = Math.max(1, num150(st.root, 16));
+    const vw = Math.max(1, num150(st.vw, 1440));
+    const vh = Math.max(1, num150(st.vh, 900));
+    const toPx: Record<string, number> = {
+      px: v, rem: v * root, em: v * root, pt: (v * 96) / 72, pc: v * 16,
+      in: v * 96, cm: (v * 96) / 2.54, mm: (v * 96) / 25.4,
+      vw: (v * vw) / 100, vh: (v * vh) / 100, '%': (v * root) / 100,
+    };
+    const px = toPx[st.from] !== undefined ? toPx[st.from] : v;
+    const rows: [string, number][] = [
+      ['px', px], ['rem', px / root], ['em', px / root], ['pt', (px * 72) / 96],
+      ['pc', px / 16], ['in', px / 96], ['cm', (px * 2.54) / 96], ['mm', (px * 25.4) / 96],
+      ['vw', (px * 100) / vw], ['vh', (px * 100) / vh],
+    ];
+    const text = rows.map(([u, n]) => '• ' + fmt152(n, 4) + u).join('\n') +
+      '\n\nBased on a ' + fmt152(root, 2) + 'px root font size and a ' + fmt152(vw, 0) + ' x ' + fmt152(vh, 0) + ' viewport. em equals rem here — in real CSS, em follows the parent font size.';
+    return { px, rem: px / root, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert between CSS units — px, rem, em, pt, cm, vw and more — with your own root font size and viewport.</p>
+      <p className="text-sm" role="status"><strong>{st.value}{st.from} = {fmt152(r.px, 4)}px = {fmt152(r.rem, 4)}rem</strong> at a {st.root}px root.</p>
+      <div className="grid gap-3 sm:grid-cols-5">
+        <Field label="Value"><input className={inputCls} inputMode="decimal" value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="From unit">
+          <select className={inputCls} value={st.from} onChange={(e) => set('from', e.target.value)} aria-label="From unit">
+            {['px', 'rem', 'em', 'pt', 'pc', 'in', 'cm', 'mm', 'vw', 'vh', '%'].map((u) => <option key={u} value={u}>{u}</option>)}
+          </select>
+        </Field>
+        <Field label="Root font size (px)"><input className={inputCls} inputMode="decimal" value={st.root} onChange={(e) => set('root', e.target.value)} /></Field>
+        <Field label="Viewport width (px)"><input className={inputCls} inputMode="numeric" value={st.vw} onChange={(e) => set('vw', e.target.value)} /></Field>
+        <Field label="Viewport height (px)"><input className={inputCls} inputMode="numeric" value={st.vh} onChange={(e) => set('vh', e.target.value)} /></Field>
+      </div>
+      <Output label="Every unit — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={fmt152(r.rem, 4) + 'rem'} label="Copy rem value" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSSU_EX156)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -37643,6 +37995,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'playing-card-draw': return <CardDrawTool155 />;
     case 'csv-to-markdown': return <CsvMarkdownTool155 />;
     case 'csv-transpose': return <CsvTransposeTool155 />;
+    case 'csv-to-html': return <CsvHtmlTool156 />;
+    case 'csv-to-yaml': return <CsvYamlTool156 />;
+    case 'canonical-url-generator': return <CanonicalUrlTool156 />;
+    case 'bulk-password-generator': return <BulkPasswordTool156 />;
+    case 'color-mixer': return <ColorMixerTool156 />;
+    case 'css-unit-converter': return <CssUnitTool156 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
