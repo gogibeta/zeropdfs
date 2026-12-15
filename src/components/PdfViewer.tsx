@@ -1,223 +1,134 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, degrees, rgb, type PDFPage, type PDFFont } from 'pdf-lib';
+import type { PageViewport, PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from 'pdfjs-dist';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from './Layout';
-import { loadPdfJs } from '../lib/pdfEngine';
+import { createPdfJsLoadingTask, renderPageToCanvas } from '../lib/pdfEngine';
 import { downloadBlob, downloadBytes, formatBytes } from '../lib/sanitize';
+import { delta, extent, finiteView, hasLegacy, inPdf, makeStroke, makeText, paths, rawLength,
+  readMarks, scene, segmentDistance, translate, turnOf, writeMarks,
+  type AnnotType, type Mark, type MarkMap, type Point, type Scene, type Turn } from '../lib/pdfViewerGeometry';
 
-// Mobile-first PDF reader: paste a PDF URL and read it. Swipe pages,
-// pinch-zoom, fit-to-width — plus annotations (highlight, underline,
-// circle, rectangle, arrow, pen, text) with colour options, and download
-// of the annotated copy. Everything renders locally with pdf.js / pdf-lib;
-// the PDF bytes are never uploaded anywhere.
-//
-// Honest limits (shown in the UI): a URL only loads if its server allows
-// cross-site fetching (CORS). If it doesn't, the error says so plainly and
-// offers the upload path instead. No text search in this viewer.
 const SAMPLE_URL = 'https://mozilla.github.io/pdf.js/web/compressed.tracemonkey-pldi-09.pdf';
-const SAMPLE_NAME = 'tracemonkey-pldi-09.pdf (sample, 14 pages)';
 const MAX_THUMBS = 40;
-
 const PALETTE = ['#facc15', '#4ade80', '#f472b6', '#60a5fa', '#ef4444', '#fb923c', '#c084fc', '#1f2937'];
 const WIDTHS = [1, 2, 4, 8];
 const TEXT_SIZES: Record<string, number> = { S: 0.018, M: 0.028, L: 0.04 };
-
-export type AnnotType = 'highlight' | 'underline' | 'circle' | 'rect' | 'arrow' | 'pen' | 'text';
-export interface Annot {
-  id: string;
-  type: AnnotType;
-  x1: number; y1: number; x2: number; y2: number; // display fractions (0-1, top-left origin)
-  pts?: Array<[number, number]>; // pen, display fractions
-  text?: string;
-  color: string;
-  width: number; // line width in CSS px at draw time (scaled on export)
-  fontSize?: number; // text: fraction of page width
-}
-type AnnotMap = Record<number, Annot[]>;
-
 const uid = () => Math.random().toString(36).slice(2, 10);
 
-// A highlight dragged across a line is nearly flat (a few px tall), which
-// renders as an invisible hairline and is almost impossible to tap. Snap
-// thin highlights to a real line height (2.2% of the page height) around
-// the drag's vertical centre. Used at draw, export, hit-test and commit.
-const HL_MIN_H = 0.018;
-const HL_H = 0.022;
-function normHighlight(a: Annot): Annot {
-  if (a.type !== 'highlight') return a;
-  if (Math.abs(a.y2 - a.y1) >= HL_MIN_H) return a;
-  const cy = (a.y1 + a.y2) / 2;
-  return { ...a, y1: cy - HL_H / 2, y2: cy + HL_H / 2 };
+type Frame = {
+  pdf: PDFDocumentProxy; source: Uint8Array; page: number; rotation: Turn;
+  zoom: number; fitMode: 'width'|'page'; viewport: PageViewport;
+};
+type Gesture = { frame: Frame; pointer: number; start: Point; current: Point; changed: boolean }
+  & ({ type: 'move'; original: Mark } | { type: 'draw'; tool: Exclude<AnnotType,'text'>;
+      id: string; color: string; width: number; points: Point[] });
+type TextDraft = { frame: Frame; top: Point; value: string; color: string; width: number; logicalSize: number };
+type Recovery = { kind: 'legacy'|'unreadable'; raw: string };
+type Persistence = { source: Uint8Array; digest?: string; initial: MarkMap; recovery: Recovery[]; notice: string };
+
+async function readPersistence(source: Uint8Array, legacyId: string, pages: number): Promise<Persistence> {
+  const store: Persistence={ source,initial:{},recovery:[],notice:'' };
+  try {
+    const old=localStorage.getItem('zeropdf-reader-annots:'+legacyId);
+    if (old!==null && hasLegacy(old)) store.recovery.push({ kind:'legacy',raw:old });
+    const bytes=source.buffer instanceof ArrayBuffer && source.byteOffset===0 && source.byteLength===source.buffer.byteLength
+      ? source.buffer : Uint8Array.from(source).buffer;
+    const sum=await globalThis.crypto.subtle.digest('SHA-256',bytes);
+    const digest=Array.from(new Uint8Array(sum),b=>b.toString(16).padStart(2,'0')).join('');
+    const raw=localStorage.getItem('zeropdf-reader-annots:v2:'+digest);
+    if (raw!==null) {
+      const parsed=readMarks(raw,digest,pages);
+      if (parsed===null) {
+        store.recovery.push({ kind:'unreadable',raw });
+        store.notice='The unreadable saved record is protected. New marks will only last for this session.';
+        return store;
+      }
+      store.initial=parsed;
+    }
+    store.digest=digest;
+  } catch {
+    store.notice='Browser storage is unavailable. New marks will only last for this session.';
+  }
+  return store;
 }
 
-function hexToRgb01(hex: string): { r: number; g: number; b: number } {
-  const h = hex.replace('#', '');
-  const v = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
-  const n = parseInt(v, 16);
-  return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
-}
-
-async function renderPageCanvas(
-  pdf: any,
-  pageNum: number,
-  scale: number,
-  rotation: number
-): Promise<HTMLCanvasElement> {
-  const page = await pdf.getPage(pageNum);
-  const viewport = page.getViewport({ scale, rotation });
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.floor(viewport.width));
-  canvas.height = Math.max(1, Math.floor(viewport.height));
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({ canvasContext: ctx, viewport }).promise;
+async function renderView(page: PDFPageProxy, v: PageViewport, density: number): Promise<HTMLCanvasElement> {
+  if (!finiteView(v)) throw new Error('Invalid page viewport');
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.ceil(v.width*density);
+  canvas.height=Math.ceil(v.height*density);
+  const ctx=canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not create canvas');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+  await page.render({ canvas,canvasContext:ctx,viewport:v,
+    transform:[canvas.width/v.width,0,0,canvas.height/v.height,0,0] }).promise;
   return canvas;
 }
 
-// ---- annotation drawing (canvas, display fractions -> px) ----
-function drawAnnotOnCanvas(ctx: CanvasRenderingContext2D, a: Annot, w: number, h: number, pxScale = 1) {
-  const X = (fx: number) => fx * w;
-  const Y = (fy: number) => fy * h;
-  const lw = Math.max(1, a.width * pxScale);
+const previewFont=(size:number)=>'600 '+size+'px system-ui, sans-serif';
+
+function drawScene(ctx:CanvasRenderingContext2D,s:Scene) {
   ctx.save();
-  ctx.strokeStyle = a.color;
-  ctx.fillStyle = a.color;
-  ctx.lineWidth = lw;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (a.type === 'highlight') {
-    const n = normHighlight(a);
-    ctx.globalAlpha = 0.35;
-    ctx.fillRect(Math.min(X(n.x1), X(n.x2)), Math.min(Y(n.y1), Y(n.y2)), Math.abs(X(n.x2) - X(n.x1)), Math.abs(Y(n.y2) - Y(n.y1)));
-    ctx.globalAlpha = 1;
-  } else if (a.type === 'underline') {
-    const y = Math.max(Y(a.y1), Y(a.y2));
+  ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=s.width;
+  ctx.lineCap='round';ctx.lineJoin='round';
+  if (s.kind==='paths') {
     ctx.beginPath();
-    ctx.moveTo(X(a.x1), y);
-    ctx.lineTo(X(a.x2), y);
+    for (const ln of s.lines) {
+      if (!ln.length) continue;
+      ctx.moveTo(...ln[0]);
+      for (let i=1;i<ln.length;i++) ctx.lineTo(...ln[i]);
+    }
     ctx.stroke();
-  } else if (a.type === 'circle') {
-    ctx.beginPath();
-    ctx.ellipse((X(a.x1) + X(a.x2)) / 2, (Y(a.y1) + Y(a.y2)) / 2, Math.abs(X(a.x2) - X(a.x1)) / 2, Math.abs(Y(a.y2) - Y(a.y1)) / 2, 0, 0, Math.PI * 2);
-    ctx.stroke();
-  } else if (a.type === 'rect') {
-    ctx.strokeRect(Math.min(X(a.x1), X(a.x2)), Math.min(Y(a.y1), Y(a.y2)), Math.abs(X(a.x2) - X(a.x1)), Math.abs(Y(a.y2) - Y(a.y1)));
-  } else if (a.type === 'arrow') {
-    const x1 = X(a.x1), y1 = Y(a.y1), x2 = X(a.x2), y2 = Y(a.y2);
-    const ang = Math.atan2(y2 - y1, x2 - x1);
-    const head = Math.max(10, lw * 5);
-    ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 - head * Math.cos(ang - 0.45), y2 - head * Math.sin(ang - 0.45));
-    ctx.moveTo(x2, y2);
-    ctx.lineTo(x2 - head * Math.cos(ang + 0.45), y2 - head * Math.sin(ang + 0.45));
-    ctx.stroke();
-  } else if (a.type === 'pen' && a.pts && a.pts.length > 1) {
-    ctx.beginPath();
-    ctx.moveTo(X(a.pts[0][0]), Y(a.pts[0][1]));
-    for (let i = 1; i < a.pts.length; i++) ctx.lineTo(X(a.pts[i][0]), Y(a.pts[i][1]));
-    ctx.stroke();
-  } else if (a.type === 'text' && a.text) {
-    const size = (a.fontSize || 0.028) * w;
-    ctx.font = `600 ${size}px system-ui, sans-serif`;
-    ctx.fillText(a.text, X(a.x1), Y(a.y1) + size);
+  } else if (s.kind==='text') {
+    ctx.translate(...s.origin);ctx.rotate(s.angle);
+    ctx.font=previewFont(s.size);ctx.fillText(s.value,0,0);
+  } else {
+    const [l,t,r,b]=s.box;
+    if (s.type==='highlight') { ctx.globalAlpha=.35;ctx.fillRect(l,t,r-l,b-t); }
+    else if (s.type==='rect') ctx.strokeRect(l,t,r-l,b-t);
+    else {
+      ctx.beginPath();ctx.ellipse((l+r)/2,(t+b)/2,(r-l)/2,(b-t)/2,0,0,2*Math.PI);ctx.stroke();
+    }
   }
   ctx.restore();
 }
 
-function annotBoundsPx(a0: Annot, w: number, h: number): [number, number, number, number] {
-  const a = normHighlight(a0);
-  let xs = [a.x1 * w, a.x2 * w];
-  let ys = [a.y1 * h, a.y2 * h];
-  if (a.type === 'pen' && a.pts) {
-    xs = a.pts.map((p) => p[0] * w);
-    ys = a.pts.map((p) => p[1] * h);
-  }
-  if (a.type === 'text' && a.text) {
-    const size = (a.fontSize || 0.028) * w;
-    xs = [a.x1 * w, a.x1 * w + a.text.length * size * 0.55];
-    ys = [a.y1 * h, a.y1 * h + size];
-  }
-  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+function sceneBounds(ctx:CanvasRenderingContext2D,s:Scene):[number,number,number,number] {
+  if (s.kind==='box') return s.box;
+  if (s.kind==='paths') return extent(s.lines.flat());
+  ctx.save();ctx.font=previewFont(s.size);
+  const m=ctx.measureText(s.value);
+  ctx.restore();
+  const left=-(m.actualBoundingBoxLeft || 0), right=(m.actualBoundingBoxRight || m.width);
+  const top=-(m.actualBoundingBoxAscent || s.size), bottom=(m.actualBoundingBoxDescent || 0);
+  const sin=Math.sin(s.angle), cos=Math.cos(s.angle);
+  const pts:Point[]=[[left,top],[right,top],[right,bottom],[left,bottom]];
+  return extent(pts.map(([x,y])=>[s.origin[0]+cos*x-sin*y,s.origin[1]+sin*x+cos*y]));
 }
 
-function hitTestAnnot(a: Annot, fx: number, fy: number, w: number, h: number): boolean {
-  const tol = 8;
-  const px = fx * w, py = fy * h;
-  if (a.type === 'pen' && a.pts) {
-    for (let i = 1; i < a.pts.length; i++) {
-      const x1 = a.pts[i - 1][0] * w, y1 = a.pts[i - 1][1] * h;
-      const x2 = a.pts[i][0] * w, y2 = a.pts[i][1] * h;
-      const dx = x2 - x1, dy = y2 - y1;
-      const len2 = dx * dx + dy * dy || 1;
-      let t = ((px - x1) * dx + (py - y1) * dy) / len2;
-      t = Math.max(0, Math.min(1, t));
-      if (Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)) <= tol + a.width) return true;
-    }
-    return false;
-  }
-  if (a.type === 'arrow') {
-    const x1 = a.x1 * w, y1 = a.y1 * h, x2 = a.x2 * w, y2 = a.y2 * h;
-    const dx = x2 - x1, dy = y2 - y1;
-    const len2 = dx * dx + dy * dy || 1;
-    let t = ((px - x1) * dx + (py - y1) * dy) / len2;
-    t = Math.max(0, Math.min(1, t));
-    return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy)) <= tol + a.width;
-  }
-  const [bx1, by1, bx2, by2] = annotBoundsPx(a, w, h);
-  return px >= bx1 - tol && px <= bx2 + tol && py >= by1 - tol && py <= by2 + tol;
+function sceneHit(ctx:CanvasRenderingContext2D,s:Scene,p:Point,halo:number):boolean {
+  if (s.kind==='paths') return s.lines.some(ln=>ln.some((q,i)=>i>0 && segmentDistance(p,ln[i-1],q)<=halo+s.width/2));
+  const [l,t,r,b]=sceneBounds(ctx,s);
+  return p[0]>=l-halo && p[0]<=r+halo && p[1]>=t-halo && p[1]<=b+halo;
 }
 
-// ---- display fractions -> unrotated PDF points (bottom-left origin) ----
-function toPdfPoint(fx: number, fy: number, W: number, H: number, rotation: number): [number, number] {
-  let ux: number, uy: number;
-  if (rotation === 90) { ux = fy; uy = 1 - fx; }
-  else if (rotation === 180) { ux = 1 - fx; uy = 1 - fy; }
-  else if (rotation === 270) { ux = 1 - fy; uy = fx; }
-  else { ux = fx; uy = fy; }
-  return [ux * W, (1 - uy) * H];
-}
-
-function drawVectorAnnot(pg: any, a: Annot, W: number, H: number, rotation: number, cssW: number, font: any) {
-  const { r, g, b } = hexToRgb01(a.color);
-  const col = rgb(r, g, b);
-  const ptsPerPx = W / Math.max(1, cssW);
-  const lw = Math.max(0.75, a.width * ptsPerPx);
-  const [x1, y1] = toPdfPoint(a.x1, a.y1, W, H, rotation);
-  const [x2, y2] = toPdfPoint(a.x2, a.y2, W, H, rotation);
-  if (a.type === 'highlight') {
-    const n = normHighlight(a);
-    const [nx1, ny1] = toPdfPoint(n.x1, n.y1, W, H, rotation);
-    const [nx2, ny2] = toPdfPoint(n.x2, n.y2, W, H, rotation);
-    pg.drawRectangle({ x: Math.min(nx1, nx2), y: Math.min(ny1, ny2), width: Math.abs(nx2 - nx1), height: Math.abs(ny2 - ny1), color: col, opacity: 0.35, borderWidth: 0 });
-  } else if (a.type === 'underline') {
-    const y = Math.min(y1, y2);
-    pg.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness: lw, color: col, opacity: 1 });
-  } else if (a.type === 'circle') {
-    pg.drawEllipse({ x: (x1 + x2) / 2, y: (y1 + y2) / 2, xScale: Math.abs(x2 - x1) / 2, yScale: Math.abs(y2 - y1) / 2, borderColor: col, borderWidth: lw, opacity: 1 });
-  } else if (a.type === 'rect') {
-    pg.drawRectangle({ x: Math.min(x1, x2), y: Math.min(y1, y2), width: Math.abs(x2 - x1), height: Math.abs(y2 - y1), borderColor: col, borderWidth: lw, opacity: 1 });
-  } else if (a.type === 'arrow') {
-    pg.drawLine({ start: { x: x1, y: y1 }, end: { x: x2, y: y2 }, thickness: lw, color: col, opacity: 1 });
-    const ang = Math.atan2(y2 - y1, x2 - x1);
-    const head = Math.max(9, lw * 5);
-    for (const da of [-0.45, 0.45]) {
-      pg.drawLine({ start: { x: x2, y: y2 }, end: { x: x2 - head * Math.cos(ang + da), y: y2 - head * Math.sin(ang + da) }, thickness: lw, color: col, opacity: 1 });
+function drawVector(page:PDFPage,mark:Mark,font:PDFFont) {
+  const n=parseInt(mark.color.slice(1),16);
+  const color=rgb((n>>16)/255,((n>>8)&255)/255,(n&255)/255);
+  if (mark.type==='pen' || mark.type==='arrow' || mark.type==='underline') {
+    for (const line of paths(mark)) for (let i=1;i<line.length;i++) {
+      const [x1,y1]=line[i-1], [x2,y2]=line[i];
+      page.drawLine({ start:{ x:x1,y:y1 },end:{ x:x2,y:y2 },color,thickness:mark.width });
     }
-  } else if (a.type === 'pen' && a.pts && a.pts.length > 1) {
-    for (let i = 1; i < a.pts.length; i++) {
-      const [px1, py1] = toPdfPoint(a.pts[i - 1][0], a.pts[i - 1][1], W, H, rotation);
-      const [px2, py2] = toPdfPoint(a.pts[i][0], a.pts[i][1], W, H, rotation);
-      pg.drawLine({ start: { x: px1, y: py1 }, end: { x: px2, y: py2 }, thickness: lw, color: col, opacity: 1 });
-    }
-  } else if (a.type === 'text' && a.text) {
-    const size = (a.fontSize || 0.028) * W;
-    pg.drawText(a.text, { x: x1, y: y1 - size, size, font, color: col });
+  } else if (mark.type==='text') {
+    const [x,y]=mark.origin;
+    page.drawText(mark.value,{ x,y,size:mark.size,font,color,rotate:degrees(Math.atan2(mark.right[1],mark.right[0])*180/Math.PI) });
+  } else {
+    const [x,y]=mark.min, [r,t]=mark.max, w=r-x, h=t-y;
+    if (mark.type==='highlight') page.drawRectangle({ x,y,width:w,height:h,color,opacity:.35,borderWidth:0 });
+    else if (mark.type==='rect') page.drawRectangle({ x,y,width:w,height:h,borderColor:color,borderWidth:mark.width });
+    else page.drawEllipse({ x:x+w/2,y:y+h/2,xScale:w/2,yScale:h/2,borderColor:color,borderWidth:mark.width });
   }
 }
 
@@ -227,14 +138,14 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
   const [loading, setLoading] = useState(false);
   const [loadLabel, setLoadLabel] = useState('');
   const [error, setError] = useState('');
-  const [pdf, setPdf] = useState<any>(null);
+  const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [page, setPage] = useState(1);
-  const [zoom, setZoom] = useState(1); // multiplier on top of the fit scale
+  const [zoom, setZoom] = useState(1);
   const [previewZoom, setPreviewZoom] = useState<number | null>(null);
   const [zoomText, setZoomText] = useState('100');
   const [fitMode, setFitMode] = useState<'width' | 'page'>('width');
-  const [rotation, setRotation] = useState<0 | 90 | 180 | 270>(0);
+  const [rotation, setRotation] = useState<Turn>(0);
   const [thumbs, setThumbs] = useState<Record<number, string>>({});
   const [showThumbs, setShowThumbs] = useState(true);
   const [needPassword, setNeedPassword] = useState(false);
@@ -244,25 +155,27 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
   const [jumpText, setJumpText] = useState('1');
   const [rendering, setRendering] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [offer, setOffer] = useState<{ source:Uint8Array; marks:MarkMap } | null>(null);
 
-  // ---- annotations ----
   const [annotMode, setAnnotMode] = useState(false);
   const [annotTool, setAnnotTool] = useState<AnnotType | 'select'>('highlight');
   const [annotColor, setAnnotColor] = useState(PALETTE[0]);
   const [annotWidth, setAnnotWidth] = useState(2);
   const [textSizeKey, setTextSizeKey] = useState<'S' | 'M' | 'L'>('M');
-  const [annotations, setAnnotations] = useState<AnnotMap>({});
+  const [annotations, setAnnotations] = useState<MarkMap>({});
+  const annotationsRef=useRef<MarkMap>({});
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Annot | null>(null);
-  const [textDraft, setTextDraft] = useState<{ x: number; y: number; text: string } | null>(null);
-  // History lives in a ref (not state): undo/redo/push must read the CURRENT
-  // annotations and stacks, never a stale render closure, and must not nest
-  // setState calls inside another setState updater. setHistVersion only
-  // re-renders so the Undo/Redo buttons update their disabled state.
-  const histRef = useRef<{ undo: string[]; redo: string[] }>({ undo: [], redo: [] });
-  const [, setHistVersion] = useState(0);
-  const annotationsRef = useRef<AnnotMap>({});
-  const [sourceId, setSourceId] = useState('');
+  const [draft, setDraft] = useState<{ frame:Frame; mark:Mark; replace?:string } | null>(null);
+  const [textDraft, setTextDraft] = useState<TextDraft | null>(null);
+  const textDraftRef=useRef<TextDraft|null>(null);
+  const histRef=useRef<{ undo:MarkMap[]; redo:MarkMap[] }>({undo:[],redo:[]});
+  const [,setHistVersion]=useState(0);
+  const [store,setStore]=useState<Persistence|null>(null);
+  const storeRef=useRef<Persistence|null>(null);
+  const setPersistence=useCallback((next:Persistence|null)=>{storeRef.current=next;setStore(next);},[]);
+  const [storageFailed,setStorageFailed]=useState(false);
+  const [recoveryAccepted,setRecoveryAccepted]=useState(false);
+  const [sourceId,setSourceId]=useState('');
 
   const stageRef = useRef<HTMLDivElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -270,405 +183,374 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
   const overlayRef = useRef<HTMLCanvasElement>(null);
   const bytesRef = useRef<Uint8Array | null>(null);
   const exportOwner = useRef<symbol | null>(null);
+  const loadOwner = useRef<symbol | null>(null);
   const renderToken = useRef(0);
   const thumbsToken = useRef(0);
+  const [frame,setFrame]=useState<Frame|null>(null);
+  const drawState=useRef<Gesture|null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const pinchStart = useRef<{ dist: number; zoom: number } | null>(null);
   const dragStart = useRef<{ x: number; y: number; sl: number; st: number; t: number } | null>(null);
   const lastTap = useRef(0);
-  const cssSizeRef = useRef({ w: 0, h: 0 });
-  const drawState = useRef<{ startFx: number; startFy: number; orig: Annot | null; moved: boolean } | null>(null);
 
-  const annotCount = Object.values(annotations).reduce((n, arr) => n + arr.length, 0);
+  const annotCount=Object.values(annotations).reduce((n,arr)=>n+arr.length,0);
+  const currentFrame=frame && frame.pdf===pdf && frame.source===bytesRef.current && frame.page===page
+    && frame.rotation===rotation && frame.zoom===zoom && frame.fitMode===fitMode ? frame : null;
+  const recoveryBlocked=!!store?.recovery.length && !recoveryAccepted;
+  const rasterReady=!!offer && offer.source===bytesRef.current && offer.marks===annotations && !recoveryBlocked;
 
-  const setSourceBytes = useCallback((bytes: Uint8Array | null) => {
-    exportOwner.current = null;
-    bytesRef.current = bytes;
+  const setSourceBytes=useCallback((bytes:Uint8Array|null)=>{
+    exportOwner.current=null;
+    bytesRef.current=bytes;
     setDownloading(false);
-  }, []);
-
-  useLayoutEffect(() => () => { exportOwner.current = null; }, []);
-
-  const closeDoc = useCallback(() => {
-    try { pdf?.destroy?.(); } catch {}
-    setPdf(null);
-    setNumPages(0);
-    setPage(1);
-    setThumbs({});
-    setZoom(1);
-    setZoomText('100');
-    setPreviewZoom(null);
-    setRotation(0);
-    setSourceBytes(null);
-    setSourceName('');
-    setSourceSize(0);
-    setNeedPassword(false);
-    setPassword('');
-    setAnnotations({});
-    setSelectedId(null);
+    setOffer(null);
+  },[]);
+  const applyAnnotations=useCallback((next:MarkMap)=>{
+    annotationsRef.current=next;
+    setAnnotations(next);
+  },[]);
+  const setNote=useCallback((note:TextDraft|null)=>{
+    textDraftRef.current=note;
+    setTextDraft(note);
+  },[]);
+  const cancelGesture=useCallback(()=>{
+    drawState.current=null;
     setDraft(null);
-    setTextDraft(null);
-    histRef.current = { undo: [], redo: [] };
-    setHistVersion((v) => v + 1);
-    setSourceId('');
-  }, [pdf, setSourceBytes]);
+  },[]);
 
-  useEffect(() => () => { try { pdf?.destroy?.(); } catch {} }, [pdf]);
+  useLayoutEffect(()=>()=>{ exportOwner.current=null;loadOwner.current=null;++renderToken.current; },[]);
+  useLayoutEffect(()=>{ cancelGesture();setNote(null); },[pdf,page,rotation,fitMode,zoom,cancelGesture,setNote]);
+  useLayoutEffect(()=>{ if (previewZoom!==null) { cancelGesture();setNote(null); } },[previewZoom,cancelGesture,setNote]);
 
-  const openBytes = useCallback(async (bytes: Uint8Array, name: string, id: string, pwd?: string) => {
-    setError('');
-    setNeedPassword(false);
-    setLoading(true);
-    setLoadLabel('Opening PDF…');
+  const closeDoc=useCallback((pending: symbol | null=null)=>{
+    loadOwner.current=pending;
+    ++renderToken.current;
+    ++thumbsToken.current;
+    setPdf(null);setFrame(null);setNumPages(0);setPage(1);setThumbs({});
+    setZoom(1);setZoomText('100');setPreviewZoom(null);setRotation(0);
+    setSourceBytes(null);
+    setSourceName('');setSourceSize(0);setNeedPassword(false);setPassword('');setSourceId('');
+    setPersistence(null);setStorageFailed(false);setRecoveryAccepted(false);
+    applyAnnotations({});setSelectedId(null);cancelGesture();setNote(null);
+    pointers.current.clear();pinchStart.current=null;dragStart.current=null;
+    histRef.current={undo:[],redo:[]};setHistVersion(v=>v+1);
+    setRendering(false);
+  },[applyAnnotations,cancelGesture,setNote,setSourceBytes,setPersistence]);
+
+  useEffect(()=>()=>{ if (pdf) void pdf.loadingTask.destroy().catch(()=>{}); },[pdf]);
+
+  const openBytes=useCallback(async(bytes:Uint8Array,name:string,id:string,pwd?:string,intent?:symbol)=>{
+    const owner=intent ?? Symbol();
+    if (intent && loadOwner.current!==owner) return;
+    loadOwner.current=owner;
+    setError('');setNeedPassword(false);setLoading(true);setLoadLabel('Opening PDF…');
+    let task:PDFDocumentLoadingTask|undefined;
+    let installed=false;
     try {
-      const doc = await loadPdfJs(bytes, pwd);
-      setSourceBytes(bytes);
-      setPdf(doc);
-      setNumPages(doc.numPages);
-      setPage(1);
-      setJumpText('1');
-      setZoom(1);
-      setZoomText('100');
-      setPreviewZoom(null);
-      setRotation(0);
-      setThumbs({});
-      setSourceName(name);
-      setSourceSize(bytes.length);
-      setSourceId(id);
-      try {
-        const saved = localStorage.getItem(`zeropdf-reader-annots:${id}`);
-        setAnnotations(saved ? JSON.parse(saved) : {});
-      } catch { setAnnotations({}); }
-      setSelectedId(null);
-      histRef.current = { undo: [], redo: [] };
-      setHistVersion((v) => v + 1);
+      task=createPdfJsLoadingTask(bytes,pwd);
+      const doc=await task.promise;
+      if (loadOwner.current!==owner) return;
+      const storage=await readPersistence(bytes,id,doc.numPages);
+      if (loadOwner.current!==owner) return;
+      setSourceBytes(bytes);setPdf(doc);installed=true;setNumPages(doc.numPages);setPage(1);
+      setJumpText('1');setZoom(1);setZoomText('100');setPreviewZoom(null);setRotation(0);setThumbs({});
+      setSourceName(name);setSourceSize(bytes.length);setSourceId(id);
+      applyAnnotations(storage.initial);setPersistence(storage);setStorageFailed(false);setRecoveryAccepted(false);
+      setSelectedId(null);histRef.current={undo:[],redo:[]};setHistVersion(v=>v+1);
     } catch (e: any) {
-      if (e && (e.name === 'PasswordException' || /password/i.test(String(e.message || '')))) {
-        setSourceBytes(bytes);
-        setSourceName(name);
-        setSourceSize(bytes.length);
-        setSourceId(id);
-        setNeedPassword(true);
-        setError('');
-      } else {
-        setError('Could not open this PDF. It may be damaged, or not a PDF at all.');
-      }
+      if (loadOwner.current!==owner) return;
+      if (e && (e.name==='PasswordException' || /password/i.test(String(e.message || '')))) {
+        setSourceBytes(bytes);setSourceName(name);setSourceSize(bytes.length);setSourceId(id);
+        setNeedPassword(true);setError('');
+      } else setError('Could not open this PDF. It may be damaged, or not a PDF at all.');
     } finally {
-      setLoading(false);
+      if (!installed && task) void task.destroy().catch(()=>{});
+      if (loadOwner.current===owner) setLoading(false);
     }
-  }, [setSourceBytes]);
+  },[applyAnnotations,setSourceBytes,setPersistence]);
 
-  useEffect(() => { annotationsRef.current = annotations; }, [annotations]);
-
-  // Persist annotations per document (survives reloads).
-  useEffect(() => {
-    if (!sourceId) return;
-    try { localStorage.setItem(`zeropdf-reader-annots:${sourceId}`, JSON.stringify(annotations)); } catch {}
-  }, [annotations, sourceId]);
-
-  const loadFromUrl = useCallback(async (rawUrl: string) => {
-    const target = rawUrl.trim();
-    if (!target) { setError('Paste a PDF link first.'); return; }
-    let parsed: URL;
-    try { parsed = new URL(target); } catch { setError('That does not look like a valid URL — it must start with http:// or https://.'); return; }
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-      setError('Only http:// and https:// links can be loaded.');
-      return;
-    }
-    setError('');
-    setLoading(true);
-    setLoadLabel('Fetching PDF…');
-    const ctrl = new AbortController();
-    const timer = window.setTimeout(() => ctrl.abort(), 20000);
+  const persist=useCallback((marks:MarkMap)=>{
+    const current=storeRef.current;
+    if (!current?.digest || current.source!==bytesRef.current) return;
     try {
-      const res = await fetch(target, { mode: 'cors', signal: ctrl.signal });
-      if (!res.ok) { setError(`The server answered ${res.status} for that link. Check the URL, or download the PDF and upload it here instead.`); return; }
-      const buf = await res.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      const head = new TextDecoder().decode(bytes.slice(0, 5));
-      if (head !== '%PDF-') { setError('That link did not return a PDF (the server sent something else). Download the file and upload it here instead.'); return; }
-      closeDoc();
-      await openBytes(bytes, parsed.pathname.split('/').pop() || 'document.pdf', `url:${target}`);
-    } catch (e: any) {
-      if (e?.name === 'AbortError') setError('The server took too long to answer (20s). Try again, or download the PDF and upload it here.');
-      else setError('Could not fetch that link. The server may block cross-site fetching (CORS) — download the PDF and upload it here instead.');
+      localStorage.setItem('zeropdf-reader-annots:v2:'+current.digest,writeMarks(current.digest,marks));
+      setStorageFailed(false);
+    } catch { setStorageFailed(true); }
+  },[]);
+
+  const loadFromUrl=useCallback(async(rawUrl:string)=>{
+    const target=rawUrl.trim();
+    if (!target) { setError('Paste a PDF link first.');return; }
+    let parsed:URL;
+    try { parsed=new URL(target); }
+    catch { setError('That does not look like a valid URL — it must start with http:// or https://.');return; }
+    if (parsed.protocol!=='http:' && parsed.protocol!=='https:') {
+      setError('Only http:// and https:// links can be loaded.');return;
+    }
+    const owner=Symbol();
+    loadOwner.current=owner;
+    setError('');setLoading(true);setLoadLabel('Fetching PDF…');
+    const ctrl=new AbortController();
+    const timer=window.setTimeout(()=>ctrl.abort(),20000);
+    try {
+      const res=await fetch(target,{mode:'cors',signal:ctrl.signal});
+      if (loadOwner.current!==owner) return;
+      if (!res.ok) { setError('The server answered '+res.status+' for that link. Check the URL, or upload the PDF here instead.');return; }
+      const bytes=new Uint8Array(await res.arrayBuffer());
+      if (loadOwner.current!==owner) return;
+      if (new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-') {
+        setError('That link did not return a PDF.');return;
+      }
+      closeDoc(owner);
+      await openBytes(bytes,parsed.pathname.split('/').pop() || 'document.pdf','url:'+target,undefined,owner);
+    } catch (e:any) {
+      if (loadOwner.current!==owner) return;
+      setError(e?.name==='AbortError'
+        ? 'The server took too long to answer (20s). Try again, or upload the PDF here instead.'
+        : 'Could not fetch that link. The server may block cross-site fetching (CORS) — upload the PDF here instead.');
     } finally {
       window.clearTimeout(timer);
-      setLoading(false);
+      if (loadOwner.current===owner) setLoading(false);
     }
-  }, [closeDoc, openBytes]);
+  },[closeDoc,openBytes]);
+  const loadSample=useCallback(()=>{ setUrl(SAMPLE_URL);void loadFromUrl(SAMPLE_URL); },[loadFromUrl]);
 
-  const loadSample = useCallback(() => { setUrl(SAMPLE_URL); loadFromUrl(SAMPLE_URL); }, [loadFromUrl]);
-
-  // Upload path (DropZone onFiles gives the full current selection).
-  useEffect(() => {
-    const f = files[0];
+  useEffect(()=>{
+    const f=files[0];
     if (!f) return;
-    (async () => {
-      setLoading(true);
-      setLoadLabel('Opening PDF…');
+    const owner=Symbol();
+    loadOwner.current=owner;
+    setLoading(true);setLoadLabel('Opening PDF…');
+    (async()=>{
       try {
-        const bytes = new Uint8Array(await f.arrayBuffer());
-        closeDoc();
-        await openBytes(bytes, f.name, `file:${f.name}:${f.size}`);
+        const bytes=new Uint8Array(await f.arrayBuffer());
+        if (loadOwner.current!==owner) return;
+        closeDoc(owner);
+        await openBytes(bytes,f.name,'file:'+f.name+':'+f.size,undefined,owner);
       } catch {
-        setError('Could not read that file.');
-      } finally {
-        setLoading(false);
-      }
+        if (loadOwner.current===owner) setError('Could not read that file.');
+      } finally { if (loadOwner.current===owner) setLoading(false); }
     })();
-  }, [files]); // eslint-disable-line react-hooks/exhaustive-deps
+    return ()=>{ if (loadOwner.current===owner) loadOwner.current=null; };
+  },[files,closeDoc,openBytes]);
 
-  const drawOverlay = useCallback(() => {
-    const ov = overlayRef.current;
-    const cv = canvasRef.current;
-    if (!ov || !cv) return;
-    const w = cv.clientWidth, h = cv.clientHeight;
-    if (!w || !h) return;
-    cssSizeRef.current = { w, h };
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    ov.width = Math.max(1, Math.round(w * dpr));
-    ov.height = Math.max(1, Math.round(h * dpr));
-    ov.style.width = `${w}px`;
-    ov.style.height = `${h}px`;
-    const ctx = ov.getContext('2d')!;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const list = annotations[page] || [];
-    for (const a of list) {
-      drawAnnotOnCanvas(ctx, a, w, h);
-      if (a.id === selectedId) {
-        const [bx1, by1, bx2, by2] = annotBoundsPx(a, w, h);
-        ctx.save();
-        ctx.setLineDash([5, 4]);
-        ctx.strokeStyle = '#2b8bf2';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(bx1 - 4, by1 - 4, bx2 - bx1 + 8, by2 - by1 + 8);
-        ctx.restore();
-      }
-    }
-    if (draft) drawAnnotOnCanvas(ctx, draft, w, h);
-  }, [annotations, page, selectedId, draft]);
-
-  // ---- main render ----
-  useEffect(() => {
-    if (!pdf || !canvasRef.current || !wrapRef.current) return;
-    const token = ++renderToken.current;
+  // Pixels and the coordinate frame are published by the same render.
+  useEffect(()=>{
+    const source=bytesRef.current;
+    if (!pdf || !source || !canvasRef.current || !wrapRef.current) return;
+    const token=++renderToken.current;
+    const active=()=>token===renderToken.current && bytesRef.current===source;
     setRendering(true);
-    (async () => {
+    (async()=>{
       try {
-        const p = await pdf.getPage(page);
-        const natural = p.getViewport({ scale: 1, rotation });
-        const cw = Math.max(200, wrapRef.current!.clientWidth - 4);
-        const maxH = Math.max(320, Math.round(window.innerHeight * 0.72));
-        const fitScale = fitMode === 'width'
-          ? cw / natural.width
-          : Math.min(cw / natural.width, maxH / natural.height);
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const canvas = await renderPageCanvas(pdf, page, fitScale * zoom * dpr, rotation);
-        if (token !== renderToken.current) return;
-        const c = canvasRef.current!;
-        c.width = canvas.width;
-        c.height = canvas.height;
-        c.style.width = `${Math.floor(canvas.width / dpr)}px`;
-        c.style.height = `${Math.floor(canvas.height / dpr)}px`;
-        const ctx = c.getContext('2d')!;
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, c.width, c.height);
-        ctx.drawImage(canvas, 0, 0);
-        drawOverlay();
+        const p=await pdf.getPage(page);
+        if (!active() || !wrapRef.current) return;
+        const absolute=turnOf(p.rotate,rotation);
+        const natural=p.getViewport({scale:1,rotation:absolute});
+        const cw=Math.max(200,wrapRef.current.clientWidth-4);
+        const maxH=Math.max(320,Math.round(window.innerHeight*.72));
+        const fit=fitMode==='width' ? cw/natural.width : Math.min(cw/natural.width,maxH/natural.height);
+        const viewport=p.getViewport({scale:fit*zoom,rotation:absolute});
+        const c=await renderView(p,viewport,Math.min(window.devicePixelRatio || 1,2));
+        if (!active() || !canvasRef.current) return;
+        const target=canvasRef.current;
+        target.width=c.width;target.height=c.height;
+        target.style.width=viewport.width+'px';target.style.height=viewport.height+'px';
+        target.getContext('2d')!.drawImage(c,0,0);
+        setFrame({pdf,source,page,rotation,zoom,fitMode,viewport});
       } catch {
-        if (token === renderToken.current) setError('Could not render this page.');
-      } finally {
-        if (token === renderToken.current) setRendering(false);
-      }
+        if (active()) {
+          if (canvasRef.current) canvasRef.current.width=canvasRef.current.width;
+          setFrame(null);setError('Could not render this page.');
+        }
+      } finally { if (active()) setRendering(false); }
     })();
-    // drawOverlay intentionally NOT a dep: it changes on every annotation
-    // draft move, and must not force a full PDF re-render per mousemove.
-    // The overlay-only effect below repaints the overlay on its own.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pdf, page, zoom, fitMode, rotation]);
+    return ()=>{ if (token===renderToken.current) ++renderToken.current; };
+  },[pdf,page,rotation,zoom,fitMode]);
 
-  // Redraw the overlay when annotations change (no PDF re-render needed).
-  useEffect(() => { drawOverlay(); }, [drawOverlay]);
-
-  // ---- thumbnails (background, capped) ----
-  useEffect(() => {
-    if (!pdf) return;
-    const token = ++thumbsToken.current;
-    let cancelled = false;
-    (async () => {
-      const n = Math.min(numPages, MAX_THUMBS);
-      for (let i = 1; i <= n; i++) {
-        if (cancelled || token !== thumbsToken.current) return;
-        try {
-          const c = await renderPageCanvas(pdf, i, 0.16, rotation);
-          if (cancelled || token !== thumbsToken.current) return;
-          setThumbs((prev) => ({ ...prev, [i]: c.toDataURL('image/jpeg', 0.7) }));
-        } catch { /* one bad thumb must not stop the rest */ }
-      }
-    })();
-    return () => { cancelled = true; };
-  }, [pdf, numPages, rotation]);
-
-  // ---- navigation ----
-  const goTo = useCallback((n: number) => {
-    if (!numPages) return;
-    const next = Math.max(1, Math.min(numPages, n));
-    setPage(next);
-    setJumpText(String(next));
-    setSelectedId(null);
-    setDraft(null);
-    setTextDraft(null);
-    wrapRef.current?.scrollTo({ top: 0, left: 0 });
-  }, [numPages]);
-
-  // ---- annotation history (ref-based: deterministic, no stale closures) ----
-  const pushHistory = useCallback(() => {
-    const h = histRef.current;
-    h.undo.push(JSON.stringify(annotationsRef.current));
-    if (h.undo.length > 50) h.undo.shift();
-    h.redo = [];
-    setHistVersion((v) => v + 1);
-  }, []);
-
-  const undo = useCallback(() => {
-    const h = histRef.current;
-    const last = h.undo.pop();
-    if (last === undefined) return;
-    h.redo.push(JSON.stringify(annotationsRef.current));
-    setAnnotations(JSON.parse(last));
-    setSelectedId(null);
-    setHistVersion((v) => v + 1);
-  }, []);
-
-  const redo = useCallback(() => {
-    const h = histRef.current;
-    const last = h.redo.pop();
-    if (last === undefined) return;
-    h.undo.push(JSON.stringify(annotationsRef.current));
-    setAnnotations(JSON.parse(last));
-    setSelectedId(null);
-    setHistVersion((v) => v + 1);
-  }, []);
-
-  const deleteSelected = useCallback(() => {
-    if (!selectedId) return;
-    pushHistory();
-    setAnnotations((prev) => ({ ...prev, [page]: (prev[page] || []).filter((a) => a.id !== selectedId) }));
-    setSelectedId(null);
-  }, [selectedId, page, pushHistory]);
-
-  const clearPage = useCallback(() => {
-    if (!(annotations[page] || []).length) return;
-    pushHistory();
-    setAnnotations((prev) => ({ ...prev, [page]: [] }));
-    setSelectedId(null);
-  }, [annotations, page, pushHistory]);
-
-  const clearAll = useCallback(() => {
-    if (!annotCount) return;
-    pushHistory();
-    setAnnotations({});
-    setSelectedId(null);
-    try { if (sourceId) localStorage.removeItem(`zeropdf-reader-annots:${sourceId}`); } catch {}
-  }, [annotCount, pushHistory, sourceId]);
-
-  // ---- annotation pointer handlers (on the overlay canvas) ----
-  const fracFromEvent = (e: React.PointerEvent): [number, number] => {
-    const r = overlayRef.current!.getBoundingClientRect();
-    return [
-      Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
-      Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
-    ];
-  };
-
-  const onOverlayPointerDown = (e: React.PointerEvent) => {
-    if (pointers.current.size >= 1) return; // second finger: let the stage pinch instead
-    e.stopPropagation();
-    (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const [fx, fy] = fracFromEvent(e);
-    const { w, h } = cssSizeRef.current;
-    if (annotTool === 'select') {
-      const list = annotations[page] || [];
-      const hit = [...list].reverse().find((a) => hitTestAnnot(a, fx, fy, w, h));
-      if (hit) {
-        setSelectedId(hit.id);
-        pushHistory(); // history at drag start, so undo restores the pre-drag spot
-        drawState.current = { startFx: fx, startFy: fy, orig: JSON.parse(JSON.stringify(hit)), moved: false };
-      } else {
-        setSelectedId(null);
-        drawState.current = null;
-      }
-      return;
+  useLayoutEffect(()=>{
+    const ov=overlayRef.current;
+    if (!ov) return;
+    const ctx=ov.getContext('2d');
+    if (!ctx) return;
+    if (!currentFrame) {
+      ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,ov.width,ov.height);return;
     }
-    if (annotTool === 'text') {
-      setTextDraft({ x: fx, y: fy, text: '' });
-      return;
-    }
-    pushHistory();
-    const base: Annot = {
-      id: uid(), type: annotTool, x1: fx, y1: fy, x2: fx, y2: fy,
-      color: annotColor, width: annotWidth,
-      fontSize: TEXT_SIZES[textSizeKey],
-      pts: annotTool === 'pen' ? [[fx, fy]] : undefined,
+    const v=currentFrame.viewport, density=Math.min(window.devicePixelRatio || 1,2);
+    const w=Math.ceil(v.width*density),h=Math.ceil(v.height*density);
+    if (ov.width!==w) ov.width=w;
+    if (ov.height!==h) ov.height=h;
+    ov.style.width=v.width+'px';ov.style.height=v.height+'px';
+    ctx.setTransform(ov.width/v.width,0,0,ov.height/v.height,0,0);
+    ctx.clearRect(0,0,v.width,v.height);
+    const transient=draft?.frame===currentFrame ? draft : null;
+    const draw=(mark:Mark)=>{
+      const s=scene(mark,v);
+      drawScene(ctx,s);
+      if (mark.id===selectedId) {
+        const [l,t,r,b]=sceneBounds(ctx,s);
+        ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle='#2b8bf2';ctx.lineWidth=1.5;
+        ctx.strokeRect(l-4,t-4,r-l+8,b-t+8);ctx.restore();
+      }
     };
-    drawState.current = { startFx: fx, startFy: fy, orig: null, moved: false };
-    setDraft(base);
+    for (const a of annotations[page] || []) if (a.id!==transient?.replace) draw(a);
+    if (transient) draw(transient.mark);
+  },[currentFrame,annotations,page,draft,selectedId]);
+
+  useEffect(()=>{
+    if (!pdf) return;
+    const token=++thumbsToken.current;
+    let cancelled=false;
+    setThumbs({});
+    (async()=>{
+      for (let i=1;i<=Math.min(numPages,MAX_THUMBS);i++) {
+        if (cancelled || token!==thumbsToken.current) return;
+        try {
+          const p=await pdf.getPage(i);
+          if (cancelled || token!==thumbsToken.current) return;
+          const v=p.getViewport({scale:.16,rotation:turnOf(p.rotate,rotation)});
+          const c=await renderView(p,v,1);
+          if (cancelled || token!==thumbsToken.current) return;
+          setThumbs(prev=>({...prev,[i]:c.toDataURL('image/jpeg',.7)}));
+        } catch { /* A single unavailable thumbnail must not stop the rest. */ }
+      }
+    })();
+    return ()=>{cancelled=true;};
+  },[pdf,numPages,rotation]);
+
+  const goTo=useCallback((n:number)=>{
+    if (!numPages) return;
+    const next=Math.max(1,Math.min(numPages,n));
+    setPage(next);setJumpText(String(next));setSelectedId(null);cancelGesture();setNote(null);
+    wrapRef.current?.scrollTo({top:0,left:0});
+  },[numPages,cancelGesture,setNote]);
+
+  const edit=useCallback((make:(prev:MarkMap)=>MarkMap)=>{
+    const prev=annotationsRef.current, next=make(prev);
+    if (prev===next) return;
+    const h=histRef.current;
+    h.undo.push(prev);
+    if (h.undo.length>50) h.undo.shift();
+    h.redo=[];
+    applyAnnotations(next);persist(next);setHistVersion(v=>v+1);setOffer(null);
+  },[applyAnnotations,persist]);
+  const undo=useCallback(()=>{
+    const h=histRef.current, prev=h.undo.pop();
+    if (!prev) return;
+    h.redo.push(annotationsRef.current);applyAnnotations(prev);persist(prev);
+    cancelGesture();setNote(null);setSelectedId(null);setOffer(null);setHistVersion(v=>v+1);
+  },[applyAnnotations,cancelGesture,setNote,persist]);
+  const redo=useCallback(()=>{
+    const h=histRef.current, next=h.redo.pop();
+    if (!next) return;
+    h.undo.push(annotationsRef.current);applyAnnotations(next);persist(next);
+    cancelGesture();setNote(null);setSelectedId(null);setOffer(null);setHistVersion(v=>v+1);
+  },[applyAnnotations,cancelGesture,setNote,persist]);
+  const deleteSelected=useCallback(()=>{
+    if (!selectedId) return;
+    edit(prev=>({...prev,[page]:(prev[page] || []).filter(a=>a.id!==selectedId)}));
+    setSelectedId(null);
+  },[selectedId,page,edit]);
+  const clearPage=()=>{
+    if (!(annotations[page] || []).length) return;
+    cancelGesture();setNote(null);edit(prev=>({...prev,[page]:[]}));setSelectedId(null);
+  };
+  const clearAll=()=>{
+    if (!annotCount) return;
+    cancelGesture();setNote(null);edit(()=>({}));setSelectedId(null);
   };
 
-  const onOverlayPointerMove = (e: React.PointerEvent) => {
-    if (!pointers.current.has(e.pointerId)) return;
-    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    const [fx, fy] = fracFromEvent(e);
-    const st = drawState.current;
-    if (annotTool === 'select' && st?.orig) {
-      const dx = fx - st.startFx, dy = fy - st.startFy;
-      if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002) st.moved = true;
-      if (!st.moved) return;
-      const id = st.orig.id;
-      setAnnotations((prev) => ({
-        ...prev,
-        [page]: (prev[page] || []).map((a) => {
-          if (a.id !== id) return a;
-          const moved: Annot = { ...a, x1: st.orig!.x1 + dx, y1: st.orig!.y1 + dy, x2: st.orig!.x2 + dx, y2: st.orig!.y2 + dy };
-          if (a.pts) moved.pts = st.orig!.pts!.map(([px, py]) => [px + dx, py + dy] as [number, number]);
-          return moved;
-        }),
-      }));
+  function position(e:React.PointerEvent<HTMLElement>,v:PageViewport):Point|null {
+    const rect=overlayRef.current?.getBoundingClientRect();
+    if (!rect || rect.width<=0 || rect.height<=0) return null;
+    const clamp=(x:number)=>Math.max(0,Math.min(1,x));
+    return [clamp((e.clientX-rect.left)/rect.width)*v.width,clamp((e.clientY-rect.top)/rect.height)*v.height];
+  }
+  const onOverlayPointerDown=(e:React.PointerEvent<HTMLElement>)=>{
+    if (!currentFrame || previewZoom!==null || pointers.current.size || e.button!==0) return;
+    const v=currentFrame.viewport, pos=position(e,v);
+    if (!pos) return;
+    e.stopPropagation();
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    pointers.current.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const initial={ frame:currentFrame,pointer:e.pointerId,start:pos,current:pos,changed:false };
+    if (annotTool==='select') {
+      const overlay=overlayRef.current, ctx=overlay?.getContext('2d');
+      const ratio=(overlay?.getBoundingClientRect().width || v.width)/v.width;
+      const hit=ctx && [...(annotationsRef.current[page] || [])].reverse().find(a=>sceneHit(ctx,scene(a,v),pos,8/ratio));
+      setSelectedId(hit ? hit.id : null);
+      if (hit) {
+        setAnnotColor(hit.color);
+        drawState.current={...initial,type:'move',original:hit};
+      } else drawState.current=null;
       return;
     }
-    setDraft((d) => {
-      if (!d) return d;
-      if (d.type === 'pen') return { ...d, x2: fx, y2: fy, pts: [...(d.pts || []), [fx, fy]] };
-      return { ...d, x2: fx, y2: fy };
-    });
+    if (annotTool==='text') {
+      setNote({ frame:currentFrame,top:pos,value:'',color:annotColor,width:rawLength(v,annotWidth),logicalSize:TEXT_SIZES[textSizeKey]*v.width });
+      return;
+    }
+    drawState.current={ ...initial,type:'draw',tool:annotTool,id:uid(),color:annotColor,
+      width:rawLength(v,annotWidth),points:[pos] };
   };
 
-  const onOverlayPointerUp = (e: React.PointerEvent) => {
-    pointers.current.delete(e.pointerId);
-    drawState.current = null;
-    if (annotTool === 'select') return; // move already applied live; history was pushed at drag start
-    setDraft((d) => {
-      if (!d) return d;
-      // A highlight only needs width (its height is snapped at commit);
-      // anything else needs a real drag in at least one direction.
-      const tooSmall = d.type === 'highlight'
-        ? Math.abs(d.x2 - d.x1) < 0.005
-        : Math.abs(d.x2 - d.x1) < 0.005 && Math.abs(d.y2 - d.y1) < 0.005 && (d.type !== 'pen' || (d.pts || []).length < 2);
-      if (tooSmall) return null; // accidental tap: drop the draft (history entry stays harmless)
-      const committed = normHighlight(d);
-      setAnnotations((prev) => ({ ...prev, [page]: [...(prev[page] || []), committed] }));
-      return null;
-    });
+  function gestureMark(st:Gesture):Mark {
+    const v=st.frame.viewport;
+    return st.type==='move'
+      ? translate(st.original,delta(inPdf(v,st.current),inPdf(v,st.start)))
+      : makeStroke(v,st.tool,{ id:st.id,color:st.color,width:st.width },st.start,st.current,st.points);
+  }
+
+  const onOverlayPointerMove=(e:React.PointerEvent<HTMLElement>)=>{
+    const st=drawState.current;
+    if (pointers.current.size>1 || pinchStart.current || !st || st.pointer!==e.pointerId) return;
+    if (st.frame!==currentFrame) { cancelGesture();return; }
+    e.stopPropagation();
+    const pos=position(e,st.frame.viewport);
+    if (!pos) return;
+    st.current=pos;
+    if (st.type==='draw' && st.tool==='pen') st.points.push(pos);
+    if (Math.hypot(...delta(pos,st.start))>=2) st.changed=true;
+    if (st.changed) setDraft({frame:st.frame,mark:gestureMark(st),replace:st.type==='move'?st.original.id:undefined});
   };
+
+  const onOverlayPointerUp=(e:React.PointerEvent<HTMLElement>)=>{
+    if (pointers.current.size>1 || pinchStart.current) return;
+    const st=drawState.current;
+    pointers.current.delete(e.pointerId);
+    if (!st || st.pointer!==e.pointerId) return;
+    e.stopPropagation();
+    cancelGesture();
+    if (e.type==='pointercancel' || st.frame!==currentFrame || !st.changed) return;
+    const v=st.frame.viewport, end=position(e,v);
+    if (end) {
+      st.current=end;
+      if (st.type==='draw' && st.tool==='pen') st.points.push(end);
+    }
+    const [dx,dy]=delta(st.current,st.start);
+    if (st.type==='draw' && (st.tool==='highlight' ? Math.abs(dx)<.005*v.width
+      : Math.abs(dx)<.005*v.width && Math.abs(dy)<.005*v.height && (st.tool!=='pen' || st.points.length<3))) return;
+    const mark=gestureMark(st), n=st.frame.page;
+    edit(prev=>({...prev,[n]:st.type==='move'
+      ? (prev[n] || []).map(a=>a.id===mark.id ? mark : a)
+      : [...(prev[n] || []),mark]}));
+  };
+
+  const commitTextDraft=useCallback(()=>{
+    const td=textDraftRef.current;
+    if (!td) return;
+    setNote(null);
+    if (td.frame!==currentFrame || !td.value.trim()) return;
+    const m=makeText(td.frame.viewport,{id:uid(),color:td.color,width:td.width},td.top,td.logicalSize,td.value.trim());
+    const n=td.frame.page;
+    edit(prev=>({...prev,[n]:[...(prev[n] || []),m]}));
+  },[currentFrame,edit,setNote]);
 
   // ---- stage gestures: swipe / double-tap / pinch / pan (pointer events) ----
-  const onPointerDown = (e: React.PointerEvent) => {
+  const onPointerDown = (e: React.PointerEvent<HTMLElement>) => {
     (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 2) {
+      cancelGesture();setNote(null);
       const [a, b] = [...pointers.current.values()];
       pinchStart.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom };
       dragStart.current = null;
@@ -677,7 +559,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
       dragStart.current = { x: e.clientX, y: e.clientY, sl: w ? w.scrollLeft : 0, st: w ? w.scrollTop : 0, t: Date.now() };
     }
   };
-  const onPointerMove = (e: React.PointerEvent) => {
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
     if (!pointers.current.has(e.pointerId)) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 2 && pinchStart.current) {
@@ -695,11 +577,11 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
       if (zoom > 1) w.scrollLeft = dragStart.current.sl - (e.clientX - dragStart.current.x);
     }
   };
-  const onPointerUp = (e: React.PointerEvent) => {
+  const onPointerUp = (e: React.PointerEvent<HTMLElement>) => {
     const wasSingle = pointers.current.size === 1;
     pointers.current.delete(e.pointerId);
     if (pointers.current.size < 2) pinchStart.current = null;
-    if (!wasSingle || !dragStart.current) { dragStart.current = null; return; }
+    if (e.type==='pointercancel' || !wasSingle || !dragStart.current) { dragStart.current = null; return; }
     const dx = e.clientX - dragStart.current.x;
     const dy = e.clientY - dragStart.current.y;
     const dt = Date.now() - dragStart.current.t;
@@ -722,117 +604,96 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
     }
   };
 
-  // ---- download the annotated PDF (vector first, raster fallback) ----
-  const downloadAnnotated = useCallback(async () => {
-    const sourceBytes = bytesRef.current;
-    if (!pdf || !sourceBytes || !annotCount || exportOwner.current) return;
-    const owner = Symbol();
-    exportOwner.current = owner;
-    const isCurrent = () => exportOwner.current === owner && bytesRef.current === sourceBytes;
-    setDownloading(true);
-    setError('');
+  // Both export kinds share W25's synchronous owner. A manual view turn is
+  // not an operation on the original PDF, so it never enters either writer.
+  const saveAnnotated=async(kind:'vector'|'image')=>{
+    const source=bytesRef.current;
+    if (!pdf || !source || recoveryBlocked || exportOwner.current) return;
+    commitTextDraft();
+    const marks=annotationsRef.current;
+    if (!Object.values(marks).some(arr=>arr.length)) return;
+    if (kind==='image' && (offer?.source!==source || offer.marks!==marks)) return;
+    const owner=Symbol();
+    exportOwner.current=owner;
+    const isCurrent=()=>exportOwner.current===owner && bytesRef.current===source;
+    setDownloading(true);setError('');
+    if (kind==='vector') setOffer(null);
+    const base=(sourceName || 'document.pdf').replace(/\.pdf$/i,'');
     try {
-      const base = (sourceName || 'document.pdf').replace(/\.pdf$/i, '');
-      try {
-        const doc = await PDFDocument.load(sourceBytes.slice(), { ignoreEncryption: true });
+      if (kind==='vector') {
+        const doc=await PDFDocument.load(source.slice());
         if (!isCurrent()) return;
-        const font = await doc.embedFont(StandardFonts.Helvetica);
+        const font=await doc.embedFont(StandardFonts.Helvetica);
         if (!isCurrent()) return;
-        const pages = doc.getPages();
-        for (let i = 0; i < pages.length; i++) {
-          const list = annotations[i + 1];
-          if (!list?.length) continue;
-          const pg = pages[i];
-          const { width: W, height: H } = pg.getSize();
-          for (const a of list) drawVectorAnnot(pg, a, W, H, rotation, cssSizeRef.current.w, font);
+        const pages=doc.getPages();
+        if (pages.length!==numPages) throw new Error('Page count changed');
+        for (let i=0;i<pages.length;i++) for (const mark of marks[i+1] || []) drawVector(pages[i],mark,font);
+        const out=await doc.save();
+        if (isCurrent()) downloadBytes(out,base+'-annotated.pdf','application/pdf');
+      } else {
+        const doc=await PDFDocument.create();
+        const scale=numPages>50 ? 2 : 3;
+        if (!isCurrent()) return;
+        for (let i=1;i<=numPages;i++) {
+          const p=await pdf.getPage(i);
+          if (!isCurrent()) return;
+          const physical=p.getViewport({scale:1});
+          const v=p.getViewport({scale});
+          if (!finiteView(v) || !finiteView(physical)) throw new Error('Invalid authored frame');
+          // Reuse the existing missing-image guard; this renderer also
+          // uses the authored viewport, never the viewer's manual turn.
+          const canvas=await renderPageToCanvas(pdf,i,scale);
+          if (!isCurrent()) return;
+          const ctx=canvas.getContext('2d')!;
+          for (const mark of marks[i] || []) drawScene(ctx,scene(mark,v));
+          const blob:Blob|null=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.95));
+          if (!isCurrent()) return;
+          if (!blob) throw new Error('Canvas export failed');
+          const bytes=await blob.arrayBuffer();
+          if (!isCurrent()) return;
+          const img=await doc.embedJpg(new Uint8Array(bytes));
+          if (!isCurrent()) return;
+          const pg=doc.addPage([physical.width,physical.height]);
+          pg.drawImage(img,{x:0,y:0,width:physical.width,height:physical.height});
         }
-        const out = await doc.save();
-        if (isCurrent()) downloadBytes(out, `${base}-annotated.pdf`, 'application/pdf');
-        return;
-      } catch {
-        // Vector write failed (e.g. unusual PDF structure) — raster fallback.
-      }
-      if (!isCurrent()) return;
-      const doc = await PDFDocument.create();
-      const scale = numPages > 50 ? 2 : 3;
-      if (!isCurrent()) return;
-      for (let i = 1; i <= numPages; i++) {
-        const canvas = await renderPageCanvas(pdf, i, scale, rotation);
-        if (!isCurrent()) return;
-        const ctx = canvas.getContext('2d')!;
-        const list = annotations[i] || [];
-        if (list.length) {
-          const pxScale = canvas.width / Math.max(1, cssSizeRef.current.w);
-          for (const a of list) drawAnnotOnCanvas(ctx, a, canvas.width, canvas.height, pxScale);
+        const out=await doc.save();
+        if (isCurrent()) {
+          downloadBytes(out,base+'-annotated-image-only.pdf','application/pdf');
+          setOffer(null);
         }
-        const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.95));
-        if (!isCurrent()) return;
-        if (!blob) throw new Error('canvas export failed');
-        const buf = new Uint8Array(await blob.arrayBuffer());
-        if (!isCurrent()) return;
-        const img = await doc.embedJpg(buf);
-        if (!isCurrent()) return;
-        const p = await pdf.getPage(i);
-        if (!isCurrent()) return;
-        const vp = p.getViewport({ scale: 1, rotation: 0 });
-        const pg = doc.addPage([vp.width, vp.height]);
-        pg.drawImage(img, { x: 0, y: 0, width: vp.width, height: vp.height });
       }
-      const out = await doc.save();
-      if (isCurrent()) downloadBytes(out, `${base}-annotated.pdf`, 'application/pdf');
     } catch {
-      if (isCurrent()) setError('Could not write the annotations into this PDF. You can still download the original below.');
+      if (!isCurrent()) return;
+      if (kind==='vector') {
+        if (annotationsRef.current===marks) setOffer({source,marks});
+        setError('Could not write the annotations into this PDF as vectors. No file was exported.');
+      } else setError('Could not write the annotations into this PDF. No image-only file was exported. You can still download the original.');
     } finally {
-      if (exportOwner.current === owner) {
-        exportOwner.current = null;
+      if (exportOwner.current===owner) {
+        exportOwner.current=null;
         setDownloading(false);
       }
     }
-  }, [pdf, annotations, annotCount, numPages, rotation, sourceName]);
+  };
 
-  // Commit a zoom value: clamp to the slider range, apply it, clear any
-  // smooth-zoom preview, and sync the typed % box. (Restored 2026-12-11:
-  // the batch-45b history refactor accidentally dropped this definition,
-  // which left 11 bare commitZoom() calls in the chunk and broke hydration
-  // with "ReferenceError: commitZoom is not defined" — the whole Reader
-  // failed to mount on preview ae1396f8.)
-  const commitZoom = useCallback((z: number) => {
-    const next = Math.min(4, Math.max(0.5, z));
-    setZoom(next);
-    setPreviewZoom(null);
-    setZoomText(String(Math.round(next * 100)));
-  }, []);
+  const commitZoom=useCallback((z:number)=>{
+    const next=Math.min(4,Math.max(.5,Number.isFinite(z)?z:1));
+    setZoom(next);setPreviewZoom(null);setZoomText(String(Math.round(next*100)));
+  },[]);
 
-  const zoomPct = Math.round((previewZoom ?? zoom) * 100);
-  const selectedAnnot = selectedId ? (annotations[page] || []).find((a) => a.id === selectedId) || null : null;
-
-  const updateSelected = useCallback((patch: Partial<Annot>) => {
-    if (!selectedId) return;
-    pushHistory();
-    setAnnotations((prev) => ({
-      ...prev,
-      [page]: (prev[page] || []).map((a) => (a.id === selectedId ? { ...a, ...patch } : a)),
-    }));
-  }, [selectedId, page, pushHistory]);
-
-  // Commit a pending smooth-zoom preview if the user pauses mid-drag.
-  useEffect(() => {
-    if (previewZoom === null) return;
-    const t = window.setTimeout(() => commitZoom(previewZoom), 600);
-    return () => window.clearTimeout(t);
-  }, [previewZoom, commitZoom]);
-
-  const commitTextDraft = useCallback(() => {
-    setTextDraft((td) => {
-      if (!td) return td;
-      if (td.text.trim()) {
-        pushHistory();
-        const a: Annot = { id: uid(), type: 'text', x1: td.x, y1: td.y, x2: td.x, y2: td.y, text: td.text.trim(), color: annotColor, width: annotWidth, fontSize: TEXT_SIZES[textSizeKey] };
-        setAnnotations((prev) => ({ ...prev, [page]: [...(prev[page] || []), a] }));
-      }
-      return null;
-    });
-  }, [page, annotColor, annotWidth, textSizeKey, pushHistory]);
+  const zoomPct=Math.round((previewZoom ?? zoom)*100);
+  const selectedAnnot=selectedId ? (annotations[page] || []).find(a=>a.id===selectedId) || null : null;
+  const updateSelected=(patch:{ color?:string; logicalWidth?:number })=>{
+    if (!selectedId || !currentFrame) return;
+    const w=patch.logicalWidth===undefined ? undefined : rawLength(currentFrame.viewport,patch.logicalWidth);
+    edit(prev=>({...prev,[page]:(prev[page] || []).map(a=>a.id===selectedId
+      ? {...a,color:patch.color ?? a.color,width:w ?? a.width} : a)}));
+  };
+  useEffect(()=>{
+    if (previewZoom===null) return;
+    const t=window.setTimeout(()=>commitZoom(previewZoom),600);
+    return ()=>window.clearTimeout(t);
+  },[previewZoom,commitZoom]);
 
   // Keyboard: arrows/space/PageUp/PageDown/Home/End navigate; Delete /
   // Backspace removes the selected mark; Ctrl/Cmd+Z undoes, Ctrl/Cmd+Y
@@ -931,7 +792,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
               Unlock &amp; view
             </button>
           </div>
-          <button type="button" className="text-xs underline" onClick={() => { setNeedPassword(false); setError(''); setSourceBytes(null); }}>Cancel</button>
+          <button type="button" className="text-xs underline" onClick={() => { closeDoc();setError('');setLoading(false); }}>Cancel</button>
         </div>
       )}
 
@@ -940,8 +801,36 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="font-medium break-all">{sourceName}</span>
             <span className="text-neutral-500 dark:text-neutral-400">{numPages} page{numPages === 1 ? '' : 's'}{sourceSize ? ` · ${formatBytes(sourceSize)}` : ''}{annotCount ? ` · ${annotCount} mark${annotCount === 1 ? '' : 's'}` : ''}</span>
-            <button type="button" className="ml-auto text-xs underline" onClick={() => { closeDoc(); setUrl(''); setFiles([]); setAnnotMode(false); }}>Close &amp; open another</button>
+            <button type="button" className="ml-auto text-xs underline" onClick={() => { closeDoc(); setError('');setLoading(false);setUrl('');setFiles([]);setAnnotMode(false); }}>Close &amp; open another</button>
           </div>
+
+          {!!store?.recovery.length && (
+            <section aria-label="Saved annotations recovery" className="space-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+              {store.recovery.some(r=>r.kind==='legacy') && (
+                <p>Older saved marks were left unchanged. Their original view was not recorded, so they cannot be placed safely and will not appear in exports.</p>
+              )}
+              {store.recovery.some(r=>r.kind==='unreadable') && (
+                <p>This file has an unreadable saved marks record. It will not be overwritten or included in exports.</p>
+              )}
+              <div className="flex flex-wrap gap-3">
+                {store.recovery.map(r=>(
+                  <button key={r.kind} type="button" className="underline" onClick={()=>{
+                    const label=r.kind==='legacy' ? 'legacy' : 'unreadable';
+                    downloadBlob(new Blob([r.raw],{type:'application/json'}),'reader-'+label+'-marks.json');
+                  }}>{r.kind==='legacy'?'Download legacy annotation JSON':'Download unreadable annotation JSON'}</button>
+                ))}
+                {!recoveryAccepted && (
+                  <button type="button" className="underline" onClick={()=>setRecoveryAccepted(true)}>
+                    I understand: export new marks only
+                  </button>
+                )}
+                {recoveryAccepted && <span>Exports exclude the saved marks above.</span>}
+              </div>
+            </section>
+          )}
+          {(store?.notice || storageFailed) && <p role="status" className="text-sm text-amber-800 dark:text-amber-300">
+            {store?.notice || 'Browser storage could not save these changes. Download a copy before closing.'}
+          </p>}
 
           {showThumbs && numPages > 1 && (
             <div className="flex gap-2 overflow-x-auto pb-1" aria-label="Page thumbnails">
@@ -985,18 +874,18 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
                     onPointerUp={onOverlayPointerUp}
                     onPointerCancel={onOverlayPointerUp}
                   />
-                  {textDraft && (
+                  {textDraft && textDraft.frame===currentFrame && (
                     <input
                       autoFocus
-                      value={textDraft.text}
-                      onInput={(e) => setTextDraft((td) => (td ? { ...td, text: (e.target as HTMLInputElement).value } : td))}
-                      onKeyDown={(e) => { if (e.key === 'Enter') commitTextDraft(); if (e.key === 'Escape') setTextDraft(null); }}
+                      value={textDraft.value}
+                      onInput={(e)=>{const td=textDraftRef.current;if(td)setNote({...td,value:(e.target as HTMLInputElement).value});}}
+                      onKeyDown={(e)=>{if(e.key==='Enter')commitTextDraft();if(e.key==='Escape')setNote(null);}}
                       onBlur={commitTextDraft}
                       onPointerDown={(e) => e.stopPropagation()}
                       placeholder="Type a note…"
                       aria-label="Annotation text"
                       className="absolute z-20 w-40 rounded border border-[#2b8bf2] bg-white px-2 py-1 text-sm shadow-lg dark:bg-neutral-900"
-                      style={{ left: `${textDraft.x * cssSizeRef.current.w}px`, top: `${textDraft.y * cssSizeRef.current.h}px`, fontSize: `${Math.max(12, TEXT_SIZES[textSizeKey] * cssSizeRef.current.w)}px` }}
+                      style={{ left:textDraft.top[0]+'px',top:textDraft.top[1]+'px',fontSize:Math.max(12,textDraft.logicalSize)+'px' }}
                     />
                   )}
                 </div>
@@ -1059,9 +948,9 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
               <button type="button" onClick={() => commitZoom(zoom + 0.25)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700" aria-label="Zoom in">+</button>
               <button type="button" onClick={() => { setFitMode('width'); commitZoom(1); }} className={`rounded-lg border px-3 py-2 text-sm ${fitMode === 'width' ? 'border-[#2b8bf2] bg-[#2b8bf2]/10' : 'border-neutral-300 dark:border-neutral-700'}`}>Fit width</button>
               <button type="button" onClick={() => { setFitMode('page'); commitZoom(1); }} className={`rounded-lg border px-3 py-2 text-sm ${fitMode === 'page' ? 'border-[#2b8bf2] bg-[#2b8bf2]/10' : 'border-neutral-300 dark:border-neutral-700'}`}>Fit page</button>
-              <button type="button" onClick={() => setRotation((r) => ((r + 90) % 360) as 0 | 90 | 180 | 270)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700" aria-label="Rotate page">Rotate ⟳</button>
+              <button type="button" onClick={() => setRotation((r) => ((r + 90) % 360) as 0 | 90 | 180 | 270)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700" aria-label="Rotate page">Rotate view ⟳</button>
               <button type="button" onClick={() => setShowThumbs((s) => !s)} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700">{showThumbs ? 'Hide pages' : 'Show pages'}</button>
-              <button type="button" onClick={() => { setAnnotMode((m) => !m); setSelectedId(null); setDraft(null); setTextDraft(null); if (!annotMode) setAnnotTool('highlight'); }} className={`rounded-lg border px-3 py-2 text-sm ${annotMode ? 'border-[#2b8bf2] bg-[#2b8bf2] text-white' : 'border-neutral-300 dark:border-neutral-700'}`}>Annotate</button>
+              <button type="button" onClick={() => { setAnnotMode((m) => !m);setSelectedId(null);cancelGesture();setNote(null);if (!annotMode) setAnnotTool('highlight'); }} className={`rounded-lg border px-3 py-2 text-sm ${annotMode ? 'border-[#2b8bf2] bg-[#2b8bf2] text-white' : 'border-neutral-300 dark:border-neutral-700'}`}>Annotate</button>
               {bytesRef.current && (
                 <button type="button" onClick={() => bytesRef.current && downloadBlob(new Blob([bytesRef.current as any], { type: 'application/pdf' }), sourceName || 'document.pdf')} className="rounded-lg border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700">Download original</button>
               )}
@@ -1074,7 +963,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
                     <button
                       key={t.key}
                       type="button"
-                      onClick={() => { setAnnotTool(t.key); setSelectedId(null); setTextDraft(null); }}
+                      onClick={() => { setAnnotTool(t.key);setSelectedId(null);cancelGesture();setNote(null); }}
                       className={`rounded-lg border px-2.5 py-1.5 text-sm ${annotTool === t.key ? 'border-[#2b8bf2] bg-[#2b8bf2]/10' : 'border-neutral-300 dark:border-neutral-700'}`}
                     >
                       {t.label}
@@ -1103,7 +992,7 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
                       Width
                       <select
                         value={annotWidth}
-                        onChange={(e) => { const v = Number((e.target as HTMLSelectElement).value); setAnnotWidth(v); if (selectedAnnot) updateSelected({ width: v }); }}
+                        onChange={(e) => { const v = Number((e.target as HTMLSelectElement).value); setAnnotWidth(v); if (selectedAnnot) updateSelected({ logicalWidth: v }); }}
                         className="rounded border border-neutral-300 bg-white px-1 py-1 text-sm dark:border-neutral-700 dark:bg-neutral-900"
                         aria-label="Line width"
                       >
@@ -1134,15 +1023,26 @@ export default function PdfViewer({ tool }: { tool: ToolDef }) {
                   <button type="button" onClick={clearAll} disabled={!annotCount} className="rounded-lg border border-neutral-300 px-2.5 py-1.5 text-sm disabled:opacity-40 dark:border-neutral-700">Clear all</button>
                   <button
                     type="button"
-                    onClick={downloadAnnotated}
-                    disabled={!annotCount || downloading}
+                    onClick={() => void saveAnnotated('vector')}
+                    disabled={!annotCount || downloading || recoveryBlocked}
                     className="rounded-lg bg-[#2b8bf2] px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
                   >
                     {downloading ? 'Preparing…' : `Download annotated${annotCount ? ` (${annotCount})` : ''}`}
                   </button>
                 </div>
+                {recoveryBlocked && <p className="mt-2 text-center text-xs">
+                  Acknowledge the saved marks notice above to export new marks.
+                </p>}
+                {rasterReady && (
+                  <div className="mt-2 text-center text-xs" role="status">
+                    <p>An image-only copy flattens text, links and forms. The original is unchanged.</p>
+                    <button type="button" disabled={downloading} onClick={()=>void saveAnnotated('image')} className="mt-1 underline">
+                      Download image-only copy
+                    </button>
+                  </div>
+                )}
                 <p className="mt-1.5 text-center text-xs text-neutral-500 dark:text-neutral-400">
-                  Drag on the page to draw · tap a mark to select it, drag it to move, Delete key to remove · changing colour or width updates the selected mark · marks are saved in this browser for this document.
+                  Drag to draw · tap a mark to select it · drag to move · Delete to remove. Rotation changes the view, not the original PDF.
                 </p>
               </div>
             )}
