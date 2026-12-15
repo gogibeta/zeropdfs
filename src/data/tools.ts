@@ -2831,6 +2831,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "css-filter-generator",
+    "name": "CSS Filter Generator",
+    "desc": "Build a CSS filter chain — blur, brightness, contrast, hue, sepia — with live preview.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "base32-decoder",
+    "name": "Base32 Decoder",
+    "desc": "Decode Base32 (RFC 4648) back to plain text, padding optional.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "html-entity-encoder",
+    "name": "HTML Entity Encoder",
+    "desc": "Encode text as HTML entities, with decimal or hex for non-ASCII characters.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sort-words",
+    "name": "Sort Words",
+    "desc": "Sort the words in a text A to Z, Z to A or shortest first, duplicates optional.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "random-emoji-generator",
+    "name": "Random Emoji Generator",
+    "desc": "Generate a seeded random emoji set by category — faces, food, nature, objects.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "online-notepad",
+    "name": "Online Notepad",
+    "desc": "An autosaved notepad in your browser with word counts and .txt download.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
