@@ -40720,6 +40720,409 @@ function RandomTimeTool164() {
 }
 
 
+/* ============================================================
+   Batch 165 — utils.sbs pack part 15 (watchdog resume).
+   Dedupe by function against our 1244 tools: no tool generates
+   fake test addresses, companies, emails or phone numbers
+   (random-name only draws a name; username-generator makes
+   handles, not deliverable-looking test data). shorten-content
+   cuts text down — expand-text is the opposite direction.
+   emoji-picker only searches/copies single emoji and
+   remove-emojis strips them; neither adds emoji to text.
+   On-device; generators are seeded so a set can be re-checked,
+   and every value is clearly fictional (reserved example
+   domains, 555 / 07700 900 fictional phone ranges).
+   ============================================================ */
+
+function rng165(seedText: string): () => number {
+  let a = (parseInt(seedText, 10) || 42) >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function pick165<T>(rand: () => number, arr: T[]): T {
+  return arr[Math.floor(rand() * arr.length)];
+}
+function count165(v: any, fallback: number): number {
+  return Math.min(200, Math.max(1, parseInt(v, 10) || fallback));
+}
+
+/* ---- Fake Address Generator ---- */
+const FAKEADDR_EX165 = { count: '5', country: 'india', seed: '42' };
+const ADDR_BANK165: Record<string, { streets: string[]; cities: [string, string][]; pin: (r: () => number) => string }> = {
+  india: {
+    streets: ['MG Road', 'Station Road', 'Lake View Street', 'Temple Street', 'Market Road', 'Gandhi Nagar Main Road', 'River Bank Road', 'College Street'],
+    cities: [['Pune', 'Maharashtra'], ['Jaipur', 'Rajasthan'], ['Kochi', 'Kerala'], ['Indore', 'Madhya Pradesh'], ['Surat', 'Gujarat'], ['Lucknow', 'Uttar Pradesh']],
+    pin: (r) => String(110001 + Math.floor(r() * 789999)),
+  },
+  usa: {
+    streets: ['Maple Street', 'Oak Avenue', 'Cedar Lane', 'Elm Drive', 'Willow Court', 'Birch Road', 'Juniper Way', 'Aspen Boulevard'],
+    cities: [['Springfield', 'IL'], ['Riverton', 'WY'], ['Fairview', 'OR'], ['Greenville', 'SC'], ['Madison', 'WI'], ['Salem', 'OR']],
+    pin: (r) => String(10000 + Math.floor(r() * 89999)),
+  },
+  uk: {
+    streets: ['High Street', 'Church Lane', 'Mill Road', 'Victoria Road', 'Station Approach', 'Queensway', 'Bridge Street', 'Manor Close'],
+    cities: [['Bristol', ''], ['Leeds', ''], ['Norwich', ''], ['Exeter', ''], ['York', ''], ['Chester', '']],
+    pin: (r) => pick165(r, ['BS1', 'LS2', 'NR3', 'EX4', 'YO1', 'CH1']) + ' ' + Math.floor(r() * 9) + pick165(r, ['AA', 'AB', 'BA', 'BB']),
+  },
+};
+function fakeAddresses165(st: any): { text: string; count: number; firstCity: string } {
+  const bank = ADDR_BANK165[st.country] || ADDR_BANK165.india;
+  const wanted = count165(st.count, 5);
+  const rand = rng165(st.seed);
+  const lines: string[] = [];
+  let firstCity = '';
+  for (let i = 0; i < wanted; i++) {
+    const [city, region] = pick165(rand, bank.cities);
+    if (i === 0) firstCity = city;
+    const num = 1 + Math.floor(rand() * 998);
+    const street = pick165(rand, bank.streets);
+    lines.push(num + ' ' + street + ', ' + city + (region ? ', ' + region : '') + ' ' + bank.pin(rand));
+  }
+  return { text: lines.join('\n') + '\n', count: lines.length, firstCity };
+}
+function FakeAddressTool165() {
+  const [st, setSt] = useLocal120('zp-fake-address-generator-165', FAKEADDR_EX165);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => fakeAddresses165(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate clearly fictional street addresses for forms, demos and test data — never a real person's address. The seed makes a set reproducible.</p>
+      <p className="text-sm" role="status"><strong>Fake addresses ready — {r.count} addresses generated, first in {r.firstCity}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="How many addresses"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Country style">
+          <select className={inputCls} value={st.country} onChange={(e) => set('country', e.target.value)} aria-label="Country style">
+            <option value="india">India</option><option value="usa">United States</option><option value="uk">United Kingdom</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same addresses)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Fake addresses — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy addresses" />
+        <DlBtn text={r.text} filename="fake-addresses.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FAKEADDR_EX165)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Street, city and postcode are combined at random for testing only — do not use as a real postal address. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Fake Company Generator ---- */
+const FAKECO_EX165 = { count: '6', industry: 'tech', seed: '42' };
+const CO_BANK165: Record<string, { first: string[]; second: string[]; suffix: string[] }> = {
+  tech: { first: ['Nova', 'Pixel', 'Cloud', 'Data', 'Hyper', 'Quantum', 'Vector', 'Circuit'], second: ['Labs', 'Systems', 'Works', 'Stack', 'Forge', 'Loop', 'Grid', 'Soft'], suffix: ['Pvt Ltd', 'Inc', 'LLC', 'Technologies', ''] },
+  food: { first: ['Golden', 'Spice', 'Harvest', 'Olive', 'Saffron', 'Meadow', 'Copper', 'Willow'], second: ['Kitchen', 'Foods', 'Bakes', 'Farms', 'Tiffin', 'Pantry', 'Grill', 'Sweets'], suffix: ['Pvt Ltd', 'LLP', 'Foods', ''] },
+  retail: { first: ['Urban', 'Metro', 'Prime', 'Grand', 'Daily', 'Value', 'City', 'Royal'], second: ['Mart', 'Store', 'Bazaar', 'Depot', 'Outlet', 'Gallery', 'Traders', 'Emporium'], suffix: ['Pvt Ltd', 'LLP', 'Retail', ''] },
+  finance: { first: ['Apex', 'Summit', 'Trust', 'Capital', 'Meridian', 'Pinnacle', 'Sterling', 'Harbor'], second: ['Capital', 'Finance', 'Advisors', 'Partners', 'Wealth', 'Credit', 'Assets', 'Group'], suffix: ['Pvt Ltd', 'LLP', 'Inc', ''] },
+};
+function fakeCompanies165(st: any): { text: string; count: number; first: string } {
+  const bank = CO_BANK165[st.industry] || CO_BANK165.tech;
+  const wanted = count165(st.count, 6);
+  const rand = rng165(st.seed);
+  const names: string[] = [];
+  const seen = new Set<string>();
+  let guard = 0;
+  while (names.length < wanted && guard++ < wanted * 30) {
+    const suffix = pick165(rand, bank.suffix);
+    const name = pick165(rand, bank.first) + ' ' + pick165(rand, bank.second) + (suffix ? ' ' + suffix : '');
+    if (!seen.has(name)) { seen.add(name); names.push(name); }
+  }
+  return { text: names.join('\n') + '\n', count: names.length, first: names[0] || '' };
+}
+function FakeCompanyTool165() {
+  const [st, setSt] = useLocal120('zp-fake-company-generator-165', FAKECO_EX165);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => fakeCompanies165(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate fictional company names for mockups, demos and test data, grouped by industry style. The seed makes a set reproducible.</p>
+      <p className="text-sm" role="status"><strong>Fake companies ready — {r.count} names generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="How many names"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Industry">
+          <select className={inputCls} value={st.industry} onChange={(e) => set('industry', e.target.value)} aria-label="Industry">
+            <option value="tech">Technology</option><option value="food">Food</option><option value="retail">Retail</option><option value="finance">Finance</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same names)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Fake company names — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy names" />
+        <DlBtn text={r.text} filename="fake-companies.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FAKECO_EX165)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Names are invented combinations — check a real registry before using one for an actual business. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Fake Email Generator ---- */
+const FAKEEMAIL_EX165 = { count: '6', style: 'name', domain: 'example.com', seed: '42' };
+const EMAIL_FIRST165 = ['aarav', 'meera', 'rohan', 'priya', 'kabir', 'ananya', 'vikram', 'isha', 'arjun', 'divya', 'alex', 'sam', 'jordan', 'taylor', 'casey', 'riley'];
+const EMAIL_LAST165 = ['sharma', 'patel', 'iyer', 'khan', 'das', 'nair', 'gupta', 'rao', 'smith', 'brown', 'lee', 'garcia', 'kim', 'novak'];
+function fakeEmails165(st: any): { text: string; count: number; first: string } {
+  const wanted = count165(st.count, 6);
+  const rand = rng165(st.seed);
+  const domain = ['example.com', 'example.org', 'example.net', 'test.local'].includes(st.domain) ? st.domain : 'example.com';
+  const emails: string[] = [];
+  const seen = new Set<string>();
+  let guard = 0;
+  while (emails.length < wanted && guard++ < wanted * 40) {
+    const f = pick165(rand, EMAIL_FIRST165);
+    const l = pick165(rand, EMAIL_LAST165);
+    const num = Math.floor(rand() * 90) + 10;
+    let local: string;
+    if (st.style === 'initial') local = f[0] + l;
+    else if (st.style === 'numbered') local = f + '.' + l + num;
+    else if (st.style === 'underscore') local = f + '_' + l;
+    else local = f + '.' + l;
+    const email = local + '@' + domain;
+    if (!seen.has(email)) { seen.add(email); emails.push(email); }
+  }
+  return { text: emails.join('\n') + '\n', count: emails.length, first: emails[0] || '' };
+}
+function FakeEmailTool165() {
+  const [st, setSt] = useLocal120('zp-fake-email-generator-165', FAKEEMAIL_EX165);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => fakeEmails165(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate fake email addresses on reserved example domains for form testing — they can never receive mail or belong to a real person. The seed makes a set reproducible.</p>
+      <p className="text-sm" role="status"><strong>Fake emails ready — {r.count} addresses generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="How many addresses"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same addresses)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+        <Field label="Name style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Name style">
+            <option value="name">first.last</option><option value="initial">flast</option><option value="underscore">first_last</option><option value="numbered">first.last42</option>
+          </select>
+        </Field>
+        <Field label="Reserved domain">
+          <select className={inputCls} value={st.domain} onChange={(e) => set('domain', e.target.value)} aria-label="Reserved domain">
+            <option value="example.com">example.com</option><option value="example.org">example.org</option><option value="example.net">example.net</option><option value="test.local">test.local</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Fake email addresses — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy addresses" />
+        <DlBtn text={r.text} filename="fake-emails.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FAKEEMAIL_EX165)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">example.com / .org / .net are reserved for documentation, so these addresses are undeliverable by design. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Fake Phone Generator ---- */
+const FAKEPHONE_EX165 = { count: '6', country: 'india', seed: '42' };
+function fakePhones165(st: any): { text: string; count: number; first: string } {
+  const wanted = count165(st.count, 6);
+  const rand = rng165(st.seed);
+  const phones: string[] = [];
+  for (let i = 0; i < wanted; i++) {
+    const tail = String(Math.floor(rand() * 100)).padStart(2, '0');
+    if (st.country === 'usa') {
+      const area = pick165(rand, ['202', '312', '415', '512', '617', '718']);
+      phones.push('+1 (' + area + ') 555-01' + tail);
+    } else if (st.country === 'uk') {
+      phones.push('+44 7700 900' + String(Math.floor(rand() * 1000)).padStart(3, '0'));
+    } else {
+      phones.push('+91 55555 01' + tail + String(Math.floor(rand() * 10)));
+    }
+  }
+  return { text: phones.join('\n') + '\n', count: phones.length, first: phones[0] || '' };
+}
+function FakePhoneTool165() {
+  const [st, setSt] = useLocal120('zp-fake-phone-generator-165', FAKEPHONE_EX165);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => fakePhones165(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate fictional phone numbers in the reserved test ranges (555 numbers, UK 07700 900) for forms and demos — they do not ring a real person. The seed makes a set reproducible.</p>
+      <p className="text-sm" role="status"><strong>Fake phone numbers ready — {r.count} numbers generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="How many numbers"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Country format">
+          <select className={inputCls} value={st.country} onChange={(e) => set('country', e.target.value)} aria-label="Country format">
+            <option value="india">India (+91)</option><option value="usa">United States (+1)</option><option value="uk">United Kingdom (+44)</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same numbers)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Fake phone numbers — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy numbers" />
+        <DlBtn text={r.text} filename="fake-phones.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FAKEPHONE_EX165)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">US 555-01xx and UK 07700 900xxx are the official fictional ranges; the India format uses a 55555 test prefix. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Expand Text ---- */
+const EXPAND_EX165 = {
+  text: "We can't ship it yet, e.g. the API isn't ready and the docs don't cover approx. half the options. It's a small fix, i.e. one config change, and we'll update you asap.",
+  mode: 'both',
+};
+const CONTRACTIONS165: [RegExp, string][] = [
+  [/\bcan't\b/gi, 'cannot'], [/\bwon't\b/gi, 'will not'], [/\bdon't\b/gi, 'do not'],
+  [/\bdoesn't\b/gi, 'does not'], [/\bdidn't\b/gi, 'did not'], [/\bisn't\b/gi, 'is not'],
+  [/\baren't\b/gi, 'are not'], [/\bwasn't\b/gi, 'was not'], [/\bweren't\b/gi, 'were not'],
+  [/\bhaven't\b/gi, 'have not'], [/\bhasn't\b/gi, 'has not'], [/\bcouldn't\b/gi, 'could not'],
+  [/\bshouldn't\b/gi, 'should not'], [/\bwouldn't\b/gi, 'would not'], [/\bit's\b/gi, 'it is'],
+  [/\bwe'll\b/gi, 'we will'], [/\byou'll\b/gi, 'you will'], [/\bthey'll\b/gi, 'they will'],
+  [/\bwe're\b/gi, 'we are'], [/\byou're\b/gi, 'you are'], [/\bthey're\b/gi, 'they are'],
+  [/\bi'm\b/gi, 'I am'], [/\blet's\b/gi, 'let us'], [/\bthat's\b/gi, 'that is'],
+  [/\bthere's\b/gi, 'there is'], [/\bwhat's\b/gi, 'what is'],
+];
+const ABBREV165: [RegExp, string][] = [
+  [/\be\.g\./gi, 'for example'], [/\bi\.e\./gi, 'that is'], [/\betc\./gi, 'and so on'],
+  [/\bapprox\./gi, 'approximately'], [/\basap\b/gi, 'as soon as possible'],
+  [/\bfyi\b/gi, 'for your information'], [/\bvs\./gi, 'versus'], [/\bMr\./g, 'Mister'],
+  [/\bDr\./g, 'Doctor'], [/\bSt\./g, 'Street'], [/\bdept\./gi, 'department'],
+  [/\binfo\b/gi, 'information'], [/\bpls\b/gi, 'please'], [/\bthx\b/gi, 'thanks'],
+  [/\bw\/\b/gi, 'with'], [/\bw\/o\b/gi, 'without'],
+];
+function expandText165(st: any): { text: string; changed: number; wordsBefore: number; wordsAfter: number } {
+  const src = String(st.text || '');
+  let changed = 0;
+  let out = src;
+  const apply = (pairs: [RegExp, string][]) => {
+    for (const [re, rep] of pairs) {
+      out = out.replace(re, (m) => {
+        changed++;
+        return /^[A-Z]/.test(m) ? rep.charAt(0).toUpperCase() + rep.slice(1) : rep;
+      });
+    }
+  };
+  if (st.mode === 'contractions' || st.mode === 'both') apply(CONTRACTIONS165);
+  if (st.mode === 'abbreviations' || st.mode === 'both') apply(ABBREV165);
+  const countWords = (s: string) => (s.trim() ? s.trim().split(/\s+/).length : 0);
+  return {
+    text: out.trim() ? out.trim() + '\n' : 'Paste text to expand its contractions and abbreviations.',
+    changed, wordsBefore: countWords(src), wordsAfter: countWords(out),
+  };
+}
+function ExpandTextTool165() {
+  const [st, setSt] = useLocal120('zp-expand-text-165', EXPAND_EX165);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => expandText165(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Expand contractions and abbreviations into their full forms — can't becomes cannot, e.g. becomes for example — for formal writing and plain-language versions.</p>
+      <p className="text-sm" role="status"><strong>Expand text ready — {r.changed} forms expanded, {r.wordsBefore} words became {r.wordsAfter}</strong>.</p>
+      <Field label="What to expand">
+        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="What to expand">
+          <option value="both">Contractions and abbreviations</option><option value="contractions">Contractions only</option><option value="abbreviations">Abbreviations only</option>
+        </select>
+      </Field>
+      <Field label="Text — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Expanded text — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy expanded text" />
+        <DlBtn text={r.text} filename="expanded-text.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(EXPAND_EX165)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only known contractions and abbreviations change; your wording otherwise stays exactly as written. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Emoji Adder ---- */
+const EMOJIADD_EX165 = {
+  text: 'We shipped the new dashboard today. The team loved the launch and the coffee helped. Tomorrow we start the mobile app.',
+  style: 'mixed',
+  place: 'sentence',
+};
+const EMOJI_KEYWORDS165: [RegExp, string][] = [
+  [/\b(love|loved|great|awesome|amazing|happy|win|won|success|shipped|launch)\b/i, '🎉'],
+  [/\b(coffee|tea)\b/i, '☕'],
+  [/\b(mobile|phone|app)\b/i, '📱'],
+  [/\b(team|people|friends)\b/i, '👥'],
+  [/\b(dashboard|chart|data|report)\b/i, '📊'],
+  [/\b(tomorrow|today|time|deadline|schedule)\b/i, '⏰'],
+  [/\b(money|price|cost|budget|sale)\b/i, '💰'],
+  [/\b(food|lunch|dinner|pizza)\b/i, '🍕'],
+  [/\b(music|song)\b/i, '🎵'],
+  [/\b(travel|trip|flight|holiday)\b/i, '✈️'],
+  [/\b(book|read|study|learn)\b/i, '📚'],
+  [/\b(idea|think|plan)\b/i, '💡'],
+];
+const EMOJI_SETS165: Record<string, string[]> = {
+  mixed: ['✨', '🚀', '💡', '📌', '✅', '🔥'],
+  smileys: ['😀', '😊', '🙌', '👍', '😄', '🤝'],
+  nature: ['🌿', '🌸', '☀️', '🌊', '🍀', '🌈'],
+  work: ['📌', '✅', '📈', '🗂️', '✏️', '📎'],
+};
+function emojiFor165(sentence: string, style: string, idx: number): string {
+  for (const [re, emoji] of EMOJI_KEYWORDS165) if (re.test(sentence)) return emoji;
+  const set = EMOJI_SETS165[style] || EMOJI_SETS165.mixed;
+  return set[idx % set.length];
+}
+function addEmoji165(st: any): { text: string; added: number; sentences: number } {
+  const src = String(st.text || '').trim();
+  if (!src) return { text: 'Paste text to add emoji to it.', added: 0, sentences: 0 };
+  const parts = src.match(/[^.!?\n]+[.!?]?/g) || [src];
+  let added = 0;
+  const out = parts.map((part, i) => {
+    const s = part.trim();
+    if (!s) return s;
+    if (st.place === 'keywords') {
+      let hit = false;
+      for (const [re] of EMOJI_KEYWORDS165) if (re.test(s)) { hit = true; break; }
+      if (!hit) return s;
+    }
+    added++;
+    return s + ' ' + emojiFor165(s, st.style, i);
+  });
+  return { text: out.join(' ') + '\n', added, sentences: parts.filter((p) => p.trim()).length };
+}
+function EmojiAdderTool165() {
+  const [st, setSt] = useLocal120('zp-emoji-adder-165', EMOJIADD_EX165);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => addEmoji165(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Add a fitting emoji to the end of each sentence — coffee gets a cup, a launch gets a party popper — for social posts and announcements.</p>
+      <p className="text-sm" role="status"><strong>Emoji adder ready — {r.added} emoji added to {r.sentences} sentences</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Emoji style for plain sentences">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Emoji style">
+            <option value="mixed">Mixed highlights</option><option value="smileys">Smileys</option><option value="nature">Nature</option><option value="work">Work</option>
+          </select>
+        </Field>
+        <Field label="Where to add">
+          <select className={inputCls} value={st.place} onChange={(e) => set('place', e.target.value)} aria-label="Where to add">
+            <option value="sentence">End of every sentence</option><option value="keywords">Only sentences with a keyword match</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="Text — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Text with emoji — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy text with emoji" />
+        <DlBtn text={r.text} filename="text-with-emoji.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(EMOJIADD_EX165)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keyword matches win first; other sentences rotate through the chosen style set. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -41082,6 +41485,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'merge-text-files': return <MergeTextTool164 />;
     case 'random-letter-generator': return <RandomLetterTool164 />;
     case 'random-time-generator': return <RandomTimeTool164 />;
+    case 'fake-address-generator': return <FakeAddressTool165 />;
+    case 'fake-company-generator': return <FakeCompanyTool165 />;
+    case 'fake-email-generator': return <FakeEmailTool165 />;
+    case 'fake-phone-generator': return <FakePhoneTool165 />;
+    case 'expand-text': return <ExpandTextTool165 />;
+    case 'emoji-adder': return <EmojiAdderTool165 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
