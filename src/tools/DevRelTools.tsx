@@ -45592,6 +45592,171 @@ function FuelEconomyTool179() {
   );
 }
 
+/* ============================================================
+   Batch 180 — utils.sbs pack part 30 (watchdog resume).
+   Dedupe by function against our 1334 tools: the only mockups
+   that existed were browser/laptop/phone/terminal/post. No
+   t-shirt, book-cover, business-card, billboard, packaging-box
+   or tote-bag mockup existed anywhere (social-font-generator
+   checked and skipped — fancy-text-generator covers it;
+   ringtone-maker left for an audio batch). Six genuinely
+   missing mockups sharing one canvas scene renderer, with a
+   built-in sample design or the user's own uploaded artwork,
+   on-device. Scenes are drawn natively; no competitor assets.
+   ============================================================ */
+type MockupKind180 = 'tshirt' | 'book' | 'card' | 'billboard' | 'box' | 'tote';
+const MOCKUP_CFG180: Record<MockupKind180, { title: string; intro: string; headline: string; sub: string; art: string; bg: string }> = {
+  tshirt: { title: 'T-Shirt Mockup', intro: 'Print your artwork or headline onto a clean t-shirt mockup and download it as a PNG for listings, launches and social posts.', headline: 'WANDER MORE', sub: 'EST. 2026 · ZERO PDF CLUB', art: '#2563eb', bg: '#e8edf5' },
+  book: { title: 'Book Cover Mockup', intro: 'Wrap your cover art or title onto a standing book mockup with spine and page edges, then download a PNG for store pages and announcements.', headline: 'The Quiet Launch', sub: 'A FIELD GUIDE · S. SAMANTA', art: '#7c3aed', bg: '#f0eaf8' },
+  card: { title: 'Business Card Mockup', intro: 'Drop your card design onto a studio business-card mockup and download a PNG to check the layout before it goes to print.', headline: 'SATWIK SAMANTA', sub: 'BUILDER · ZEROPDF.CV · HELLO@EXAMPLE.COM', art: '#0f766e', bg: '#e6f2f0' },
+  billboard: { title: 'Billboard Mockup', intro: 'Show a campaign headline or image on a roadside billboard scene and download a PNG to judge how it reads at a distance.', headline: 'PDF TOOLS. ZERO UPLOADS.', sub: 'ZEROPDF.CV', art: '#dc2626', bg: '#fdecec' },
+  box: { title: 'Packaging Box Mockup', intro: 'Place artwork on the front of a standing product box with side and top faces, then download a PNG for product pages and pitches.', headline: 'ZERO COLA', sub: 'SPARKLING · 330 ML', art: '#ea580c', bg: '#fdf0e6' },
+  tote: { title: 'Tote Bag Mockup', intro: 'Show a logo or illustration on a canvas tote bag mockup and download a PNG for merch listings and event posts.', headline: 'CARRY EVERYTHING', sub: 'CANVAS · MADE TO LAST', art: '#15803d', bg: '#eaf5ec' },
+};
+function wrapLines180(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const next = cur ? cur + ' ' + w : w;
+    if (ctx.measureText(next).width > maxW && cur) { lines.push(cur); cur = w; } else cur = next;
+  }
+  if (cur) lines.push(cur);
+  return lines.length ? lines : [''];
+}
+function drawArt180(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, st: any, img: HTMLImageElement | null) {
+  ctx.save();
+  ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  if (img && img.naturalWidth > 0) {
+    const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * scale; const dh = img.naturalHeight * scale;
+    ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  } else {
+    ctx.fillStyle = String(st.art || '#2563eb'); ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath(); ctx.arc(x + w * 0.82, y + h * 0.16, Math.min(w, h) * 0.34, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + w * 0.1, y + h * 0.92, Math.min(w, h) * 0.26, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    let size = Math.max(20, Math.min(64, w / 7));
+    ctx.font = '800 ' + size + 'px system-ui, sans-serif';
+    let lines = wrapLines180(ctx, String(st.headline || ''), w * 0.86);
+    while (lines.length > 3 && size > 18) { size -= 4; ctx.font = '800 ' + size + 'px system-ui, sans-serif'; lines = wrapLines180(ctx, String(st.headline || ''), w * 0.86); }
+    const lh = size * 1.18;
+    lines.forEach((line, i) => ctx.fillText(line, x + w / 2, y + h / 2 - ((lines.length - 1) * lh) / 2 + i * lh - 12));
+    ctx.font = '600 ' + Math.max(12, Math.min(22, w / 22)) + 'px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.fillText(String(st.sub || ''), x + w / 2, y + h / 2 + ((lines.length - 1) * lh) / 2 + lh * 0.85);
+  }
+  ctx.restore();
+}
+function scaledRect180(x: number, y: number, w: number, h: number, pct: number): [number, number, number, number] {
+  const f = Math.max(0.5, Math.min(1.15, pct / 100));
+  const nw = w * f; const nh = h * f;
+  return [x + (w - nw) / 2, y + (h - nh) / 2, nw, nh];
+}
+function drawMockup180(canvas: HTMLCanvasElement, kind: MockupKind180, st: any, img: HTMLImageElement | null) {
+  const ctx = canvas.getContext('2d'); if (!ctx) return;
+  const W = 1200; const H = 900; const pct = parseFloat(String(st.scale || '100')) || 100;
+  ctx.fillStyle = String(st.bg || '#e8edf5'); ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(0,0,0,0.10)';
+  ctx.beginPath(); ctx.ellipse(600, 810, 340, 42, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.lineJoin = 'round';
+  if (kind === 'tshirt') {
+    ctx.beginPath();
+    ctx.moveTo(520, 190); ctx.lineTo(430, 225); ctx.lineTo(315, 385); ctx.lineTo(440, 450);
+    ctx.lineTo(440, 765); ctx.lineTo(760, 765); ctx.lineTo(760, 450); ctx.lineTo(885, 385);
+    ctx.lineTo(770, 225); ctx.lineTo(680, 190); ctx.quadraticCurveTo(600, 260, 520, 190); ctx.closePath();
+    ctx.fillStyle = '#f7f7f8'; ctx.fill(); ctx.strokeStyle = '#c9ccd4'; ctx.lineWidth = 4; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(520, 190); ctx.quadraticCurveTo(600, 260, 680, 190);
+    ctx.strokeStyle = '#d7dae1'; ctx.lineWidth = 14; ctx.stroke();
+    const r = scaledRect180(455, 335, 290, 290, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+  } else if (kind === 'book') {
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(458, 152, 340, 618);
+    ctx.fillStyle = '#e9e9ee'; ctx.fillRect(770, 152, 28, 618);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(402, 132, 368, 638);
+    ctx.strokeStyle = '#c9ccd4'; ctx.lineWidth = 3; ctx.strokeRect(402, 132, 368, 638);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(402, 132, 42, 638);
+    const r = scaledRect180(472, 185, 272, 430, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+    ctx.fillStyle = '#3f434e'; ctx.textAlign = 'center'; ctx.font = '600 20px system-ui, sans-serif';
+    ctx.fillText(String(st.sub || ''), 606, 700);
+  } else if (kind === 'card') {
+    ctx.save(); ctx.translate(600, 470); ctx.rotate(-0.045);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-360, -195, 720, 420);
+    ctx.strokeStyle = '#c9ccd4'; ctx.lineWidth = 3; ctx.strokeRect(-360, -195, 720, 420); ctx.restore();
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(240, 255, 720, 420);
+    ctx.strokeStyle = '#c9ccd4'; ctx.lineWidth = 3; ctx.strokeRect(240, 255, 720, 420);
+    const r = scaledRect180(240, 255, 720, 420, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+  } else if (kind === 'billboard') {
+    ctx.fillStyle = '#9db8d9'; ctx.fillRect(0, 0, W, 640);
+    ctx.fillStyle = '#6f7f6a'; ctx.fillRect(0, 640, W, 260);
+    ctx.fillStyle = '#4b505c'; ctx.fillRect(395, 540, 26, 300); ctx.fillRect(779, 540, 26, 300);
+    ctx.fillStyle = '#2b2e36'; ctx.fillRect(205, 165, 790, 390);
+    const r = scaledRect180(228, 188, 744, 344, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+  } else if (kind === 'box') {
+    ctx.beginPath(); ctx.moveTo(400, 300); ctx.lineTo(525, 215); ctx.lineTo(925, 215); ctx.lineTo(800, 300); ctx.closePath();
+    ctx.fillStyle = '#e8e2d9'; ctx.fill(); ctx.strokeStyle = '#c9c2b4'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(800, 300); ctx.lineTo(925, 215); ctx.lineTo(925, 655); ctx.lineTo(800, 740); ctx.closePath();
+    ctx.fillStyle = '#ddd5c8'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#faf7f1'; ctx.fillRect(400, 300, 400, 440);
+    ctx.strokeRect(400, 300, 400, 440);
+    const r = scaledRect180(442, 355, 316, 315, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+  } else {
+    ctx.strokeStyle = '#b8a888'; ctx.lineWidth = 22;
+    ctx.beginPath(); ctx.arc(520, 330, 95, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(680, 330, 95, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(420, 320); ctx.lineTo(780, 320); ctx.lineTo(825, 785); ctx.lineTo(375, 785); ctx.closePath();
+    ctx.fillStyle = '#efe6d4'; ctx.fill(); ctx.strokeStyle = '#cfc0a4'; ctx.lineWidth = 4; ctx.stroke();
+    const r = scaledRect180(468, 445, 264, 245, pct); drawArt180(ctx, r[0], r[1], r[2], r[3], st, img);
+  }
+}
+function MockupTool180({ kind }: { kind: MockupKind180 }) {
+  const cfg = MOCKUP_CFG180[kind];
+  const example = { headline: cfg.headline, sub: cfg.sub, art: cfg.art, bg: cfg.bg, scale: '100' };
+  const [st, setSt] = useLocal120('zp-mockup-' + kind + '-180', example);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [img, setImg] = useState<HTMLImageElement | null>(null);
+  const [imgName, setImgName] = useState('');
+  useEffect(() => {
+    if (canvasRef.current) drawMockup180(canvasRef.current, kind, st, img);
+  }, [kind, st, img]);
+  const onFile = (file: File | null) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => { setImg(image); setImgName(file.name); };
+    image.src = url;
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">{cfg.intro} Everything is drawn on your device — your artwork is never uploaded.</p>
+      <p className="text-sm" role="status"><strong>Mockup ready — {cfg.title}, 1200 × 900 PNG{img ? ' with your artwork (' + imgName + ')' : ' with built-in sample artwork'}</strong>.</p>
+      <canvas ref={canvasRef} width={1200} height={900} className="w-full max-w-[720px] rounded-xl border border-[#e6e7ea] dark:border-[#323238]" aria-label={cfg.title + ' preview'} />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Headline on the artwork"><input className={inputCls} value={st.headline} onChange={(e) => set('headline', e.target.value)} /></Field>
+        <Field label="Small line under the headline"><input className={inputCls} value={st.sub} onChange={(e) => set('sub', e.target.value)} /></Field>
+        <Field label="Artwork colour"><input className={inputCls} type="color" value={st.art} onChange={(e) => set('art', e.target.value)} /></Field>
+        <Field label="Scene background colour"><input className={inputCls} type="color" value={st.bg} onChange={(e) => set('bg', e.target.value)} /></Field>
+        <Field label={'Artwork size — ' + st.scale + '%'}><input className={inputCls} type="range" min="60" max="112" value={st.scale} onChange={(e) => set('scale', e.target.value)} /></Field>
+        <Field label="Your artwork image (optional, replaces the sample)"><input className={inputCls} type="file" accept="image/*" onChange={(e) => onFile(e.target.files && e.target.files[0] ? e.target.files[0] : null)} /></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => canvasRef.current?.toBlob((b) => { if (b) downloadBlob(b, kind + '-mockup.png'); }, 'image/png')}>Download PNG</button>
+        {img ? <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setImg(null); setImgName(''); }}>Remove my artwork</button> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(example); setImg(null); setImgName(''); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded. Uploaded artwork is cover-cropped to the print area.</p>
+    </div>
+  );
+}
+function TshirtMockupTool180() { return <MockupTool180 kind="tshirt" />; }
+function BookCoverMockupTool180() { return <MockupTool180 kind="book" />; }
+function BusinessCardMockupTool180() { return <MockupTool180 kind="card" />; }
+function BillboardMockupTool180() { return <MockupTool180 kind="billboard" />; }
+function PackagingBoxMockupTool180() { return <MockupTool180 kind="box" />; }
+function ToteBagMockupTool180() { return <MockupTool180 kind="tote" />; }
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -46044,6 +46209,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'fuel-economy-converter': return <FuelEconomyTool179 />;
     case 'acceleration-converter': return <AccelerationConverterTool179 />;
     case 'density-converter': return <DensityConverterTool179 />;
+    case 'tshirt-mockup': return <TshirtMockupTool180 />;
+    case 'book-cover-mockup': return <BookCoverMockupTool180 />;
+    case 'business-card-mockup': return <BusinessCardMockupTool180 />;
+    case 'billboard-mockup': return <BillboardMockupTool180 />;
+    case 'packaging-box-mockup': return <PackagingBoxMockupTool180 />;
+    case 'tote-bag-mockup': return <ToteBagMockupTool180 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
