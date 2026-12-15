@@ -1432,3 +1432,7 @@ Heartbeat stale 21 min (21:57 IST), no browser/subagent running; SignValid user-
 ## 2026-12-15 23:16 IST — Batch 177 DONE: utils.sbs pack part 27, 6 new tools (watchdog resume)
 
 Heartbeat stale 32 min (22:30 IST), no browser/subagent running; SignValid user-blocked, GTA deleted, URL-to-PDF CORS-blocked. Built base64-to-image, base64-to-pdf, audio-to-base64, pdf-to-base64, words-to-number, date-formatter (html-entity-reference built then dropped pre-deploy — special-character-picker already covers it, batch 172). Build exit 0 (2857 pages, sitemap 1469), bare-name 0, production 16f31bae, cloud browser live PASS 6/6 with cache-busting defaults. 1322 tools. See `muse changes/177th-changes.md`. Next: utils.sbs part 28 / devykit / oddsockit dedupe-build.
+
+## 2026-12-15 23:58 IST — Batch 178 DONE: utils.sbs pack part 28, 6 new tools (watchdog resume)
+
+Heartbeat stale 32 min (23:16 IST), no browser/subagent running; SignValid user-blocked, GTA deleted, URL-to-PDF CORS-blocked. Built base64-to-audio, mode-calculator, energy-converter, pressure-converter, power-converter, fraction-to-decimal. Build exit 0 (2869 pages, sitemap 1475), bare-name 0, production bbf00a7c, cloud browser live PASS 6/6 with cache-busting defaults. 1328 tools. See `muse changes/178th-changes.md`. Next: utils.sbs part 29 / devykit / oddsockit dedupe-build.
