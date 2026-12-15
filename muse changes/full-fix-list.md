@@ -1465,3 +1465,5 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 168: utils.sbs pack part 18 — 6 new tools (mission-statement-generator, elevator-pitch-generator, product-description-generator, email-subject-generator, call-to-action-generator, ad-copy-generator; honest on-device logic, seeded generators), production 9e7dfc4a, live PASS 6/6, 1268 tools.
 
 - [x] Batch 169: utils.sbs pack part 19 — 6 new tools (proposal-generator, reddit-title-generator, pinterest-description-generator, youtube-description-generator, seo-title-generator, email-rewriter; honest on-device logic, seeded generators), production 7dd5e42f, live PASS 6/6 after fix, 1274 tools.
+
+- [x] Batch 170: utils.sbs pack part 20 — 6 new tools (tiktok-caption-writer, youtube-tag-generator, seo-title-checker, seo-meta-checker, invoice-total-calculator, random-decimal-generator; honest on-device logic, seeded generators), production f9263460, live PASS 6/6, 1280 tools.
