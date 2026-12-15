@@ -2201,6 +2201,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "csv-to-html",
+    "name": "CSV to HTML Table",
+    "desc": "Turn CSV into a semantic HTML table with thead, tbody and an optional caption, special characters escaped.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-to-yaml",
+    "name": "CSV to YAML",
+    "desc": "Turn CSV rows into a YAML list of records for config files, with numbers kept as numbers and tricky text quoted.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "canonical-url-generator",
+    "name": "Canonical URL Generator",
+    "desc": "Clean a URL into its canonical form \u2014 https, no tracking parameters, no fragment \u2014 with the canonical link tag ready to paste.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "bulk-password-generator",
+    "name": "Bulk Password Generator",
+    "desc": "Generate a whole batch of strong passwords at once with cryptographic randomness, any length and count.",
+    "category": "Security & Privacy",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "color-mixer",
+    "name": "Color Mixer",
+    "desc": "Mix two colours in any ratio and get the in-between steps as a HEX ramp plus a CSS gradient.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "css-unit-converter",
+    "name": "CSS Unit Converter",
+    "desc": "Convert between CSS units \u2014 px, rem, em, pt, cm, vw, vh \u2014 with your own root font size and viewport.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
