@@ -1479,3 +1479,5 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 175: utils.sbs pack part 25 — 6 new tools (tar-to-zip, zip-to-tar, csv-to-xlsx, xlsx-to-json, file-info, quote-estimate-generator; honest on-device logic), production ff4f3b53, live PASS 6/6, 1310 tools.
 
 - [x] Batch 176: utils.sbs pack part 26 — 6 new tools (subtitle-case-converter, text-encoding-converter, secret-scanner, essay-outline-generator, tint-shade-generator, writing-title-generator; honest on-device logic), production ea22b502, live PASS 6/6, 1316 tools.
+
+- [x] Batch 177: utils.sbs pack part 27 — 6 new tools (base64-to-image, base64-to-pdf, audio-to-base64, pdf-to-base64, words-to-number, date-formatter; honest on-device logic), production 16f31bae, live PASS 6/6, 1322 tools.
