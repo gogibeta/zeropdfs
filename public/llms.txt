@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1304 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1328 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1304 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1328 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -109,6 +109,11 @@
 - [Extract TAR](https://zeropdf.cv/extract-tar/): List and extract a .tar or .tar.gz archive, one download per file.
 - [File Splitter](https://zeropdf.cv/file-splitter/): Split a file into numbered .part001 pieces of a size you choose.
 - [File Joiner](https://zeropdf.cv/file-joiner/): Join numbered .part001 pieces back into the original file.
+- [TAR to ZIP](https://zeropdf.cv/tar-to-zip/): Convert a .tar or .tar.gz archive into a standard .zip on your device.
+- [ZIP to TAR](https://zeropdf.cv/zip-to-tar/): Convert a .zip archive into a standard ustar .tar on your device.
+- [CSV to XLSX](https://zeropdf.cv/csv-to-xlsx/): Turn CSV data into a real Excel .xlsx workbook, numbers kept as numbers.
+- [XLSX to JSON](https://zeropdf.cv/xlsx-to-json/): Convert an Excel .xlsx sheet into JSON objects using the header row as keys.
+- [File Info](https://zeropdf.cv/file-info/): Inspect any file: real type from its signature, size, SHA-256 and a preview.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -338,6 +343,9 @@
 - [llms.txt Generator & Spec Validator](https://zeropdf.cv/llms-txt-generator-validator/): Author and validate llmstxt.org compliant Markdown directories for AI search and assistant crawlers.
 - [Local LLM VRAM & GGUF Offload Calculator](https://zeropdf.cv/local-llm-vram-calculator/): Calculate GPU VRAM needed for quantized Q4, Q8, or FP16 local language models including KV cache overhead.
 - [Browser GPU & On-Device AI Readiness Checker](https://zeropdf.cv/webgpu-device-benchmark/): Inspect your device's browser GPU adapter limits, max buffer size, CPU threads, and local memory readiness.
+- [Text Encoding Converter](https://zeropdf.cv/text-encoding-converter/): Compare text as UTF-8, UTF-16, ISO-8859-1 and Windows-1252 bytes, hex and base64.
+- [Secret Scanner](https://zeropdf.cv/secret-scanner/): Scan pasted code for leaked API keys, tokens and private keys before you share it.
+- [Base64 to Image](https://zeropdf.cv/base64-to-image/): Decode a base64 string or data URI back into an image with preview and download.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
@@ -540,6 +548,8 @@
 - [Bluesky / Threads / X Grapheme Counter](https://zeropdf.cv/social-thread-grapheme-counter/): Count exact visual graphemes (including compound emojis) against Bluesky (300), X (280), Threads (500), and LinkedIn limits.
 - [LinkedIn Post Formatter & See More Fold Preview](https://zeropdf.cv/linkedin-post-formatter/): Format bold Unicode LinkedIn posts and preview the exact 140-character mobile 'See More' truncation point.
 - [Readability & Essay Grade Checker](https://zeropdf.cv/readability-score-checker/): Check Flesch Reading Ease, Flesch-Kincaid, Gunning Fog, SMOG, Coleman-Liau, ARI, long sentences, and passive voice privately.
+- [Essay Outline Generator](https://zeropdf.cv/essay-outline-generator/): Turn a topic, thesis and main points into a full essay outline with counterargument.
+- [Writing Title Generator](https://zeropdf.cv/writing-title-generator/): Title ideas for a story, essay or poem from a short description of what it is about.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -746,6 +756,7 @@
 - [Random Emoji Generator](https://zeropdf.cv/random-emoji-generator/): Generate a seeded random emoji set by category — faces, food, nature, objects.
 - [Random Yes or No](https://zeropdf.cv/random-yes-no/): Ask a yes-or-no question and flip for it, once or best-of several flips.
 - [YouTube Timestamp Link](https://zeropdf.cv/youtube-timestamp-link/): Make a YouTube link that starts at an exact time, with watch and embed versions.
+- [Quote / Estimate Generator](https://zeropdf.cv/quote-estimate-generator/): Build a quotation with line items, discount, tax and validity, totals live.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -1005,6 +1016,8 @@
 - [Vocal Remover (karaoke)](https://zeropdf.cv/vocal-remover/): Free browser-based Vocal Remover (karaoke). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [BPM + Song Key Detector](https://zeropdf.cv/bpm-detector/): Free browser-based BPM + Song Key Detector. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [MP3 to MIDI (melody)](https://zeropdf.cv/mp3-to-midi/): Free browser-based MP3 to MIDI (melody). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Audio to Base64](https://zeropdf.cv/audio-to-base64/): Encode an audio file to base64 or a data URI with a playable preview.
+- [Base64 to Audio](https://zeropdf.cv/base64-to-audio/): Decode a base64 string or data URI back into audio with playable preview and download.
 
 ## Calculators & Time (https://zeropdf.cv/category/calculators-and-time/)
 
@@ -1209,6 +1222,13 @@
 - [India FY 2026–27 ₹12L Marginal Relief Calculator](https://zeropdf.cv/india-marginal-relief-calculator/): Calculate New Regime tax and Section 156/87A marginal relief for incomes just above ₹12,00,000.
 - [Weekly Study & Class Timetable Builder](https://zeropdf.cv/study-timetable-builder/): Build a color-coded Monday–Sunday class and study schedule with automatic saving, high-res PNG download, and printable PDF view.
 - [Exam Spaced Revision & Study Planner](https://zeropdf.cv/spaced-revision-planner/): Generate a 1-3-7-14 spaced-repetition exam study calendar with countdown, one-click missed-day rebalancing, and CSV export.
+- [Words to Number](https://zeropdf.cv/words-to-number/): Convert written amounts like two lakh fifty thousand back into digits.
+- [Date Formatter](https://zeropdf.cv/date-formatter/): Format a date as ISO, US, European, long form, RFC 2822 or your own pattern.
+- [Mode Calculator](https://zeropdf.cv/mode-calculator/): Find the most frequent value in a list, with frequency table, mean and median.
+- [Energy Converter](https://zeropdf.cv/energy-converter/): Convert energy between joules, calories, kilowatt-hours, BTU and electronvolts.
+- [Pressure Converter](https://zeropdf.cv/pressure-converter/): Convert pressure between psi, bar, kilopascals, atmospheres and mmHg.
+- [Power Converter](https://zeropdf.cv/power-converter/): Convert power between watts, kilowatts, horsepower, PS and BTU per hour.
+- [Fraction to Decimal](https://zeropdf.cv/fraction-to-decimal/): Convert a fraction to a decimal with repeating digits shown, plus percent and mixed form.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
@@ -1266,6 +1286,7 @@
 - [SVG Wave Divider Generator](https://zeropdf.cv/svg-wave-generator/): Generate smooth customizable SVG section waves for landing pages.
 - [SVG Blob Shape Generator](https://zeropdf.cv/svg-blob-generator/): Create organic vector SVG blobs with one-click copy & download.
 - [Tailwind 50-950 Shade Scale](https://zeropdf.cv/tailwind-shade-generator/): Generate a complete 11-step Tailwind CSS color palette from any hex.
+- [Tint & Shade Generator](https://zeropdf.cv/tint-shade-generator/): Generate tint and shade scales from any hex colour with CSS variables.
 
 ## Convert from PDF (https://zeropdf.cv/category/convert-from-pdf/)
 
@@ -1289,6 +1310,7 @@
 - [PDF Table Extractor](https://zeropdf.cv/pdf-table-extractor/): Detect tabular rows in any PDF and export to CSV, JSON, or Markdown table.
 - [Bank Statement PDF to CSV](https://zeropdf.cv/bank-statement-to-csv/): Free browser-based Bank Statement PDF to CSV. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [PDF to PDF/A](https://zeropdf.cv/pdf-to-pdfa/): Free browser-based PDF to PDF/A. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [PDF to Base64](https://zeropdf.cv/pdf-to-base64/): Encode a PDF to base64 or a data URI for APIs, email and storage.
 
 ## Essential PDF (https://zeropdf.cv/category/essential-pdf/)
 
@@ -1380,3 +1402,8 @@
 - [Anything to PDF (Universal Batch)](https://zeropdf.cv/anything-to-pdf/): Drop DOCX, XLSX, PPTX, MD, HTML, CSV, TXT, EPUB, or Images and batch convert to PDF locally.
 - [EPUB to PDF](https://zeropdf.cv/epub-to-pdf/): Free browser-based EPUB to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [CBZ/CBR Comic to PDF](https://zeropdf.cv/cbz-to-pdf/): Free browser-based CBZ/CBR Comic to PDF. Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
+- [Base64 to PDF](https://zeropdf.cv/base64-to-pdf/): Decode base64 PDF data from APIs into a real PDF, header and pages checked.
+
+## Media & Audio (https://zeropdf.cv/category/media-and-audio/)
+
+- [Subtitle Case Converter](https://zeropdf.cv/subtitle-case-converter/): Convert subtitle cue text to sentence, title, upper or lower case, timestamps untouched.
