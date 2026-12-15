@@ -43742,6 +43742,383 @@ function ScreenRulerTool173() {
   );
 }
 
+/* ============================================================
+   Batch 174 — utils.sbs pack part 24 (watchdog resume).
+   Dedupe by function against our 1298 tools: zip-create /
+   zip-browser / zip-tool cover ZIP only — no gzip compressor
+   or decompressor exists (the funnel tool merely reads a
+   gzipped CSV), no TAR creator or extractor exists, and no
+   generic file splitter or joiner exists (csv-splitter,
+   subtitle-splitter and friends split their own formats;
+   merge-text-files joins text only). Directional pairs are
+   different tools, so compress/decompress, create/extract
+   and split/join each ship as their own page. On-device;
+   defaults are fixed examples.
+   ============================================================ */
+
+function fmtBytes174(n: number): string {
+  if (n < 1024) return n + ' bytes';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / (1024 * 1024)).toFixed(2) + ' MB';
+}
+function bytesToB64_174(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + 0x8000)));
+  }
+  return btoa(bin);
+}
+function b64ToBytes174(b64: string): Uint8Array | null {
+  try {
+    const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch { return null; }
+}
+async function gzipBytes174(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data.buffer as ArrayBuffer]).stream().pipeThrough(new CompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function gunzipBytes174(data: Uint8Array): Promise<Uint8Array> {
+  const stream = new Blob([data.buffer as ArrayBuffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+function tarBuild174(entries: { name: string; data: Uint8Array }[]): Uint8Array {
+  const blocks: Uint8Array[] = [];
+  const enc = new TextEncoder();
+  for (const entry of entries) {
+    const header = new Uint8Array(512);
+    const name = entry.name.slice(0, 100);
+    header.set(enc.encode(name).subarray(0, 100), 0);
+    const put = (text: string, offset: number, length: number) => {
+      header.set(enc.encode(text.padStart(length - 1, '0') + '\0'), offset);
+    };
+    put('644', 100, 8);
+    put('0', 108, 8);
+    put('0', 116, 8);
+    put(entry.data.length.toString(8), 124, 12);
+    put(Math.floor(Date.now() / 1000).toString(8), 136, 12);
+    header.fill(32, 148, 156);
+    header[156] = 48; // typeflag '0' = regular file
+    header.set(enc.encode('ustar\0'), 257);
+    header.set(enc.encode('00'), 263);
+    let sum = 0;
+    for (let i = 0; i < 512; i++) sum += header[i];
+    header.set(enc.encode(sum.toString(8).padStart(6, '0') + '\0 '), 148);
+    blocks.push(header);
+    blocks.push(entry.data);
+    const pad = (512 - (entry.data.length % 512)) % 512;
+    if (pad) blocks.push(new Uint8Array(pad));
+  }
+  blocks.push(new Uint8Array(1024));
+  const total = blocks.reduce((a, b) => a + b.length, 0);
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const b of blocks) { out.set(b, pos); pos += b.length; }
+  return out;
+}
+function tarParse174(bytes: Uint8Array): { name: string; size: number; offset: number }[] {
+  const dec = new TextDecoder();
+  const entries: { name: string; size: number; offset: number }[] = [];
+  let pos = 0;
+  while (pos + 512 <= bytes.length) {
+    const header = bytes.subarray(pos, pos + 512);
+    if (header.every((b) => b === 0)) break;
+    const readStr = (start: number, len: number) => dec.decode(header.subarray(start, start + len)).replace(/\0.*$/, '').trim();
+    const name = readStr(0, 100);
+    const prefix = readStr(345, 155);
+    const size = parseInt(readStr(124, 12) || '0', 8) || 0;
+    const type = String.fromCharCode(header[156] || 48);
+    if (name && (type === '0' || type === '\0')) {
+      entries.push({ name: prefix ? prefix + '/' + name : name, size, offset: pos + 512 });
+    }
+    pos += 512 + Math.ceil(size / 512) * 512;
+  }
+  return entries;
+}
+
+/* ---- Gzip Compress ---- */
+const GZIP_EX174 = {
+  name: 'notes.txt',
+  text: 'ZeroPDF compresses text and files with gzip right in your browser. Repeated words and patterns shrink a lot, which is why logs, CSV exports and JSON backups usually come out far smaller than they went in. Nothing is uploaded: the compression happens on your device and the .gz file downloads straight from this page.\n',
+};
+function GzipCompressTool174() {
+  const [st, setSt] = useLocal120('zp-gzip-compress-174', GZIP_EX174);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [gz, setGz] = useState<Uint8Array | null>(null);
+  const [srcName, setSrcName] = useState('');
+  const [srcSize, setSrcSize] = useState(0);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true;
+    const data = new TextEncoder().encode(String(st.text || ''));
+    gzipBytes174(data).then((out) => {
+      if (!live) return;
+      setGz(out); setSrcSize(data.length); setSrcName(''); setErr('');
+    }).catch(() => { if (live) setErr('Gzip is not available in this browser.'); });
+    return () => { live = false; };
+  }, [st.text]);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const data = new Uint8Array(await f.arrayBuffer());
+      const out = await gzipBytes174(data);
+      setGz(out); setSrcSize(data.length); setSrcName(f.name); setErr('');
+      set('name', f.name);
+    } catch { setErr('Could not compress that file in this browser.'); }
+  };
+  const pct = gz && srcSize ? Math.max(0, Math.round((1 - gz.length / srcSize) * 100)) : 0;
+  const outName = (srcName || String(st.name || 'file.txt')) + '.gz';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Compress text or a file into a standard .gz gzip archive, entirely on your device — the same format tar, logs and backups use.</p>
+      <p className="text-sm" role="status"><strong>{err || (gz ? 'Gzip ready — ' + fmtBytes174(srcSize) + ' compressed to ' + fmtBytes174(gz.length) + ' (' + pct + '% smaller)' : 'Compressing…')}</strong>.</p>
+      <Field label="Text to compress"><textarea className={inputCls} rows={6} value={st.text} onChange={(e) => set('text', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="File name inside the download"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Or compress a file instead"><input className={inputCls} type="file" aria-label="File to compress" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+      </div>
+      {gz ? <Output label="Base64 of the .gz (first 400 characters)" text={bytesToB64_174(gz).slice(0, 400)} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={!gz} onClick={() => gz && downloadBlob(new Blob([gz.buffer as ArrayBuffer], { type: 'application/gzip' }), outName)}>Download {outName}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(GZIP_EX174)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Already-compressed files (photos, zip, mp4) barely shrink. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Gzip Decompress ---- */
+const GUNZIP_EX174 = {
+  name: 'sample.txt',
+  b64: 'H4sIAAAAAAACAzWLPQoCMRCFe0/xTrDV4gnE2sJqu9E8N4EkE2YGVjy9AbH9fjaa3i5X7J8y4NJG5YJ7Lo7gO3CI46ltGN2ZcJTIv1R6gofahDN5iPO8whWRicT/ooY8tWtj5NJ3GKUiFDrYoR2vYh6oKmk5fQHKBkZmiwAAAA==',
+};
+function GzipDecompressTool174() {
+  const [st, setSt] = useLocal120('zp-gzip-decompress-174', GUNZIP_EX174);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [out, setOut] = useState<Uint8Array | null>(null);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    let live = true;
+    const data = b64ToBytes174(String(st.b64 || ''));
+    if (!data || !data.length) { setOut(null); setErr('Paste base64 of a .gz file, or pick the .gz below.'); return; }
+    gunzipBytes174(data).then((bytes) => {
+      if (!live) return;
+      setOut(bytes); setErr('');
+    }).catch(() => { if (live) { setOut(null); setErr('That is not a valid gzip stream — check the base64 or pick the real .gz file.'); } });
+    return () => { live = false; };
+  }, [st.b64]);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      const data = new Uint8Array(await f.arrayBuffer());
+      const bytes = await gunzipBytes174(data);
+      setOut(bytes); setErr('');
+      set('name', f.name.replace(/\.gz$/i, '') || 'decompressed');
+      set('b64', bytesToB64_174(data));
+    } catch { setOut(null); setErr('That file is not a valid gzip archive.'); }
+  };
+  const preview = out ? new TextDecoder('utf-8', { fatal: false }).decode(out.subarray(0, 4000)) : '';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Open a .gz gzip archive on your device — pick the file, or paste its base64 — and download the original back out.</p>
+      <p className="text-sm" role="status"><strong>{err || (out ? 'Gzip opened — ' + fmtBytes174(out.length) + ' recovered' : 'Opening…')}</strong>.</p>
+      <Field label="Base64 of the .gz"><textarea className={inputCls} rows={4} value={st.b64} onChange={(e) => set('b64', e.target.value)} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Or pick the .gz file"><input className={inputCls} type="file" accept=".gz,application/gzip" aria-label="Gzip file to open" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+        <Field label="Recovered file name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+      </div>
+      {out ? <Output label="Recovered content preview" text={preview} /> : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={!out} onClick={() => out && downloadBlob(new Blob([out.buffer as ArrayBuffer], { type: 'application/octet-stream' }), String(st.name || 'decompressed'))}>Download recovered file</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(GUNZIP_EX174)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A .tar.gz holds a tar archive inside — open it here, then use Extract TAR on the result. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Create TAR ---- */
+const TAR_EX174 = {
+  name1: 'readme.txt', text1: 'Hello from ZeroPDF.\nThis file was packed into a tar archive in the browser.\n',
+  name2: 'notes/todo.txt', text2: '- ship the archive\n- verify it with Extract TAR\n',
+};
+function CreateTarTool174() {
+  const [st, setSt] = useLocal120('zp-create-tar-174', TAR_EX174);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [files, setFiles] = useState<File[]>([]);
+  const enc = new TextEncoder();
+  const textEntries = [
+    { name: String(st.name1 || 'file1.txt'), data: enc.encode(String(st.text1 || '')) },
+    { name: String(st.name2 || 'file2.txt'), data: enc.encode(String(st.text2 || '')) },
+  ].filter((e) => e.name.trim());
+  const tarSize = tarBuild174(textEntries).length + files.reduce((a, f) => a + 512 + Math.ceil(f.size / 512) * 512, 0);
+  const count = textEntries.length + files.length;
+  const download = async () => {
+    const entries = [...textEntries];
+    for (const f of files) entries.push({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) });
+    const tar = tarBuild174(entries);
+    downloadBlob(new Blob([tar.buffer as ArrayBuffer], { type: 'application/x-tar' }), 'archive.tar');
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Pack text entries and files into a standard ustar .tar archive — the format Linux, Docker and backups expect — without uploading anything.</p>
+      <p className="text-sm" role="status"><strong>TAR ready — {count} files, {fmtBytes174(tarSize)} archive</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="First file name"><input className={inputCls} value={st.name1} onChange={(e) => set('name1', e.target.value)} /></Field>
+        <Field label="Second file name"><input className={inputCls} value={st.name2} onChange={(e) => set('name2', e.target.value)} /></Field>
+        <Field label="First file content"><textarea className={inputCls} rows={4} value={st.text1} onChange={(e) => set('text1', e.target.value)} /></Field>
+        <Field label="Second file content"><textarea className={inputCls} rows={4} value={st.text2} onChange={(e) => set('text2', e.target.value)} /></Field>
+      </div>
+      <Field label="Add real files too (optional)"><input className={inputCls} type="file" multiple aria-label="Files to add to the tar" onChange={(e) => setFiles(e.target.files ? Array.from(e.target.files) : [])} /></Field>
+      <Output label="Archive contents" text={[...textEntries.map((e) => e.name + '  ' + fmtBytes174(e.data.length)), ...files.map((f) => f.name + '  ' + fmtBytes174(f.size))].join('\n') + '\n'} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={download}>Download archive.tar</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(TAR_EX174); setFiles([]); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">TAR stores files uncompressed — run the result through Gzip Compress for a .tar.gz. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Extract TAR ---- */
+function ExtractTarTool174() {
+  const sample = useMemo(() => tarBuild174([
+    { name: 'readme.txt', data: new TextEncoder().encode('Hello from ZeroPDF.\nThis file was packed into a tar archive in the browser.\n') },
+    { name: 'notes/todo.txt', data: new TextEncoder().encode('- ship the archive\n- verify it with Extract TAR\n') },
+  ]), []);
+  const [bytes, setBytes] = useState<Uint8Array>(sample);
+  const [srcName, setSrcName] = useState('built-in sample.tar');
+  const [err, setErr] = useState('');
+  const entries = useMemo(() => tarParse174(bytes), [bytes]);
+  const total = entries.reduce((a, e) => a + e.size, 0);
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    try {
+      let data = new Uint8Array(await f.arrayBuffer());
+      if (/\.t?gz$/i.test(f.name)) data = await gunzipBytes174(data);
+      const parsed = tarParse174(data);
+      if (!parsed.length) { setErr('No files found in that archive — is it a real .tar or .tar.gz?'); return; }
+      setBytes(data); setSrcName(f.name); setErr('');
+    } catch { setErr('Could not read that archive in this browser.'); }
+  };
+  const listing = entries.map((e) => e.name + '  ' + fmtBytes174(e.size)).join('\n') + '\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">List and extract a .tar or .tar.gz archive on your device — each file downloads on its own, nothing is uploaded.</p>
+      <p className="text-sm" role="status"><strong>{err || 'TAR read — ' + entries.length + ' files, ' + fmtBytes174(total) + ' total (' + srcName + ')'}</strong>.</p>
+      <Field label="Pick a .tar or .tar.gz file"><input className={inputCls} type="file" accept=".tar,.tgz,.tar.gz,application/x-tar,application/gzip" aria-label="Tar archive to extract" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+      <Output label="Files in the archive" text={listing} />
+      <div className="flex flex-wrap gap-2">
+        {entries.map((e, i) => (
+          <button key={e.name + i} type="button" className="btn-secondary min-h-[44px]" onClick={() => {
+            const data = bytes.subarray(e.offset, e.offset + e.size);
+            downloadBlob(new Blob([data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer], { type: 'application/octet-stream' }), e.name.split('/').pop() || 'file');
+          }}>Download {e.name}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setBytes(sample); setSrcName('built-in sample.tar'); setErr(''); }}>Back to the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The sample archive above is real — download its files to check. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- File Splitter ---- */
+const SPLIT_EX174 = {
+  name: 'report.txt', size: '64',
+  text: 'Splitting a file into numbered parts lets you send it through systems with small attachment limits, store it across drives, or share it piece by piece. Join the parts back together in order and you get the exact original bytes.\n',
+};
+function FileSplitterTool174() {
+  const [st, setSt] = useLocal120('zp-file-splitter-174', SPLIT_EX174);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [fileBytes, setFileBytes] = useState<Uint8Array | null>(null);
+  const [fileName, setFileName] = useState('');
+  const data = fileBytes || new TextEncoder().encode(String(st.text || ''));
+  const partSize = Math.min(100 * 1024 * 1024, Math.max(1, Math.round(parseFloat(String(st.size)) || 64)));
+  const parts: { name: string; data: Uint8Array }[] = [];
+  const base = fileName || String(st.name || 'file');
+  for (let i = 0; i * partSize < data.length && parts.length < 999; i++) {
+    parts.push({ name: base + '.part' + String(i + 1).padStart(3, '0'), data: data.subarray(i * partSize, (i + 1) * partSize) });
+  }
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    setFileBytes(new Uint8Array(await f.arrayBuffer()));
+    setFileName(f.name);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Split a file (or the sample text) into numbered .part001, .part002… pieces of a size you choose, ready to send or store separately.</p>
+      <p className="text-sm" role="status"><strong>Split ready — {parts.length} parts of up to {fmtBytes174(partSize)} from {fmtBytes174(data.length)}</strong>.</p>
+      <Field label="Text to split (or pick a file below)"><textarea className={inputCls} rows={5} value={st.text} onChange={(e) => { set('text', e.target.value); setFileBytes(null); setFileName(''); }} /></Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="File name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Part size (bytes)"><input className={inputCls} inputMode="numeric" value={st.size} onChange={(e) => set('size', e.target.value)} /></Field>
+        <Field label="Or split a real file"><input className={inputCls} type="file" aria-label="File to split" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+      </div>
+      <Output label="Parts" text={parts.map((p) => p.name + '  ' + fmtBytes174(p.data.length)).join('\n') + '\n'} />
+      <div className="flex flex-wrap gap-2">
+        {parts.slice(0, 24).map((p) => (
+          <button key={p.name} type="button" className="btn-secondary min-h-[44px]" onClick={() => downloadBlob(new Blob([p.data.buffer.slice(p.data.byteOffset, p.data.byteOffset + p.data.byteLength) as ArrayBuffer], { type: 'application/octet-stream' }), p.name)}>{p.name}</button>
+        ))}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(SPLIT_EX174); setFileBytes(null); setFileName(''); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keep every part and join them in order with File Joiner to rebuild the original. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- File Joiner ---- */
+const JOIN_EX174 = {
+  name: 'report.txt',
+  part1: 'Splitting a file into numbered parts lets you send it through systems with small attachment limits, ',
+  part2: 'store it across drives, or share it piece by piece. Join the parts back together in order and you get the exact original bytes.\n',
+};
+function FileJoinerTool174() {
+  const [st, setSt] = useLocal120('zp-file-joiner-174', JOIN_EX174);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const [joined, setJoined] = useState<Uint8Array | null>(null);
+  const [joinedName, setJoinedName] = useState('');
+  const [joinedCount, setJoinedCount] = useState(0);
+  const textJoined = String(st.part1 || '') + String(st.part2 || '');
+  const onFiles = async (list: FileList | null) => {
+    if (!list || !list.length) return;
+    const files = Array.from(list).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    for (const f of files) { const b = new Uint8Array(await f.arrayBuffer()); chunks.push(b); total += b.length; }
+    const out = new Uint8Array(total);
+    let pos = 0;
+    for (const c of chunks) { out.set(c, pos); pos += c.length; }
+    setJoined(out);
+    setJoinedCount(files.length);
+    setJoinedName(files[0].name.replace(/\.part\d+$/i, '') || 'joined-file');
+  };
+  const size = joined ? joined.length : new TextEncoder().encode(textJoined).length;
+  const count = joined ? joinedCount : 2;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Join numbered .part001, .part002… pieces back into the original file — pick them all at once and they are ordered by name automatically.</p>
+      <p className="text-sm" role="status"><strong>Joined — {fmtBytes174(size)} from {count} parts</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Part 1 text (sample)"><textarea className={inputCls} rows={4} value={st.part1} onChange={(e) => { set('part1', e.target.value); setJoined(null); }} /></Field>
+        <Field label="Part 2 text (sample)"><textarea className={inputCls} rows={4} value={st.part2} onChange={(e) => { set('part2', e.target.value); setJoined(null); }} /></Field>
+        <Field label="Or pick all the part files"><input className={inputCls} type="file" multiple aria-label="Part files to join" onChange={(e) => onFiles(e.target.files)} /></Field>
+        <Field label="Joined file name"><input className={inputCls} value={joinedName || st.name} onChange={(e) => { setJoinedName(e.target.value); set('name', e.target.value); }} /></Field>
+      </div>
+      <Output label="Joined preview" text={joined ? new TextDecoder('utf-8', { fatal: false }).decode(joined.subarray(0, 2000)) : textJoined} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => {
+          const data = joined || new TextEncoder().encode(textJoined);
+          downloadBlob(new Blob([data.buffer as ArrayBuffer], { type: 'application/octet-stream' }), joinedName || String(st.name || 'joined-file'));
+        }}>Download joined file</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(JOIN_EX174); setJoined(null); setJoinedName(''); setJoinedCount(0); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Every part must be present and unmodified, or the rebuilt file will be corrupt. Runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -44158,6 +44535,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'cmyk-converter': return <CmykTool173 />;
     case 'json-to-javascript': return <JsonToJsTool173 />;
     case 'screen-ruler': return <ScreenRulerTool173 />;
+    case 'gzip-compress': return <GzipCompressTool174 />;
+    case 'gzip-decompress': return <GzipDecompressTool174 />;
+    case 'create-tar': return <CreateTarTool174 />;
+    case 'extract-tar': return <ExtractTarTool174 />;
+    case 'file-splitter': return <FileSplitterTool174 />;
+    case 'file-joiner': return <FileJoinerTool174 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
