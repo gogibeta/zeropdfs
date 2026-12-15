@@ -1458,3 +1458,7 @@ twitter-card-generator, team-picker, fake-name-generator, vintage-photo, unicode
 ## Batch 184 (2026-12-16) — utils.sbs pack part 34: 6 new tools
 
 subtract-days-from-date, password-strength-checker, wifi-password-generator, file-to-base64, html-entity-reference, csv-column-stats — all on-device with built-in samples, text export. add-days-to-date/bmr-calculator/tdee-calculator/median-calculator/bulk-rename/handle-generator/post-mockups skipped (add-days/calorie-calculator/mode-calculator/batch-rename/username-generator/post-mockup cover them). 1364 tools, sitemap 1511. Production f381a848, live-verified PASS 6/6. See `muse changes/184th-changes.md`.
+
+## Batch 185 (2026-12-16) — utils.sbs pack part 35: 6 new tools
+
+docx-to-html, email-qr-code, pdf-page-count, images-to-video, docx-to-text, text-to-docx — all on-device with built-in samples, HTML/PNG/WebM/text/DOCX export. csv-pivot/query-string-to-json/curl-to-fetch/hreflang/clamp/rem-to-px/number-lines/invisible-character/file-checksum/excel-viewer/css+html-beautifier/tone-analyzer/salary-hourly/random-token/subtitle-shifter/add-blank-page skipped (covered under other names); color-eyedropper/document-outline removed pre-deploy as already judged SAME in batches 182/183. 1370 tools, sitemap 1517. Production fd6684da, live-verified PASS 6/6. See `muse changes/185th-changes.md`.
