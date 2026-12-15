@@ -2243,6 +2243,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "signature-maker",
+    "name": "Signature Maker",
+    "desc": "Draw your signature or type your name in a script style and download a transparent PNG for documents.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "random-date-generator",
+    "name": "Random Date Generator",
+    "desc": "Generate random dates inside any range, with weekday or weekend filters, for test data and draws.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "remove-null-json",
+    "name": "Remove Null from JSON",
+    "desc": "Strip null values from JSON at every depth, with optional empty string, array and object removal.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "json-to-query-string",
+    "name": "JSON to Query String",
+    "desc": "Turn a JSON object into a percent-encoded URL query string, with bracket keys for nested data.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "css-reset-generator",
+    "name": "CSS Reset Generator",
+    "desc": "Generate a modern, minimal or strict CSS reset to start a project from a clean slate.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "meta-viewport-generator",
+    "name": "Meta Viewport Generator",
+    "desc": "Build the viewport meta tag for correct mobile layout, plus a theme-color tag and zoom guidance.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
