@@ -47085,6 +47085,375 @@ function CsvColumnStatsTool184() {
   );
 }
 
+/* ============================================================
+   Batch 185 — utils.sbs pack part 35 (watchdog resume).
+   Dedupe by function against our 1364 tools: most remaining
+   utils.sbs slugs are SAME under another name (csv-pivot =
+   csv-pivot-table, query-string-to-json = query-string-parser,
+   curl-to-fetch inside curl-to-code, hreflang-generator =
+   hreflang-tag-generator, clamp-calculator = clamp-generator,
+   rem-to-px is the reverse of px-to-rem, number-lines =
+   line-numbers, invisible-character = invisible-characters,
+   file-checksum = file-hash, excel-viewer = xlsx-viewer,
+   css/html-beautifier = css/html-formatter, tone-analyzer
+   inside tone-of-voice) — all skipped, not duplicated. Six
+   genuinely missing tools, all on-device with a sample:
+   color-eyedropper/document-outline were already judged SAME
+   as image-color-picker/heading-analyzer in batches 182/183.
+   docx-to-html (semantic HTML out; DOCX to Markdown only
+   exposes Markdown), email-qr-code (mailto payload builder,
+   like wifi-qr/vcard-qr), pdf-page-count
+   (count + page sizes + metadata without opening an editor),
+   images-to-video (slideshow WebM; video tools only edit
+   existing video), docx-to-text (plain text; existing is
+   DOCX to Markdown), text-to-docx (plain text to Word;
+   existing needs Markdown).
+   ============================================================ */
+
+function DocxToHtmlTool185() {
+  const [name, setName] = useState('sample.docx');
+  const [html, setHtml] = useState('<h1>Quarterly notes</h1>\n<p>Revenue grew for the third quarter in a row.</p>\n<h2>Next steps</h2>\n<p>Hire a support engineer and finish the mobile pass.</p>');
+  const [error, setError] = useState('');
+  const tags = (html.match(/<h[1-6][\s>]/g) || []).length;
+  const paras = (html.match(/<p[\s>]/g) || []).length;
+  const onFile185 = async (f: File | null) => {
+    if (!f) return;
+    try {
+      const mammoth = (await import('mammoth')).default;
+      const res = await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() });
+      setName(f.name); setHtml(res.value); setError('');
+    } catch { setError('That file could not be read as a .docx — older .doc files are a different format.'); }
+  };
+  const full185 = '<!doctype html>\n<html lang="en">\n<head><meta charset="utf-8"><title>' + name.replace(/\.docx$/i, '') + '</title></head>\n<body>\n' + html + '\n</body>\n</html>\n';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert a Word .docx to clean semantic HTML — headings, paragraphs, lists and links kept, Word styling stripped. The document never leaves this device.</p>
+      <p className="text-sm" role="status"><strong>HTML ready — {name}, {tags} headings, {paras} paragraphs, {html.length} characters</strong>.</p>
+      <Field label="Word document (.docx)">
+        <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={inputCls} onChange={(e) => onFile185(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
+      </Field>
+      {error ? <p className="text-xs text-[#b3261e] dark:text-[#f2b8b5]">{error}</p> : null}
+      <Output label="HTML" text={html} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={html} label="Copy HTML" />
+        <DlBtn text={full185} filename={name.replace(/\.docx$/i, '') + '.html'} label="Download .html" type="text/html" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setName('sample.docx'); setHtml('<h1>Quarterly notes</h1>\n<p>Revenue grew for the third quarter in a row.</p>\n<h2>Next steps</h2>\n<p>Hire a support engineer and finish the mobile pass.</p>'); setError(''); }}>Reset with the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Images inside the document are embedded as data URIs, so the downloaded file stands alone.</p>
+    </div>
+  );
+}
+
+const EMAILQR_EX185 = { to: 'hello@example.com', subject: 'Hello from ZeroPDF', body: 'Scan, tap, and this email is ready to send.' };
+function EmailQrCodeTool185() {
+  const [st, setSt] = useLocal120('zp-email-qr-185', EMAILQR_EX185);
+  const [png, setPng] = useState('');
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const payload = 'mailto:' + String(st.to || '').trim() + '?subject=' + encodeURIComponent(String(st.subject || '')) + '&body=' + encodeURIComponent(String(st.body || ''));
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const QRCode = (await import('qrcode')).default;
+        const url = await QRCode.toDataURL(payload, { width: 512, margin: 2 });
+        if (alive) setPng(url);
+      } catch { if (alive) setPng(''); }
+    })();
+    return () => { alive = false; };
+  }, [payload]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Make a QR code that opens a ready-to-send email — address, subject and message pre-filled. Print it on a flyer, card or packaging; scanning opens the mail app.</p>
+      <p className="text-sm" role="status"><strong>Email QR ready — to {String(st.to || '—')}, subject “{String(st.subject || '')}”, {payload.length} character payload</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Email address"><input type="email" className={inputCls} value={String(st.to)} onChange={(e) => set('to', e.target.value)} /></Field>
+        <Field label="Subject"><input className={inputCls} value={String(st.subject)} onChange={(e) => set('subject', e.target.value)} /></Field>
+      </div>
+      <Field label="Message">
+        <textarea className="input-field" rows={3} value={String(st.body)} onChange={(e) => set('body', e.target.value)} />
+      </Field>
+      {png ? <img src={png} alt="Email QR code" width={256} height={256} className="rounded-xl border border-[#e6e7ea] dark:border-[#323238]" /> : <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Building the QR code…</p>}
+      <Output label="Encoded payload" text={payload} />
+      <div className="flex flex-wrap gap-2">
+        {png ? <a className="btn-primary inline-flex min-h-[44px] items-center" href={png} download="email-qr.png">Download PNG</a> : null}
+        <CopyBtn text={payload} label="Copy payload" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(EMAILQR_EX185)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keep the message short — long payloads make denser codes that are harder to scan. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+function PdfPageCountTool185() {
+  const [name, setName] = useState('sample.pdf');
+  const [info, setInfo] = useState<{ pages: number; sizes: string[]; title: string; author: string } | null>(null);
+  const [error, setError] = useState('');
+  const count185 = async (bytes: Uint8Array, label: string) => {
+    const { PDFDocument } = await import('pdf-lib');
+    const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+    const sizes = doc.getPages().map((p: any, i: number) => {
+      const s = p.getSize();
+      return 'Page ' + (i + 1) + ': ' + Math.round(s.width) + ' × ' + Math.round(s.height) + ' pt (' + Math.round(s.width * 25.4 / 72) + ' × ' + Math.round(s.height * 25.4 / 72) + ' mm), rotation ' + p.getRotation().angle + '°';
+    });
+    setName(label);
+    setInfo({ pages: doc.getPageCount(), sizes, title: doc.getTitle() || '', author: doc.getAuthor() || '' });
+    setError('');
+  };
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const { PDFDocument } = await import('pdf-lib');
+        const doc = await PDFDocument.create();
+        doc.setTitle('ZeroPDF sample');
+        doc.addPage([595, 842]); doc.addPage([612, 792]); doc.addPage([420, 595]);
+        const bytes = await doc.save();
+        if (alive) await count185(bytes, 'sample.pdf');
+      } catch { if (alive) setError('The sample PDF could not be built — upload a PDF to count its pages.'); }
+    })();
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const onFile185 = async (f: File | null) => {
+    if (!f) return;
+    try { await count185(new Uint8Array(await f.arrayBuffer()), f.name); }
+    catch { setError('That file could not be read as a PDF — it may be damaged or password-protected.'); }
+  };
+  const report = info
+    ? 'File: ' + name + '\nPages: ' + info.pages + (info.title ? '\nTitle: ' + info.title : '') + (info.author ? '\nAuthor: ' + info.author : '') + '\n\n' + info.sizes.join('\n')
+    : 'Counting pages…';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Count the pages in a PDF and see every page size, rotation and the document title and author — without opening an editor. The file never leaves this device.</p>
+      <p className="text-sm" role="status"><strong>{info ? 'Page count ready — ' + name + ', ' + info.pages + ' pages' + (info.title ? ', title “' + info.title + '”' : '') : 'Counting pages — loading the sample PDF'}</strong>.</p>
+      <Field label="PDF file">
+        <input type="file" accept="application/pdf,.pdf" className={inputCls} onChange={(e) => onFile185(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
+      </Field>
+      {error ? <p className="text-xs text-[#b3261e] dark:text-[#f2b8b5]">{error}</p> : null}
+      <Output label="Page report" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy report" />
+        <DlBtn text={report + '\n'} filename="pdf-page-count.txt" label="Download .txt" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Sizes are the page boxes in points and millimetres (A4 is 595 × 842 pt, US Letter 612 × 792 pt).</p>
+    </div>
+  );
+}
+
+const SLIDES185 = [
+  { title: 'Slide one', sub: 'A sample slideshow', from: '#3a95f5', to: '#1b4f8a' },
+  { title: 'Slide two', sub: 'Made on your device', from: '#7c5cff', to: '#3b2a8a' },
+  { title: 'Slide three', sub: 'Downloaded as WebM', from: '#0f9d76', to: '#065f46' },
+];
+function ImagesToVideoTool185() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const imagesRef = useRef<HTMLImageElement[]>([]);
+  const [count, setCount] = useState(3);
+  const [seconds, setSeconds] = useState('2');
+  const [size, setSize] = useState('1280x720');
+  const [recording, setRecording] = useState(false);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [note, setNote] = useState('');
+  const per = Math.max(1, Math.min(10, Number(seconds) || 2));
+  const [w, h] = size.split('x').map(Number);
+  const draw185 = (idx: number, progress: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    canvas.width = w; canvas.height = h;
+    const imgs = imagesRef.current;
+    if (imgs.length && imgs[idx % imgs.length]) {
+      const img = imgs[idx % imgs.length];
+      const scale = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      const dw = img.naturalWidth * scale, dh = img.naturalHeight * scale;
+      ctx.fillStyle = '#000'; ctx.fillRect(0, 0, w, h);
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    } else {
+      const s = SLIDES185[idx % SLIDES185.length];
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, s.from); grad.addColorStop(1, s.to);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.font = 'bold ' + Math.round(h * 0.11) + 'px sans-serif';
+      ctx.fillText(s.title, w / 2, h / 2 - 10);
+      ctx.font = Math.round(h * 0.045) + 'px sans-serif';
+      ctx.fillText(s.sub, w / 2, h / 2 + Math.round(h * 0.09));
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillRect(0, h - 8, w * progress, 8);
+  };
+  useEffect(() => { draw185(0, 0); });
+  const onFiles185 = async (files: FileList | null) => {
+    if (!files || !files.length) return;
+    const imgs: HTMLImageElement[] = [];
+    for (const f of Array.from(files).slice(0, 30)) {
+      const url = URL.createObjectURL(f);
+      const img = new Image();
+      await new Promise((res) => { img.onload = res; img.onerror = res; img.src = url; });
+      if (img.naturalWidth) imgs.push(img);
+    }
+    if (imgs.length) { imagesRef.current = imgs; setCount(imgs.length); setVideoUrl(''); setNote(imgs.length + ' images loaded — press Make video.'); draw185(0, 0); }
+    else setNote('None of those files could be read as images.');
+  };
+  const record185 = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas || recording) return;
+    const stream = (canvas as any).captureStream ? (canvas as any).captureStream(30) : null;
+    if (!stream || typeof MediaRecorder === 'undefined') { setNote('This browser cannot record video from a canvas — try Chrome or Edge.'); return; }
+    const mime = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m)) || '';
+    const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 5000000 } : undefined);
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    const done = new Promise<Blob>((res) => { rec.onstop = () => res(new Blob(chunks, { type: 'video/webm' })); });
+    setRecording(true); setVideoUrl(''); setNote('Recording the slideshow in real time…');
+    rec.start(200);
+    const totalMs = count * per * 1000;
+    const start = performance.now();
+    await new Promise<void>((res) => {
+      const tick = () => {
+        const elapsed = performance.now() - start;
+        if (elapsed >= totalMs) { draw185(count - 1, 1); res(); return; }
+        draw185(Math.floor(elapsed / (per * 1000)), elapsed / totalMs);
+        requestAnimationFrame(tick);
+      };
+      tick();
+    });
+    rec.stop();
+    const blob = await done;
+    setVideoUrl(URL.createObjectURL(blob));
+    setRecording(false);
+    setNote('Video ready — ' + Math.round(blob.size / 1024) + ' KB WebM. Download it below.');
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a set of images into a slideshow video (WebM) right in the browser — product shots, a photo set, slides for a post. No upload, no watermark.</p>
+      <p className="text-sm" role="status"><strong>Slideshow ready — {count} {imagesRef.current.length ? 'images' : 'sample slides'}, {per} seconds each, {count * per} second WebM at {w} × {h}</strong>.</p>
+      <canvas ref={canvasRef} width={w} height={h} className="w-full rounded-xl border border-[#e6e7ea] dark:border-[#323238]" aria-label="Slideshow preview" />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Images (up to 30)">
+          <input type="file" accept="image/*" multiple className={inputCls} onChange={(e) => onFiles185(e.target.files)} />
+        </Field>
+        <Field label="Seconds per image (1–10)"><input type="number" min="1" max="10" className={inputCls} value={seconds} onChange={(e) => setSeconds(e.target.value)} /></Field>
+        <Field label="Video size">
+          <select className={inputCls} value={size} onChange={(e) => setSize(e.target.value)}>
+            <option value="1280x720">1280 × 720 (16:9)</option>
+            <option value="1080x1080">1080 × 1080 (square)</option>
+            <option value="720x1280">720 × 1280 (vertical)</option>
+          </select>
+        </Field>
+      </div>
+      {note ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" disabled={recording} onClick={record185}>{recording ? 'Recording…' : 'Make video'}</button>
+        {videoUrl ? <a className="btn-secondary inline-flex min-h-[44px] items-center" href={videoUrl} download="slideshow.webm">Download WebM</a> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { imagesRef.current = []; setCount(3); setSeconds('2'); setSize('1280x720'); setVideoUrl(''); setNote(''); draw185(0, 0); }}>Reset with the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Recording happens in real time, so a 6-second slideshow takes 6 seconds. Images are centre-cropped to fill the frame.</p>
+    </div>
+  );
+}
+
+function docxXmlToText185(xml: string): string {
+  const paras = xml.split(/<w:p[\s>]/).slice(1);
+  const lines: string[] = [];
+  for (const p of paras) {
+    let line = '';
+    const tokens = p.match(/<w:t[^>]*>([^<]*)<\/w:t>|<w:tab\s*\/>|<w:br\s*\/>/g) || [];
+    for (const t of tokens) {
+      if (t.startsWith('<w:tab')) line += '\t';
+      else if (t.startsWith('<w:br')) line += '\n';
+      else line += t.replace(/<[^>]+>/g, '');
+    }
+    lines.push(line.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'));
+  }
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+const DOCX_EX185 = 'Quarterly notes\n\nRevenue grew for the third quarter in a row.\nThe editor shipped faster saves and sharing links.\n\nNext steps\n\nHire a support engineer and finish the mobile pass.';
+function DocxToTextTool185() {
+  const [name, setName] = useState('sample.docx');
+  const [text, setText] = useState(DOCX_EX185);
+  const [error, setError] = useState('');
+  const words = text.split(/\s+/).filter(Boolean).length;
+  const paras = text.split(/\n\s*\n/).filter((p) => p.trim()).length;
+  const onFile185 = async (f: File | null) => {
+    if (!f) return;
+    try {
+      const JSZip = (await import('jszip')).default;
+      const zip = await JSZip.loadAsync(f);
+      const entry = zip.file('word/document.xml');
+      if (!entry) throw new Error('no document.xml');
+      const extracted = docxXmlToText185(await entry.async('string'));
+      setName(f.name); setText(extracted || '(no text found in this document)'); setError('');
+    } catch { setError('That file could not be read as a .docx — older .doc files are a different format.'); }
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Extract the plain text from a Word .docx — paragraphs, tabs and line breaks kept, formatting stripped. The document never leaves this device.</p>
+      <p className="text-sm" role="status"><strong>Text ready — {name}, {words} words, {paras} paragraphs, {text.length} characters</strong>.</p>
+      <Field label="Word document (.docx)">
+        <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={inputCls} onChange={(e) => onFile185(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
+      </Field>
+      {error ? <p className="text-xs text-[#b3261e] dark:text-[#f2b8b5]">{error}</p> : null}
+      <Output label="Extracted text" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy text" />
+        <DlBtn text={text + '\n'} filename={name.replace(/\.docx$/i, '') + '.txt'} label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setName('sample.docx'); setText(DOCX_EX185); setError(''); }}>Reset with the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Headers, footers and comments are not included — body text only. For headings and lists kept as Markdown, use DOCX to Markdown.</p>
+    </div>
+  );
+}
+
+function xmlEscape185(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+const TEXTDOCX_EX185 = { title: 'Weekly update', body: '# Weekly update\n\nThe editor shipped faster saves this week.\n\n## Highlights\n\nSharing links are live and the mobile toolbar fits one row.\n\n## Next week\n\nFinish the phone-width checks and the competitor pack.' };
+function TextToDocxTool185() {
+  const [st, setSt] = useLocal120('zp-text-to-docx-185', TEXTDOCX_EX185);
+  const [note, setNote] = useState('');
+  const body = String(st.body || '');
+  const words = body.split(/\s+/).filter(Boolean).length;
+  const paras = body.split(/\n\s*\n/).filter((p) => p.trim()).length;
+  const build185 = async () => {
+    const JSZip = (await import('jszip')).default;
+    const zip = new JSZip();
+    zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>');
+    zip.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>');
+    zip.file('docProps/core.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>' + xmlEscape185(String(st.title || 'Document')) + '</dc:title></cp:coreProperties>');
+    zip.file('word/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:rPr><w:sz w:val="22"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="360" w:after="160"/></w:pPr><w:rPr><w:b/><w:sz w:val="36"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="280" w:after="120"/></w:pPr><w:rPr><w:b/><w:sz w:val="28"/></w:rPr></w:style></w:styles>');
+    const blocks = body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    const parasXml = blocks.map((block) => {
+      const h = block.match(/^(#{1,2})\s+(.+)$/s);
+      const style = h ? (h[1].length === 1 ? 'Heading1' : 'Heading2') : 'Normal';
+      const content = h ? h[2].trim() : block;
+      const runs = content.split('\n').map((line) => '<w:r><w:t xml:space="preserve">' + xmlEscape185(line) + '</w:t></w:r>').join('<w:r><w:br/></w:r>');
+      return '<w:p><w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' + runs + '</w:p>';
+    }).join('');
+    zip.file('word/document.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + parasXml + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr></w:body></w:document>');
+    const blob = await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    downloadBlob(blob, (String(st.title || 'document').trim().toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'document') + '.docx');
+    setNote('Downloaded — ' + Math.round(blob.size / 1024) + ' KB .docx with ' + paras + ' paragraphs.');
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn plain text into a real Word .docx on this device. Start a paragraph with # or ## for a heading; blank lines split paragraphs.</p>
+      <p className="text-sm" role="status"><strong>Document ready — {words} words, {paras} paragraphs, A4 Word file</strong>.</p>
+      <Field label="Document title"><input className={inputCls} value={String(st.title)} onChange={(e) => setSt({ ...st, title: e.target.value })} /></Field>
+      <Field label="Text (# heading, ## subheading)">
+        <textarea className="input-field font-mono text-xs" rows={11} value={body} onChange={(e) => setSt({ ...st, body: e.target.value })} />
+      </Field>
+      {note ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{note}</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={build185}>Download .docx</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setSt(TEXTDOCX_EX185); setNote(''); }}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The file opens in Word, Google Docs and LibreOffice. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -47567,6 +47936,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'file-to-base64': return <FileToBase64Tool184 />;
     case 'html-entity-reference': return <HtmlEntityReferenceTool184 />;
     case 'csv-column-stats': return <CsvColumnStatsTool184 />;
+    case 'docx-to-html': return <DocxToHtmlTool185 />;
+    case 'email-qr-code': return <EmailQrCodeTool185 />;
+    case 'pdf-page-count': return <PdfPageCountTool185 />;
+    case 'images-to-video': return <ImagesToVideoTool185 />;
+    case 'docx-to-text': return <DocxToTextTool185 />;
+    case 'text-to-docx': return <TextToDocxTool185 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
