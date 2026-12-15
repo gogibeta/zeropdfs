@@ -2411,6 +2411,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "subtitle-merger",
+    "name": "Subtitle Merger",
+    "desc": "Merge two SRT or VTT files into one, shifting the second part and renumbering every cue.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "subtitle-fps-converter",
+    "name": "Subtitle FPS Converter",
+    "desc": "Convert subtitle timing between frame rates (23.976, 24, 25, 29.97, 30) to fix growing drift.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "subtitle-cleaner",
+    "name": "Subtitle Cleaner",
+    "desc": "Strip SDH sound effects, speaker labels, tags and repeated lines from SRT or VTT subtitles.",
+    "category": "Audio & Video",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "json-key-extractor",
+    "name": "JSON Key Extractor",
+    "desc": "List every key in a JSON payload with counts, value types and an example path for each.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-column-picker",
+    "name": "CSV Column Picker",
+    "desc": "Keep only the CSV columns you name, in your order, and download the trimmed file.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cover-letter-generator",
+    "name": "Cover Letter Generator",
+    "desc": "Build a sendable cover letter from your role, company, skills and one real achievement.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
