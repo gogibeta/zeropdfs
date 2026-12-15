@@ -1346,3 +1346,7 @@ midpoint-calculator (midpoint, distance, quarter points, slope), leap-year-check
 ## Batch 156 (2026-12-15) — utils.sbs / devykit pack part 6: 6 new tools
 
 csv-to-html (semantic table, caption, escaping), csv-to-yaml (records list, typed scalars), canonical-url-generator (https, tracking/fragment removal, link tag), bulk-password-generator (up to 500 cryptographic passwords), color-mixer (ratio mix, ramp, gradient), css-unit-converter (px/rem/em/pt/cm/vw/vh with root + viewport). Base32/line-numbers/aspect-ratio/compound-interest/bytes/clamp/cron/curl/ohms-law/golden-ratio/split-bill/simple-interest/mortgage/conversion-rate/random-hex/secret/user-agent/query-string twins already ours, skipped. 1196 tools, sitemap 1342. Production 474cf843, live-verified PASS 6/6. See `muse changes/156th-changes.md`.
+
+## Batch 157 (2026-12-15) — utils.sbs / school4geeks pack part 7: 6 new tools
+
+signature-maker (draw or type, transparent PNG), random-date-generator (range + weekday filters), remove-null-json (deep null/empty strip with count), json-to-query-string (bracket keys, array styles), css-reset-generator (modern/minimal/strict), meta-viewport-generator (viewport + theme-color, zoom warning). Subtitle-shifter/hex-to-text/csv-stats/whatsapp/typing/flashcard/unit-price/weighted-average/duration/stopwatch/ascii/code-point/query-string/json-sort/border-radius/shadow/glassmorphism twins already ours, skipped. 1202 tools, sitemap 1348. Production 4119d5f3, live-verified PASS 6/6. See `muse changes/157th-changes.md`.
