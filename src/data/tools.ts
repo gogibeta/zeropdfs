@@ -2621,6 +2621,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "job-title-generator",
+    "name": "Job Title Generator",
+    "desc": "Generate plausible job titles by industry and seniority for org charts and test data.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "team-name-generator",
+    "name": "Team Name Generator",
+    "desc": "Find team names for leagues, quiz nights and hackathons by theme and style.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "project-name-generator",
+    "name": "Project Name Generator",
+    "desc": "Generate codenames, release names and repo slugs for projects.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "keyword-extractor",
+    "name": "Keyword Extractor",
+    "desc": "Pull likely keywords and two-word phrases out of a page of text, ranked by frequency.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "headline-generator",
+    "name": "Headline Generator",
+    "desc": "Generate headline variations for an article from a topic, audience and tone.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "social-bio-generator",
+    "name": "Social Bio Generator",
+    "desc": "Generate short social profile bios from your name, role and interests, with character counts.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
