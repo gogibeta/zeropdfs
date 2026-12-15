@@ -1473,3 +1473,5 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 172: utils.sbs pack part 22 — 6 new tools (reverse-words, random-yes-no, youtube-timestamp-link, split-text, text-randomizer, faq-schema-generator; honest on-device logic, seeded random tools), production 4c8b776a, live PASS 6/6, 1292 tools.
 
 - [x] Batch 173: utils.sbs pack part 23 — 6 new tools (workdays-calculator, finish-time-calculator, box-shadow-generator, cmyk-converter, json-to-javascript, screen-ruler; honest on-device logic), production 0b20e611, live PASS 6/6, 1298 tools.
+
+- [x] Batch 174: utils.sbs pack part 24 — 6 new tools (gzip-compress, gzip-decompress, create-tar, extract-tar, file-splitter, file-joiner; honest on-device logic), production c83a56a7, live PASS 6/6, 1304 tools.
