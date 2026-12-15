@@ -35424,6 +35424,308 @@ function SentenceRewriterTool149() {
 }
 
 
+/* ---- Batch 150: school4geeks pack part 1 (8-site competitor program) ---- */
+// loan-eligibility-calculator, rd-calculator, rate-card-maker,
+// instagram-line-breaks, hashtag-generator, event-countdown.
+// Dedupe by function against our 1154 tools: loan-calculator/emi-calculator
+// work forwards from a loan amount, loan-eligibility works back from income
+// and the EMI you can afford. No recurring-deposit tool existed (savings-goal
+// is a target saver, lumpsum is one deposit). freelance-rate-calculator sets
+// an hourly rate, rate-card-maker is the creator brand-deal card you send.
+// line-break-formatter is a generic text formatter, instagram-line-breaks
+// preserves caption paragraphs with invisible separators. hashtag-formatter
+// cleans tags you already have and extract-hashtags pulls them out of text,
+// hashtag-generator builds them from topics. countdown-timer counts a
+// duration, event-countdown counts to a named date. School4geeks' other
+// slug-missing tools checked this batch are SAME under our slugs
+// (trim-lines = trim-whitespace, resume-keyword-match =
+// resume-ats-checker, salary-converter = salary-calculator,
+// cgpa-to-percentage = gpa-cgpa-to-percentage, gcd-lcm-calculator =
+// gcd-lcm, electricity-bill-calculator = electricity-cost-calculator).
+// Everything on-device.
+
+const num150 = (v: any, fallback = 0) => {
+  const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, ''));
+  return Number.isFinite(n) ? n : fallback;
+};
+const money150 = (n: number, sym = '₹') =>
+  sym + Math.round(Math.abs(n)).toLocaleString('en-IN') + (n < 0 ? ' (negative)' : '');
+const lines150 = (s: string) => String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
+
+/* ---- Loan Eligibility (income + FOIR back to the loan you can take) ---- */
+const LOANELIG_EX150 = { income: '120000', existing: '15000', foir: '50', rate: '8.5', years: '20', sym: '₹' };
+function LoanEligibilityTool150() {
+  const [st, setSt] = useLocal120('zp-loan-eligibility-150', LOANELIG_EX150);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const income = Math.max(0, num150(st.income));
+    const existing = Math.max(0, num150(st.existing));
+    const foir = Math.min(90, Math.max(1, num150(st.foir, 50)));
+    const rate = Math.max(0, num150(st.rate));
+    const months = Math.max(1, Math.round(num150(st.years, 1) * 12));
+    const maxEmi = Math.max(0, (income * foir) / 100 - existing);
+    const i = rate / 1200;
+    const loan = i > 0 ? (maxEmi * (1 - Math.pow(1 + i, -months))) / i : maxEmi * months;
+    const total = maxEmi * months;
+    return { income, existing, foir, rate, months, maxEmi, loan, total, interest: total - loan };
+  }, [st]);
+  const text = [
+    'Loan eligibility estimate',
+    'Monthly income: ' + money150(r.income, st.sym) + ' · existing EMIs: ' + money150(r.existing, st.sym) + ' · FOIR cap: ' + r.foir + '%',
+    'Highest EMI a lender is likely to allow: ' + money150(r.maxEmi, st.sym) + '/month',
+    'At ' + r.rate + '% over ' + r.months + ' months that supports a loan of about ' + money150(r.loan, st.sym) + '.',
+    'Total repaid: ' + money150(r.total, st.sym) + ' (interest ' + money150(r.interest, st.sym) + ').',
+    'Estimate only — lenders also check credit score, job stability, age and the property or asset value.',
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Work back from the EMI you can afford to the loan you can take — income, existing EMIs and the lender's FOIR cap (the share of income allowed to go on all EMIs).</p>
+      <p className="text-sm" role="status"><strong>You could borrow about {money150(r.loan, st.sym)}</strong> — EMI up to {money150(r.maxEmi, st.sym)}/month at {r.rate}% over {r.months} months, interest {money150(r.interest, st.sym)} in total.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Monthly income"><input className={inputCls} inputMode="decimal" value={st.income} onChange={(e) => set('income', e.target.value)} /></Field>
+        <Field label="Existing EMIs / month"><input className={inputCls} inputMode="decimal" value={st.existing} onChange={(e) => set('existing', e.target.value)} /></Field>
+        <Field label="FOIR cap % (often 40–60)"><input className={inputCls} inputMode="decimal" value={st.foir} onChange={(e) => set('foir', e.target.value)} /></Field>
+        <Field label="Interest rate % / year"><input className={inputCls} inputMode="decimal" value={st.rate} onChange={(e) => set('rate', e.target.value)} /></Field>
+        <Field label="Tenure (years)"><input className={inputCls} inputMode="decimal" value={st.years} onChange={(e) => set('years', e.target.value)} /></Field>
+        <Field label="Currency symbol"><input className={inputCls} value={st.sym} onChange={(e) => set('sym', e.target.value)} /></Field>
+      </div>
+      <Output label="Summary — updates as you type" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy summary" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LOANELIG_EX150)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">An estimate, not a sanction letter. Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- RD Calculator (recurring deposit, quarterly compounding) ---- */
+const RD_EX150 = { monthly: '10000', rate: '6.5', years: '5', sym: '₹' };
+function RdTool150() {
+  const [st, setSt] = useLocal120('zp-rd-150', RD_EX150);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const p = Math.max(0, num150(st.monthly));
+    const rate = Math.max(0, num150(st.rate));
+    const months = Math.max(1, Math.round(num150(st.years, 1) * 12));
+    // Indian RD: interest compounded quarterly on monthly deposits.
+    const i = rate / 400;
+    const quarters = months / 3;
+    const maturity = i > 0
+      ? p * ((Math.pow(1 + i, quarters) - 1) / (1 - Math.pow(1 + i, -1 / 3)))
+      : p * months;
+    const invested = p * months;
+    return { p, rate, months, invested, maturity, interest: maturity - invested };
+  }, [st]);
+  const text = [
+    'Recurring deposit estimate',
+    money150(r.p, st.sym) + '/month for ' + r.months + ' months at ' + r.rate + '% (quarterly compounding)',
+    'You deposit: ' + money150(r.invested, st.sym),
+    'Interest earned: ' + money150(r.interest, st.sym),
+    'Maturity value: ' + money150(r.maturity, st.sym),
+    'Before TDS/tax; the exact figure depends on deposit dates and the bank rounding.',
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Recurring deposit maturity value for a fixed monthly saving, with the quarterly compounding Indian banks use.</p>
+      <p className="text-sm" role="status"><strong>Maturity {money150(r.maturity, st.sym)}</strong> — you deposit {money150(r.invested, st.sym)} over {r.months} months and earn {money150(r.interest, st.sym)} interest at {r.rate}%.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Monthly deposit"><input className={inputCls} inputMode="decimal" value={st.monthly} onChange={(e) => set('monthly', e.target.value)} /></Field>
+        <Field label="Interest rate % / year"><input className={inputCls} inputMode="decimal" value={st.rate} onChange={(e) => set('rate', e.target.value)} /></Field>
+        <Field label="Tenure (years)"><input className={inputCls} inputMode="decimal" value={st.years} onChange={(e) => set('years', e.target.value)} /></Field>
+        <Field label="Currency symbol"><input className={inputCls} value={st.sym} onChange={(e) => set('sym', e.target.value)} /></Field>
+      </div>
+      <Output label="Summary — updates as you type" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy summary" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RD_EX150)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Before TDS and tax. Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Creator Rate Card (the card you send brands) ---- */
+const RATECARD_EX150 = {
+  name: 'Asha Verma', handle: '@asha.cooks', platform: 'Instagram + YouTube',
+  followers: '248000', views: '86000', engagement: '4.8', sym: '₹',
+  contact: 'asha@example.com',
+  rates: 'Instagram reel (60s) | 25000\nStory set (3 frames) | 8000\nYouTube integration (90s) | 60000\nDedicated YouTube video | 120000',
+  notes: 'Rates include one revision and 30 days of paid-usage rights. Whitelisting and exclusivity priced separately. 50% advance to book a slot.',
+};
+function RateCardTool150() {
+  const [st, setSt] = useLocal120('zp-rate-card-150', RATECARD_EX150);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const rows = lines150(st.rates).map((line) => {
+      const parts = line.split('|').map((x) => x.trim());
+      return { item: parts[0] || line, price: num150(parts[1]) };
+    }).filter((x) => x.item);
+    const views = Math.max(0, num150(st.views));
+    const first = rows.find((x) => x.price > 0);
+    const per1k = first && views > 0 ? first.price / (views / 1000) : 0;
+    const text = [
+      (st.name || 'Creator') + (st.handle ? ' (' + st.handle + ')' : '') + ' — Rate Card',
+      st.platform,
+      'Followers: ' + Math.round(num150(st.followers)).toLocaleString('en-IN') +
+        ' · Average views: ' + Math.round(views).toLocaleString('en-IN') +
+        (num150(st.engagement) ? ' · Engagement: ' + num150(st.engagement) + '%' : ''),
+      '',
+      ...rows.map((x) => '• ' + x.item + ' — ' + (x.price > 0 ? money150(x.price, st.sym) : 'on request')),
+      '',
+      st.notes,
+      st.contact ? 'Book: ' + st.contact : '',
+    ].filter((x, idx, a) => x !== '' || a[idx - 1] !== '').join('\n').trim();
+    return { rows, per1k, first, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Make the rate card you send brands — your audience numbers, deliverables and prices in one clean block you can paste into an email or DM.</p>
+      <p className="text-sm" role="status"><strong>{r.rows.length} deliverables priced</strong>{r.per1k ? ' — your first item works out to ' + money150(r.per1k, st.sym) + ' per 1,000 average views' : ''}.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Your name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Handle"><input className={inputCls} value={st.handle} onChange={(e) => set('handle', e.target.value)} /></Field>
+        <Field label="Platforms"><input className={inputCls} value={st.platform} onChange={(e) => set('platform', e.target.value)} /></Field>
+        <Field label="Followers"><input className={inputCls} inputMode="numeric" value={st.followers} onChange={(e) => set('followers', e.target.value)} /></Field>
+        <Field label="Average views / post"><input className={inputCls} inputMode="numeric" value={st.views} onChange={(e) => set('views', e.target.value)} /></Field>
+        <Field label="Engagement %"><input className={inputCls} inputMode="decimal" value={st.engagement} onChange={(e) => set('engagement', e.target.value)} /></Field>
+        <Field label="Currency symbol"><input className={inputCls} value={st.sym} onChange={(e) => set('sym', e.target.value)} /></Field>
+        <Field label="Booking contact"><input className={inputCls} value={st.contact} onChange={(e) => set('contact', e.target.value)} /></Field>
+      </div>
+      <Field label="Deliverables — one per line, name | price"><textarea className={inputCls} rows={5} value={st.rates} onChange={(e) => set('rates', e.target.value)} /></Field>
+      <Field label="Terms (revisions, usage rights, advance)"><textarea className={inputCls} rows={3} value={st.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
+      <Output label="Your rate card — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy rate card" />
+        <DlBtn text={r.text} filename="rate-card.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RATECARD_EX150)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Instagram Line Breaks (blank lines that survive posting) ---- */
+const IGLB_EX150 = {
+  caption: 'Sunday sourdough, finally with the open crumb I wanted.\n\nRecipe notes are in the comments — the trick was a longer cold proof.\n\nSave this for your next bake day.',
+};
+function InstagramLineBreaksTool150() {
+  const [st, setSt] = useLocal120('zp-instagram-line-breaks-150', IGLB_EX150);
+  const r = useMemo(() => {
+    const raw = String(st.caption || '').replace(/\r\n/g, '\n');
+    const paras = raw.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+    const fixed = paras.join('\n\u2800\n');
+    const blanks = Math.max(0, paras.length - 1);
+    return { fixed, paras: paras.length, blanks, chars: fixed.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Keep blank lines in Instagram captions so paragraphs don't collapse into one block — an invisible separator is placed on each blank line, the trick creators use.</p>
+      <p className="text-sm" role="status"><strong>{r.paras} paragraphs, {r.blanks} blank lines protected</strong> — {r.chars} of Instagram's 2,200 characters used.</p>
+      <Field label="Your caption (blank line between paragraphs)"><textarea className={inputCls} rows={8} value={st.caption} onChange={(e) => setSt({ caption: e.target.value })} /></Field>
+      <Output label="Caption ready to paste into Instagram" text={r.fixed} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.fixed} label="Copy caption" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(IGLB_EX150)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The separator is invisible in the post but stops Instagram eating the blank line. Runs on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Hashtag Generator (built from topics, not cleaned after) ---- */
+const HASHTAG_EX150 = { topics: 'sourdough baking\nhome baker\nbread recipe\nfermentation', count: '20' };
+function HashtagGeneratorTool150() {
+  const [st, setSt] = useLocal120('zp-hashtag-generator-150', HASHTAG_EX150);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const topics = lines150(st.topics);
+    const want = Math.min(30, Math.max(1, Math.round(num150(st.count, 20))));
+    const camel = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(Boolean)
+      .map((w, i) => (i === 0 ? w : w.charAt(0).toUpperCase() + w.slice(1))).join('');
+    const seen = new Set<string>();
+    const tags: string[] = [];
+    const add = (t: string) => {
+      const key = t.toLowerCase();
+      if (t.length > 1 && !seen.has(key) && tags.length < want) { seen.add(key); tags.push('#' + t); }
+    };
+    const bases = topics.map(camel).filter(Boolean);
+    bases.forEach(add);
+    const suffixes = ['Tips', 'Daily', 'Community', 'Lovers', 'Guide', 'Ideas', 'Life', 'Club'];
+    for (const suf of suffixes) bases.forEach((b) => add(b + suf));
+    bases.forEach((b) => add('Best' + b.charAt(0).toUpperCase() + b.slice(1)));
+    bases.forEach((b) => add(b + 'OfInstagram'));
+    return { tags, text: tags.join(' '), topics: topics.length };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a hashtag set from your topics — exact tags first, then the community and tips variants creators actually rotate, deduplicated.</p>
+      <p className="text-sm" role="status"><strong>{r.tags.length} hashtags generated</strong> from {r.topics} topics — Instagram allows up to 30 per post.</p>
+      <Field label="Topics — one per line"><textarea className={inputCls} rows={5} value={st.topics} onChange={(e) => set('topics', e.target.value)} /></Field>
+      <Field label="How many (max 30)"><input className={inputCls} inputMode="numeric" value={st.count} onChange={(e) => set('count', e.target.value)} /></Field>
+      <Output label="Hashtags — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy hashtags" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(HASHTAG_EX150)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Mix exact, niche and community tags rather than pasting the same 30 on every post. Runs on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Event Countdown (to a named date, with share text) ---- */
+function eventDefault150() {
+  const d = new Date(Date.now() + 45 * 86400000);
+  d.setHours(18, 0, 0, 0);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    name: 'Product launch',
+    when: d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()),
+  };
+}
+function EventCountdownTool150() {
+  const [st, setSt] = useLocal120('zp-event-countdown-150', eventDefault150());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const target = new Date(st.when).getTime();
+    const diff = Number.isFinite(target) ? target - now : 0;
+    const past = diff < 0;
+    const abs = Math.abs(diff);
+    const days = Math.floor(abs / 86400000);
+    const hours = Math.floor((abs % 86400000) / 3600000);
+    const mins = Math.floor((abs % 3600000) / 60000);
+    const secs = Math.floor((abs % 60000) / 1000);
+    const whenText = Number.isFinite(target)
+      ? new Date(target).toLocaleString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+      : 'pick a date';
+    const share = (st.name || 'Event') + ' — ' + whenText + '. ' +
+      (past ? 'That was ' + days + ' days ago.' : days + ' days, ' + hours + ' hours and ' + mins + ' minutes to go.');
+    return { days, hours, mins, secs, past, whenText, share, weeks: Math.floor(days / 7), remDays: days % 7 };
+  }, [st, now]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Count down to a named date — launch, exam, wedding, trip — ticking live, with a share line ready to paste.</p>
+      <p className="text-sm" role="status"><strong>{r.days} days {r.hours}h {r.mins}m {r.secs}s {r.past ? 'ago' : 'to go'}</strong> — {st.name || 'Event'} on {r.whenText} ({r.weeks} weeks and {r.remDays} days).</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Event name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Date and time"><input type="datetime-local" className={inputCls} value={st.when} onChange={(e) => set('when', e.target.value)} /></Field>
+      </div>
+      <Output label="Share text" text={r.share} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.share} label="Copy share text" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(eventDefault150())}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Uses your device's clock and time zone. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -35696,6 +35998,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'tone-of-voice': return <ToneOfVoiceTool149 />;
     case 'content-improver': return <ContentImproverTool149 />;
     case 'sentence-rewriter': return <SentenceRewriterTool149 />;
+    case 'loan-eligibility-calculator': return <LoanEligibilityTool150 />;
+    case 'rd-calculator': return <RdTool150 />;
+    case 'rate-card-maker': return <RateCardTool150 />;
+    case 'instagram-line-breaks': return <InstagramLineBreaksTool150 />;
+    case 'hashtag-generator': return <HashtagGeneratorTool150 />;
+    case 'event-countdown': return <EventCountdownTool150 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
