@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1328 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1340 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1328 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1340 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -944,6 +944,12 @@
 - [Chart Maker (bar/line/pie → PNG/SVG)](https://zeropdf.cv/bar-chart-generator/): Free browser-based Chart Maker (bar/line/pie → PNG/SVG). Process files and data 100% locally on your device with zero uploads, zero watermarks, and instant results.
 - [Pro Photo Editor Studio (Layers & Raw)](https://zeropdf.cv/pro-photo-studio/): Full-featured dark studio photo editor with multi-layer compositing, blend modes, Camera Raw adjustments, presets, RGB histogram, brush/text tools, and before/after split.
 - [Reels, TikTok & Shorts 9:16 Safe-Zone Checker](https://zeropdf.cv/reels-tiktok-shorts-safe-zone/): Overlay 1080×1920 UI dead zones for Instagram Reels, TikTok, and YouTube Shorts onto your image before publishing.
+- [T-Shirt Mockup](https://zeropdf.cv/tshirt-mockup/): Print artwork or a headline onto a clean t-shirt mockup and download a PNG.
+- [Book Cover Mockup](https://zeropdf.cv/book-cover-mockup/): Wrap cover art or a title onto a standing book mockup and download a PNG.
+- [Business Card Mockup](https://zeropdf.cv/business-card-mockup/): Drop a card design onto a studio business-card mockup and download a PNG.
+- [Billboard Mockup](https://zeropdf.cv/billboard-mockup/): Show a campaign headline or image on a roadside billboard and download a PNG.
+- [Packaging Box Mockup](https://zeropdf.cv/packaging-box-mockup/): Place artwork on a standing product box mockup and download a PNG.
+- [Tote Bag Mockup](https://zeropdf.cv/tote-bag-mockup/): Show a logo or illustration on a canvas tote bag mockup and download a PNG.
 
 ## Audio & Video (https://zeropdf.cv/category/audio-and-video/)
 
@@ -1229,6 +1235,12 @@
 - [Pressure Converter](https://zeropdf.cv/pressure-converter/): Convert pressure between psi, bar, kilopascals, atmospheres and mmHg.
 - [Power Converter](https://zeropdf.cv/power-converter/): Convert power between watts, kilowatts, horsepower, PS and BTU per hour.
 - [Fraction to Decimal](https://zeropdf.cv/fraction-to-decimal/): Convert a fraction to a decimal with repeating digits shown, plus percent and mixed form.
+- [Force Converter](https://zeropdf.cv/force-converter/): Convert force between newtons, kilogram-force, pound-force, kips and dynes.
+- [Torque Converter](https://zeropdf.cv/torque-converter/): Convert torque between newton metres, pound-feet, pound-inches and kgf·m.
+- [Frequency Converter](https://zeropdf.cv/frequency-converter/): Convert frequency between hertz, kHz, MHz, GHz, rpm and radians per second.
+- [Fuel Economy Converter](https://zeropdf.cv/fuel-economy-converter/): Convert between US mpg, imperial mpg, litres per 100 km and km per litre.
+- [Acceleration Converter](https://zeropdf.cv/acceleration-converter/): Convert acceleration between m/s², g-force, ft/s² and mph per second.
+- [Density Converter](https://zeropdf.cv/density-converter/): Convert density between kg/m³, g/cm³, kg/L and pounds per cubic foot.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
