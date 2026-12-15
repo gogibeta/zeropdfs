@@ -46779,6 +46779,312 @@ function YoutubeTitleGeneratorTool183() {
   );
 }
 
+
+/* ============================================================
+   Batch 184 — utils.sbs pack part 34 (watchdog resume).
+   Dedupe by function against our 1358 tools: add-days-to-date
+   is SAME as add-days, bmr-calculator / tdee-calculator are
+   covered inside calorie-calculator, median-calculator is
+   covered by mode-calculator + statistics-calculator,
+   bulk-rename SAME as batch-rename, handle-generator SAME as
+   username-generator, instagram/linkedin/x-post-mockup SAME
+   as post-mockup — all skipped, not duplicated. Six genuinely
+   missing tools, all on-device with a built-in sample:
+   subtract-days-from-date (directional pair of add-days),
+   password-strength-checker (score + feedback; the entropy
+   analyzer only reports bits), wifi-password-generator
+   (WPA-length memorable/random passphrases), file-to-base64
+   (any file; existing tools are image/pdf/audio only),
+   html-entity-reference (searchable reference table; the
+   encoder only converts), csv-column-stats (per-column
+   profile; csv-analyzer is a whole-file summary).
+   ============================================================ */
+
+const SUBTRACT_EX184 = { date: '2026-12-16', amount: '30', unit: 'days', business: 'no' };
+function SubtractDaysTool184() {
+  const [st, setSt] = useLocal120('zp-subtract-days-184', SUBTRACT_EX184);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const amount = Math.max(0, Math.floor(Number(st.amount) || 0));
+  const start = new Date(String(st.date) + 'T12:00:00');
+  const valid = !isNaN(start.getTime());
+  const result = new Date(start.getTime());
+  if (valid) {
+    if (String(st.unit) === 'weeks') result.setDate(result.getDate() - amount * 7);
+    else if (String(st.unit) === 'months') result.setMonth(result.getMonth() - amount);
+    else if (String(st.unit) === 'years') result.setFullYear(result.getFullYear() - amount);
+    else if (String(st.business) === 'yes') {
+      let left = amount;
+      while (left > 0) { result.setDate(result.getDate() - 1); const d = result.getDay(); if (d !== 0 && d !== 6) left--; }
+    } else result.setDate(result.getDate() - amount);
+  }
+  const fmt184 = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const weekday = valid ? result.toLocaleDateString('en-GB', { weekday: 'long' }) : '';
+  const gapDays = valid ? Math.round((start.getTime() - result.getTime()) / 86400000) : 0;
+  const milestones = [7, 30, 90, 180, 365].map((n) => {
+    const d = new Date(start.getTime()); d.setDate(d.getDate() - n);
+    return n + ' days before: ' + fmt184(d) + ' (' + d.toLocaleDateString('en-GB', { weekday: 'long' }) + ')';
+  }).join('\n');
+  const report = valid
+    ? 'Start date: ' + fmt184(start) + '\nSubtract: ' + amount + ' ' + String(st.unit) + (String(st.business) === 'yes' && String(st.unit) === 'days' ? ' (business days only)' : '') + '\nResult: ' + fmt184(result) + ' (' + weekday + ')\nCalendar days between: ' + gapDays + '\n\nMilestones from the start date:\n' + milestones
+    : 'Pick a valid start date.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Count backwards from a date by days, weeks, months or years — deadlines, notice periods, warranty starts and “30 days before” cut-offs, with a business-days option.</p>
+      <p className="text-sm" role="status"><strong>{valid ? 'Date ready — ' + amount + ' ' + String(st.unit) + ' before ' + fmt184(start) + ' is ' + fmt184(result) + ' (' + weekday + ')' : 'Pick a valid start date'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Start date"><input type="date" className={inputCls} value={String(st.date)} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Subtract how many"><input type="number" min="0" className={inputCls} value={String(st.amount)} onChange={(e) => set('amount', e.target.value)} /></Field>
+        <Field label="Unit">
+          <select className={inputCls} value={String(st.unit)} onChange={(e) => set('unit', e.target.value)}>
+            <option value="days">Days</option><option value="weeks">Weeks</option><option value="months">Months</option><option value="years">Years</option>
+          </select>
+        </Field>
+        <Field label="Business days only (days unit)">
+          <select className={inputCls} value={String(st.business)} onChange={(e) => set('business', e.target.value)}>
+            <option value="no">No — calendar days</option><option value="yes">Yes — skip Saturdays and Sundays</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Result and milestones" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy result" />
+        <DlBtn text={report + '\n'} filename="subtract-days.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SUBTRACT_EX184)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Month and year subtraction uses calendar months, so 31 March minus one month lands at the end of February. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+function PasswordStrengthTool184() {
+  const [pw, setPw] = useState('correct horse battery staple 42!');
+  const [show, setShow] = useState(false);
+  const common184 = ['password', '123456', 'qwerty', 'letmein', 'admin', 'welcome', 'monkey', 'dragon', 'football', 'iloveyou', 'abc123', '111111'];
+  const checks: { label: string; ok: boolean; tip: string }[] = [];
+  const hasLower = /[a-z]/.test(pw); const hasUpper = /[A-Z]/.test(pw);
+  const hasDigit = /[0-9]/.test(pw); const hasSymbol = /[^A-Za-z0-9]/.test(pw);
+  const classes = [hasLower, hasUpper, hasDigit, hasSymbol].filter(Boolean).length;
+  checks.push({ label: 'At least 12 characters', ok: pw.length >= 12, tip: 'Length beats cleverness — aim for 16 or more.' });
+  checks.push({ label: 'At least 16 characters', ok: pw.length >= 16, tip: 'A short phrase of random words gets you there easily.' });
+  checks.push({ label: 'Mixes 3+ character types', ok: classes >= 3, tip: 'Add capitals, digits or symbols to widen the search space.' });
+  checks.push({ label: 'No common password or word', ok: !common184.some((c) => pw.toLowerCase().includes(c)), tip: 'Attackers try common passwords and dictionary words first.' });
+  checks.push({ label: 'No repeated character runs', ok: !/(.)\1\1/.test(pw), tip: 'Runs like “aaa” or “111” shrink the possibilities.' });
+  checks.push({ label: 'No keyboard or number sequences', ok: !/(012|123|234|345|456|567|678|789|abc|bcd|cde|qwe|wer|asd|sdf|zxc)/i.test(pw), tip: 'Sequences like 123, abc or qwe are guessed early.' });
+  const pool = (hasLower ? 26 : 0) + (hasUpper ? 26 : 0) + (hasDigit ? 10 : 0) + (hasSymbol ? 33 : 0) + (pw.includes(' ') ? 1 : 0);
+  const bits = pool > 1 ? Math.round(pw.length * Math.log2(pool)) : 0;
+  const passed = checks.filter((c) => c.ok).length;
+  const score = Math.max(0, Math.min(100, Math.round((passed / checks.length) * 60 + Math.min(bits, 100) * 0.4)));
+  const verdict = score >= 80 ? 'Strong' : score >= 60 ? 'Good' : score >= 40 ? 'Fair' : score >= 20 ? 'Weak' : 'Very weak';
+  const crack = bits >= 80 ? 'centuries at a billion guesses a second' : bits >= 60 ? 'years at a billion guesses a second' : bits >= 40 ? 'days to months at a billion guesses a second' : 'minutes to hours at a billion guesses a second';
+  const report = 'Verdict: ' + verdict + ' (' + score + '/100)\nLength: ' + pw.length + ' characters, ' + classes + ' character types\nEstimated entropy: about ' + bits + ' bits\nOffline cracking: ' + crack + '\n\nChecks:\n' + checks.map((c) => (c.ok ? '[pass] ' : '[fix]  ') + c.label + (c.ok ? '' : ' — ' + c.tip)).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Score a password and see exactly what to fix. The check runs entirely on this device and the password is never saved or sent anywhere.</p>
+      <p className="text-sm" role="status"><strong>Strength ready — {verdict}, {score}/100, {pw.length} characters, about {bits} bits of entropy</strong>.</p>
+      <Field label="Password to check (not saved)">
+        <input type={show ? 'text' : 'password'} className={inputCls} value={pw} autoComplete="off" onChange={(e) => setPw(e.target.value)} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setShow(!show)}>{show ? 'Hide password' : 'Show password'}</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setPw('correct horse battery staple 42!')}>Reset with the example</button>
+      </div>
+      <Output label="Score and fixes" text={report} />
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Entropy here is an estimate from length and character pool; a reused password is weak no matter its score. Nothing you type is stored.</p>
+    </div>
+  );
+}
+
+const WIFI_WORDS184 = ['amber', 'breeze', 'cactus', 'delta', 'ember', 'falcon', 'granite', 'harbor', 'indigo', 'juniper', 'kepler', 'lagoon', 'marble', 'nebula', 'onyx', 'pepper', 'quartz', 'river', 'saffron', 'tundra', 'velvet', 'walnut', 'yonder', 'zephyr'];
+function wifiRand184(seed: number, salt: number): number {
+  let x = (seed * 2654435761 + salt * 40503) >>> 0;
+  x ^= x << 13; x ^= x >>> 17; x ^= x << 5;
+  return (x >>> 0) / 4294967296;
+}
+const WIFI_EX184 = { style: 'memorable', length: '16', count: '5', seed: '7' };
+function WifiPasswordTool184() {
+  const [st, setSt] = useLocal120('zp-wifi-password-184', WIFI_EX184);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const seed = Math.floor(Number(st.seed) || 0);
+  const count = Math.max(1, Math.min(20, Math.floor(Number(st.count) || 5)));
+  const length = Math.max(8, Math.min(63, Math.floor(Number(st.length) || 16)));
+  const passwords: string[] = [];
+  for (let i = 0; i < count; i++) {
+    if (String(st.style) === 'random') {
+      const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789!@#$%&*?';
+      let out = '';
+      for (let j = 0; j < length; j++) out += chars[Math.floor(wifiRand184(seed, i * 100 + j) * chars.length)];
+      passwords.push(out);
+    } else {
+      const words: string[] = [];
+      let total = 0; let k = 0;
+      while (total < length - 4 && k < 6) {
+        const w = WIFI_WORDS184[Math.floor(wifiRand184(seed, i * 100 + k) * WIFI_WORDS184.length)];
+        words.push(k === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+        total += w.length + 1; k++;
+      }
+      const num = 10 + Math.floor(wifiRand184(seed, i * 100 + 50) * 90);
+      passwords.push(words.join('-') + '-' + num + '!');
+    }
+  }
+  const longest = passwords.reduce((m, p) => Math.max(m, p.length), 0);
+  const text = passwords.join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate Wi-Fi passphrases in the WPA range of 8 to 63 characters — memorable word phrases you can read out to guests, or fully random strings for routers you rarely type into.</p>
+      <p className="text-sm" role="status"><strong>Wi-Fi passwords ready — {count} {String(st.style)} passwords, longest {longest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Style">
+          <select className={inputCls} value={String(st.style)} onChange={(e) => set('style', e.target.value)}>
+            <option value="memorable">Memorable words</option><option value="random">Fully random</option>
+          </select>
+        </Field>
+        <Field label="Target length (8–63)"><input type="number" min="8" max="63" className={inputCls} value={String(st.length)} onChange={(e) => set('length', e.target.value)} /></Field>
+        <Field label="How many (1–20)"><input type="number" min="1" max="20" className={inputCls} value={String(st.count)} onChange={(e) => set('count', e.target.value)} /></Field>
+      </div>
+      <Output label="Passwords" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy passwords" />
+        <DlBtn text={text + '\n'} filename="wifi-passwords.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String(seed + 1))}>Generate a fresh set</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WIFI_EX184)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Use WPA2 or WPA3 on the router; a long passphrase cannot fix WEP or open networks. Saved in this browser only — treat the download like a key.</p>
+    </div>
+  );
+}
+
+function FileToBase64Tool184() {
+  const sample184 = 'ZeroPDF sample file\nConverted to Base64 on your device.\n';
+  const [name, setName] = useState('sample.txt');
+  const [mime, setMime] = useState('text/plain');
+  const [b64, setB64] = useState(() => btoa(sample184));
+  const [size, setSize] = useState(sample184.length);
+  const [wrap, setWrap] = useState('76');
+  const shown = String(wrap) === '76' ? (b64.match(/.{1,76}/g) || []).join('\n') : b64;
+  const dataUri = 'data:' + mime + ';base64,' + b64;
+  const onFile184 = async (f: File | null) => {
+    if (!f) return;
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let bin = '';
+    for (let i = 0; i < buf.length; i += 32768) bin += String.fromCharCode.apply(null, Array.from(buf.subarray(i, i + 32768)));
+    setName(f.name); setMime(f.type || 'application/octet-stream'); setSize(f.size); setB64(btoa(bin));
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn any file — image, PDF, font, archive — into Base64 text or a ready-to-paste data URI, entirely on this device. The built-in sample shows the format before you pick a file.</p>
+      <p className="text-sm" role="status"><strong>Base64 ready — {name}, {size} bytes, {b64.length} Base64 characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Pick a file"><input type="file" className={inputCls} onChange={(e) => onFile184(e.target.files && e.target.files[0])} /></Field>
+        <Field label="Line wrapping">
+          <select className={inputCls} value={wrap} onChange={(e) => setWrap(e.target.value)}>
+            <option value="76">Wrap at 76 characters (email / PEM style)</option><option value="none">One long line (JSON / data URI style)</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="Base64" text={shown} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={b64} label="Copy Base64" />
+        <CopyBtn text={dataUri} label="Copy data URI" />
+        <DlBtn text={shown + '\n'} filename={name + '.b64.txt'} label="Download .b64.txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => { setName('sample.txt'); setMime('text/plain'); setSize(sample184.length); setB64(btoa(sample184)); }}>Reset with the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Base64 grows data by about a third. Very large files make very long text — this suits files up to a few megabytes. Nothing is uploaded.</p>
+    </div>
+  );
+}
+
+const ENTITIES184: [string, string, string][] = [
+  ['&', 'amp', 'ampersand'], ['<', 'lt', 'less than'], ['>', 'gt', 'greater than'], ['"', 'quot', 'quotation mark'], ["'", 'apos', 'apostrophe'],
+  ['\u00A0', 'nbsp', 'non-breaking space'], ['©', 'copy', 'copyright'], ['®', 'reg', 'registered trademark'], ['™', 'trade', 'trademark'],
+  ['°', 'deg', 'degree'], ['±', 'plusmn', 'plus minus'], ['×', 'times', 'multiplication'], ['÷', 'divide', 'division'], ['¼', 'frac14', 'one quarter'],
+  ['½', 'frac12', 'one half'], ['¾', 'frac34', 'three quarters'], ['€', 'euro', 'euro sign'], ['£', 'pound', 'pound sign'], ['¥', 'yen', 'yen sign'],
+  ['¢', 'cent', 'cent sign'], ['§', 'sect', 'section sign'], ['¶', 'para', 'paragraph sign'], ['•', 'bull', 'bullet'], ['…', 'hellip', 'horizontal ellipsis'],
+  ['—', 'mdash', 'em dash'], ['–', 'ndash', 'en dash'], ['‘', 'lsquo', 'left single quote'], ['’', 'rsquo', 'right single quote'],
+  ['“', 'ldquo', 'left double quote'], ['”', 'rdquo', 'right double quote'], ['«', 'laquo', 'left angle quote'], ['»', 'raquo', 'right angle quote'],
+  ['←', 'larr', 'left arrow'], ['↑', 'uarr', 'up arrow'], ['→', 'rarr', 'right arrow'], ['↓', 'darr', 'down arrow'], ['↔', 'harr', 'left right arrow'],
+  ['★', 'star', 'black star'], ['☆', 'starf', 'white star outline'], ['♥', 'hearts', 'heart suit'], ['♠', 'spades', 'spade suit'],
+  ['♣', 'clubs', 'club suit'], ['♦', 'diams', 'diamond suit'], ['✓', 'check', 'check mark'], ['✗', 'cross', 'cross mark'],
+  ['∞', 'infin', 'infinity'], ['≠', 'ne', 'not equal'], ['≤', 'le', 'less or equal'], ['≥', 'ge', 'greater or equal'], ['≈', 'asymp', 'approximately equal'],
+  ['π', 'pi', 'pi'], ['α', 'alpha', 'alpha'], ['β', 'beta', 'beta'], ['Ω', 'Omega', 'omega capital'], ['µ', 'micro', 'micro sign'],
+  ['é', 'eacute', 'e acute'], ['ü', 'uuml', 'u umlaut'], ['ñ', 'ntilde', 'n tilde'], ['ç', 'ccedil', 'c cedilla'],
+];
+function HtmlEntityReferenceTool184() {
+  const [st, setSt] = useLocal120('zp-entity-ref-184', { query: 'arrow' });
+  const q = String(st.query || '').trim().toLowerCase();
+  const rows = ENTITIES184.filter((r) => !q || r[1].toLowerCase().includes(q) || r[2].toLowerCase().includes(q) || r[0] === q);
+  const text = rows.map((r) => r[0] + '  &' + r[1] + ';  &#' + (r[0].codePointAt(0) || 0) + ';  &#x' + (r[0].codePointAt(0) || 0).toString(16).toUpperCase() + ';  ' + r[2]).join('\n') || 'No entity matches — try “arrow”, “quote”, “copy” or paste the character itself.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Look up HTML entities by name, description or the character itself, with the named, decimal and hexadecimal forms side by side for pasting into markup.</p>
+      <p className="text-sm" role="status"><strong>Entity reference ready — {rows.length} matches for “{String(st.query)}” out of {ENTITIES184.length} entities</strong>.</p>
+      <Field label="Search entities"><input className={inputCls} value={String(st.query)} onChange={(e) => setSt({ query: e.target.value })} /></Field>
+      <Output label="Character, named, decimal, hex, description" text={text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text} label="Copy matches" />
+        <DlBtn text={text + '\n'} filename="html-entities.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ query: 'arrow' })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Clear the search to browse the full table. Named entities need the trailing semicolon in HTML. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CSV_STATS_EX184 = 'product,price,units\nNotebook,4.50,120\nPen set,2.25,340\nDesk lamp,18.99,45\nBackpack,32.00,78\nWater bottle,9.75,210\nKeyboard,54.99,33';
+function parseCsv184(text: string): string[][] {
+  const rows: string[][] = []; let row: string[] = []; let cell = ''; let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); rows.push(row); row = []; cell = ''; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+function CsvColumnStatsTool184() {
+  const [st, setSt] = useLocal120('zp-csv-column-stats-184', { csv: CSV_STATS_EX184 });
+  const rows = parseCsv184(String(st.csv || ''));
+  const header = rows.length ? rows[0] : [];
+  const data = rows.slice(1);
+  let numericCols = 0;
+  const lines = header.map((h, col) => {
+    const values = data.map((r) => (r[col] === undefined ? '' : r[col].trim()));
+    const filled = values.filter((v) => v !== '');
+    const unique = new Set(filled).size;
+    const nums = filled.map((v) => Number(v.replace(/[$,%]/g, ''))).filter((n) => !isNaN(n));
+    const isNumeric = filled.length > 0 && nums.length === filled.length;
+    if (isNumeric) numericCols++;
+    const base = h + ': ' + filled.length + ' filled, ' + (values.length - filled.length) + ' empty, ' + unique + ' unique';
+    if (!isNumeric) return base + ', text column' + (filled.length ? ', longest ' + Math.max.apply(null, filled.map((v) => v.length)) + ' characters' : '');
+    const sum = nums.reduce((a, b) => a + b, 0);
+    const avg = sum / nums.length;
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    return base + ', numeric — min ' + r2(Math.min.apply(null, nums)) + ', max ' + r2(Math.max.apply(null, nums)) + ', average ' + r2(avg) + ', sum ' + r2(sum);
+  });
+  const report = lines.join('\n') || 'Paste CSV with a header row to profile each column.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Profile every column of a CSV — filled and empty counts, unique values, and min, max, average and sum for numeric columns — before you import or chart it.</p>
+      <p className="text-sm" role="status"><strong>Column stats ready — {header.length} columns, {data.length} data rows, {numericCols} numeric columns</strong>.</p>
+      <Field label="CSV with a header row">
+        <textarea className="input-field min-h-[44px] w-full font-mono text-xs" rows={9} value={String(st.csv)} onChange={(e) => setSt({ csv: e.target.value })} />
+      </Field>
+      <Output label="Per-column profile" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy profile" />
+        <DlBtn text={report + '\n'} filename="csv-column-stats.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ csv: CSV_STATS_EX184 })}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Quoted cells containing commas are handled; currency and percent signs are ignored when detecting numbers. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -47255,6 +47561,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'vintage-photo': return <VintagePhotoTool183 />;
     case 'unicode-lookup': return <UnicodeLookupTool183 />;
     case 'youtube-title-generator': return <YoutubeTitleGeneratorTool183 />;
+    case 'subtract-days-from-date': return <SubtractDaysTool184 />;
+    case 'password-strength-checker': return <PasswordStrengthTool184 />;
+    case 'wifi-password-generator': return <WifiPasswordTool184 />;
+    case 'file-to-base64': return <FileToBase64Tool184 />;
+    case 'html-entity-reference': return <HtmlEntityReferenceTool184 />;
+    case 'csv-column-stats': return <CsvColumnStatsTool184 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
