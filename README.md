@@ -1438,3 +1438,7 @@ base64-to-audio (format from bytes, playable preview), mode-calculator (frequenc
 ## Batch 179 (2026-12-16) — utils.sbs pack part 29: 6 new tools
 
 force-converter (N/kgf/lbf/kip/dyne), torque-converter (N·m/lbf·ft/kgf·m), frequency-converter (Hz/kHz/MHz/GHz/rpm/rad/s), fuel-economy-converter (mpg US/UK, L/100km, km/L — reciprocal, via L/100km), acceleration-converter (m/s²/g/ft/s²/Gal), density-converter (kg/m³/g/cm³/kg/L/lb/ft³). BMR/TDEE skipped, calorie-calculator covers them. 1334 tools, sitemap 1481. Production bc680d43, live-verified PASS 6/6. See `muse changes/179th-changes.md`.
+
+## Batch 180 (2026-12-16) — utils.sbs pack part 30: 6 new tools
+
+tshirt-mockup, book-cover-mockup, business-card-mockup, billboard-mockup, packaging-box-mockup, tote-bag-mockup — one native canvas scene renderer, built-in sample design or uploaded artwork, PNG download. social-font-generator skipped, fancy-text-generator covers it. 1340 tools, sitemap 1487. Production e36ae15a, live-verified PASS 6/6. See `muse changes/180th-changes.md`.
