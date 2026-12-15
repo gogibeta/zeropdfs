@@ -41855,6 +41855,344 @@ function WritingPromptTool167() {
   );
 }
 
+/* ============================================================
+   Batch 168 — utils.sbs pack part 18 (watchdog resume).
+   Dedupe by function against our 1262 tools: business-slogan-
+   generator writes slogans, not mission statements; no elevator
+   pitch writer exists; no product-description writer exists;
+   email-subject-preview previews a subject, it does not generate
+   options; no call-to-action writer exists; google-ads-preview
+   previews an ad, it does not write ad copy.
+   On-device; generators are seeded so a set can be re-checked.
+   ============================================================ */
+
+function unique168(make: () => string, wanted: number): string[] {
+  const out: string[] = [];
+  let guard = 0;
+  while (out.length < wanted && guard < wanted * 60) {
+    guard++;
+    const v = make();
+    if (v && out.indexOf(v) === -1) out.push(v);
+  }
+  return out;
+}
+function clean168(v: any, fallback: string): string {
+  const s = String(v || '').trim().replace(/\s+/g, ' ');
+  return s || fallback;
+}
+function cap168(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/* ---- Mission Statement Generator ---- */
+const MISSION_EX168 = { company: 'Northwind Studio', audience: 'small online sellers', purpose: 'make professional product photos affordable', value: 'honesty and speed', seed: '42' };
+function missions168(st: any): { text: string; count: number; firstWords: number } {
+  const company = clean168(st.company, 'Our company');
+  const audience = clean168(st.audience, 'our customers');
+  const purpose = clean168(st.purpose, 'make work easier');
+  const value = clean168(st.value, 'quality');
+  const rand = rng165(st.seed);
+  const openers = [
+    company + ' exists to ' + purpose + ' for ' + audience + '.',
+    'At ' + company + ', our mission is to ' + purpose + ' for ' + audience + '.',
+    company + ' helps ' + audience + ' by working to ' + purpose + '.',
+    'We started ' + company + ' to ' + purpose + ' for ' + audience + '.',
+  ];
+  const closers = [
+    'We do it with ' + value + ' in everything we ship.',
+    'Every decision is guided by ' + value + '.',
+    'That means putting ' + value + ' ahead of shortcuts, every time.',
+    'We measure success by the trust of ' + audience + ', earned through ' + value + '.',
+  ];
+  const out = unique168(() => pick165(rand, openers) + ' ' + pick165(rand, closers), 6);
+  return { text: out.join('\n\n') + '\n', count: out.length, firstWords: (out[0] || '').split(' ').length };
+}
+function MissionTool168() {
+  const [st, setSt] = useLocal120('zp-mission-statement-generator-168', MISSION_EX168);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => missions168(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft mission statements from who you serve, what you exist to do, and the value you will not compromise on.</p>
+      <p className="text-sm" role="status"><strong>Mission statements ready — {r.count} statements generated, first is {r.firstWords} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Company or team"><input className={inputCls} value={st.company} onChange={(e) => set('company', e.target.value)} /></Field>
+        <Field label="Who you serve"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Purpose (starts with a verb)"><input className={inputCls} value={st.purpose} onChange={(e) => set('purpose', e.target.value)} /></Field>
+        <Field label="Core value"><input className={inputCls} value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same set)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Mission statements — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy statements" />
+        <DlBtn text={r.text} filename="mission-statements.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MISSION_EX168)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Pick the one your team can repeat from memory, then trim it further. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Elevator Pitch Generator ---- */
+const PITCH_EX168 = { product: 'a photo tool for online sellers', audience: 'small shop owners', problem: 'product photos look amateur and sales suffer', benefit: 'studio-quality photos from a phone in minutes', proof: 'already used by 2,000 shops', seed: '42' };
+function pitches168(st: any): { text: string; count: number; firstWords: number } {
+  const product = clean168(st.product, 'our product');
+  const audience = clean168(st.audience, 'busy people');
+  const problem = clean168(st.problem, 'the old way is slow');
+  const benefit = clean168(st.benefit, 'a better result with less effort');
+  const proof = clean168(st.proof, 'early users love it');
+  const rand = rng165(st.seed);
+  const openers = [
+    'For ' + audience + ', ' + problem + '.',
+    cap168(audience) + ' tell us the same thing: ' + problem + '.',
+    'You know how ' + problem + '?',
+    'Most ' + audience + ' struggle because ' + problem + '.',
+  ];
+  const middles = [
+    'We built ' + product + ' so they get ' + benefit + '.',
+    'That is why we made ' + product + ' — ' + benefit + '.',
+    'Our answer is ' + product + ', giving them ' + benefit + '.',
+  ];
+  const closers = [
+    'It is ' + proof + ', and we are just getting started.',
+    'So far it is ' + proof + '.',
+    'And it works: ' + proof + '.',
+  ];
+  const out = unique168(() => pick165(rand, openers) + ' ' + pick165(rand, middles) + ' ' + pick165(rand, closers), 6);
+  return { text: out.join('\n\n') + '\n', count: out.length, firstWords: (out[0] || '').split(' ').length };
+}
+function PitchTool168() {
+  const [st, setSt] = useLocal120('zp-elevator-pitch-generator-168', PITCH_EX168);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => pitches168(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn your product, audience, problem and proof into a 30-second pitch you can say out loud.</p>
+      <p className="text-sm" role="status"><strong>Elevator pitches ready — {r.count} pitches generated, first is {r.firstWords} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Product"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Problem"><input className={inputCls} value={st.problem} onChange={(e) => set('problem', e.target.value)} /></Field>
+        <Field label="Main benefit"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Proof"><input className={inputCls} value={st.proof} onChange={(e) => set('proof', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same set)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Elevator pitches — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy pitches" />
+        <DlBtn text={r.text} filename="elevator-pitches.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PITCH_EX168)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Read your pick aloud and time it — under 45 seconds is the goal. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Product Description Generator ---- */
+const PRODDESC_EX168 = { product: 'insulated steel bottle', audience: 'commuters and hikers', feature: 'keeps drinks cold for 24 hours', material: 'brushed stainless steel', tone: 'friendly', seed: '42' };
+function productDescriptions168(st: any): { text: string; count: number; firstWords: number } {
+  const product = clean168(st.product, 'this product');
+  const audience = clean168(st.audience, 'everyday users');
+  const feature = clean168(st.feature, 'is built to last');
+  const material = clean168(st.material, 'quality materials');
+  const rand = rng165(st.seed);
+  const openers = st.tone === 'bold'
+    ? ['Meet the ' + product + ' that refuses to quit.', 'Stop settling. This ' + product + ' was made for ' + audience + '.', 'One ' + product + '. Zero compromises.']
+    : st.tone === 'premium'
+      ? ['Crafted for ' + audience + ', this ' + product + ' pairs form with function.', 'An ' + product + ' finished in ' + material + ', made to be kept, not replaced.', 'Designed with care for ' + audience + '.']
+      : ['Made for ' + audience + ', this ' + product + ' fits right into your day.', 'Say hello to your new favourite ' + product + '.', 'Built for ' + audience + ' who want things simple.'];
+  const middles = [
+    'It ' + feature + ', so you can stop thinking about it and get on with your day.',
+    'Best of all, it ' + feature + '.',
+    'The ' + material + ' build means it ' + feature + ' — day after day.',
+  ];
+  const closers = [
+    'Order yours today and feel the difference from the first use.',
+    'Add it to your bag and thank yourself later.',
+    'Join thousands of happy customers who made the switch.',
+  ];
+  const out = unique168(() => pick165(rand, openers) + ' ' + pick165(rand, middles) + ' ' + pick165(rand, closers), 6);
+  return { text: out.join('\n\n') + '\n', count: out.length, firstWords: (out[0] || '').split(' ').length };
+}
+function ProductDescTool168() {
+  const [st, setSt] = useLocal120('zp-product-description-generator-168', PRODDESC_EX168);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => productDescriptions168(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write product descriptions from the product, its audience, its best feature and its material.</p>
+      <p className="text-sm" role="status"><strong>Product descriptions ready — {r.count} descriptions generated, first is {r.firstWords} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Product"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Best feature"><input className={inputCls} value={st.feature} onChange={(e) => set('feature', e.target.value)} /></Field>
+        <Field label="Material or build"><input className={inputCls} value={st.material} onChange={(e) => set('material', e.target.value)} /></Field>
+        <Field label="Tone">
+          <select className={inputCls} value={st.tone} onChange={(e) => set('tone', e.target.value)} aria-label="Tone">
+            <option value="friendly">Friendly</option><option value="bold">Bold</option><option value="premium">Premium</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same set)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Product descriptions — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy descriptions" />
+        <DlBtn text={r.text} filename="product-descriptions.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PRODDESC_EX168)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Add your real specs and sizing below whichever description you pick. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Email Subject Generator ---- */
+const EMAILSUBJ_EX168 = { topic: 'a 20% weekend sale on running shoes', audience: 'runners', benefit: 'save before Sunday', style: 'curious', seed: '42' };
+function emailSubjects168(st: any): { text: string; count: number; longest: number } {
+  const topic = clean168(st.topic, 'our latest update');
+  const audience = clean168(st.audience, 'friends');
+  const benefit = clean168(st.benefit, 'see what is new');
+  const rand = rng165(st.seed);
+  const pool = st.style === 'direct'
+    ? [cap168(topic), cap168(benefit) + ' — ' + topic, 'For ' + audience + ': ' + topic, cap168(topic) + ' (ends soon)', 'Your invite: ' + topic, cap168(benefit)]
+    : st.style === 'urgent'
+      ? ['Last chance: ' + topic, 'Ends tonight — ' + topic, cap168(audience) + ', do not miss ' + topic, 'Final hours to ' + benefit, 'Before it is gone: ' + topic, 'Tick tock: ' + topic]
+      : ['Psst, ' + audience + ' — ' + topic, 'You will want to see this: ' + topic, 'What if you could ' + benefit + '?', cap168(topic) + '? Yes, really', 'A little surprise for ' + audience, 'Open for ' + topic];
+  const order = pool.map((t, i) => ({ t, k: rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  const out = order.slice(0, 6);
+  const lines = out.map((s) => s + '  (' + s.length + ' chars)');
+  return { text: lines.join('\n') + '\n', count: out.length, longest: Math.max.apply(null, out.map((s) => s.length)) };
+}
+function EmailSubjectTool168() {
+  const [st, setSt] = useLocal120('zp-email-subject-generator-168', EMAILSUBJ_EX168);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => emailSubjects168(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate email subject lines from your topic, audience and benefit — each one counted so it fits the inbox.</p>
+      <p className="text-sm" role="status"><strong>Email subjects ready — {r.count} subjects generated, longest is {r.longest} characters</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Topic or offer"><input className={inputCls} value={st.topic} onChange={(e) => set('topic', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Benefit or deadline"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Style">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Style">
+            <option value="curious">Curious</option><option value="direct">Direct</option><option value="urgent">Urgent</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Subject lines with character counts — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy subjects" />
+        <DlBtn text={r.text} filename="email-subjects.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(EMAILSUBJ_EX168)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Subjects under about 50 characters survive mobile inboxes best. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Call To Action Generator ---- */
+const CTA_EX168 = { action: 'start your free trial', benefit: 'no card needed', audience: 'shop owners', style: 'button', seed: '42' };
+function ctas168(st: any): { text: string; count: number; first: string } {
+  const action = clean168(st.action, 'get started');
+  const benefit = clean168(st.benefit, 'it takes a minute');
+  const audience = clean168(st.audience, 'you');
+  const rand = rng165(st.seed);
+  const pool = st.style === 'banner'
+    ? [cap168(audience) + ', ' + action + ' — ' + benefit + '.', 'Ready when you are: ' + action + ' (' + benefit + ').', cap168(action) + ' today and see why ' + audience + ' switched.', 'Join ' + audience + ' everywhere — ' + action + '.', cap168(action) + '. ' + cap168(benefit) + '.', 'Your next step is simple: ' + action + '.']
+    : st.style === 'link'
+      ? [cap168(action) + ' →', 'See how it works →', cap168(action) + ' (' + benefit + ')', 'Try it — ' + benefit, cap168(action) + ' in minutes', 'Get started, ' + benefit]
+      : [cap168(action), cap168(action) + ' now', 'Yes, ' + action, cap168(action) + ' — ' + benefit, 'Get started free', cap168(action) + ' today'];
+  const order = pool.map((t, i) => ({ t, k: rand() + i * 0.001 })).sort((a, b) => a.k - b.k).map((x) => x.t);
+  const out = order.slice(0, 6);
+  return { text: out.join('\n') + '\n', count: out.length, first: out[0] || 'none' };
+}
+function CtaTool168() {
+  const [st, setSt] = useLocal120('zp-call-to-action-generator-168', CTA_EX168);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => ctas168(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write call-to-action copy for buttons, banners and links from the action and the reassurance beside it.</p>
+      <p className="text-sm" role="status"><strong>Calls to action ready — {r.count} options generated, first is {r.first}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Action"><input className={inputCls} value={st.action} onChange={(e) => set('action', e.target.value)} /></Field>
+        <Field label="Reassurance"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Format">
+          <select className={inputCls} value={st.style} onChange={(e) => set('style', e.target.value)} aria-label="Format">
+            <option value="button">Button</option><option value="banner">Banner line</option><option value="link">Text link</option>
+          </select>
+        </Field>
+        <Field label="Seed (same seed = same order)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Call-to-action options — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy options" />
+        <DlBtn text={r.text} filename="calls-to-action.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Shuffle order</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CTA_EX168)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">One clear action per page beats three competing ones. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Ad Copy Generator ---- */
+const ADCOPY_EX168 = { product: 'trail running shoes', audience: 'weekend runners', benefit: 'grip on wet rock', offer: '20% off this weekend', seed: '42' };
+function adCopies168(st: any): { text: string; count: number; firstHeadline: string } {
+  const product = clean168(st.product, 'our product');
+  const audience = clean168(st.audience, 'everyone');
+  const benefit = clean168(st.benefit, 'a better day');
+  const offer = clean168(st.offer, 'shop now');
+  const rand = rng165(st.seed);
+  const headlines = [
+    cap168(product) + ' built for ' + audience,
+    cap168(benefit) + ', every single run',
+    cap168(offer) + ' — ' + product,
+    cap168(audience) + ', meet your new ' + product,
+  ];
+  const bodies = [
+    'Designed for ' + audience + ' who want ' + benefit + '. ' + cap168(offer) + '.',
+    'Get ' + benefit + ' without the premium price tag. ' + cap168(offer) + ' while stock lasts.',
+    'Join thousands of ' + audience + ' who switched for ' + benefit + '. ' + cap168(offer) + '.',
+  ];
+  const out = unique168(() => pick165(rand, headlines) + '\n' + pick165(rand, bodies), 6);
+  return { text: out.join('\n\n') + '\n', count: out.length, firstHeadline: (out[0] || '').split('\n')[0] };
+}
+function AdCopyTool168() {
+  const [st, setSt] = useLocal120('zp-ad-copy-generator-168', ADCOPY_EX168);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => adCopies168(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Draft ad headlines with matching body copy from your product, audience, benefit and offer.</p>
+      <p className="text-sm" role="status"><strong>Ad copy ready — {r.count} ads generated, first headline is {r.firstHeadline}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Product"><input className={inputCls} value={st.product} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Audience"><input className={inputCls} value={st.audience} onChange={(e) => set('audience', e.target.value)} /></Field>
+        <Field label="Main benefit"><input className={inputCls} value={st.benefit} onChange={(e) => set('benefit', e.target.value)} /></Field>
+        <Field label="Offer"><input className={inputCls} value={st.offer} onChange={(e) => set('offer', e.target.value)} /></Field>
+        <Field label="Seed (same seed = same set)"><input className={inputCls} inputMode="numeric" value={st.seed} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Ad copy sets — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy ad copy" />
+        <DlBtn text={r.text} filename="ad-copy.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', String((parseInt(st.seed, 10) || 42) + 1))}>Generate again</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ADCOPY_EX168)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Check each network&apos;s character limits before you publish. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -42235,6 +42573,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'resume-bullet-generator': return <ResumeBulletTool167 />;
     case 'linkedin-headline-generator': return <LinkedinHeadlineTool167 />;
     case 'writing-prompt-generator': return <WritingPromptTool167 />;
+    case 'mission-statement-generator': return <MissionTool168 />;
+    case 'elevator-pitch-generator': return <PitchTool168 />;
+    case 'product-description-generator': return <ProductDescTool168 />;
+    case 'email-subject-generator': return <EmailSubjectTool168 />;
+    case 'call-to-action-generator': return <CtaTool168 />;
+    case 'ad-copy-generator': return <AdCopyTool168 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
