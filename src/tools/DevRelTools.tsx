@@ -35725,6 +35725,326 @@ function EventCountdownTool150() {
   );
 }
 
+/* ============================================================
+   BATCH 151 — utils.sbs pack (watchdog resume 2026-12-15).
+   Dedupe by function: no acronym maker existed (name generators
+   invent names, none initialises a phrase); unit-converter covers
+   length/weight/temperature, not angles or kitchen measures;
+   geometry had ratio/aspect only, no circle or cylinder solver;
+   add-days already offsets a date, so it was dropped
+   pre-deploy and triangle-calculator built instead. On-device.
+   ============================================================ */
+const fmt151 = (n: number, d = 4) => {
+  if (!Number.isFinite(n)) return '—';
+  const r = Math.round(n * Math.pow(10, d)) / Math.pow(10, d);
+  return r.toLocaleString('en-IN', { maximumFractionDigits: d });
+};
+
+/* ---- Acronym Generator (initials of a phrase, small words optional) ---- */
+const ACRONYM_EX151 = { phrase: 'National Aeronautics and Space Administration', skip: 'yes' };
+function AcronymTool151() {
+  const [st, setSt] = useLocal120('zp-acronym-151', ACRONYM_EX151);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const small = new Set(['and', 'of', 'the', 'for', 'to', 'in', 'on', 'a', 'an', 'de', 'la', 'le', '&']);
+    const words = String(st.phrase || '').replace(/[^A-Za-z0-9\s&'-]/g, ' ').split(/\s+/).filter(Boolean);
+    const kept = st.skip === 'yes' ? words.filter((w) => !small.has(w.toLowerCase())) : words;
+    const use = kept.length ? kept : words;
+    const acronym = use.map((w) => w.charAt(0).toUpperCase()).join('');
+    const dotted = acronym.split('').join('.') + (acronym ? '.' : '');
+    const full = words.map((w) => w.charAt(0).toUpperCase()).join('');
+    const pronounceable = /[AEIOU]/.test(acronym) && acronym.length >= 3;
+    const text = [
+      acronym + ' — ' + (st.phrase || '').trim(),
+      'With dots: ' + dotted,
+      'Letters: ' + acronym.split('').join(' · '),
+      'From ' + use.length + ' of ' + words.length + ' words' + (st.skip === 'yes' && full !== acronym ? ' (keeping every word gives ' + full + ')' : ''),
+      pronounceable ? 'It has a vowel, so it can be said as a word.' : 'No vowel in the middle — it will be spelled out letter by letter.',
+    ].join('\n');
+    return { acronym, dotted, words: words.length, kept: use.length, full, pronounceable, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a phrase, organisation or project name into its acronym — with the option to drop small words like and, of and the, the way NASA and UNESCO do.</p>
+      <p className="text-sm" role="status"><strong>{r.acronym || '—'}</strong> — from {r.kept} of {r.words} words{r.pronounceable ? ', pronounceable as a word' : ''}.</p>
+      <Field label="Phrase or name"><input className={inputCls} value={st.phrase} onChange={(e) => set('phrase', e.target.value)} /></Field>
+      <Field label="Small words (and, of, the…)">
+        <select className={inputCls} value={st.skip} onChange={(e) => set('skip', e.target.value)}>
+          <option value="yes">Skip them</option>
+          <option value="no">Keep every word</option>
+        </select>
+      </Field>
+      <Output label="Acronym — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy acronym" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ACRONYM_EX151)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Angle Converter (degrees / radians / gradians / turns / arc) ---- */
+const ANGLE_UNITS151: Record<string, { label: string; deg: number }> = {
+  deg: { label: 'Degrees (°)', deg: 1 },
+  rad: { label: 'Radians (rad)', deg: 180 / Math.PI },
+  grad: { label: 'Gradians (gon)', deg: 0.9 },
+  turn: { label: 'Turns / revolutions', deg: 360 },
+  arcmin: { label: 'Arcminutes (′)', deg: 1 / 60 },
+  arcsec: { label: 'Arcseconds (″)', deg: 1 / 3600 },
+};
+const ANGLE_EX151 = { value: '180', from: 'deg' };
+function AngleTool151() {
+  const [st, setSt] = useLocal120('zp-angle-151', ANGLE_EX151);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const v = num150(st.value);
+    const degrees = v * (ANGLE_UNITS151[st.from]?.deg ?? 1);
+    const rows = Object.entries(ANGLE_UNITS151).map(([k, u]) => ({ k, label: u.label, val: degrees / u.deg }));
+    const norm = ((degrees % 360) + 360) % 360;
+    const text = [
+      fmt151(v) + ' ' + (ANGLE_UNITS151[st.from]?.label || st.from) + ' =',
+      ...rows.map((x) => '• ' + x.label + ': ' + fmt151(x.val, 6)),
+      'Same direction within one turn: ' + fmt151(norm) + '° (' + fmt151(norm * Math.PI / 180, 6) + ' rad).',
+    ].join('\n');
+    return { degrees, rows, norm, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert an angle between degrees, radians, gradians, turns, arcminutes and arcseconds — the units maths, surveying and astronomy each insist on.</p>
+      <p className="text-sm" role="status"><strong>{fmt151(r.degrees)}° = {fmt151(r.degrees * Math.PI / 180, 6)} rad</strong> — {fmt151(r.degrees / 360, 6)} of a full turn.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Value"><input className={inputCls} inputMode="decimal" value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="From unit">
+          <select className={inputCls} value={st.from} onChange={(e) => set('from', e.target.value)}>
+            {Object.entries(ANGLE_UNITS151).map(([k, u]) => <option key={k} value={k}>{u.label}</option>)}
+          </select>
+        </Field>
+      </div>
+      <Output label="Every unit — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy conversions" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ANGLE_EX151)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A full turn is 360° = 2π rad = 400 gon. Runs on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Cooking Converter (cups / spoons / ml / grams by ingredient) ---- */
+const COOK_ING151: Record<string, { label: string; gPerCup: number }> = {
+  water: { label: 'Water / milk', gPerCup: 240 },
+  flour: { label: 'Flour (all-purpose)', gPerCup: 120 },
+  sugar: { label: 'Sugar (granulated)', gPerCup: 200 },
+  butter: { label: 'Butter', gPerCup: 227 },
+  rice: { label: 'Rice (uncooked)', gPerCup: 185 },
+  cocoa: { label: 'Cocoa powder', gPerCup: 100 },
+  honey: { label: 'Honey', gPerCup: 340 },
+  oil: { label: 'Oil', gPerCup: 218 },
+};
+const COOK_EX151 = { amount: '2', from: 'cup', ingredient: 'flour' };
+function CookingTool151() {
+  const [st, setSt] = useLocal120('zp-cooking-151', COOK_EX151);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const amt = Math.max(0, num150(st.amount));
+    const ing = COOK_ING151[st.ingredient] || COOK_ING151.water;
+    const gPerMl = ing.gPerCup / 240;
+    const volMl: Record<string, number> = { cup: 240, tbsp: 15, tsp: 5, ml: 1, litre: 1000, floz: 29.5735 };
+    const wtG: Record<string, number> = { gram: 1, oz: 28.3495, lb: 453.592 };
+    let ml = 0; let grams = 0;
+    if (volMl[st.from]) { ml = amt * volMl[st.from]; grams = ml * gPerMl; }
+    else { grams = amt * (wtG[st.from] || 1); ml = gPerMl > 0 ? grams / gPerMl : 0; }
+    const rows: Array<[string, string]> = [
+      ['Cups', fmt151(ml / 240, 3)], ['Tablespoons', fmt151(ml / 15, 2)], ['Teaspoons', fmt151(ml / 5, 2)],
+      ['Millilitres', fmt151(ml, 1)], ['Litres', fmt151(ml / 1000, 4)], ['Fluid ounces', fmt151(ml / 29.5735, 2)],
+      ['Grams (' + ing.label.toLowerCase() + ')', fmt151(grams, 1)], ['Ounces (weight)', fmt151(grams / 28.3495, 2)],
+      ['Pounds', fmt151(grams / 453.592, 3)],
+    ];
+    const text = [
+      fmt151(amt, 3) + ' ' + st.from + ' of ' + ing.label.toLowerCase() + ' =',
+      ...rows.map(([k, v]) => '• ' + k + ': ' + v),
+      'Weight uses ' + ing.gPerCup + ' g per cup for ' + ing.label.toLowerCase() + '; scooped vs spooned flour can vary by 20%.',
+    ].join('\n');
+    return { ml, grams, rows, ing, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert recipe amounts between cups, spoons, millilitres and grams — grams depend on the ingredient, so pick it and the density is handled for you.</p>
+      <p className="text-sm" role="status"><strong>{fmt151(r.ml, 1)} ml, about {fmt151(r.grams, 1)} g</strong> of {r.ing.label.toLowerCase()} — {fmt151(r.ml / 240, 3)} cups.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Amount"><input className={inputCls} inputMode="decimal" value={st.amount} onChange={(e) => set('amount', e.target.value)} /></Field>
+        <Field label="From unit">
+          <select className={inputCls} value={st.from} onChange={(e) => set('from', e.target.value)}>
+            <option value="cup">Cups</option><option value="tbsp">Tablespoons</option><option value="tsp">Teaspoons</option>
+            <option value="ml">Millilitres</option><option value="litre">Litres</option><option value="floz">Fluid ounces</option>
+            <option value="gram">Grams</option><option value="oz">Ounces (weight)</option><option value="lb">Pounds</option>
+          </select>
+        </Field>
+        <Field label="Ingredient (for grams)">
+          <select className={inputCls} value={st.ingredient} onChange={(e) => set('ingredient', e.target.value)}>
+            {Object.entries(COOK_ING151).map(([k, u]) => <option key={k} value={k}>{u.label} — {u.gPerCup} g/cup</option>)}
+          </select>
+        </Field>
+      </div>
+      <Output label="Every measure — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy conversions" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(COOK_EX151)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">US cup = 240 ml here. Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Circle Calculator (any one value in, the rest out) ---- */
+const CIRCLE_EX151 = { given: 'radius', value: '10', unit: 'cm' };
+function CircleTool151() {
+  const [st, setSt] = useLocal120('zp-circle-151', CIRCLE_EX151);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const v = Math.max(0, num150(st.value));
+    let radius = v;
+    if (st.given === 'diameter') radius = v / 2;
+    else if (st.given === 'circumference') radius = v / (2 * Math.PI);
+    else if (st.given === 'area') radius = Math.sqrt(v / Math.PI);
+    const diameter = radius * 2;
+    const circumference = 2 * Math.PI * radius;
+    const area = Math.PI * radius * radius;
+    const u = st.unit || 'cm';
+    const text = [
+      'Circle with ' + st.given + ' ' + fmt151(v) + ' ' + u + (st.given === 'area' ? '²' : ''),
+      '• Radius: ' + fmt151(radius) + ' ' + u,
+      '• Diameter: ' + fmt151(diameter) + ' ' + u,
+      '• Circumference: ' + fmt151(circumference) + ' ' + u,
+      '• Area: ' + fmt151(area) + ' ' + u + '²',
+      '• Semicircle area: ' + fmt151(area / 2) + ' ' + u + '² · quarter: ' + fmt151(area / 4) + ' ' + u + '²',
+    ].join('\n');
+    return { radius, diameter, circumference, area, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Give any one circle measurement — radius, diameter, circumference or area — and get the other three worked out.</p>
+      <p className="text-sm" role="status"><strong>Area {fmt151(r.area)} {st.unit}², circumference {fmt151(r.circumference)} {st.unit}</strong> — radius {fmt151(r.radius)} {st.unit}, diameter {fmt151(r.diameter)} {st.unit}.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="I know the">
+          <select className={inputCls} value={st.given} onChange={(e) => set('given', e.target.value)}>
+            <option value="radius">Radius</option><option value="diameter">Diameter</option>
+            <option value="circumference">Circumference</option><option value="area">Area</option>
+          </select>
+        </Field>
+        <Field label="Value"><input className={inputCls} inputMode="decimal" value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="Unit"><input className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CIRCLE_EX151)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Cylinder Calculator (volume and surface from radius + height) ---- */
+const CYLINDER_EX151 = { radius: '5', height: '12', unit: 'cm' };
+function CylinderTool151() {
+  const [st, setSt] = useLocal120('zp-cylinder-151', CYLINDER_EX151);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const radius = Math.max(0, num150(st.radius));
+    const height = Math.max(0, num150(st.height));
+    const base = Math.PI * radius * radius;
+    const volume = base * height;
+    const lateral = 2 * Math.PI * radius * height;
+    const total = lateral + 2 * base;
+    const u = st.unit || 'cm';
+    const text = [
+      'Cylinder: radius ' + fmt151(radius) + ' ' + u + ', height ' + fmt151(height) + ' ' + u,
+      '• Volume: ' + fmt151(volume) + ' ' + u + '³' + (u === 'cm' ? ' (' + fmt151(volume / 1000, 3) + ' litres)' : ''),
+      '• Base area: ' + fmt151(base) + ' ' + u + '²',
+      '• Curved (lateral) surface: ' + fmt151(lateral) + ' ' + u + '²',
+      '• Total surface (with both ends): ' + fmt151(total) + ' ' + u + '²',
+      '• Open-top surface (one end): ' + fmt151(lateral + base) + ' ' + u + '²',
+    ].join('\n');
+    return { volume, base, lateral, total, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Cylinder volume and surface area from radius and height — tank capacity, tin labels, pipe and drum sums.</p>
+      <p className="text-sm" role="status"><strong>Volume {fmt151(r.volume)} {st.unit}³</strong> — total surface {fmt151(r.total)} {st.unit}², curved side {fmt151(r.lateral)} {st.unit}².</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Radius"><input className={inputCls} inputMode="decimal" value={st.radius} onChange={(e) => set('radius', e.target.value)} /></Field>
+        <Field label="Height"><input className={inputCls} inputMode="decimal" value={st.height} onChange={(e) => set('height', e.target.value)} /></Field>
+        <Field label="Unit"><input className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CYLINDER_EX151)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Radius is half the diameter. Runs on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Triangle Calculator (three sides in, area + angles out) ---- */
+const TRIANGLE_EX151 = { a: '3', b: '4', c: '5', unit: 'cm' };
+function TriangleTool151() {
+  const [st, setSt] = useLocal120('zp-triangle-151', TRIANGLE_EX151);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => {
+    const a = Math.max(0, num150(st.a));
+    const b = Math.max(0, num150(st.b));
+    const c = Math.max(0, num150(st.c));
+    const valid = a > 0 && b > 0 && c > 0 && a + b > c && a + c > b && b + c > a;
+    const perimeter = a + b + c;
+    const semi = perimeter / 2;
+    const area = valid ? Math.sqrt(Math.max(0, semi * (semi - a) * (semi - b) * (semi - c))) : 0;
+    const ang = (x: number, y: number, z: number) => {
+      const v = (y * y + z * z - x * x) / (2 * y * z);
+      return Math.acos(Math.min(1, Math.max(-1, v))) * 180 / Math.PI;
+    };
+    const A = valid ? ang(a, b, c) : 0;
+    const B = valid ? ang(b, a, c) : 0;
+    const C = valid ? 180 - A - B : 0;
+    const sides = [a, b, c].sort((x, y) => x - y);
+    const kind = !valid ? 'not a triangle'
+      : a === b && b === c ? 'equilateral'
+      : a === b || b === c || a === c ? 'isosceles' : 'scalene';
+    const right = valid && Math.abs(sides[0] * sides[0] + sides[1] * sides[1] - sides[2] * sides[2]) < 1e-9;
+    const u = st.unit || 'cm';
+    const text = valid ? [
+      'Triangle sides ' + fmt151(a) + ', ' + fmt151(b) + ', ' + fmt151(c) + ' ' + u + ' — ' + kind + (right ? ', right-angled' : ''),
+      '• Area: ' + fmt151(area) + ' ' + u + '²',
+      '• Perimeter: ' + fmt151(perimeter) + ' ' + u + ' (semiperimeter ' + fmt151(semi) + ' ' + u + ')',
+      '• Angles opposite a/b/c: ' + fmt151(A, 2) + '°, ' + fmt151(B, 2) + '°, ' + fmt151(C, 2) + '°',
+      '• Height on side c: ' + fmt151(c > 0 ? 2 * area / c : 0) + ' ' + u,
+      '• Inradius: ' + fmt151(semi > 0 ? area / semi : 0) + ' ' + u + ' · circumradius: ' + fmt151(area > 0 ? a * b * c / (4 * area) : 0) + ' ' + u,
+    ].join('\n') : 'Those three sides cannot form a triangle — each side must be shorter than the other two added together.';
+    return { valid, area, perimeter, A, B, C, kind, right, text };
+  }, [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Three side lengths in, everything else out — area by Heron's formula, all three angles, perimeter, heights and the in/circumradius.</p>
+      <p className="text-sm" role="status">{r.valid
+        ? <><strong>Area {fmt151(r.area)} {st.unit}², perimeter {fmt151(r.perimeter)} {st.unit}</strong> — {r.kind}{r.right ? ', right-angled' : ''}, angles {fmt151(r.A, 1)}° / {fmt151(r.B, 1)}° / {fmt151(r.C, 1)}°.</>
+        : <strong>Those sides cannot form a triangle.</strong>}</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Side a"><input className={inputCls} inputMode="decimal" value={st.a} onChange={(e) => set('a', e.target.value)} /></Field>
+        <Field label="Side b"><input className={inputCls} inputMode="decimal" value={st.b} onChange={(e) => set('b', e.target.value)} /></Field>
+        <Field label="Side c"><input className={inputCls} inputMode="decimal" value={st.c} onChange={(e) => set('c', e.target.value)} /></Field>
+        <Field label="Unit"><input className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)} /></Field>
+      </div>
+      <Output label="Results — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy results" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TRIANGLE_EX151)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
 
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
@@ -36004,6 +36324,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'instagram-line-breaks': return <InstagramLineBreaksTool150 />;
     case 'hashtag-generator': return <HashtagGeneratorTool150 />;
     case 'event-countdown': return <EventCountdownTool150 />;
+    case 'acronym-generator': return <AcronymTool151 />;
+    case 'angle-converter': return <AngleTool151 />;
+    case 'cooking-converter': return <CookingTool151 />;
+    case 'circle-calculator': return <CircleTool151 />;
+    case 'cylinder-calculator': return <CylinderTool151 />;
+    case 'triangle-calculator': return <TriangleTool151 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
