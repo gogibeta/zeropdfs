@@ -1450,3 +1450,7 @@ app-store-screenshot-mockup, play-store-screenshot-mockup, desktop-monitor-mocku
 ## Batch 182 (2026-12-16) — utils.sbs pack part 32: 6 new tools
 
 polaroid-frame, instagram-story-mockup, ringtone-maker, audio-equalizer, caption-generator, story-starter-generator — all on-device with built-in samples, PNG/WAV/text export. color-eyedropper/compare-files/youtube-thumbnail-grabber/handle-generator/hashtag-set-generator/grammar-cleanup skipped (image-color-picker/file-compare/youtube-thumbnail-downloader/username-generator/hashtag-generator/grammar-fixer cover them). 1352 tools, sitemap 1499. Production 6eb6f202, live-verified PASS 6/6. See `muse changes/182nd-changes.md`.
+
+## Batch 183 (2026-12-16) — utils.sbs pack part 33: 6 new tools
+
+twitter-card-generator, team-picker, fake-name-generator, vintage-photo, unicode-lookup, youtube-title-generator — all on-device with built-in samples, PNG/text export. excel-viewer/pdf-form-fields/document-outline/shorten-text/article-outline-generator/social-text-cleaner skipped (xlsx-viewer/fill-pdf-form/heading-analyzer/shorten-content/blog-outline-generator/text-cleaner cover them). 1358 tools, sitemap 1505. Production b351ca95, live-verified PASS 6/6. See `muse changes/183rd-changes.md`.
