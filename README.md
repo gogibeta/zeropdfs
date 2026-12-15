@@ -1322,3 +1322,7 @@ csv-to-xml (quoted cells, escaped XML, valid tags), xml-to-csv (repeating record
 ## Batch 150 (2026-12-15) — school4geeks pack part 1: 6 new tools
 
 loan-eligibility-calculator (income + FOIR back to max EMI and loan), rd-calculator (recurring deposit, quarterly compounding), rate-card-maker (creator brand-deal card with per-1,000-views cost), instagram-line-breaks (invisible separators keep caption paragraphs), hashtag-generator (deduplicated set built from topics, cap 30), event-countdown (live countdown to a named date with share text). Other school4geeks slug-missing tools checked are SAME under our slugs, skipped. 1160 tools, sitemap 1306. Production 93dae3fb, live-verified PASS 6/6. See `muse changes/150th-changes.md`.
+
+## Batch 151 (2026-12-15) — utils.sbs pack: 6 new tools
+
+acronym-generator (initials of a phrase, small words optional), angle-converter (degrees/radians/gradians/turns/arcminutes/arcseconds), cooking-converter (cups/spoons/ml/grams by ingredient density), circle-calculator (any one measurement in, the rest out), cylinder-calculator (volume and surface from radius + height), triangle-calculator (three sides in, area/angles/perimeter out). add-days-to-date dropped pre-deploy as a duplicate of add-days. 1166 tools, sitemap 1312. Production 3a62a3c7, live-verified PASS 6/6. See `muse changes/151st-changes.md`.
