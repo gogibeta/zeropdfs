@@ -9826,6 +9826,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate eight story opening lines from a genre, hero, setting and one charged object.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "twitter-card-generator",
+    "name": "Twitter Card Generator",
+    "desc": "Generate Twitter / X card meta tags with a live preview and title and description length checks.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "team-picker",
+    "name": "Team Picker",
+    "desc": "Split a roster into balanced teams with a snake-style deal, then reshuffle, copy or download the split.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fake-name-generator",
+    "name": "Fake Name Generator",
+    "desc": "Generate one complete fictional identity with reserved example email and 555 phone for test data.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vintage-photo",
+    "name": "Vintage Photo",
+    "desc": "Apply an old-film look with fade, grain, vignette and warmth, using decade presets, and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "unicode-lookup",
+    "name": "Unicode Lookup",
+    "desc": "Look up Unicode characters by name, group or code point, with HTML entity and JavaScript escape.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "youtube-title-generator",
+    "name": "YouTube Title Generator",
+    "desc": "Generate ten YouTube title options from a topic and keyword, with character counts for truncation.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
   }
 ];
 
