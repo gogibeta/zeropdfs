@@ -38133,6 +38133,396 @@ function MetaViewportTool157() {
 }
 
 
+
+/* ============================================================
+   Batch 158 — utils.sbs pack part 8 (watchdog resume).
+   Dedupe by function against our 1202 tools: twitter-card is
+   covered by meta-tag-generator / open-graph-generator,
+   list-shuffler by shuffle-lines, team-picker by
+   team-generator, sort-words/reverse-words by sort-lines /
+   reverse-text, hreflang by hreflang-tag-generator,
+   invisible-character by invisible-characters, password
+   entropy by password-entropy-analyzer (SAME, skipped).
+   No CSS-variables, responsive-breakpoint, z-index,
+   JSON-size, special-character or meeting-notes tool existed.
+   On-device.
+   ============================================================ */
+
+/* ---- CSS Variables Generator ---- */
+const CSSVARS_EX158 = {
+  tokens: 'primary: #3a95f5\nprimary-hover: #2f7fd6\nsurface: #161618\ntext: #f2f2f4\nmuted: #9a9aa0\nborder: #323238\nradius: 12px\nspace: 16px',
+  prefix: '', scope: ':root',
+};
+function cssVars158(st: any): { css: string; usage: string; count: number; bad: string[] } {
+  const prefix = String(st.prefix || '').trim().replace(/^-+/, '').replace(/[^a-zA-Z0-9-]/g, '-');
+  const vars: string[] = [];
+  const usage: string[] = [];
+  const bad: string[] = [];
+  for (const raw of String(st.tokens || '').split('\n')) {
+    const line = raw.trim().replace(/;$/, '');
+    if (!line) continue;
+    const m = line.match(/^(?:--)?([a-zA-Z][a-zA-Z0-9_-]*)\s*[:=]\s*(.+)$/);
+    if (!m) { bad.push(line); continue; }
+    const name = '--' + (prefix ? prefix + '-' : '') + m[1].replace(/_/g, '-').toLowerCase();
+    vars.push('  ' + name + ': ' + m[2].trim() + ';');
+    usage.push(name + '  →  var(' + name + ')');
+  }
+  const scope = st.scope === 'dark' ? '[data-theme="dark"]' : st.scope === 'light' ? '[data-theme="light"]' : ':root';
+  return { css: scope + ' {\n' + vars.join('\n') + '\n}', usage: usage.join('\n'), count: vars.length, bad };
+}
+function CssVariablesTool158() {
+  const [st, setSt] = useLocal120('zp-css-variables-158', CSSVARS_EX158);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => cssVars158(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn design tokens — colours, spacing, radii — into CSS custom properties you can paste into your stylesheet, with a var() usage list.</p>
+      <p className="text-sm" role="status"><strong>CSS variables ready — {r.count} tokens</strong>{r.bad.length ? ', ' + r.bad.length + ' line(s) skipped (use name: value)' : ''}.</p>
+      <Field label="Tokens — one per line, name: value">
+        <textarea className={inputCls} rows={8} value={st.tokens} onChange={(e) => set('tokens', e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Prefix (optional, e.g. app)"><input className={inputCls} value={st.prefix} onChange={(e) => set('prefix', e.target.value)} /></Field>
+        <Field label="Scope">
+          <select className={inputCls} value={st.scope} onChange={(e) => set('scope', e.target.value)} aria-label="Scope">
+            <option value=":root">:root (global)</option>
+            <option value="dark">[data-theme=&quot;dark&quot;]</option>
+            <option value="light">[data-theme=&quot;light&quot;]</option>
+          </select>
+        </Field>
+      </div>
+      <Output label="CSS — updates as you type" text={r.css} />
+      <Output label="Use them like this" text={r.usage} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.css} label="Copy CSS" />
+        <DlBtn text={r.css} filename="variables.css" label="Download .css" type="text/css" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSSVARS_EX158)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Responsive Breakpoint Generator ---- */
+const BP_EX158 = { preset: 'tailwind', custom: '480, 768, 1024, 1280', approach: 'min', unit: 'px', root: '16' };
+const BP_PRESETS158: Record<string, { name: string; px: number }[]> = {
+  tailwind: [{ name: 'sm', px: 640 }, { name: 'md', px: 768 }, { name: 'lg', px: 1024 }, { name: 'xl', px: 1280 }, { name: '2xl', px: 1536 }],
+  bootstrap: [{ name: 'sm', px: 576 }, { name: 'md', px: 768 }, { name: 'lg', px: 992 }, { name: 'xl', px: 1200 }, { name: 'xxl', px: 1400 }],
+  material: [{ name: 'small', px: 600 }, { name: 'medium', px: 905 }, { name: 'large', px: 1240 }, { name: 'xlarge', px: 1440 }],
+};
+function breakpoints158(st: any): { css: string; count: number } {
+  let points = BP_PRESETS158[st.preset];
+  if (!points) {
+    points = String(st.custom || '').split(/[,\s]+/).map((x) => parseFloat(x)).filter((n) => isFinite(n) && n > 0)
+      .sort((a, b) => a - b).map((px, i) => ({ name: 'bp' + (i + 1), px }));
+  }
+  const root = Math.max(1, num150(st.root, 16));
+  const fmt = (px: number) => st.unit === 'em' ? (Math.round((px / root) * 1000) / 1000) + 'em' : px + 'px';
+  const blocks = points.map((p, i) => {
+    if (st.approach === 'max') {
+      const next = points[i + 1];
+      const upper = next ? next.px - 0.02 : p.px;
+      return '/* ' + p.name + ' and below */\n@media (max-width: ' + fmt(Math.round(upper * 100) / 100) + ') {\n  /* styles */\n}';
+    }
+    return '/* ' + p.name + ' — ' + p.px + 'px and up */\n@media (min-width: ' + fmt(p.px) + ') {\n  /* styles */\n}';
+  });
+  return { css: blocks.join('\n\n'), count: points.length };
+}
+function BreakpointsTool158() {
+  const [st, setSt] = useLocal120('zp-breakpoints-158', BP_EX158);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => breakpoints158(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate a clean set of responsive media queries — Tailwind, Bootstrap, Material or your own widths — mobile-first or desktop-first, in px or em.</p>
+      <p className="text-sm" role="status"><strong>Breakpoints ready — {r.count} media queries</strong> ({st.approach === 'max' ? 'max-width, desktop-first' : 'min-width, mobile-first'}).</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Preset">
+          <select className={inputCls} value={st.preset} onChange={(e) => set('preset', e.target.value)} aria-label="Preset">
+            <option value="tailwind">Tailwind (640 / 768 / 1024 / 1280 / 1536)</option>
+            <option value="bootstrap">Bootstrap (576 / 768 / 992 / 1200 / 1400)</option>
+            <option value="material">Material (600 / 905 / 1240 / 1440)</option>
+            <option value="custom">Custom widths</option>
+          </select>
+        </Field>
+        <Field label="Custom widths (px, comma separated)"><input className={inputCls} value={st.custom} onChange={(e) => set('custom', e.target.value)} /></Field>
+        <Field label="Approach">
+          <select className={inputCls} value={st.approach} onChange={(e) => set('approach', e.target.value)} aria-label="Approach">
+            <option value="min">Mobile-first (min-width)</option>
+            <option value="max">Desktop-first (max-width)</option>
+          </select>
+        </Field>
+        <Field label="Unit">
+          <select className={inputCls} value={st.unit} onChange={(e) => set('unit', e.target.value)} aria-label="Unit">
+            <option value="px">px</option>
+            <option value="em">em (respects user font size)</option>
+          </select>
+        </Field>
+        <Field label="Root font size for em (px)"><input className={inputCls} inputMode="numeric" value={st.root} onChange={(e) => set('root', e.target.value)} /></Field>
+      </div>
+      <Output label="Media queries — updates as you pick" text={r.css} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.css} label="Copy media queries" />
+        <DlBtn text={r.css} filename="breakpoints.css" label="Download .css" type="text/css" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BP_EX158)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Z-Index Manager ---- */
+const ZINDEX_EX158 = { layers: 'base\ndropdown\nsticky\nheader\noverlay\nmodal\ntoast\ntooltip', base: '10', step: '10' };
+function zIndex158(st: any): { css: string; count: number; top: number } {
+  const base = Math.floor(num150(st.base, 10));
+  const step = Math.max(1, Math.floor(num150(st.step, 10)));
+  const names = lines150(st.layers).map((x) => x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')).filter(Boolean);
+  const vars = names.map((n, i) => '  --z-' + n + ': ' + (base + i * step) + ';');
+  const classes = names.map((n) => '.z-' + n + ' { z-index: var(--z-' + n + '); }');
+  return {
+    css: ':root {\n' + vars.join('\n') + '\n}\n\n' + classes.join('\n'),
+    count: names.length,
+    top: names.length ? base + (names.length - 1) * step : base,
+  };
+}
+function ZIndexTool158() {
+  const [st, setSt] = useLocal120('zp-z-index-158', ZINDEX_EX158);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => zIndex158(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Stop guessing z-index values. List your layers bottom to top and get a named scale as CSS variables — room between each layer for one-offs.</p>
+      <p className="text-sm" role="status"><strong>Z-index scale ready — {r.count} layers</strong>, top layer at {r.top}.</p>
+      <Field label="Layers — one per line, bottom first">
+        <textarea className={inputCls} rows={8} value={st.layers} onChange={(e) => set('layers', e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="First value"><input className={inputCls} inputMode="numeric" value={st.base} onChange={(e) => set('base', e.target.value)} /></Field>
+        <Field label="Step between layers"><input className={inputCls} inputMode="numeric" value={st.step} onChange={(e) => set('step', e.target.value)} /></Field>
+      </div>
+      <Output label="CSS variables and classes — updates as you type" text={r.css} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.css} label="Copy CSS" />
+        <DlBtn text={r.css} filename="z-index.css" label="Download .css" type="text/css" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ZINDEX_EX158)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Remember: z-index only competes inside the same stacking context — a child can never escape its parent. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- JSON Size Analyzer ---- */
+const JSONSIZE_EX158 = {
+  json: '{\n  "user": { "id": 42, "name": "Satwik", "roles": ["admin", "editor"] },\n  "posts": [\n    { "id": 1, "title": "Hello world", "tags": ["intro", "news"], "views": 1204 },\n    { "id": 2, "title": "Second post with a longer title", "tags": ["update"], "views": 318 }\n  ],\n  "settings": { "theme": "dark", "notifications": true, "digest": null }\n}',
+};
+function jsonSize158(text: string): { ok: boolean; error?: string; bytes: number; minBytes: number; keys: number; depth: number; nodes: number; report: string } {
+  let data: any;
+  try { data = JSON.parse(text); } catch (e: any) {
+    return { ok: false, error: String(e && e.message ? e.message : e), bytes: 0, minBytes: 0, keys: 0, depth: 0, nodes: 0, report: '' };
+  }
+  const enc = new TextEncoder();
+  const bytes = enc.encode(text).length;
+  const minified = JSON.stringify(data);
+  const minBytes = enc.encode(minified).length;
+  let keys = 0, nodes = 0, depth = 0, strings = 0, stringChars = 0, numbers = 0, bools = 0, nulls = 0, arrays = 0, objects = 0;
+  const walk = (v: any, d: number) => {
+    nodes++;
+    depth = Math.max(depth, d);
+    if (v === null) { nulls++; return; }
+    if (Array.isArray(v)) { arrays++; v.forEach((x) => walk(x, d + 1)); return; }
+    if (typeof v === 'object') {
+      objects++;
+      for (const k of Object.keys(v)) { keys++; walk(v[k], d + 1); }
+      return;
+    }
+    if (typeof v === 'string') { strings++; stringChars += v.length; }
+    else if (typeof v === 'number') numbers++;
+    else if (typeof v === 'boolean') bools++;
+  };
+  walk(data, 1);
+  const top: { k: string; b: number }[] = [];
+  if (data && typeof data === 'object' && !Array.isArray(data)) {
+    for (const k of Object.keys(data)) top.push({ k, b: enc.encode(JSON.stringify(data[k])).length });
+    top.sort((a, b) => b.b - a.b);
+  }
+  const kb = (n: number) => n < 1024 ? n + ' B' : (Math.round((n / 1024) * 10) / 10) + ' KB (' + n + ' B)';
+  const lines = [
+    'Size as pasted:      ' + kb(bytes),
+    'Minified size:       ' + kb(minBytes) + (bytes > minBytes ? '  — whitespace is ' + Math.round((1 - minBytes / bytes) * 100) + '% of the payload' : ''),
+    'Depth:               ' + depth + ' levels',
+    'Keys:                ' + keys,
+    'Values (nodes):      ' + nodes,
+    'Objects / arrays:    ' + objects + ' / ' + arrays,
+    'Strings:             ' + strings + ' (' + stringChars + ' characters)',
+    'Numbers / booleans:  ' + numbers + ' / ' + bools,
+    'Nulls:               ' + nulls,
+  ];
+  if (top.length) {
+    lines.push('', 'Heaviest top-level keys (minified bytes):');
+    for (const t of top.slice(0, 8)) lines.push('  ' + t.k + ' — ' + kb(t.b) + ' (' + Math.round((t.b / Math.max(1, minBytes)) * 100) + '%)');
+  }
+  return { ok: true, bytes, minBytes, keys, depth, nodes, report: lines.join('\n') };
+}
+function JsonSizeTool158() {
+  const [st, setSt] = useLocal120('zp-json-size-158', JSONSIZE_EX158);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => jsonSize158(st.json), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste JSON and see what it really weighs — bytes, minified size, depth, key and value counts, and which top-level keys carry the payload.</p>
+      <p className="text-sm" role="status">{r.ok
+        ? <strong>JSON size ready — {r.bytes} bytes, depth {r.depth}, {r.keys} keys</strong>
+        : <strong>That JSON does not parse — {r.error}</strong>}</p>
+      <Field label="Your JSON — read on your device, never uploaded">
+        <textarea className={inputCls} rows={10} value={st.json} onChange={(e) => set('json', e.target.value)} spellCheck={false} />
+      </Field>
+      {r.ok && <Output label="Size report — updates as you type" text={r.report} />}
+      <div className="flex flex-wrap gap-2">
+        {r.ok && <CopyBtn text={r.report} label="Copy report" />}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JSONSIZE_EX158)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Special Character Picker ---- */
+const CHARS158: { cat: string; ch: string; name: string }[] = [
+  { cat: 'Punctuation', ch: '—', name: 'em dash' }, { cat: 'Punctuation', ch: '–', name: 'en dash' },
+  { cat: 'Punctuation', ch: '…', name: 'ellipsis' }, { cat: 'Punctuation', ch: '•', name: 'bullet' },
+  { cat: 'Punctuation', ch: '·', name: 'middle dot' }, { cat: 'Punctuation', ch: '§', name: 'section sign' },
+  { cat: 'Punctuation', ch: '¶', name: 'pilcrow' }, { cat: 'Punctuation', ch: '©', name: 'copyright' },
+  { cat: 'Punctuation', ch: '®', name: 'registered' }, { cat: 'Punctuation', ch: '™', name: 'trademark' },
+  { cat: 'Punctuation', ch: '°', name: 'degree' }, { cat: 'Punctuation', ch: '«', name: 'left guillemet' },
+  { cat: 'Punctuation', ch: '»', name: 'right guillemet' }, { cat: 'Punctuation', ch: '“', name: 'left double quote' },
+  { cat: 'Punctuation', ch: '”', name: 'right double quote' }, { cat: 'Punctuation', ch: '‘', name: 'left single quote' },
+  { cat: 'Punctuation', ch: '’', name: 'right single quote' }, { cat: 'Punctuation', ch: '†', name: 'dagger' },
+  { cat: 'Math', ch: '×', name: 'multiply' }, { cat: 'Math', ch: '÷', name: 'divide' },
+  { cat: 'Math', ch: '±', name: 'plus minus' }, { cat: 'Math', ch: '≈', name: 'approximately' },
+  { cat: 'Math', ch: '≠', name: 'not equal' }, { cat: 'Math', ch: '≤', name: 'less or equal' },
+  { cat: 'Math', ch: '≥', name: 'greater or equal' }, { cat: 'Math', ch: '∞', name: 'infinity' },
+  { cat: 'Math', ch: '√', name: 'square root' }, { cat: 'Math', ch: 'π', name: 'pi' },
+  { cat: 'Math', ch: '∑', name: 'sum' }, { cat: 'Math', ch: '∆', name: 'delta' },
+  { cat: 'Math', ch: '½', name: 'one half' }, { cat: 'Math', ch: '¼', name: 'one quarter' },
+  { cat: 'Math', ch: '¾', name: 'three quarters' }, { cat: 'Math', ch: '²', name: 'superscript two' },
+  { cat: 'Math', ch: '³', name: 'superscript three' }, { cat: 'Math', ch: 'µ', name: 'micro' },
+  { cat: 'Arrows', ch: '→', name: 'right arrow' }, { cat: 'Arrows', ch: '←', name: 'left arrow' },
+  { cat: 'Arrows', ch: '↑', name: 'up arrow' }, { cat: 'Arrows', ch: '↓', name: 'down arrow' },
+  { cat: 'Arrows', ch: '↔', name: 'left right arrow' }, { cat: 'Arrows', ch: '⇒', name: 'implies' },
+  { cat: 'Arrows', ch: '⇐', name: 'implied by' }, { cat: 'Arrows', ch: '↗', name: 'north east arrow' },
+  { cat: 'Arrows', ch: '↘', name: 'south east arrow' }, { cat: 'Arrows', ch: '⟶', name: 'long right arrow' },
+  { cat: 'Currency', ch: '₹', name: 'rupee' }, { cat: 'Currency', ch: '$', name: 'dollar' },
+  { cat: 'Currency', ch: '€', name: 'euro' }, { cat: 'Currency', ch: '£', name: 'pound' },
+  { cat: 'Currency', ch: '¥', name: 'yen' }, { cat: 'Currency', ch: '¢', name: 'cent' },
+  { cat: 'Currency', ch: '₽', name: 'ruble' }, { cat: 'Currency', ch: '₩', name: 'won' },
+  { cat: 'Marks', ch: '✓', name: 'check' }, { cat: 'Marks', ch: '✔', name: 'heavy check' },
+  { cat: 'Marks', ch: '✗', name: 'cross' }, { cat: 'Marks', ch: '★', name: 'star' },
+  { cat: 'Marks', ch: '☆', name: 'open star' }, { cat: 'Marks', ch: '♥', name: 'heart' },
+  { cat: 'Marks', ch: '⚠', name: 'warning' }, { cat: 'Marks', ch: '☑', name: 'ballot box check' },
+  { cat: 'Marks', ch: '☐', name: 'ballot box' }, { cat: 'Marks', ch: '♻', name: 'recycle' },
+  { cat: 'Greek', ch: 'α', name: 'alpha' }, { cat: 'Greek', ch: 'β', name: 'beta' },
+  { cat: 'Greek', ch: 'γ', name: 'gamma' }, { cat: 'Greek', ch: 'θ', name: 'theta' },
+  { cat: 'Greek', ch: 'λ', name: 'lambda' }, { cat: 'Greek', ch: 'Ω', name: 'omega' },
+  { cat: 'Greek', ch: 'φ', name: 'phi' }, { cat: 'Greek', ch: 'σ', name: 'sigma' },
+];
+function SpecialCharTool158() {
+  const [cat, setCat] = useState('All');
+  const [q, setQ] = useState('');
+  const [copied, setCopied] = useState('');
+  const cats = ['All', ...Array.from(new Set(CHARS158.map((c) => c.cat)))];
+  const shown = CHARS158.filter((c) => (cat === 'All' || c.cat === cat) && (!q.trim() || c.name.includes(q.trim().toLowerCase()) || c.ch === q.trim()));
+  const pick = async (c: { ch: string; name: string }) => {
+    try { await navigator.clipboard.writeText(c.ch); } catch { /* clipboard may be blocked */ }
+    setCopied(c.ch + ' ' + c.name);
+  };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Find the symbol your keyboard does not have — dashes, arrows, maths, currency, marks — and tap to copy it, with its code point and HTML entity.</p>
+      <p className="text-sm" role="status"><strong>Special characters ready — {shown.length} symbols</strong>{copied ? ', copied ' + copied : ', tap one to copy'}.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Category">
+          <select className={inputCls} value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Category">
+            {cats.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </Field>
+        <Field label="Search by name (e.g. arrow, rupee)"><input className={inputCls} value={q} onChange={(e) => setQ(e.target.value)} /></Field>
+      </div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
+        {shown.map((c) => (
+          <button key={c.cat + c.ch} type="button" onClick={() => pick(c)} aria-label={'Copy ' + c.name}
+            className="min-h-[64px] rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] px-2 py-2 text-center dark:border-[#323238] dark:bg-[#161618]">
+            <span className="block text-2xl leading-none">{c.ch}</span>
+            <span className="mt-1 block text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{c.name}</span>
+            <span className="block font-mono text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">U+{(c.ch.codePointAt(0) || 0).toString(16).toUpperCase().padStart(4, '0')} · &amp;#{c.ch.codePointAt(0)};</span>
+          </button>
+        ))}
+      </div>
+      {shown.length === 0 && <p className="text-sm">No symbol matches that search — try a shorter word like “arrow”.</p>}
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Meeting Notes Formatter ---- */
+const NOTES_EX158 = {
+  title: 'ZeroPDF weekly sync', date: '2026-12-15', attendees: 'Satwik, Priya, Arjun',
+  agenda: 'Batch 158 tools\nMobile metadata retest\nSignValid genuine PDF',
+  decisions: 'Ship the six new tools today\nKeep GTA tools deleted',
+  actions: 'Deploy batch 158 @Satwik by 2026-12-15\nRetest metadata cleaner on phone @Priya by 2026-12-16\nSend a genuine signed PDF for SignValid @Arjun',
+  notes: 'Edge cache can hide a fresh deploy for up to a day — always verify with a cache-busting query.',
+};
+function meetingNotes158(st: any): { md: string; decisions: number; actions: number } {
+  const agenda = lines150(st.agenda);
+  const decisions = lines150(st.decisions);
+  const actions = lines150(st.actions).map((line) => {
+    const owner = line.match(/@([A-Za-z][\w-]*)/);
+    const due = line.match(/\bby\s+(\d{4}-\d{2}-\d{2})\b/i);
+    const task = line.replace(/@[A-Za-z][\w-]*/, '').replace(/\bby\s+\d{4}-\d{2}-\d{2}\b/i, '').replace(/\s{2,}/g, ' ').trim();
+    return { task, owner: owner ? owner[1] : '', due: due ? due[1] : '' };
+  });
+  const out: string[] = ['# ' + (st.title || 'Meeting notes')];
+  if (st.date) out.push('', '**Date:** ' + st.date);
+  if (st.attendees) out.push('**Attendees:** ' + st.attendees);
+  if (agenda.length) out.push('', '## Agenda', ...agenda.map((a, i) => (i + 1) + '. ' + a));
+  if (st.notes && st.notes.trim()) out.push('', '## Notes', st.notes.trim());
+  if (decisions.length) out.push('', '## Decisions', ...decisions.map((d) => '- ' + d));
+  if (actions.length) {
+    out.push('', '## Action items');
+    for (const a of actions) out.push('- [ ] ' + a.task + (a.owner ? ' — @' + a.owner : '') + (a.due ? ' (by ' + a.due + ')' : ''));
+  }
+  return { md: out.join('\n'), decisions: decisions.length, actions: actions.length };
+}
+function MeetingNotesTool158() {
+  const [st, setSt] = useLocal120('zp-meeting-notes-158', NOTES_EX158);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => meetingNotes158(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn rough meeting jottings into clean Markdown minutes — agenda, decisions and action items with owners and due dates pulled out automatically.</p>
+      <p className="text-sm" role="status"><strong>Meeting notes ready — {r.decisions} decisions, {r.actions} action items</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Meeting title"><input className={inputCls} value={st.title} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Date"><input className={inputCls} type="date" value={st.date} onChange={(e) => set('date', e.target.value)} /></Field>
+        <Field label="Attendees"><input className={inputCls} value={st.attendees} onChange={(e) => set('attendees', e.target.value)} /></Field>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Agenda — one item per line"><textarea className={inputCls} rows={4} value={st.agenda} onChange={(e) => set('agenda', e.target.value)} /></Field>
+        <Field label="Decisions — one per line"><textarea className={inputCls} rows={4} value={st.decisions} onChange={(e) => set('decisions', e.target.value)} /></Field>
+        <Field label="Action items — task @owner by YYYY-MM-DD"><textarea className={inputCls} rows={4} value={st.actions} onChange={(e) => set('actions', e.target.value)} /></Field>
+      </div>
+      <Field label="Notes"><textarea className={inputCls} rows={3} value={st.notes} onChange={(e) => set('notes', e.target.value)} /></Field>
+      <Output label="Markdown minutes — updates as you type" text={r.md} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.md} label="Copy Markdown" />
+        <DlBtn text={r.md} filename="meeting-notes.md" label="Download .md" type="text/markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(NOTES_EX158)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -38453,6 +38843,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'json-to-query-string': return <JsonToQueryTool157 />;
     case 'css-reset-generator': return <CssResetTool157 />;
     case 'meta-viewport-generator': return <MetaViewportTool157 />;
+    case 'css-variables-generator': return <CssVariablesTool158 />;
+    case 'responsive-breakpoint-generator': return <BreakpointsTool158 />;
+    case 'z-index-manager': return <ZIndexTool158 />;
+    case 'json-size-analyzer': return <JsonSizeTool158 />;
+    case 'special-character-picker': return <SpecialCharTool158 />;
+    case 'meeting-notes-formatter': return <MeetingNotesTool158 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
