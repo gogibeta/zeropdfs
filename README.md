@@ -1342,3 +1342,7 @@ ideal-weight-calculator (Devine/Robinson/Miller/Hamwi + healthy BMI range), time
 ## Batch 155 (2026-12-15) — utils.sbs pack part 5: 6 new tools
 
 midpoint-calculator (midpoint, distance, quarter points, slope), leap-year-checker (4/100/400 rule, February days, range list), lottery-number-generator (sorted unique picks, optional bonus ball, up to 20 lines), playing-card-draw (1–52 cards without replacement), csv-to-markdown (alignment choice, quoted commas/pipes handled), csv-transpose (swap rows and columns, download). Statistics/working-days/salary-hourly/savings-goal/percentage-change/week-number/standard-deviation/reading-time/password-entropy twins already ours, skipped. 1190 tools, sitemap 1336. Production a537c181, live-verified PASS 6/6. See `muse changes/155th-changes.md`.
+
+## Batch 156 (2026-12-15) — utils.sbs / devykit pack part 6: 6 new tools
+
+csv-to-html (semantic table, caption, escaping), csv-to-yaml (records list, typed scalars), canonical-url-generator (https, tracking/fragment removal, link tag), bulk-password-generator (up to 500 cryptographic passwords), color-mixer (ratio mix, ramp, gradient), css-unit-converter (px/rem/em/pt/cm/vw/vh with root + viewport). Base32/line-numbers/aspect-ratio/compound-interest/bytes/clamp/cron/curl/ohms-law/golden-ratio/split-bill/simple-interest/mortgage/conversion-rate/random-hex/secret/user-agent/query-string twins already ours, skipped. 1196 tools, sitemap 1342. Production 474cf843, live-verified PASS 6/6. See `muse changes/156th-changes.md`.
