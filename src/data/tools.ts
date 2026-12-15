@@ -2495,6 +2495,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "csv-head-tail",
+    "name": "CSV Head & Tail",
+    "desc": "Keep the header plus the first rows, last rows, or both from a CSV and download that slice.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-rename-columns",
+    "name": "CSV Rename Columns",
+    "desc": "Rename CSV headers in bulk with old = new lines, without touching any data row.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "add-column-csv",
+    "name": "Add Column to CSV",
+    "desc": "Add a new column to every CSV row — a fixed value or a template from the row itself.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-trim-whitespace",
+    "name": "CSV Trim Whitespace",
+    "desc": "Strip stray spaces inside CSV cells so values match cleanly in pivots and joins.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-search-replace",
+    "name": "CSV Search & Replace",
+    "desc": "Find and replace a value across CSV cells, optionally limited to one named column.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "dedupe-paragraphs",
+    "name": "Dedupe Paragraphs",
+    "desc": "Remove repeated paragraphs from pasted text, keeping the first copy and the original order.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
