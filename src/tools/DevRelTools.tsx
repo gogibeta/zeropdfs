@@ -45446,6 +45446,152 @@ function FractionToDecimalTool178() {
   );
 }
 
+/* ============================================================
+   Batch 179 — utils.sbs pack part 29 (watchdog resume).
+   Dedupe by function against our 1328 tools: unit-converter
+   covers length, mass, temperature, time, data and volume;
+   batch 178 added energy, pressure and power. No force,
+   torque, frequency, fuel-economy, acceleration or density
+   units existed anywhere (fuel-cost-calculator prices a trip,
+   it does not convert mpg to L/100km; frequency-sweep plays
+   tones, word-frequency counts words). BMR/TDEE checked and
+   skipped — calorie-calculator already covers them. Six
+   genuinely missing converters, on-device. Fuel economy is
+   reciprocal (higher mpg = lower L/100km), so it converts
+   through L/100km instead of a plain factor table.
+   ============================================================ */
+const FORCE_UNITS179: Array<[string, string, number]> = [
+  ['Newton', 'N', 1], ['Kilonewton', 'kN', 1000], ['Meganewton', 'MN', 1000000],
+  ['Kilogram-force', 'kgf', 9.80665], ['Pound-force', 'lbf', 4.4482216152605],
+  ['Ounce-force', 'ozf', 0.2780138509537812], ['Kip', 'kip', 4448.2216152605],
+  ['Poundal', 'pdl', 0.138254954376], ['Dyne', 'dyn', 0.00001],
+];
+function ForceConverterTool179() {
+  return <UnitConvert178
+    storeKey="zp-force-179"
+    intro="Convert force between newtons, kilogram-force, pound-force and kips — the units on load ratings, press specs and physics problems in one table."
+    units={FORCE_UNITS179}
+    example={{ value: '100', from: 'lbf', to: 'N' }}
+    note="1 kgf is exactly 9.80665 N; 1 lbf is about 4.448 N."
+  />;
+}
+const TORQUE_UNITS179: Array<[string, string, number]> = [
+  ['Newton metre', 'N·m', 1], ['Kilonewton metre', 'kN·m', 1000],
+  ['Pound-foot', 'lbf·ft', 1.3558179483314004], ['Pound-inch', 'lbf·in', 0.1129848290276167],
+  ['Kilogram-force metre', 'kgf·m', 9.80665], ['Ounce-inch', 'ozf·in', 0.007061551833333333],
+  ['Dyne centimetre', 'dyn·cm', 0.0000001],
+];
+function TorqueConverterTool179() {
+  return <UnitConvert178
+    storeKey="zp-torque-179"
+    intro="Convert torque between newton metres, pound-feet and kilogram-force metres — engine torque, wheel-nut settings and motor specs in one table."
+    units={TORQUE_UNITS179}
+    example={{ value: '100', from: 'lbf·ft', to: 'N·m' }}
+    note="1 lbf·ft is about 1.356 N·m — torque, not energy, even though the numbers match foot-pounds."
+  />;
+}
+const FREQUENCY_UNITS179: Array<[string, string, number]> = [
+  ['Hertz', 'Hz', 1], ['Kilohertz', 'kHz', 1000], ['Megahertz', 'MHz', 1000000],
+  ['Gigahertz', 'GHz', 1000000000], ['Terahertz', 'THz', 1000000000000],
+  ['Revolutions per minute', 'rpm', 1 / 60], ['Radians per second', 'rad/s', 1 / (2 * Math.PI)],
+];
+function FrequencyConverterTool179() {
+  return <UnitConvert178
+    storeKey="zp-frequency-179"
+    intro="Convert frequency between hertz, kilohertz, megahertz, gigahertz, rpm and radians per second — radio bands, clock speeds and motor rotation in one table."
+    units={FREQUENCY_UNITS179}
+    example={{ value: '2.4', from: 'GHz', to: 'MHz' }}
+    note="60 rpm is exactly 1 Hz; 1 rad/s is about 0.159 Hz."
+  />;
+}
+const ACCEL_UNITS179: Array<[string, string, number]> = [
+  ['Metre per second squared', 'm/s²', 1], ['Kilometre per hour per second', 'km/h/s', 1000 / 3600],
+  ['Foot per second squared', 'ft/s²', 0.3048], ['Inch per second squared', 'in/s²', 0.0254],
+  ['Standard gravity', 'g', 9.80665], ['Gal (centimetre per second squared)', 'Gal', 0.01],
+  ['Mile per hour per second', 'mph/s', 0.44704],
+];
+function AccelerationConverterTool179() {
+  return <UnitConvert178
+    storeKey="zp-accel-179"
+    intro="Convert acceleration between metres per second squared, g-force, feet per second squared and mph per second — car launches, drops and vibration specs in one table."
+    units={ACCEL_UNITS179}
+    example={{ value: '1', from: 'g', to: 'm/s²' }}
+    note="1 g is exactly 9.80665 m/s² by definition."
+  />;
+}
+const DENSITY_UNITS179: Array<[string, string, number]> = [
+  ['Kilogram per cubic metre', 'kg/m³', 1], ['Gram per cubic centimetre', 'g/cm³', 1000],
+  ['Kilogram per litre', 'kg/L', 1000], ['Gram per litre', 'g/L', 1],
+  ['Pound per cubic foot', 'lb/ft³', 16.01846337396014],
+  ['Pound per cubic inch', 'lb/in³', 27679.904710203125],
+  ['Ounce per cubic inch', 'oz/in³', 1729.9940443876953],
+  ['Tonne per cubic metre', 't/m³', 1000],
+];
+function DensityConverterTool179() {
+  return <UnitConvert178
+    storeKey="zp-density-179"
+    intro="Convert density between kilograms per cubic metre, grams per cubic centimetre, kg per litre and pounds per cubic foot — material data sheets in one table."
+    units={DENSITY_UNITS179}
+    example={{ value: '1', from: 'g/cm³', to: 'kg/m³' }}
+    note="Water is about 1 g/cm³, which is 1,000 kg/m³ and 1 kg/L."
+  />;
+}
+
+/* ---- Fuel Economy Converter (reciprocal units) ---- */
+const FUEL_UNITS179: Array<[string, string, number]> = [
+  ['Miles per US gallon', 'mpg (US)', 235.214583],
+  ['Miles per imperial gallon', 'mpg (UK)', 282.480936],
+  ['Litres per 100 kilometres', 'L/100km', 1],
+  ['Kilometres per litre', 'km/L', 100],
+  ['Miles per litre', 'mi/L', 62.137119],
+];
+function fuelToL100179(value: number, symbol: string): number {
+  const u = FUEL_UNITS179.find((x) => x[1] === symbol) || FUEL_UNITS179[0];
+  return symbol === 'L/100km' ? value : u[2] / value;
+}
+function fuelFromL100179(l100: number, symbol: string): number {
+  const u = FUEL_UNITS179.find((x) => x[1] === symbol) || FUEL_UNITS179[0];
+  return symbol === 'L/100km' ? l100 : u[2] / l100;
+}
+const FUEL_EX179 = { value: '30', from: 'mpg (US)', to: 'L/100km' };
+function FuelEconomyTool179() {
+  const [st, setSt] = useLocal120('zp-fuel-179', FUEL_EX179);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const value = parseFloat(String(st.value || ''));
+  const valid = isFinite(value) && value > 0;
+  const l100 = valid ? fuelToL100179(value, String(st.from || 'mpg (US)')) : 0;
+  const result = valid ? fuelFromL100179(l100, String(st.to || 'L/100km')) : 0;
+  const report = valid
+    ? FUEL_UNITS179.map((u) => (u[0] + ' (' + u[1] + ')').padEnd(34) + ': ' + fmtNum178(fuelFromL100179(l100, u[1])) + ' ' + u[1]).join('\n')
+    : 'Enter a positive number to convert.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert fuel economy between US mpg, imperial mpg, litres per 100 km and km per litre. These units run in opposite directions — higher mpg means lower L/100km — so the conversion goes through L/100km, not a plain multiplier.</p>
+      <p className="text-sm" role="status"><strong>{valid ? 'Converted — ' + fmtNum178(value) + ' ' + st.from + ' = ' + fmtNum178(result) + ' ' + st.to : 'Enter a positive number to convert'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Value"><input className={inputCls} type="number" value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="From">
+          <select className={inputCls} value={st.from} onChange={(e) => set('from', e.target.value)}>
+            {FUEL_UNITS179.map((u) => <option key={u[1]} value={u[1]}>{u[0]} ({u[1]})</option>)}
+          </select>
+        </Field>
+        <Field label="To">
+          <select className={inputCls} value={st.to} onChange={(e) => set('to', e.target.value)}>
+            {FUEL_UNITS179.map((u) => <option key={u[1]} value={u[1]}>{u[0]} ({u[1]})</option>)}
+          </select>
+        </Field>
+      </div>
+      <Output label="In every unit" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={valid ? fmtNum178(value) + ' ' + st.from + ' = ' + fmtNum178(result) + ' ' + st.to : ''} label="Copy result" />
+        <CopyBtn text={report} label="Copy all units" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FUEL_EX179)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A US gallon is smaller than an imperial gallon, so 30 mpg (US) and 30 mpg (UK) are different economies. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -45892,6 +46038,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'pressure-converter': return <PressureConverterTool178 />;
     case 'power-converter': return <PowerConverterTool178 />;
     case 'fraction-to-decimal': return <FractionToDecimalTool178 />;
+    case 'force-converter': return <ForceConverterTool179 />;
+    case 'torque-converter': return <TorqueConverterTool179 />;
+    case 'frequency-converter': return <FrequencyConverterTool179 />;
+    case 'fuel-economy-converter': return <FuelEconomyTool179 />;
+    case 'acceleration-converter': return <AccelerationConverterTool179 />;
+    case 'density-converter': return <DensityConverterTool179 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
