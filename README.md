@@ -1418,3 +1418,7 @@ workdays-calculator (weekdays between dates + add workdays), finish-time-calcula
 ## Batch 174 (2026-12-15) — utils.sbs pack part 24: 6 new tools
 
 gzip-compress (text/file to .gz), gzip-decompress (.gz or base64 back to the original), create-tar (ustar archive from text entries + files), extract-tar (.tar/.tar.gz listing + per-file download, real sample), file-splitter (numbered .part001 pieces), file-joiner (parts back to the original). zip tools checked ZIP-only; csv/subtitle splitters and merge-text-files checked not SAME. 1304 tools, sitemap 1450. Production c83a56a7, live-verified PASS 6/6. See `muse changes/174th-changes.md`.
+
+## Batch 175 (2026-12-15) — utils.sbs pack part 25: 6 new tools
+
+tar-to-zip (.tar/.tar.gz to .zip, own CRC32/ZIP writer), zip-to-tar (.zip stored+deflated to ustar .tar), csv-to-xlsx (real OOXML workbook, numbers kept), xlsx-to-json (header row as keys, shared strings + inline text), file-info (real type from signature bytes, size, SHA-256, preview), quote-estimate-generator (line items, discount then tax, validity). json-to-xlsx dropped pre-build: json-to-excel is SAME. 1310 tools, sitemap 1456. Production ff4f3b53, live-verified PASS 6/6. See `muse changes/175th-changes.md`.
