@@ -9700,6 +9700,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Convert density between kg/m³, g/cm³, kg/L and pounds per cubic foot.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "tshirt-mockup",
+    "name": "T-Shirt Mockup",
+    "desc": "Print artwork or a headline onto a clean t-shirt mockup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "book-cover-mockup",
+    "name": "Book Cover Mockup",
+    "desc": "Wrap cover art or a title onto a standing book mockup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "business-card-mockup",
+    "name": "Business Card Mockup",
+    "desc": "Drop a card design onto a studio business-card mockup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "billboard-mockup",
+    "name": "Billboard Mockup",
+    "desc": "Show a campaign headline or image on a roadside billboard and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "packaging-box-mockup",
+    "name": "Packaging Box Mockup",
+    "desc": "Place artwork on a standing product box mockup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tote-bag-mockup",
+    "name": "Tote Bag Mockup",
+    "desc": "Show a logo or illustration on a canvas tote bag mockup and download a PNG.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
   }
 ];
 
