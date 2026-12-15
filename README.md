@@ -1390,3 +1390,7 @@ job-title-generator (industry + seniority, seeded), team-name-generator (theme +
 ## Batch 167 (2026-12-15) — utils.sbs pack part 17: 6 new tools
 
 alt-text-generator (subject/setting/action, 3 options), blog-intro-generator (topic/audience/promise/tone, seeded), conclusion-generator (main point + call to action, seeded), resume-bullet-generator (role/achievement/result/skills, seeded), linkedin-headline-generator (role/specialty/audience/value, character counts), writing-prompt-generator (genre + theme, seeded). blog-outline-generator/essay-writer/cover-letter-generator/linkedin-post-generator/story-generator checked not SAME. 1262 tools, sitemap 1408. Production f7969279, live-verified PASS 6/6. See `muse changes/167th-changes.md`.
+
+## Batch 168 (2026-12-15) — utils.sbs pack part 18: 6 new tools
+
+mission-statement-generator (company/audience/purpose/value, seeded), elevator-pitch-generator (product/audience/problem/benefit/proof, seeded), product-description-generator (product/audience/feature/material, tone), email-subject-generator (topic/audience/benefit, character counts), call-to-action-generator (button/banner/link), ad-copy-generator (headline + body, seeded). business-slogan-generator/email-subject-preview/google-ads-preview checked not SAME. 1268 tools, sitemap 1414. Production 9e7dfc4a, live-verified PASS 6/6. See `muse changes/168th-changes.md`.
