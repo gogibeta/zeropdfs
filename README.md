@@ -1318,3 +1318,7 @@ ai-detector (AI-like signal score, never proof), article-writer (full scaffold w
 ## Batch 149 (2026-12-15) — tinywow pack part 7: 6 new tools
 
 csv-to-xml (quoted cells, escaped XML, valid tags), xml-to-csv (repeating record found, @attribute columns), paragraph-completer (direct/example-led/short completions from your points), tone-of-voice (register measured, then shifted friendly/plain/formal/confident), content-improver (filler/weak/repeated/long-sentence clarity pass, changes listed), sentence-rewriter (concise/formal/friendly/plain variants, measured). Remaining tinywow write tools SAME as existing tools, translate skipped rather than faked. 1154 tools, sitemap 1300. Production ec124b10, live-verified PASS 6/6. See `muse changes/149th-changes.md`.
+
+## Batch 150 (2026-12-15) — school4geeks pack part 1: 6 new tools
+
+loan-eligibility-calculator (income + FOIR back to max EMI and loan), rd-calculator (recurring deposit, quarterly compounding), rate-card-maker (creator brand-deal card with per-1,000-views cost), instagram-line-breaks (invisible separators keep caption paragraphs), hashtag-generator (deduplicated set built from topics, cap 30), event-countdown (live countdown to a named date with share text). Other school4geeks slug-missing tools checked are SAME under our slugs, skipped. 1160 tools, sitemap 1306. Production 93dae3fb, live-verified PASS 6/6. See `muse changes/150th-changes.md`.
