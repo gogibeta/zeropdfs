@@ -40058,6 +40058,328 @@ function SubtitleLineBreakerTool162() {
 }
 
 
+
+/* ============================================================
+   Batch 163 — utils.sbs pack part 13 (watchdog resume).
+   Dedupe by function against our 1232 tools: csv-studio edits
+   cells in a table, csv-cleaner only drops duplicate rows,
+   csv-column-picker keeps/reorders named columns, text-cleaner
+   dedupes lines (not paragraphs) and never touches CSV cells.
+   None extract head/tail rows, rename headers by mapping, add
+   a templated column, trim cell whitespace, search-replace
+   inside cells, or dedupe whole paragraphs. On-device,
+   reusing the batch-161 CSV parser.
+   ============================================================ */
+
+function escCsv163(v: string): string {
+  return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function rowsToCsv163(rows: string[][]): string {
+  return rows.map((r) => r.map((c) => escCsv163(c ?? '')).join(',')).join('\n') + '\n';
+}
+
+/* ---- CSV Head & Tail ---- */
+const CSVHEAD_EX163 = {
+  csv: 'id,name,city\n1,Priya Sharma,Pune\n2,Rahul Verma,Delhi\n3,Ananya Iyer,Bengaluru\n4,Kabir Singh,Jaipur\n5,Meera Nair,Kochi\n6,Arjun Patel,Surat\n',
+  mode: 'both',
+  head: '2',
+  tail: '2',
+};
+function csvHeadTail163(st: any): { text: string; shown: number; total: number; head: number; tail: number } {
+  const rows = parseCsv161(st.csv);
+  if (rows.length < 2) return { text: 'Paste CSV with a header row and at least one data row.', shown: 0, total: 0, head: 0, tail: 0 };
+  const header = rows[0];
+  const data = rows.slice(1);
+  const head = st.mode === 'tail' ? 0 : Math.min(data.length, Math.max(0, parseInt(st.head, 10) || 0));
+  const tail = st.mode === 'head' ? 0 : Math.min(data.length - head, Math.max(0, parseInt(st.tail, 10) || 0));
+  const picked = [...data.slice(0, head), ...(tail ? data.slice(data.length - tail) : [])];
+  return { text: rowsToCsv163([header, ...picked]), shown: picked.length, total: data.length, head, tail };
+}
+function CsvHeadTailTool163() {
+  const [st, setSt] = useLocal120('zp-csv-head-tail-163', CSVHEAD_EX163);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => csvHeadTail163(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Peek at the start and end of a big CSV without opening the whole file — keep the header plus the first rows, the last rows, or both, and download that slice.</p>
+      <p className="text-sm" role="status"><strong>CSV head and tail ready — first {r.head} and last {r.tail} of {r.total} data rows</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Which rows">
+          <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)} aria-label="Which rows">
+            <option value="both">Head and tail</option><option value="head">Head only</option><option value="tail">Tail only</option>
+          </select>
+        </Field>
+        <Field label="Head rows"><input className={inputCls} inputMode="numeric" value={st.head} onChange={(e) => set('head', e.target.value)} /></Field>
+        <Field label="Tail rows"><input className={inputCls} inputMode="numeric" value={st.tail} onChange={(e) => set('tail', e.target.value)} /></Field>
+      </div>
+      <Field label="CSV with a header row — read on your device, never uploaded"><textarea className={inputCls} rows={8} value={st.csv} onChange={(e) => set('csv', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Head and tail CSV — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy CSV" />
+        <DlBtn text={r.text} filename="csv-head-tail.csv" label="Download .csv" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVHEAD_EX163)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rows are never shown twice — if head and tail would overlap, the tail shrinks. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CSV Rename Columns ---- */
+const CSVRENAME_EX163 = {
+  csv: 'id,name,city,plan\n1,Priya Sharma,Pune,Pro\n2,Rahul Verma,Delhi,Free\n3,Ananya Iyer,Bengaluru,Team\n',
+  mapping: 'id = customer_id\nname = full_name\ncity = home_city',
+};
+function csvRename163(st: any): { text: string; renamed: number; of: number; missing: string[] } {
+  const rows = parseCsv161(st.csv);
+  if (!rows.length) return { text: 'Paste CSV with a header row to rename its columns.', renamed: 0, of: 0, missing: [] };
+  const map = new Map<string, string>();
+  String(st.mapping || '').split('\n').forEach((line) => {
+    const i = line.indexOf('=');
+    if (i > 0) map.set(line.slice(0, i).trim().toLowerCase(), line.slice(i + 1).trim());
+  });
+  const headers = rows[0].map((h) => h.trim());
+  const missing: string[] = [];
+  map.forEach((_, k) => { if (!headers.some((h) => h.toLowerCase() === k)) missing.push(k); });
+  let renamed = 0;
+  const newHeader = headers.map((h) => {
+    const v = map.get(h.toLowerCase());
+    if (v) { renamed++; return v; }
+    return h;
+  });
+  return { text: rowsToCsv163([newHeader, ...rows.slice(1)]), renamed, of: headers.length, missing };
+}
+function CsvRenameTool163() {
+  const [st, setSt] = useLocal120('zp-csv-rename-columns-163', CSVRENAME_EX163);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => csvRename163(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Rename CSV headers in bulk with one old = new line per column — match the names another system expects without touching a single data row.</p>
+      <p className="text-sm" role="status"><strong>CSV rename columns ready — {r.renamed} of {r.of} columns renamed</strong>.</p>
+      <Field label="Renames, one per line (old name = new name)"><textarea className={inputCls} rows={4} value={st.mapping} onChange={(e) => set('mapping', e.target.value)} spellCheck={false} /></Field>
+      <Field label="CSV with a header row — read on your device, never uploaded"><textarea className={inputCls} rows={7} value={st.csv} onChange={(e) => set('csv', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Renamed CSV — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy CSV" />
+        <DlBtn text={r.text} filename="csv-renamed-columns.csv" label="Download .csv" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVRENAME_EX163)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.missing.length ? 'Not found in the header: ' + r.missing.join(', ') + '. ' : ''}Old names match case-insensitively. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Add Column to CSV ---- */
+const CSVADD_EX163 = {
+  csv: 'id,name,city\n1,Priya Sharma,Pune\n2,Rahul Verma,Delhi\n3,Ananya Iyer,Bengaluru\n',
+  column: 'status',
+  value: 'active',
+  position: 'end',
+};
+function csvAddColumn163(st: any): { text: string; rows: number; column: string } {
+  const rows = parseCsv161(st.csv);
+  const column = String(st.column || 'new_column').trim() || 'new_column';
+  if (!rows.length) return { text: 'Paste CSV with a header row to add a column.', rows: 0, column };
+  const headers = rows[0].map((h) => h.trim());
+  const at = st.position === 'start' ? 0 : headers.length;
+  const out = rows.map((r, ri) => {
+    let v = column;
+    if (ri > 0) {
+      v = String(st.value ?? '')
+        .replace(/\{row\}/g, String(ri))
+        .replace(/\{([^}]+)\}/g, (m, name) => {
+          const i = headers.findIndex((h) => h.toLowerCase() === String(name).trim().toLowerCase());
+          return i >= 0 ? (r[i] ?? '') : m;
+        });
+    }
+    const copy = [...r];
+    while (copy.length < headers.length) copy.push('');
+    copy.splice(at, 0, v);
+    return copy;
+  });
+  return { text: rowsToCsv163(out), rows: rows.length - 1, column };
+}
+function CsvAddColumnTool163() {
+  const [st, setSt] = useLocal120('zp-add-column-csv-163', CSVADD_EX163);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => csvAddColumn163(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Add a new column to every CSV row at once — a fixed value like a status or source, or a template built from the row itself, such as {'{name}'} from {'{city}'} or a running {'{row}'} number.</p>
+      <p className="text-sm" role="status"><strong>Add column ready — {r.column} added to {r.rows} rows</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="New column name"><input className={inputCls} value={st.column} onChange={(e) => set('column', e.target.value)} /></Field>
+        <Field label="Value for every row"><input className={inputCls} value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="Position">
+          <select className={inputCls} value={st.position} onChange={(e) => set('position', e.target.value)} aria-label="Position">
+            <option value="end">At the end</option><option value="start">At the start</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="CSV with a header row — read on your device, never uploaded"><textarea className={inputCls} rows={7} value={st.csv} onChange={(e) => set('csv', e.target.value)} spellCheck={false} /></Field>
+      <Output label="CSV with the new column — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy CSV" />
+        <DlBtn text={r.text} filename="csv-added-column.csv" label="Download .csv" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVADD_EX163)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Placeholders: {'{row}'} is the data-row number, {'{header}'} inserts that column's value from the same row. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CSV Trim Whitespace ---- */
+const CSVTRIM_EX163 = {
+  csv: 'id, name , city\n1,  Priya   Sharma , Pune \n2,Rahul Verma,  Delhi\n3, Ananya Iyer ,Bengaluru  \n',
+  collapse: 'yes',
+};
+function csvTrim163(st: any): { text: string; changed: number; cells: number } {
+  const rows = parseCsv161(st.csv);
+  if (!rows.length) return { text: 'Paste CSV to trim the whitespace inside its cells.', changed: 0, cells: 0 };
+  let changed = 0;
+  let cells = 0;
+  const out = rows.map((r) => r.map((c) => {
+    cells++;
+    let v = c.trim();
+    if (st.collapse === 'yes') v = v.replace(/\s+/g, ' ');
+    if (v !== c) changed++;
+    return v;
+  }));
+  return { text: rowsToCsv163(out), changed, cells };
+}
+function CsvTrimTool163() {
+  const [st, setSt] = useLocal120('zp-csv-trim-whitespace-163', CSVTRIM_EX163);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => csvTrim163(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Strip the stray spaces exports leave inside CSV cells — the kind that make "Pune " and "Pune" count as two different cities in every pivot and join.</p>
+      <p className="text-sm" role="status"><strong>CSV trim whitespace ready — {r.changed} of {r.cells} cells cleaned</strong>.</p>
+      <Field label="Inside each cell">
+        <select className={inputCls} value={st.collapse} onChange={(e) => set('collapse', e.target.value)} aria-label="Inside each cell">
+          <option value="yes">Trim ends and collapse repeated spaces</option><option value="no">Trim ends only</option>
+        </select>
+      </Field>
+      <Field label="CSV — read on your device, never uploaded"><textarea className={inputCls} rows={7} value={st.csv} onChange={(e) => set('csv', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Trimmed CSV — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy CSV" />
+        <DlBtn text={r.text} filename="csv-trimmed.csv" label="Download .csv" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVTRIM_EX163)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Quoted cells are parsed properly first, so commas inside values survive. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- CSV Search & Replace ---- */
+const CSVSR_EX163 = {
+  csv: 'id,name,city,plan\n1,Priya Sharma,Pune,Pro\n2,Rahul Verma,Delhi,Free\n3,Ananya Iyer,Pune,Team\n4,Kabir Singh,Pune,Free\n',
+  find: 'Pune',
+  replace: 'Mumbai',
+  column: 'city',
+  matchCase: 'no',
+};
+function csvSearchReplace163(st: any): { text: string; replacements: number; cellsChanged: number; missing: boolean } {
+  const rows = parseCsv161(st.csv);
+  const find = String(st.find || '');
+  if (!rows.length || !find) return { text: rows.length ? rowsToCsv163(rows) : 'Paste CSV and type what to find.', replacements: 0, cellsChanged: 0, missing: false };
+  const headers = rows[0].map((h) => h.trim());
+  const colName = String(st.column || '').trim();
+  const colIdx = colName ? headers.findIndex((h) => h.toLowerCase() === colName.toLowerCase()) : -1;
+  const missing = !!colName && colIdx < 0;
+  const escRe = find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(escRe, st.matchCase === 'yes' ? 'g' : 'gi');
+  let replacements = 0;
+  let cellsChanged = 0;
+  const out = rows.map((r, ri) => {
+    if (ri === 0) return r;
+    return r.map((c, ci) => {
+      if (colName && ci !== colIdx) return c;
+      const hits = c.match(re);
+      if (!hits) return c;
+      replacements += hits.length;
+      cellsChanged++;
+      return c.replace(re, String(st.replace ?? ''));
+    });
+  });
+  return { text: rowsToCsv163(out), replacements, cellsChanged, missing };
+}
+function CsvSearchReplaceTool163() {
+  const [st, setSt] = useLocal120('zp-csv-search-replace-163', CSVSR_EX163);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => csvSearchReplace163(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Fix a value everywhere it appears in a CSV — a renamed city, an old plan name, a typo repeated down a column — optionally limited to one named column so headers and other fields stay untouched.</p>
+      <p className="text-sm" role="status"><strong>CSV search and replace ready — {r.replacements} replacements in {r.cellsChanged} cells</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Find"><input className={inputCls} value={st.find} onChange={(e) => set('find', e.target.value)} /></Field>
+        <Field label="Replace with"><input className={inputCls} value={st.replace} onChange={(e) => set('replace', e.target.value)} /></Field>
+        <Field label="Only in this column (blank = every column)"><input className={inputCls} value={st.column} onChange={(e) => set('column', e.target.value)} /></Field>
+        <Field label="Match case">
+          <select className={inputCls} value={st.matchCase} onChange={(e) => set('matchCase', e.target.value)} aria-label="Match case">
+            <option value="no">Ignore case</option><option value="yes">Match case exactly</option>
+          </select>
+        </Field>
+      </div>
+      <Field label="CSV with a header row — read on your device, never uploaded"><textarea className={inputCls} rows={7} value={st.csv} onChange={(e) => set('csv', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Updated CSV — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy CSV" />
+        <DlBtn text={r.text} filename="csv-search-replaced.csv" label="Download .csv" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVSR_EX163)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{r.missing ? 'That column is not in the header, so nothing was changed. ' : ''}The header row itself is never rewritten. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+/* ---- Dedupe Paragraphs ---- */
+const DEDUPEPARA_EX163 = {
+  text: 'The meeting moved to Friday morning.\n\nPlease bring the signed copies with you.\n\nThe meeting moved to Friday morning.\n\nLunch is booked for one o\'clock.\n\nplease bring the signed copies with you.\n',
+  ignoreCase: 'yes',
+};
+function dedupeParagraphs163(st: any): { text: string; kept: number; removed: number; total: number } {
+  const paras = String(st.text || '').split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const seen = new Set<string>();
+  const kept: string[] = [];
+  paras.forEach((p) => {
+    let key = p.replace(/\s+/g, ' ');
+    if (st.ignoreCase === 'yes') key = key.toLowerCase();
+    if (!seen.has(key)) { seen.add(key); kept.push(p); }
+  });
+  return {
+    text: kept.length ? kept.join('\n\n') + '\n' : 'Paste text with blank lines between paragraphs.',
+    kept: kept.length, removed: paras.length - kept.length, total: paras.length,
+  };
+}
+function DedupeParagraphsTool163() {
+  const [st, setSt] = useLocal120('zp-dedupe-paragraphs-163', DEDUPEPARA_EX163);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const r = useMemo(() => dedupeParagraphs163(st), [st]);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Remove paragraphs that repeat in a pasted document — merged drafts and copied sections often carry the same block twice. The first copy stays, later repeats go, order is preserved.</p>
+      <p className="text-sm" role="status"><strong>Dedupe paragraphs ready — kept {r.kept} of {r.total} paragraphs, removed {r.removed} repeats</strong>.</p>
+      <Field label="What counts as the same paragraph">
+        <select className={inputCls} value={st.ignoreCase} onChange={(e) => set('ignoreCase', e.target.value)} aria-label="What counts as the same paragraph">
+          <option value="yes">Ignore case and extra spacing</option><option value="no">Exact match only</option>
+        </select>
+      </Field>
+      <Field label="Text with blank lines between paragraphs — never uploaded"><textarea className={inputCls} rows={10} value={st.text} onChange={(e) => set('text', e.target.value)} spellCheck={false} /></Field>
+      <Output label="Deduped text — updates as you type" text={r.text} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={r.text} label="Copy deduped text" />
+        <DlBtn text={r.text} filename="deduped-paragraphs.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(DEDUPEPARA_EX163)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Paragraphs are separated by blank lines; single line breaks inside a paragraph are kept. Runs on your device, saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -40408,6 +40730,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'srt-to-json': return <SrtJsonTool162 />;
     case 'json-to-srt': return <JsonSrtTool162 />;
     case 'subtitle-line-breaker': return <SubtitleLineBreakerTool162 />;
+    case 'csv-head-tail': return <CsvHeadTailTool163 />;
+    case 'csv-rename-columns': return <CsvRenameTool163 />;
+    case 'add-column-csv': return <CsvAddColumnTool163 />;
+    case 'csv-trim-whitespace': return <CsvTrimTool163 />;
+    case 'csv-search-replace': return <CsvSearchReplaceTool163 />;
+    case 'dedupe-paragraphs': return <DedupeParagraphsTool163 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
