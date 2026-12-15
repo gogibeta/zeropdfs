@@ -45179,6 +45179,273 @@ function DateFormatterTool177() {
 }
 
 
+
+/* ============================================================
+   Batch 178 — utils.sbs pack part 28 (watchdog resume).
+   Dedupe by function against our 1322 tools: audio-to-base64
+   encodes audio, nothing decodes base64 back to audio
+   (base64-decode is generic); statistics/average/standard-
+   deviation compute mean, median and spread, none finds the
+   mode or a frequency table; unit-converter covers length,
+   mass, temperature, time, data and volume only — no energy,
+   pressure or power units anywhere (length/weight/volume/
+   area/speed converters are separate tools, same pattern);
+   fraction-calculator does arithmetic between two fractions,
+   nothing converts one fraction with repeating-cycle
+   detection, percent and mixed form. Directional pairs are
+   different tools. On-device; defaults are fixed examples.
+   ============================================================ */
+
+/* ---- Base64 to Audio ---- */
+function audioInfo178(bytes: Uint8Array): { type: string; mime: string; ext: string } | null {
+  const b = bytes;
+  const tag = (off: number, len: number) => String.fromCharCode.apply(null, Array.from(b.slice(off, off + len)));
+  if (b.length > 12 && tag(0, 4) === 'RIFF' && tag(8, 4) === 'WAVE') return { type: 'WAV', mime: 'audio/wav', ext: 'wav' };
+  if (b.length > 4 && tag(0, 3) === 'ID3') return { type: 'MP3', mime: 'audio/mpeg', ext: 'mp3' };
+  if (b.length > 2 && b[0] === 0xff && (b[1] === 0xfb || b[1] === 0xf3 || b[1] === 0xf2)) return { type: 'MP3', mime: 'audio/mpeg', ext: 'mp3' };
+  if (b.length > 4 && tag(0, 4) === 'OggS') return { type: 'OGG', mime: 'audio/ogg', ext: 'ogg' };
+  if (b.length > 4 && tag(0, 4) === 'fLaC') return { type: 'FLAC', mime: 'audio/flac', ext: 'flac' };
+  if (b.length > 8 && tag(4, 4) === 'ftyp') return { type: 'M4A', mime: 'audio/mp4', ext: 'm4a' };
+  if (b.length > 2 && b[0] === 0xff && (b[1] === 0xf1 || b[1] === 0xf9)) return { type: 'AAC', mime: 'audio/aac', ext: 'aac' };
+  if (b.length > 4 && b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return { type: 'WebM', mime: 'audio/webm', ext: 'webm' };
+  return null;
+}
+function Base64ToAudioTool178() {
+  const [st, setSt] = useLocal120('zp-b64-audio-178', { text: '' });
+  const text = String(st.text || '') || bytesToB64_177(sampleWav177());
+  const bytes = b64ToBytes177(text);
+  const info = bytes ? audioInfo178(bytes) : null;
+  const dataUri = bytes && info ? 'data:' + info.mime + ';base64,' + bytesToB64_177(bytes) : '';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste a base64 string or data URI and get the actual audio back — the format (WAV, MP3, OGG, FLAC, M4A, AAC, WebM) is read from the file bytes, with a playable preview and download. The reverse of audio-to-base64.</p>
+      <p className="text-sm" role="status"><strong>{info && bytes ? 'Audio ready — ' + info.type + ', ' + fmtBytes177(bytes.length) + (String(st.text || '') ? '' : ' (built-in sample)') : 'That base64 does not decode to a recognised audio file'}</strong>.</p>
+      <Field label="Base64 or data URI (leave empty for the built-in sample tone)"><textarea className={inputCls} rows={5} value={st.text} placeholder="UklGRiQAAABXQVZF…" onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      {dataUri ? <audio controls src={dataUri} className="w-full" aria-label="Decoded audio preview" /> : null}
+      <div className="flex flex-wrap gap-2">
+        {bytes && info ? <button type="button" className="btn-primary min-h-[44px]" onClick={() => downloadBlob(new Blob([bytes as BlobPart], { type: info.mime }), 'decoded-audio.' + info.ext)}>Download audio</button> : null}
+        {dataUri ? <CopyBtn text={dataUri} label="Copy data URI" /> : null}
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: '' })}>Reset with the sample</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Decoding runs on your device; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Mode Calculator ---- */
+const MODE_EX178 = { text: '4, 8, 15, 16, 23, 42, 8, 15, 8, 4, 15, 8' };
+function ModeCalculatorTool178() {
+  const [st, setSt] = useLocal120('zp-mode-178', MODE_EX178);
+  const nums = String(st.text || '').split(/[\s,;]+/).map(Number).filter((n) => !isNaN(n));
+  const freq = new Map<number, number>();
+  for (const n of nums) freq.set(n, (freq.get(n) || 0) + 1);
+  const rows = Array.from(freq.entries()).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  const top = rows.length ? rows[0][1] : 0;
+  const modes = rows.filter((r) => r[1] === top).map((r) => r[0]);
+  const sorted = [...nums].sort((a, b) => a - b);
+  const mean = nums.length ? nums.reduce((a, b) => a + b, 0) / nums.length : 0;
+  const median = nums.length ? (sorted.length % 2 ? sorted[Math.floor(sorted.length / 2)] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2) : 0;
+  const status = !nums.length
+    ? 'Type a list of numbers to find the mode'
+    : top === 1
+      ? 'No mode — every one of the ' + nums.length + ' values appears once'
+      : (modes.length === 1 ? 'Mode — ' + modes[0] : 'Modes — ' + modes.join(' and ')) + ' (' + top + ' of ' + nums.length + ' values, ' + Math.round((top / nums.length) * 1000) / 10 + '%)';
+  const report = nums.length
+    ? [
+        'Count  : ' + nums.length + ' values, ' + freq.size + ' distinct',
+        'Mode   : ' + (top === 1 ? 'none (all values appear once)' : modes.join(', ') + ' — ' + top + ' times each'),
+        'Mean   : ' + Math.round(mean * 10000) / 10000,
+        'Median : ' + median,
+        'Range  : ' + sorted[0] + ' to ' + sorted[sorted.length - 1] + ' (spread ' + (sorted[sorted.length - 1] - sorted[0]) + ')',
+        '',
+        'Frequency table (value: count):',
+        ...rows.map((r) => String(r[0]).padStart(8) + ' : ' + r[1] + '  ' + '#'.repeat(Math.min(r[1], 40))),
+      ].join('\n')
+    : 'No numbers recognised — separate values with commas, spaces or new lines.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Find the most frequent value in a list — with the full frequency table, mean and median alongside so you can see how the mode compares. Handles bimodal and multimodal lists, and says plainly when there is no mode.</p>
+      <p className="text-sm" role="status"><strong>{status}</strong>.</p>
+      <Field label="Numbers (comma, space or line separated)"><textarea className={inputCls} rows={4} value={st.text} onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      <Output label="Mode and frequency table" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MODE_EX178)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
+/* ---- Unit converters: energy / pressure / power ---- */
+function fmtNum178(n: number): string {
+  if (!isFinite(n)) return '—';
+  if (n === 0) return '0';
+  const a = Math.abs(n);
+  if (a >= 1e15 || a < 1e-6) return n.toExponential(6).replace(/\.?0+e/, 'e');
+  return Number(n.toPrecision(8)).toLocaleString('en-US', { maximumFractionDigits: 10 });
+}
+function UnitConvert178(props: {
+  storeKey: string;
+  intro: string;
+  units: Array<[string, string, number]>;
+  example: { value: string; from: string; to: string };
+  note: string;
+}) {
+  const [st, setSt] = useLocal120(props.storeKey, props.example);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const value = parseFloat(String(st.value || ''));
+  const from = props.units.find((u) => u[1] === st.from) || props.units[0];
+  const to = props.units.find((u) => u[1] === st.to) || props.units[1];
+  const valid = isFinite(value);
+  const base = valid ? value * from[2] : 0;
+  const result = valid ? base / to[2] : 0;
+  const report = valid
+    ? props.units.map((u) => (u[0] + ' (' + u[1] + ')').padEnd(26) + ': ' + fmtNum178(base / u[2]) + ' ' + u[1]).join('\n')
+    : 'Enter a number to convert.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">{props.intro}</p>
+      <p className="text-sm" role="status"><strong>{valid ? 'Converted — ' + fmtNum178(value) + ' ' + from[1] + ' = ' + fmtNum178(result) + ' ' + to[1] : 'Enter a number to convert'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Value"><input className={inputCls} type="number" value={st.value} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="From">
+          <select className={inputCls} value={from[1]} onChange={(e) => set('from', e.target.value)}>
+            {props.units.map((u) => <option key={u[1]} value={u[1]}>{u[0]} ({u[1]})</option>)}
+          </select>
+        </Field>
+        <Field label="To">
+          <select className={inputCls} value={to[1]} onChange={(e) => set('to', e.target.value)}>
+            {props.units.map((u) => <option key={u[1]} value={u[1]}>{u[0]} ({u[1]})</option>)}
+          </select>
+        </Field>
+      </div>
+      <Output label="In every unit" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={valid ? fmtNum178(value) + ' ' + from[1] + ' = ' + fmtNum178(result) + ' ' + to[1] : ''} label="Copy result" />
+        <CopyBtn text={report} label="Copy all units" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(props.example)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{props.note} Saved in this browser only.</p>
+    </div>
+  );
+}
+const ENERGY_UNITS178: Array<[string, string, number]> = [
+  ['Joule', 'J', 1], ['Kilojoule', 'kJ', 1000], ['Megajoule', 'MJ', 1000000],
+  ['Calorie', 'cal', 4.184], ['Kilocalorie', 'kcal', 4184],
+  ['Watt-hour', 'Wh', 3600], ['Kilowatt-hour', 'kWh', 3600000],
+  ['British thermal unit', 'BTU', 1055.05585], ['Foot-pound', 'ft·lbf', 1.35581795],
+  ['Electronvolt', 'eV', 1.602176634e-19],
+];
+function EnergyConverterTool178() {
+  return <UnitConvert178
+    storeKey="zp-energy-178"
+    intro="Convert energy between joules, calories, kilowatt-hours, BTU and more — the unit on your electricity bill (kWh) in the same table as the unit on a food label (kcal)."
+    units={ENERGY_UNITS178}
+    example={{ value: '1', from: 'kWh', to: 'J' }}
+    note="1 kWh is exactly 3,600,000 J; 1 kcal is 4,184 J."
+  />;
+}
+const PRESSURE_UNITS178: Array<[string, string, number]> = [
+  ['Pascal', 'Pa', 1], ['Kilopascal', 'kPa', 1000], ['Megapascal', 'MPa', 1000000],
+  ['Bar', 'bar', 100000], ['Atmosphere', 'atm', 101325],
+  ['Pounds per square inch', 'psi', 6894.757],
+  ['Millimetre of mercury', 'mmHg', 133.322], ['Inch of mercury', 'inHg', 3386.389],
+  ['Kilogram-force per cm²', 'kgf/cm²', 98066.5],
+];
+function PressureConverterTool178() {
+  return <UnitConvert178
+    storeKey="zp-pressure-178"
+    intro="Convert pressure between psi, bar, kilopascals, atmospheres and mmHg — tyre pressure, weather pressure and blood pressure units in one table."
+    units={PRESSURE_UNITS178}
+    example={{ value: '32', from: 'psi', to: 'bar' }}
+    note="1 atm is exactly 101,325 Pa; 1 bar is exactly 100,000 Pa."
+  />;
+}
+const POWER_UNITS178: Array<[string, string, number]> = [
+  ['Watt', 'W', 1], ['Kilowatt', 'kW', 1000], ['Megawatt', 'MW', 1000000],
+  ['Horsepower (mechanical)', 'hp', 745.699872], ['Metric horsepower', 'PS', 735.49875],
+  ['BTU per hour', 'BTU/h', 0.29307107], ['Calorie per second', 'cal/s', 4.184],
+  ['Foot-pound per second', 'ft·lbf/s', 1.35581795], ['Erg per second', 'erg/s', 1e-7],
+];
+function PowerConverterTool178() {
+  return <UnitConvert178
+    storeKey="zp-power-178"
+    intro="Convert power between watts, kilowatts, horsepower, PS and BTU per hour — engine power, air-conditioner ratings and heater output in one table."
+    units={POWER_UNITS178}
+    example={{ value: '100', from: 'hp', to: 'kW' }}
+    note="1 hp is 745.7 W; metric PS is slightly less at 735.5 W — they are not the same unit."
+  />;
+}
+
+/* ---- Fraction to Decimal ---- */
+const FRACTION_EX178 = { num: '7', den: '12' };
+function gcd178(a: number, b: number): number {
+  a = Math.abs(a); b = Math.abs(b);
+  while (b) { const t = a % b; a = b; b = t; }
+  return a || 1;
+}
+function decimalExpansion178(num: number, den: number): { text: string; repeating: string } {
+  const sign = num < 0 !== den < 0 ? '-' : '';
+  let n = Math.abs(num);
+  const d = Math.abs(den);
+  const whole = Math.floor(n / d);
+  let rem = n % d;
+  if (rem === 0) return { text: sign + whole, repeating: '' };
+  const digits: number[] = [];
+  const seenAt = new Map<number, number>();
+  while (rem !== 0 && !seenAt.has(rem) && digits.length < 60) {
+    seenAt.set(rem, digits.length);
+    rem *= 10;
+    digits.push(Math.floor(rem / d));
+    rem = rem % d;
+  }
+  if (rem === 0) return { text: sign + whole + '.' + digits.join(''), repeating: '' };
+  const start = seenAt.get(rem) || 0;
+  const head = digits.slice(0, start).join('');
+  const cycle = digits.slice(start).join('');
+  return { text: sign + whole + '.' + head + '(' + cycle + ')', repeating: cycle };
+}
+function FractionToDecimalTool178() {
+  const [st, setSt] = useLocal120('zp-fraction-decimal-178', FRACTION_EX178);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const num = parseInt(String(st.num || ''), 10);
+  const den = parseInt(String(st.den || ''), 10);
+  const valid = isFinite(num) && isFinite(den) && den !== 0;
+  const exp = valid ? decimalExpansion178(num, den) : { text: '', repeating: '' };
+  const g = valid ? gcd178(num, den) : 1;
+  const sNum = valid ? num / g : 0;
+  const sDen = valid ? den / g : 1;
+  const whole = valid ? Math.trunc(sNum / sDen) : 0;
+  const remPart = valid ? Math.abs(sNum % sDen) : 0;
+  const report = valid
+    ? [
+        'Fraction   : ' + num + '/' + den + (g > 1 ? '  =  ' + sNum + '/' + sDen + ' (simplified)' : '  (already simplified)'),
+        'Decimal    : ' + exp.text + (exp.repeating ? '  — the digits in brackets repeat forever' : '  — terminating decimal'),
+        'Rounded    : ' + (num / den).toFixed(6) + ' (6 places), ' + (num / den).toFixed(2) + ' (2 places)',
+        'Percent    : ' + Math.round((num / den) * 1000000) / 10000 + '%',
+        'Mixed form : ' + (remPart === 0 ? String(whole) : (whole !== 0 ? whole + ' ' : '') + remPart + '/' + Math.abs(sDen)),
+      ].join('\n')
+    : 'Enter a numerator and a non-zero denominator.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert one fraction to a decimal the honest way — repeating digits are detected and shown in brackets (0.58(3) means 0.58333… forever), with percent, simplified and mixed forms alongside.</p>
+      <p className="text-sm" role="status"><strong>{valid ? 'Converted — ' + num + '/' + den + ' = ' + exp.text : 'Enter a numerator and a non-zero denominator'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Numerator (top number)"><input className={inputCls} type="number" value={st.num} onChange={(e) => set('num', e.target.value)} /></Field>
+        <Field label="Denominator (bottom number)"><input className={inputCls} type="number" value={st.den} onChange={(e) => set('den', e.target.value)} /></Field>
+      </div>
+      <Output label="Decimal and friends" text={report} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={exp.text} label="Copy decimal" />
+        <CopyBtn text={report} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(FRACTION_EX178)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -45619,6 +45886,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'pdf-to-base64': return <PdfToBase64Tool177 />;
     case 'words-to-number': return <WordsToNumberTool177 />;
     case 'date-formatter': return <DateFormatterTool177 />;
+    case 'base64-to-audio': return <Base64ToAudioTool178 />;
+    case 'mode-calculator': return <ModeCalculatorTool178 />;
+    case 'energy-converter': return <EnergyConverterTool178 />;
+    case 'pressure-converter': return <PressureConverterTool178 />;
+    case 'power-converter': return <PowerConverterTool178 />;
+    case 'fraction-to-decimal': return <FractionToDecimalTool178 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
