@@ -1991,6 +1991,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "acronym-generator",
+    "name": "Acronym Generator",
+    "desc": "Turn a phrase or organisation name into its acronym, with small words like and, of and the dropped if you want.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "angle-converter",
+    "name": "Angle Converter",
+    "desc": "Convert angles between degrees, radians, gradians, turns, arcminutes and arcseconds in one table.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cooking-converter",
+    "name": "Cooking Converter",
+    "desc": "Convert cups, tablespoons, teaspoons, millilitres and grams — grams worked out by ingredient density.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "circle-calculator",
+    "name": "Circle Calculator",
+    "desc": "Give radius, diameter, circumference or area and get the other three circle measurements worked out.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cylinder-calculator",
+    "name": "Cylinder Calculator",
+    "desc": "Cylinder volume, base area, curved surface and total surface from radius and height, with litres for cm.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "triangle-calculator",
+    "name": "Triangle Calculator",
+    "desc": "Three side lengths in — area, perimeter, all three angles, height, inradius and circumradius out.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
