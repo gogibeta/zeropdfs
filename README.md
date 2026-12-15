@@ -1354,3 +1354,7 @@ signature-maker (draw or type, transparent PNG), random-date-generator (range + 
 ## Batch 158 (2026-12-15) — utils.sbs pack part 8: 6 new tools
 
 css-variables-generator (tokens to custom properties + var() list), responsive-breakpoint-generator (Tailwind/Bootstrap/Material/custom media queries, px/em), z-index-manager (named layer scale as CSS variables), json-size-analyzer (bytes, minified size, depth, heaviest keys), special-character-picker (72 symbols, tap to copy, code points), meeting-notes-formatter (agenda/decisions/action items to Markdown minutes). Twitter-card/list-shuffler/team-picker/sort-words/reverse-words/hreflang/invisible-character/password-entropy twins already ours, skipped. 1208 tools, sitemap 1354. Production b3877d23 after a live-found regex fix, live-verified PASS 6/6. See `muse changes/158th-changes.md`.
+
+## Batch 159 (2026-12-15) — utils.sbs pack part 9: 6 new tools
+
+flexbox-generator (direction/wrap/justify/align/gap with live preview), gradient-text-generator (three-stop gradient clipped in text), heading-analyzer (HTML/Markdown outline + issues), password-policy-generator (policy + regex, NIST guidance), youtube-embed-code (responsive nocookie lazy embed), username-generator (stable seeded username ideas). Rem-to-px/html-entity-reference/background-pattern/grid/document-outline twins already ours, skipped. 1214 tools, sitemap 1360. Production 0839cfcc, live-verified PASS 6/6. See `muse changes/159th-changes.md`.
