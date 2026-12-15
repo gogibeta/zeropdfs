@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1232 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1268 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1232 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1268 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -89,6 +89,16 @@
 - [CSV Column Picker](https://zeropdf.cv/csv-column-picker/): Keep only the CSV columns you name, in your order, and download the trimmed file.
 - [SRT to JSON](https://zeropdf.cv/srt-to-json/): Convert SRT or VTT cues to a JSON array with timestamps as text and as seconds.
 - [JSON to SRT](https://zeropdf.cv/json-to-srt/): Convert a JSON cue list back into a standard SRT file, sorted and renumbered.
+- [CSV Head & Tail](https://zeropdf.cv/csv-head-tail/): Keep the header plus the first rows, last rows, or both from a CSV and download that slice.
+- [CSV Rename Columns](https://zeropdf.cv/csv-rename-columns/): Rename CSV headers in bulk with old = new lines, without touching any data row.
+- [Add Column to CSV](https://zeropdf.cv/add-column-csv/): Add a new column to every CSV row — a fixed value or a template from the row itself.
+- [CSV Trim Whitespace](https://zeropdf.cv/csv-trim-whitespace/): Strip stray spaces inside CSV cells so values match cleanly in pivots and joins.
+- [CSV Search & Replace](https://zeropdf.cv/csv-search-replace/): Find and replace a value across CSV cells, optionally limited to one named column.
+- [Fake Address Generator](https://zeropdf.cv/fake-address-generator/): Generate clearly fictional street addresses for forms, demos and test data.
+- [Fake Company Generator](https://zeropdf.cv/fake-company-generator/): Generate fictional company names by industry for mockups and test data.
+- [Fake Email Generator](https://zeropdf.cv/fake-email-generator/): Generate fake email addresses on reserved example domains for form testing.
+- [Fake Phone Generator](https://zeropdf.cv/fake-phone-generator/): Generate fictional phone numbers in reserved 555 test ranges for demos.
+- [Project Name Generator](https://zeropdf.cv/project-name-generator/): Generate codenames, release names and repo slugs for projects.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -411,6 +421,21 @@
 - [Acronym Generator](https://zeropdf.cv/acronym-generator/): Turn a phrase or organisation name into its acronym, with small words like and, of and the dropped if you want.
 - [Special Character Picker](https://zeropdf.cv/special-character-picker/): Find dashes, arrows, maths, currency and marks your keyboard lacks — tap to copy, with code point and HTML entity.
 - [Username Generator](https://zeropdf.cv/username-generator/): Turn your name and a keyword into stable username ideas for GitHub, Instagram, X and more.
+- [Dedupe Paragraphs](https://zeropdf.cv/dedupe-paragraphs/): Remove repeated paragraphs from pasted text, keeping the first copy and the original order.
+- [Remove Punctuation](https://zeropdf.cv/remove-punctuation/): Strip commas, quotes and brackets from text while leaving words and numbers.
+- [Remove Numbers](https://zeropdf.cv/remove-numbers/): Delete digits or whole numbers from text, leaving the words readable.
+- [Add Line Breaks](https://zeropdf.cv/add-line-breaks/): Put each sentence on its own line or wrap text at a set character width.
+- [Merge Text Files](https://zeropdf.cv/merge-text-files/): Combine up to three text documents into one merged file with your separator.
+- [Expand Text](https://zeropdf.cv/expand-text/): Expand contractions and abbreviations into full forms for formal writing.
+- [Emoji Adder](https://zeropdf.cv/emoji-adder/): Add a fitting emoji to the end of each sentence for social posts.
+- [Team Name Generator](https://zeropdf.cv/team-name-generator/): Find team names for leagues, quiz nights and hackathons by theme and style.
+- [Keyword Extractor](https://zeropdf.cv/keyword-extractor/): Pull likely keywords and two-word phrases out of a page of text, ranked by frequency.
+- [Headline Generator](https://zeropdf.cv/headline-generator/): Generate headline variations for an article from a topic, audience and tone.
+- [Social Bio Generator](https://zeropdf.cv/social-bio-generator/): Generate short social profile bios from your name, role and interests, with character counts.
+- [Alt Text Generator](https://zeropdf.cv/alt-text-generator/): Draft alt text for an image from its subject, setting and action, with three options to pick from.
+- [Blog Intro Generator](https://zeropdf.cv/blog-intro-generator/): Generate opening paragraphs for a blog post from its topic, audience and promise.
+- [Conclusion Generator](https://zeropdf.cv/conclusion-generator/): Generate closing paragraphs that restate your main point and end with a call to action.
+- [Writing Prompt Generator](https://zeropdf.cv/writing-prompt-generator/): Get story prompts by genre and theme — a character, a place and a twist to start from.
 - [Bold Text Generator](https://zeropdf.cv/bold-text-generator/): Instant client-side Bold Text Generator utility with copy & download.
 - [Bubble Text](https://zeropdf.cv/bubble-text/): Instant client-side Bubble Text utility with copy & download.
 - [Camel Case](https://zeropdf.cv/camel-case/): Instant client-side Camel Case utility with copy & download.
@@ -682,6 +707,15 @@
 - [Payment Reminder Generator](https://zeropdf.cv/payment-reminder-generator/): Write a polite, firm or final overdue-invoice reminder with the days overdue counted for you.
 - [Share Link Generator](https://zeropdf.cv/share-links/): Build ready-to-post share links for X, Facebook, LinkedIn, WhatsApp, Telegram, Reddit and email.
 - [Cover Letter Generator](https://zeropdf.cv/cover-letter-generator/): Build a sendable cover letter from your role, company, skills and one real achievement.
+- [Job Title Generator](https://zeropdf.cv/job-title-generator/): Generate plausible job titles by industry and seniority for org charts and test data.
+- [Resume Bullet Generator](https://zeropdf.cv/resume-bullet-generator/): Turn one achievement into strong resume bullets with action verbs and a measurable result.
+- [LinkedIn Headline Generator](https://zeropdf.cv/linkedin-headline-generator/): Generate LinkedIn profile headlines from your role, specialty and who you help.
+- [Mission Statement Generator](https://zeropdf.cv/mission-statement-generator/): Draft mission statements from who you serve, your purpose and your core value.
+- [Elevator Pitch Generator](https://zeropdf.cv/elevator-pitch-generator/): Turn your product, audience, problem and proof into a 30-second pitch.
+- [Product Description Generator](https://zeropdf.cv/product-description-generator/): Write product descriptions from the product, audience, best feature and material.
+- [Email Subject Generator](https://zeropdf.cv/email-subject-generator/): Generate email subject lines with character counts from your topic and offer.
+- [Call To Action Generator](https://zeropdf.cv/call-to-action-generator/): Write call-to-action copy for buttons, banners and links.
+- [Ad Copy Generator](https://zeropdf.cv/ad-copy-generator/): Draft ad headlines with matching body copy from your product and offer.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -985,6 +1019,8 @@
 - [Lottery Number Generator](https://zeropdf.cv/lottery-number-generator/): Sorted lottery lines with no duplicate numbers, plus an optional bonus ball, for any draw format.
 - [Playing Card Draw](https://zeropdf.cv/playing-card-draw/): Draw cards from a shuffled 52-card deck without replacement — up to the full deck.
 - [Random Date Generator](https://zeropdf.cv/random-date-generator/): Generate random dates inside any range, with weekday or weekend filters, for test data and draws.
+- [Random Letter Generator](https://zeropdf.cv/random-letter-generator/): Draw seeded random letters — all, vowels or consonants — for games and tests.
+- [Random Time Generator](https://zeropdf.cv/random-time-generator/): Generate seeded random times of day inside a window, 12-hour or 24-hour.
 - [Add Days](https://zeropdf.cv/add-days/): Instant offline Add Days calculator & converter.
 - [Age Calculator](https://zeropdf.cv/age-calculator/): Instant offline Age Calculator calculator & converter.
 - [Amount In Words](https://zeropdf.cv/amount-in-words/): Instant offline Amount In Words calculator & converter.
