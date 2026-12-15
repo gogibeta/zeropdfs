@@ -1366,3 +1366,7 @@ domain-name-generator (keyword combinations with prefixes/suffixes/TLD sets), li
 ## Batch 161 (2026-12-15) — utils.sbs pack part 11: 6 new tools
 
 subtitle-merger (two SRT/VTT files, second shifted, renumbered), subtitle-fps-converter (23.976/24/25/29.97/30 timing conversion), subtitle-cleaner (SDH/speaker/tag/repeat stripping), json-key-extractor (keys, counts, types, example paths), csv-column-picker (keep/reorder named columns), cover-letter-generator (honest template from user details, three tones). Subtitle-editor/csv-studio twins checked not SAME. 1226 tools, sitemap 1372. Production e9a6f960, live-verified PASS 6/6. See `muse changes/161st-changes.md`.
+
+## Batch 162 (2026-12-15) — utils.sbs pack part 12: 6 new tools
+
+subtitle-splitter (split at a chosen second, part 2 re-zeroed), subtitle-search-replace (literal find/replace across cues, case/whole-word), srt-to-plain-text (transcript, optional [mm:ss]), srt-to-json (cues with text + seconds), json-to-srt (seconds/timestamp/startSeconds input, skipped counted), subtitle-line-breaker (balanced rewrap to 42 chars). Subtitle-editor/merger/cleaner and csv filter/sort/dedupe twins checked not SAME / SAME-skipped. 1232 tools, sitemap 1378. Production c680be91, live-verified PASS 6/6. See `muse changes/162nd-changes.md`.
