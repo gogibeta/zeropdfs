@@ -1394,3 +1394,7 @@ alt-text-generator (subject/setting/action, 3 options), blog-intro-generator (to
 ## Batch 168 (2026-12-15) — utils.sbs pack part 18: 6 new tools
 
 mission-statement-generator (company/audience/purpose/value, seeded), elevator-pitch-generator (product/audience/problem/benefit/proof, seeded), product-description-generator (product/audience/feature/material, tone), email-subject-generator (topic/audience/benefit, character counts), call-to-action-generator (button/banner/link), ad-copy-generator (headline + body, seeded). business-slogan-generator/email-subject-preview/google-ads-preview checked not SAME. 1268 tools, sitemap 1414. Production 9e7dfc4a, live-verified PASS 6/6. See `muse changes/168th-changes.md`.
+
+## Batch 169 (2026-12-15) — utils.sbs pack part 19: 6 new tools
+
+proposal-generator (client/service/outcome/price/timeline, 5 sections), reddit-title-generator (story/question/discussion, character counts), pinterest-description-generator (keywords worked in, 500-char counts), youtube-description-generator (hook/contents/chapters/links, 3 versions), seo-title-generator (keyword-first, brand suffix, 60-char check), email-rewriter (formal/friendly/concise whole-email rewrite). proforma-invoice/instagram-caption-generator/headline-generator/meta-description-generator/sentence-rewriter checked not SAME. 1274 tools, sitemap 1420. Production 7dd5e42f, live-verified PASS 6/6 after example fix. See `muse changes/169th-changes.md`.
