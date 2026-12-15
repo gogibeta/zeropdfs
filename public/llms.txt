@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1220 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1226 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1220 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1226 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -85,6 +85,8 @@
 - [Domain Name Generator](https://zeropdf.cv/domain-name-generator/): Turn keywords into domain name combinations with prefixes, suffixes and your choice of extensions.
 - [Line Endings Converter](https://zeropdf.cv/line-endings/): Detect CRLF, LF and CR line endings in text or a file and convert everything to one style.
 - [Quoted-Printable Encoder](https://zeropdf.cv/quoted-printable/): Encode text to quoted-printable (=XX) email format or decode it back, UTF-8 handled properly.
+- [JSON Key Extractor](https://zeropdf.cv/json-key-extractor/): List every key in a JSON payload with counts, value types and an example path for each.
+- [CSV Column Picker](https://zeropdf.cv/csv-column-picker/): Keep only the CSV columns you name, in your order, and download the trimmed file.
 - [ASCII Converter](https://zeropdf.cv/ascii-converter/): Fast local ASCII Converter developer & data tool.
 - [ASCII Table](https://zeropdf.cv/ascii-table/): Fast local ASCII Table developer & data tool.
 - [Axios Generator](https://zeropdf.cv/axios-generator/): Fast local Axios Generator developer & data tool.
@@ -677,6 +679,7 @@
 - [Meeting Notes Formatter](https://zeropdf.cv/meeting-notes-formatter/): Turn rough jottings into clean Markdown minutes — agenda, decisions and action items with owners and due dates.
 - [Payment Reminder Generator](https://zeropdf.cv/payment-reminder-generator/): Write a polite, firm or final overdue-invoice reminder with the days overdue counted for you.
 - [Share Link Generator](https://zeropdf.cv/share-links/): Build ready-to-post share links for X, Facebook, LinkedIn, WhatsApp, Telegram, Reddit and email.
+- [Cover Letter Generator](https://zeropdf.cv/cover-letter-generator/): Build a sendable cover letter from your role, company, skills and one real achievement.
 - [Credit Note](https://zeropdf.cv/credit-note/): Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.
 - [Expense Report](https://zeropdf.cv/expense-report/): Build a printable expense report from your receipts — totals as spent, with no GST added.
 - [Proforma Invoice](https://zeropdf.cv/proforma-invoice/): Send a proforma invoice / quotation — clearly marked not a tax invoice, with estimated GST shown.
@@ -869,6 +872,9 @@
 
 - [Stream Overlays for OBS](https://zeropdf.cv/stream-overlays/): Make OBS lower-thirds, starting-soon countdowns, be-right-back and ending screens — preview live, then download a 1920×1080 PNG or a browser-source HTML file.
 - [Subtitle Statistics](https://zeropdf.cv/subtitle-stats/): Count SRT/VTT cues, words and reading speed, with cues over 20 characters per second flagged.
+- [Subtitle Merger](https://zeropdf.cv/subtitle-merger/): Merge two SRT or VTT files into one, shifting the second part and renumbering every cue.
+- [Subtitle FPS Converter](https://zeropdf.cv/subtitle-fps-converter/): Convert subtitle timing between frame rates (23.976, 24, 25, 29.97, 30) to fix growing drift.
+- [Subtitle Cleaner](https://zeropdf.cv/subtitle-cleaner/): Strip SDH sound effects, speaker labels, tags and repeated lines from SRT or VTT subtitles.
 - [Audio Converter](https://zeropdf.cv/audio-converter/): Zero-upload browser Audio Converter running privately in your browser.
 - [Audio Fade](https://zeropdf.cv/audio-fade/): Zero-upload browser Audio Fade running privately in your browser.
 - [Audio Inspector](https://zeropdf.cv/audio-inspector/): Zero-upload browser Audio Inspector running privately in your browser.
