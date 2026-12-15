@@ -1334,3 +1334,7 @@ pythagorean-calculator (legs or leg+hypotenuse, angles/area), slope-calculator (
 ## Batch 153 (2026-12-15) — utils.sbs pack part 3: 6 new tools
 
 heart-rate-zones (Karvonen five zones from age + resting HR), waist-hip-ratio (WHO risk bands + waist-to-height), lean-body-mass (Boer/James/Hume), calories-burned-calculator (MET-based, 10 activities), distance-calculator (2D/3D points + lat/long great-circle), credit-card-payoff-calculator (months + total interest at a fixed payment, never-clears warning). BMR/TDEE/bmi/body-fat/macro twins already ours, skipped. 1178 tools, sitemap 1324. Production f1ccab0d, live-verified PASS 6/6. See `muse changes/153rd-changes.md`.
+
+## Batch 154 (2026-12-15) — utils.sbs pack part 4: 6 new tools
+
+ideal-weight-calculator (Devine/Robinson/Miller/Hamwi + healthy BMI range), time-card-calculator (clock in/out, break, overtime 1.5x past 8h, weekly/monthly pay), steps-to-distance (stride from height, km/miles, time, calories), protein-intake-calculator (g/kg by activity, per-meal split), crypto-profit-calculator (fees both sides, return %, break-even price), auto-loan-calculator (price/down payment/fees to EMI, interest, true cost). Running-pace dropped pre-deploy as a duplicate of pace-calculator. 1184 tools, sitemap 1330. Production 18f5c039, live-verified PASS 6/6. See `muse changes/154th-changes.md`.
