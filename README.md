@@ -1434,3 +1434,7 @@ base64-to-image (decode to image, type/dimensions from bytes, preview), base64-t
 ## Batch 178 (2026-12-15) — utils.sbs pack part 28: 6 new tools
 
 base64-to-audio (format from bytes, playable preview), mode-calculator (frequency table, mean/median, no-mode handled), energy-converter (J/cal/kWh/BTU/eV), pressure-converter (psi/bar/kPa/atm/mmHg), power-converter (W/kW/hp/PS/BTU/h), fraction-to-decimal (repeating digits in brackets, percent, mixed form). 1328 tools, sitemap 1475. Production bbf00a7c, live-verified PASS 6/6. See `muse changes/178th-changes.md`.
+
+## Batch 179 (2026-12-16) — utils.sbs pack part 29: 6 new tools
+
+force-converter (N/kgf/lbf/kip/dyne), torque-converter (N·m/lbf·ft/kgf·m), frequency-converter (Hz/kHz/MHz/GHz/rpm/rad/s), fuel-economy-converter (mpg US/UK, L/100km, km/L — reciprocal, via L/100km), acceleration-converter (m/s²/g/ft/s²/Gal), density-converter (kg/m³/g/cm³/kg/L/lb/ft³). BMR/TDEE skipped, calorie-calculator covers them. 1334 tools, sitemap 1481. Production bc680d43, live-verified PASS 6/6. See `muse changes/179th-changes.md`.
