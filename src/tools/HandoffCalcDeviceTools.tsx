@@ -94,6 +94,83 @@ function ProbabilityCalculator() {
   );
 }
 
+// Compare calendar labels, not the length of a local midnight interval.
+function civilDayOrdinal(year: number, month: number, day: number): number | null {
+  if (year < 1) return null;
+  const utc = new Date(0);
+  // setUTCFullYear also preserves four-digit years such as 0099.
+  utc.setUTCFullYear(year, month - 1, day);
+  if (utc.getUTCFullYear() !== year || utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) return null;
+  return utc.getTime() / 86400000;
+}
+
+function parseWorkHour(raw: string): { units: bigint; places: number } | null {
+  const text = raw.trim();
+  if (text.length > 48) return null;
+  const m = /^([+-]?)(?:(\d+)(?:\.(\d*))?|\.(\d+))(?:e([+-]?\d+))?$/i.exec(text);
+  if (!m) return null;
+  const fraction = m[3] ?? m[4] ?? '';
+  const digits = (m[2] ?? '') + fraction;
+  const exponent = Number(m[5] ?? '0');
+  if (digits.length > 24 || Math.abs(exponent) > 24) return null;
+  const places = fraction.length - exponent;
+  let units = BigInt(digits) * (m[1] === '-' ? -1n : 1n);
+  if (places < 0) units *= 10n ** BigInt(-places);
+  return { units, places: Math.max(0, places) };
+}
+
+function WorkHoursCalculator() {
+  const labels = ['Start Hour (24h, e.g. 9)', 'End Hour (24h, e.g. 17.5)', 'Unpaid Break (Hours)'];
+  const [hours, setHours] = useState(['9', '17.5', '0.5']);
+  const [start, end, pause] = hours.map(parseWorkHour);
+  let total: { decimal: string; hours: string; minutes: string } | null = null;
+  if (start && end && pause) {
+    const places = Math.max(start.places, end.places, pause.places);
+    const scale = 10n ** BigInt(places);
+    const align = (part: NonNullable<ReturnType<typeof parseWorkHour>>) =>
+      part.units * 10n ** BigInt(places - part.places);
+    const net = align(end) - align(start) - align(pause);
+    // Keep the existing same-day zero floor. Round before splitting minutes.
+    const paid = net > 0n ? net : 0n;
+    const round = (multiple: bigint) => (2n * multiple * paid + scale) / (2n * scale);
+    const cents = round(100n);
+    const minutes = round(60n);
+    total = {
+      decimal: String(cents / 100n) + '.' + String(cents % 100n).padStart(2, '0'),
+      hours: String(minutes / 60n),
+      minutes: String(minutes % 60n),
+    };
+  }
+  const parsed = [start, end, pause];
+  const invalid = hours.some((value, index) => !!value.trim() && !parsed[index]);
+
+  return (
+    <div className="space-y-4 text-xs">
+      <div className="grid gap-3 sm:grid-cols-3">
+        {labels.map((label, index) => (
+          <label key={label}>{label}
+            <input type="text" inputMode="decimal" value={hours[index]}
+              onChange={(e) => {
+                const value = e.currentTarget.value;
+                setHours((previous) => previous.map((item, i) => i === index ? value : item));
+              }}
+              aria-invalid={!parsed[index] && !!hours[index].trim() ? true : undefined}
+              aria-describedby="work-hours-result"
+              className="input-field mt-1 font-mono" />
+          </label>
+        ))}
+      </div>
+      <div id="work-hours-result" role="status" className="rounded-xl border-2 border-[#1a1917]/20 dark:border-[#e8e2d5]/20 bg-neutral-50 dark:bg-[#191816] p-5 font-mono text-sm font-bold [overflow-wrap:anywhere]">
+        {total
+          ? <>Total Work Hours: {total.decimal} hrs ({total.hours}h {total.minutes}m)</>
+          : invalid
+            ? 'Enter decimal hours using up to 24 digits and an exponent between −24 and 24, if used.'
+            : 'Enter a start hour, an end hour, and an unpaid break. Use 0 for no break.'}
+      </div>
+    </div>
+  );
+}
+
 export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
   const s = tool.slug;
 
@@ -145,7 +222,6 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     'fd-calculator': [100000, 7.2, 5],
     'ppf-calculator': [150000, 7.1, 15],
     'nps-pension-calculator': [10000, 10, 25],
-    'hours-calculator': [9, 17.5, 0.5],
     'days-until': [30, 0, 0],
     'amortization-schedule': [250000, 6.5, 30],
     'currency-converter': [100, 84.5, 0],
@@ -396,16 +472,24 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
 
   // === §5 REAL DOMAIN-SPECIFIC CALCULATORS ===
   if (s === 'days-until') {
-    const diff = Math.ceil((new Date(targetDate + 'T00:00:00').getTime() - new Date().setHours(0, 0, 0, 0)) / 86400000);
+    const now = new Date();
+    const today = civilDayOrdinal(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    const parts = /^(\d{4,6})-(\d{2})-(\d{2})$/.exec(targetDate);
+    const target = parts ? civilDayOrdinal(Number(parts[1]), Number(parts[2]), Number(parts[3])) : null;
+    const diff = target !== null && today !== null ? target - today : null;
     return (
       <div className="space-y-4 text-xs">
         <label className="block max-w-xs">Target Date <input type="date" value={targetDate} onChange={(e) => setTargetDate(e.target.value)} className="input-field mt-1" /></label>
-        <div className="rounded-xl border p-5 font-mono text-base font-bold">
-          {diff >= 0 ? `${diff} days remaining (${(diff / 7).toFixed(1)} weeks)` : `${Math.abs(diff)} days ago`}
+        <div role="status" className="rounded-xl border p-5 font-mono text-base font-bold">
+          {diff === null ? 'Choose a valid target date.' : diff >= 0
+            ? `${diff} ${diff === 1 ? 'day' : 'days'} remaining (${(diff / 7).toFixed(1)} weeks)`
+            : `${Math.abs(diff)} ${diff === -1 ? 'day' : 'days'} ago`}
         </div>
       </div>
     );
   }
+
+  if (s === 'hours-calculator') return <WorkHoursCalculator />;
 
   if (s === 'probability-calculator') return <ProbabilityCalculator />;
 
@@ -922,7 +1006,6 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
     'fd-calculator': ['FD Principal (₹)', 'Annual Interest Rate (%)', 'Tenure (Years)'],
     'ppf-calculator': ['Annual PPF Deposit (₹)', 'Interest Rate (%)', 'Years (min 15)'],
     'nps-pension-calculator': ['Monthly NPS Contribution (₹)', 'Expected Return (%)', 'Investment Years'],
-    'hours-calculator': ['Start Hour (24h, e.g. 9)', 'End Hour (24h, e.g. 17.5)', 'Unpaid Break (Hours)'],
     'amortization-schedule': ['Loan Amount', 'Annual Interest Rate (%)', 'Loan Term (Years)'],
     'currency-converter': ['Amount', 'Exchange Rate (1 Base → Target)', 'Bank Fee (%)'],
     'military-time-converter': ['24-Hour (0–23)', 'Minutes (0–59)', 'Offset'],
@@ -1042,10 +1125,6 @@ export default function HandoffCalcDeviceTools({ tool }: { tool: ToolDef }) {
       const r = b / 1200, n = c * 12;
       const mat = a * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
       return `NPS Pension Corpus: ₹${Math.round(mat).toLocaleString('en-IN')} • 60% Lump Sum: ₹${Math.round(mat * 0.6).toLocaleString('en-IN')} • 40% Annuity: ₹${Math.round(mat * 0.4).toLocaleString('en-IN')}`;
-    }
-    if (s === 'hours-calculator') {
-      const hrs = Math.max(0, b - a - c);
-      return `Total Work Hours: ${hrs.toFixed(2)} hrs (${Math.floor(hrs)}h ${Math.round((hrs % 1) * 60)}m)`;
     }
     if (s === 'currency-converter') {
       const net = a * b * (1 - c / 100);

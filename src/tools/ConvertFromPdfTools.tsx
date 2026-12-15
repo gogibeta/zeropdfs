@@ -1,5 +1,5 @@
 import { PDF_FROM_ALIAS } from '../lib/slugAliases';
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import PdfPreview from '../components/PdfPreview';
@@ -20,7 +20,8 @@ import { clearDownloadIfCurrent, downloadBlob, downloadBytes, formatBytes, strip
 export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   const slug = PDF_FROM_ALIAS[tool.slug] || tool.slug;
   const rawSlug = tool.slug;
-  const tabularExport = slug === 'pdf-to-excel' || slug === 'pdf-to-csv';
+  const pdfHandwriting = slug === 'pdf-to-handwriting';
+  const ownedExport = pdfHandwriting || slug === 'pdf-to-excel' || slug === 'pdf-to-csv';
 
   const [files, setFiles] = useState<File[]>([]);
   const [dpi, setDpi] = useState(200);
@@ -36,24 +37,32 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   // Auto-download from inside this async run is unreliable, so the button is
   // the primary path; the global DownloadBar is the fallback.
   const [dl, setDl] = useState<{ blob: Blob; name: string } | null>(null);
-  const tabularSelection = useRef(0);
-  const tabularReady = useRef<Blob | null>(null);
-  const clearTabularReady = () => {
-    if (tabularReady.current) clearDownloadIfCurrent(tabularReady.current);
-    tabularReady.current = null;
+  const ownedSelection = useRef(0);
+  const ownedReady = useRef<Blob | null>(null);
+  const clearOwnedReady = () => {
+    if (ownedReady.current) clearDownloadIfCurrent(ownedReady.current);
+    ownedReady.current = null;
   };
+  const invalidateOwnedExport = () => {
+    ownedSelection.current++;
+    clearOwnedReady();
+    setError('');
+    setStatus('');
+    setDl(null);
+  };
+  useEffect(() => {
+    if (!pdfHandwriting) return;
+    return () => {
+      ownedSelection.current++;
+      if (ownedReady.current) clearDownloadIfCurrent(ownedReady.current);
+    };
+  }, [pdfHandwriting]);
   const chooseFiles = (selected: File[]) => {
-    if (tabularExport) {
-      tabularSelection.current++;
-      clearTabularReady();
-      setError('');
-      setStatus('');
-      setDl(null);
-    }
+    if (ownedExport) invalidateOwnedExport();
     setFiles(selected);
   };
   const saveBlob = (blob: Blob, name: string) => {
-    if (tabularExport) tabularReady.current = blob;
+    if (ownedExport) ownedReady.current = blob;
     setDl({ blob, name });
     downloadBlob(blob, name);
   };
@@ -63,11 +72,11 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
   };
 
   const run = async () => {
-    const selection = tabularSelection.current;
+    const selection = ownedSelection.current;
     await beginJob();
     try {
-      if (selection !== tabularSelection.current) return;
-      if (tabularExport) clearTabularReady();
+      if (selection !== ownedSelection.current) return;
+      if (ownedExport) clearOwnedReady();
       setError('');
       setStatus('');
       setDl(null);
@@ -116,12 +125,12 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Exported lossless page images at ${dpi} DPI (${formatBytes(zip.size)}).`);
       } else if (slug === 'pdf-to-excel') {
         const blob = await pdfToExcelOrCsv(bytes0, 'xlsx');
-        if (selection !== tabularSelection.current) return;
+        if (selection !== ownedSelection.current) return;
         saveBlob(blob, `${base}.xlsx`);
         setStatus(`Exported Excel workbook (${formatBytes(blob.size)}).`);
       } else if (slug === 'pdf-to-csv') {
         const blob = await pdfToExcelOrCsv(bytes0, 'csv');
-        if (selection !== tabularSelection.current) return;
+        if (selection !== ownedSelection.current) return;
         saveBlob(blob, `${base}.csv`);
         setStatus(`Exported formula-safe CSV (${formatBytes(blob.size)}).`);
       } else if (slug === 'pdf-to-pptx') {
@@ -141,10 +150,22 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         const blob = await pdfToEpub(bytes0, base);
         saveBlob(blob, `${base}.epub`);
         setStatus(`Exported EPUB (${formatBytes(blob.size)}).`);
-      } else if (slug === 'pdf-to-handwriting') {
+      } else if (pdfHandwriting) {
+        if (selection !== ownedSelection.current) return;
         const pages = await extractAllPagesText(bytes0);
-        const out = await textToHandwritingPdf(pages.join('\n\n') || '(No text found)', { inkColor, ruled, marginLine: true, fontSize: 28 });
-        saveBytes(out, `${base}_handwritten.pdf`);
+        if (selection !== ownedSelection.current) return;
+        if (!pages.length) throw new Error('No pages with selectable text could be read. No handwritten PDF was created.');
+        const missing = pages.flatMap((text, i) => text.trim() ? [] : [i + 1]);
+        if (missing.length) {
+          const affected = missing.length === 1 ? `page ${missing[0]}` : `pages ${missing.join(', ')}`;
+          const guidance = missing.length === pages.length
+            ? 'If the PDF contains text as images, run OCR PDF and try again.'
+            : 'Run OCR PDF if those pages contain text as images, or remove them and try again.';
+          throw new Error(`No selectable text could be extracted from ${affected}. No handwritten PDF was created. ${guidance}`);
+        }
+        const out = await textToHandwritingPdf(pages.join('\n\n'), { inkColor, ruled, marginLine: true, fontSize: 28 });
+        if (selection !== ownedSelection.current) return;
+        saveBlob(new Blob([Uint8Array.from(out).buffer], { type: 'application/pdf' }), `${base}_handwritten.pdf`);
         setStatus(`Rendered handwritten PDF (${formatBytes(out.byteLength)}).`);
       } else if (slug === 'pdf-to-audio') {
         const pages = await extractAllPagesText(bytes0);
@@ -197,7 +218,7 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         setStatus(`Converted handwriting to typed PDF (OCR confidence ${Math.round(res.data.confidence || 0)}%).`);
       }
     } catch (e) {
-      if (selection !== tabularSelection.current) return;
+      if (selection !== ownedSelection.current) return;
       const msg = e instanceof Error ? e.message : String(e);
       setError(msg || 'Conversion failed — no detail was returned by the engine.');
     } finally {
@@ -242,14 +263,23 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         </label>
       )}
 
-      {(slug === 'text-to-handwriting' || slug === 'pdf-to-handwriting') && (
+      {(slug === 'text-to-handwriting' || pdfHandwriting) && (
         <div className="space-y-3">
+          {pdfHandwriting && <p className="text-xs text-neutral-600 dark:text-neutral-400">Uses selectable PDF text only. Text inside images and other page artwork is not converted.</p>}
           {slug === 'text-to-handwriting' && (
             <textarea rows={7} value={hwText} onChange={(e) => setHwText(e.target.value)} className="input-field text-xs" />
           )}
           <div className="flex flex-wrap items-center gap-4 text-xs">
-            <label className="flex items-center gap-2">Ink Color <input type="color" value={inkColor} onChange={(e) => setInkColor(e.target.value)} className="h-8 w-12 rounded border" /></label>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={ruled} onChange={(e) => setRuled(e.target.checked)} /> Ruled Notebook Lines</label>
+            <label className="flex items-center gap-2">Ink Color <input type="color" value={inkColor} onChange={(e) => {
+              const next = e.currentTarget.value;
+              if (pdfHandwriting && next !== inkColor) invalidateOwnedExport();
+              setInkColor(next);
+            }} className="h-8 w-12 rounded border" /></label>
+            <label className="flex items-center gap-2"><input type="checkbox" checked={ruled} onChange={(e) => {
+              const next = e.currentTarget.checked;
+              if (pdfHandwriting && next !== ruled) invalidateOwnedExport();
+              setRuled(next);
+            }} /> Ruled Notebook Lines</label>
           </div>
         </div>
       )}
@@ -265,11 +295,13 @@ export default function ConvertFromPdfTools({ tool }: { tool: ToolDef }) {
         )}
         {status && <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">{status}</span>}
         {dl && (
-          <button type="button" className="btn-primary" onClick={() => downloadBlob(dl.blob, dl.name)}>
+          <button type="button" className="btn-primary" onClick={() => {
+            if (!ownedExport || ownedReady.current === dl.blob) downloadBlob(dl.blob, dl.name);
+          }}>
             Download {dl.name}
           </button>
         )}
-        {error && <span role={tabularExport ? 'alert' : undefined} className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
+        {error && <span role={ownedExport ? 'alert' : undefined} className="text-xs font-medium text-red-600 dark:text-red-400">{error}</span>}
       </div>
 
       {busy && <LoadingState status={status || 'Converting…'} variant="document" />}
