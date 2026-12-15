@@ -2579,6 +2579,48 @@ export const TOOLS: ToolDef[] = [
     "module": "zp-devrel"
   },
   {
+    "slug": "fake-address-generator",
+    "name": "Fake Address Generator",
+    "desc": "Generate clearly fictional street addresses for forms, demos and test data.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fake-company-generator",
+    "name": "Fake Company Generator",
+    "desc": "Generate fictional company names by industry for mockups and test data.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fake-email-generator",
+    "name": "Fake Email Generator",
+    "desc": "Generate fake email addresses on reserved example domains for form testing.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fake-phone-generator",
+    "name": "Fake Phone Generator",
+    "desc": "Generate fictional phone numbers in reserved 555 test ranges for demos.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "expand-text",
+    "name": "Expand Text",
+    "desc": "Expand contractions and abbreviations into full forms for formal writing.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "emoji-adder",
+    "name": "Emoji Adder",
+    "desc": "Add a fitting emoji to the end of each sentence for social posts.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
     "slug": "credit-note",
     "name": "Credit Note",
     "desc": "Issue a GST credit note against an original tax invoice — reverses the tax liability, with CGST/SGST or IGST shown as credit.",
