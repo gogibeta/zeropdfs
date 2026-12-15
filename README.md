@@ -1414,3 +1414,7 @@ reverse-words (per line or whole text), random-yes-no (seeded best-of flips), yo
 ## Batch 173 (2026-12-15) — utils.sbs pack part 23: 6 new tools
 
 workdays-calculator (weekdays between dates + add workdays), finish-time-calculator (start + work + break), box-shadow-generator (live preview CSS), cmyk-converter (CMYK/RGB/hex both ways), json-to-javascript (runnable object literal), screen-ruler (calibratable cm ruler). date-difference/duration-calculator/border-radius/json-to-typescript checked not SAME; BMR/TDEE/add-days/css-button/salary-hourly skipped as already covered. 1298 tools, sitemap 1444. Production 0b20e611, live-verified PASS 6/6. See `muse changes/173rd-changes.md`.
+
+## Batch 174 (2026-12-15) — utils.sbs pack part 24: 6 new tools
+
+gzip-compress (text/file to .gz), gzip-decompress (.gz or base64 back to the original), create-tar (ustar archive from text entries + files), extract-tar (.tar/.tar.gz listing + per-file download, real sample), file-splitter (numbered .part001 pieces), file-joiner (parts back to the original). zip tools checked ZIP-only; csv/subtitle splitters and merge-text-files checked not SAME. 1304 tools, sitemap 1450. Production c83a56a7, live-verified PASS 6/6. See `muse changes/174th-changes.md`.
