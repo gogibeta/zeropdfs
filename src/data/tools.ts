@@ -11421,6 +11421,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate an elasticsearch.yml single-node config with heap notes, data path and security toggles.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "postgresql-config-generator",
+    "name": "PostgreSQL Config Generator",
+    "desc": "Generate a postgresql.conf with listen address, shared buffers, connections and WAL settings.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "mysql-config-generator",
+    "name": "MySQL Config Generator",
+    "desc": "Generate a my.cnf with InnoDB buffer pool, connections, binary logging and slow-query settings.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "mongodb-config-generator",
+    "name": "MongoDB Config Generator",
+    "desc": "Generate a mongod.conf YAML with bind IP, replica set, WiredTiger cache and authorization.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rabbitmq-config-generator",
+    "name": "RabbitMQ Config Generator",
+    "desc": "Generate a rabbitmq.conf with AMQP and management ports, memory watermark and disk limits.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "nats-config-generator",
+    "name": "NATS Config Generator",
+    "desc": "Generate a nats-server.conf with client and monitoring ports and JetStream storage.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "etcd-config-generator",
+    "name": "etcd Config Generator",
+    "desc": "Generate an etcd config YAML with client and peer URLs, data directory and compaction retention.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
