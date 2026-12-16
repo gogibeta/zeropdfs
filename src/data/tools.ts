@@ -11128,6 +11128,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a devcontainer.json with image, forwarded port, post-create command and extensions.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "tekton-pipeline-generator",
+    "name": "Tekton Pipeline Generator",
+    "desc": "Generate a Tekton Pipeline YAML with a source workspace and a test task in your image.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "argo-workflows-generator",
+    "name": "Argo Workflows Generator",
+    "desc": "Generate an Argo Workflows Workflow YAML with a container install and test template.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "skaffold-generator",
+    "name": "Skaffold Generator",
+    "desc": "Generate a skaffold.yaml with Docker build, kubectl deploy and port forwarding.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tiltfile-generator",
+    "name": "Tiltfile Generator",
+    "desc": "Generate a Tiltfile with docker_build, k8s_yaml and port forwarding.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "garden-config-generator",
+    "name": "Garden Config Generator",
+    "desc": "Generate a garden.yml project with Kubernetes provider and container Deploy action.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "devspace-generator",
+    "name": "DevSpace Generator",
+    "desc": "Generate a devspace.yaml with image build, sync, port forwarding and dev terminal.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
