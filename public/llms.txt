@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1442 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1448 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1442 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1448 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -358,6 +358,7 @@
 - [Changelog Page Generator](https://zeropdf.cv/changelog-page-generator/): Turn release entries into a standalone changelog HTML page grouped by version, ready to host anywhere.
 - [Remove Empty Rows](https://zeropdf.cv/remove-empty-rows/): Remove fully empty rows and columns from a CSV, keeping every row and column that holds even one value.
 - [Random Token Generator](https://zeropdf.cv/random-token-generator/): Batch crypto-random tokens in base64url, hex, alphanumeric or numeric format, with prefix and entropy per token.
+- [Test Data Generator](https://zeropdf.cv/test-data-generator/): Seeded fake rows (name, email, city, age, signup date) as CSV or JSON for reproducible tests.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
@@ -580,6 +581,7 @@
 - [Bingo Caller](https://zeropdf.cv/bingo-caller/): Call a 1-75 bingo game: seeded draws that never repeat, last call announced, full B-I-N-G-O board of called numbers.
 - [Compare Two Lists](https://zeropdf.cv/compare-two-lists/): What is in both lists and what is only in one - case-insensitive, duplicates and order ignored.
 - [Rock Paper Scissors](https://zeropdf.cv/rock-paper-scissors/): Play rock paper scissors against the computer with queued throws, a running score and a seed that replays the same game.
+- [Harvard Referencing Generator](https://zeropdf.cv/harvard-referencing-generator/): Harvard author-date reference for a book, journal article or web page, with in-text citations.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -836,6 +838,7 @@
 - [Social Post Formatter](https://zeropdf.cv/social-post-formatter/): Clean a draft post for X, LinkedIn and Instagram: hashtags gathered to the end and length checked against each limit.
 - [Late Fee Calculator](https://zeropdf.cv/late-fee-calculator/): Flat fee plus monthly interest on a late invoice after the grace period, with the cost of each extra day.
 - [Secret Santa Generator](https://zeropdf.cv/secret-santa-generator/): Pair givers and receivers so nobody draws themselves or an excluded partner, with a seed for a fresh draw.
+- [Todo List](https://zeropdf.cv/todo-list/): A simple to-do list in your browser: add, tick off, delete and copy tasks as plain text.
 
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
@@ -1338,6 +1341,9 @@
 - [Square Root Calculator](https://zeropdf.cv/square-root-calculator/): Square root with simplified radical form and the nearest perfect squares.
 - [Equation Solver](https://zeropdf.cv/equation-solver/): Solve a linear equation a x + b = c x + d step by step with the check.
 - [Volume Calculator](https://zeropdf.cv/volume-calculator/): Volume of a box, sphere, cylinder, cone, pyramid or capsule, also in litres and gallons.
+- [Area Calculator](https://zeropdf.cv/area-calculator/): Area of a rectangle, circle, triangle, trapezoid, ellipse or parallelogram, also in square metres and feet.
+- [CD Calculator](https://zeropdf.cv/cd-calculator/): Certificate of deposit maturity value, APY and early-withdrawal penalty for any term and compounding.
+- [Student Loan Calculator](https://zeropdf.cv/student-loan-calculator/): Student loan repayment with in-school interest accrual for unsubsidized loans, capitalised into the balance.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
