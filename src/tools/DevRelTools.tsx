@@ -50321,6 +50321,270 @@ function CompareListsTool193() {
   );
 }
 
+/* ============================================================
+   Batch 194 — toffeekit gaps (watchdog resume 2026-12-16).
+   Dedupe by function against our 1418 tools: no rock-paper-
+   scissors game, decision/eisenhower/raci matrices are not a
+   numeric determinant, no significant-figure counter, no
+   scientific-notation converter, round-sizing is fundraising
+   (not rounding a number to a place), and the quadratic
+   solver does not solve a system of linear equations. Six
+   genuinely missing tools, all on-device with a sample.
+   ============================================================ */
+
+const RPS_EX194 = { seed: 194, rounds: 5, picks: 'rock,paper,scissors,rock,paper' };
+function RockPaperScissorsTool194() {
+  const [st, setSt] = useLocal120('zp-rps-194', RPS_EX194);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const moves194 = ['rock', 'paper', 'scissors'];
+  const beats194: Record<string, string> = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+  let seed194 = (Number(st.seed) || 194) >>> 0;
+  const rand194 = () => { seed194 = (seed194 + 0x6d2b79f5) >>> 0; let t = seed194; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const picks194 = String(st.picks || '').split(',').map((s) => s.trim().toLowerCase()).filter((s) => moves194.includes(s));
+  const rounds194 = Math.min(50, Math.max(0, Math.round(Number(st.rounds) || 0)));
+  let wins194 = 0; let losses194 = 0; let ties194 = 0;
+  const lines194: string[] = [];
+  for (let i = 0; i < rounds194; i++) {
+    const mine194 = picks194[i % Math.max(1, picks194.length)] || 'rock';
+    const cpu194 = moves194[Math.floor(rand194() * 3)];
+    const res194 = mine194 === cpu194 ? 'tie' : beats194[mine194] === cpu194 ? 'you win' : 'computer wins';
+    if (res194 === 'you win') wins194++; else if (res194 === 'tie') ties194++; else losses194++;
+    lines194.push('Round ' + (i + 1) + ': you ' + mine194 + ' vs computer ' + cpu194 + ' — ' + res194);
+  }
+  const text194 = lines194.join('\n') + '\n\nScore: you ' + wins194 + ', computer ' + losses194 + ', ties ' + ties194;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Rock beats scissors, scissors beats paper, paper beats rock. Queue your throws, play them against the computer, and keep score — the seed replays the same computer throws.</p>
+      <p className="text-sm" role="status"><strong>Rock paper scissors ready — {rounds194} rounds played, you {wins194}, computer {losses194}, ties {ties194}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Your throws (comma separated, repeats)"><input className={inputCls} value={String(st.picks || '')} onChange={(e) => set('picks', e.target.value)} /></Field>
+        <Field label="Seed (same seed, same computer throws)"><input type="number" className={inputCls} value={String(st.seed ?? '')} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Rounds and score" text={text194} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]" onClick={() => set('rounds', Math.min(50, rounds194 + 1))}>Play one more round</button>
+        <CopyBtn text={text194} label="Copy score" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(RPS_EX194)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const DET_EX194 = { matrix: '2, 1, 3\n0, -1, 4\n5, 2, 0' };
+function DeterminantTool194() {
+  const [st, setSt] = useLocal120('zp-determinant-194', DET_EX194);
+  const rows194 = String(st.matrix || '').split('\n').map((l) => l.trim()).filter(Boolean)
+    .map((l) => l.split(/[,\s]+/).filter(Boolean).map(Number));
+  const n194 = rows194.length;
+  const square194 = n194 >= 2 && n194 <= 5 && rows194.every((r) => r.length === n194 && r.every((x) => Number.isFinite(x)));
+  const det194 = (m: number[][]): number => {
+    if (m.length === 1) return m[0][0];
+    if (m.length === 2) return m[0][0] * m[1][1] - m[0][1] * m[1][0];
+    let sum194 = 0;
+    for (let j = 0; j < m.length; j++) {
+      const minor194 = m.slice(1).map((r) => r.filter((_, c) => c !== j));
+      sum194 += (j % 2 === 0 ? 1 : -1) * m[0][j] * det194(minor194);
+    }
+    return sum194;
+  };
+  const value194 = square194 ? det194(rows194) : 0;
+  const fmt194 = (x: number) => String(Math.round(x * 1e10) / 1e10);
+  const text194 = square194
+    ? 'Matrix (' + n194 + 'x' + n194 + '):\n' + rows194.map((r) => r.join('\t')).join('\n') +
+      '\n\nDeterminant = ' + fmt194(value194) +
+      '\n' + (value194 === 0 ? 'Determinant is zero: the matrix is singular and has no inverse.' : 'Non-zero determinant: the matrix is invertible.')
+    : 'Enter a square matrix, 2x2 to 5x5 — one row per line, numbers separated by commas or spaces.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Determinant of a square matrix from 2x2 to 5x5, by cofactor expansion along the first row. Zero means singular — no inverse exists.</p>
+      <p className="text-sm" role="status"><strong>{square194 ? 'Determinant ready — ' + n194 + 'x' + n194 + ' matrix, determinant ' + fmt194(value194) : 'Determinant needs a square 2x2 to 5x5 matrix'}</strong>.</p>
+      <Field label="Matrix — one row per line"><textarea className="input-field text-sm" rows={5} value={String(st.matrix || '')} onChange={(e) => setSt({ matrix: e.target.value })} /></Field>
+      <Output label="Result" text={text194} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text194} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(DET_EX194)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const SIGFIG_EX194 = { value: '0.0045600', figs: 3 };
+function SigFigTool194() {
+  const [st, setSt] = useLocal120('zp-sig-fig-194', SIGFIG_EX194);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const raw194 = String(st.value || '').trim();
+  const num194 = Number(raw194);
+  const count194 = (() => {
+    const s194 = raw194.replace(/^[+-]/, '').replace(/,/g, '');
+    if (!/^\d*\.?\d*$/.test(s194) || !/\d/.test(s194)) return 0;
+    const hasDot194 = s194.includes('.');
+    let digits194 = s194.replace('.', '').replace(/^0+/, '');
+    if (!hasDot194) digits194 = digits194.replace(/0+$/, '');
+    return digits194.length;
+  })();
+  const figs194 = Math.min(15, Math.max(1, Math.round(Number(st.figs) || 3)));
+  const rounded194 = Number.isFinite(num194) && num194 !== 0
+    ? Number(num194.toPrecision(figs194)).toPrecision(figs194)
+    : '0';
+  const text194 = 'Value as written: ' + (raw194 || '(empty)') +
+    '\nSignificant figures: ' + count194 +
+    '\nRounded to ' + figs194 + ' significant figures: ' + rounded194 +
+    '\n\nRules: non-zero digits count; zeros between digits count; leading zeros never count; trailing zeros count only when a decimal point is written.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Count the significant figures in a measurement exactly as written — 0.0045600 has five, because the trailing zeros after the decimal point count — and round it to the number of figures you need.</p>
+      <p className="text-sm" role="status"><strong>Sig figs ready — {raw194 || 'value'} has {count194} significant figures, {figs194} figures is {rounded194}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Value as written"><input className={inputCls} value={raw194} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="Round to this many significant figures"><input type="number" min="1" max="15" className={inputCls} value={String(st.figs ?? '')} onChange={(e) => set('figs', e.target.value)} /></Field>
+      </div>
+      <Output label="Count and rounding" text={text194} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text194} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SIGFIG_EX194)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const SCINOT_EX194 = { value: '4560000', figs: 3 };
+function SciNotationTool194() {
+  const [st, setSt] = useLocal120('zp-sci-notation-194', SCINOT_EX194);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const num194 = Number(String(st.value || '').replace(/,/g, ''));
+  const figs194 = Math.min(15, Math.max(1, Math.round(Number(st.figs) || 3)));
+  const valid194 = Number.isFinite(num194);
+  const exp194 = valid194 && num194 !== 0 ? Math.floor(Math.log10(Math.abs(num194))) : 0;
+  const mant194 = valid194 && num194 !== 0 ? num194 / Math.pow(10, exp194) : 0;
+  const sci194 = valid194 ? mant194.toFixed(figs194 - 1) + ' x 10^' + exp194 : '—';
+  const engExp194 = Math.floor(exp194 / 3) * 3;
+  const eng194 = valid194 && num194 !== 0 ? (num194 / Math.pow(10, engExp194)).toFixed(figs194 - 1) + ' x 10^' + engExp194 : sci194;
+  const e194 = valid194 ? num194.toExponential(figs194 - 1) : '—';
+  const text194 = valid194
+    ? 'Decimal: ' + num194.toLocaleString('en-US') +
+      '\nScientific notation: ' + sci194 +
+      '\nE notation: ' + e194 +
+      '\nEngineering notation (exponent a multiple of 3): ' + eng194 +
+      '\n\nType E notation back in (for example 4.56e6) to convert the other way.'
+    : 'Enter a number, in decimal or E notation such as 4.56e6.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert between decimal, scientific notation, E notation and engineering notation — and back again, by typing a value like 4.56e6.</p>
+      <p className="text-sm" role="status"><strong>{valid194 ? 'Scientific notation ready — ' + num194.toLocaleString('en-US') + ' = ' + sci194 : 'Scientific notation needs a number'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Value (decimal or E notation)"><input className={inputCls} value={String(st.value || '')} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="Significant figures"><input type="number" min="1" max="15" className={inputCls} value={String(st.figs ?? '')} onChange={(e) => set('figs', e.target.value)} /></Field>
+      </div>
+      <Output label="Conversions" text={text194} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text194} label="Copy conversions" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SCINOT_EX194)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const ROUND_EX194 = { value: 1234.5678, places: 2 };
+function RoundingTool194() {
+  const [st, setSt] = useLocal120('zp-rounding-194', ROUND_EX194);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const num194 = Number(st.value);
+  const places194 = Math.min(10, Math.max(-6, Math.round(Number(st.places) || 0)));
+  const factor194 = Math.pow(10, places194);
+  const scaled194 = num194 * factor194;
+  const halfEven194 = (() => {
+    const floor194 = Math.floor(scaled194);
+    const diff194 = scaled194 - floor194;
+    if (diff194 > 0.5) return floor194 + 1;
+    if (diff194 < 0.5) return floor194;
+    return floor194 % 2 === 0 ? floor194 : floor194 + 1;
+  })();
+  const modes194: [string, number][] = [
+    ['Half up (school rounding)', Math.round(scaled194) / factor194],
+    ['Half to even (bankers)', halfEven194 / factor194],
+    ['Round down (floor)', Math.floor(scaled194) / factor194],
+    ['Round up (ceiling)', Math.ceil(scaled194) / factor194],
+    ['Truncate (toward zero)', Math.trunc(scaled194) / factor194],
+  ];
+  const placeName194 = places194 > 0 ? places194 + ' decimal place' + (places194 === 1 ? '' : 's')
+    : places194 === 0 ? 'the nearest whole number'
+    : 'the nearest ' + Math.pow(10, -places194).toLocaleString('en-US');
+  const fmt194 = (x: number) => places194 > 0 ? x.toFixed(places194) : String(Math.round(x * 1e10) / 1e10);
+  const text194 = Number.isFinite(num194)
+    ? 'Rounding ' + num194 + ' to ' + placeName194 + ':\n' +
+      modes194.map(([label, v]) => label + ': ' + fmt194(v)).join('\n')
+    : 'Enter a number to round.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Round a number to decimal places — or to the nearest ten, hundred or thousand with a negative place count — in every mode that matters: half up, half to even, floor, ceiling and truncation, side by side.</p>
+      <p className="text-sm" role="status"><strong>{Number.isFinite(num194) ? 'Rounding ready — ' + num194 + ' to ' + placeName194 + ' is ' + fmt194(modes194[0][1]) + ' (half up)' : 'Rounding needs a number'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Number"><input type="number" step="any" className={inputCls} value={String(st.value ?? '')} onChange={(e) => set('value', e.target.value)} /></Field>
+        <Field label="Decimal places (negative = tens, hundreds…)"><input type="number" min="-6" max="10" className={inputCls} value={String(st.places ?? '')} onChange={(e) => set('places', e.target.value)} /></Field>
+      </div>
+      <Output label="Every rounding mode" text={text194} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text194} label="Copy rounding" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ROUND_EX194)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const SYSEQ_EX194 = { equations: '2, 3, 7\n1, -1, 1' };
+function SystemEquationsTool194() {
+  const [st, setSt] = useLocal120('zp-system-equations-194', SYSEQ_EX194);
+  const rows194 = String(st.equations || '').split('\n').map((l) => l.trim()).filter(Boolean)
+    .map((l) => l.split(/[,\s]+/).filter(Boolean).map(Number));
+  const n194 = rows194.length;
+  const valid194 = (n194 === 2 || n194 === 3) && rows194.every((r) => r.length === n194 + 1 && r.every((x) => Number.isFinite(x)));
+  const names194 = ['x', 'y', 'z'];
+  let solution194: number[] | null = null;
+  if (valid194) {
+    const a194 = rows194.map((r) => r.slice());
+    let ok194 = true;
+    for (let col = 0; col < n194 && ok194; col++) {
+      let pivot194 = col;
+      for (let r = col + 1; r < n194; r++) if (Math.abs(a194[r][col]) > Math.abs(a194[pivot194][col])) pivot194 = r;
+      if (Math.abs(a194[pivot194][col]) < 1e-12) { ok194 = false; break; }
+      const tmp194 = a194[col]; a194[col] = a194[pivot194]; a194[pivot194] = tmp194;
+      for (let r = 0; r < n194; r++) {
+        if (r === col) continue;
+        const factor194 = a194[r][col] / a194[col][col];
+        for (let c = col; c <= n194; c++) a194[r][c] -= factor194 * a194[col][c];
+      }
+    }
+    if (ok194) solution194 = a194.map((r, i) => r[n194] / r[i]);
+  }
+  const fmt194 = (x: number) => String(Math.round(x * 1e10) / 1e10);
+  const eqText194 = valid194
+    ? rows194.map((r) => r.slice(0, n194).map((coef, i) => coef + names194[i]).join(' + ').replace(/\+ -/g, '- ') + ' = ' + r[n194]).join('\n')
+    : '';
+  const text194 = !valid194
+    ? 'Enter 2 or 3 equations — one per line, coefficients then the constant, separated by commas. Example: 2, 3, 7 means 2x + 3y = 7.'
+    : solution194
+      ? eqText194 + '\n\nSolution: ' + solution194.map((v, i) => names194[i] + ' = ' + fmt194(v)).join(', ')
+      : eqText194 + '\n\nNo unique solution — the equations are dependent or contradictory.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Solve two or three linear equations at once by elimination. One equation per line: coefficients first, constant last — 2, 3, 7 means 2x + 3y = 7.</p>
+      <p className="text-sm" role="status"><strong>{solution194 ? 'System solved — ' + solution194.map((v, i) => names194[i] + ' = ' + fmt194(v)).join(', ') : valid194 ? 'System has no unique solution' : 'System needs 2 or 3 equations'}</strong>.</p>
+      <Field label="Equations — coefficients, then constant, one per line"><textarea className="input-field text-sm" rows={4} value={String(st.equations || '')} onChange={(e) => setSt({ equations: e.target.value })} /></Field>
+      <Output label="Solution" text={text194} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text194} label="Copy solution" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SYSEQ_EX194)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -50857,6 +51121,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'shoe-size-converter': return <ShoeSizeTool193 />;
     case 'percent-error-calculator': return <PercentErrorTool193 />;
     case 'compare-two-lists': return <CompareListsTool193 />;
+    case 'rock-paper-scissors': return <RockPaperScissorsTool194 />;
+    case 'determinant-calculator': return <DeterminantTool194 />;
+    case 'sig-fig-calculator': return <SigFigTool194 />;
+    case 'scientific-notation-converter': return <SciNotationTool194 />;
+    case 'rounding-calculator': return <RoundingTool194 />;
+    case 'system-of-equations-calculator': return <SystemEquationsTool194 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
