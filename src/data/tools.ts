@@ -10288,6 +10288,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "What is in both lists and what is only in one - case-insensitive, duplicates and order ignored.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "rock-paper-scissors",
+    "name": "Rock Paper Scissors",
+    "desc": "Play rock paper scissors against the computer with queued throws, a running score and a seed that replays the same game.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "determinant-calculator",
+    "name": "Determinant Calculator",
+    "desc": "Determinant of a 2x2 to 5x5 square matrix by cofactor expansion, with the singular-matrix check.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "sig-fig-calculator",
+    "name": "Significant Figures Calculator",
+    "desc": "Count significant figures exactly as written and round a measurement to the number of figures you need.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "scientific-notation-converter",
+    "name": "Scientific Notation Converter",
+    "desc": "Convert between decimal, scientific, E and engineering notation, in both directions.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rounding-calculator",
+    "name": "Rounding Calculator",
+    "desc": "Round to decimal places or the nearest ten, hundred or thousand in half-up, half-to-even, floor, ceiling and truncation modes.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "system-of-equations-calculator",
+    "name": "System of Equations Calculator",
+    "desc": "Solve two or three linear equations at once by elimination, with the no-unique-solution check.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
