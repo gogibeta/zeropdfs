@@ -1,5 +1,12 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+
+const sections = [
+  { id: 'appearance', label: 'Appearance', icon: 'M4 6h16M4 12h16M4 18h16M9 4v4m6 2v4m-5 2v4' },
+  { id: 'ai', label: 'AI connections', icon: 'M8 3v5m8-5v5M6 8h12v3a6 6 0 0 1-6 6v4m0-4a6 6 0 0 1-6-6V8Z' },
+  { id: 'offline', label: 'Offline and app', icon: 'M12 3v12m-4-4 4 4 4-4M5 15v5h14v-5' },
+  { id: 'browser-data', label: 'Browser data', icon: 'M5 8h14v11H5V8Zm-1-4h16v4H4V4Zm5 8h6' },
+];
 ---
 
 <BaseLayout
@@ -8,218 +15,457 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   noindex={true}
   canonicalPath="/settings/"
 >
-  <main class="mx-auto max-w-3xl px-4 py-10">
-    <a href="/" class="accent-hover text-xs">← Back to Home</a>
-    <h1 class="mt-3 text-3xl font-extrabold tracking-tight">Settings</h1>
-    <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-      Everything here is stored <strong>only in this browser</strong>. ZeroPDF has no accounts and no servers — your files never leave your device, and neither do these preferences.
-    </p>
+  <main class="settings-page">
+    <header class="settings-header">
+      <a href="/" class="settings-home">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M19 12H5m6-6-6 6 6 6" /></svg>
+        Back to home
+      </a>
+      <h1>Settings</h1>
+      <p>Customize ZeroPDF and manage what this browser keeps.</p>
+      <p class="settings-local">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="10" width="14" height="10" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v2" /></svg>
+        <span>Preferences are saved in this browser, not synced between devices.</span>
+      </p>
+      <noscript><p class="settings-local">Enable JavaScript to change the settings stored in this browser.</p></noscript>
+    </header>
 
-    <!-- Appearance -->
-    <section class="mt-8 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
-      <h2 class="text-lg font-bold">Appearance</h2>
-
-      <div class="mt-5">
-        <div class="text-sm font-semibold">Theme</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Light, dark, or follow your device.</p>
-        <div class="mt-2 flex flex-wrap gap-2" id="theme-choices">
-          <button type="button" class="choice-btn" data-theme-choice="light">Light</button>
-          <button type="button" class="choice-btn" data-theme-choice="dark">Dark</button>
-          <button type="button" class="choice-btn" data-theme-choice="system">System</button>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Accent colour</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Buttons, links and highlights across the whole site, in light and dark mode.</p>
-        <div class="mt-2 flex flex-wrap gap-2" id="accent-choices">
-          <button type="button" class="choice-btn" data-accent-choice="blue"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#3a95f5"></span> Blue</button>
-          <button type="button" class="choice-btn" data-accent-choice="green"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#22c55e"></span> Green</button>
-          <button type="button" class="choice-btn" data-accent-choice="violet"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#8b5cf6"></span> Violet</button>
-          <button type="button" class="choice-btn" data-accent-choice="orange"><span class="inline-block h-3 w-3 rounded-full align-[-1px]" style="background:#f97316"></span> Orange</button>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Font</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">The typeface for headings and body text.</p>
-        <div class="mt-2 flex flex-wrap gap-2" id="font-choices">
-          <button type="button" class="choice-btn" data-font-choice="poppins">Poppins</button>
-          <button type="button" class="choice-btn" data-font-choice="inter">Inter</button>
-          <button type="button" class="choice-btn" data-font-choice="system">System</button>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Corners</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">How rounded the cards, buttons and inputs are.</p>
-        <div class="mt-2 flex flex-wrap gap-2" id="radius-choices">
-          <button type="button" class="choice-btn" data-radius-choice="rounded">Rounded</button>
-          <button type="button" class="choice-btn" data-radius-choice="sharp">Sharp</button>
-          <button type="button" class="choice-btn" data-radius-choice="round">Extra round</button>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Cursor</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">The default is your system's usual cursor. The custom one is a rounded ring that turns into a soft accent disc over anything you can click.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="choice-btn" id="cursor-toggle">System cursor</button>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Interface sounds</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Soft clicks and confirmations, made in your browser. No audio files.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="choice-btn" id="sounds-toggle">Sounds off</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- AI -->
-    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
-      <h2 class="text-lg font-bold">AI</h2>
-
-      <div class="mt-5">
-        <div class="text-sm font-semibold">Provider</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Your choice applies to every AI tool. Add your own provider below — any OpenAI-compatible or Anthropic-compatible API.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="choice-btn" id="provider-gemini" data-active="true">Google Gemini</button>
-          <button type="button" class="choice-btn" id="provider-custom" data-active="false">Custom provider</button>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">API key</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-          Your key is never stored by ZeroPDF — it stays in this browser only and goes straight to Google Gemini.
-          <a class="accent-hover font-semibold" href="https://aistudio.google.com" target="_blank" rel="noopener">Get a free key</a>
-        </p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <input id="gemini-key" type="password" class="input-field max-w-sm" placeholder="AIza..." autocomplete="off" />
-          <button type="button" class="btn-primary" id="gemini-save">Save key</button>
-          <button type="button" class="btn-secondary" id="gemini-remove">Remove</button>
-        </div>
-        <p id="gemini-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400">No key saved.</p>
-        <p class="mt-2 text-xs font-semibold">We never store your API key</p>
-        <p class="text-xs text-neutral-500 dark:text-neutral-400">It is kept only in this browser — never on our servers, because there are none. Remove it any time here.</p>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Models in tools</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Only models that work with your key are listed — each one is tested with a tiny request. Pick the one AI tools should use.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="btn-secondary" id="gemini-test">Check which models this key can use</button>
-        </div>
-        <div id="gemini-models" class="mt-3 space-y-1.5 text-sm">
-          <p class="text-xs text-neutral-500 dark:text-neutral-400">Add a key to see the models it can use.</p>
-        </div>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Usage today</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-          <span id="ai-usage">0</span> AI calls so far today. Counted in this browser. Free limits are set per Google project and reset at midnight Pacific time.
-        </p>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Custom providers</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-          Add any OpenAI-compatible or Anthropic-compatible API — your own server, a local model (Ollama, LM Studio), or another provider. Name it, paste its base URL and API key, pick which reply format it speaks, then load its models. Everything is saved only in this browser; the key goes only to that provider's own base URL when an AI tool runs.
-        </p>
-        <div id="custom-providers" class="mt-3 space-y-3"></div>
-        <div class="mt-3 flex flex-wrap gap-2">
-          <button type="button" class="btn-secondary" id="custom-add">Add a custom provider</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- Offline and app -->
-    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
-      <h2 class="text-lg font-bold">Offline and app</h2>
-
-      <div class="mt-5">
-        <div class="text-sm font-semibold">Install app</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">Install ZeroPDF on your device so it opens like an app. Chrome, Edge and Safari offer it from the browser menu too.</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="btn-primary" id="install-btn">Install ZeroPDF</button>
-        </div>
-        <p id="install-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400"></p>
-      </div>
-
-      <div class="mt-6">
-        <div class="text-sm font-semibold">Saved for offline</div>
-        <p class="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400" id="sw-state">Checking offline support…</p>
-        <div class="mt-2 flex flex-wrap gap-2">
-          <button type="button" class="btn-secondary" id="clear-offline">Clear offline copies</button>
-        </div>
-        <p id="offline-state" class="mt-2 text-xs text-neutral-500 dark:text-neutral-400"></p>
-      </div>
-    </section>
-
-    <!-- Your data -->
-    <section class="mt-6 rounded-xl border border-[#e6e7ea] dark:border-[#323238] bg-white dark:bg-[#1b1b1e] p-5">
-      <h2 class="text-lg font-bold">Your data</h2>
-      <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">Everything below lives only in this browser. Clearing it cannot be undone.</p>
-
-      <div class="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
-        <div>
-          <div class="text-sm font-semibold">Favorites</div>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400"><span id="fav-count-settings">0</span> tools in favorites.</p>
-        </div>
-        <button type="button" class="btn-secondary" id="clear-favs">Clear favorites</button>
-      </div>
-
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
-        <div>
-          <div class="text-sm font-semibold">Recent tools</div>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400"><span id="recent-count-settings">0</span> recently opened tools.</p>
-        </div>
-        <button type="button" class="btn-secondary" id="clear-recent">Clear recent</button>
-      </div>
-
-      <div class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#e6e7ea] dark:border-[#323238] pt-4">
-        <div>
-          <div class="text-sm font-semibold">Everything</div>
-          <p class="text-xs text-neutral-500 dark:text-neutral-400">Favorites, history, AI key, offline copies and preferences.</p>
-        </div>
-        <button type="button" class="btn-secondary" id="clear-all">Clear everything</button>
-      </div>
-
-      <details class="mt-4 border-t border-[#e6e7ea] dark:border-[#323238] pt-4 text-xs text-neutral-500 dark:text-neutral-400">
-        <summary class="cursor-pointer font-semibold text-[#14161c] dark:text-[#f2f2f4]">What's stored</summary>
-        <ul class="mt-2 list-disc space-y-1 pl-5">
-          <li>Favorites — the tools you starred, so they show on the home page.</li>
-          <li>Recent tools — the last tools you opened, newest first.</li>
-          <li>Preferences — theme, accent, font, corners, cursor and sounds.</li>
-          <li>AI key — your Google Gemini key, only if you save one here. It is sent to Google only when an AI tool runs.</li>
-          <li>Custom providers — the providers you add here (name, base URL, API key, reply format, chosen model). Each key is sent only to that provider's own base URL when an AI tool runs.</li>
-          <li>Offline copies — pages you opened, saved by the service worker so they work without a connection.</li>
-          <li>Invoice and quote drafts — saved by those tools in this browser only.</li>
+    <div class="settings-layout">
+      <nav class="settings-index" aria-label="Settings sections">
+        <ul>
+          {sections.map(({ id, label, icon }) => (
+            <li>
+              <a href={`#${id}`}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d={icon} /></svg>
+                <span>{label}</span>
+              </a>
+            </li>
+          ))}
         </ul>
-      </details>
-    </section>
+      </nav>
+
+      <div class="settings-panels">
+        <section id="appearance" class="settings-panel" aria-labelledby="appearance-title" tabindex="-1">
+          <header class="settings-panel-header">
+            <h2 id="appearance-title">Appearance</h2>
+            <p>Applies across ZeroPDF in this browser.</p>
+          </header>
+          <div class="settings-row">
+            <div>
+              <h3 id="theme-label">Theme</h3>
+              <p id="theme-help">Use light or dark, or follow your device.</p>
+            </div>
+            <div class="settings-actions" id="theme-choices" role="group" aria-labelledby="theme-label" aria-describedby="theme-help">
+              <button type="button" class="choice-btn" data-theme-choice="light" aria-pressed="false">Light</button>
+              <button type="button" class="choice-btn" data-theme-choice="dark" aria-pressed="false">Dark</button>
+              <button type="button" class="choice-btn" data-theme-choice="system" aria-pressed="false">System</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <h3 id="accent-label">Accent colour</h3>
+              <p>Used on links and highlights.</p>
+            </div>
+            <div class="settings-actions" id="accent-choices" role="group" aria-labelledby="accent-label">
+              <button type="button" class="choice-btn" data-accent-choice="blue" aria-pressed="false"><span class="settings-swatch" style="background:#3a95f5" aria-hidden="true"></span>Blue</button>
+              <button type="button" class="choice-btn" data-accent-choice="green" aria-pressed="false"><span class="settings-swatch" style="background:#22c55e" aria-hidden="true"></span>Green</button>
+              <button type="button" class="choice-btn" data-accent-choice="violet" aria-pressed="false"><span class="settings-swatch" style="background:#8b5cf6" aria-hidden="true"></span>Violet</button>
+              <button type="button" class="choice-btn" data-accent-choice="orange" aria-pressed="false"><span class="settings-swatch" style="background:#f97316" aria-hidden="true"></span>Orange</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <h3 id="font-label">Font</h3>
+              <p>Used for headings and body text.</p>
+            </div>
+            <div class="settings-actions" id="font-choices" role="group" aria-labelledby="font-label">
+              <button type="button" class="choice-btn" data-font-choice="poppins" aria-pressed="false">Poppins</button>
+              <button type="button" class="choice-btn" data-font-choice="inter" aria-pressed="false">Inter</button>
+              <button type="button" class="choice-btn" data-font-choice="system" aria-pressed="false">System</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <h3 id="radius-label">Corners</h3>
+              <p>Shape of cards, buttons and fields.</p>
+            </div>
+            <div class="settings-actions" id="radius-choices" role="group" aria-labelledby="radius-label">
+              <button type="button" class="choice-btn" data-radius-choice="rounded" aria-pressed="false">Rounded</button>
+              <button type="button" class="choice-btn" data-radius-choice="sharp" aria-pressed="false">Sharp</button>
+              <button type="button" class="choice-btn" data-radius-choice="round" aria-pressed="false">Extra round</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <h3>Cursor</h3>
+              <p id="cursor-help">Use the system pointer or a ring that highlights clickable items.</p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="choice-btn" id="cursor-toggle" aria-label="Custom ring cursor" aria-describedby="cursor-help" aria-pressed="false">System cursor</button>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <h3>Interface sounds</h3>
+              <p id="sounds-help">Soft clicks and confirmation tones.</p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="choice-btn" id="sounds-toggle" aria-label="Interface sounds" aria-describedby="sounds-help" aria-pressed="false">Sounds off</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="ai" class="settings-panel" aria-labelledby="ai-title" tabindex="-1">
+          <header class="settings-panel-header">
+            <h2 id="ai-title">AI connections</h2>
+            <p>Credentials are saved in this browser. Model checks and AI tool requests connect to the provider you choose.</p>
+          </header>
+          <div class="settings-row">
+            <div>
+              <h3 id="provider-label">Active provider</h3>
+              <p>Used by compatible AI tools.</p>
+            </div>
+            <div class="settings-actions" role="group" aria-labelledby="provider-label">
+              <button type="button" class="choice-btn" id="provider-gemini" data-active="true" aria-pressed="true">Google Gemini</button>
+              <button type="button" class="choice-btn" id="provider-custom" data-active="false" aria-pressed="false">Custom provider</button>
+            </div>
+          </div>
+
+          <div class="settings-block">
+            <h3><label for="gemini-key">Gemini API key</label></h3>
+            <p id="gemini-key-help">
+              Saving the key stores it here. Checking models or using Gemini sends it to Google.
+              <a class="settings-text-link" href="https://aistudio.google.com" target="_blank" rel="noopener">Open Google AI Studio</a>
+            </p>
+            <div class="settings-actions settings-key-actions">
+              <input id="gemini-key" type="password" class="input-field" placeholder="AIza..." autocomplete="off" aria-describedby="gemini-key-help gemini-state" />
+              <button type="button" class="btn-primary" id="gemini-save">Save key</button>
+              <button type="button" class="btn-secondary" id="gemini-remove">Remove</button>
+            </div>
+            <p id="gemini-state" role="status">No key saved.</p>
+          </div>
+
+          <div class="settings-block">
+            <h3>Gemini model</h3>
+            <p>Load the text model list from Google, then choose a model. This does not test each model.</p>
+            <div class="settings-actions">
+              <button type="button" class="btn-secondary" id="gemini-test">Load Gemini models</button>
+            </div>
+            <div id="gemini-models" class="settings-models" aria-live="polite" aria-atomic="false">
+              <p>Save a key, then load model names from Google.</p>
+            </div>
+          </div>
+
+          <div class="settings-row">
+            <div>
+              <h3>Usage today</h3>
+              <p>AI calls counted in this browser, not your provider's quota.</p>
+            </div>
+            <p class="settings-count"><span id="ai-usage">0</span> calls</p>
+          </div>
+
+          <div class="settings-block">
+            <h3>Custom providers</h3>
+            <p>Use an OpenAI-compatible or Anthropic-compatible endpoint that your browser can reach. Loading models sends the key to that endpoint if you entered one; its AI tools also send the request to that provider.</p>
+            <div id="custom-providers" class="settings-provider-list"></div>
+            <div class="settings-actions">
+              <button type="button" class="btn-secondary" id="custom-add">Add a custom provider</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="offline" class="settings-panel" aria-labelledby="offline-title" tabindex="-1">
+          <header class="settings-panel-header">
+            <h2 id="offline-title">Offline and app</h2>
+            <p>Install ZeroPDF if your browser offers it, or clear files kept for reuse.</p>
+          </header>
+          <div class="settings-row">
+            <div>
+              <h3>Install app</h3>
+              <p>Opens ZeroPDF in its own window when supported.</p>
+              <p id="install-state" role="status"></p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="btn-primary" id="install-btn">Install ZeroPDF</button>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div>
+              <h3>Offline copies</h3>
+              <p id="sw-state" role="status">Checking offline support…</p>
+              <p id="offline-state" role="status"></p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="btn-secondary" id="clear-offline">Clear offline copies</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="browser-data" class="settings-panel" aria-labelledby="browser-data-title" tabindex="-1">
+          <header class="settings-panel-header">
+            <h2 id="browser-data-title">Browser data</h2>
+            <p>Clear saved lists or reset the preferences and connections listed here.</p>
+          </header>
+          <div class="settings-row">
+            <div>
+              <h3>Favorites</h3>
+              <p aria-live="polite"><span id="fav-count-settings">0</span> tools in favorites.</p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="btn-secondary" id="clear-favs">Clear favorites</button>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div>
+              <h3>Recent tools</h3>
+              <p aria-live="polite"><span id="recent-count-settings">0</span> recently opened tools.</p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="btn-secondary" id="clear-recent">Clear recent</button>
+            </div>
+          </div>
+          <div class="settings-row settings-reset">
+            <div>
+              <h3>Reset ZeroPDF</h3>
+              <p id="reset-help">Clears preferences, favorites, recent tools, saved AI connections, usage counts and offline copies. Drafts saved by individual tools are not included.</p>
+            </div>
+            <div class="settings-actions">
+              <button type="button" class="btn-secondary settings-danger" id="clear-all" aria-describedby="reset-help">Clear everything</button>
+            </div>
+          </div>
+          <details class="settings-details">
+            <summary>What's stored</summary>
+            <ul>
+              <li>Preferences determine the look and sounds of ZeroPDF in this browser.</li>
+              <li>Saved AI connections include provider names, endpoints, keys and model choices.</li>
+              <li>Offline copies let the browser reuse saved assets; an uncached tool may still need a connection.</li>
+              <li>Some tools keep their own drafts on this device. Manage those from the tool itself.</li>
+            </ul>
+          </details>
+        </section>
+      </div>
+    </div>
   </main>
 </BaseLayout>
 
 <style>
-  .choice-btn {
-    border: 2px solid rgba(20, 22, 28, 0.15);
-    border-radius: 0.6rem;
-    padding: 0.45rem 0.9rem;
-    font-size: 0.8rem;
-    font-weight: 600;
-    background: transparent;
-    transition: border-color 150ms ease, background-color 150ms ease;
+  .settings-page {
+    --settings-bg: #fff;
+    --settings-text: #14161c;
+    --settings-muted: #52525b;
+    --settings-line: #e6e7ea;
+    --settings-control: #71717a;
+    --settings-quiet: #f6f7f9;
+    --settings-inverse: #fff;
+    --settings-danger: #9f1239;
+    max-width: 68rem;
+    margin-inline: auto;
+    padding: 1.25rem clamp(0.875rem, 3vw, 2rem) 2.5rem;
+    color: var(--settings-text);
   }
-  .dark .choice-btn { border-color: #323238; }
-  .choice-btn:hover { border-color: var(--accent); }
-  .choice-btn[data-active="true"] { border-color: var(--accent); background: var(--accent-soft); }
-  .choice-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .choice-btn:disabled:hover { border-color: rgba(20, 22, 28, 0.15); }
-  .dark .choice-btn:disabled:hover { border-color: #323238; }
+  :global(.dark) .settings-page {
+    --settings-bg: #1b1b1e;
+    --settings-text: #f2f2f4;
+    --settings-muted: #b4b6be;
+    --settings-line: #36363b;
+    --settings-control: #83838c;
+    --settings-quiet: #242429;
+    --settings-inverse: #14161c;
+    --settings-danger: #fda4af;
+  }
+  .settings-header {
+    border-bottom: 1px solid var(--settings-line);
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+  }
+  .settings-header h1 {
+    margin-top: .25rem;
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 800;
+    letter-spacing: -.04em;
+    line-height: 1.12;
+  }
+  .settings-header p { margin-top: .5rem; color: var(--settings-muted); }
+  .settings-home,
+  .settings-local {
+    display: inline-flex;
+    align-items: center;
+    gap: .5rem;
+    max-width: 100%;
+  }
+  .settings-home {
+    min-block-size: 44px;
+    border-radius: var(--card-radius);
+    color: var(--settings-text);
+    font-size: .875rem;
+    font-weight: 650;
+  }
+  .settings-home:hover, .settings-text-link:hover { text-decoration-thickness: 2px; }
+  .settings-local {
+    background: var(--settings-quiet);
+    border: 1px solid var(--settings-line);
+    border-radius: var(--card-radius);
+    padding: .5rem .75rem;
+    font-size: .8125rem;
+  }
+  .settings-local svg, .settings-home svg, .settings-index svg { flex: none; }
+  .settings-layout, .settings-panels { display: grid; gap: 1rem; min-width: 0; }
+  .settings-index { align-self: start; }
+  .settings-index ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+    padding: 0;
+    list-style: none;
+  }
+  .settings-index a {
+    display: flex;
+    align-items: center;
+    min-block-size: 44px;
+    padding: .45rem .65rem;
+    gap: .45rem;
+    border: 1px solid var(--settings-line);
+    border-radius: var(--card-radius);
+    background: var(--settings-bg);
+    color: var(--settings-text);
+    font-size: .8125rem;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+  }
+  .settings-index a:hover { background: var(--settings-quiet); border-color: var(--settings-control); }
+  .settings-panel {
+    min-width: 0;
+    padding: clamp(.875rem, 2.2vw, 1.375rem);
+    border: 1px solid var(--settings-line);
+    border-radius: var(--card-radius);
+    background: var(--settings-bg);
+    scroll-margin-block-start: 4.75rem;
+  }
+  .settings-panel-header { padding-bottom: .85rem; }
+  .settings-panel h2 { font-size: 1.25rem; font-weight: 750; letter-spacing: -.025em; line-height: 1.28; }
+  .settings-panel h3 { font-size: .9375rem; font-weight: 700; line-height: 1.35; }
+  .settings-panel p, .settings-details { color: var(--settings-muted); font-size: .875rem; line-height: 1.54; }
+  .settings-panel p { margin-top: .3rem; }
+  .settings-panel p:empty { margin: 0; }
+  .settings-panel .settings-count { margin: 0; color: var(--settings-text); font-size: .875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .settings-row, .settings-block {
+    min-width: 0;
+    border-top: 1px solid var(--settings-line);
+    padding-block: .9rem;
+  }
+  .settings-row { display: grid; gap: .6rem; }
+  .settings-row > div, .settings-panel p { min-width: 0; overflow-wrap: anywhere; }
+  .settings-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; min-width: 0; }
+  .settings-block .settings-actions, .settings-models, .settings-provider-list { margin-top: .65rem; }
+  .settings-key-actions input { flex: 1 1 100%; min-width: 0; }
+  .settings-swatch {
+    display: inline-block;
+    flex: none;
+    width: .7rem;
+    height: .7rem;
+    border: 1px solid var(--settings-control);
+    border-radius: 50%;
+  }
+  .settings-text-link { color: var(--settings-text); text-decoration: underline; text-underline-offset: .15em; }
+  .settings-page :global(.choice-btn), .settings-page :global(.btn-primary), .settings-page :global(.btn-secondary) {
+    min-block-size: 44px;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    border-radius: var(--card-radius);
+  }
+  .settings-page :global(.choice-btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .375rem;
+    padding: .3rem .55rem;
+    border: 1px solid var(--settings-control);
+    background: var(--settings-bg);
+    color: var(--settings-text);
+    font-size: .8125rem;
+    font-weight: 650;
+  }
+  .settings-page :global(.choice-btn)::after {
+    content: '';
+    width: .35rem;
+    height: .58rem;
+    transform: rotate(45deg);
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    visibility: hidden;
+  }
+  .settings-page :global(.choice-btn[data-active="true"]) {
+    border-color: var(--settings-text);
+    background: var(--accent-soft);
+    color: var(--settings-text);
+  }
+  .settings-page :global(.choice-btn[data-active="true"])::after { visibility: visible; }
+  .settings-page :global(.choice-btn:hover:not(:disabled)) { border-color: var(--settings-text); }
+  .settings-page :global(.choice-btn:disabled) { opacity: .5; cursor: not-allowed; }
+  .settings-page :global(.btn-primary) {
+    border-color: var(--settings-text);
+    background: var(--settings-text);
+    color: var(--settings-inverse);
+  }
+  .settings-page :global(.btn-primary:hover:not(:disabled)) { text-decoration: underline; text-underline-offset: .15em; }
+  .settings-page :global(.input-field) {
+    min-block-size: 44px;
+    max-width: 100%;
+    border-color: var(--settings-control);
+  }
+  .settings-page :global(.input-field::placeholder) { color: var(--settings-muted); opacity: 1; }
+  .settings-home:focus-visible, .settings-index a:focus-visible, .settings-panel:focus-visible,
+  .settings-page :global(button:focus-visible), .settings-page :global(input:focus-visible),
+  .settings-page :global(a:focus-visible), .settings-page :global(summary:focus-visible) {
+    outline: 2px solid var(--settings-text);
+    outline-offset: 3px;
+  }
+  .settings-models :global(label), .settings-provider-list :global(.cp-models label) {
+    min-block-size: 44px;
+    overflow-wrap: anywhere;
+  }
+  .settings-provider-list { display: grid; gap: .65rem; }
+  .settings-provider-list :global(.settings-provider-card) {
+    min-width: 0;
+    padding: .75rem;
+    border: 1px solid var(--settings-line);
+    border-radius: var(--card-radius);
+    background: var(--settings-quiet);
+    overflow-wrap: anywhere;
+  }
+  .settings-page :global(.settings-provider-actions) { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .settings-details { border-top: 1px solid var(--settings-line); }
+  .settings-details summary {
+    min-block-size: 44px;
+    padding-block: .75rem .5rem;
+    color: var(--settings-text);
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .settings-details ul { padding-inline-start: 1.2rem; list-style: disc; }
+  .settings-details li + li { margin-top: .3rem; }
+  .settings-page :global(.settings-danger) { color: var(--settings-danger); border-color: currentColor; }
+  @media (min-width: 38rem) {
+    .settings-index ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .settings-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .8rem; }
+    .settings-row .settings-actions { justify-content: end; max-width: 20rem; }
+    .settings-key-actions input { flex: 1 1 13rem; }
+    .settings-panel .settings-count { padding-top: .25rem; }
+  }
+  @media (min-width: 71rem) {
+    .settings-layout { grid-template-columns: 10rem minmax(0, 1fr); align-items: start; gap: 1.25rem; }
+    .settings-index { position: sticky; top: 4.75rem; }
+    .settings-index ul { grid-template-columns: 1fr; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .settings-page :global(button), .settings-page :global(a) { transition: none; }
+  }
 </style>
 
 <script>
@@ -228,9 +474,14 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   const $ = (id) => document.getElementById(id);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
 
+  function updatePressed(button, active) {
+    button.dataset.active = active ? 'true' : 'false';
+    button.setAttribute('aria-pressed', button.dataset.active);
+  }
+
   function markActive(group, attr, value) {
     $$(`[${attr}]`).forEach((b) => {
-      b.dataset.active = b.getAttribute(attr) === value ? 'true' : 'false';
+      updatePressed(b, b.getAttribute(attr) === value);
     });
   }
 
@@ -241,10 +492,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     markActive('radius', 'data-radius-choice', readSetting(SETTINGS_KEYS.radius, DEFAULTS.radius));
     const cursor = readSetting(SETTINGS_KEYS.cursor, DEFAULTS.cursor);
     $('cursor-toggle').textContent = cursor === 'custom' ? 'Custom ring cursor — on' : 'System cursor';
-    $('cursor-toggle').dataset.active = cursor === 'custom' ? 'true' : 'false';
+    updatePressed($('cursor-toggle'), cursor === 'custom');
     const sounds = readSetting(SETTINGS_KEYS.sounds, DEFAULTS.sounds);
     $('sounds-toggle').textContent = sounds === 'on' ? 'Sounds on' : 'Sounds off';
-    $('sounds-toggle').dataset.active = sounds === 'on' ? 'true' : 'false';
+    updatePressed($('sounds-toggle'), sounds === 'on');
   }
 
   function bindChoice(attr, key) {
@@ -304,7 +555,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   function renderModels(models, preferred) {
     const box = $('gemini-models');
     if (!models.length) {
-      box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">Add a key to see the models it can use.</p>';
+      box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">Save a key, then load model names from Google.</p>';
       return;
     }
     box.innerHTML = '';
@@ -329,7 +580,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const key = readSetting(SETTINGS_KEYS.geminiKey, '');
     const box = $('gemini-models');
     if (!key) { box.innerHTML = '<p class="text-xs text-red-600 dark:text-red-400">Save a Gemini API key first.</p>'; return; }
-    box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">Testing the key with a tiny request…</p>';
+    box.innerHTML = '<p class="text-xs text-neutral-500 dark:text-neutral-400">Loading model names from Google…</p>';
     try {
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
       const data = await res.json();
@@ -353,8 +604,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   // --- AI provider choice (Gemini / Custom) ---
   function refreshProviderChoice() {
     const active = readSetting(SETTINGS_KEYS.aiProvider, 'gemini');
-    $('provider-gemini').dataset.active = active === 'gemini' ? 'true' : 'false';
-    $('provider-custom').dataset.active = active === 'custom' ? 'true' : 'false';
+    updatePressed($('provider-gemini'), active === 'gemini');
+    updatePressed($('provider-custom'), active === 'custom');
   }
   $('provider-gemini').addEventListener('click', () => {
     writeSetting(SETTINGS_KEYS.aiProvider, 'gemini');
@@ -382,12 +633,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     }
     list.forEach((p) => {
       const card = document.createElement('div');
-      card.className = 'rounded-xl border border-[#e6e7ea] dark:border-[#323238] p-4 space-y-3';
+      card.className = 'settings-provider-card space-y-3';
       const isActive = active && active.id === p.id;
       card.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span class="text-sm font-semibold">${escapeHtml(p.name) || 'Custom provider'}</span>
-          <span class="flex gap-2">
+          <span class="settings-provider-actions">
             <button type="button" class="btn-secondary cp-use" ${isActive ? 'disabled' : ''}>${isActive ? 'In use' : 'Use this provider'}</button>
             <button type="button" class="btn-secondary cp-remove">Remove</button>
           </span>
@@ -404,8 +655,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <div>
           <div class="text-xs font-semibold">Reply format — how this provider answers</div>
           <div class="mt-1 flex flex-wrap gap-2">
-            <button type="button" class="choice-btn cp-type" data-type="openai" data-active="${p.apiType === 'openai' ? 'true' : 'false'}">OpenAI chat</button>
-            <button type="button" class="choice-btn cp-type" data-type="anthropic" data-active="${p.apiType === 'anthropic' ? 'true' : 'false'}">Anthropic messages</button>
+            <button type="button" class="choice-btn cp-type" data-type="openai" data-active="${p.apiType === 'openai' ? 'true' : 'false'}" aria-pressed="${p.apiType === 'openai' ? 'true' : 'false'}">OpenAI chat</button>
+            <button type="button" class="choice-btn cp-type" data-type="anthropic" data-active="${p.apiType === 'anthropic' ? 'true' : 'false'}" aria-pressed="${p.apiType === 'anthropic' ? 'true' : 'false'}">Anthropic messages</button>
           </div>
           <p class="mt-1 text-xs text-neutral-500 dark:text-neutral-400">OpenAI chat = /chat/completions (OpenAI, Groq, Ollama, LM Studio, …). Anthropic messages = /messages (Claude API and compatible gateways).</p>
         </div>
@@ -413,7 +664,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <button type="button" class="btn-primary cp-save">Save provider</button>
           <button type="button" class="btn-secondary cp-load">Load models</button>
         </div>
-        <p class="cp-state mt-1 text-xs text-neutral-500 dark:text-neutral-400">${p.models.length ? `${p.models.length} model(s) loaded${p.model ? ` — using ${escapeHtml(p.model)}` : ''}.` : 'Save the provider, then load its models.'}</p>
+        <p class="cp-state mt-1 text-xs text-neutral-500 dark:text-neutral-400" role="status">${p.models.length ? `${p.models.length} model(s) loaded${p.model ? ` — using ${escapeHtml(p.model)}` : ''}.` : 'Save the provider, then load its models.'}</p>
         <div class="cp-models space-y-1.5 text-sm"></div>
         <div class="cp-manual" style="display:none">
           <label class="block text-xs font-semibold">Model name — type it manually
@@ -520,7 +771,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   // --- Offline and app ---
   $('sw-state').textContent = 'serviceWorker' in navigator
-    ? (navigator.serviceWorker.controller ? 'On — pages you open are saved on this device so they work without a connection.' : 'Ready — the service worker will save pages you open for offline use.')
+    ? (navigator.serviceWorker.controller ? 'Active. Your browser can reuse cached ZeroPDF assets.' : 'Available. Cached assets can be reused once offline support is active.')
     : 'Not supported in this browser.';
   $('install-btn').addEventListener('click', async () => {
     const bip = window.__zpBip;
@@ -530,7 +781,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       $('install-state').textContent = choice && choice.outcome === 'accepted' ? 'Installing…' : 'Install dismissed — you can try again from the browser menu.';
       window.__zpBip = null;
     } else {
-      $('install-state').textContent = "Use your browser's menu to install ZeroPDF, if it offers that. Chrome, Edge and Safari do.";
+      $('install-state').textContent = "Look in your browser's menu for an install or add-to-home-screen command.";
     }
   });
   $('clear-offline').addEventListener('click', async () => {
@@ -538,7 +789,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       if ('caches' in window) {
         const names = await caches.keys();
         await Promise.all(names.map((n) => caches.delete(n)));
-        $('offline-state').textContent = `Cleared ${names.length} offline cache(s). Pages you open will be saved again.`;
+        $('offline-state').textContent = `Cleared ${names.length} offline cache(s). The browser can download assets again as needed.`;
       } else {
         $('offline-state').textContent = 'No offline storage in this browser.';
       }
@@ -570,6 +821,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     playBlip();
   });
   $('clear-all').addEventListener('click', async () => {
+    if (!window.confirm('Clear the listed ZeroPDF data from this browser? This cannot be undone. Drafts saved inside individual tools are not included.')) return;
     Object.values(SETTINGS_KEYS).forEach((k) => clearSetting(k));
     clearSetting(SETTINGS_KEYS.geminiKey);
     try {
