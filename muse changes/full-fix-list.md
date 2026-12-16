@@ -1496,3 +1496,4 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 189: brokefounder pack 3 — 6 new tools (cold-email-sequence-builder, build-in-public-card-maker, team-capacity-planner, changelog-page-generator, link-preview-simulator, line-tools; honest on-device logic), production ce5c7cc6, live PASS 6/6, 1394 tools.
 
 - [x] Batch 190: brokefounder pack 4 + utils.sbs gaps — 6 new tools (enps-calculator, bootstrapped-vs-vc-outcome, avatar-maker, remove-empty-rows, html-to-text, toggle-case-converter; honest on-device logic), production 2a09cab1, live PASS 6/6, 1400 tools.
+- [x] Batch 191: brokefounder + utils.sbs gaps — 6 new tools (ad-metrics-calculator, churn-calculator, lorem-sentences-generator, random-token-generator, social-post-formatter, readability-improver; honest on-device logic), production 6b970570, live PASS 6/6, 1406 tools.
