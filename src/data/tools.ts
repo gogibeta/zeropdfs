@@ -10372,6 +10372,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Weighted average cost per share across multiple buys, with profit or loss at the current price.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "integral-calculator",
+    "name": "Integral Calculator",
+    "desc": "Integrate a polynomial term by term and evaluate the definite integral between two limits.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "401k-calculator",
+    "name": "401(k) Calculator",
+    "desc": "Project a 401(k) balance with your contribution and the employer match up to its cap.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "roth-ira-calculator",
+    "name": "Roth IRA Calculator",
+    "desc": "Project a Roth IRA from monthly contributions, with the pre-tax equivalent for comparison.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "variance-calculator",
+    "name": "Variance Calculator",
+    "desc": "Population and sample variance with standard deviation and the full squared-deviation working.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "paycheck-calculator",
+    "name": "Paycheck Calculator",
+    "desc": "Take-home pay per paycheck from annual salary, withholding percent and other deductions.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pay-stub-generator",
+    "name": "Pay Stub Generator",
+    "desc": "Make a clean pay stub with gross, withholding, deductions, net and year-to-date totals.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
