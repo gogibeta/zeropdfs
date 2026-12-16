@@ -50585,6 +50585,299 @@ function SystemEquationsTool194() {
   );
 }
 
+
+const APR_EX195 = { amount: 10000, rate: 8, fees: 250, months: 36 };
+function AprTool195() {
+  const [st, setSt] = useLocal120('zp-apr-195', APR_EX195);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const amt195 = Number(st.amount);
+  const nominal195 = Number(st.rate) / 100;
+  const fees195 = Number(st.fees);
+  const months195 = Math.round(Number(st.months));
+  const valid195 = amt195 > 0 && Number.isFinite(nominal195) && nominal195 >= 0 && fees195 >= 0 && fees195 < amt195 && months195 >= 1 && months195 <= 600;
+  const r195 = nominal195 / 12;
+  const payment195 = valid195 ? (r195 === 0 ? amt195 / months195 : amt195 * r195 / (1 - Math.pow(1 + r195, -months195))) : 0;
+  const net195 = amt195 - fees195;
+  let apr195 = nominal195;
+  if (valid195 && fees195 > 0) {
+    let lo195 = 0;
+    let hi195 = 1;
+    for (let i195 = 0; i195 < 200; i195++) {
+      const mid195 = (lo195 + hi195) / 2;
+      const pv195 = mid195 === 0 ? payment195 * months195 : payment195 * (1 - Math.pow(1 + mid195, -months195)) / mid195;
+      if (pv195 > net195) lo195 = mid195; else hi195 = mid195;
+    }
+    apr195 = ((lo195 + hi195) / 2) * 12;
+  }
+  const total195 = payment195 * months195;
+  const money195 = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text195 = valid195
+    ? 'Loan amount: ' + money195(amt195) + '\nUpfront fees: ' + money195(fees195) + '\nYou actually receive: ' + money195(net195) +
+      '\nNominal rate: ' + (nominal195 * 100).toFixed(2) + '% over ' + months195 + ' months' +
+      '\nMonthly payment: ' + money195(payment195) + '\nTotal repaid: ' + money195(total195) +
+      '\nTotal cost of credit: ' + money195(total195 - net195) +
+      '\nTrue APR (fees included): ' + (apr195 * 100).toFixed(2) + '%'
+    : 'Enter a loan amount, a rate, fees below the amount, and a term of 1 to 600 months.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">The advertised rate ignores fees. APR does not: it is the yearly rate that makes your payments worth exactly what you actually receive after upfront fees are taken out.</p>
+      <p className="text-sm" role="status"><strong>{valid195 ? 'APR ready — true APR ' + (apr195 * 100).toFixed(2) + '% on ' + money195(net195) + ' received, payment ' + money195(payment195) + ' a month' : 'APR needs a valid loan, fees and term'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Loan amount"><input type="number" step="any" className={inputCls} value={String(st.amount ?? '')} onChange={(e) => set('amount', e.target.value)} /></Field>
+        <Field label="Nominal yearly rate (%)"><input type="number" step="any" className={inputCls} value={String(st.rate ?? '')} onChange={(e) => set('rate', e.target.value)} /></Field>
+        <Field label="Upfront fees taken from the loan"><input type="number" step="any" className={inputCls} value={String(st.fees ?? '')} onChange={(e) => set('fees', e.target.value)} /></Field>
+        <Field label="Term (months)"><input type="number" min="1" max="600" className={inputCls} value={String(st.months ?? '')} onChange={(e) => set('months', e.target.value)} /></Field>
+      </div>
+      <Output label="True cost" text={text195} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text195} label="Copy APR working" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(APR_EX195)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">With no fees the APR equals the nominal rate; fees are what push it up. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CAPGAIN_EX195 = { buy: 50, sell: 80, qty: 100, years: 2, shortRate: 22, longRate: 15 };
+function CapitalGainsTool195() {
+  const [st, setSt] = useLocal120('zp-capital-gains-195', CAPGAIN_EX195);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const buy195 = Number(st.buy);
+  const sell195 = Number(st.sell);
+  const qty195 = Number(st.qty);
+  const years195 = Number(st.years);
+  const valid195 = buy195 >= 0 && sell195 >= 0 && qty195 > 0 && years195 >= 0 && Number.isFinite(Number(st.shortRate)) && Number.isFinite(Number(st.longRate));
+  const longTerm195 = years195 > 1;
+  const rate195 = (longTerm195 ? Number(st.longRate) : Number(st.shortRate)) / 100;
+  const cost195 = buy195 * qty195;
+  const proceeds195 = sell195 * qty195;
+  const gain195 = proceeds195 - cost195;
+  const tax195 = gain195 > 0 ? gain195 * rate195 : 0;
+  const money195 = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text195 = valid195
+    ? 'Bought ' + qty195 + ' at ' + money195(buy195) + ' = ' + money195(cost195) +
+      '\nSold ' + qty195 + ' at ' + money195(sell195) + ' = ' + money195(proceeds195) +
+      '\nHeld ' + years195 + ' year(s): ' + (longTerm195 ? 'long-term' : 'short-term') + ' at ' + (rate195 * 100).toFixed(1) + '%' +
+      '\nCapital ' + (gain195 >= 0 ? 'gain' : 'loss') + ': ' + money195(gain195) +
+      '\nTax on the gain: ' + money195(tax195) +
+      '\nAfter-tax proceeds: ' + money195(proceeds195 - tax195) +
+      (cost195 > 0 ? '\nReturn before tax: ' + (gain195 / cost195 * 100).toFixed(2) + '%' : '')
+    : 'Enter buy and sell prices, a quantity, holding years and your tax rates.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Work out the gain on a sale and the tax on it, with the short-term and long-term rates side by side — held over a year counts as long-term here. Use your own rates; this is arithmetic, not tax advice.</p>
+      <p className="text-sm" role="status"><strong>{valid195 ? 'Capital gains ready — gain ' + money195(gain195) + ', tax ' + money195(tax195) + ' (' + (longTerm195 ? 'long-term' : 'short-term') + '), after tax ' + money195(proceeds195 - tax195) : 'Capital gains needs prices, quantity and rates'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Buy price each"><input type="number" step="any" className={inputCls} value={String(st.buy ?? '')} onChange={(e) => set('buy', e.target.value)} /></Field>
+        <Field label="Sell price each"><input type="number" step="any" className={inputCls} value={String(st.sell ?? '')} onChange={(e) => set('sell', e.target.value)} /></Field>
+        <Field label="Quantity"><input type="number" step="any" className={inputCls} value={String(st.qty ?? '')} onChange={(e) => set('qty', e.target.value)} /></Field>
+        <Field label="Years held"><input type="number" step="any" className={inputCls} value={String(st.years ?? '')} onChange={(e) => set('years', e.target.value)} /></Field>
+        <Field label="Short-term tax rate (%)"><input type="number" step="any" className={inputCls} value={String(st.shortRate ?? '')} onChange={(e) => set('shortRate', e.target.value)} /></Field>
+        <Field label="Long-term tax rate (%)"><input type="number" step="any" className={inputCls} value={String(st.longRate ?? '')} onChange={(e) => set('longRate', e.target.value)} /></Field>
+      </div>
+      <Output label="Gain and tax" text={text195} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text195} label="Copy working" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CAPGAIN_EX195)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A loss owes no tax here; whether it offsets other gains depends on your tax rules. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const DECFRAC_EX195 = { value: '2.375' };
+function DecimalToFractionTool195() {
+  const [st, setSt] = useLocal120('zp-decimal-fraction-195', DECFRAC_EX195);
+  const raw195 = String(st.value || '').trim();
+  const gcd195 = (a: number, b: number): number => (b === 0 ? Math.abs(a) : gcd195(b, a % b));
+  let num195 = 0;
+  let den195 = 1;
+  let valid195 = false;
+  const rep195 = raw195.match(/^(-?)(\d+)\.(\d*)\((\d+)\)$/);
+  const plain195 = raw195.match(/^(-?)(\d+)(?:\.(\d+))?$/);
+  if (rep195) {
+    const sign195 = rep195[1] === '-' ? -1 : 1;
+    const whole195 = Number(rep195[2]);
+    const nonRep195 = rep195[3];
+    const repDigits195 = rep195[4];
+    const a195 = Number(nonRep195 + repDigits195 || '0');
+    const b195 = Number(nonRep195 || '0');
+    den195 = (Math.pow(10, repDigits195.length) - 1) * Math.pow(10, nonRep195.length);
+    num195 = sign195 * (whole195 * den195 + (a195 - b195));
+    valid195 = den195 > 0;
+  } else if (plain195) {
+    const sign195 = plain195[1] === '-' ? -1 : 1;
+    const frac195 = plain195[3] || '';
+    den195 = Math.pow(10, frac195.length);
+    num195 = sign195 * (Number(plain195[2]) * den195 + Number(frac195 || '0'));
+    valid195 = true;
+  }
+  if (valid195) {
+    const g195 = gcd195(num195, den195) || 1;
+    num195 = num195 / g195;
+    den195 = den195 / g195;
+  }
+  const wholePart195 = valid195 ? Math.trunc(num195 / den195) : 0;
+  const rem195 = valid195 ? Math.abs(num195 % den195) : 0;
+  const mixed195 = valid195 && rem195 !== 0 && wholePart195 !== 0
+    ? wholePart195 + ' ' + rem195 + '/' + den195
+    : valid195 ? num195 + '/' + den195 : '';
+  const decimal195 = valid195 ? num195 / den195 : 0;
+  const text195 = valid195
+    ? raw195 + ' = ' + num195 + '/' + den195 +
+      (mixed195 !== num195 + '/' + den195 ? '\nMixed number: ' + mixed195 : '') +
+      '\nAs a percent: ' + (decimal195 * 100).toFixed(6).replace(/0+$/, '').replace(/\.$/, '') + '%' +
+      '\nCheck: ' + num195 + ' / ' + den195 + ' = ' + decimal195
+    : 'Type a decimal like 0.375, or a repeating decimal like 0.(3) or 1.2(45).';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a decimal into its exact fraction in lowest terms, with the mixed-number form. Repeating decimals work too — write the repeating part in brackets, like 0.(3) for one third.</p>
+      <p className="text-sm" role="status"><strong>{valid195 ? 'Fraction ready — ' + raw195 + ' = ' + num195 + '/' + den195 + (mixed195 !== num195 + '/' + den195 ? ' (' + mixed195 + ')' : '') : 'Decimal to fraction needs a decimal number'}</strong>.</p>
+      <Field label="Decimal (repeating part in brackets)"><input type="text" className={inputCls} value={String(st.value ?? '')} onChange={(e) => setSt({ value: e.target.value })} /></Field>
+      <Output label="Exact fraction" text={text195} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text195} label="Copy fraction" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(DECFRAC_EX195)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const DERIV_EX195 = { poly: '3x^3 - 2x^2 + 5x - 7', x: 2 };
+function DerivativeTool195() {
+  const [st, setSt] = useLocal120('zp-derivative-195', DERIV_EX195);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const src195 = String(st.poly || '').replace(/\s+/g, '').replace(/−/g, '-');
+  const terms195: { coef: number; power: number }[] = [];
+  let valid195 = src195.length > 0;
+  const parts195 = src195.match(/[+-]?[^+-]+/g) || [];
+  for (const part195 of parts195) {
+    const m195 = part195.match(/^([+-]?\d*\.?\d*)x(?:\^(\d+))?$/) || part195.match(/^([+-]?\d*\.?\d+)$/);
+    if (!m195) { valid195 = false; break; }
+    if (part195.includes('x')) {
+      const coefRaw195 = m195[1];
+      const coef195 = coefRaw195 === '' || coefRaw195 === '+' ? 1 : coefRaw195 === '-' ? -1 : Number(coefRaw195);
+      terms195.push({ coef: coef195, power: m195[2] ? Number(m195[2]) : 1 });
+    } else {
+      terms195.push({ coef: Number(m195[1]), power: 0 });
+    }
+  }
+  const fmtTerm195 = (coef: number, power: number, first: boolean) => {
+    const sign195 = coef < 0 ? '- ' : first ? '' : '+ ';
+    const abs195 = Math.abs(coef);
+    const coefStr195 = power > 0 && abs195 === 1 ? '' : String(Math.round(abs195 * 1e10) / 1e10);
+    const var195 = power === 0 ? '' : power === 1 ? 'x' : 'x^' + power;
+    return sign195 + coefStr195 + var195;
+  };
+  const deriv195 = terms195.filter((t) => t.power > 0).map((t) => ({ coef: t.coef * t.power, power: t.power - 1 }));
+  const derivStr195 = valid195
+    ? (deriv195.length ? deriv195.map((t, i) => fmtTerm195(t.coef, t.power, i === 0)).join(' ') : '0')
+    : '';
+  const x195 = Number(st.x);
+  const eval195 = (list: { coef: number; power: number }[]) => list.reduce((s, t) => s + t.coef * Math.pow(x195, t.power), 0);
+  const text195 = valid195
+    ? 'f(x) = ' + String(st.poly) + '\nf\'(x) = ' + derivStr195 +
+      (Number.isFinite(x195) ? '\nf(' + x195 + ') = ' + (Math.round(eval195(terms195) * 1e10) / 1e10) +
+        '\nf\'(' + x195 + ') = ' + (Math.round(eval195(deriv195) * 1e10) / 1e10) + '  (slope of the tangent at x = ' + x195 + ')' : '')
+    : 'Type a polynomial in x, like 3x^3 - 2x^2 + 5x - 7. Whole-number powers only.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Differentiate a polynomial term by term with the power rule — bring the power down, drop it by one — and read the slope of the tangent at any x.</p>
+      <p className="text-sm" role="status"><strong>{valid195 ? 'Derivative ready — f\'(x) = ' + derivStr195 + (Number.isFinite(x195) ? ', f\'(' + x195 + ') = ' + (Math.round(eval195(deriv195) * 1e10) / 1e10) : '') : 'Derivative needs a polynomial in x'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Polynomial f(x)"><input type="text" className={inputCls} value={String(st.poly ?? '')} onChange={(e) => set('poly', e.target.value)} /></Field>
+        <Field label="Evaluate slope at x"><input type="number" step="any" className={inputCls} value={String(st.x ?? '')} onChange={(e) => set('x', e.target.value)} /></Field>
+      </div>
+      <Output label="Derivative" text={text195} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text195} label="Copy derivative" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(DERIV_EX195)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Constants differentiate to zero. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const ENGAGE_EX195 = { followers: 10000, reach: 8000, likes: 450, comments: 60, shares: 40, saves: 50 };
+function EngagementRateTool195() {
+  const [st, setSt] = useLocal120('zp-engagement-195', ENGAGE_EX195);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const followers195 = Number(st.followers);
+  const reach195 = Number(st.reach);
+  const total195 = Number(st.likes) + Number(st.comments) + Number(st.shares) + Number(st.saves);
+  const valid195 = followers195 > 0 && Number.isFinite(total195) && total195 >= 0;
+  const byFollowers195 = valid195 ? total195 / followers195 * 100 : 0;
+  const byReach195 = reach195 > 0 ? total195 / reach195 * 100 : null;
+  const band195 = byFollowers195 < 1 ? 'low' : byFollowers195 < 3.5 ? 'average' : byFollowers195 < 6 ? 'high' : 'very high';
+  const text195 = valid195
+    ? 'Engagements: ' + st.likes + ' likes + ' + st.comments + ' comments + ' + st.shares + ' shares + ' + st.saves + ' saves = ' + total195 +
+      '\nBy followers: ' + total195 + ' / ' + followers195 + ' x 100 = ' + byFollowers195.toFixed(2) + '% (' + band195 + ')' +
+      (byReach195 !== null ? '\nBy reach: ' + total195 + ' / ' + reach195 + ' x 100 = ' + byReach195.toFixed(2) + '%' : '') +
+      '\nComments per 100 likes: ' + (Number(st.likes) > 0 ? (Number(st.comments) / Number(st.likes) * 100).toFixed(1) : 'n/a')
+    : 'Enter followers and the engagement counts from a post.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Engagement rate the way brands read it: likes, comments, shares and saves divided by followers — and by reach when you have it, which is the fairer number for a post that travelled.</p>
+      <p className="text-sm" role="status"><strong>{valid195 ? 'Engagement ready — ' + byFollowers195.toFixed(2) + '% by followers (' + band195 + ')' + (byReach195 !== null ? ', ' + byReach195.toFixed(2) + '% by reach' : '') : 'Engagement needs followers and counts'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Followers"><input type="number" step="any" className={inputCls} value={String(st.followers ?? '')} onChange={(e) => set('followers', e.target.value)} /></Field>
+        <Field label="Reach (people who saw it)"><input type="number" step="any" className={inputCls} value={String(st.reach ?? '')} onChange={(e) => set('reach', e.target.value)} /></Field>
+        <Field label="Likes"><input type="number" step="any" className={inputCls} value={String(st.likes ?? '')} onChange={(e) => set('likes', e.target.value)} /></Field>
+        <Field label="Comments"><input type="number" step="any" className={inputCls} value={String(st.comments ?? '')} onChange={(e) => set('comments', e.target.value)} /></Field>
+        <Field label="Shares"><input type="number" step="any" className={inputCls} value={String(st.shares ?? '')} onChange={(e) => set('shares', e.target.value)} /></Field>
+        <Field label="Saves"><input type="number" step="any" className={inputCls} value={String(st.saves ?? '')} onChange={(e) => set('saves', e.target.value)} /></Field>
+      </div>
+      <Output label="Engagement rate" text={text195} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text195} label="Copy rate" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ENGAGE_EX195)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Bands are a rough guide: under 1% low, 1–3.5% average, 3.5–6% high, over 6% very high. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const STOCKAVG_EX195 = { buys: '100, 50\n50, 40\n50, 60', current: 55 };
+function StockAverageTool195() {
+  const [st, setSt] = useLocal120('zp-stock-average-195', STOCKAVG_EX195);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const rows195 = String(st.buys || '').split('\n').map((l) => l.trim()).filter(Boolean)
+    .map((l) => l.split(/[,\\s]+/).filter(Boolean).map(Number))
+    .filter((r) => r.length === 2 && r[0] > 0 && r[1] >= 0 && r.every((x) => Number.isFinite(x)));
+  const shares195 = rows195.reduce((s, r) => s + r[0], 0);
+  const cost195 = rows195.reduce((s, r) => s + r[0] * r[1], 0);
+  const valid195 = shares195 > 0;
+  const avg195 = valid195 ? cost195 / shares195 : 0;
+  const current195 = Number(st.current);
+  const value195 = shares195 * current195;
+  const profit195 = value195 - cost195;
+  const money195 = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text195 = valid195
+    ? rows195.map((r, i) => 'Buy ' + (i + 1) + ': ' + r[0] + ' shares at ' + money195(r[1]) + ' = ' + money195(r[0] * r[1])).join('\n') +
+      '\nTotal: ' + shares195 + ' shares for ' + money195(cost195) +
+      '\nAverage cost per share: ' + money195(avg195) +
+      (Number.isFinite(current195) ? '\nAt ' + money195(current195) + ' now: worth ' + money195(value195) +
+        ', ' + (profit195 >= 0 ? 'profit ' : 'loss ') + money195(Math.abs(profit195)) +
+        (cost195 > 0 ? ' (' + (profit195 / cost195 * 100).toFixed(2) + '%)' : '') +
+        '\nBreak-even price: ' + money195(avg195) : '')
+    : 'One buy per line as quantity, price — like 100, 50.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Bought the same stock more than once? Your real average cost weights each buy by its size — a plain average of the prices lies when the quantities differ.</p>
+      <p className="text-sm" role="status"><strong>{valid195 ? 'Stock average ready — ' + shares195 + ' shares, average cost ' + money195(avg195) + (Number.isFinite(current195) ? ', ' + (profit195 >= 0 ? 'profit ' : 'loss ') + money195(Math.abs(profit195)) + ' at ' + money195(current195) : '') : 'Stock average needs buys as quantity, price'}</strong>.</p>
+      <Field label="Buys, one per line: quantity, price"><textarea className={inputCls} rows={4} value={String(st.buys ?? '')} onChange={(e) => set('buys', e.target.value)} /></Field>
+      <Field label="Current price"><input type="number" step="any" className={inputCls} value={String(st.current ?? '')} onChange={(e) => set('current', e.target.value)} /></Field>
+      <Output label="Average cost" text={text195} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text195} label="Copy average" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(STOCKAVG_EX195)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Fees are not included — add them to a buy price if you want them in the average. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -51127,6 +51420,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'scientific-notation-converter': return <SciNotationTool194 />;
     case 'rounding-calculator': return <RoundingTool194 />;
     case 'system-of-equations-calculator': return <SystemEquationsTool194 />;
+    case 'apr-calculator': return <AprTool195 />;
+    case 'capital-gains-tax-calculator': return <CapitalGainsTool195 />;
+    case 'decimal-to-fraction': return <DecimalToFractionTool195 />;
+    case 'derivative-calculator': return <DerivativeTool195 />;
+    case 'engagement-rate-calculator': return <EngagementRateTool195 />;
+    case 'stock-average-calculator': return <StockAverageTool195 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
