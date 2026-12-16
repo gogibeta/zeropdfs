@@ -1510,3 +1510,7 @@ integral-calculator, 401k-calculator, roth-ira-calculator, variance-calculator, 
 ## Batch 197 (2026-12-16) — toffeekit gaps: 6 new tools
 
 matrix-calculator, graphing-calculator, cube-root-calculator, square-root-calculator, equation-solver, volume-calculator — all on-device with built-in samples. Genuinely missing by function (determinant is not matrix arithmetic, no function plotter, no dedicated cube/square root with simplified radical, quadratic/system solvers are not a single linear equation, cone/pyramid/capsule volume was missing). 1442 tools, sitemap 1589. Production 79d02e18, live-verified PASS 6/6. See `muse changes/197th-changes.md`.
+
+## Batch 198 (2026-12-16) — toffeekit gaps: 6 new tools
+
+area-calculator, cd-calculator, harvard-referencing-generator, student-loan-calculator, test-data-generator, todo-list — all on-device with built-in samples. Genuinely missing by function (area-converter is units only, no CD tool, citation generator has no Harvard, generic loan calculator has no in-school accrual, fake generators make single values not seeded row sets, no to-do list). 1448 tools, sitemap 1595. Production d03fc1d2, live-verified PASS 6/6. See `muse changes/198th-changes.md`.
