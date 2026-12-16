@@ -1492,3 +1492,5 @@ Tally: JELLYKIT-DEEPER 16, OURS-DEEPER 1 (smart-quotes), EQUAL 0, OURS-BROKEN 0,
 - [x] Batch 186: devykit/utils.sbs/oddsockit pack — 6 new tools (compress-image-to-size, image-grid-splitter, code-playground, pdf-form-fields, string-escape, salary-converter; honest on-device logic), production b30079c8, live PASS 6/6, 1376 tools.
 - [x] Batch 187: brokefounder pack — 6 new tools (csv-viewer, bulk-find-and-replace, beta-invite-code-generator, accessibility-checklist, business-model-canvas, calendar-analyzer; honest on-device logic), production 9c3e63c1, live PASS 6/6, 1382 tools.
 - [x] Batch 188: brokefounder pack 2 — 6 new tools (ad-budget-planner, a-b-test-plan-template, bank-statement-categorizer, canned-responses-library, competitor-comparison-table, cold-email-checker; honest on-device logic), production 1d1c981b, live PASS 6/6, 1388 tools.
+
+- [x] Batch 189: brokefounder pack 3 — 6 new tools (cold-email-sequence-builder, build-in-public-card-maker, team-capacity-planner, changelog-page-generator, link-preview-simulator, line-tools; honest on-device logic), production ce5c7cc6, live PASS 6/6, 1394 tools.
