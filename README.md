@@ -1506,3 +1506,7 @@ apr-calculator, capital-gains-tax-calculator, decimal-to-fraction, derivative-ca
 ## Batch 196 (2026-12-16) — toffeekit gaps: 6 new tools
 
 integral-calculator, 401k-calculator, roth-ira-calculator, variance-calculator, paycheck-calculator, pay-stub-generator — all on-device with built-in samples. Genuinely missing by function (no integral tool, no employer-match 401(k), no Roth IRA, no population/sample variance working, no paycheck or pay-stub tool). 1436 tools, sitemap 1583. Production 52506456, live-verified PASS 6/6. See `muse changes/196th-changes.md`.
+
+## Batch 197 (2026-12-16) — toffeekit gaps: 6 new tools
+
+matrix-calculator, graphing-calculator, cube-root-calculator, square-root-calculator, equation-solver, volume-calculator — all on-device with built-in samples. Genuinely missing by function (determinant is not matrix arithmetic, no function plotter, no dedicated cube/square root with simplified radical, quadratic/system solvers are not a single linear equation, cone/pyramid/capsule volume was missing). 1442 tools, sitemap 1589. Production 79d02e18, live-verified PASS 6/6. See `muse changes/197th-changes.md`.
