@@ -1558,3 +1558,7 @@ astro-config-generator, vercel-config-generator, netlify-config-generator, fireb
 ## Batch 209 (2026-12-16) — competitor gaps: 6 new tools
 
 gatsby-config-generator, hugo-config-generator, jekyll-config-generator, eleventy-config-generator, docusaurus-config-generator, mkdocs-config-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Gatsby, Hugo, Jekyll, Eleventy, Docusaurus or MkDocs config generator existed). 1514 tools, sitemap 1661. Production b953a474, live-verified PASS 6/6. See `muse changes/209th-changes.md`.
+
+## Batch 210 (2026-12-16) — competitor gaps: 6 new tools
+
+angular-config-generator, remix-config-generator, terraform-config-generator, ansible-playbook-generator, vagrantfile-generator, fly-toml-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Angular, Remix, Terraform, Ansible, Vagrant or Fly.io config generator existed). 1520 tools, sitemap 1667. Production b6fd5489, live-verified PASS 6/6. See `muse changes/210th-changes.md`.
