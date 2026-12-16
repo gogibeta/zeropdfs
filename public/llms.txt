@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1556 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1562 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1556 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1562 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -447,6 +447,12 @@
 - [cert-manager Certificate Generator](https://zeropdf.cv/cert-manager-certificate-generator/): Generate a cert-manager Certificate YAML with DNS name, ClusterIssuer and TLS secret.
 - [Prometheus Config Generator](https://zeropdf.cv/prometheus-config-generator/): Generate a prometheus.yml scrape config with job, target, interval and metrics path.
 - [Grafana Dashboard Generator](https://zeropdf.cv/grafana-dashboard-generator/): Generate importable Grafana dashboard JSON with a PromQL time-series panel and up stat.
+- [Consul Config Generator](https://zeropdf.cv/consul-config-generator/): Generate a Consul agent HCL config registering a service with an HTTP health check.
+- [Vault Policy Generator](https://zeropdf.cv/vault-policy-generator/): Generate a Vault ACL policy with read-only KV access and token self-renewal.
+- [Alertmanager Config Generator](https://zeropdf.cv/alertmanager-config-generator/): Generate an Alertmanager YAML routing grouped alerts to email with inhibition rules.
+- [Loki Config Generator](https://zeropdf.cv/loki-config-generator/): Generate a Grafana Loki YAML with S3 storage, TSDB schema and retention.
+- [Vector Config Generator](https://zeropdf.cv/vector-config-generator/): Generate a Vector TOML pipeline tailing logs and shipping JSON to Loki.
+- [Envoy Config Generator](https://zeropdf.cv/envoy-config-generator/): Generate an Envoy YAML listener and cluster routing to an upstream service.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
