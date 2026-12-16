@@ -1542,3 +1542,7 @@ makefile-generator, prettier-config-generator, eslint-config-generator, gitattri
 ## Batch 205 (2026-12-16) — competitor gaps: 6 new tools
 
 apache-config-generator, caddyfile-generator, vite-config-generator, tailwind-config-generator, dependabot-config-generator, codeowners-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Apache virtual-host, Caddyfile, Vite config, Tailwind config, Dependabot config or CODEOWNERS generator existed). 1490 tools, sitemap 1637. Production e262093a, live-verified PASS 6/6. See `muse changes/205th-changes.md`.
+
+## Batch 206 (2026-12-16) — competitor gaps: 6 new tools
+
+webpack-config-generator, babel-config-generator, jest-config-generator, playwright-config-generator, rollup-config-generator, pm2-config-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no webpack, Babel, Jest, Playwright, Rollup or PM2 config generator existed). 1496 tools, sitemap 1643. Production 723913b9, live-verified PASS 6/6. See `muse changes/206th-changes.md`.
