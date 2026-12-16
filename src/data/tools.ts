@@ -11170,6 +11170,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a devspace.yaml with image build, sync, port forwarding and dev terminal.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "flux-kustomization-generator",
+    "name": "Flux Kustomization Generator",
+    "desc": "Generate Flux GitRepository and Kustomization YAML with branch, path, namespace and prune.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "argocd-application-generator",
+    "name": "Argo CD Application Generator",
+    "desc": "Generate an Argo CD Application YAML with repo, path, namespace and automated sync.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "waypoint-hcl-generator",
+    "name": "Waypoint HCL Generator",
+    "desc": "Generate a waypoint.hcl with Docker build, registry image and Kubernetes deploy port.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "earthfile-generator",
+    "name": "Earthfile Generator",
+    "desc": "Generate an Earthfile with base image, install, test and build targets.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "dagger-pipeline-generator",
+    "name": "Dagger Pipeline Generator",
+    "desc": "Generate a Dagger Python pipeline that runs install and test in a container.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "bazel-build-generator",
+    "name": "Bazel BUILD Generator",
+    "desc": "Generate a Bazel BUILD file with a Python binary, library and test targets.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
