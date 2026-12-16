@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1562 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1568 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1562 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1568 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -453,6 +453,12 @@
 - [Loki Config Generator](https://zeropdf.cv/loki-config-generator/): Generate a Grafana Loki YAML with S3 storage, TSDB schema and retention.
 - [Vector Config Generator](https://zeropdf.cv/vector-config-generator/): Generate a Vector TOML pipeline tailing logs and shipping JSON to Loki.
 - [Envoy Config Generator](https://zeropdf.cv/envoy-config-generator/): Generate an Envoy YAML listener and cluster routing to an upstream service.
+- [Mimir Config Generator](https://zeropdf.cv/mimir-config-generator/): Generate a Grafana Mimir YAML with S3 blocks storage and compactor retention.
+- [Promtail Config Generator](https://zeropdf.cv/promtail-config-generator/): Generate a Promtail YAML tailing a log path and shipping labelled entries to Loki.
+- [Fluent Bit Config Generator](https://zeropdf.cv/fluent-bit-config-generator/): Generate a Fluent Bit config tailing JSON logs and forwarding tagged records.
+- [HAProxy Config Generator](https://zeropdf.cv/haproxy-config-generator/): Generate an HAProxy config with HTTP frontend, round-robin backend and health checks.
+- [Traefik Config Generator](https://zeropdf.cv/traefik-config-generator/): Generate a Traefik file-provider dynamic config with host routing, TLS and health checks.
+- [Istio VirtualService Generator](https://zeropdf.cv/istio-virtualservice-generator/): Generate an Istio VirtualService YAML routing a host to a service with retries.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
