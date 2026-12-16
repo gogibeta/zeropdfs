@@ -52472,6 +52472,317 @@ function JsonRepairTool200() {
   );
 }
 
+/* ---- Batch 201: social image sizes / holiday countdown / weighted grade / remove formatting / percentage to CGPA / investment ---- */
+const SOCIAL_SIZES201: Array<[string, string, number, number, string]> = [
+  ['Instagram', 'Post (square)', 1080, 1080, '1:1 feed post'],
+  ['Instagram', 'Post (portrait)', 1080, 1350, '4:5, takes the most feed space'],
+  ['Instagram', 'Story / Reel', 1080, 1920, '9:16 full screen'],
+  ['Instagram', 'Profile picture', 320, 320, 'shown as a circle'],
+  ['Facebook', 'Post / link image', 1200, 630, '1.91:1'],
+  ['Facebook', 'Cover photo', 1640, 624, '820 x 312 at 2x for retina'],
+  ['Facebook', 'Profile picture', 720, 720, 'shown as a circle'],
+  ['X (Twitter)', 'Post image', 1600, 900, '16:9 in-stream'],
+  ['X (Twitter)', 'Header', 1500, 500, '3:1 banner'],
+  ['X (Twitter)', 'Profile picture', 400, 400, 'shown as a circle'],
+  ['LinkedIn', 'Post image', 1200, 627, '1.91:1'],
+  ['LinkedIn', 'Banner', 1584, 396, '4:1 profile banner'],
+  ['LinkedIn', 'Profile picture', 400, 400, 'shown as a circle'],
+  ['YouTube', 'Thumbnail', 1280, 720, '16:9, minimum 640 wide'],
+  ['YouTube', 'Channel banner', 2560, 1440, 'keep text in the centre 1235 x 338 safe area'],
+  ['YouTube', 'Shorts', 1080, 1920, '9:16 vertical'],
+  ['TikTok', 'Video', 1080, 1920, '9:16 full screen'],
+  ['Pinterest', 'Pin', 1000, 1500, '2:3 standard pin'],
+  ['WhatsApp', 'Status', 1080, 1920, '9:16 full screen'],
+  ['Open Graph', 'Link preview (og:image)', 1200, 630, 'used by Facebook, LinkedIn, X and chat apps'],
+];
+const SOCIAL_EX201 = { platform: 'All', query: '' };
+function SocialSizesTool201() {
+  const [st, setSt] = useLocal120('zp-socialsizes-201', SOCIAL_EX201);
+  const platforms201 = ['All', ...Array.from(new Set(SOCIAL_SIZES201.map((r201) => r201[0])))];
+  const q201 = String(st.query || '').trim().toLowerCase();
+  const rows201 = SOCIAL_SIZES201.filter((r201) =>
+    (st.platform === 'All' || r201[0] === st.platform)
+    && (!q201 || (r201[0] + ' ' + r201[1] + ' ' + r201[4]).toLowerCase().includes(q201)));
+  const text201 = rows201.length
+    ? rows201.map((r201) => r201[0] + ' ' + r201[1] + ': ' + r201[2] + ' x ' + r201[3] + ' px (' + r201[4] + ')').join('\n')
+    : 'No size matches that search.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">The image size to export for every major platform, in one list. Filter by platform or search for a format like thumbnail, cover or story, then copy the dimensions.</p>
+      <p className="text-sm" role="status"><strong>{'Image sizes ready — ' + rows201.length + ' sizes listed, Instagram post is 1080 × 1080 px'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Platform"><select className={inputCls} value={String(st.platform)}
+          onChange={(e) => setSt({ ...st, platform: e.target.value })}>
+          {platforms201.map((p201) => <option key={p201} value={p201}>{p201}</option>)}
+        </select></Field>
+        <Field label="Search formats"><input className={inputCls} value={String(st.query ?? '')}
+          placeholder="thumbnail, cover, story…" onChange={(e) => setSt({ ...st, query: e.target.value })} /></Field>
+      </div>
+      <div className="space-y-1" aria-label="Social media image sizes">
+        {rows201.map((r201, i201) => (
+          <p key={i201} className="text-sm"><strong>{r201[0]} {r201[1]}</strong>{' — ' + r201[2] + ' × ' + r201[3] + ' px · ' + r201[4]}</p>
+        ))}
+      </div>
+      <Output label="Sizes as text" text={text201} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text201} label="Copy sizes" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SOCIAL_EX201)}>Reset</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Recommended export sizes; platforms may crop or compress. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const easter201 = (year201: number) => {
+  const a201 = year201 % 19, b201 = Math.floor(year201 / 100), c201 = year201 % 100;
+  const d201 = Math.floor(b201 / 4), e201 = b201 % 4, f201 = Math.floor((b201 + 8) / 25);
+  const g201 = Math.floor((b201 - f201 + 1) / 3), h201 = (19 * a201 + b201 - d201 - g201 + 15) % 30;
+  const i201 = Math.floor(c201 / 4), k201 = c201 % 4;
+  const l201 = (32 + 2 * e201 + 2 * i201 - h201 - k201) % 7;
+  const m201 = Math.floor((a201 + 11 * h201 + 22 * l201) / 451);
+  const month201 = Math.floor((h201 + l201 - 7 * m201 + 114) / 31);
+  const day201 = ((h201 + l201 - 7 * m201 + 114) % 31) + 1;
+  return new Date(Date.UTC(year201, month201 - 1, day201));
+};
+const nthWeekday201 = (year201: number, month201: number, weekday201: number, n201: number) => {
+  const first201 = new Date(Date.UTC(year201, month201, 1));
+  const offset201 = (weekday201 - first201.getUTCDay() + 7) % 7;
+  return new Date(Date.UTC(year201, month201, 1 + offset201 + (n201 - 1) * 7));
+};
+const HOLIDAYS201: Array<[string, (y201: number) => Date]> = [
+  ["New Year's Day", (y201) => new Date(Date.UTC(y201, 0, 1))],
+  ["Valentine's Day", (y201) => new Date(Date.UTC(y201, 1, 14))],
+  ['Easter Sunday', (y201) => easter201(y201)],
+  ["Mother's Day (US)", (y201) => nthWeekday201(y201, 4, 0, 2)],
+  ["Father's Day (US)", (y201) => nthWeekday201(y201, 5, 0, 3)],
+  ['Halloween', (y201) => new Date(Date.UTC(y201, 9, 31))],
+  ['Thanksgiving (US)', (y201) => nthWeekday201(y201, 10, 4, 4)],
+  ['Christmas Day', (y201) => new Date(Date.UTC(y201, 11, 25))],
+];
+function HolidaysTool201() {
+  const now201 = new Date();
+  const today201 = Date.UTC(now201.getFullYear(), now201.getMonth(), now201.getDate());
+  const rows201 = HOLIDAYS201.map(([name201, fn201]) => {
+    let date201 = fn201(now201.getFullYear());
+    if (date201.getTime() < today201) date201 = fn201(now201.getFullYear() + 1);
+    const days201 = Math.round((date201.getTime() - today201) / 86400000);
+    return { name: name201, date: date201, days: days201 };
+  }).sort((a201, b201) => a201.days - b201.days);
+  const fmt201 = (d201: Date) => d201.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const text201 = rows201.map((r201) => r201.name + ': ' + fmt201(r201.date) + ' — '
+    + (r201.days === 0 ? 'today!' : r201.days === 1 ? 'tomorrow' : 'in ' + r201.days + ' days')).join('\n');
+  const next201 = rows201[0];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">How many days until each big holiday, worked out from today — including Easter and Thanksgiving, whose dates move every year. Sorted with the nearest first.</p>
+      <p className="text-sm" role="status"><strong>{'Next holiday — ' + next201.name + (next201.days === 0 ? ' is today' : ' in ' + next201.days + (next201.days === 1 ? ' day' : ' days')) + ' (' + fmt201(next201.date) + ')'}</strong>.</p>
+      <div className="space-y-1" aria-label="Days until holidays">
+        {rows201.map((r201) => (
+          <p key={r201.name} className="text-sm"><strong>{r201.name}</strong>{' — ' + fmt201(r201.date) + ', ' + (r201.days === 0 ? 'today' : r201.days + (r201.days === 1 ? ' day' : ' days') + ' to go')}</p>
+        ))}
+      </div>
+      <Output label="Countdown as text" text={text201} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text201} label="Copy countdown" />
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Easter uses the Western (Gregorian) computus; Thanksgiving and Parents' Days use the US rules. Lunar festivals like Diwali and Eid move by the moon and are not listed.</p>
+    </div>
+  );
+}
+
+const WGRADE_EX201 = { rows: [
+  { name: 'Homework', score: 90, weight: 20 },
+  { name: 'Quizzes', score: 85, weight: 20 },
+  { name: 'Midterm exam', score: 78, weight: 25 },
+  { name: 'Final exam', score: 88, weight: 35 },
+] };
+function WeightedGradeTool201() {
+  const [st, setSt] = useLocal120('zp-wgrade-201', WGRADE_EX201);
+  const rows201: Array<{ name: string; score: number; weight: number }> = Array.isArray(st.rows) ? st.rows : [];
+  const totalWeight201 = rows201.reduce((a201, r201) => a201 + (Number(r201.weight) || 0), 0);
+  const grade201 = totalWeight201 > 0
+    ? rows201.reduce((a201, r201) => a201 + (Number(r201.score) || 0) * (Number(r201.weight) || 0), 0) / totalWeight201
+    : 0;
+  const letter201 = grade201 >= 90 ? 'A' : grade201 >= 80 ? 'B' : grade201 >= 70 ? 'C' : grade201 >= 60 ? 'D' : 'F';
+  const text201 = rows201.map((r201) => r201.name + ': ' + r201.score + '% x ' + r201.weight + '% weight = '
+    + ((Number(r201.score) || 0) * (Number(r201.weight) || 0) / 100).toFixed(1) + ' points').join('\n')
+    + '\nWeighted grade: ' + grade201.toFixed(1) + '% (' + letter201 + ')'
+    + (totalWeight201 !== 100 ? '\nNote: weights add up to ' + totalWeight201 + '%, so the result was scaled to 100%.' : '');
+  const setRow201 = (i201: number, key201: string, value201: string) =>
+    setSt({ rows: rows201.map((r201, j201) => j201 === i201 ? { ...r201, [key201]: value201 } : r201) });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Your final grade when each category counts differently — homework 20%, final exam 35%, and so on. Enter your score and the weight for each category from your syllabus.</p>
+      <p className="text-sm" role="status"><strong>{'Weighted grade ready — ' + grade201.toFixed(1) + '% (' + letter201 + ') from ' + rows201.length + ' categories'}</strong>.</p>
+      <div className="space-y-2">
+        {rows201.map((r201, i201) => (
+          <div key={i201} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
+            <Field label={'Category ' + (i201 + 1)}><input className={inputCls}
+              value={String(r201.name ?? '')} onChange={(e) => setRow201(i201, 'name', e.target.value)} /></Field>
+            <Field label="Score %"><input type="number" step="0.1" min="0" max="100" className={inputCls}
+              value={String(r201.score ?? '')} onChange={(e) => setRow201(i201, 'score', e.target.value)} /></Field>
+            <Field label="Weight %"><input type="number" step="0.1" min="0" className={inputCls}
+              value={String(r201.weight ?? '')} onChange={(e) => setRow201(i201, 'weight', e.target.value)} /></Field>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove category ' + (i201 + 1)}
+              onClick={() => setSt({ rows: rows201.filter((_, j201) => j201 !== i201) })}>Remove</button>
+          </div>
+        ))}
+      </div>
+      <Output label="Breakdown" text={text201} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text201} label="Copy breakdown" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ rows: [...rows201, { name: 'New category', score: '', weight: '' }] })}>Add category</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WGRADE_EX201)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Letter grades use the common 90/80/70/60 scale — your school may differ. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const STRIP_EX201 = { text: '# Project update\n\nWe shipped **version 2.0** with *faster* search and a [new dashboard](https://example.com).\n\n- Fixed the login bug\n- Added `dark mode`\n\n> Thanks to everyone who tested it.\n\n<p>Full notes are in the <b>changelog</b>.</p>', collapse: true };
+function RemoveFormattingTool201() {
+  const [st, setSt] = useLocal120('zp-stripfmt-201', STRIP_EX201);
+  const raw201 = String(st.text || '');
+  let plain201 = raw201
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|li|h[1-6]|tr|blockquote)>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^>\s?/gm, '')
+    .replace(/^\s*[-*+]\s+/gm, '')
+    .replace(/^\s*\d+[.)]\s+/gm, '')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/(\*|_)(.+?)\1/g, '$2')
+    .replace(/~~(.+?)~~/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/[ \t]+$/gm, '');
+  if (st.collapse) plain201 = plain201.replace(/\n{3,}/g, '\n\n');
+  plain201 = plain201.trim();
+  const removed201 = Math.max(0, raw201.trim().length - plain201.length);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste Markdown or HTML and get clean plain text back: headings, bold, links, lists, quotes and tags are stripped, keeping the words and paragraph breaks.</p>
+      <p className="text-sm" role="status"><strong>{'Formatting removed — ' + plain201.length + ' characters of plain text (' + removed201 + ' formatting characters stripped)'}</strong>.</p>
+      <Field label="Formatted text (Markdown or HTML)"><textarea className={inputCls} rows={10} value={raw201}
+        onChange={(e) => setSt({ ...st, text: e.target.value })} /></Field>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" checked={Boolean(st.collapse)}
+          onChange={(e) => setSt({ ...st, collapse: e.target.checked })} />
+        Collapse extra blank lines
+      </label>
+      <Output label="Plain text" text={plain201 || 'Paste some formatted text above.'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={plain201} label="Copy plain text" />
+        <DlBtn text={plain201} filename="plain-text.txt" label="Download .txt" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(STRIP_EX201)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const PCTCGPA_EX201 = { pct: 85, formula: 'cbse' };
+function PercentageToCgpaTool201() {
+  const [st, setSt] = useLocal120('zp-pctcgpa-201', PCTCGPA_EX201);
+  const pct201 = Math.min(100, Math.max(0, Number(st.pct) || 0));
+  const cgpa201 = st.formula === 'cbse' ? pct201 / 9.5
+    : st.formula === 'shift' ? pct201 / 10 + 0.75
+    : pct201 / 10;
+  const capped201 = Math.min(10, cgpa201);
+  const gpa4201 = capped201 / 10 * 4;
+  const text201 = pct201 + '% is about ' + capped201.toFixed(2) + ' CGPA on a 10-point scale'
+    + '\nand about ' + gpa4201.toFixed(2) + ' GPA on a 4.0 scale.'
+    + '\n\nBy formula:'
+    + '\nCBSE (percentage / 9.5): ' + Math.min(10, pct201 / 9.5).toFixed(2)
+    + '\nInverse of (CGPA - 0.75) x 10: ' + Math.min(10, pct201 / 10 + 0.75).toFixed(2)
+    + '\nSimple (percentage / 10): ' + (pct201 / 10).toFixed(2);
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert a percentage back into CGPA — the reverse of the usual CGPA-to-percentage conversion — with the 4.0 GPA equivalent alongside.</p>
+      <p className="text-sm" role="status"><strong>{'CGPA ready — ' + pct201 + '% is about ' + capped201.toFixed(2) + ' CGPA (' + gpa4201.toFixed(2) + ' on a 4.0 scale)'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Percentage %"><input type="number" step="0.1" min="0" max="100" className={inputCls}
+          value={String(st.pct ?? '')} onChange={(e) => setSt({ ...st, pct: e.target.value })} /></Field>
+        <Field label="Formula"><select className={inputCls} value={String(st.formula)}
+          onChange={(e) => setSt({ ...st, formula: e.target.value })}>
+          <option value="cbse">CBSE: percentage / 9.5</option>
+          <option value="shift">Inverse of (CGPA − 0.75) × 10</option>
+          <option value="simple">Simple: percentage / 10</option>
+        </select></Field>
+      </div>
+      <Output label="Result" text={text201} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text201} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PCTCGPA_EX201)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Universities use different conversions — use the formula your institution publishes. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const INVEST_EX201 = { initial: 100000, monthly: 10000, rate: 12, years: 10, currency: '₹' };
+function InvestmentTool201() {
+  const [st, setSt] = useLocal120('zp-invest-201', INVEST_EX201);
+  const initial201 = Math.max(0, Number(st.initial) || 0);
+  const monthly201 = Math.max(0, Number(st.monthly) || 0);
+  const rate201 = Number(st.rate) || 0;
+  const years201 = Math.min(50, Math.max(0, Math.round(Number(st.years) || 0)));
+  const r201 = rate201 / 100 / 12;
+  const months201 = years201 * 12;
+  const fv201 = r201 === 0
+    ? initial201 + monthly201 * months201
+    : initial201 * Math.pow(1 + r201, months201)
+      + monthly201 * ((Math.pow(1 + r201, months201) - 1) / r201);
+  const invested201 = initial201 + monthly201 * months201;
+  const gain201 = fv201 - invested201;
+  const cur201 = String(st.currency || '₹');
+  const fmt201 = (n201: number) => cur201 + Math.round(n201).toLocaleString(cur201 === '₹' ? 'en-IN' : 'en-US');
+  const yearRows201: string[] = [];
+  for (let y201 = 1; y201 <= years201; y201++) {
+    const m201 = y201 * 12;
+    const v201 = r201 === 0 ? initial201 + monthly201 * m201
+      : initial201 * Math.pow(1 + r201, m201) + monthly201 * ((Math.pow(1 + r201, m201) - 1) / r201);
+    yearRows201.push('Year ' + y201 + ': ' + fmt201(v201) + ' (invested ' + fmt201(initial201 + monthly201 * m201) + ')');
+  }
+  const text201 = 'Future value: ' + fmt201(fv201)
+    + '\nTotal invested: ' + fmt201(invested201) + ' (' + fmt201(initial201) + ' upfront + ' + fmt201(monthly201) + '/month)'
+    + '\nEstimated gain: ' + fmt201(gain201) + ' at ' + rate201 + '% a year over ' + years201 + ' years'
+    + (yearRows201.length ? '\n\n' + yearRows201.join('\n') : '');
+  const setNum201 = (key201: string, value201: string) => setSt({ ...st, [key201]: value201 });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">What an upfront amount plus a monthly investment grows to, with monthly compounding and a year-by-year table. Combines the one-time and monthly cases in one calculator.</p>
+      <p className="text-sm" role="status"><strong>{'Investment ready — ' + fmt201(invested201) + ' invested grows to ' + fmt201(fv201) + ' in ' + years201 + ' years'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Initial amount"><input type="number" step="any" min="0" className={inputCls}
+          value={String(st.initial ?? '')} onChange={(e) => setNum201('initial', e.target.value)} /></Field>
+        <Field label="Monthly investment"><input type="number" step="any" min="0" className={inputCls}
+          value={String(st.monthly ?? '')} onChange={(e) => setNum201('monthly', e.target.value)} /></Field>
+        <Field label="Expected return % a year"><input type="number" step="0.1" className={inputCls}
+          value={String(st.rate ?? '')} onChange={(e) => setNum201('rate', e.target.value)} /></Field>
+        <Field label="Years"><input type="number" step="1" min="0" max="50" className={inputCls}
+          value={String(st.years ?? '')} onChange={(e) => setNum201('years', e.target.value)} /></Field>
+        <Field label="Currency"><select className={inputCls} value={cur201}
+          onChange={(e) => setSt({ ...st, currency: e.target.value })}>
+          <option value="₹">₹ Rupee</option><option value="$">$ Dollar</option>
+          <option value="€">€ Euro</option><option value="£">£ Pound</option>
+        </select></Field>
+      </div>
+      <Output label="Projection" text={text201} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text201} label="Copy projection" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(INVEST_EX201)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">An estimate at a steady return, not a guarantee — markets do not grow in a straight line. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -53050,6 +53361,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'weighted-gpa-calculator': return <WeightedGpaTool200 />;
     case 'cumulative-gpa-calculator': return <CumulativeGpaTool200 />;
     case 'json-repair': return <JsonRepairTool200 />;
+    case 'social-media-image-sizes': return <SocialSizesTool201 />;
+    case 'days-until-holidays': return <HolidaysTool201 />;
+    case 'weighted-grade-calculator': return <WeightedGradeTool201 />;
+    case 'remove-text-formatting': return <RemoveFormattingTool201 />;
+    case 'percentage-to-cgpa': return <PercentageToCgpaTool201 />;
+    case 'investment-calculator': return <InvestmentTool201 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
