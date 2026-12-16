@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1454 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1472 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1454 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1472 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -359,6 +359,10 @@
 - [Remove Empty Rows](https://zeropdf.cv/remove-empty-rows/): Remove fully empty rows and columns from a CSV, keeping every row and column that holds even one value.
 - [Random Token Generator](https://zeropdf.cv/random-token-generator/): Batch crypto-random tokens in base64url, hex, alphanumeric or numeric format, with prefix and entropy per token.
 - [Test Data Generator](https://zeropdf.cv/test-data-generator/): Seeded fake rows (name, email, city, age, signup date) as CSV or JSON for reproducible tests.
+- [JSON Repair](https://zeropdf.cv/json-repair/): Fix broken JSON: trailing commas, single quotes, unquoted keys, comments and Python literals.
+- [htaccess Generator](https://zeropdf.cv/htaccess-generator/): Build an Apache .htaccess file with HTTPS and www redirects, gzip, caching, security headers and SPA fallback.
+- [Nginx Config Generator](https://zeropdf.cv/nginx-config-generator/): Generate an Nginx server block for a static site or reverse proxy, with HTTPS, www redirect, gzip and security headers.
+- [License Generator](https://zeropdf.cv/license-generator/): Generate a ready-to-commit LICENSE file: MIT, ISC, BSD 2-Clause, Unlicense or the Apache 2.0 notice, with your name and year.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
@@ -582,6 +586,7 @@
 - [Compare Two Lists](https://zeropdf.cv/compare-two-lists/): What is in both lists and what is only in one - case-insensitive, duplicates and order ignored.
 - [Rock Paper Scissors](https://zeropdf.cv/rock-paper-scissors/): Play rock paper scissors against the computer with queued throws, a running score and a seed that replays the same game.
 - [Harvard Referencing Generator](https://zeropdf.cv/harvard-referencing-generator/): Harvard author-date reference for a book, journal article or web page, with in-text citations.
+- [Remove Text Formatting](https://zeropdf.cv/remove-text-formatting/): Strip Markdown and HTML formatting to clean plain text, keeping the words and paragraph breaks.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -845,6 +850,10 @@
 - [Weekly Planner](https://zeropdf.cv/weekly-planner/): One focus per day for the week ahead plus your top priority, copyable as plain text.
 - [Checklist Maker](https://zeropdf.cv/checklist-maker/): Build a checklist from a packing, moving, grocery or launch template and export it as Markdown.
 - [Online Sticky Notes](https://zeropdf.cv/online-sticky-notes/): A board of colour-coded sticky notes in your browser for quick reminders, copyable as text.
+- [Mind Map Maker](https://zeropdf.cv/mind-map-maker/): Turn an indented outline into a mind map with branches and sub-branches, exportable as Markdown.
+- [Would You Rather](https://zeropdf.cv/would-you-rather/): Would-you-rather questions by category with tap-to-vote percentages, copyable to share.
+- [Resignation Letter Generator](https://zeropdf.cv/resignation-letter-generator/): Write a clean resignation letter in a professional, grateful or short tone, with an optional handover paragraph.
+- [Rent Receipt Generator](https://zeropdf.cv/rent-receipt-generator/): Generate a monthly rent receipt for HRA claims with the amount in words and an optional landlord PAN line.
 
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
@@ -1022,6 +1031,7 @@
 - [Compress Image to Size](https://zeropdf.cv/compress-image-to-size/): Compress an image to any exact KB target by searching JPEG quality first and resizing only if needed.
 - [Image Grid Splitter](https://zeropdf.cv/image-grid-splitter/): Split an image into any rows by columns grid of equal PNG tiles, downloaded as a ZIP.
 - [Avatar Maker](https://zeropdf.cv/avatar-maker/): Make a clean initials avatar in circle, rounded or square shape and download it as a sharp SVG at any size.
+- [Social Media Image Sizes](https://zeropdf.cv/social-media-image-sizes/): Recommended image dimensions for Instagram, Facebook, X, LinkedIn, YouTube, TikTok and Open Graph, filterable and copyable.
 
 ## Audio & Video (https://zeropdf.cv/category/audio-and-video/)
 
@@ -1350,6 +1360,14 @@
 - [Area Calculator](https://zeropdf.cv/area-calculator/): Area of a rectangle, circle, triangle, trapezoid, ellipse or parallelogram, also in square metres and feet.
 - [CD Calculator](https://zeropdf.cv/cd-calculator/): Certificate of deposit maturity value, APY and early-withdrawal penalty for any term and compounding.
 - [Student Loan Calculator](https://zeropdf.cv/student-loan-calculator/): Student loan repayment with in-school interest accrual for unsubsidized loans, capitalised into the balance.
+- [SGPA to CGPA Calculator](https://zeropdf.cv/sgpa-to-cgpa/): Convert semester SGPAs to overall CGPA, credit-weighted or simple average, with approximate percentage.
+- [Weighted GPA Calculator](https://zeropdf.cv/weighted-gpa-calculator/): Weighted GPA with Honors +0.5 and AP/IB +1.0 bonuses, shown next to your unweighted GPA.
+- [Cumulative GPA Calculator](https://zeropdf.cv/cumulative-gpa-calculator/): Project your cumulative GPA after this term from your current GPA, credits and expected grades.
+- [Days Until Holidays](https://zeropdf.cv/days-until-holidays/): Countdown to Christmas, Easter, Halloween, Thanksgiving, Valentine's Day and New Year, nearest first, from today.
+- [Weighted Grade Calculator](https://zeropdf.cv/weighted-grade-calculator/): Final grade from category scores and syllabus weights, with a points breakdown and letter grade.
+- [Percentage to CGPA Calculator](https://zeropdf.cv/percentage-to-cgpa/): Convert percentage back to 10-point CGPA and 4.0 GPA with CBSE and other common formulas.
+- [Investment Calculator](https://zeropdf.cv/investment-calculator/): Growth of an upfront amount plus monthly investments with monthly compounding and a year-by-year table.
+- [EPF Calculator](https://zeropdf.cv/epf-calculator/): Project your Employees Provident Fund balance with the employee and employer split, EPS pension share and yearly wage hikes.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
