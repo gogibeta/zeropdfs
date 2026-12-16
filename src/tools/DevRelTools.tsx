@@ -51468,6 +51468,308 @@ function VolumeTool197() {
 }
 
 
+/* ---- Batch 198: area / CD / Harvard / student loan / test data / todo ---- */
+const AREA_EX198 = { shape: 'rectangle', length: 5, width: 3, height: 4, radius: 2, base2: 6, unit: 'cm' };
+function AreaTool198() {
+  const [st, setSt] = useLocal120('zp-area-198', AREA_EX198);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const shape198 = String(st.shape || 'rectangle');
+  const L198 = Number(st.length);
+  const W198 = Number(st.width);
+  const H198 = Number(st.height);
+  const R198 = Number(st.radius);
+  const B198 = Number(st.base2);
+  const unit198 = String(st.unit || 'cm');
+  const shapes198: Record<string, { ok: boolean; area: number; formula: string; name: string }> = {
+    rectangle: { ok: L198 > 0 && W198 > 0, area: L198 * W198, formula: 'length × width', name: 'Rectangle' },
+    circle: { ok: R198 > 0, area: Math.PI * R198 * R198, formula: 'π × r²', name: 'Circle' },
+    triangle: { ok: L198 > 0 && H198 > 0, area: L198 * H198 / 2, formula: '½ × base (length) × height', name: 'Triangle' },
+    trapezoid: { ok: L198 > 0 && B198 > 0 && H198 > 0, area: (L198 + B198) / 2 * H198, formula: '½ × (base 1 + base 2) × height', name: 'Trapezoid' },
+    ellipse: { ok: L198 > 0 && W198 > 0, area: Math.PI * (L198 / 2) * (W198 / 2), formula: 'π × (length/2) × (width/2)', name: 'Ellipse' },
+    parallelogram: { ok: L198 > 0 && H198 > 0, area: L198 * H198, formula: 'base (length) × height', name: 'Parallelogram' },
+  };
+  const cur198 = shapes198[shape198] || shapes198.rectangle;
+  const valid198 = cur198.ok && Number.isFinite(cur198.area);
+  const round198 = (v: number) => Math.round(v * 1e6) / 1e6;
+  const sqM198 = unit198 === 'cm' ? cur198.area / 10000 : unit198 === 'm' ? cur198.area : unit198 === 'in' ? cur198.area * 0.00064516 : cur198.area * 0.092903;
+  const text198 = valid198
+    ? cur198.name + ' area = ' + cur198.formula + '\n= ' + round198(cur198.area) + ' ' + unit198 + '²\n= ' + round198(sqM198) + ' m² (' + round198(sqM198 * 10.7639) + ' ft²)'
+    : 'Enter positive dimensions for the chosen shape.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Area of a rectangle, circle, triangle, trapezoid, ellipse or parallelogram, with the formula shown and the answer also in square metres and square feet.</p>
+      <p className="text-sm" role="status"><strong>{valid198 ? 'Area ready — ' + cur198.name.toLowerCase() + ' area is ' + round198(cur198.area) + ' ' + unit198 + '²' : 'Area needs positive dimensions'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Shape"><select className={inputCls} value={shape198} onChange={(e) => set('shape', e.target.value)}>
+          <option value="rectangle">Rectangle</option><option value="circle">Circle</option><option value="triangle">Triangle</option>
+          <option value="trapezoid">Trapezoid</option><option value="ellipse">Ellipse</option><option value="parallelogram">Parallelogram</option>
+        </select></Field>
+        <Field label="Length / base 1"><input type="number" step="any" className={inputCls} value={String(st.length ?? '')} onChange={(e) => set('length', e.target.value)} /></Field>
+        <Field label="Width"><input type="number" step="any" className={inputCls} value={String(st.width ?? '')} onChange={(e) => set('width', e.target.value)} /></Field>
+        <Field label="Height"><input type="number" step="any" className={inputCls} value={String(st.height ?? '')} onChange={(e) => set('height', e.target.value)} /></Field>
+        <Field label="Radius (circle)"><input type="number" step="any" className={inputCls} value={String(st.radius ?? '')} onChange={(e) => set('radius', e.target.value)} /></Field>
+        <Field label="Base 2 (trapezoid)"><input type="number" step="any" className={inputCls} value={String(st.base2 ?? '')} onChange={(e) => set('base2', e.target.value)} /></Field>
+        <Field label="Unit"><select className={inputCls} value={unit198} onChange={(e) => set('unit', e.target.value)}>
+          <option value="cm">cm</option><option value="m">m</option><option value="in">inches</option><option value="ft">feet</option>
+        </select></Field>
+      </div>
+      <Output label="Area" text={text198} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text198} label="Copy area" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(AREA_EX198)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only the dimensions the shape needs are used. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CD_EX198 = { deposit: 10000, rate: 5, months: 12, compounding: 'monthly', penaltyMonths: 3 };
+function CdTool198() {
+  const [st, setSt] = useLocal120('zp-cd-198', CD_EX198);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const dep198 = Number(st.deposit);
+  const rate198 = Number(st.rate) / 100;
+  const months198 = Number(st.months);
+  const pen198 = Number(st.penaltyMonths);
+  const perYear198: Record<string, number> = { daily: 365, monthly: 12, quarterly: 4, annually: 1 };
+  const n198 = perYear198[String(st.compounding || 'monthly')] || 12;
+  const valid198 = dep198 > 0 && rate198 >= 0 && months198 > 0 && pen198 >= 0;
+  const years198 = months198 / 12;
+  const maturity198 = valid198 ? dep198 * Math.pow(1 + rate198 / n198, n198 * years198) : NaN;
+  const interest198 = maturity198 - dep198;
+  const apy198 = (Math.pow(1 + rate198 / n198, n198) - 1) * 100;
+  const penalty198 = valid198 ? dep198 * rate198 * pen198 / 12 : NaN;
+  const money198 = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text198 = valid198
+    ? 'Deposit: ' + money198(dep198) + ' at ' + Number(st.rate) + '% for ' + months198 + ' months, compounded ' + String(st.compounding) + '\n' +
+      'APY: ' + apy198.toFixed(3) + '%\nInterest earned: ' + money198(interest198) + '\nValue at maturity: ' + money198(maturity198) + '\n' +
+      'Early-withdrawal penalty (' + pen198 + ' months of interest): ' + money198(penalty198) + ' — withdrawing early could leave ' + money198(maturity198 - penalty198) + '.'
+    : 'Enter a deposit, a rate and a term in months.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Certificate of deposit: what a fixed deposit is worth at maturity, the APY behind the headline rate, and what an early-withdrawal penalty would cost.</p>
+      <p className="text-sm" role="status"><strong>{valid198 ? 'CD ready — ' + money198(dep198) + ' at ' + Number(st.rate) + '% for ' + months198 + ' months matures at ' + money198(maturity198) : 'CD needs a deposit, rate and term'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Deposit amount"><input type="number" step="any" className={inputCls} value={String(st.deposit ?? '')} onChange={(e) => set('deposit', e.target.value)} /></Field>
+        <Field label="Annual rate (%)"><input type="number" step="any" className={inputCls} value={String(st.rate ?? '')} onChange={(e) => set('rate', e.target.value)} /></Field>
+        <Field label="Term (months)"><input type="number" step="any" className={inputCls} value={String(st.months ?? '')} onChange={(e) => set('months', e.target.value)} /></Field>
+        <Field label="Compounding"><select className={inputCls} value={String(st.compounding || 'monthly')} onChange={(e) => set('compounding', e.target.value)}>
+          <option value="daily">Daily</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option><option value="annually">Annually</option>
+        </select></Field>
+        <Field label="Early penalty (months of interest)"><input type="number" step="any" className={inputCls} value={String(st.penaltyMonths ?? '')} onChange={(e) => set('penaltyMonths', e.target.value)} /></Field>
+      </div>
+      <Output label="Certificate of deposit" text={text198} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text198} label="Copy CD result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CD_EX198)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Before tax; penalty terms vary by bank. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const HARVARD_EX198 = { surname: 'Smith', initials: 'J.', year: '2020', title: 'Research methods in practice', place: 'London', publisher: 'Routledge', type: 'book', journal: 'Journal of Examples', volume: '12', issue: '3', pages: '45-60', url: 'https://example.com/article', accessed: '16 December 2026' };
+function HarvardTool198() {
+  const [st, setSt] = useLocal120('zp-harvard-198', HARVARD_EX198);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const surname198 = String(st.surname || '').trim();
+  const initials198 = String(st.initials || '').trim();
+  const year198 = String(st.year || '').trim();
+  const title198 = String(st.title || '').trim();
+  const type198 = String(st.type || 'book');
+  const valid198 = surname198 !== '' && year198 !== '' && title198 !== '';
+  const author198 = surname198 + (initials198 ? ', ' + initials198 : '');
+  let ref198 = '';
+  if (valid198 && type198 === 'book') ref198 = author198 + ' (' + year198 + ') ' + title198 + '. ' + String(st.place || '').trim() + ': ' + String(st.publisher || '').trim() + '.';
+  else if (valid198 && type198 === 'journal') ref198 = author198 + ' (' + year198 + ') \'' + title198 + '\', ' + String(st.journal || '').trim() + ', ' + String(st.volume || '').trim() + '(' + String(st.issue || '').trim() + '), pp. ' + String(st.pages || '').trim() + '.';
+  else if (valid198) ref198 = author198 + ' (' + year198 + ') ' + title198 + '. Available at: ' + String(st.url || '').trim() + ' (Accessed: ' + String(st.accessed || '').trim() + ').';
+  const text198 = valid198
+    ? 'Reference list entry:\n' + ref198 + '\n\nIn-text citation: (' + surname198 + ', ' + year198 + ')\nNarrative citation: ' + surname198 + ' (' + year198 + ') argues that…'
+    : 'Enter at least the author surname, year and title.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Harvard author–date referencing for a book, journal article or web page — the reference-list entry plus both in-text forms. For APA, MLA or Chicago, use the citation generator.</p>
+      <p className="text-sm" role="status"><strong>{valid198 ? 'Harvard reference ready — ' + ref198 : 'Harvard reference needs author, year and title'}</strong></p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Source type"><select className={inputCls} value={type198} onChange={(e) => set('type', e.target.value)}>
+          <option value="book">Book</option><option value="journal">Journal article</option><option value="website">Web page</option>
+        </select></Field>
+        <Field label="Author surname"><input className={inputCls} value={String(st.surname ?? '')} onChange={(e) => set('surname', e.target.value)} /></Field>
+        <Field label="Author initials"><input className={inputCls} value={String(st.initials ?? '')} onChange={(e) => set('initials', e.target.value)} /></Field>
+        <Field label="Year"><input className={inputCls} value={String(st.year ?? '')} onChange={(e) => set('year', e.target.value)} /></Field>
+        <Field label="Title"><input className={inputCls} value={String(st.title ?? '')} onChange={(e) => set('title', e.target.value)} /></Field>
+        <Field label="Place of publication (book)"><input className={inputCls} value={String(st.place ?? '')} onChange={(e) => set('place', e.target.value)} /></Field>
+        <Field label="Publisher (book)"><input className={inputCls} value={String(st.publisher ?? '')} onChange={(e) => set('publisher', e.target.value)} /></Field>
+        <Field label="Journal (article)"><input className={inputCls} value={String(st.journal ?? '')} onChange={(e) => set('journal', e.target.value)} /></Field>
+        <Field label="Volume"><input className={inputCls} value={String(st.volume ?? '')} onChange={(e) => set('volume', e.target.value)} /></Field>
+        <Field label="Issue"><input className={inputCls} value={String(st.issue ?? '')} onChange={(e) => set('issue', e.target.value)} /></Field>
+        <Field label="Pages"><input className={inputCls} value={String(st.pages ?? '')} onChange={(e) => set('pages', e.target.value)} /></Field>
+        <Field label="URL (web page)"><input className={inputCls} value={String(st.url ?? '')} onChange={(e) => set('url', e.target.value)} /></Field>
+        <Field label="Date accessed (web page)"><input className={inputCls} value={String(st.accessed ?? '')} onChange={(e) => set('accessed', e.target.value)} /></Field>
+      </div>
+      <Output label="Harvard reference" text={text198} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text198} label="Copy reference" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(HARVARD_EX198)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Harvard variants differ by institution — check your university guide for italics and punctuation. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const STUDENTLOAN_EX198 = { amount: 20000, rate: 6, schoolYears: 4, kind: 'unsubsidized', repayYears: 10 };
+function StudentLoanTool198() {
+  const [st, setSt] = useLocal120('zp-student-loan-198', STUDENTLOAN_EX198);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const amt198 = Number(st.amount);
+  const rate198 = Number(st.rate) / 100;
+  const school198 = Number(st.schoolYears);
+  const repay198 = Number(st.repayYears);
+  const sub198 = String(st.kind || 'unsubsidized') === 'subsidized';
+  const valid198 = amt198 > 0 && rate198 >= 0 && school198 >= 0 && repay198 > 0;
+  const accrued198 = valid198 && !sub198 ? amt198 * (Math.pow(1 + rate198, school198) - 1) : 0;
+  const balance198 = amt198 + accrued198;
+  const monthlyRate198 = rate198 / 12;
+  const payments198 = Math.round(repay198 * 12);
+  const monthly198 = valid198 ? (monthlyRate198 > 0 ? balance198 * monthlyRate198 / (1 - Math.pow(1 + monthlyRate198, -payments198)) : balance198 / payments198) : NaN;
+  const total198 = monthly198 * payments198;
+  const money198 = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text198 = valid198
+    ? 'Borrowed: ' + money198(amt198) + ' at ' + Number(st.rate) + '% (' + (sub198 ? 'subsidized — no interest while in school' : 'unsubsidized — interest accrues in school') + ')\n' +
+      'Interest accrued over ' + school198 + ' years in school: ' + money198(accrued198) + '\nBalance when repayment starts: ' + money198(balance198) + '\n' +
+      'Monthly payment over ' + repay198 + ' years: ' + money198(monthly198) + '\nTotal repaid: ' + money198(total198) + ' (interest ' + money198(total198 - amt198) + ' over the amount borrowed)'
+    : 'Enter the amount borrowed, rate, years in school and repayment years.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Student loan repayment including the part a generic loan calculator misses: interest that accrues while you are still in school on an unsubsidized loan, capitalised into the balance.</p>
+      <p className="text-sm" role="status"><strong>{valid198 ? 'Student loan ready — balance ' + money198(balance198) + ' at repayment, ' + money198(monthly198) + ' a month for ' + repay198 + ' years' : 'Student loan needs amount, rate and years'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Amount borrowed"><input type="number" step="any" className={inputCls} value={String(st.amount ?? '')} onChange={(e) => set('amount', e.target.value)} /></Field>
+        <Field label="Annual rate (%)"><input type="number" step="any" className={inputCls} value={String(st.rate ?? '')} onChange={(e) => set('rate', e.target.value)} /></Field>
+        <Field label="Years in school"><input type="number" step="any" className={inputCls} value={String(st.schoolYears ?? '')} onChange={(e) => set('schoolYears', e.target.value)} /></Field>
+        <Field label="Loan kind"><select className={inputCls} value={String(st.kind || 'unsubsidized')} onChange={(e) => set('kind', e.target.value)}>
+          <option value="unsubsidized">Unsubsidized (interest in school)</option><option value="subsidized">Subsidized (no interest in school)</option>
+        </select></Field>
+        <Field label="Repayment years"><input type="number" step="any" className={inputCls} value={String(st.repayYears ?? '')} onChange={(e) => set('repayYears', e.target.value)} /></Field>
+      </div>
+      <Output label="Student loan" text={text198} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text198} label="Copy student loan result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(STUDENTLOAN_EX198)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Assumes the full amount is borrowed at the start; borrowing year by year accrues less. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const TESTDATA_EX198 = { rows: 5, format: 'csv', seed: 42 };
+const TESTDATA_FIRST198 = ['Aarav', 'Maya', 'Liam', 'Sofia', 'Noah', 'Priya', 'Ethan', 'Zoe', 'Lucas', 'Ananya', 'Mia', 'Arjun'];
+const TESTDATA_LAST198 = ['Sharma', 'Patel', 'Smith', 'Garcia', 'Kim', 'Brown', 'Singh', 'Muller', 'Rossi', 'Tanaka', 'Novak', 'Ali'];
+const TESTDATA_CITY198 = ['Pune', 'Austin', 'Leeds', 'Toronto', 'Sydney', 'Berlin', 'Osaka', 'Nairobi', 'Lisbon', 'Denver'];
+function TestDataTool198() {
+  const [st, setSt] = useLocal120('zp-test-data-198', TESTDATA_EX198);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const rows198 = Math.min(500, Math.max(1, Math.floor(Number(st.rows) || 0)));
+  const format198 = String(st.format || 'csv');
+  let seed198 = Math.floor(Number(st.seed) || 0) || 1;
+  const rand198 = () => { seed198 = (seed198 * 1103515245 + 12345) % 2147483648; return seed198 / 2147483648; };
+  const data198 = Array.from({ length: rows198 }, (_, i198) => {
+    const first198 = TESTDATA_FIRST198[Math.floor(rand198() * TESTDATA_FIRST198.length)];
+    const last198 = TESTDATA_LAST198[Math.floor(rand198() * TESTDATA_LAST198.length)];
+    const city198 = TESTDATA_CITY198[Math.floor(rand198() * TESTDATA_CITY198.length)];
+    const age198 = 18 + Math.floor(rand198() * 55);
+    const year198 = 2023 + Math.floor(rand198() * 3);
+    const month198 = 1 + Math.floor(rand198() * 12);
+    const day198 = 1 + Math.floor(rand198() * 28);
+    return {
+      id: i198 + 1,
+      name: first198 + ' ' + last198,
+      email: (first198 + '.' + last198 + (i198 + 1) + '@example.com').toLowerCase(),
+      city: city198,
+      age: age198,
+      signup_date: year198 + '-' + String(month198).padStart(2, '0') + '-' + String(day198).padStart(2, '0'),
+    };
+  });
+  const text198 = format198 === 'json'
+    ? JSON.stringify(data198, null, 2)
+    : 'id,name,email,city,age,signup_date\n' + data198.map((r198) => [r198.id, r198.name, r198.email, r198.city, r198.age, r198.signup_date].join(',')).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Fake rows for testing — id, name, email, city, age and signup date as CSV or JSON. The same seed always makes the same data, so a failing test stays reproducible. All addresses are @example.com.</p>
+      <p className="text-sm" role="status"><strong>{'Test data ready — ' + rows198 + ' rows generated as ' + format198.toUpperCase() + ' (seed ' + String(st.seed) + ')'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Rows (1–500)"><input type="number" step="1" className={inputCls} value={String(st.rows ?? '')} onChange={(e) => set('rows', e.target.value)} /></Field>
+        <Field label="Format"><select className={inputCls} value={format198} onChange={(e) => set('format', e.target.value)}>
+          <option value="csv">CSV</option><option value="json">JSON</option>
+        </select></Field>
+        <Field label="Seed"><input type="number" step="1" className={inputCls} value={String(st.seed ?? '')} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Generated test data" text={text198} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text198} label="Copy test data" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TESTDATA_EX198)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Made up on your device — no real people, nothing uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const TODO_EX198 = { draft: '', tasks: [
+  { text: 'Reply to the landlord about the lease', done: true },
+  { text: 'Book train tickets for Friday', done: true },
+  { text: 'Water the plants', done: false },
+  { text: 'Prepare slides for Monday review', done: false },
+  { text: 'Buy groceries: rice, eggs, spinach', done: false },
+] };
+function TodoTool198() {
+  const [st, setSt] = useLocal120('zp-todo-198', TODO_EX198);
+  const tasks198: Array<{ text: string; done: boolean }> = Array.isArray(st.tasks) ? st.tasks : [];
+  const done198 = tasks198.filter((t198) => t198.done).length;
+  const add198 = () => {
+    const draft198 = String(st.draft || '').trim();
+    if (!draft198) return;
+    setSt({ draft: '', tasks: [...tasks198, { text: draft198, done: false }] });
+  };
+  const text198 = tasks198.length
+    ? tasks198.map((t198) => (t198.done ? '[x] ' : '[ ] ') + t198.text).join('\n') + '\n\n' + done198 + ' of ' + tasks198.length + ' done.'
+    : 'No tasks yet — add your first one above.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A simple to-do list that lives in this browser: add tasks, tick them off, delete them, and copy the list as plain text. Nothing is uploaded.</p>
+      <p className="text-sm" role="status"><strong>{'Todo ready — ' + done198 + ' of ' + tasks198.length + ' tasks done'}</strong>.</p>
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[220px] flex-1">
+          <Field label="New task"><input className={inputCls} value={String(st.draft ?? '')} placeholder="What needs doing?"
+            onChange={(e) => setSt({ ...st, draft: e.target.value })}
+            onKeyDown={(e) => { if (e.key === 'Enter') add198(); }} /></Field>
+        </div>
+        <button type="button" className="btn-primary min-h-[44px] self-end" onClick={add198}>Add task</button>
+      </div>
+      <ul className="space-y-2">
+        {tasks198.map((t198, i198) => (
+          <li key={i198} className="flex items-center gap-2">
+            <label className="flex min-h-[44px] flex-1 cursor-pointer items-center gap-3 text-sm">
+              <input type="checkbox" className="h-5 w-5 shrink-0" checked={t198.done} aria-label={'Mark done: ' + t198.text}
+                onChange={() => setSt({ ...st, tasks: tasks198.map((x198, j198) => j198 === i198 ? { ...x198, done: !x198.done } : x198) })} />
+              <span className={t198.done ? 'line-through opacity-60' : ''}>{t198.text}</span>
+            </label>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete task: ' + t198.text}
+              onClick={() => setSt({ ...st, tasks: tasks198.filter((_, j198) => j198 !== i198) })}>Delete</button>
+          </li>
+        ))}
+      </ul>
+      <Output label="List as text" text={text198} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text198} label="Copy list" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ ...st, tasks: tasks198.filter((t198) => !t198.done) })}>Clear completed</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TODO_EX198)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only — clearing site data clears the list.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -52028,6 +52330,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'square-root-calculator': return <SquareRootTool197 />;
     case 'equation-solver': return <EquationSolverTool197 />;
     case 'volume-calculator': return <VolumeTool197 />;
+    case 'area-calculator': return <AreaTool198 />;
+    case 'cd-calculator': return <CdTool198 />;
+    case 'harvard-referencing-generator': return <HarvardTool198 />;
+    case 'student-loan-calculator': return <StudentLoanTool198 />;
+    case 'test-data-generator': return <TestDataTool198 />;
+    case 'todo-list': return <TodoTool198 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
