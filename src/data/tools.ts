@@ -10246,6 +10246,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Scale ingredient quantities between serving counts, fractions kept as kitchen fractions, other lines untouched.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "bingo-caller",
+    "name": "Bingo Caller",
+    "desc": "Call a 1-75 bingo game: seeded draws that never repeat, last call announced, full B-I-N-G-O board of called numbers.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "secret-santa-generator",
+    "name": "Secret Santa Generator",
+    "desc": "Pair givers and receivers so nobody draws themselves or an excluded partner, with a seed for a fresh draw.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "oven-temperature-converter",
+    "name": "Oven Temperature Converter",
+    "desc": "Convert oven temperatures between Celsius, Fahrenheit, fan oven and gas mark, with the full gas-mark chart.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "shoe-size-converter",
+    "name": "Shoe Size Converter",
+    "desc": "Convert US shoe sizes to UK and EU with foot length in centimetres, men's and women's charts included.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "percent-error-calculator",
+    "name": "Percent Error Calculator",
+    "desc": "Percent error of a measured value against the accepted value, absolute error and high/low direction with working.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "compare-two-lists",
+    "name": "Compare Two Lists",
+    "desc": "What is in both lists and what is only in one - case-insensitive, duplicates and order ignored.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
   }
 ];
 
