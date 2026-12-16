@@ -1522,3 +1522,7 @@ habit-tracker, goal-tracker, daily-planner, weekly-planner, checklist-maker, onl
 ## Batch 200 (2026-12-16) — toffeekit gaps: 6 new tools
 
 mind-map-maker, would-you-rather, sgpa-to-cgpa, weighted-gpa-calculator, cumulative-gpa-calculator, json-repair — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no mind-map or would-you-rather tool, SGPA→CGPA conversion absent, no Honors/AP weighting or cumulative projection in the GPA tools, JSON tools validated but never repaired). random-team-generator was caught as a duplicate of team-generator before deploy and swapped out. 1460 tools, sitemap 1607. Production a1902884, live-verified PASS 6/6. See `muse changes/200th-changes.md`.
+
+## Batch 201 (2026-12-16) — competitor gaps: 6 new tools
+
+social-media-image-sizes, days-until-holidays, weighted-grade-calculator, remove-text-formatting, percentage-to-cgpa, investment-calculator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no image-size reference, no holiday countdown calendar, grade-calculator only averages, Markdown/HTML formatting removal absent, percentage→CGPA reverse direction absent, lumpsum/SIP each cover only half of investment projection). 1466 tools, sitemap 1613. Production 9210923f, live-verified PASS 6/6. See `muse changes/201st-changes.md`.
