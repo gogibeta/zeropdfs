@@ -9994,6 +9994,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Convert salary between hourly, daily, weekly, monthly and annual with your real hours and paid weeks.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "csv-viewer",
+    "name": "CSV Viewer",
+    "desc": "Open a CSV as a searchable, sortable table, filter rows and download just the rows you see.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "bulk-find-and-replace",
+    "name": "Bulk Find and Replace",
+    "desc": "Apply many find-and-replace pairs in one pass, with a replacement count for every pair.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "beta-invite-code-generator",
+    "name": "Beta Invite Code Generator",
+    "desc": "Generate a batch of unique beta invite codes with a prefix, copyable or as a CSV download.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "accessibility-checklist",
+    "name": "Accessibility Checklist",
+    "desc": "A practical WCAG checklist by the four principles, with progress and Markdown export.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "business-model-canvas",
+    "name": "Business Model Canvas",
+    "desc": "Map a business on the classic nine-block canvas and export it as Markdown.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "calendar-analyzer",
+    "name": "Calendar Analyzer",
+    "desc": "Parse an .ics calendar export to see meeting hours, people-hours, longest meeting and busiest day.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
