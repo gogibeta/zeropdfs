@@ -10792,6 +10792,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a CODEOWNERS file that routes frontend, backend, docs and infrastructure reviews to the right teams.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "webpack-config-generator",
+    "name": "Webpack Config Generator",
+    "desc": "Generate a webpack 5 config with framework loaders, hashed output, an @ alias and a hot-reload dev server.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "babel-config-generator",
+    "name": "Babel Config Generator",
+    "desc": "Generate a Babel config with preset-env browser targets, React and TypeScript presets and core-js polyfills.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "jest-config-generator",
+    "name": "Jest Config Generator",
+    "desc": "Generate a Jest config for jsdom or Node with ts-jest, an @ alias and coverage thresholds.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "playwright-config-generator",
+    "name": "Playwright Config Generator",
+    "desc": "Generate a Playwright config with Chromium, Firefox and WebKit projects, CI retries and traces on failure.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rollup-config-generator",
+    "name": "Rollup Config Generator",
+    "desc": "Generate a Rollup library config in ES module, CommonJS or UMD format with TypeScript and terser.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pm2-config-generator",
+    "name": "PM2 Config Generator",
+    "desc": "Generate a PM2 ecosystem.config.js with cluster instances, memory restart limit, logs and production env.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
