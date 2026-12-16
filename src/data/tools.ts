@@ -10960,6 +10960,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate an mkdocs.yml with Material theme, palette, search plugin and Markdown extensions.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "angular-config-generator",
+    "name": "Angular Config Generator",
+    "desc": "Generate an angular.json with application builder, budgets, dev-server targets and optional SSR.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "remix-config-generator",
+    "name": "Remix Config Generator",
+    "desc": "Generate a Remix vite.config.ts with the Remix plugin, path aliases, Tailwind and SSR options.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "terraform-config-generator",
+    "name": "Terraform Config Generator",
+    "desc": "Generate a Terraform main.tf with provider pins and a starter VM for AWS, Google Cloud or Azure.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "ansible-playbook-generator",
+    "name": "Ansible Playbook Generator",
+    "desc": "Generate an Ansible playbook.yml with apt, nginx, Docker and UFW firewall tasks.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vagrantfile-generator",
+    "name": "Vagrantfile Generator",
+    "desc": "Generate a Vagrantfile with base box, port forwarding, VirtualBox resources and provisioning.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fly-toml-generator",
+    "name": "Fly.io Config Generator",
+    "desc": "Generate a fly.toml with HTTP service, health check, auto-stop machines and VM size.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
