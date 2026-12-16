@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1580 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1586 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1580 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1586 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -471,6 +471,12 @@
 - [Redis Config Generator](https://zeropdf.cv/redis-config-generator/): Generate a redis.conf with AOF persistence, maxmemory eviction and a requirepass placeholder.
 - [Kafka Config Generator](https://zeropdf.cv/kafka-config-generator/): Generate a Kafka KRaft server.properties with listeners, log retention and replication defaults.
 - [Elasticsearch Config Generator](https://zeropdf.cv/elasticsearch-config-generator/): Generate an elasticsearch.yml single-node config with heap notes, data path and security toggles.
+- [PostgreSQL Config Generator](https://zeropdf.cv/postgresql-config-generator/): Generate a postgresql.conf with listen address, shared buffers, connections and WAL settings.
+- [MySQL Config Generator](https://zeropdf.cv/mysql-config-generator/): Generate a my.cnf with InnoDB buffer pool, connections, binary logging and slow-query settings.
+- [MongoDB Config Generator](https://zeropdf.cv/mongodb-config-generator/): Generate a mongod.conf YAML with bind IP, replica set, WiredTiger cache and authorization.
+- [RabbitMQ Config Generator](https://zeropdf.cv/rabbitmq-config-generator/): Generate a rabbitmq.conf with AMQP and management ports, memory watermark and disk limits.
+- [NATS Config Generator](https://zeropdf.cv/nats-config-generator/): Generate a nats-server.conf with client and monitoring ports and JetStream storage.
+- [etcd Config Generator](https://zeropdf.cv/etcd-config-generator/): Generate an etcd config YAML with client and peer URLs, data directory and compaction retention.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
