@@ -48834,6 +48834,361 @@ function ColdEmailCheckerTool188() {
 }
 
 
+
+/* ============================================================
+   Batch 189 — brokefounder pack 3 (watchdog resume).
+   Dedupe by function against our 1388 tools: social-character-
+   counter already covers character-counter-for-every-platform,
+   spacing-calculator already builds the spacing scale,
+   url-parser covers link-inspector, pem-cert-inspector covers
+   ssl-certificate-decoder, css-pattern-generator covers
+   background-pattern-generator — all skipped, not duplicated.
+   Six PARTIAL gaps, building only the missing part:
+   cold-email-sequence-builder (multi-step sequence with delays;
+   the generator writes one email), build-in-public-card-maker
+   (milestone metric card; testimonial cards are quotes),
+   team-capacity-planner (general focus-hour capacity; sprint
+   is story points, sales is reps), changelog-page-generator
+   (standalone HTML page; the generator makes Markdown notes),
+   link-preview-simulator (multi-platform unfurl cards),
+   line-tools (chained line pipeline; existing tools do one op).
+   All on-device with a built-in sample.
+   ============================================================ */
+
+const SEQ_EX189 = {
+  firstName: 'Priya',
+  company: 'Northwind',
+  pain: 'manual invoice chasing',
+  proof: 'cut late payments by 31% in 60 days',
+  steps: '0 | Quick idea for {{company}} | Hi {{firstName}}, most teams your size lose hours to {{pain}}. We helped a similar team {{proof}}. Open to a 15-minute look?\n3 | Re: Quick idea | Hi {{firstName}}, floating this back up — happy to send the 2-minute teardown instead of a call.\n7 | One number | {{firstName}}, teams using us {{proof}}. Worth seeing how that maps to {{company}}?\n14 | Should I close the loop? | Hi {{firstName}}, I will close the loop here. If {{pain}} becomes a priority, reply and I will send the teardown.',
+};
+function ColdEmailSequenceTool189() {
+  const [st, setSt] = useLocal120('zp-cold-email-sequence-189', SEQ_EX189);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const fill189 = (s: string) => s
+    .replace(/\{\{firstName\}\}/g, String(st.firstName || 'there'))
+    .replace(/\{\{company\}\}/g, String(st.company || 'your team'))
+    .replace(/\{\{pain\}\}/g, String(st.pain || 'this'))
+    .replace(/\{\{proof\}\}/g, String(st.proof || 'got results'));
+  const steps189 = String(st.steps || '').split('\n')
+    .map((line) => line.split('|').map((c) => c.trim()))
+    .filter((c) => c.length >= 3 && c[1] !== '')
+    .map((c) => ({ day: Math.max(0, Number(c[0]) || 0), subject: fill189(c[1]), body: fill189(c.slice(2).join('|')) }))
+    .sort((a, b) => a.day - b.day);
+  const span189 = steps189.length ? steps189[steps189.length - 1].day : 0;
+  const md189 = steps189.map((s, i) => '## Email ' + (i + 1) + ' — Day ' + s.day + '\nSubject: ' + s.subject + '\n\n' + s.body).join('\n\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a full cold email sequence, not just one email: each step has a send day, a subject and a body, and the fill-in fields personalise every step at once. Keep each bump shorter than the email before it.</p>
+      <p className="text-sm" role="status"><strong>Sequence ready — {steps189.length} emails over {span189} days, first send Day {steps189.length ? steps189[0].day : 0}, last Day {span189}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="First name"><input className={inputCls} value={String(st.firstName || '')} onChange={(e) => set('firstName', e.target.value)} /></Field>
+        <Field label="Company"><input className={inputCls} value={String(st.company || '')} onChange={(e) => set('company', e.target.value)} /></Field>
+        <Field label="Pain point"><input className={inputCls} value={String(st.pain || '')} onChange={(e) => set('pain', e.target.value)} /></Field>
+        <Field label="Proof"><input className={inputCls} value={String(st.proof || '')} onChange={(e) => set('proof', e.target.value)} /></Field>
+      </div>
+      <Field label="Steps — one per line: day | subject | body (use {{firstName}}, {{company}}, {{pain}}, {{proof}})">
+        <textarea className="input-field font-mono text-xs" rows={6} value={String(st.steps || '')} onChange={(e) => set('steps', e.target.value)} spellCheck={false} />
+      </Field>
+      <div className="space-y-3">
+        {steps189.map((s, i) => (
+          <div key={i} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm font-semibold">Day {s.day} — {s.subject}</p>
+            <p className="mt-1 text-sm">{s.body}</p>
+            <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{s.body.split(/\s+/).filter(Boolean).length} words</p>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={md189} filename="cold-email-sequence.md" label="Download sequence as Markdown" type="text/markdown" />
+        <CopyBtn text={md189} label="Copy sequence" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SEQ_EX189)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Stop the sequence on any reply, including a no. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const BIP_EX189 = {
+  product: 'Acme Analytics',
+  metric: '$12,400',
+  label: 'MRR',
+  change: '+18% this month',
+  milestone: 'Crossed 500 paying customers',
+  handle: '@acmebuilds',
+  accent: '#3a95f5',
+};
+function BuildInPublicCardTool189() {
+  const [st, setSt] = useLocal120('zp-build-in-public-189', BIP_EX189);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const esc189 = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const accent189 = /^#[0-9a-fA-F]{6}$/.test(String(st.accent || '')) ? String(st.accent) : '#3a95f5';
+  const svg189 = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">'
+    + '<rect width="1200" height="630" fill="#161618"/>'
+    + '<rect x="0" y="0" width="1200" height="14" fill="' + accent189 + '"/>'
+    + '<text x="80" y="150" font-family="Arial, sans-serif" font-size="42" font-weight="bold" fill="#ffffff">' + esc189(st.product) + '</text>'
+    + '<text x="80" y="330" font-family="Arial, sans-serif" font-size="130" font-weight="bold" fill="' + accent189 + '">' + esc189(st.metric) + '</text>'
+    + '<text x="84" y="400" font-family="Arial, sans-serif" font-size="40" fill="#d4d4d8">' + esc189(st.label) + ' · ' + esc189(st.change) + '</text>'
+    + '<text x="84" y="490" font-family="Arial, sans-serif" font-size="38" fill="#ffffff">' + esc189(st.milestone) + '</text>'
+    + '<text x="84" y="560" font-family="Arial, sans-serif" font-size="32" fill="#9a9aa0">' + esc189(st.handle) + ' · building in public</text>'
+    + '</svg>';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn a milestone into a shareable build-in-public card: one big metric, what changed, and the milestone behind it, sized 1200 × 630 for X and LinkedIn posts.</p>
+      <p className="text-sm" role="status"><strong>Card ready — {String(st.metric || '')} {String(st.label || '')} for {String(st.product || '')}, 1200 × 630 SVG</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Product"><input className={inputCls} value={String(st.product || '')} onChange={(e) => set('product', e.target.value)} /></Field>
+        <Field label="Handle"><input className={inputCls} value={String(st.handle || '')} onChange={(e) => set('handle', e.target.value)} /></Field>
+        <Field label="Big metric"><input className={inputCls} value={String(st.metric || '')} onChange={(e) => set('metric', e.target.value)} /></Field>
+        <Field label="Metric label"><input className={inputCls} value={String(st.label || '')} onChange={(e) => set('label', e.target.value)} /></Field>
+        <Field label="Change"><input className={inputCls} value={String(st.change || '')} onChange={(e) => set('change', e.target.value)} /></Field>
+        <Field label="Accent colour (hex)"><input className={inputCls} value={String(st.accent || '')} onChange={(e) => set('accent', e.target.value)} placeholder="#3a95f5" /></Field>
+      </div>
+      <Field label="Milestone"><input className={inputCls} value={String(st.milestone || '')} onChange={(e) => set('milestone', e.target.value)} /></Field>
+      <div className="rounded-xl bg-[#161618] p-5 text-white">
+        <p className="text-lg font-bold">{String(st.product || '')}</p>
+        <p className="mt-2 text-5xl font-bold" style={{ color: accent189 }}>{String(st.metric || '')}</p>
+        <p className="mt-2 text-sm text-[#d4d4d8]">{String(st.label || '')} · {String(st.change || '')}</p>
+        <p className="mt-3 text-base">{String(st.milestone || '')}</p>
+        <p className="mt-2 text-sm text-[#9a9aa0]">{String(st.handle || '')} · building in public</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={svg189} filename="build-in-public-card.svg" label="Download card as SVG" type="image/svg+xml" />
+        <CopyBtn text={svg189} label="Copy SVG" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BIP_EX189)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">One metric per card reads better than a dashboard screenshot. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CAP_EX189 = {
+  weeks: 2,
+  planned: 150,
+  members: 'Ana, 40, 70\nBen, 40, 60\nCara, 32, 75\nDev, 20, 50',
+};
+function TeamCapacityTool189() {
+  const [st, setSt] = useLocal120('zp-team-capacity-189', CAP_EX189);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const weeks189 = Math.max(1, Number(st.weeks) || 1);
+  const planned189 = Math.max(0, Number(st.planned) || 0);
+  const rows189 = String(st.members || '').split('\n')
+    .map((line) => line.split(',').map((c) => c.trim()))
+    .filter((c) => c.length >= 3 && c[0] !== '')
+    .map((c) => {
+      const hours = Math.max(0, Number(c[1]) || 0);
+      const focus = Math.min(100, Math.max(0, Number(c[2]) || 0));
+      return { name: c[0], hours, focus, focusWeek: (hours * focus) / 100, total: (hours * focus * weeks189) / 100 };
+    });
+  const total189 = rows189.reduce((a, r) => a + r.total, 0);
+  const pct189 = total189 > 0 ? Math.round((planned189 / total189) * 100) : 0;
+  const csv189 = ['name,hours_per_week,focus_percent,focus_hours_per_week,total_focus_hours']
+    .concat(rows189.map((r) => [r.name, r.hours, r.focus, r.focusWeek.toFixed(1), r.total.toFixed(1)].join(','))).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Work out how much focused time your team really has: contracted hours minus meetings and admin, over the weeks you are planning, against the work already planned.</p>
+      <p className="text-sm" role="status"><strong>Capacity ready — {Math.round(total189)} focus hours over {weeks189} weeks from {rows189.length} people, {planned189} planned ({pct189}%)</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Planning period (weeks)"><input type="number" min="1" className={inputCls} value={String(st.weeks ?? '')} onChange={(e) => set('weeks', e.target.value)} /></Field>
+        <Field label="Planned work (hours)"><input type="number" min="0" className={inputCls} value={String(st.planned ?? '')} onChange={(e) => set('planned', e.target.value)} /></Field>
+      </div>
+      <Field label="Team — one per line: name, hours per week, focus % after meetings and admin">
+        <textarea className="input-field font-mono text-xs" rows={5} value={String(st.members || '')} onChange={(e) => set('members', e.target.value)} spellCheck={false} />
+      </Field>
+      {planned189 > total189 ? <p className="text-sm font-semibold">Planned work exceeds capacity by {Math.round(planned189 - total189)} hours — cut scope or add time before committing.</p> : <p className="text-sm">{Math.round(total189 - planned189)} focus hours spare for support, reviews and the unexpected.</p>}
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{['Name', 'Hours/week', 'Focus %', 'Focus/week', 'Total'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {rows189.map((r, i) => (
+              <tr key={i} className={row120}>
+                <td className={td120 + ' font-semibold'}>{r.name}</td>
+                <td className={td120}>{r.hours}</td>
+                <td className={td120}>{r.focus}%</td>
+                <td className={td120}>{r.focusWeek.toFixed(1)}</td>
+                <td className={td120}>{r.total.toFixed(1)} h</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={csv189} filename="team-capacity.csv" label="Download capacity as CSV" type="text/csv" />
+        <CopyBtn text={csv189} label="Copy capacity" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CAP_EX189)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Focus % below 50 usually means meeting load, not people, is the problem. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CHLOG_EX189 = {
+  product: 'Acme',
+  entries: '2.1.0 | 2026-12-10 | New | Saved views for dashboards\n2.1.0 | 2026-12-10 | Fixed | CSV export no longer drops the last row\n2.0.0 | 2026-11-28 | New | Team workspaces with roles\n2.0.0 | 2026-11-28 | Improved | Reports load twice as fast\n2.0.0 | 2026-11-28 | Fixed | Timezone drift in scheduled emails',
+};
+function ChangelogPageTool189() {
+  const [st, setSt] = useLocal120('zp-changelog-page-189', CHLOG_EX189);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const esc189 = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const rows189 = String(st.entries || '').split('\n')
+    .map((line) => line.split('|').map((c) => c.trim()))
+    .filter((c) => c.length >= 4 && c[0] !== '')
+    .map((c) => ({ version: c[0], date: c[1], kind: c[2], text: c.slice(3).join('|') }));
+  const versions189: string[] = [];
+  rows189.forEach((r) => { if (!versions189.includes(r.version)) versions189.push(r.version); });
+  const html189 = '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<title>' + esc189(st.product) + ' changelog</title>\n<style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.6;color:#18181b}h1{font-size:32px}h2{margin-top:36px}.tag{display:inline-block;padding:2px 10px;border-radius:999px;background:#e0ecfd;color:#1d4ed8;font-size:13px;font-weight:600;margin-right:8px}li{margin:8px 0}.date{color:#71717a}</style>\n</head>\n<body>\n<h1>' + esc189(st.product) + ' changelog</h1>\n'
+    + versions189.map((v) => {
+      const rel = rows189.filter((r) => r.version === v);
+      return '<h2>v' + esc189(v) + ' <span class="date">' + esc189(rel[0].date) + '</span></h2>\n<ul>\n'
+        + rel.map((r) => '<li><span class="tag">' + esc189(r.kind) + '</span>' + esc189(r.text) + '</li>').join('\n')
+        + '\n</ul>';
+    }).join('\n')
+    + '\n</body>\n</html>';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn release entries into a standalone changelog page you can host anywhere — one self-contained HTML file, no build step, grouped by version with New / Improved / Fixed tags.</p>
+      <p className="text-sm" role="status"><strong>Changelog page ready — {rows189.length} entries across {versions189.length} releases for {String(st.product || '')}, standalone HTML</strong>.</p>
+      <Field label="Product name"><input className={inputCls} value={String(st.product || '')} onChange={(e) => set('product', e.target.value)} /></Field>
+      <Field label="Entries — one per line: version | date | New, Improved or Fixed | what changed">
+        <textarea className="input-field font-mono text-xs" rows={6} value={String(st.entries || '')} onChange={(e) => set('entries', e.target.value)} spellCheck={false} />
+      </Field>
+      <div className="space-y-3">
+        {versions189.map((v) => (
+          <div key={v} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <p className="text-sm font-bold">v{v} <span className="font-normal text-[#7b7f8a] dark:text-[#9a9aa0]">{rows189.filter((r) => r.version === v)[0].date}</span></p>
+            <ul className="mt-1 list-disc pl-5 text-sm">
+              {rows189.filter((r) => r.version === v).map((r, i) => <li key={i}><strong>{r.kind}:</strong> {r.text}</li>)}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={html189} filename="changelog.html" label="Download changelog page" type="text/html" />
+        <CopyBtn text={html189} label="Copy HTML" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CHLOG_EX189)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Write entries for users, not commits: what they can do now, not what you refactored. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const LINKPV_EX189 = {
+  url: 'https://example.com/pricing',
+  title: 'Acme Pricing — plans that grow with your team',
+  description: 'Start free, upgrade when you need team workspaces, saved views and priority support. No credit card required.',
+  site: 'Acme',
+  image: 'https://example.com/og-pricing.png',
+};
+function LinkPreviewTool189() {
+  const [st, setSt] = useLocal120('zp-link-preview-189', LINKPV_EX189);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const title189 = String(st.title || '');
+  const desc189 = String(st.description || '');
+  const warnings189: string[] = [];
+  if (title189.length > 70) warnings189.push('Title is over 70 characters and will truncate on most platforms.');
+  if (desc189.length > 160) warnings189.push('Description is over 160 characters and will truncate.');
+  if (!String(st.image || '').trim()) warnings189.push('No preview image — most platforms will show a plain text card.');
+  if (!/^https:\/\//.test(String(st.url || ''))) warnings189.push('URL is not https — some platforms refuse to unfurl it.');
+  const cut189 = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+  const platforms189 = [
+    { name: 'X (Twitter)', titleMax: 70, descMax: 200 },
+    { name: 'LinkedIn', titleMax: 70, descMax: 160 },
+    { name: 'Slack', titleMax: 80, descMax: 180 },
+    { name: 'WhatsApp', titleMax: 65, descMax: 140 },
+  ];
+  let host189 = String(st.url || '');
+  try { host189 = new URL(String(st.url || '')).hostname; } catch (e) { host189 = String(st.url || ''); }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">See how your link will unfurl before you post it: the same title, description and image rendered as X, LinkedIn, Slack and WhatsApp cards, with each platform's truncation applied.</p>
+      <p className="text-sm" role="status"><strong>Previews ready — 4 platforms, title {title189.length} chars, description {desc189.length} chars, {warnings189.length} warnings</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="URL"><input className={inputCls} value={String(st.url || '')} onChange={(e) => set('url', e.target.value)} /></Field>
+        <Field label="Site name"><input className={inputCls} value={String(st.site || '')} onChange={(e) => set('site', e.target.value)} /></Field>
+      </div>
+      <Field label="Title (og:title)"><input className={inputCls} value={title189} onChange={(e) => set('title', e.target.value)} /></Field>
+      <Field label="Description (og:description)"><textarea className="input-field text-sm" rows={3} value={desc189} onChange={(e) => set('description', e.target.value)} /></Field>
+      <Field label="Preview image URL (og:image)"><input className={inputCls} value={String(st.image || '')} onChange={(e) => set('image', e.target.value)} placeholder="https://example.com/og.png" /></Field>
+      {warnings189.map((w, i) => <p key={i} className="text-sm font-semibold">{w}</p>)}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {platforms189.map((p) => (
+          <div key={p.name} className="overflow-hidden rounded-xl border border-[#e6e7ea] dark:border-[#323238]">
+            <p className="border-b border-[#e6e7ea] px-3 py-2 text-xs font-bold dark:border-[#323238]">{p.name}</p>
+            {String(st.image || '').trim() ? <div className="flex h-24 items-center justify-center bg-[#e6e7ea] px-3 text-center text-xs dark:bg-[#323238]">{String(st.image)}</div> : null}
+            <div className="p-3">
+              <p className="text-sm font-semibold">{cut189(title189, p.titleMax)}</p>
+              <p className="mt-1 text-sm text-[#7b7f8a] dark:text-[#9a9aa0]">{cut189(desc189, p.descMax)}</p>
+              <p className="mt-1 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{host189}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LINKPV_EX189)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Simulation only — platforms cache previews, so a changed page can keep showing the old card for days. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const LINES_EX189 = {
+  text: ' banana \n apple\nbanana\n\n cherry \napple',
+  trim: 'yes',
+  removeEmpty: 'yes',
+  dedupe: 'yes',
+  sort: 'yes',
+  reverse: 'no',
+  number: 'no',
+};
+function LineToolsTool189() {
+  const [st, setSt] = useLocal120('zp-line-tools-189', LINES_EX189);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const input189 = String(st.text || '').split('\n');
+  let out189 = input189.slice();
+  if (st.trim === 'yes') out189 = out189.map((l) => l.trim());
+  if (st.removeEmpty === 'yes') out189 = out189.filter((l) => l.trim() !== '');
+  if (st.dedupe === 'yes') out189 = out189.filter((l, i) => out189.indexOf(l) === i);
+  if (st.sort === 'yes') out189 = out189.slice().sort((a, b) => a.localeCompare(b));
+  if (st.reverse === 'yes') out189 = out189.slice().reverse();
+  const final189 = st.number === 'yes' ? out189.map((l, i) => (i + 1) + '. ' + l) : out189;
+  const result189 = final189.join('\n');
+  const toggle189 = (label: string, key: string) => (
+    <Field label={label}>
+      <select className={inputCls} value={String(st[key] || 'no')} onChange={(e) => set(key, e.target.value)}>
+        <option value="yes">Yes</option>
+        <option value="no">No</option>
+      </select>
+    </Field>
+  );
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Clean a list in one pass instead of chaining single-purpose tools: trim, drop empties, dedupe, sort, reverse and number lines in a fixed pipeline, in that order.</p>
+      <p className="text-sm" role="status"><strong>Lines processed — {input189.length} lines in, {final189.length} lines out, {input189.length - final189.length} removed</strong>.</p>
+      <Field label="Input lines">
+        <textarea className="input-field font-mono text-xs" rows={7} value={String(st.text || '')} onChange={(e) => set('text', e.target.value)} spellCheck={false} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {toggle189('Trim each line', 'trim')}
+        {toggle189('Remove empty lines', 'removeEmpty')}
+        {toggle189('Remove duplicates', 'dedupe')}
+        {toggle189('Sort A to Z', 'sort')}
+        {toggle189('Reverse order', 'reverse')}
+        {toggle189('Number lines', 'number')}
+      </div>
+      <Field label="Result">
+        <textarea className="input-field font-mono text-xs" rows={7} value={result189} readOnly spellCheck={false} />
+      </Field>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={result189} label="Copy result" />
+        <DlBtn text={result189} filename="lines.txt" label="Download result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LINES_EX189)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Duplicates are exact matches after trimming, so “Apple” and “apple” both stay. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -49340,6 +49695,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'canned-responses-library': return <CannedResponsesTool188 />;
     case 'competitor-comparison-table': return <CompetitorComparisonTool188 />;
     case 'cold-email-checker': return <ColdEmailCheckerTool188 />;
+    case 'cold-email-sequence-builder': return <ColdEmailSequenceTool189 />;
+    case 'build-in-public-card-maker': return <BuildInPublicCardTool189 />;
+    case 'team-capacity-planner': return <TeamCapacityTool189 />;
+    case 'changelog-page-generator': return <ChangelogPageTool189 />;
+    case 'link-preview-simulator': return <LinkPreviewTool189 />;
+    case 'line-tools': return <LineToolsTool189 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
