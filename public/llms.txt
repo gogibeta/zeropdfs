@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1478 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1490 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1478 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1490 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -369,6 +369,18 @@
 - [GitHub Actions Generator](https://zeropdf.cv/github-actions-generator/): Generate a GitHub Actions CI workflow for Node, Python or Go with cached setup, install, build and test steps.
 - [EditorConfig Generator](https://zeropdf.cv/editorconfig-generator/): Generate an .editorconfig with indentation, line endings and whitespace rules, including Markdown and Makefile exceptions.
 - [tsconfig Generator](https://zeropdf.cv/tsconfig-generator/): Generate a tsconfig.json with strict mode, bundler module resolution, JSON imports and an optional @/ path alias.
+- [Makefile Generator](https://zeropdf.cv/makefile-generator/): Generate a Makefile with install, dev, build, test and lint targets for Node, Python, Go or Rust, with real tab indentation.
+- [Prettier Config Generator](https://zeropdf.cv/prettier-config-generator/): Generate a .prettierrc.json with print width, indentation, quotes, semicolons and trailing-comma style.
+- [ESLint Config Generator](https://zeropdf.cv/eslint-config-generator/): Generate a modern flat eslint.config.js for React, Vue, Next.js or plain JavaScript, with TypeScript and Prettier support.
+- [.gitattributes Generator](https://zeropdf.cv/gitattributes-generator/): Generate a .gitattributes that normalizes line endings, marks binary files and adds LFS and Linguist rules.
+- [Kubernetes Deployment Generator](https://zeropdf.cv/kubernetes-deployment-generator/): Generate a Kubernetes Deployment, Service and Ingress manifest with health probes, replicas and resource limits.
+- [GitLab CI Generator](https://zeropdf.cv/gitlab-ci-generator/): Generate a .gitlab-ci.yml pipeline for Node, Python or Go with test, build and deploy stages and dependency caching.
+- [Apache Config Generator](https://zeropdf.cv/apache-config-generator/): Generate an Apache virtual host for a static site or reverse proxy, with HTTPS redirect and Let's Encrypt paths.
+- [Caddyfile Generator](https://zeropdf.cv/caddyfile-generator/): Generate a Caddyfile for a static site or reverse proxy with automatic HTTPS, compression and a www redirect.
+- [Vite Config Generator](https://zeropdf.cv/vite-config-generator/): Generate a vite.config.ts with the React, Vue or Svelte plugin, an @ path alias and an /api dev proxy.
+- [Tailwind Config Generator](https://zeropdf.cv/tailwind-config-generator/): Generate a Tailwind v3 config or v4 CSS-first theme with your brand color, font and dark-mode strategy.
+- [Dependabot Config Generator](https://zeropdf.cv/dependabot-config-generator/): Generate a .github/dependabot.yml for npm, GitHub Actions, Docker and pip with grouped minor updates.
+- [CODEOWNERS Generator](https://zeropdf.cv/codeowners-generator/): Generate a CODEOWNERS file that routes frontend, backend, docs and infrastructure reviews to the right teams.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
