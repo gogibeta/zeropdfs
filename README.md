@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 215: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Flux Kustomization, Argo CD Application, Waypoint HCL, Earthfile, Dagger pipeline, Bazel BUILD), deduped by function against the existing 1544 tools, all on-device with built-in samples. Proof: build exit 0 (3313 pages, sitemap 1697), harden 0 leaks, bare-name 0; production `6bfcc2f2`, cloud browser 6/6 PASS. Site now 1550 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/215th-changes.md`.
+
 ## Muse fixes — 2026-12-13 (batch 96: Jellykit invoice-generator, all features)
 
 Headlines: **new dedicated Invoice Generator** at `/invoice-generator/` (was only an alias to the GST invoice), covering every Jellykit invoice-generator feature natively: logo, 3 templates, accent colour, seller/client tax IDs, ship-to, multiple + tax-inclusive taxes with GST/VAT presets, per-line discount and tax, overall discount, shipping, amount paid + balance due, 150+ currencies, total in words (Indian lakh/crore or international), UPI/payment-link QR for the balance, signature upload or draw, Paid/Partial/Unpaid stamp, custom fields, autosave, saved invoices (duplicate + automatic next number), reusable clients/items, JSON backup/restore, CSV export, PDF download and print. Proof: offline maths checks, build exit 0 (1982 pages, sitemap 1033), harden 0 leaks, bare-name 0; production `4f43db8c`, cloud browser 5/5 PASS (totals, words, PAID stamp, real PDF download, saved list). Site now 887 tools. Next: Jellykit xlsx-to-pdf feature compare. Details: `muse changes/96th-changes.md`.
