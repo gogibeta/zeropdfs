@@ -1574,3 +1574,7 @@ circleci-config-generator, travis-ci-generator, azure-pipelines-generator, bitbu
 ## Batch 213 (2026-12-16) — competitor gaps: 6 new tools
 
 buildkite-pipeline-generator, appveyor-config-generator, woodpecker-ci-generator, concourse-pipeline-generator, gitpod-config-generator, devcontainer-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Buildkite, AppVeyor, Woodpecker, Concourse, Gitpod or devcontainer config generator existed). 1538 tools, sitemap 1685. Production a4b61ae5, live-verified PASS 6/6. See `muse changes/213th-changes.md`.
+
+## Batch 214 (2026-12-17) — competitor gaps: 6 new tools
+
+tekton-pipeline-generator, argo-workflows-generator, skaffold-generator, tiltfile-generator, garden-config-generator, devspace-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Tekton, Argo Workflows, Skaffold, Tiltfile, Garden or DevSpace config generator existed). 1544 tools, sitemap 1691. Production 2267de5c, live-verified PASS 6/6. See `muse changes/214th-changes.md`.
