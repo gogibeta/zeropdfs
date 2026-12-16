@@ -47798,7 +47798,7 @@ function StringEscapeTool186() {
       case 'url': return encodeURIComponent(s);
       case 'regex': return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       case 'shell': return "'" + s.replace(/'/g, "'\\''") + "'";
-      default: return s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
+    default: return s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
     }
   };
   const unescape186 = (s: string) => {
@@ -47921,6 +47921,465 @@ function SalaryConverterTool186() {
     </div>
   );
 }
+
+
+/* ============================================================
+   Batch 187 — brokefounder pack (watchdog resume). Dedupe by
+   function against our 1376 tools AND the slug-alias map: most
+   brokefounder slugs are already covered under other names
+   (image-compressor, csv-deduplicator = csv-duplicates,
+   hidden-character-finder = invisible-characters,
+   hourly-rate = freelance-rate-calculator, enps math inside
+   nps-calculator, chart-maker = bar-chart-generator,
+   code-screenshot = code-to-image, teleprompter,
+   x-thread-splitter = thread-splitter, llms-txt, serp/og/meta
+   previews) — all skipped, not duplicated. Six genuine or
+   PARTIAL gaps, building only the missing part: csv-viewer
+   (searchable/sortable table; no CSV viewer existed),
+   bulk-find-and-replace (many pairs at once; find-replace is
+   one pair), beta-invite-code-generator (batch unique codes),
+   accessibility-checklist (WCAG checklist; other checklists
+   exist, none accessibility), business-model-canvas (9-block
+   BMC; lean-canvas is a different canvas), calendar-analyzer
+   (parse an .ics and measure meeting load; the ICS tool only
+   creates events). All on-device with a sample.
+   ============================================================ */
+
+const CSVVIEW_EX187 = {
+  csv: 'name,city,plan,amount\nAsha Rao,Pune,Pro,1499\nBen Carter,Leeds,Free,0\nChitra Nair,Kochi,Team,4999\nDiego Ruiz,Madrid,Pro,1499\nElena Petrova,Sofia,Team,4999\nFarhan Ali,Dhaka,Free,0',
+  query: '',
+  sortCol: 0,
+  sortDir: 'asc',
+};
+function parseCsv187(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+      } else cell += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ',') { row.push(cell); cell = ''; }
+    else if (ch === '\n') { row.push(cell); cell = ''; rows.push(row); row = []; }
+    else if (ch !== '\r') cell += ch;
+  }
+  if (cell.length || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((c) => c.trim() !== ''));
+}
+function CsvViewerTool187() {
+  const [st, setSt] = useLocal120('zp-csv-viewer-187', CSVVIEW_EX187);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const parsed = parseCsv187(String(st.csv || ''));
+  const header = parsed.length ? parsed[0] : [];
+  const body = parsed.slice(1);
+  const query = String(st.query || '').toLowerCase();
+  const sortCol = Math.min(Math.max(0, Number(st.sortCol) || 0), Math.max(0, header.length - 1));
+  const shown = body
+    .filter((r) => !query || r.join(' ').toLowerCase().includes(query))
+    .slice()
+    .sort((a, b) => {
+      const av = a[sortCol] || '';
+      const bv = b[sortCol] || '';
+      const an = Number(av);
+      const bn = Number(bv);
+      const cmp = av !== '' && bv !== '' && !Number.isNaN(an) && !Number.isNaN(bn) ? an - bn : av.localeCompare(bv);
+      return st.sortDir === 'desc' ? -cmp : cmp;
+    });
+  const filteredCsv = [header, ...shown].map((r) => r.map((c) => (/[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c)).join(',')).join('\n');
+  const onFile187 = async (f: File | null) => { if (f) set('csv', await f.text()); };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Open a CSV as a searchable, sortable table without a spreadsheet — paste it or upload the file, filter rows, sort by any column, and download just the rows you see. The file never leaves this device.</p>
+      <p className="text-sm" role="status"><strong>CSV ready — {body.length} rows × {header.length} columns, showing {shown.length}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="CSV file">
+          <input type="file" accept=".csv,text/csv,text/plain" className={inputCls} onChange={(e) => onFile187(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
+        </Field>
+        <Field label="Search rows">
+          <input className={inputCls} value={String(st.query || '')} onChange={(e) => set('query', e.target.value)} placeholder="Type to filter" />
+        </Field>
+        <Field label="Sort by">
+          <select className={inputCls} value={String(sortCol)} onChange={(e) => set('sortCol', Number(e.target.value))}>
+            {header.map((h, i) => <option key={i} value={i}>{h || 'Column ' + (i + 1)}</option>)}
+          </select>
+        </Field>
+      </div>
+      <Field label="CSV data">
+        <textarea className="input-field font-mono text-xs" rows={6} value={String(st.csv || '')} onChange={(e) => set('csv', e.target.value)} spellCheck={false} />
+      </Field>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-[#e6e7ea] dark:border-[#323238]">
+              {header.map((h, i) => (
+                <th key={i} className={th120}>
+                  <button type="button" className="min-h-[44px] font-semibold" aria-label={'Sort by ' + (h || 'column ' + (i + 1))} onClick={() => setSt({ ...st, sortCol: i, sortDir: sortCol === i && st.sortDir === 'asc' ? 'desc' : 'asc' })}>
+                    {h || 'Column ' + (i + 1)}{sortCol === i ? (st.sortDir === 'asc' ? ' ↑' : ' ↓') : ''}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.slice(0, 200).map((r, ri) => (
+              <tr key={ri} className="border-b border-[#e6e7ea] last:border-0 dark:border-[#323238]">
+                {header.map((_, ci) => <td key={ci} className={td120}>{r[ci] || ''}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {shown.length > 200 ? <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Showing the first 200 matching rows in the table; the download includes all {shown.length}.</p> : null}
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={filteredCsv} filename="filtered.csv" label="Download shown rows as CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVVIEW_EX187)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Quoted cells with commas and line breaks are handled. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const BULKREPLACE_EX187 = {
+  text: 'Our old-brand launch notes: old-brand ships in March. Email support@old-brand.example or visit old-brand.example. The OLD-BRAND team thanks you.',
+  pairs: 'old-brand => newbrand\nMarch => April\nsupport@ => hello@',
+  matchCase: false,
+};
+function BulkFindReplaceTool187() {
+  const [st, setSt] = useLocal120('zp-bulk-find-replace-187', BULKREPLACE_EX187);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const pairs = String(st.pairs || '').split('\n')
+    .map((line) => {
+      const idx = line.indexOf('=>');
+      return idx < 0 ? null : { find: line.slice(0, idx).trim(), replace: line.slice(idx + 2).trim() };
+    })
+    .filter((p): p is { find: string; replace: string } => !!p && p.find !== '');
+  let out = String(st.text || '');
+  let total = 0;
+  const counts: string[] = [];
+  for (const p of pairs) {
+    const escaped = p.find.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(escaped, st.matchCase ? 'g' : 'gi');
+    const hits = (out.match(re) || []).length;
+    total += hits;
+    counts.push(p.find + ' → ' + (p.replace || '(removed)') + ': ' + hits);
+    out = out.replace(re, () => p.replace);
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Apply many find-and-replace pairs in one pass — rebrands, name swaps, template clean-up. Pairs run top to bottom, so later pairs see earlier results. Everything runs on this device.</p>
+      <p className="text-sm" role="status"><strong>Replacements done — {total} replacements from {pairs.length} pairs</strong>.</p>
+      <Field label="Text">
+        <textarea className="input-field text-sm" rows={5} value={String(st.text || '')} onChange={(e) => set('text', e.target.value)} spellCheck={false} />
+      </Field>
+      <Field label="Pairs — one per line, find =&gt; replace">
+        <textarea className="input-field font-mono text-xs" rows={4} value={String(st.pairs || '')} onChange={(e) => set('pairs', e.target.value)} spellCheck={false} />
+      </Field>
+      <label className="flex min-h-[44px] items-center gap-2 text-sm">
+        <input type="checkbox" className="h-5 w-5" checked={!!st.matchCase} onChange={(e) => set('matchCase', e.target.checked)} />
+        Match case exactly
+      </label>
+      <Output label="Result" text={out} />
+      <Output label="Replacements per pair" text={counts.join('\n') || 'No valid pairs yet — use find => replace, one per line.'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out} label="Copy result" />
+        <DlBtn text={out} filename="replaced.txt" label="Download result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BULKREPLACE_EX187)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Find text is literal, not a regex, so dots and brackets are safe. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const INVITE_EX187 = { prefix: 'BETA', count: 20, groups: 2, seed: 'launch-2026' };
+function BetaInviteCodeTool187() {
+  const [st, setSt] = useLocal120('zp-beta-invite-codes-187', INVITE_EX187);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const prefix = String(st.prefix || 'BETA').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8) || 'BETA';
+  const count = Math.min(500, Math.max(1, Number(st.count) || 20));
+  const groups = Math.min(4, Math.max(1, Number(st.groups) || 2));
+  const seedText = String(st.seed || 'launch');
+  let seed187 = 2166136261;
+  for (let i = 0; i < seedText.length; i++) { seed187 ^= seedText.charCodeAt(i); seed187 = Math.imul(seed187, 16777619); }
+  const rand187 = () => {
+    seed187 = Math.imul(seed187 ^ (seed187 >>> 15), 2246822507);
+    seed187 ^= seed187 >>> 13;
+    return (seed187 >>> 0) / 4294967296;
+  };
+  const alphabet187 = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const codes: string[] = [];
+  const seen187 = new Set<string>();
+  while (codes.length < count) {
+    const parts: string[] = [];
+    for (let g = 0; g < groups; g++) {
+      let part = '';
+      for (let i = 0; i < 4; i++) part += alphabet187[Math.floor(rand187() * alphabet187.length)];
+      parts.push(part);
+    }
+    const code = prefix + '-' + parts.join('-');
+    if (!seen187.has(code)) { seen187.add(code); codes.push(code); }
+  }
+  const csv187 = 'code,status\n' + codes.map((c) => c + ',unused').join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Generate a batch of unique beta invite codes with a prefix, ready to paste into your waitlist tool or download as CSV. Ambiguous characters (0, O, 1, I, L) are left out so codes survive being read aloud.</p>
+      <p className="text-sm" role="status"><strong>Invite codes ready — {codes.length} unique codes, prefix {prefix}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="Prefix">
+          <input className={inputCls} value={String(st.prefix || '')} onChange={(e) => set('prefix', e.target.value)} />
+        </Field>
+        <Field label="How many">
+          <input type="number" min={1} max={500} className={inputCls} value={String(st.count)} onChange={(e) => set('count', Number(e.target.value) || 20)} />
+        </Field>
+        <Field label="Groups of 4">
+          <input type="number" min={1} max={4} className={inputCls} value={String(st.groups)} onChange={(e) => set('groups', Number(e.target.value) || 2)} />
+        </Field>
+        <Field label="Batch seed">
+          <input className={inputCls} value={seedText} onChange={(e) => set('seed', e.target.value)} />
+        </Field>
+      </div>
+      <Output label="Codes" text={codes.join('\n')} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={codes.join('\n')} label="Copy codes" />
+        <DlBtn text={csv187} filename="invite-codes.csv" label="Download CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', 'batch-' + Math.floor(Math.random() * 1000000))}>New random batch</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(INVITE_EX187)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The same seed always rebuilds the same batch, so keep the seed private and validate codes on your server — a code here is only an identifier until your app accepts it. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const A11Y_SECTIONS187: { title: string; items: string[] }[] = [
+  { title: 'Perceivable', items: ['Images that carry meaning have alt text; decorative images are hidden from assistive tech', 'Text contrast is at least 4.5:1 (3:1 for large text)', 'Colour is never the only way information is shown', 'Video has captions and audio has a transcript'] },
+  { title: 'Operable', items: ['Everything works with a keyboard alone, in a sensible order', 'The focused element is always clearly visible', 'No keyboard trap — focus can always move away', 'Touch targets are at least 44 × 44 px with space between them'] },
+  { title: 'Understandable', items: ['The page language is declared', 'Form fields have visible labels, not just placeholders', 'Errors say what is wrong and how to fix it, in text', 'Navigation and repeated controls behave consistently'] },
+  { title: 'Robust', items: ['Headings form a real outline (one h1, no skipped levels)', 'Buttons are buttons and links are links — no clickable divs', 'Status changes are announced (aria-live) without moving focus', 'The page works at 200% zoom without horizontal scrolling'] },
+];
+const A11Y_EX187 = { site: 'zeropdf.cv', checked: ['0-0', '0-1', '1-0', '1-3', '3-0'] };
+function AccessibilityChecklistTool187() {
+  const [st, setSt] = useLocal120('zp-accessibility-checklist-187', A11Y_EX187);
+  const checked: string[] = Array.isArray(st.checked) ? st.checked : [];
+  const total187 = A11Y_SECTIONS187.reduce((n, s) => n + s.items.length, 0);
+  const done187 = checked.length;
+  const pct187 = Math.round((done187 / total187) * 100);
+  const toggle187 = (id: string) => {
+    const next = checked.includes(id) ? checked.filter((c) => c !== id) : [...checked, id];
+    setSt({ ...st, checked: next });
+  };
+  const report187 = [
+    '# Accessibility checklist — ' + (String(st.site || 'site')),
+    '',
+    done187 + ' of ' + total187 + ' done (' + pct187 + '%)',
+    '',
+    ...A11Y_SECTIONS187.flatMap((s, si) => [
+      '## ' + s.title,
+      ...s.items.map((item, ii) => '- [' + (checked.includes(si + '-' + ii) ? 'x' : ' ') + '] ' + item),
+      '',
+    ]),
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A practical WCAG checklist grouped by the four principles — perceivable, operable, understandable, robust. Tick items off as you audit, then export the list as Markdown for your issue tracker.</p>
+      <p className="text-sm" role="status"><strong>Checklist ready — {done187} of {total187} done ({pct187}%)</strong>.</p>
+      <Field label="Site or page being audited">
+        <input className={inputCls} value={String(st.site || '')} onChange={(e) => setSt({ ...st, site: e.target.value })} />
+      </Field>
+      {A11Y_SECTIONS187.map((section, si) => (
+        <fieldset key={section.title} className="rounded-xl border border-[#e6e7ea] p-4 dark:border-[#323238]">
+          <legend className="px-1 text-sm font-semibold">{section.title}</legend>
+          <div className="space-y-1">
+            {section.items.map((item, ii) => {
+              const id = si + '-' + ii;
+              return (
+                <label key={id} className="flex min-h-[44px] items-start gap-2 py-1 text-sm">
+                  <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={checked.includes(id)} onChange={() => toggle187(id)} />
+                  <span>{item}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      ))}
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report187} label="Copy Markdown checklist" />
+        <DlBtn text={report187} filename="accessibility-checklist.md" label="Download Markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(A11Y_EX187)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">This is a working audit list, not a WCAG conformance claim — test with a keyboard and a screen reader before calling a page accessible. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const BMC_BLOCKS187: { key: string; title: string; hint: string }[] = [
+  { key: 'partners', title: 'Key Partners', hint: 'Who helps you deliver?' },
+  { key: 'activities', title: 'Key Activities', hint: 'What must you do well?' },
+  { key: 'resources', title: 'Key Resources', hint: 'What do you need to own?' },
+  { key: 'value', title: 'Value Proposition', hint: 'Why customers choose you' },
+  { key: 'relationships', title: 'Customer Relationships', hint: 'How you get and keep customers' },
+  { key: 'channels', title: 'Channels', hint: 'How customers find and buy' },
+  { key: 'segments', title: 'Customer Segments', hint: 'Who you serve' },
+  { key: 'costs', title: 'Cost Structure', hint: 'Your main costs' },
+  { key: 'revenue', title: 'Revenue Streams', hint: 'How money comes in' },
+];
+const BMC_EX187 = {
+  name: 'ZeroPDF',
+  partners: 'Cloud hosting, payment provider',
+  activities: 'Build and verify browser tools',
+  resources: 'Tool engines, domain, small team',
+  value: 'Fast PDF and file tools that run on the device — no uploads, no sign-up',
+  relationships: 'Self-serve, search-driven, word of mouth',
+  channels: 'Search, guides, community posts',
+  segments: 'Students, office workers, developers',
+  costs: 'Hosting, domain, development time',
+  revenue: 'Ads and a future pro tier',
+};
+function BusinessModelCanvasTool187() {
+  const [st, setSt] = useLocal120('zp-business-model-canvas-187', BMC_EX187);
+  const set = (k: string, v: string) => setSt({ ...st, [k]: v });
+  const filled187 = BMC_BLOCKS187.filter((b) => String(st[b.key] || '').trim() !== '').length;
+  const words187 = BMC_BLOCKS187.reduce((n, b) => n + String(st[b.key] || '').trim().split(/\s+/).filter(Boolean).length, 0);
+  const report187 = [
+    '# Business Model Canvas — ' + (String(st.name || 'Untitled')),
+    '',
+    ...BMC_BLOCKS187.flatMap((b) => ['## ' + b.title, String(st[b.key] || '').trim() || '_(empty)_', '']),
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Map a business on the classic nine-block Business Model Canvas — partners to revenue — and export it as Markdown. Different from a lean canvas: this one starts from partners, resources and cost structure.</p>
+      <p className="text-sm" role="status"><strong>Canvas ready — {filled187} of 9 blocks filled, {words187} words</strong>.</p>
+      <Field label="Business name">
+        <input className={inputCls} value={String(st.name || '')} onChange={(e) => set('name', e.target.value)} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {BMC_BLOCKS187.map((b) => (
+          <Field key={b.key} label={b.title + ' — ' + b.hint}>
+            <textarea className="input-field text-sm" rows={3} value={String(st[b.key] || '')} onChange={(e) => set(b.key, e.target.value)} />
+          </Field>
+        ))}
+      </div>
+      <Output label="Canvas (Markdown)" text={report187} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report187} label="Copy canvas" />
+        <DlBtn text={report187} filename="business-model-canvas.md" label="Download Markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BMC_EX187)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keep each block to a few sharp lines — if a block needs a paragraph, it is probably two ideas. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CAL_EX187 = {
+  ics: [
+    'BEGIN:VCALENDAR',
+    'BEGIN:VEVENT',
+    'SUMMARY:Team standup',
+    'DTSTART:20261214T100000Z',
+    'DTEND:20261214T110000Z',
+    'ATTENDEE:mailto:a@example.com',
+    'ATTENDEE:mailto:b@example.com',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'SUMMARY:Design review',
+    'DTSTART:20261214T130000Z',
+    'DTEND:20261214T133000Z',
+    'ATTENDEE:mailto:c@example.com',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'SUMMARY:Sprint planning',
+    'DTSTART:20261215T090000Z',
+    'DTEND:20261215T110000Z',
+    'ATTENDEE:mailto:a@example.com',
+    'ATTENDEE:mailto:b@example.com',
+    'ATTENDEE:mailto:c@example.com',
+    'ATTENDEE:mailto:d@example.com',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'SUMMARY:Customer call',
+    'DTSTART:20261215T150000Z',
+    'DTEND:20261215T160000Z',
+    'ATTENDEE:mailto:e@example.com',
+    'END:VEVENT',
+    'BEGIN:VEVENT',
+    'SUMMARY:Retrospective',
+    'DTSTART:20261216T140000Z',
+    'DTEND:20261216T153000Z',
+    'ATTENDEE:mailto:a@example.com',
+    'ATTENDEE:mailto:b@example.com',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\n'),
+};
+function parseIcsDate187(v: string): number | null {
+  const m = v.trim().match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?)?/);
+  if (!m) return null;
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0));
+}
+function CalendarAnalyzerTool187() {
+  const [st, setSt] = useLocal120('zp-calendar-analyzer-187', CAL_EX187);
+  const text187 = String(st.ics || '').replace(/\r\n[ \t]/g, '');
+  const events187: { title: string; start: number; hours: number; attendees: number }[] = [];
+  for (const block of text187.split('BEGIN:VEVENT').slice(1)) {
+    const body187 = block.split('END:VEVENT')[0];
+    const get187 = (key: string) => {
+      const m = body187.match(new RegExp('^' + key + '[^:\\n]*:(.*)$', 'm'));
+      return m ? m[1].trim() : '';
+    };
+    const start = parseIcsDate187(get187('DTSTART'));
+    const end = parseIcsDate187(get187('DTEND'));
+    if (start === null) continue;
+    const hours = end !== null && end > start ? (end - start) / 3600000 : 0;
+    events187.push({
+      title: get187('SUMMARY') || '(untitled)',
+      start,
+      hours,
+      attendees: (body187.match(/^ATTENDEE/gm) || []).length,
+    });
+  }
+  const totalHours187 = events187.reduce((n, e) => n + e.hours, 0);
+  const peopleHours187 = events187.reduce((n, e) => n + e.hours * Math.max(1, e.attendees), 0);
+  const longest187 = events187.reduce((best, e) => (e.hours > (best ? best.hours : -1) ? e : best), null as null | { title: string; hours: number });
+  const byDay187 = new Map<string, number>();
+  for (const e of events187) {
+    const day = new Date(e.start).toISOString().slice(0, 10);
+    byDay187.set(day, (byDay187.get(day) || 0) + e.hours);
+  }
+  const busiest187 = [...byDay187.entries()].sort((a, b) => b[1] - a[1])[0];
+  const fmt187 = (n: number) => (Math.round(n * 10) / 10).toString();
+  const report187 = events187
+    .slice()
+    .sort((a, b) => a.start - b.start)
+    .map((e) => new Date(e.start).toISOString().slice(0, 10) + '  ' + e.title + ' — ' + fmt187(e.hours) + 'h, ' + e.attendees + ' attendees')
+    .join('\n');
+  const onFile187 = async (f: File | null) => { if (f) setSt({ ...st, ics: await f.text() }); };
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Drop in an .ics calendar export and see where the time goes — total meeting hours, people-hours, the longest meeting and the busiest day. The calendar is parsed on this device and never uploaded.</p>
+      <p className="text-sm" role="status"><strong>Calendar analyzed — {events187.length} events, {fmt187(totalHours187)} meeting hours, {fmt187(peopleHours187)} people-hours</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat120 label="Events" value={String(events187.length)} />
+        <Stat120 label="Longest meeting" value={longest187 ? fmt187(longest187.hours) + 'h' : '—'} sub={longest187 ? longest187.title : undefined} />
+        <Stat120 label="Busiest day" value={busiest187 ? fmt187(busiest187[1]) + 'h' : '—'} sub={busiest187 ? busiest187[0] : undefined} />
+      </div>
+      <Field label="ICS file">
+        <input type="file" accept=".ics,text/calendar,text/plain" className={inputCls} onChange={(e) => onFile187(e.target.files && e.target.files[0] ? e.target.files[0] : null)} />
+      </Field>
+      <Field label="Or paste ICS data">
+        <textarea className="input-field font-mono text-xs" rows={7} value={String(st.ics || '')} onChange={(e) => setSt({ ...st, ics: e.target.value })} spellCheck={false} />
+      </Field>
+      <Output label="Events by date" text={report187 || 'No events found — paste ICS data with BEGIN:VEVENT blocks.'} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report187} label="Copy event list" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CAL_EX187)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Recurring events count once, as written in the file — expand the range in your calendar export first for a fuller picture. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
@@ -48416,6 +48875,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'pdf-form-fields': return <PdfFormFieldsTool186 />;
     case 'string-escape': return <StringEscapeTool186 />;
     case 'salary-converter': return <SalaryConverterTool186 />;
+    case 'csv-viewer': return <CsvViewerTool187 />;
+    case 'bulk-find-and-replace': return <BulkFindReplaceTool187 />;
+    case 'beta-invite-code-generator': return <BetaInviteCodeTool187 />;
+    case 'accessibility-checklist': return <AccessibilityChecklistTool187 />;
+    case 'business-model-canvas': return <BusinessModelCanvasTool187 />;
+    case 'calendar-analyzer': return <CalendarAnalyzerTool187 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
