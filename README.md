@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 216: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Packer template, Nomad job, KEDA ScaledObject, cert-manager Certificate, Prometheus config, Grafana dashboard), deduped by function against the existing 1550 tools, all on-device with built-in samples. Proof: build exit 0 (3325 pages, sitemap 1703), harden 0 leaks, bare-name 0; production `d69e0392`, cloud browser 6/6 PASS. Site now 1556 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/216th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 215: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Flux Kustomization, Argo CD Application, Waypoint HCL, Earthfile, Dagger pipeline, Bazel BUILD), deduped by function against the existing 1544 tools, all on-device with built-in samples. Proof: build exit 0 (3313 pages, sitemap 1697), harden 0 leaks, bare-name 0; production `6bfcc2f2`, cloud browser 6/6 PASS. Site now 1550 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/215th-changes.md`.
