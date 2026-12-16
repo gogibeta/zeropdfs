@@ -1534,3 +1534,7 @@ htaccess-generator, nginx-config-generator, license-generator, resignation-lette
 ## Batch 203 (2026-12-16) — competitor gaps: 6 new tools
 
 dockerfile-generator, docker-compose-generator, systemd-service-generator, github-actions-generator, editorconfig-generator, tsconfig-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (docker-run converter only converts an existing command; no Dockerfile, from-scratch Compose, systemd unit, GitHub Actions workflow, .editorconfig or tsconfig generator existed). 1478 tools, sitemap 1625. Production c3f6bd62, live-verified PASS 6/6. See `muse changes/203rd-changes.md`.
+
+## Batch 204 (2026-12-16) — competitor gaps: 6 new tools
+
+makefile-generator, prettier-config-generator, eslint-config-generator, gitattributes-generator, kubernetes-deployment-generator, gitlab-ci-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Makefile, Prettier, ESLint, .gitattributes, Kubernetes manifest or GitLab CI generator existed). 1484 tools, sitemap 1631. Production 6bba7342, live-verified PASS 6/6. See `muse changes/204th-changes.md`.
