@@ -11337,6 +11337,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate an Istio VirtualService YAML routing a host to a service with retries.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "kong-config-generator",
+    "name": "Kong Config Generator",
+    "desc": "Generate a Kong declarative YAML routing a host and path to an upstream with rate limiting.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fluentd-config-generator",
+    "name": "Fluentd Config Generator",
+    "desc": "Generate a Fluentd config tailing JSON logs and forwarding tagged records with a file buffer.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "filebeat-config-generator",
+    "name": "Filebeat Config Generator",
+    "desc": "Generate a Filebeat YAML harvesting log files into an Elasticsearch service index.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "opentelemetry-collector-generator",
+    "name": "OpenTelemetry Collector Generator",
+    "desc": "Generate an OpenTelemetry Collector YAML receiving OTLP traces, metrics and logs.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tempo-config-generator",
+    "name": "Tempo Config Generator",
+    "desc": "Generate a Grafana Tempo YAML receiving OTLP traces with S3 block storage and retention.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "thanos-config-generator",
+    "name": "Thanos Config Generator",
+    "desc": "Generate a Thanos S3 object-store YAML with sidecar, store and compactor commands.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
