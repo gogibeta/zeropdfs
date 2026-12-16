@@ -10204,6 +10204,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Flag long and passive sentences one by one and swap heavy words for plain ones in an improved draft.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "bingo-card-generator",
+    "name": "Bingo Card Generator",
+    "desc": "Printable 5x5 bingo cards from your own word list or classic 1-75 numbers, every card different, free centre.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "clip-path-generator",
+    "name": "CSS Clip-Path Generator",
+    "desc": "Hexagon, arrow, star, circle and more shapes as one CSS clip-path line, with live preview and copyable CSS.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "css-grid-generator",
+    "name": "CSS Grid Generator",
+    "desc": "Columns, rows and gap into copyable CSS grid code with matching HTML cells and a responsive minimum cell width.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "css-loader-generator",
+    "name": "CSS Loader Generator",
+    "desc": "Pure-CSS loading spinners - ring, bouncing dots, bars or pulse - sized and coloured, keyframes included.",
+    "category": "CSS & Color Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "late-fee-calculator",
+    "name": "Late Fee Calculator",
+    "desc": "Flat fee plus monthly interest on a late invoice after the grace period, with the cost of each extra day.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "recipe-scaler",
+    "name": "Recipe Scaler",
+    "desc": "Scale ingredient quantities between serving counts, fractions kept as kitchen fractions, other lines untouched.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
