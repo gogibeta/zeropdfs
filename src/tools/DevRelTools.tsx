@@ -49468,6 +49468,290 @@ function ToggleCaseTool190() {
 }
 
 
+
+/* ============================================================
+   Batch 191 — brokefounder + utils.sbs gaps (watchdog resume).
+   Dedupe by function against our 1400 tools: cpc/cpm/ctr/roas are
+   single-metric calculators and ad-budget-planner forecasts from
+   CPC + CVR (none reads actual funnel results); the SaaS churn
+   tool only derives ARR/lifetime/LTV from a churn % (no customer
+   vs revenue churn, GRR or NRR); lorem-ipsum takes paragraphs x
+   words (cannot ask for an exact sentence count); api-key and
+   random-string make one generic string (no format choice, batch
+   or entropy); linkedin-post-formatter is LinkedIn-only Unicode
+   bold (no cross-platform cleanup or hashtag handling);
+   readability-score-checker scores text (no per-sentence fix list
+   or word swaps). cidr-calculator = subnet-calculator and
+   business-days = workdays-calculator — SAME, skipped.
+   Six PARTIAL gaps, building only the missing part, all
+   on-device with a built-in sample.
+   ============================================================ */
+
+const ADMETRICS_EX191 = { impressions: 50000, clicks: 1500, conversions: 75, spend: 3000, revenue: 11250 };
+function AdMetricsTool191() {
+  const [st, setSt] = useLocal120('zp-ad-metrics-191', ADMETRICS_EX191);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const imp191 = Math.max(0, Number(st.impressions) || 0);
+  const clk191 = Math.max(0, Number(st.clicks) || 0);
+  const cnv191 = Math.max(0, Number(st.conversions) || 0);
+  const spend191 = Math.max(0, Number(st.spend) || 0);
+  const rev191 = Math.max(0, Number(st.revenue) || 0);
+  const money191 = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pct191 = (n: number) => (Math.round(n * 100) / 100).toString() + '%';
+  const ctr191 = imp191 > 0 ? (clk191 / imp191) * 100 : 0;
+  const cpc191 = clk191 > 0 ? spend191 / clk191 : 0;
+  const cpm191 = imp191 > 0 ? (spend191 / imp191) * 1000 : 0;
+  const cvr191 = clk191 > 0 ? (cnv191 / clk191) * 100 : 0;
+  const cpa191 = cnv191 > 0 ? spend191 / cnv191 : 0;
+  const roas191 = spend191 > 0 ? rev191 / spend191 : 0;
+  const aov191 = cnv191 > 0 ? rev191 / cnv191 : 0;
+  const report191 = [
+    'Ad metrics — actual funnel results',
+    'Impressions ' + imp191.toLocaleString('en-US') + ' -> clicks ' + clk191.toLocaleString('en-US') + ' -> conversions ' + cnv191.toLocaleString('en-US'),
+    'CTR ' + pct191(ctr191) + ' | CPC ' + money191(cpc191) + ' | CPM ' + money191(cpm191),
+    'Conversion rate ' + pct191(cvr191) + ' | Cost per conversion ' + money191(cpa191),
+    'Revenue ' + money191(rev191) + ' on ' + money191(spend191) + ' spend = ' + roas191.toFixed(2) + 'x ROAS, ' + money191(rev191 - spend191) + ' gross profit, ' + money191(aov191) + ' average order value',
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Read a finished campaign as one funnel: impressions to clicks to conversions, with CTR, CPC, CPM, conversion rate, cost per conversion and ROAS together — the numbers single-metric calculators make you stitch up by hand.</p>
+      <p className="text-sm" role="status"><strong>Ad metrics ready — {pct191(ctr191)} CTR, {money191(cpc191)} CPC, {money191(cpa191)} per conversion, {roas191.toFixed(2)}× ROAS</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Impressions"><input type="number" min="0" className={inputCls} value={String(st.impressions ?? '')} onChange={(e) => set('impressions', e.target.value)} /></Field>
+        <Field label="Clicks"><input type="number" min="0" className={inputCls} value={String(st.clicks ?? '')} onChange={(e) => set('clicks', e.target.value)} /></Field>
+        <Field label="Conversions"><input type="number" min="0" className={inputCls} value={String(st.conversions ?? '')} onChange={(e) => set('conversions', e.target.value)} /></Field>
+        <Field label="Ad spend ($)"><input type="number" min="0" className={inputCls} value={String(st.spend ?? '')} onChange={(e) => set('spend', e.target.value)} /></Field>
+        <Field label="Revenue from conversions ($)"><input type="number" min="0" className={inputCls} value={String(st.revenue ?? '')} onChange={(e) => set('revenue', e.target.value)} /></Field>
+      </div>
+      <Output label="Funnel report — updates as you type" text={report191} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report191} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ADMETRICS_EX191)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">ROAS above 1× only means revenue beat ad spend — product cost, fees and refunds still come out of it. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CHURN_EX191 = { startCustomers: 1000, churnedCustomers: 40, newCustomers: 120, startMrr: 50000, churnedMrr: 1800, contractionMrr: 700, expansionMrr: 3200 };
+function ChurnTool191() {
+  const [st, setSt] = useLocal120('zp-churn-191', CHURN_EX191);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const n191 = (k: string) => Math.max(0, Number(st[k]) || 0);
+  const money191 = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+  const pct191 = (n: number) => (Math.round(n * 10) / 10).toString() + '%';
+  const custChurn191 = n191('startCustomers') > 0 ? (n191('churnedCustomers') / n191('startCustomers')) * 100 : 0;
+  const endCust191 = n191('startCustomers') - n191('churnedCustomers') + n191('newCustomers');
+  const lost191 = n191('churnedMrr') + n191('contractionMrr');
+  const grr191 = n191('startMrr') > 0 ? ((n191('startMrr') - lost191) / n191('startMrr')) * 100 : 0;
+  const nrr191 = n191('startMrr') > 0 ? ((n191('startMrr') - lost191 + n191('expansionMrr')) / n191('startMrr')) * 100 : 0;
+  const endMrr191 = n191('startMrr') - lost191 + n191('expansionMrr');
+  const report191 = [
+    'Churn and retention for the period',
+    'Customers: ' + n191('startCustomers').toLocaleString('en-US') + ' start, ' + n191('churnedCustomers').toLocaleString('en-US') + ' churned (' + pct191(custChurn191) + '), ' + n191('newCustomers').toLocaleString('en-US') + ' new, ' + endCust191.toLocaleString('en-US') + ' end',
+    'MRR: ' + money191(n191('startMrr')) + ' start, -' + money191(n191('churnedMrr')) + ' churn, -' + money191(n191('contractionMrr')) + ' contraction, +' + money191(n191('expansionMrr')) + ' expansion = ' + money191(endMrr191) + ' before new logos',
+    'Gross revenue retention ' + pct191(grr191) + ' | Net revenue retention ' + pct191(nrr191),
+    nrr191 >= 100 ? 'Expansion covers everything lost — the existing base grows on its own.' : 'The existing base shrinks without new sales — expansion is not covering churn and contraction.',
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Customer churn and revenue churn are different leaks. Enter one period: who left, what revenue left with them, what shrank, and what expanded — gross and net revenue retention fall out of it.</p>
+      <p className="text-sm" role="status"><strong>Churn ready — {pct191(custChurn191)} customer churn, {pct191(grr191)} gross revenue retention, {pct191(nrr191)} net revenue retention</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Customers at start"><input type="number" min="0" className={inputCls} value={String(st.startCustomers ?? '')} onChange={(e) => set('startCustomers', e.target.value)} /></Field>
+        <Field label="Customers churned"><input type="number" min="0" className={inputCls} value={String(st.churnedCustomers ?? '')} onChange={(e) => set('churnedCustomers', e.target.value)} /></Field>
+        <Field label="New customers"><input type="number" min="0" className={inputCls} value={String(st.newCustomers ?? '')} onChange={(e) => set('newCustomers', e.target.value)} /></Field>
+        <Field label="MRR at start ($)"><input type="number" min="0" className={inputCls} value={String(st.startMrr ?? '')} onChange={(e) => set('startMrr', e.target.value)} /></Field>
+        <Field label="MRR lost to churn ($)"><input type="number" min="0" className={inputCls} value={String(st.churnedMrr ?? '')} onChange={(e) => set('churnedMrr', e.target.value)} /></Field>
+        <Field label="MRR lost to downgrades ($)"><input type="number" min="0" className={inputCls} value={String(st.contractionMrr ?? '')} onChange={(e) => set('contractionMrr', e.target.value)} /></Field>
+        <Field label="MRR gained from expansion ($)"><input type="number" min="0" className={inputCls} value={String(st.expansionMrr ?? '')} onChange={(e) => set('expansionMrr', e.target.value)} /></Field>
+      </div>
+      <Output label="Retention report — updates as you type" text={report191} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report191} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CHURN_EX191)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">New-logo revenue is excluded from retention on purpose — GRR and NRR measure only the customers you started with. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const LOREMSENT_EX191 = { sentences: 5, seed: 191 };
+const LOREM_WORDS191 = 'lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud exercitation ullamco laboris nisi aliquip ex ea commodo consequat duis aute irure in reprehenderit voluptate velit esse cillum fugiat nulla pariatur excepteur sint occaecat cupidatat non proident sunt culpa qui officia deserunt mollit anim id est laborum'.split(' ');
+function LoremSentencesTool191() {
+  const [st, setSt] = useLocal120('zp-lorem-sentences-191', LOREMSENT_EX191);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const count191 = Math.min(100, Math.max(1, Math.round(Number(st.sentences) || 1)));
+  let seed191 = (Number(st.seed) || 191) >>> 0;
+  const rand191 = () => { seed191 = (seed191 + 0x6d2b79f5) >>> 0; let t = seed191; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const made191: string[] = [];
+  let words191 = 0;
+  for (let i = 0; i < count191; i++) {
+    const len191 = 7 + Math.floor(rand191() * 8);
+    const parts191: string[] = [];
+    for (let j = 0; j < len191; j++) parts191.push(LOREM_WORDS191[Math.floor(rand191() * LOREM_WORDS191.length)]);
+    words191 += len191;
+    const s191 = parts191.join(' ');
+    made191.push(s191.charAt(0).toUpperCase() + s191.slice(1) + '.');
+  }
+  const text191 = made191.join(' ');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Placeholder copy by exact sentence count — for filling a card, a table cell or a layout that needs five sentences, not three paragraphs of roughly fifty words.</p>
+      <p className="text-sm" role="status"><strong>Lorem ready — {count191} sentences, {words191} words</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Sentences"><input type="number" min="1" max="100" className={inputCls} value={String(st.sentences ?? '')} onChange={(e) => set('sentences', e.target.value)} /></Field>
+        <Field label="Seed (same seed, same text)"><input type="number" className={inputCls} value={String(st.seed ?? '')} onChange={(e) => set('seed', e.target.value)} /></Field>
+      </div>
+      <Output label="Lorem sentences" text={text191} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text191} label="Copy sentences" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => set('seed', (Number(st.seed) || 191) + 1)}>Generate different sentences</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(LOREMSENT_EX191)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Each sentence runs 7–14 words. The seed makes the same text come back for screenshots and tests. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const TOKEN_EX191 = { format: 'base64url', length: 32, count: 5, prefix: '' };
+const TOKEN_SETS191: Record<string, string> = {
+  base64url: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_',
+  hex: '0123456789abcdef',
+  alphanumeric: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',
+  numeric: '0123456789',
+};
+function RandomTokenTool191() {
+  const [st, setSt] = useLocal120('zp-random-token-191', TOKEN_EX191);
+  const [tokens191, setTokens191] = useState<string[]>([]);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const fmt191 = TOKEN_SETS191[String(st.format)] ? String(st.format) : 'base64url';
+  const len191 = Math.min(256, Math.max(4, Math.round(Number(st.length) || 32)));
+  const count191 = Math.min(100, Math.max(1, Math.round(Number(st.count) || 1)));
+  const bits191 = Math.floor(len191 * Math.log2(TOKEN_SETS191[fmt191].length));
+  const make191 = () => {
+    const chars191 = TOKEN_SETS191[fmt191];
+    const out191: string[] = [];
+    for (let i = 0; i < count191; i++) {
+      const buf191 = new Uint32Array(len191);
+      crypto.getRandomValues(buf191);
+      let tok191 = '';
+      for (let j = 0; j < len191; j++) tok191 += chars191[buf191[j] % chars191.length];
+      out191.push(String(st.prefix || '') + tok191);
+    }
+    setTokens191(out191);
+  };
+  useEffect(() => { make191(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [fmt191, len191, count191, st.prefix]);
+  const text191 = tokens191.join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Batch random tokens in the format your system expects — base64url for URLs, hex for hashes and keys, alphanumeric for codes people might type — generated with the browser crypto RNG, never sent anywhere.</p>
+      <p className="text-sm" role="status"><strong>Tokens ready — {count191} {fmt191} tokens, {len191} characters each, about {bits191} bits each</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Format">
+          <select className={inputCls} value={fmt191} onChange={(e) => set('format', e.target.value)}>
+            <option value="base64url">Base64url (URL-safe)</option>
+            <option value="hex">Hex</option>
+            <option value="alphanumeric">Alphanumeric</option>
+            <option value="numeric">Numeric</option>
+          </select>
+        </Field>
+        <Field label="Characters per token"><input type="number" min="4" max="256" className={inputCls} value={String(st.length ?? '')} onChange={(e) => set('length', e.target.value)} /></Field>
+        <Field label="How many tokens"><input type="number" min="1" max="100" className={inputCls} value={String(st.count ?? '')} onChange={(e) => set('count', e.target.value)} /></Field>
+        <Field label="Prefix (optional, e.g. sk_)"><input className={inputCls} value={String(st.prefix || '')} onChange={(e) => set('prefix', e.target.value)} /></Field>
+      </div>
+      <Output label="Tokens — fresh set on every change" text={text191} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text191} label="Copy tokens" />
+        <DlBtn text={text191 + '\n'} filename="tokens.txt" label="Download tokens" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={make191}>Generate a fresh set</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TOKEN_EX191)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Aim for at least 128 bits for anything secret. Tokens are not saved — only the settings are, in this browser.</p>
+    </div>
+  );
+}
+
+const SOCIALPOST_EX191 = { post: 'We shipped saved views today.   \n\n\nFaster dashboards, cleaner exports, and one less spreadsheet to maintain. #buildinpublic #saas\n\nTry it and tell us what breaks first.' };
+function SocialPostFormatterTool191() {
+  const [st, setSt] = useLocal120('zp-social-post-191', SOCIALPOST_EX191);
+  const raw191 = String(st.post || '');
+  const tags191 = raw191.match(/#[\p{L}\p{N}_]+/gu) || [];
+  const body191 = raw191
+    .replace(/#[\p{L}\p{N}_]+/gu, '')
+    .split('\n').map((l) => l.replace(/[ \t]+$/g, '').replace(/ {2,}/g, ' ').trim()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
+  const formatted191 = tags191.length > 0 ? body191 + '\n\n' + tags191.join(' ') : body191;
+  const chars191 = formatted191.length;
+  const fits191 = [chars191 <= 280 ? 'X' : '', chars191 <= 3000 ? 'LinkedIn' : '', chars191 <= 2200 ? 'Instagram' : ''].filter(Boolean);
+  const fitsText191 = fits191.length === 3 ? 'fits X, LinkedIn and Instagram' : fits191.length > 0 ? 'fits ' + fits191.join(' and ') + ' only' : 'too long for X, LinkedIn and Instagram';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Clean a draft post for every platform at once: trailing spaces and triple blank lines removed, hashtags gathered into one block at the end, and the length checked against X, LinkedIn and Instagram limits.</p>
+      <p className="text-sm" role="status"><strong>Post formatted — {chars191} characters, {tags191.length} hashtags moved to the end, {fitsText191}</strong>.</p>
+      <Field label="Draft post">
+        <textarea className="input-field text-sm" rows={7} value={raw191} onChange={(e) => setSt({ ...st, post: e.target.value })} />
+      </Field>
+      <Output label="Formatted post" text={formatted191} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={formatted191} label="Copy formatted post" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SOCIALPOST_EX191)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Limits checked: X 280, Instagram 2,200, LinkedIn 3,000 characters. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const READIMPROVE_EX191 = { text: 'Our team will utilize the new dashboard in order to facilitate faster reporting for every customer. The report was generated by the system every morning. It is important to note that approximately twelve additional checks were completed by the platform before the final summary was sent to managers who had requested a detailed breakdown of the weekly numbers for their regional teams.' };
+const SWAPS191: Record<string, string> = {
+  utilize: 'use', facilitate: 'help', 'in order to': 'to', approximately: 'about',
+  additional: 'more', commence: 'start', purchase: 'buy', demonstrate: 'show',
+  sufficient: 'enough', numerous: 'many', therefore: 'so', however: 'but',
+};
+function ReadabilityImproverTool191() {
+  const [st, setSt] = useLocal120('zp-readability-improver-191', READIMPROVE_EX191);
+  const text191 = String(st.text || '');
+  const sentences191 = text191.split(/(?<=[.!?])\s+/).map((s) => s.trim()).filter(Boolean);
+  const passive191 = (s: string) => /\b(is|are|was|were|be|been|being)\s+(\w+ed|done|made|sent|given|taken|shown|written)\b/i.test(s);
+  let long191 = 0;
+  let passiveCount191 = 0;
+  const lines191 = sentences191.map((s, i) => {
+    const words191 = s.split(/\s+/).filter(Boolean).length;
+    const flags191: string[] = [];
+    if (words191 > 25) { flags191.push('long (' + words191 + ' words) — split it'); long191++; }
+    if (passive191(s)) { flags191.push('passive voice — name who did it'); passiveCount191++; }
+    return 'Sentence ' + (i + 1) + ' (' + words191 + ' words): ' + (flags191.length > 0 ? flags191.join('; ') : 'fine');
+  });
+  let improved191 = text191;
+  const swapLines191: string[] = [];
+  for (const [from191, to191] of Object.entries(SWAPS191)) {
+    const re191 = new RegExp('\\b' + from191.replace(/ /g, '\\s+') + '\\b', 'gi');
+    const hits191 = (improved191.match(re191) || []).length;
+    if (hits191 > 0) {
+      swapLines191.push(from191 + ' -> ' + to191 + (hits191 > 1 ? ' (' + hits191 + 'x)' : ''));
+      improved191 = improved191.replace(re191, (m) => (m.charAt(0) === m.charAt(0).toUpperCase() ? to191.charAt(0).toUpperCase() + to191.slice(1) : to191));
+    }
+  }
+  const report191 = lines191.concat(['', 'Word swaps applied: ' + (swapLines191.length > 0 ? swapLines191.join(', ') : 'none')]).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A score tells you the text is hard; this tells you which sentence to fix. Long sentences and passive voice are flagged one by one, and heavy words are swapped for plain ones in the improved draft.</p>
+      <p className="text-sm" role="status"><strong>Readability checked — {sentences191.length} sentences, {long191} long, {passiveCount191} passive, {swapLines191.length} word swaps suggested</strong>.</p>
+      <Field label="Your text">
+        <textarea className="input-field text-sm" rows={7} value={text191} onChange={(e) => setSt({ ...st, text: e.target.value })} />
+      </Field>
+      <Output label="Sentence-by-sentence fix list" text={report191} />
+      <Output label="Improved draft (word swaps applied)" text={improved191} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={improved191} label="Copy improved draft" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(READIMPROVE_EX191)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only the word swaps are applied for you — splitting long sentences and un-passiving still need a human. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -49986,6 +50270,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'remove-empty-rows': return <RemoveEmptyRowsTool190 />;
     case 'html-to-text': return <HtmlToTextTool190 />;
     case 'toggle-case-converter': return <ToggleCaseTool190 />;
+    case 'ad-metrics-calculator': return <AdMetricsTool191 />;
+    case 'churn-calculator': return <ChurnTool191 />;
+    case 'lorem-sentences-generator': return <LoremSentencesTool191 />;
+    case 'random-token-generator': return <RandomTokenTool191 />;
+    case 'social-post-formatter': return <SocialPostFormatterTool191 />;
+    case 'readability-improver': return <ReadabilityImproverTool191 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
