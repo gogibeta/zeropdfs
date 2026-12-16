@@ -51129,6 +51129,345 @@ function PayStubTool196() {
 }
 
 
+const MATRIX_EX197 = { a: '1 2; 3 4', b: '5 6; 7 8', op: 'multiply' };
+function MatrixTool197() {
+  const [st, setSt] = useLocal120('zp-matrix-197', MATRIX_EX197);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const parse197 = (s: any) => {
+    const rows197 = String(s || '').split(/[;\n]+/).map((r) => r.trim()).filter(Boolean)
+      .map((r) => r.split(/[\s,]+/).filter(Boolean).map(Number));
+    if (!rows197.length || rows197.some((r) => !r.length || r.some((v) => !Number.isFinite(v)))) return null;
+    if (rows197.some((r) => r.length !== rows197[0].length)) return null;
+    return rows197;
+  };
+  const A197 = parse197(st.a);
+  const B197 = parse197(st.b);
+  const op197 = String(st.op || 'multiply');
+  const fmtM197 = (m: number[][]) => m.map((r) => r.map((v) => String(Math.round(v * 1e10) / 1e10)).join(' ')).join('; ');
+  let result197: number[][] | null = null;
+  let err197 = '';
+  if (!A197) err197 = 'Matrix A is not a rectangle of numbers — rows separated by ; or new lines, values by spaces.';
+  else if (op197 === 'transpose') result197 = A197[0].map((_, j) => A197.map((r) => r[j]));
+  else if (op197 === 'determinant' || op197 === 'inverse') {
+    if (A197.length !== A197[0].length || A197.length > 3) err197 = 'Determinant and inverse here need a square matrix up to 3×3.';
+    else {
+      const det197 = A197.length === 1 ? A197[0][0]
+        : A197.length === 2 ? A197[0][0] * A197[1][1] - A197[0][1] * A197[1][0]
+        : A197[0][0] * (A197[1][1] * A197[2][2] - A197[1][2] * A197[2][1])
+          - A197[0][1] * (A197[1][0] * A197[2][2] - A197[1][2] * A197[2][0])
+          + A197[0][2] * (A197[1][0] * A197[2][1] - A197[1][1] * A197[2][0]);
+      if (op197 === 'determinant') result197 = [[det197]];
+      else if (det197 === 0) err197 = 'This matrix is singular (determinant 0), so it has no inverse.';
+      else if (A197.length === 1) result197 = [[1 / A197[0][0]]];
+      else if (A197.length === 2) result197 = [[A197[1][1] / det197, -A197[0][1] / det197], [-A197[1][0] / det197, A197[0][0] / det197]];
+      else {
+        const m197 = A197;
+        const cof197 = (i: number, j: number) => {
+          const sub197 = m197.filter((_, ri) => ri !== i).map((r) => r.filter((_, ci) => ci !== j));
+          return ((i + j) % 2 === 0 ? 1 : -1) * (sub197[0][0] * sub197[1][1] - sub197[0][1] * sub197[1][0]);
+        };
+        result197 = [0, 1, 2].map((i) => [0, 1, 2].map((j) => cof197(j, i) / det197));
+      }
+    }
+  } else if (!B197) err197 = 'Matrix B is not a rectangle of numbers.';
+  else if (op197 === 'add' || op197 === 'subtract') {
+    if (A197.length !== B197.length || A197[0].length !== B197[0].length) err197 = 'Add and subtract need matrices of the same size.';
+    else result197 = A197.map((r, i) => r.map((v, j) => op197 === 'add' ? v + B197[i][j] : v - B197[i][j]));
+  } else {
+    if (A197[0].length !== B197.length) err197 = 'Multiply needs A columns = B rows (' + A197[0].length + ' ≠ ' + B197.length + ').';
+    else result197 = A197.map((r) => B197[0].map((_, j) => r.reduce((s, v, k) => s + v * B197[k][j], 0)));
+  }
+  const opLabel197 = op197 === 'multiply' ? 'A × B' : op197 === 'add' ? 'A + B' : op197 === 'subtract' ? 'A − B' : op197 === 'transpose' ? 'A transpose' : op197 === 'determinant' ? 'det(A)' : 'A inverse';
+  const text197 = result197
+    ? 'A = [' + fmtM197(A197 as number[][]) + ']' + (B197 && (op197 === 'multiply' || op197 === 'add' || op197 === 'subtract') ? '\nB = [' + fmtM197(B197) + ']' : '') + '\n' + opLabel197 + ' = [' + fmtM197(result197) + ']'
+    : err197;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Add, subtract and multiply matrices, or take the transpose, determinant and inverse of A. Rows separated by semicolons or new lines, values by spaces — up to 3×3 for determinant and inverse.</p>
+      <p className="text-sm" role="status"><strong>{result197 ? 'Matrix ready — ' + opLabel197 + ' = [' + fmtM197(result197) + ']' : 'Matrix needs fixing'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Matrix A"><input type="text" className={inputCls} value={String(st.a ?? '')} onChange={(e) => set('a', e.target.value)} /></Field>
+        <Field label="Matrix B"><input type="text" className={inputCls} value={String(st.b ?? '')} onChange={(e) => set('b', e.target.value)} /></Field>
+        <Field label="Operation"><select className={inputCls} value={op197} onChange={(e) => set('op', e.target.value)}>
+          <option value="multiply">Multiply A × B</option><option value="add">Add A + B</option><option value="subtract">Subtract A − B</option>
+          <option value="transpose">Transpose A</option><option value="determinant">Determinant of A</option><option value="inverse">Inverse of A</option>
+        </select></Field>
+      </div>
+      <Output label="Result" text={text197} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text197} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MATRIX_EX197)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Multiplication is row-by-column: each result cell is a row of A dotted with a column of B. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const GRAPH_EX197 = { expr: 'x^2-2*x+1', xmin: -5, xmax: 5 };
+function GraphingTool197() {
+  const [st, setSt] = useLocal120('zp-graphing-197', GRAPH_EX197);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const evalAt197 = (src: string, x: number): number => {
+    let pos197 = 0;
+    const peek197 = () => src[pos197] || '';
+    const parseExpr197 = (): number => {
+      let v197 = parseTerm197();
+      while (peek197() === '+' || peek197() === '-') { const o197 = src[pos197++]; const r197 = parseTerm197(); v197 = o197 === '+' ? v197 + r197 : v197 - r197; }
+      return v197;
+    };
+    const parseTerm197 = (): number => {
+      let v197 = parseFactor197();
+      while (peek197() === '*' || peek197() === '/') { const o197 = src[pos197++]; const r197 = parseFactor197(); v197 = o197 === '*' ? v197 * r197 : v197 / r197; }
+      return v197;
+    };
+    const parseFactor197 = (): number => {
+      const base197 = parseAtom197();
+      if (peek197() === '^') { pos197++; return Math.pow(base197, parseFactor197()); }
+      return base197;
+    };
+    const parseAtom197 = (): number => {
+      if (peek197() === '-') { pos197++; return -parseAtom197(); }
+      if (peek197() === '+') { pos197++; return parseAtom197(); }
+      if (peek197() === '(') { pos197++; const v197 = parseExpr197(); if (peek197() === ')') pos197++; return v197; }
+      const rest197 = src.slice(pos197);
+      const num197 = rest197.match(/^\d*\.?\d+(?:e[+-]?\d+)?/);
+      if (num197) { pos197 += num197[0].length; return Number(num197[0]); }
+      const fn197 = rest197.match(/^(sin|cos|tan|sqrt|log|ln|abs|exp)\(/);
+      if (fn197) {
+        pos197 += fn197[0].length;
+        const arg197 = parseExpr197();
+        if (peek197() === ')') pos197++;
+        const fns197: Record<string, (n: number) => number> = { sin: Math.sin, cos: Math.cos, tan: Math.tan, sqrt: Math.sqrt, log: Math.log10, ln: Math.log, abs: Math.abs, exp: Math.exp };
+        return fns197[fn197[1]](arg197);
+      }
+      if (rest197.startsWith('pi')) { pos197 += 2; return Math.PI; }
+      if (peek197() === 'x') { pos197++; return x; }
+      if (peek197() === 'e') { pos197++; return Math.E; }
+      pos197++;
+      return NaN;
+    };
+    const out197 = parseExpr197();
+    return pos197 >= src.length ? out197 : NaN;
+  };
+  const src197 = String(st.expr || '').replace(/\s+/g, '').toLowerCase();
+  const xmin197 = Number(st.xmin);
+  const xmax197 = Number(st.xmax);
+  const rangeOk197 = Number.isFinite(xmin197) && Number.isFinite(xmax197) && xmax197 > xmin197;
+  const pts197: { x: number; y: number }[] = [];
+  if (rangeOk197 && src197) {
+    for (let i197 = 0; i197 <= 200; i197++) {
+      const x197 = xmin197 + (xmax197 - xmin197) * i197 / 200;
+      const y197 = evalAt197(src197, x197);
+      if (Number.isFinite(y197)) pts197.push({ x: x197, y: y197 });
+    }
+  }
+  const valid197 = pts197.length > 10;
+  const ys197 = pts197.map((p) => p.y).sort((a, b) => a - b);
+  const yLo197 = valid197 ? ys197[Math.floor(ys197.length * 0.02)] : -5;
+  const yHi197 = valid197 ? ys197[Math.ceil(ys197.length * 0.98) - 1] : 5;
+  const yMin197 = Math.min(yLo197, 0);
+  const yMax197 = Math.max(yHi197, 0) === yMin197 ? yMin197 + 1 : Math.max(yHi197, 0);
+  const W197 = 600;
+  const H197 = 360;
+  const sx197 = (x: number) => (x - xmin197) / (xmax197 - xmin197) * W197;
+  const sy197 = (y: number) => H197 - (y - yMin197) / (yMax197 - yMin197) * H197;
+  const path197 = pts197.filter((p) => p.y >= yMin197 - (yMax197 - yMin197) && p.y <= yMax197 + (yMax197 - yMin197))
+    .map((p, i) => (i === 0 ? 'M' : 'L') + sx197(p.x).toFixed(1) + ' ' + sy197(Math.max(yMin197, Math.min(yMax197, p.y))).toFixed(1)).join(' ');
+  const y0_197 = valid197 ? evalAt197(src197, 0) : NaN;
+  const round197 = (v: number) => Math.round(v * 1e6) / 1e6;
+  const text197 = valid197
+    ? 'y = ' + src197 + '\nPlotted for x from ' + xmin197 + ' to ' + xmax197 + '\ny at x = 0: ' + (Number.isFinite(y0_197) ? round197(y0_197) : 'undefined') +
+      '\nSample points: ' + [-2, -1, 0, 1, 2].filter((x) => x >= xmin197 && x <= xmax197).map((x) => '(' + x + ', ' + round197(evalAt197(src197, x)) + ')').join(' ')
+    : 'Type a function of x using + - * / ^, brackets, sin cos tan sqrt log ln abs exp, pi and e — for example x^2-2*x+1 or sin(x).';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Plot y as a function of x. Use + − * / ^, brackets, sin, cos, tan, sqrt, log, ln, abs, exp, pi and e — write multiplication out, like 2*x.</p>
+      <p className="text-sm" role="status"><strong>{valid197 ? 'Graph ready — y = ' + src197 + ' plotted from x = ' + xmin197 + ' to ' + xmax197 + ', y at x = 0 is ' + round197(y0_197) : 'Graph needs a function of x'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Function y ="><input type="text" className={inputCls} value={String(st.expr ?? '')} onChange={(e) => set('expr', e.target.value)} /></Field>
+        <Field label="x from"><input type="number" step="any" className={inputCls} value={String(st.xmin ?? '')} onChange={(e) => set('xmin', e.target.value)} /></Field>
+        <Field label="x to"><input type="number" step="any" className={inputCls} value={String(st.xmax ?? '')} onChange={(e) => set('xmax', e.target.value)} /></Field>
+      </div>
+      {valid197 ? (
+        <svg viewBox={'0 0 ' + W197 + ' ' + H197} className="w-full rounded-lg border border-[#e2e2e6] dark:border-[#323238]" role="img" aria-label={'Graph of y = ' + src197}>
+          {xmin197 < 0 && xmax197 > 0 ? <line x1={sx197(0)} y1={0} x2={sx197(0)} y2={H197} stroke="currentColor" strokeOpacity="0.35" /> : null}
+          {yMin197 < 0 && yMax197 > 0 ? <line x1={0} y1={sy197(0)} x2={W197} y2={sy197(0)} stroke="currentColor" strokeOpacity="0.35" /> : null}
+          <path d={path197} fill="none" stroke="#3a95f5" strokeWidth="2.5" />
+        </svg>
+      ) : null}
+      <Output label="Points" text={text197} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text197} label="Copy points" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(GRAPH_EX197)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The y scale fits the middle of the curve so one spike does not flatten the rest. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CUBEROOT_EX197 = { n: 512 };
+function CubeRootTool197() {
+  const [st, setSt] = useLocal120('zp-cube-root-197', CUBEROOT_EX197);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const n197 = Number(st.n);
+  const valid197 = st.n !== '' && Number.isFinite(n197);
+  const root197 = valid197 ? Math.cbrt(n197) : NaN;
+  const near197 = Math.round(root197);
+  const perfect197 = valid197 && near197 * near197 * near197 === n197;
+  const round197 = (v: number) => Math.round(v * 1e10) / 1e10;
+  const text197 = valid197
+    ? '∛' + n197 + ' = ' + round197(root197) + '\n' + round197(root197) + '³ = ' + round197(root197 * root197 * root197) +
+      (perfect197 ? '\n' + n197 + ' is a perfect cube: ' + near197 + '³ = ' + n197 + '.' : '\nNearest perfect cubes: ' + (near197 - 1) + '³ = ' + Math.pow(near197 - 1, 3) + ', ' + near197 + '³ = ' + Math.pow(near197, 3) + ', ' + (near197 + 1) + '³ = ' + Math.pow(near197 + 1, 3) + '.')
+    : 'Enter a number — negative numbers have a real cube root too.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">The cube root of a number is the value that cubed gives it back. Unlike square roots, negative numbers have a real cube root.</p>
+      <p className="text-sm" role="status"><strong>{valid197 ? 'Cube root ready — ∛' + n197 + ' = ' + round197(root197) + (perfect197 ? ', a perfect cube' : '') : 'Cube root needs a number'}</strong>.</p>
+      <Field label="Number"><input type="number" step="any" className={inputCls} value={String(st.n ?? '')} onChange={(e) => set('n', e.target.value)} /></Field>
+      <Output label="Cube root" text={text197} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text197} label="Copy cube root" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CUBEROOT_EX197)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const SQRT_EX197 = { n: 72 };
+function SquareRootTool197() {
+  const [st, setSt] = useLocal120('zp-square-root-197', SQRT_EX197);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const n197 = Number(st.n);
+  const valid197 = st.n !== '' && Number.isFinite(n197);
+  const root197 = valid197 && n197 >= 0 ? Math.sqrt(n197) : NaN;
+  let simp197 = '';
+  if (valid197 && Number.isInteger(n197) && n197 > 0) {
+    let inside197 = n197;
+    let outside197 = 1;
+    for (let f197 = 2; f197 * f197 <= inside197; f197++) {
+      while (inside197 % (f197 * f197) === 0) { inside197 /= f197 * f197; outside197 *= f197; }
+    }
+    simp197 = inside197 === 1 ? String(outside197) : (outside197 === 1 ? '√' + inside197 : outside197 + '√' + inside197);
+  }
+  const round197 = (v: number) => Math.round(v * 1e10) / 1e10;
+  const text197 = !valid197 ? 'Enter a number.'
+    : n197 < 0 ? '√' + n197 + ' has no real value — in complex numbers it is ' + round197(Math.sqrt(-n197)) + 'i.'
+    : '√' + n197 + ' = ' + round197(root197) + (simp197 && simp197 !== String(round197(root197)) ? '\nSimplified radical: ' + simp197 : '') +
+      '\n' + round197(root197) + '² = ' + round197(root197 * root197) +
+      '\nNearest perfect squares: ' + Math.pow(Math.floor(root197), 2) + ' and ' + Math.pow(Math.ceil(root197), 2) + '.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Square root with the simplified radical form — √72 is 6√2 — plus the nearest perfect squares either side.</p>
+      <p className="text-sm" role="status"><strong>{valid197 && n197 >= 0 ? 'Square root ready — √' + n197 + ' = ' + round197(root197) + (simp197 ? ' (' + simp197 + ')' : '') : valid197 ? 'Square root of a negative is imaginary' : 'Square root needs a number'}</strong>.</p>
+      <Field label="Number"><input type="number" step="any" className={inputCls} value={String(st.n ?? '')} onChange={(e) => set('n', e.target.value)} /></Field>
+      <Output label="Square root" text={text197} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text197} label="Copy square root" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SQRT_EX197)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const EQUATION_EX197 = { a: 3, b: 5, c: 1, d: 11 };
+function EquationSolverTool197() {
+  const [st, setSt] = useLocal120('zp-equation-197', EQUATION_EX197);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const a197 = Number(st.a);
+  const b197 = Number(st.b);
+  const c197 = Number(st.c);
+  const d197 = Number(st.d);
+  const valid197 = [a197, b197, c197, d197].every((v) => Number.isFinite(v)) && st.a !== '' && st.b !== '' && st.c !== '' && st.d !== '';
+  const round197 = (v: number) => Math.round(v * 1e10) / 1e10;
+  const side197 = (coef: number, cons: number) => (coef === 0 ? String(cons) : (coef === 1 ? 'x' : coef === -1 ? '-x' : coef + 'x') + (cons === 0 ? '' : cons > 0 ? ' + ' + cons : ' - ' + Math.abs(cons)));
+  const eq197 = side197(a197, b197) + ' = ' + side197(c197, d197);
+  let text197 = 'Enter the four numbers in a·x + b = c·x + d.';
+  let status197 = 'Equation needs four numbers';
+  if (valid197 && a197 === c197) {
+    text197 = eq197 + '\nThe x terms cancel (' + a197 + 'x on both sides), leaving ' + b197 + ' = ' + d197 + '.\n' + (b197 === d197 ? 'True for every x — infinitely many solutions.' : 'Never true — no solution.');
+    status197 = b197 === d197 ? 'Equation ready — every x works' : 'Equation ready — no solution';
+  } else if (valid197) {
+    const x197 = (d197 - b197) / (a197 - c197);
+    text197 = eq197 + '\nMove x terms left, numbers right: (' + a197 + ' - ' + c197 + ')x = ' + d197 + ' - ' + b197 +
+      '\n' + round197(a197 - c197) + 'x = ' + round197(d197 - b197) + '\nx = ' + round197(d197 - b197) + ' / ' + round197(a197 - c197) + ' = ' + round197(x197) +
+      '\nCheck: left = ' + round197(a197 * x197 + b197) + ', right = ' + round197(c197 * x197 + d197) + '.';
+    status197 = 'Equation ready — ' + eq197 + ' gives x = ' + round197(x197);
+  }
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Solve a linear equation a·x + b = c·x + d step by step, with the check substituted back in. For quadratics and pairs of equations, use the dedicated solvers.</p>
+      <p className="text-sm" role="status"><strong>{status197}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-4">
+        <Field label="a (left x coefficient)"><input type="number" step="any" className={inputCls} value={String(st.a ?? '')} onChange={(e) => set('a', e.target.value)} /></Field>
+        <Field label="b (left constant)"><input type="number" step="any" className={inputCls} value={String(st.b ?? '')} onChange={(e) => set('b', e.target.value)} /></Field>
+        <Field label="c (right x coefficient)"><input type="number" step="any" className={inputCls} value={String(st.c ?? '')} onChange={(e) => set('c', e.target.value)} /></Field>
+        <Field label="d (right constant)"><input type="number" step="any" className={inputCls} value={String(st.d ?? '')} onChange={(e) => set('d', e.target.value)} /></Field>
+      </div>
+      <Output label="Working" text={text197} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text197} label="Copy working" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(EQUATION_EX197)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const VOLUME_EX197 = { shape: 'box', length: 4, width: 3, height: 2, radius: 2, unit: 'cm' };
+function VolumeTool197() {
+  const [st, setSt] = useLocal120('zp-volume-197', VOLUME_EX197);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const shape197 = String(st.shape || 'box');
+  const L197 = Number(st.length);
+  const Wd197 = Number(st.width);
+  const H197 = Number(st.height);
+  const R197 = Number(st.radius);
+  const unit197 = String(st.unit || 'cm');
+  const needs197: Record<string, { ok: boolean; vol: number; formula: string; name: string }> = {
+    box: { ok: L197 > 0 && Wd197 > 0 && H197 > 0, vol: L197 * Wd197 * H197, formula: 'length × width × height', name: 'Box' },
+    sphere: { ok: R197 > 0, vol: 4 / 3 * Math.PI * Math.pow(R197, 3), formula: '4/3 × π × r³', name: 'Sphere' },
+    cylinder: { ok: R197 > 0 && H197 > 0, vol: Math.PI * R197 * R197 * H197, formula: 'π × r² × height', name: 'Cylinder' },
+    cone: { ok: R197 > 0 && H197 > 0, vol: Math.PI * R197 * R197 * H197 / 3, formula: '1/3 × π × r² × height', name: 'Cone' },
+    pyramid: { ok: L197 > 0 && Wd197 > 0 && H197 > 0, vol: L197 * Wd197 * H197 / 3, formula: '1/3 × length × width × height', name: 'Pyramid (rectangular base)' },
+    capsule: { ok: R197 > 0 && H197 > 0, vol: Math.PI * R197 * R197 * H197 + 4 / 3 * Math.PI * Math.pow(R197, 3), formula: 'π × r² × cylinder length + 4/3 × π × r³', name: 'Capsule' },
+  };
+  const cur197 = needs197[shape197] || needs197.box;
+  const valid197 = cur197.ok && Number.isFinite(cur197.vol);
+  const round197 = (v: number) => Math.round(v * 1e6) / 1e6;
+  const liters197 = unit197 === 'cm' ? cur197.vol / 1000 : unit197 === 'm' ? cur197.vol * 1000 : unit197 === 'in' ? cur197.vol * 0.0163871 : cur197.vol * 28.3168;
+  const text197 = valid197
+    ? cur197.name + ' volume = ' + cur197.formula + '\n= ' + round197(cur197.vol) + ' ' + unit197 + '³\n= ' + round197(liters197) + ' litres (' + round197(liters197 / 3.78541) + ' US gallons)'
+    : 'Enter positive dimensions for the chosen shape.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Volume of a box, sphere, cylinder, cone, pyramid or capsule, with the formula shown and the answer also in litres and US gallons.</p>
+      <p className="text-sm" role="status"><strong>{valid197 ? 'Volume ready — ' + cur197.name.toLowerCase() + ' volume is ' + round197(cur197.vol) + ' ' + unit197 + '³ (' + round197(liters197) + ' litres)' : 'Volume needs positive dimensions'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Shape"><select className={inputCls} value={shape197} onChange={(e) => set('shape', e.target.value)}>
+          <option value="box">Box</option><option value="sphere">Sphere</option><option value="cylinder">Cylinder</option>
+          <option value="cone">Cone</option><option value="pyramid">Pyramid</option><option value="capsule">Capsule</option>
+        </select></Field>
+        <Field label="Length"><input type="number" step="any" className={inputCls} value={String(st.length ?? '')} onChange={(e) => set('length', e.target.value)} /></Field>
+        <Field label="Width"><input type="number" step="any" className={inputCls} value={String(st.width ?? '')} onChange={(e) => set('width', e.target.value)} /></Field>
+        <Field label="Height (capsule: cylinder length)"><input type="number" step="any" className={inputCls} value={String(st.height ?? '')} onChange={(e) => set('height', e.target.value)} /></Field>
+        <Field label="Radius"><input type="number" step="any" className={inputCls} value={String(st.radius ?? '')} onChange={(e) => set('radius', e.target.value)} /></Field>
+        <Field label="Unit"><select className={inputCls} value={unit197} onChange={(e) => set('unit', e.target.value)}>
+          <option value="cm">cm</option><option value="m">m</option><option value="in">inches</option><option value="ft">feet</option>
+        </select></Field>
+      </div>
+      <Output label="Volume" text={text197} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text197} label="Copy volume" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(VOLUME_EX197)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only the dimensions the shape needs are used. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -51683,6 +52022,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'variance-calculator': return <VarianceTool196 />;
     case 'paycheck-calculator': return <PaycheckTool196 />;
     case 'pay-stub-generator': return <PayStubTool196 />;
+    case 'matrix-calculator': return <MatrixTool197 />;
+    case 'graphing-calculator': return <GraphingTool197 />;
+    case 'cube-root-calculator': return <CubeRootTool197 />;
+    case 'square-root-calculator': return <SquareRootTool197 />;
+    case 'equation-solver': return <EquationSolverTool197 />;
+    case 'volume-calculator': return <VolumeTool197 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
