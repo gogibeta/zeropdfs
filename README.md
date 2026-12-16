@@ -1470,3 +1470,7 @@ compress-image-to-size, image-grid-splitter, code-playground, pdf-form-fields, s
 ## Batch 187 (2026-12-16) — brokefounder pack: 6 new tools
 
 csv-viewer, bulk-find-and-replace, beta-invite-code-generator, accessibility-checklist, business-model-canvas, calendar-analyzer — all on-device with built-in samples, CSV/text/Markdown export. Most brokefounder slugs skipped as already covered under other names (csv-deduplicator = csv-duplicates, hidden-character-finder = invisible-characters, hourly-rate = freelance-rate-calculator, chart-maker = bar-chart-generator, code-screenshot = code-to-image). 1382 tools, sitemap 1529. Production 9c3e63c1, live-verified PASS 6/6. See `muse changes/187th-changes.md`.
+
+## Batch 188 (2026-12-16) — brokefounder pack 2: 6 new tools
+
+ad-budget-planner, a-b-test-plan-template, bank-statement-categorizer, canned-responses-library, competitor-comparison-table, cold-email-checker — all on-device with built-in samples, CSV/Markdown/text export. Covered slugs skipped (working-days = business-days, profile-picture-maker = avatar-maker, image-compare = before-and-after, cpc/cpm/roas = ad-metrics). 1388 tools, sitemap 1535. Production 1d1c981b, live-verified PASS 6/6. See `muse changes/188th-changes.md`.
