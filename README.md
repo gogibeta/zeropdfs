@@ -1490,3 +1490,7 @@ ad-metrics-calculator, churn-calculator, lorem-sentences-generator, random-token
 ## Batch 192 (2026-12-16) — toffeekit gaps: 6 new tools
 
 bingo-card-generator, clip-path-generator, css-grid-generator, css-loader-generator, late-fee-calculator, recipe-scaler — all on-device with built-in samples, text/CSS export. Genuinely missing by function (no bingo maker, no clip-path/grid/loader CSS generators, invoice tools do not compute late fees, no recipe quantity scaler). 1412 tools, sitemap 1559. Production 49599ce9, live-verified PASS 6/6. See `muse changes/192nd-changes.md`.
+
+## Batch 193 (2026-12-16) — toffeekit gaps: 6 new tools
+
+bingo-caller, secret-santa-generator, oven-temperature-converter, shoe-size-converter, percent-error-calculator, compare-two-lists — all on-device with built-in samples. Genuinely missing by function (cards but no caller, team splits but no secret-santa pairing, no fan/gas-mark oven scales, no shoe sizes, percentage-change is not percent error, text-diff is ordered not set membership). 1418 tools, sitemap 1565. Production 002a8aa1, live-verified PASS 6/6. See `muse changes/193rd-changes.md`.
