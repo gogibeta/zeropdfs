@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1430 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1436 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1430 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1436 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -1326,6 +1326,12 @@
 - [Derivative Calculator](https://zeropdf.cv/derivative-calculator/): Differentiate a polynomial with the power rule and read the tangent slope at any x.
 - [Engagement Rate Calculator](https://zeropdf.cv/engagement-rate-calculator/): Social engagement rate by followers and by reach from likes, comments, shares and saves.
 - [Stock Average Calculator](https://zeropdf.cv/stock-average-calculator/): Weighted average cost per share across multiple buys, with profit or loss at the current price.
+- [Integral Calculator](https://zeropdf.cv/integral-calculator/): Integrate a polynomial term by term and evaluate the definite integral between two limits.
+- [401(k) Calculator](https://zeropdf.cv/401k-calculator/): Project a 401(k) balance with your contribution and the employer match up to its cap.
+- [Roth IRA Calculator](https://zeropdf.cv/roth-ira-calculator/): Project a Roth IRA from monthly contributions, with the pre-tax equivalent for comparison.
+- [Variance Calculator](https://zeropdf.cv/variance-calculator/): Population and sample variance with standard deviation and the full squared-deviation working.
+- [Paycheck Calculator](https://zeropdf.cv/paycheck-calculator/): Take-home pay per paycheck from annual salary, withholding percent and other deductions.
+- [Pay Stub Generator](https://zeropdf.cv/pay-stub-generator/): Make a clean pay stub with gross, withholding, deductions, net and year-to-date totals.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
