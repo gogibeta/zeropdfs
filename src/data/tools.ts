@@ -11379,6 +11379,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a Thanos S3 object-store YAML with sidecar, store and compactor commands.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "alloy-config-generator",
+    "name": "Grafana Alloy Config Generator",
+    "desc": "Generate a Grafana Alloy River config scraping Prometheus targets and remote-writing metrics.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pyroscope-config-generator",
+    "name": "Pyroscope Config Generator",
+    "desc": "Generate a Grafana Pyroscope YAML with S3 storage and retention for continuous profiling.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "jaeger-config-generator",
+    "name": "Jaeger Config Generator",
+    "desc": "Generate a Jaeger all-in-one config receiving OTLP traces with Badger storage and retention.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "redis-config-generator",
+    "name": "Redis Config Generator",
+    "desc": "Generate a redis.conf with AOF persistence, maxmemory eviction and a requirepass placeholder.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "kafka-config-generator",
+    "name": "Kafka Config Generator",
+    "desc": "Generate a Kafka KRaft server.properties with listeners, log retention and replication defaults.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "elasticsearch-config-generator",
+    "name": "Elasticsearch Config Generator",
+    "desc": "Generate an elasticsearch.yml single-node config with heap notes, data path and security toggles.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
