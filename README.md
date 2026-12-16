@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 219: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Kong, Fluentd, Filebeat, OpenTelemetry Collector, Tempo, Thanos), deduped by function against the existing 1568 tools, all on-device with built-in samples. Proof: build exit 0 (3361 pages, sitemap 1721), harden 0 leaks, bare-name 0; production `de15fd02`, cloud browser 6/6 PASS. Site now 1574 tools. Next: competitor dedupe-build / feature gaps.
+
 ## Muse fixes — 2026-12-17 (batch 218: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Mimir, Promtail, Fluent Bit, HAProxy, Traefik, Istio VirtualService), deduped by function against the existing 1562 tools, all on-device with built-in samples. Proof: build exit 0 (3349 pages, sitemap 1715), harden 0 leaks, bare-name 0; production `33dbdc65`, cloud browser 6/6 PASS. Site now 1568 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/218th-changes.md`.
