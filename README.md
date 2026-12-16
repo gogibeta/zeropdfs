@@ -1562,3 +1562,7 @@ gatsby-config-generator, hugo-config-generator, jekyll-config-generator, elevent
 ## Batch 210 (2026-12-16) — competitor gaps: 6 new tools
 
 angular-config-generator, remix-config-generator, terraform-config-generator, ansible-playbook-generator, vagrantfile-generator, fly-toml-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Angular, Remix, Terraform, Ansible, Vagrant or Fly.io config generator existed). 1520 tools, sitemap 1667. Production b6fd5489, live-verified PASS 6/6. See `muse changes/210th-changes.md`.
+
+## Batch 211 (2026-12-16) — competitor gaps: 6 new tools
+
+railway-config-generator, render-yaml-generator, procfile-generator, helm-chart-generator, kustomize-generator, pulumi-config-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Railway, Render, Procfile, Helm, Kustomize or Pulumi config generator existed). 1526 tools, sitemap 1673. Production a60b71fa, live-verified PASS 6/6. See `muse changes/211th-changes.md`.
