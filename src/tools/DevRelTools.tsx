@@ -50878,6 +50878,257 @@ function StockAverageTool195() {
   );
 }
 
+const INTEGRAL_EX196 = { poly: '3x^2 + 2x + 5', a: 0, b: 2 };
+function IntegralTool196() {
+  const [st, setSt] = useLocal120('zp-integral-196', INTEGRAL_EX196);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const src196 = String(st.poly || '').replace(/\s+/g, '').replace(/−/g, '-');
+  const terms196: { coef: number; power: number }[] = [];
+  let valid196 = src196.length > 0;
+  const parts196 = src196.match(/[+-]?[^+-]+/g) || [];
+  for (const part196 of parts196) {
+    const m196 = part196.match(/^([+-]?\d*\.?\d*)x(?:\^(\d+))?$/) || part196.match(/^([+-]?\d*\.?\d+)$/);
+    if (!m196) { valid196 = false; break; }
+    if (part196.includes('x')) {
+      const raw196 = m196[1];
+      terms196.push({ coef: raw196 === '' || raw196 === '+' ? 1 : raw196 === '-' ? -1 : Number(raw196), power: m196[2] ? Number(m196[2]) : 1 });
+    } else terms196.push({ coef: Number(m196[1]), power: 0 });
+  }
+  const anti196 = terms196.map((t) => ({ coef: t.coef / (t.power + 1), power: t.power + 1 }));
+  const fmt196 = (coef: number, power: number, first: boolean) => {
+    const sign196 = coef < 0 ? '- ' : first ? '' : '+ ';
+    const abs196 = Math.abs(coef);
+    const coefStr196 = power > 0 && abs196 === 1 ? '' : String(Math.round(abs196 * 1e10) / 1e10);
+    return sign196 + coefStr196 + (power === 1 ? 'x' : 'x^' + power);
+  };
+  const antiStr196 = valid196 ? anti196.map((t, i) => fmt196(t.coef, t.power, i === 0)).join(' ') + ' + C' : '';
+  const a196 = Number(st.a);
+  const b196 = Number(st.b);
+  const eval196 = (x: number) => anti196.reduce((s, t) => s + t.coef * Math.pow(x, t.power), 0);
+  const definite196 = valid196 && Number.isFinite(a196) && Number.isFinite(b196) ? eval196(b196) - eval196(a196) : null;
+  const round196 = (x: number) => Math.round(x * 1e10) / 1e10;
+  const text196 = valid196
+    ? 'f(x) = ' + String(st.poly) + '\n∫ f(x) dx = ' + antiStr196 +
+      (definite196 !== null ? '\nDefinite integral from ' + a196 + ' to ' + b196 + ': F(' + b196 + ') - F(' + a196 + ') = ' + round196(eval196(b196)) + ' - ' + round196(eval196(a196)) + ' = ' + round196(definite196) : '')
+    : 'Type a polynomial in x, like 3x^2 + 2x + 5. Whole-number powers only.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Integrate a polynomial term by term — raise each power by one and divide by the new power — then evaluate the definite integral between two limits.</p>
+      <p className="text-sm" role="status"><strong>{valid196 ? 'Integral ready — ∫ f(x) dx = ' + antiStr196 + (definite196 !== null ? ', from ' + a196 + ' to ' + b196 + ' = ' + round196(definite196) : '') : 'Integral needs a polynomial in x'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Field label="Polynomial f(x)"><input type="text" className={inputCls} value={String(st.poly ?? '')} onChange={(e) => set('poly', e.target.value)} /></Field>
+        <Field label="Lower limit a"><input type="number" step="any" className={inputCls} value={String(st.a ?? '')} onChange={(e) => set('a', e.target.value)} /></Field>
+        <Field label="Upper limit b"><input type="number" step="any" className={inputCls} value={String(st.b ?? '')} onChange={(e) => set('b', e.target.value)} /></Field>
+      </div>
+      <Output label="Integral" text={text196} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text196} label="Copy integral" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(INTEGRAL_EX196)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">The + C is the constant of integration; it cancels in a definite integral. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const K401_EX196 = { salary: 80000, contribPct: 10, matchPct: 50, matchCapPct: 6, balance: 20000, years: 30, ret: 7 };
+function K401Tool196() {
+  const [st, setSt] = useLocal120('zp-401k-196', K401_EX196);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const salary196 = Number(st.salary);
+  const years196 = Math.round(Number(st.years));
+  const valid196 = salary196 > 0 && years196 >= 1 && years196 <= 60 && Number(st.contribPct) >= 0 && Number(st.matchPct) >= 0 && Number(st.matchCapPct) >= 0 && Number(st.balance) >= 0 && Number.isFinite(Number(st.ret));
+  const employee196 = salary196 * Number(st.contribPct) / 100;
+  const employer196 = salary196 * Math.min(Number(st.contribPct), Number(st.matchCapPct)) / 100 * Number(st.matchPct) / 100;
+  const monthly196 = (employee196 + employer196) / 12;
+  const r196 = Number(st.ret) / 100 / 12;
+  const n196 = years196 * 12;
+  const fv196 = valid196 ? Number(st.balance) * Math.pow(1 + r196, n196) + (r196 === 0 ? monthly196 * n196 : monthly196 * (Math.pow(1 + r196, n196) - 1) / r196) : 0;
+  const contributed196 = Number(st.balance) + monthly196 * n196;
+  const money196 = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text196 = valid196
+    ? 'Salary: ' + money196(salary196) + '\nYou contribute ' + st.contribPct + '% = ' + money196(employee196) + ' a year' +
+      '\nEmployer matches ' + st.matchPct + '% of the first ' + st.matchCapPct + '% = ' + money196(employer196) + ' a year' +
+      '\nCombined: ' + money196(employee196 + employer196) + ' a year (' + money196(monthly196) + ' a month)' +
+      '\nStarting balance: ' + money196(Number(st.balance)) + ', ' + years196 + ' years at ' + st.ret + '% assumed return' +
+      '\nProjected balance: ' + money196(fv196) + '\nTotal put in: ' + money196(contributed196) + '\nGrowth: ' + money196(fv196 - contributed196)
+    : 'Enter salary, contribution and match percentages, balance, years and an assumed return.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Project a 401(k) with the employer match counted properly: the match only applies up to its cap, so contributing below the cap leaves employer money unclaimed. Assumes a steady return and no salary growth.</p>
+      <p className="text-sm" role="status"><strong>{valid196 ? '401(k) ready — projected ' + money196(fv196) + ' in ' + years196 + ' years, employer adds ' + money196(employer196) + ' a year' : '401(k) needs salary, match and years'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Yearly salary"><input type="number" step="any" className={inputCls} value={String(st.salary ?? '')} onChange={(e) => set('salary', e.target.value)} /></Field>
+        <Field label="Your contribution (% of salary)"><input type="number" step="any" className={inputCls} value={String(st.contribPct ?? '')} onChange={(e) => set('contribPct', e.target.value)} /></Field>
+        <Field label="Employer match (% of your contribution)"><input type="number" step="any" className={inputCls} value={String(st.matchPct ?? '')} onChange={(e) => set('matchPct', e.target.value)} /></Field>
+        <Field label="Match cap (% of salary matched)"><input type="number" step="any" className={inputCls} value={String(st.matchCapPct ?? '')} onChange={(e) => set('matchCapPct', e.target.value)} /></Field>
+        <Field label="Current balance"><input type="number" step="any" className={inputCls} value={String(st.balance ?? '')} onChange={(e) => set('balance', e.target.value)} /></Field>
+        <Field label="Years until retirement"><input type="number" min="1" max="60" className={inputCls} value={String(st.years ?? '')} onChange={(e) => set('years', e.target.value)} /></Field>
+        <Field label="Assumed yearly return (%)"><input type="number" step="any" className={inputCls} value={String(st.ret ?? '')} onChange={(e) => set('ret', e.target.value)} /></Field>
+      </div>
+      <Output label="Projection" text={text196} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text196} label="Copy projection" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(K401_EX196)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A projection at a steady return, not a promise; taxes on withdrawal are not included. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const ROTH_EX196 = { balance: 10000, monthly: 500, years: 30, ret: 7, taxRate: 22 };
+function RothIraTool196() {
+  const [st, setSt] = useLocal120('zp-roth-ira-196', ROTH_EX196);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const years196 = Math.round(Number(st.years));
+  const valid196 = Number(st.balance) >= 0 && Number(st.monthly) >= 0 && years196 >= 1 && years196 <= 60 && Number.isFinite(Number(st.ret)) && Number.isFinite(Number(st.taxRate));
+  const r196 = Number(st.ret) / 100 / 12;
+  const n196 = years196 * 12;
+  const fv196 = valid196 ? Number(st.balance) * Math.pow(1 + r196, n196) + (r196 === 0 ? Number(st.monthly) * n196 : Number(st.monthly) * (Math.pow(1 + r196, n196) - 1) / r196) : 0;
+  const contributed196 = Number(st.balance) + Number(st.monthly) * n196;
+  const taxableEquivalent196 = fv196 / (1 - Number(st.taxRate) / 100);
+  const money196 = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const text196 = valid196
+    ? 'Starting balance: ' + money196(Number(st.balance)) + '\nMonthly contribution: ' + money196(Number(st.monthly)) + ' for ' + years196 + ' years at ' + st.ret + '% assumed return' +
+      '\nTotal contributed: ' + money196(contributed196) + '\nProjected balance: ' + money196(fv196) + '\nTax-free growth: ' + money196(fv196 - contributed196) +
+      '\nAt a ' + st.taxRate + '% retirement tax rate, a pre-tax account would need ' + money196(taxableEquivalent196) + ' to leave the same after tax.'
+    : 'Enter balance, monthly contribution, years, assumed return and a retirement tax rate.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Project a Roth IRA: contributions go in after tax and qualified withdrawals come out tax-free, so the whole projected balance is spendable — the last line shows what a pre-tax account would need to match it.</p>
+      <p className="text-sm" role="status"><strong>{valid196 ? 'Roth IRA ready — projected ' + money196(fv196) + ' tax-free in ' + years196 + ' years from ' + money196(contributed196) + ' contributed' : 'Roth IRA needs contributions and years'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Current balance"><input type="number" step="any" className={inputCls} value={String(st.balance ?? '')} onChange={(e) => set('balance', e.target.value)} /></Field>
+        <Field label="Monthly contribution"><input type="number" step="any" className={inputCls} value={String(st.monthly ?? '')} onChange={(e) => set('monthly', e.target.value)} /></Field>
+        <Field label="Years of contributions"><input type="number" min="1" max="60" className={inputCls} value={String(st.years ?? '')} onChange={(e) => set('years', e.target.value)} /></Field>
+        <Field label="Assumed yearly return (%)"><input type="number" step="any" className={inputCls} value={String(st.ret ?? '')} onChange={(e) => set('ret', e.target.value)} /></Field>
+        <Field label="Retirement tax rate for comparison (%)"><input type="number" step="any" className={inputCls} value={String(st.taxRate ?? '')} onChange={(e) => set('taxRate', e.target.value)} /></Field>
+      </div>
+      <Output label="Projection" text={text196} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text196} label="Copy projection" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ROTH_EX196)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Contribution limits and eligibility rules are not checked here. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const VARIANCE_EX196 = { data: '2, 4, 4, 4, 5, 5, 7, 9' };
+function VarianceTool196() {
+  const [st, setSt] = useLocal120('zp-variance-196', VARIANCE_EX196);
+  const nums196 = String(st.data || '').split(/[\s,;]+/).filter(Boolean).map(Number).filter((x) => Number.isFinite(x));
+  const valid196 = nums196.length >= 2;
+  const mean196 = valid196 ? nums196.reduce((s, x) => s + x, 0) / nums196.length : 0;
+  const ss196 = nums196.reduce((s, x) => s + (x - mean196) * (x - mean196), 0);
+  const popVar196 = valid196 ? ss196 / nums196.length : 0;
+  const sampleVar196 = valid196 ? ss196 / (nums196.length - 1) : 0;
+  const fmt196 = (x: number) => String(Math.round(x * 1e10) / 1e10);
+  const text196 = valid196
+    ? 'Values (' + nums196.length + '): ' + nums196.join(', ') + '\nMean: ' + fmt196(mean196) +
+      '\nSquared deviations: ' + nums196.map((x) => '(' + x + ' - ' + fmt196(mean196) + ')^2 = ' + fmt196((x - mean196) * (x - mean196))).join('\n') +
+      '\nSum of squared deviations: ' + fmt196(ss196) +
+      '\nPopulation variance (divide by n): ' + fmt196(popVar196) + ', standard deviation ' + fmt196(Math.sqrt(popVar196)) +
+      '\nSample variance (divide by n - 1): ' + fmt196(sampleVar196) + ', standard deviation ' + fmt196(Math.sqrt(sampleVar196))
+    : 'Enter at least two numbers, separated by commas or spaces.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Variance measures spread as the average squared distance from the mean. Use population variance when your numbers are the whole group, sample variance when they are a sample of a bigger one.</p>
+      <p className="text-sm" role="status"><strong>{valid196 ? 'Variance ready — population variance ' + fmt196(popVar196) + ' (SD ' + fmt196(Math.sqrt(popVar196)) + '), sample variance ' + fmt196(sampleVar196) : 'Variance needs at least two numbers'}</strong>.</p>
+      <Field label="Numbers, separated by commas or spaces"><textarea className={inputCls} rows={3} value={String(st.data ?? '')} onChange={(e) => setSt({ data: e.target.value })} /></Field>
+      <Output label="Working" text={text196} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text196} label="Copy working" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(VARIANCE_EX196)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const PAYCHECK_EX196 = { annual: 78000, periods: 26, taxPct: 18, other: 150 };
+function PaycheckTool196() {
+  const [st, setSt] = useLocal120('zp-paycheck-196', PAYCHECK_EX196);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const periods196 = Math.round(Number(st.periods));
+  const valid196 = Number(st.annual) > 0 && periods196 >= 1 && periods196 <= 365 && Number(st.taxPct) >= 0 && Number(st.taxPct) < 100 && Number(st.other) >= 0;
+  const gross196 = valid196 ? Number(st.annual) / periods196 : 0;
+  const tax196 = gross196 * Number(st.taxPct) / 100;
+  const net196 = gross196 - tax196 - Number(st.other);
+  const money196 = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const freq196 = periods196 === 52 ? 'weekly' : periods196 === 26 ? 'every two weeks' : periods196 === 24 ? 'twice a month' : periods196 === 12 ? 'monthly' : periods196 + ' times a year';
+  const text196 = valid196
+    ? 'Annual salary: ' + money196(Number(st.annual)) + ', paid ' + freq196 + ' (' + periods196 + ' paychecks)' +
+      '\nGross per paycheck: ' + money196(gross196) +
+      '\nTax withheld at ' + st.taxPct + '%: ' + money196(tax196) +
+      '\nOther deductions per paycheck: ' + money196(Number(st.other)) +
+      '\nTake-home per paycheck: ' + money196(net196) +
+      '\nTake-home per year: ' + money196(net196 * periods196) + ' (' + (net196 * periods196 / Number(st.annual) * 100).toFixed(1) + '% of salary)' +
+      '\nMonthly equivalent take-home: ' + money196(net196 * periods196 / 12)
+    : 'Enter annual salary, paychecks per year, withholding percent and other deductions.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn an annual salary into the paycheck you actually receive: gross per period, tax withheld, other deductions, and the take-home that lands in your account.</p>
+      <p className="text-sm" role="status"><strong>{valid196 ? 'Paycheck ready — take-home ' + money196(net196) + ' ' + freq196 + ' from ' + money196(gross196) + ' gross' : 'Paycheck needs salary and pay periods'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Annual salary (gross)"><input type="number" step="any" className={inputCls} value={String(st.annual ?? '')} onChange={(e) => set('annual', e.target.value)} /></Field>
+        <Field label="Paychecks per year (52 weekly, 26 biweekly, 24 semimonthly, 12 monthly)"><input type="number" min="1" max="365" className={inputCls} value={String(st.periods ?? '')} onChange={(e) => set('periods', e.target.value)} /></Field>
+        <Field label="Tax withheld (%)"><input type="number" step="any" className={inputCls} value={String(st.taxPct ?? '')} onChange={(e) => set('taxPct', e.target.value)} /></Field>
+        <Field label="Other deductions per paycheck"><input type="number" step="any" className={inputCls} value={String(st.other ?? '')} onChange={(e) => set('other', e.target.value)} /></Field>
+      </div>
+      <Output label="Paycheck breakdown" text={text196} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text196} label="Copy breakdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PAYCHECK_EX196)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Withholding is a single percent you set — real payroll splits it across taxes and benefits. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const PAYSTUB_EX196 = { employee: 'Alex Morgan', employer: 'Northwind Studio', period: '1-15 Dec 2026', gross: 3000, tax: 540, other: 150, ytdGross: 72000, ytdNet: 55440 };
+function PayStubTool196() {
+  const [st, setSt] = useLocal120('zp-pay-stub-196', PAYSTUB_EX196);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const valid196 = String(st.employee || '').trim().length > 0 && Number(st.gross) > 0 && Number(st.tax) >= 0 && Number(st.other) >= 0;
+  const net196 = Number(st.gross) - Number(st.tax) - Number(st.other);
+  const money196 = (x: number) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const line196 = (label: string, amount: string) => label.padEnd(28, ' ') + amount.padStart(14, ' ');
+  const text196 = valid196
+    ? 'PAY STUB\n' + '='.repeat(42) +
+      '\nEmployer: ' + String(st.employer || '-') + '\nEmployee: ' + String(st.employee) + '\nPay period: ' + String(st.period || '-') +
+      '\n' + '-'.repeat(42) + '\n' + line196('Gross pay', money196(Number(st.gross))) +
+      '\n' + line196('Tax withheld', '-' + money196(Number(st.tax))) +
+      '\n' + line196('Other deductions', '-' + money196(Number(st.other))) +
+      '\n' + '-'.repeat(42) + '\n' + line196('Net pay', money196(net196)) +
+      '\n' + '-'.repeat(42) + '\n' + line196('Year-to-date gross', money196(Number(st.ytdGross) || 0)) +
+      '\n' + line196('Year-to-date net', money196(Number(st.ytdNet) || 0))
+    : 'Enter the employee name and gross pay, with tax and deductions.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Make a clean pay stub from the numbers on a paycheck — gross, withholding, deductions, net and year-to-date totals — ready to copy or download as a text file.</p>
+      <p className="text-sm" role="status"><strong>{valid196 ? 'Pay stub ready — net pay ' + money196(net196) + ' for ' + String(st.employee) + ', ' + String(st.period || 'this period') : 'Pay stub needs employee and gross pay'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Employee name"><input type="text" className={inputCls} value={String(st.employee ?? '')} onChange={(e) => set('employee', e.target.value)} /></Field>
+        <Field label="Employer"><input type="text" className={inputCls} value={String(st.employer ?? '')} onChange={(e) => set('employer', e.target.value)} /></Field>
+        <Field label="Pay period"><input type="text" className={inputCls} value={String(st.period ?? '')} onChange={(e) => set('period', e.target.value)} /></Field>
+        <Field label="Gross pay this period"><input type="number" step="any" className={inputCls} value={String(st.gross ?? '')} onChange={(e) => set('gross', e.target.value)} /></Field>
+        <Field label="Tax withheld"><input type="number" step="any" className={inputCls} value={String(st.tax ?? '')} onChange={(e) => set('tax', e.target.value)} /></Field>
+        <Field label="Other deductions"><input type="number" step="any" className={inputCls} value={String(st.other ?? '')} onChange={(e) => set('other', e.target.value)} /></Field>
+        <Field label="Year-to-date gross"><input type="number" step="any" className={inputCls} value={String(st.ytdGross ?? '')} onChange={(e) => set('ytdGross', e.target.value)} /></Field>
+        <Field label="Year-to-date net"><input type="number" step="any" className={inputCls} value={String(st.ytdNet ?? '')} onChange={(e) => set('ytdNet', e.target.value)} /></Field>
+      </div>
+      <Output label="Pay stub" text={text196} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text196} label="Copy pay stub" />
+        <DlBtn text={text196} filename="pay-stub.txt" label="Download pay stub" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(PAYSTUB_EX196)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A record of pay you enter yourself — not an official payroll document. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -51426,6 +51677,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'derivative-calculator': return <DerivativeTool195 />;
     case 'engagement-rate-calculator': return <EngagementRateTool195 />;
     case 'stock-average-calculator': return <StockAverageTool195 />;
+    case 'integral-calculator': return <IntegralTool196 />;
+    case '401k-calculator': return <K401Tool196 />;
+    case 'roth-ira-calculator': return <RothIraTool196 />;
+    case 'variance-calculator': return <VarianceTool196 />;
+    case 'paycheck-calculator': return <PaycheckTool196 />;
+    case 'pay-stub-generator': return <PayStubTool196 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
