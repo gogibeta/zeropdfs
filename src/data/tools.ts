@@ -10918,6 +10918,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a Stylelint config with standard presets, kebab-case classes and nesting limits.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "gatsby-config-generator",
+    "name": "Gatsby Config Generator",
+    "desc": "Generate a gatsby-config.js with site metadata, image, sitemap, manifest and offline plugins.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "hugo-config-generator",
+    "name": "Hugo Config Generator",
+    "desc": "Generate a hugo.toml with base URL, theme, taxonomies, highlighting and RSS outputs.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "jekyll-config-generator",
+    "name": "Jekyll Config Generator",
+    "desc": "Generate a Jekyll _config.yml with theme, permalink style and feed, SEO and sitemap plugins.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "eleventy-config-generator",
+    "name": "Eleventy Config Generator",
+    "desc": "Generate an eleventy.config.js with folders, template formats, passthrough assets and dev server.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "docusaurus-config-generator",
+    "name": "Docusaurus Config Generator",
+    "desc": "Generate a docusaurus.config.js with title, baseUrl, GitHub Pages names and the classic preset.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "mkdocs-config-generator",
+    "name": "MkDocs Config Generator",
+    "desc": "Generate an mkdocs.yml with Material theme, palette, search plugin and Markdown extensions.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
