@@ -1478,3 +1478,7 @@ ad-budget-planner, a-b-test-plan-template, bank-statement-categorizer, canned-re
 ## Batch 189 (2026-12-16) — brokefounder pack 3: 6 new tools
 
 cold-email-sequence-builder, build-in-public-card-maker, team-capacity-planner, changelog-page-generator, link-preview-simulator, line-tools — all on-device with built-in samples, Markdown/SVG/CSV/HTML/text export. Covered slugs skipped (social-character-counter = character-counter-for-every-platform, spacing-calculator = spacing-scale, url-parser = link-inspector, pem-cert-inspector = ssl-certificate-decoder). 1394 tools, sitemap 1541. Production ce5c7cc6, live-verified PASS 6/6. See `muse changes/189th-changes.md`.
+
+## Batch 190 (2026-12-16) — brokefounder pack 4 + utils.sbs gaps: 6 new tools
+
+enps-calculator, bootstrapped-vs-vc-outcome, avatar-maker, remove-empty-rows, html-to-text, toggle-case-converter — all on-device with built-in samples, CSV/SVG/text export. PARTIAL gaps only (nps-calculator has no team breakdown, cap-table shows ownership not exit proceeds, csv-cleaner only dedupes, strip-html-tags drops structure). code-screenshot/document-outline built first, caught as duplicates (code-to-image / heading-analyzer), removed and replaced. 1400 tools, sitemap 1547. Production 2a09cab1, live-verified PASS 6/6. See `muse changes/190th-changes.md`.
