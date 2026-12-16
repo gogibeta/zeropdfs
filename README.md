@@ -1474,3 +1474,7 @@ csv-viewer, bulk-find-and-replace, beta-invite-code-generator, accessibility-che
 ## Batch 188 (2026-12-16) — brokefounder pack 2: 6 new tools
 
 ad-budget-planner, a-b-test-plan-template, bank-statement-categorizer, canned-responses-library, competitor-comparison-table, cold-email-checker — all on-device with built-in samples, CSV/Markdown/text export. Covered slugs skipped (working-days = business-days, profile-picture-maker = avatar-maker, image-compare = before-and-after, cpc/cpm/roas = ad-metrics). 1388 tools, sitemap 1535. Production 1d1c981b, live-verified PASS 6/6. See `muse changes/188th-changes.md`.
+
+## Batch 189 (2026-12-16) — brokefounder pack 3: 6 new tools
+
+cold-email-sequence-builder, build-in-public-card-maker, team-capacity-planner, changelog-page-generator, link-preview-simulator, line-tools — all on-device with built-in samples, Markdown/SVG/CSV/HTML/text export. Covered slugs skipped (social-character-counter = character-counter-for-every-platform, spacing-calculator = spacing-scale, url-parser = link-inspector, pem-cert-inspector = ssl-certificate-decoder). 1394 tools, sitemap 1541. Production ce5c7cc6, live-verified PASS 6/6. See `muse changes/189th-changes.md`.
