@@ -11002,6 +11002,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a fly.toml with HTTP service, health check, auto-stop machines and VM size.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "railway-config-generator",
+    "name": "Railway Config Generator",
+    "desc": "Generate a railway.toml with builder, build and start commands, healthcheck and restart policy.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "render-yaml-generator",
+    "name": "Render YAML Generator",
+    "desc": "Generate a render.yaml Blueprint web service with runtime, plan, region and health check.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "procfile-generator",
+    "name": "Procfile Generator",
+    "desc": "Generate a Heroku-style Procfile with web, worker and release-phase processes.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "helm-chart-generator",
+    "name": "Helm Chart Generator",
+    "desc": "Generate a Helm Chart.yaml with version, app version, kube constraint and optional Redis dependency.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "kustomize-generator",
+    "name": "Kustomize Generator",
+    "desc": "Generate a kustomization.yaml with namespace, name prefix, image tag, replicas and ConfigMap.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pulumi-config-generator",
+    "name": "Pulumi Config Generator",
+    "desc": "Generate a Pulumi.yaml with project name, language runtime and default cloud region.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
