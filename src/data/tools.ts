@@ -10456,6 +10456,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Volume of a box, sphere, cylinder, cone, pyramid or capsule, also in litres and gallons.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "area-calculator",
+    "name": "Area Calculator",
+    "desc": "Area of a rectangle, circle, triangle, trapezoid, ellipse or parallelogram, also in square metres and feet.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cd-calculator",
+    "name": "CD Calculator",
+    "desc": "Certificate of deposit maturity value, APY and early-withdrawal penalty for any term and compounding.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "harvard-referencing-generator",
+    "name": "Harvard Referencing Generator",
+    "desc": "Harvard author-date reference for a book, journal article or web page, with in-text citations.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "student-loan-calculator",
+    "name": "Student Loan Calculator",
+    "desc": "Student loan repayment with in-school interest accrual for unsubsidized loans, capitalised into the balance.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "test-data-generator",
+    "name": "Test Data Generator",
+    "desc": "Seeded fake rows (name, email, city, age, signup date) as CSV or JSON for reproducible tests.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "todo-list",
+    "name": "Todo List",
+    "desc": "A simple to-do list in your browser: add, tick off, delete and copy tasks as plain text.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
   }
 ];
 
