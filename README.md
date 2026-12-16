@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 221: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (PostgreSQL, MySQL, MongoDB, RabbitMQ, NATS, etcd), deduped by function against the existing 1580 tools, all on-device with built-in samples. Proof: build exit 0 (3385 pages, sitemap 1733), harden 0 leaks, bare-name 0; production `e0cc649c`, cloud browser 6/6 PASS. Site now 1586 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/221st-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 220: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Grafana Alloy, Pyroscope, Jaeger, Redis, Kafka, Elasticsearch), deduped by function against the existing 1574 tools, all on-device with built-in samples. Proof: build exit 0 (3373 pages, sitemap 1727), harden 0 leaks, bare-name 0; production `728f738e`, cloud browser 6/6 PASS. Site now 1580 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/220th-changes.md`.
