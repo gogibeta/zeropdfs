@@ -10036,6 +10036,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Parse an .ics calendar export to see meeting hours, people-hours, longest meeting and busiest day.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+   },
+  {
+    "slug": "ad-budget-planner",
+    "name": "Ad Budget Planner",
+    "desc": "Split a monthly ad budget across channels and forecast clicks, conversions and blended cost per acquisition.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "a-b-test-plan-template",
+    "name": "A/B Test Plan Template",
+    "desc": "Write a complete experiment plan with hypothesis, guardrail, sample size, run time and decision rule.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "bank-statement-categorizer",
+    "name": "Bank Statement Categorizer",
+    "desc": "Paste statement lines and sort them into income, food, shopping, transport and more, with period totals.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "canned-responses-library",
+    "name": "Canned Responses Library",
+    "desc": "Keep reusable replies with fill-in variables, pick one, fill the blanks and copy the finished message.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "competitor-comparison-table",
+    "name": "Competitor Comparison Table",
+    "desc": "Build a feature-by-feature comparison grid against rivals and export it as a Markdown table.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "cold-email-checker",
+    "name": "Cold Email Checker",
+    "desc": "Score a cold email on subject, length, personalization, ask, links and spam-trigger words before sending.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
   }
 ];
 
