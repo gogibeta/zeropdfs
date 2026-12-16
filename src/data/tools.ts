@@ -10876,6 +10876,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a SvelteKit config with deployment adapter, path aliases and CSRF origin checking.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "astro-config-generator",
+    "name": "Astro Config Generator",
+    "desc": "Generate an Astro config with site URL, static or server output, adapter and integrations.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vercel-config-generator",
+    "name": "Vercel Config Generator",
+    "desc": "Generate a vercel.json with framework preset, SPA rewrite, clean URLs and asset caching.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "netlify-config-generator",
+    "name": "Netlify Config Generator",
+    "desc": "Generate a netlify.toml with build command, publish directory, SPA redirect and caching.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "firebase-config-generator",
+    "name": "Firebase Config Generator",
+    "desc": "Generate a firebase.json with Hosting, SPA rewrite, clean URLs and Firestore or Storage rules.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "postcss-config-generator",
+    "name": "PostCSS Config Generator",
+    "desc": "Generate a PostCSS config with Tailwind, Autoprefixer, nesting and production minification.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "stylelint-config-generator",
+    "name": "Stylelint Config Generator",
+    "desc": "Generate a Stylelint config with standard presets, kebab-case classes and nesting limits.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
