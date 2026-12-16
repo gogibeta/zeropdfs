@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1502 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1514 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1502 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1514 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -393,6 +393,18 @@
 - [Next.js Config Generator](https://zeropdf.cv/nextjs-config-generator/): Generate a Next.js config with standalone or static-export output, image hosts and strict mode.
 - [Nuxt Config Generator](https://zeropdf.cv/nuxt-config-generator/): Generate a Nuxt config with SSR, devtools, Tailwind or Pinia modules and a public API base.
 - [SvelteKit Config Generator](https://zeropdf.cv/svelte-config-generator/): Generate a SvelteKit config with deployment adapter, path aliases and CSRF origin checking.
+- [Astro Config Generator](https://zeropdf.cv/astro-config-generator/): Generate an Astro config with site URL, static or server output, adapter and integrations.
+- [Vercel Config Generator](https://zeropdf.cv/vercel-config-generator/): Generate a vercel.json with framework preset, SPA rewrite, clean URLs and asset caching.
+- [Netlify Config Generator](https://zeropdf.cv/netlify-config-generator/): Generate a netlify.toml with build command, publish directory, SPA redirect and caching.
+- [Firebase Config Generator](https://zeropdf.cv/firebase-config-generator/): Generate a firebase.json with Hosting, SPA rewrite, clean URLs and Firestore or Storage rules.
+- [PostCSS Config Generator](https://zeropdf.cv/postcss-config-generator/): Generate a PostCSS config with Tailwind, Autoprefixer, nesting and production minification.
+- [Stylelint Config Generator](https://zeropdf.cv/stylelint-config-generator/): Generate a Stylelint config with standard presets, kebab-case classes and nesting limits.
+- [Gatsby Config Generator](https://zeropdf.cv/gatsby-config-generator/): Generate a gatsby-config.js with site metadata, image, sitemap, manifest and offline plugins.
+- [Hugo Config Generator](https://zeropdf.cv/hugo-config-generator/): Generate a hugo.toml with base URL, theme, taxonomies, highlighting and RSS outputs.
+- [Jekyll Config Generator](https://zeropdf.cv/jekyll-config-generator/): Generate a Jekyll _config.yml with theme, permalink style and feed, SEO and sitemap plugins.
+- [Eleventy Config Generator](https://zeropdf.cv/eleventy-config-generator/): Generate an eleventy.config.js with folders, template formats, passthrough assets and dev server.
+- [Docusaurus Config Generator](https://zeropdf.cv/docusaurus-config-generator/): Generate a docusaurus.config.js with title, baseUrl, GitHub Pages names and the classic preset.
+- [MkDocs Config Generator](https://zeropdf.cv/mkdocs-config-generator/): Generate an mkdocs.yml with Material theme, palette, search plugin and Markdown extensions.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
