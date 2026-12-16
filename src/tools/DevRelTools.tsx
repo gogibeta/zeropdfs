@@ -51770,6 +51770,377 @@ function TodoTool198() {
 }
 
 
+/* ---- Batch 199: habit / goal / daily / weekly / checklist / sticky ---- */
+const HABIT_EX199 = { draft: '', habits: [
+  { name: 'Read 20 minutes', days: [true, true, true, true, false, false, false] },
+  { name: 'Morning walk', days: [true, false, true, true, true, false, false] },
+  { name: 'No added sugar', days: [false, true, true, false, true, true, false] },
+] };
+const HABIT_DAYS199 = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function HabitTool199() {
+  const [st, setSt] = useLocal120('zp-habit-199', HABIT_EX199);
+  const habits199: Array<{ name: string; days: boolean[] }> = Array.isArray(st.habits) ? st.habits : [];
+  const done199 = habits199.reduce((a199, h199) => a199 + (Array.isArray(h199.days) ? h199.days.filter(Boolean).length : 0), 0);
+  const total199 = habits199.length * 7;
+  const best199 = (days199: boolean[]) => {
+    let run199 = 0; let bestRun199 = 0;
+    (Array.isArray(days199) ? days199 : []).forEach((d199) => { run199 = d199 ? run199 + 1 : 0; if (run199 > bestRun199) bestRun199 = run199; });
+    return bestRun199;
+  };
+  const add199 = () => {
+    const name199 = String(st.draft || '').trim();
+    if (!name199) return;
+    setSt({ draft: '', habits: [...habits199, { name: name199, days: [false, false, false, false, false, false, false] }] });
+  };
+  const text199 = habits199.length
+    ? habits199.map((h199) => h199.name + ': ' + HABIT_DAYS199.map((d199, i199) => d199 + ' ' + (h199.days && h199.days[i199] ? '[x]' : '[ ]')).join('  ') + '  (best streak ' + best199(h199.days) + ')').join('\n')
+      + '\n\n' + done199 + ' of ' + total199 + ' check-ins done this week.'
+    : 'No habits yet — add your first one above.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Track daily habits across the week: tick each day you did it, watch the streak grow, and copy the week as text. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{'Habit ready — ' + done199 + ' of ' + total199 + ' check-ins done this week'}</strong>.</p>
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[220px] flex-1">
+          <Field label="New habit"><input className={inputCls} value={String(st.draft ?? '')} placeholder="e.g. Meditate 10 minutes"
+            onChange={(e) => setSt({ ...st, draft: e.target.value })}
+            onKeyDown={(e) => { if (e.key === 'Enter') add199(); }} /></Field>
+        </div>
+        <button type="button" className="btn-primary min-h-[44px] self-end" onClick={add199}>Add habit</button>
+      </div>
+      <div className="space-y-3">
+        {habits199.map((h199, i199) => (
+          <div key={i199} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex-1 text-sm font-semibold">{h199.name}</p>
+              <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{(Array.isArray(h199.days) ? h199.days.filter(Boolean).length : 0) + '/7 · best streak ' + best199(h199.days)}</p>
+              <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete habit: ' + h199.name}
+                onClick={() => setSt({ ...st, habits: habits199.filter((_, j199) => j199 !== i199) })}>Delete</button>
+            </div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {HABIT_DAYS199.map((d199, k199) => (
+                <button key={d199} type="button" aria-pressed={!!(h199.days && h199.days[k199])}
+                  aria-label={h199.name + ' on ' + d199}
+                  className={(h199.days && h199.days[k199] ? 'btn-primary' : 'btn-secondary') + ' min-h-[44px] min-w-[52px]'}
+                  onClick={() => setSt({ ...st, habits: habits199.map((x199, j199) => j199 === i199
+                    ? { ...x199, days: HABIT_DAYS199.map((_, m199) => m199 === k199 ? !(x199.days && x199.days[m199]) : !!(x199.days && x199.days[m199])) }
+                    : x199) })}>{d199}</button>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+      <Output label="Week as text" text={text199} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text199} label="Copy week" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(HABIT_EX199)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A new week starts when you untick the days or reset. Nothing leaves this browser.</p>
+    </div>
+  );
+}
+
+const GOAL_EX199 = { draft: '', draftTarget: 50, goals: [
+  { name: 'Run 100 km this month', current: 64, target: 100, unit: 'km', daysLeft: 18 },
+  { name: 'Save for a new laptop', current: 45000, target: 80000, unit: 'rupees', daysLeft: 60 },
+  { name: 'Read 12 books this year', current: 9, target: 12, unit: 'books', daysLeft: 90 },
+] };
+function GoalTool199() {
+  const [st, setSt] = useLocal120('zp-goal-199', GOAL_EX199);
+  const goals199: Array<{ name: string; current: number; target: number; unit: string; daysLeft: number }> = Array.isArray(st.goals) ? st.goals : [];
+  const pct199 = (g199: { current: number; target: number }) => g199.target > 0 ? Math.min(100, Math.max(0, Math.round(Number(g199.current) / Number(g199.target) * 100))) : 0;
+  const perDay199 = (g199: { current: number; target: number; daysLeft: number }) => {
+    const left199 = Number(g199.target) - Number(g199.current);
+    if (left199 <= 0) return 'done';
+    if (!(Number(g199.daysLeft) > 0)) return 'no days left';
+    return (Math.round(left199 / Number(g199.daysLeft) * 100) / 100) + ' ' + (g199 as any).unit + ' a day';
+  };
+  const first199 = goals199[0];
+  const add199 = () => {
+    const name199 = String(st.draft || '').trim();
+    const target199 = Number(st.draftTarget);
+    if (!name199 || !(target199 > 0)) return;
+    setSt({ ...st, draft: '', goals: [...goals199, { name: name199, current: 0, target: target199, unit: 'units', daysLeft: 30 }] });
+  };
+  const patch199 = (i199: number, k199: string, v199: any) => setSt({ ...st, goals: goals199.map((g199, j199) => j199 === i199 ? { ...g199, [k199]: v199 } : g199) });
+  const text199 = goals199.length
+    ? goals199.map((g199) => g199.name + ': ' + g199.current + ' of ' + g199.target + ' ' + g199.unit + ' (' + pct199(g199) + '%) — ' + perDay199(g199) + ' for ' + g199.daysLeft + ' days').join('\n')
+    : 'No goals yet — add your first one above.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Set a target, log where you are, and see the pace needed each day to finish on time. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{first199 ? 'Goal ready — ' + pct199(first199) + '% of ' + first199.name + ', ' + perDay199(first199) + ' to finish in ' + first199.daysLeft + ' days' : 'Goal ready — add a goal to start'}</strong>.</p>
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[220px] flex-1">
+          <Field label="New goal"><input className={inputCls} value={String(st.draft ?? '')} placeholder="e.g. Write 50,000 words"
+            onChange={(e) => setSt({ ...st, draft: e.target.value })}
+            onKeyDown={(e) => { if (e.key === 'Enter') add199(); }} /></Field>
+        </div>
+        <div className="w-32">
+          <Field label="Target"><input type="number" step="any" className={inputCls} value={String(st.draftTarget ?? '')}
+            onChange={(e) => setSt({ ...st, draftTarget: e.target.value })} /></Field>
+        </div>
+        <button type="button" className="btn-primary min-h-[44px] self-end" onClick={add199}>Add goal</button>
+      </div>
+      <div className="space-y-3">
+        {goals199.map((g199, i199) => (
+          <div key={i199} className="rounded-xl border border-[#e6e7ea] p-3 dark:border-[#323238]">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="flex-1 text-sm font-semibold">{g199.name}</p>
+              <p className="text-sm font-bold tabular-nums">{pct199(g199) + '%'}</p>
+              <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete goal: ' + g199.name}
+                onClick={() => setSt({ ...st, goals: goals199.filter((_, j199) => j199 !== i199) })}>Delete</button>
+            </div>
+            <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#e6e7ea] dark:bg-[#323238]" role="progressbar" aria-valuenow={pct199(g199)} aria-valuemin={0} aria-valuemax={100} aria-label={'Progress: ' + g199.name}>
+              <div className="h-full bg-[#3a95f5]" style={{ width: pct199(g199) + '%' }} />
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-4">
+              <Field label="Current"><input type="number" step="any" className={inputCls} value={String(g199.current ?? '')} onChange={(e) => patch199(i199, 'current', e.target.value)} /></Field>
+              <Field label="Target"><input type="number" step="any" className={inputCls} value={String(g199.target ?? '')} onChange={(e) => patch199(i199, 'target', e.target.value)} /></Field>
+              <Field label="Unit"><input className={inputCls} value={String(g199.unit ?? '')} onChange={(e) => patch199(i199, 'unit', e.target.value)} /></Field>
+              <Field label="Days left"><input type="number" step="1" className={inputCls} value={String(g199.daysLeft ?? '')} onChange={(e) => patch199(i199, 'daysLeft', e.target.value)} /></Field>
+            </div>
+            <p className="mt-2 text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">{'Pace needed: ' + perDay199(g199)}</p>
+          </div>
+        ))}
+      </div>
+      <Output label="Goals as text" text={text199} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text199} label="Copy goals" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(GOAL_EX199)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Update Current as you go; the daily pace recalculates instantly.</p>
+    </div>
+  );
+}
+
+const DAILY_EX199 = { draftTime: '15:00', draft: '', blocks: [
+  { time: '07:30', text: 'Morning walk and breakfast', done: true },
+  { time: '09:00', text: 'Deep work: finish the report draft', done: true },
+  { time: '13:00', text: 'Team standup and lunch', done: false },
+  { time: '16:00', text: 'Gym: upper body', done: false },
+  { time: '20:00', text: 'Read and plan tomorrow', done: false },
+] };
+function DailyPlannerTool199() {
+  const [st, setSt] = useLocal120('zp-daily-199', DAILY_EX199);
+  const blocks199: Array<{ time: string; text: string; done: boolean }> = (Array.isArray(st.blocks) ? st.blocks : [])
+    .slice().sort((a199: any, b199: any) => String(a199.time).localeCompare(String(b199.time)));
+  const done199 = blocks199.filter((b199) => b199.done).length;
+  const next199 = blocks199.find((b199) => !b199.done);
+  const add199 = () => {
+    const text199 = String(st.draft || '').trim();
+    const time199 = String(st.draftTime || '09:00');
+    if (!text199) return;
+    setSt({ ...st, draft: '', blocks: [...blocks199, { time: time199, text: text199, done: false }] });
+  };
+  const text199 = blocks199.length
+    ? blocks199.map((b199) => b199.time + '  ' + (b199.done ? '[x] ' : '[ ] ') + b199.text).join('\n') + '\n\n' + done199 + ' of ' + blocks199.length + ' blocks done.'
+    : 'No blocks yet — add your first one above.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Plan the day in time blocks: add what happens when, tick blocks off as the day goes, and copy the plan as text. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{'Daily plan ready — ' + done199 + ' of ' + blocks199.length + ' blocks done' + (next199 ? ', next is ' + next199.time + ' ' + next199.text : ', day complete')}</strong>.</p>
+      <div className="flex flex-wrap gap-2">
+        <div className="w-32">
+          <Field label="Time"><input type="time" className={inputCls} value={String(st.draftTime ?? '09:00')}
+            onChange={(e) => setSt({ ...st, draftTime: e.target.value })} /></Field>
+        </div>
+        <div className="min-w-[220px] flex-1">
+          <Field label="Block"><input className={inputCls} value={String(st.draft ?? '')} placeholder="What happens then?"
+            onChange={(e) => setSt({ ...st, draft: e.target.value })}
+            onKeyDown={(e) => { if (e.key === 'Enter') add199(); }} /></Field>
+        </div>
+        <button type="button" className="btn-primary min-h-[44px] self-end" onClick={add199}>Add block</button>
+      </div>
+      <ul className="space-y-2">
+        {blocks199.map((b199, i199) => (
+          <li key={i199} className="flex items-center gap-2">
+            <span className="w-14 shrink-0 text-sm font-semibold tabular-nums">{b199.time}</span>
+            <label className="flex min-h-[44px] flex-1 cursor-pointer items-center gap-3 text-sm">
+              <input type="checkbox" className="h-5 w-5 shrink-0" checked={b199.done} aria-label={'Mark done: ' + b199.time + ' ' + b199.text}
+                onChange={() => setSt({ ...st, blocks: blocks199.map((x199, j199) => j199 === i199 ? { ...x199, done: !x199.done } : x199) })} />
+              <span className={b199.done ? 'line-through opacity-60' : ''}>{b199.text}</span>
+            </label>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete block: ' + b199.time + ' ' + b199.text}
+              onClick={() => setSt({ ...st, blocks: blocks199.filter((_, j199) => j199 !== i199) })}>Delete</button>
+          </li>
+        ))}
+      </ul>
+      <Output label="Day as text" text={text199} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text199} label="Copy day plan" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(DAILY_EX199)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Blocks stay sorted by time, whatever order you add them in.</p>
+    </div>
+  );
+}
+
+const WEEKLY_EX199 = { days: [
+  'Finish the report draft', 'Team reviews and 1:1s', 'Client call, then gym',
+  'Deep work: new feature', 'Wrap up and weekly review', '', '',
+], priority: 'Ship the report by Friday' };
+const WEEKLY_DAYS199 = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+function WeeklyPlannerTool199() {
+  const [st, setSt] = useLocal120('zp-weekly-199', WEEKLY_EX199);
+  const days199: string[] = WEEKLY_DAYS199.map((_, i199) => String((Array.isArray(st.days) ? st.days[i199] : '') || ''));
+  const planned199 = days199.filter((d199) => d199.trim()).length;
+  const text199 = 'Week plan' + (String(st.priority || '').trim() ? ' — top priority: ' + String(st.priority).trim() : '') + '\n\n'
+    + WEEKLY_DAYS199.map((d199, i199) => d199 + ': ' + (days199[i199].trim() || '—')).join('\n')
+    + '\n\n' + planned199 + ' of 7 days planned.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">One focus per day for the week ahead, plus the single priority that matters most. Copy it into your notes or chat. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{'Weekly plan ready — ' + planned199 + ' of 7 days planned'}</strong>.</p>
+      <Field label="Top priority this week"><input className={inputCls} value={String(st.priority ?? '')} placeholder="The one thing that must happen"
+        onChange={(e) => setSt({ ...st, priority: e.target.value })} /></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {WEEKLY_DAYS199.map((d199, i199) => (
+          <Field key={d199} label={d199}><input className={inputCls} value={days199[i199]} placeholder={'Focus for ' + d199}
+            onChange={(e) => setSt({ ...st, days: days199.map((x199, j199) => j199 === i199 ? e.target.value : x199) })} /></Field>
+        ))}
+      </div>
+      <Output label="Week as text" text={text199} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text199} label="Copy week plan" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ days: ['', '', '', '', '', '', ''], priority: '' })}>Clear week</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WEEKLY_EX199)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Leave rest days blank on purpose — an unplanned day is a plan too.</p>
+    </div>
+  );
+}
+
+const CHECKLIST_TEMPLATES199: Record<string, { title: string; items: string[] }> = {
+  trip: { title: 'Weekend trip packing', items: ['Tickets and ID', 'Phone charger', 'Toiletries', 'Change of clothes', 'Medicines', 'Water bottle', 'Snacks for the road', 'House keys'] },
+  moving: { title: 'Moving day', items: ['Boxes and tape', 'Label every box', 'Meter readings', 'Change of address', 'Essentials bag', 'Cleaning supplies'] },
+  grocery: { title: 'Weekly groceries', items: ['Rice and dal', 'Milk and eggs', 'Vegetables', 'Fruit', 'Bread', 'Tea or coffee'] },
+  launch: { title: 'Product launch', items: ['Final build tested', 'Release notes', 'Announcement post', 'Support inbox ready', 'Rollback plan', 'Metrics dashboard'] },
+};
+const CHECKLIST_EX199 = { title: 'Weekend trip packing', draft: '', items: [
+  { text: 'Tickets and ID', done: true }, { text: 'Phone charger', done: true },
+  { text: 'Toiletries', done: true }, { text: 'Change of clothes', done: false },
+  { text: 'Medicines', done: false }, { text: 'Water bottle', done: false },
+  { text: 'Snacks for the road', done: false }, { text: 'House keys', done: false },
+] };
+function ChecklistTool199() {
+  const [st, setSt] = useLocal120('zp-checklist-199', CHECKLIST_EX199);
+  const items199: Array<{ text: string; done: boolean }> = Array.isArray(st.items) ? st.items : [];
+  const done199 = items199.filter((i199) => i199.done).length;
+  const add199 = () => {
+    const text199 = String(st.draft || '').trim();
+    if (!text199) return;
+    setSt({ ...st, draft: '', items: [...items199, { text: text199, done: false }] });
+  };
+  const load199 = (key199: string) => {
+    const tpl199 = CHECKLIST_TEMPLATES199[key199];
+    if (!tpl199) return;
+    setSt({ title: tpl199.title, draft: '', items: tpl199.items.map((t199) => ({ text: t199, done: false })) });
+  };
+  const text199 = '# ' + String(st.title || 'Checklist') + '\n\n'
+    + (items199.length ? items199.map((i199) => '- [' + (i199.done ? 'x' : ' ') + '] ' + i199.text).join('\n') : 'No items yet.')
+    + '\n\n' + done199 + ' of ' + items199.length + ' done.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build a checklist from a template or from scratch, tick items off, and export it as Markdown. Saved in this browser only.</p>
+      <p className="text-sm" role="status"><strong>{'Checklist ready — ' + done199 + ' of ' + items199.length + ' done for ' + String(st.title || 'your checklist')}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Checklist title"><input className={inputCls} value={String(st.title ?? '')}
+          onChange={(e) => setSt({ ...st, title: e.target.value })} /></Field>
+        <Field label="Start from a template"><select className={inputCls} value="" aria-label="Start from a template"
+          onChange={(e) => load199(e.target.value)}>
+          <option value="">Choose a template…</option>
+          <option value="trip">Weekend trip packing</option>
+          <option value="moving">Moving day</option>
+          <option value="grocery">Weekly groceries</option>
+          <option value="launch">Product launch</option>
+        </select></Field>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <div className="min-w-[220px] flex-1">
+          <Field label="New item"><input className={inputCls} value={String(st.draft ?? '')} placeholder="Add an item"
+            onChange={(e) => setSt({ ...st, draft: e.target.value })}
+            onKeyDown={(e) => { if (e.key === 'Enter') add199(); }} /></Field>
+        </div>
+        <button type="button" className="btn-primary min-h-[44px] self-end" onClick={add199}>Add item</button>
+      </div>
+      <ul className="space-y-2">
+        {items199.map((i199, idx199) => (
+          <li key={idx199} className="flex items-center gap-2">
+            <label className="flex min-h-[44px] flex-1 cursor-pointer items-center gap-3 text-sm">
+              <input type="checkbox" className="h-5 w-5 shrink-0" checked={i199.done} aria-label={'Mark done: ' + i199.text}
+                onChange={() => setSt({ ...st, items: items199.map((x199, j199) => j199 === idx199 ? { ...x199, done: !x199.done } : x199) })} />
+              <span className={i199.done ? 'line-through opacity-60' : ''}>{i199.text}</span>
+            </label>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete item: ' + i199.text}
+              onClick={() => setSt({ ...st, items: items199.filter((_, j199) => j199 !== idx199) })}>Delete</button>
+          </li>
+        ))}
+      </ul>
+      <Output label="Checklist as Markdown" text={text199} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text199} label="Copy Markdown" />
+        <DlBtn text={text199} filename="checklist.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CHECKLIST_EX199)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Loading a template replaces the current list.</p>
+    </div>
+  );
+}
+
+const STICKY_EX199 = { notes: [
+  { text: 'Call the plumber about the kitchen tap', color: 'yellow' },
+  { text: 'Ideas: weekend photo walk, try the new cafe', color: 'green' },
+  { text: 'Renew the library books before Friday', color: 'pink' },
+] };
+const STICKY_COLORS199: Record<string, string> = {
+  yellow: 'bg-[#fff3b0] text-[#14161c]', green: 'bg-[#c8f2c8] text-[#14161c]',
+  pink: 'bg-[#ffd6e0] text-[#14161c]', blue: 'bg-[#c8e2ff] text-[#14161c]',
+};
+function StickyTool199() {
+  const [st, setSt] = useLocal120('zp-sticky-199', STICKY_EX199);
+  const notes199: Array<{ text: string; color: string }> = Array.isArray(st.notes) ? st.notes : [];
+  const patch199 = (i199: number, k199: string, v199: any) => setSt({ ...st, notes: notes199.map((n199, j199) => j199 === i199 ? { ...n199, [k199]: v199 } : n199) });
+  const text199 = notes199.length
+    ? notes199.map((n199, i199) => (i199 + 1) + '. ' + n199.text).join('\n')
+    : 'No notes yet — add your first one.';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">A board of sticky notes in this browser: jot quick reminders, colour-code them, and copy them all as text. Nothing is uploaded.</p>
+      <p className="text-sm" role="status"><strong>{'Sticky notes ready — ' + notes199.length + (notes199.length === 1 ? ' note' : ' notes') + ' on the board'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {notes199.map((n199, i199) => (
+          <div key={i199} className={'rounded-xl p-3 shadow-sm ' + (STICKY_COLORS199[n199.color] || STICKY_COLORS199.yellow)}>
+            <label className="block">
+              <span className="mb-1.5 block text-xs font-semibold">{'Note ' + (i199 + 1)}</span>
+              <textarea className="min-h-[96px] w-full resize-y rounded-lg bg-white/60 p-2 text-sm text-[#14161c]" value={String(n199.text ?? '')}
+                aria-label={'Sticky note ' + (i199 + 1)} onChange={(e) => patch199(i199, 'text', e.target.value)} />
+            </label>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <select className="input-field min-h-[44px] flex-1" value={String(n199.color || 'yellow')} aria-label={'Colour for note ' + (i199 + 1)}
+                onChange={(e) => patch199(i199, 'color', e.target.value)}>
+                <option value="yellow">Yellow</option><option value="green">Green</option>
+                <option value="pink">Pink</option><option value="blue">Blue</option>
+              </select>
+              <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Delete note ' + (i199 + 1)}
+                onClick={() => setSt({ ...st, notes: notes199.filter((_, j199) => j199 !== i199) })}>Delete</button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <Output label="Notes as text" text={text199} />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" className="btn-primary min-h-[44px]"
+          onClick={() => setSt({ ...st, notes: [...notes199, { text: '', color: 'yellow' }] })}>Add note</button>
+        <CopyBtn text={text199} label="Copy notes" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(STICKY_EX199)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only — clearing site data clears the board.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -52336,6 +52707,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'student-loan-calculator': return <StudentLoanTool198 />;
     case 'test-data-generator': return <TestDataTool198 />;
     case 'todo-list': return <TodoTool198 />;
+    case 'habit-tracker': return <HabitTool199 />;
+    case 'goal-tracker': return <GoalTool199 />;
+    case 'daily-planner': return <DailyPlannerTool199 />;
+    case 'weekly-planner': return <WeeklyPlannerTool199 />;
+    case 'checklist-maker': return <ChecklistTool199 />;
+    case 'online-sticky-notes': return <StickyTool199 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
