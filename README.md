@@ -1462,3 +1462,7 @@ subtract-days-from-date, password-strength-checker, wifi-password-generator, fil
 ## Batch 185 (2026-12-16) — utils.sbs pack part 35: 6 new tools
 
 docx-to-html, email-qr-code, pdf-page-count, images-to-video, docx-to-text, text-to-docx — all on-device with built-in samples, HTML/PNG/WebM/text/DOCX export. csv-pivot/query-string-to-json/curl-to-fetch/hreflang/clamp/rem-to-px/number-lines/invisible-character/file-checksum/excel-viewer/css+html-beautifier/tone-analyzer/salary-hourly/random-token/subtitle-shifter/add-blank-page skipped (covered under other names); color-eyedropper/document-outline removed pre-deploy as already judged SAME in batches 182/183. 1370 tools, sitemap 1517. Production fd6684da, live-verified PASS 6/6. See `muse changes/185th-changes.md`.
+
+## Batch 186 (2026-12-16) — devykit/utils.sbs/oddsockit pack: 6 new tools
+
+compress-image-to-size, image-grid-splitter, code-playground, pdf-form-fields, string-escape, salary-converter — all on-device with built-in samples, JPG/ZIP/HTML/JSON/text export. Oddsockit pdf-* set skipped (booklet/n-up inside multiple-pages-per-sheet, interleave = alternate-mix-pdf, margins inside crop-resize-pdf, fonts/attachments/structure/version/word-counter inside pdf-size-analyzer). 1376 tools, sitemap 1523. Production b30079c8, live-verified PASS 6/6. See `muse changes/186th-changes.md`.
