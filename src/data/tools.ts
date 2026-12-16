@@ -10330,6 +10330,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Solve two or three linear equations at once by elimination, with the no-unique-solution check.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "apr-calculator",
+    "name": "APR Calculator",
+    "desc": "True APR of a loan with upfront fees included, monthly payment and total cost of credit.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "capital-gains-tax-calculator",
+    "name": "Capital Gains Tax Calculator",
+    "desc": "Gain on a sale with short-term and long-term tax rates, tax owed and after-tax proceeds.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "decimal-to-fraction",
+    "name": "Decimal to Fraction",
+    "desc": "Exact fraction in lowest terms from a decimal, mixed-number form, repeating decimals included.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "derivative-calculator",
+    "name": "Derivative Calculator",
+    "desc": "Differentiate a polynomial with the power rule and read the tangent slope at any x.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "engagement-rate-calculator",
+    "name": "Engagement Rate Calculator",
+    "desc": "Social engagement rate by followers and by reach from likes, comments, shares and saves.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "stock-average-calculator",
+    "name": "Stock Average Calculator",
+    "desc": "Weighted average cost per share across multiple buys, with profit or loss at the current price.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
