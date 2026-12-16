@@ -1482,3 +1482,7 @@ cold-email-sequence-builder, build-in-public-card-maker, team-capacity-planner, 
 ## Batch 190 (2026-12-16) — brokefounder pack 4 + utils.sbs gaps: 6 new tools
 
 enps-calculator, bootstrapped-vs-vc-outcome, avatar-maker, remove-empty-rows, html-to-text, toggle-case-converter — all on-device with built-in samples, CSV/SVG/text export. PARTIAL gaps only (nps-calculator has no team breakdown, cap-table shows ownership not exit proceeds, csv-cleaner only dedupes, strip-html-tags drops structure). code-screenshot/document-outline built first, caught as duplicates (code-to-image / heading-analyzer), removed and replaced. 1400 tools, sitemap 1547. Production 2a09cab1, live-verified PASS 6/6. See `muse changes/190th-changes.md`.
+
+## Batch 191 (2026-12-16) — brokefounder + utils.sbs gaps: 6 new tools
+
+ad-metrics-calculator, churn-calculator, lorem-sentences-generator, random-token-generator, social-post-formatter, readability-improver — all on-device with built-in samples. PARTIAL gaps only (single-metric ad calculators, SaaS churn tool has no GRR/NRR, lorem-ipsum has no sentence count, readability checker only scores). 1406 tools, sitemap 1553. Production 6b970570, live-verified PASS 6/6. See `muse changes/191st-changes.md`.
