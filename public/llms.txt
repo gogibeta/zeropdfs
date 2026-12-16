@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1412 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1418 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1412 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1418 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -577,6 +577,8 @@
 - [Lorem Sentences Generator](https://zeropdf.cv/lorem-sentences-generator/): Placeholder lorem ipsum by exact sentence count, with a seed so the same text comes back for screenshots and tests.
 - [Readability Improver](https://zeropdf.cv/readability-improver/): Flag long and passive sentences one by one and swap heavy words for plain ones in an improved draft.
 - [Bingo Card Generator](https://zeropdf.cv/bingo-card-generator/): Printable 5x5 bingo cards from your own word list or classic 1-75 numbers, every card different, free centre.
+- [Bingo Caller](https://zeropdf.cv/bingo-caller/): Call a 1-75 bingo game: seeded draws that never repeat, last call announced, full B-I-N-G-O board of called numbers.
+- [Compare Two Lists](https://zeropdf.cv/compare-two-lists/): What is in both lists and what is only in one - case-insensitive, duplicates and order ignored.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -832,6 +834,7 @@
 - [Churn Calculator](https://zeropdf.cv/churn-calculator/): Customer churn, revenue churn, gross and net revenue retention from one period of churn, contraction and expansion.
 - [Social Post Formatter](https://zeropdf.cv/social-post-formatter/): Clean a draft post for X, LinkedIn and Instagram: hashtags gathered to the end and length checked against each limit.
 - [Late Fee Calculator](https://zeropdf.cv/late-fee-calculator/): Flat fee plus monthly interest on a late invoice after the grace period, with the cost of each extra day.
+- [Secret Santa Generator](https://zeropdf.cv/secret-santa-generator/): Pair givers and receivers so nobody draws themselves or an excluded partner, with a seed for a fresh draw.
 
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
@@ -1308,6 +1311,9 @@
 - [Calendar Analyzer](https://zeropdf.cv/calendar-analyzer/): Parse an .ics calendar export to see meeting hours, people-hours, longest meeting and busiest day.
 - [Bank Statement Categorizer](https://zeropdf.cv/bank-statement-categorizer/): Paste statement lines and sort them into income, food, shopping, transport and more, with period totals.
 - [Recipe Scaler](https://zeropdf.cv/recipe-scaler/): Scale ingredient quantities between serving counts, fractions kept as kitchen fractions, other lines untouched.
+- [Oven Temperature Converter](https://zeropdf.cv/oven-temperature-converter/): Convert oven temperatures between Celsius, Fahrenheit, fan oven and gas mark, with the full gas-mark chart.
+- [Shoe Size Converter](https://zeropdf.cv/shoe-size-converter/): Convert US shoe sizes to UK and EU with foot length in centimetres, men's and women's charts included.
+- [Percent Error Calculator](https://zeropdf.cv/percent-error-calculator/): Percent error of a measured value against the accepted value, absolute error and high/low direction with working.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
