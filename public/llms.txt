@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1472 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1478 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1472 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1478 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -363,6 +363,12 @@
 - [htaccess Generator](https://zeropdf.cv/htaccess-generator/): Build an Apache .htaccess file with HTTPS and www redirects, gzip, caching, security headers and SPA fallback.
 - [Nginx Config Generator](https://zeropdf.cv/nginx-config-generator/): Generate an Nginx server block for a static site or reverse proxy, with HTTPS, www redirect, gzip and security headers.
 - [License Generator](https://zeropdf.cv/license-generator/): Generate a ready-to-commit LICENSE file: MIT, ISC, BSD 2-Clause, Unlicense or the Apache 2.0 notice, with your name and year.
+- [Dockerfile Generator](https://zeropdf.cv/dockerfile-generator/): Generate a production Dockerfile for Node, Python, Go or a static site, with a slim base image, non-root user and healthcheck.
+- [Docker Compose Generator](https://zeropdf.cv/docker-compose-generator/): Generate a docker-compose.yml for your app with Postgres, MySQL or Redis, named volumes, restart policy and a database healthcheck.
+- [systemd Service Generator](https://zeropdf.cv/systemd-service-generator/): Generate a systemd service unit with restart policy, environment file and sandbox hardening, plus install commands.
+- [GitHub Actions Generator](https://zeropdf.cv/github-actions-generator/): Generate a GitHub Actions CI workflow for Node, Python or Go with cached setup, install, build and test steps.
+- [EditorConfig Generator](https://zeropdf.cv/editorconfig-generator/): Generate an .editorconfig with indentation, line endings and whitespace rules, including Markdown and Makefile exceptions.
+- [tsconfig Generator](https://zeropdf.cv/tsconfig-generator/): Generate a tsconfig.json with strict mode, bundler module resolution, JSON imports and an optional @/ path alias.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
