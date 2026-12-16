@@ -52141,6 +52141,337 @@ function StickyTool199() {
 }
 
 
+
+/* ---- Batch 200: mind map / would-you-rather / SGPA / weighted+cumulative GPA / JSON repair ---- */
+const MIND_EX200 = { text: 'Launch the new app\n  Research\n    Talk to 5 users\n    Check competitor pricing\n  Build\n    Landing page\n    Payment flow\n    Beta invites\n  Promote\n    Launch post\n    Email list' };
+function MindMapTool200() {
+  const [st, setSt] = useLocal120('zp-mindmap-200', MIND_EX200);
+  const lines200 = String(st.text || '').split('\n')
+    .map((raw200) => {
+      const expanded200 = raw200.replace(/\t/g, '  ');
+      const indent200 = expanded200.length - expanded200.trimStart().length;
+      return { level: Math.floor(indent200 / 2), label: expanded200.trim().replace(/^[-*]\s+/, '') };
+    })
+    .filter((n200) => n200.label);
+  const branches200 = lines200.filter((n200) => n200.level === 1).length;
+  const depth200 = lines200.length ? Math.max(...lines200.map((n200) => n200.level)) + 1 : 0;
+  const tree200 = lines200.length
+    ? lines200.map((n200) => n200.level === 0 ? n200.label : '  '.repeat(n200.level - 1) + '+- ' + n200.label).join('\n')
+    : 'Type one idea per line. Indent with two spaces to make it a branch.';
+  const md200 = lines200.map((n200) => n200.level === 0 ? '# ' + n200.label : '  '.repeat(n200.level - 1) + '- ' + n200.label).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Turn an indented outline into a mind map: the first line is the centre, lines indented by two spaces become branches, and deeper indents become sub-branches. Export it as Markdown.</p>
+      <p className="text-sm" role="status"><strong>{'Mind map ready — ' + lines200.length + ' nodes, ' + branches200 + ' branches, ' + depth200 + ' levels deep'}</strong>.</p>
+      <Field label="Outline (two spaces per level)"><textarea className={inputCls} rows={10} value={String(st.text ?? '')}
+        onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      <div className="space-y-1" aria-label="Mind map preview">
+        {lines200.map((n200, i200) => (
+          <p key={i200} className={n200.level === 0 ? 'text-base font-bold' : 'text-sm'}
+            style={{ marginLeft: String(n200.level * 24) + 'px' }}>
+            {n200.level === 0 ? n200.label : '• ' + n200.label}
+          </p>
+        ))}
+      </div>
+      <Output label="Map as text" text={tree200} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md200} label="Copy as Markdown" />
+        <DlBtn text={md200} filename="mind-map.md" label="Download .md" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(MIND_EX200)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only. Nothing is uploaded.</p>
+    </div>
+  );
+}
+
+const WYR_BANK200: Record<string, Array<[string, string]>> = {
+  fun: [
+    ['always speak in rhymes', 'always sing instead of speaking'],
+    ['have a personal chef', 'have a personal driver'],
+    ['live in a treehouse', 'live on a houseboat'],
+    ['always be 10 minutes late', 'always be 20 minutes early'],
+    ['fight one horse-sized duck', 'fight a hundred duck-sized horses'],
+    ['only whisper', 'only shout'],
+    ['have unlimited battery life on every device', 'have free Wi-Fi everywhere you go'],
+    ['always have to skip everywhere', 'always have to hop everywhere'],
+  ],
+  food: [
+    ['give up pizza forever', 'give up burgers forever'],
+    ['only eat sweet food', 'only eat salty food'],
+    ['drink only tea', 'drink only coffee'],
+    ['eat the same breakfast every day', 'never eat breakfast again'],
+    ['have a lifetime supply of chocolate', 'have a lifetime supply of cheese'],
+    ['cook every meal yourself', 'wash every dish forever'],
+  ],
+  travel: [
+    ['travel only by train', 'travel only by boat'],
+    ['visit every country quickly', 'live in one foreign country for a year'],
+    ['always travel with a huge suitcase', 'always travel with only a backpack'],
+    ['go to the mountains every holiday', 'go to the beach every holiday'],
+    ['fly economy forever for free', 'fly business once a year and pay'],
+    ['lose your phone on a trip', 'lose your wallet on a trip'],
+  ],
+  work: [
+    ['work four long days a week', 'work five short days a week'],
+    ['have a job you love that pays less', 'have a boring job that pays double'],
+    ['always work from home', 'always work from an office'],
+    ['never attend another meeting', 'never write another email'],
+    ['get promoted every year', 'get a raise every year'],
+    ['start work at 6 AM', 'finish work at 10 PM'],
+  ],
+};
+const WYR_EX200 = { category: 'fun', index: 0, votesA: 0, votesB: 0 };
+function WouldYouRatherTool200() {
+  const [st, setSt] = useLocal120('zp-wyr-200', WYR_EX200);
+  const bank200 = WYR_BANK200[String(st.category)] || WYR_BANK200.fun;
+  const idx200 = ((Number(st.index) || 0) % bank200.length + bank200.length) % bank200.length;
+  const pair200 = bank200[idx200];
+  const votesA200 = Number(st.votesA) || 0;
+  const votesB200 = Number(st.votesB) || 0;
+  const totalVotes200 = votesA200 + votesB200;
+  const pctA200 = totalVotes200 > 0 ? Math.round(votesA200 / totalVotes200 * 100) : 50;
+  const text200 = 'Would you rather ' + pair200[0] + ' OR ' + pair200[1] + '?'
+    + (totalVotes200 > 0 ? '\nVotes so far: ' + pctA200 + '% vs ' + (100 - pctA200) + '% (' + totalVotes200 + ' votes)' : '');
+  const next200 = () => setSt({ ...st, index: idx200 + 1, votesA: 0, votesB: 0 });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Would-you-rather questions for parties, classrooms and icebreakers. Pick a category, vote on each choice, and copy the question to share it.</p>
+      <p className="text-sm" role="status"><strong>{'Would you rather ready — ' + pair200[0] + ' or ' + pair200[1] + '?'}</strong></p>
+      <Field label="Category"><select className={inputCls} value={String(st.category)}
+        onChange={(e) => setSt({ category: e.target.value, index: 0, votesA: 0, votesB: 0 })}>
+        <option value="fun">Fun</option><option value="food">Food</option>
+        <option value="travel">Travel</option><option value="work">Work</option>
+      </select></Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button type="button" className="btn-secondary min-h-[64px] text-base"
+          onClick={() => setSt({ ...st, votesA: votesA200 + 1 })}>
+          {pair200[0]}{totalVotes200 > 0 ? ' — ' + pctA200 + '%' : ''}
+        </button>
+        <button type="button" className="btn-secondary min-h-[64px] text-base"
+          onClick={() => setSt({ ...st, votesB: votesB200 + 1 })}>
+          {pair200[1]}{totalVotes200 > 0 ? ' — ' + (100 - pctA200) + '%' : ''}
+        </button>
+      </div>
+      <Output label="Question" text={text200} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text200} label="Copy question" />
+        <button type="button" className="btn-primary min-h-[44px]" onClick={next200}>Next question</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WYR_EX200)}>Reset</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Votes are counted in this browser only — a show of hands, not a survey.</p>
+    </div>
+  );
+}
+
+const SGPA_EX200 = { rows: [
+  { sgpa: 8.2, credits: 20 }, { sgpa: 8.6, credits: 20 },
+  { sgpa: 9.0, credits: 22 }, { sgpa: 8.8, credits: 20 },
+] };
+function SgpaTool200() {
+  const [st, setSt] = useLocal120('zp-sgpa-200', SGPA_EX200);
+  const rows200: Array<{ sgpa: number; credits: number }> = Array.isArray(st.rows) ? st.rows : [];
+  const valid200 = rows200.filter((r200) => Number(r200.sgpa) > 0);
+  const totalCredits200 = valid200.reduce((a200, r200) => a200 + (Number(r200.credits) > 0 ? Number(r200.credits) : 0), 0);
+  const cgpa200 = !valid200.length ? 0
+    : totalCredits200 > 0
+      ? valid200.reduce((a200, r200) => a200 + Number(r200.sgpa) * (Number(r200.credits) || 0), 0) / totalCredits200
+      : valid200.reduce((a200, r200) => a200 + Number(r200.sgpa), 0) / valid200.length;
+  const pct200 = cgpa200 > 0 ? Math.max(0, (cgpa200 - 0.75) * 10) : 0;
+  const text200 = valid200.length
+    ? 'CGPA: ' + cgpa200.toFixed(2) + ' over ' + valid200.length + ' semesters'
+      + (totalCredits200 > 0 ? ' (' + totalCredits200 + ' credits, credit-weighted)' : ' (simple average — add credits to weight it)')
+      + '\nApproximate percentage (CBSE formula): ' + pct200.toFixed(1) + '%'
+    : 'Enter at least one semester SGPA.';
+  const setRow200 = (i200: number, key200: string, value200: string) =>
+    setSt({ rows: rows200.map((r200, j200) => j200 === i200 ? { ...r200, [key200]: value200 } : r200) });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert semester SGPAs into your overall CGPA. Add each semester's credits for a credit-weighted result, or leave credits blank for a simple average.</p>
+      <p className="text-sm" role="status"><strong>{'CGPA ready — ' + cgpa200.toFixed(2) + ' from ' + valid200.length + ' semesters, about ' + pct200.toFixed(1) + '%'}</strong>.</p>
+      <div className="space-y-2">
+        {rows200.map((r200, i200) => (
+          <div key={i200} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
+            <Field label={'Semester ' + (i200 + 1) + ' SGPA'}><input type="number" step="0.01" min="0" max="10" className={inputCls}
+              value={String(r200.sgpa ?? '')} onChange={(e) => setRow200(i200, 'sgpa', e.target.value)} /></Field>
+            <Field label="Credits (optional)"><input type="number" step="1" min="0" className={inputCls}
+              value={String(r200.credits ?? '')} onChange={(e) => setRow200(i200, 'credits', e.target.value)} /></Field>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove semester ' + (i200 + 1)}
+              onClick={() => setSt({ rows: rows200.filter((_, j200) => j200 !== i200) })}>Remove</button>
+          </div>
+        ))}
+      </div>
+      <Output label="Result" text={text200} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text200} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ rows: [...rows200, { sgpa: '', credits: '' }] })}>Add semester</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(SGPA_EX200)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Percentage uses the common (CGPA − 0.75) × 10 approximation — your university's formula may differ. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const GRADE_POINTS200: Record<string, number> = { A: 4, B: 3, C: 2, D: 1, F: 0 };
+const WGPA_EX200 = { rows: [
+  { name: 'AP Calculus', grade: 'A', level: 'ap', credits: 1 },
+  { name: 'Honors English', grade: 'B', level: 'honors', credits: 1 },
+  { name: 'Biology', grade: 'A', level: 'regular', credits: 1 },
+  { name: 'History', grade: 'B', level: 'regular', credits: 1 },
+  { name: 'AP Physics', grade: 'C', level: 'ap', credits: 1 },
+] };
+function WeightedGpaTool200() {
+  const [st, setSt] = useLocal120('zp-wgpa-200', WGPA_EX200);
+  const rows200: Array<{ name: string; grade: string; level: string; credits: number }> = Array.isArray(st.rows) ? st.rows : [];
+  const bonus200 = (r200: { grade: string; level: string }) =>
+    r200.grade === 'F' ? 0 : r200.level === 'ap' ? 1 : r200.level === 'honors' ? 0.5 : 0;
+  const credits200 = rows200.reduce((a200, r200) => a200 + (Number(r200.credits) > 0 ? Number(r200.credits) : 0), 0);
+  const weighted200 = credits200 > 0
+    ? rows200.reduce((a200, r200) => a200 + ((GRADE_POINTS200[r200.grade] ?? 0) + bonus200(r200)) * (Number(r200.credits) || 0), 0) / credits200 : 0;
+  const unweighted200 = credits200 > 0
+    ? rows200.reduce((a200, r200) => a200 + (GRADE_POINTS200[r200.grade] ?? 0) * (Number(r200.credits) || 0), 0) / credits200 : 0;
+  const text200 = rows200.length
+    ? 'Weighted GPA: ' + weighted200.toFixed(2) + '\nUnweighted GPA: ' + unweighted200.toFixed(2)
+      + '\n' + rows200.map((r200) => r200.name + ' — ' + r200.grade + ' (' + r200.level + ') = '
+        + ((GRADE_POINTS200[r200.grade] ?? 0) + bonus200(r200)).toFixed(1) + ' points').join('\n')
+    : 'Add at least one course.';
+  const setRow200 = (i200: number, key200: string, value200: string) =>
+    setSt({ rows: rows200.map((r200, j200) => j200 === i200 ? { ...r200, [key200]: value200 } : r200) });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Weighted GPA with the usual bonuses: Honors adds 0.5 and AP/IB adds 1.0 to the grade points (an F earns no bonus). Your unweighted GPA is shown alongside.</p>
+      <p className="text-sm" role="status"><strong>{'Weighted GPA ready — ' + weighted200.toFixed(2) + ' weighted, ' + unweighted200.toFixed(2) + ' unweighted'}</strong>.</p>
+      <div className="space-y-2">
+        {rows200.map((r200, i200) => (
+          <div key={i200} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+            <Field label="Course"><input className={inputCls} value={String(r200.name ?? '')}
+              onChange={(e) => setRow200(i200, 'name', e.target.value)} /></Field>
+            <Field label="Grade"><select className={inputCls} value={r200.grade}
+              onChange={(e) => setRow200(i200, 'grade', e.target.value)}>
+              {['A', 'B', 'C', 'D', 'F'].map((g200) => <option key={g200} value={g200}>{g200}</option>)}
+            </select></Field>
+            <Field label="Level"><select className={inputCls} value={r200.level}
+              onChange={(e) => setRow200(i200, 'level', e.target.value)}>
+              <option value="regular">Regular</option><option value="honors">Honors (+0.5)</option><option value="ap">AP / IB (+1.0)</option>
+            </select></Field>
+            <Field label="Credits"><input type="number" step="0.5" min="0" className={inputCls}
+              value={String(r200.credits ?? '')} onChange={(e) => setRow200(i200, 'credits', e.target.value)} /></Field>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove course ' + r200.name}
+              onClick={() => setSt({ rows: rows200.filter((_, j200) => j200 !== i200) })}>Remove</button>
+          </div>
+        ))}
+      </div>
+      <Output label="Result" text={text200} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text200} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ rows: [...rows200, { name: 'New course', grade: 'A', level: 'regular', credits: 1 }] })}>Add course</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(WGPA_EX200)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Schools weight differently — check your school's scale if your transcript disagrees. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CGPA_EX200 = { priorGpa: 3.4, priorCredits: 60, rows: [
+  { name: 'Data Structures', grade: 'A', credits: 4 },
+  { name: 'Statistics', grade: 'B', credits: 3 },
+  { name: 'Operating Systems', grade: 'A', credits: 4 },
+  { name: 'Elective', grade: 'B', credits: 3 },
+] };
+function CumulativeGpaTool200() {
+  const [st, setSt] = useLocal120('zp-cumgpa-200', CGPA_EX200);
+  const rows200: Array<{ name: string; grade: string; credits: number }> = Array.isArray(st.rows) ? st.rows : [];
+  const priorGpa200 = Number(st.priorGpa) || 0;
+  const priorCredits200 = Math.max(0, Number(st.priorCredits) || 0);
+  const termCredits200 = rows200.reduce((a200, r200) => a200 + (Number(r200.credits) > 0 ? Number(r200.credits) : 0), 0);
+  const termPoints200 = rows200.reduce((a200, r200) => a200 + (GRADE_POINTS200[r200.grade] ?? 0) * (Number(r200.credits) || 0), 0);
+  const termGpa200 = termCredits200 > 0 ? termPoints200 / termCredits200 : 0;
+  const totalCredits200 = priorCredits200 + termCredits200;
+  const cumulative200 = totalCredits200 > 0
+    ? (priorGpa200 * priorCredits200 + termPoints200) / totalCredits200 : 0;
+  const text200 = 'This term: ' + termGpa200.toFixed(2) + ' over ' + termCredits200 + ' credits'
+    + '\nCumulative GPA: ' + cumulative200.toFixed(2) + ' over ' + totalCredits200 + ' credits'
+    + '\n(was ' + priorGpa200.toFixed(2) + ' over ' + priorCredits200 + ' credits)';
+  const setRow200 = (i200: number, key200: string, value200: string) =>
+    setSt({ ...st, rows: rows200.map((r200, j200) => j200 === i200 ? { ...r200, [key200]: value200 } : r200) });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">See where your cumulative GPA lands after this term: enter your GPA and credits so far, then this term's courses and expected grades.</p>
+      <p className="text-sm" role="status"><strong>{'Cumulative GPA ready — ' + cumulative200.toFixed(2) + ' after this term (' + termGpa200.toFixed(2) + ' this term)'}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Current cumulative GPA"><input type="number" step="0.01" min="0" max="4" className={inputCls}
+          value={String(st.priorGpa ?? '')} onChange={(e) => setSt({ ...st, priorGpa: e.target.value })} /></Field>
+        <Field label="Credits completed so far"><input type="number" step="1" min="0" className={inputCls}
+          value={String(st.priorCredits ?? '')} onChange={(e) => setSt({ ...st, priorCredits: e.target.value })} /></Field>
+      </div>
+      <div className="space-y-2">
+        {rows200.map((r200, i200) => (
+          <div key={i200} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[2fr_1fr_1fr_auto]">
+            <Field label="Course this term"><input className={inputCls} value={String(r200.name ?? '')}
+              onChange={(e) => setRow200(i200, 'name', e.target.value)} /></Field>
+            <Field label="Grade"><select className={inputCls} value={r200.grade}
+              onChange={(e) => setRow200(i200, 'grade', e.target.value)}>
+              {['A', 'B', 'C', 'D', 'F'].map((g200) => <option key={g200} value={g200}>{g200}</option>)}
+            </select></Field>
+            <Field label="Credits"><input type="number" step="0.5" min="0" className={inputCls}
+              value={String(r200.credits ?? '')} onChange={(e) => setRow200(i200, 'credits', e.target.value)} /></Field>
+            <button type="button" className="btn-secondary min-h-[44px]" aria-label={'Remove course ' + r200.name}
+              onClick={() => setSt({ ...st, rows: rows200.filter((_, j200) => j200 !== i200) })}>Remove</button>
+          </div>
+        ))}
+      </div>
+      <Output label="Result" text={text200} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text200} label="Copy result" />
+        <button type="button" className="btn-secondary min-h-[44px]"
+          onClick={() => setSt({ ...st, rows: [...rows200, { name: 'New course', grade: 'A', credits: 3 }] })}>Add course</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CGPA_EX200)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Grade points: A 4, B 3, C 2, D 1, F 0. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const JSONREPAIR_EX200 = { text: "{\n  // user record\n  name: 'Asha Rao',\n  age: 29,\n  active: True,\n  tags: ['beta', 'india',],\n  address: { city: 'Pune', pin: 411001, },\n  nickname: None,\n}" };
+function JsonRepairTool200() {
+  const [st, setSt] = useLocal120('zp-jsonrepair-200', JSONREPAIR_EX200);
+  const raw200 = String(st.text || '');
+  const fixes200: string[] = [];
+  let fixed200 = raw200;
+  const count200 = (re200: RegExp) => (fixed200.match(re200) || []).length;
+  if (count200(/\/\/[^\n]*/g)) { fixes200.push('removed ' + count200(/\/\/[^\n]*/g) + ' // comments'); fixed200 = fixed200.replace(/\/\/[^\n]*/g, ''); }
+  if (count200(/\/\*[\s\S]*?\*\//g)) { fixes200.push('removed block comments'); fixed200 = fixed200.replace(/\/\*[\s\S]*?\*\//g, ''); }
+  if (count200(/'([^'\\]*)'/g)) { fixes200.push('converted ' + count200(/'([^'\\]*)'/g) + ' single-quoted strings'); fixed200 = fixed200.replace(/'([^'\\]*)'/g, (_m200, inner200) => JSON.stringify(inner200)); }
+  if (count200(/([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/g)) { fixes200.push('quoted ' + count200(/([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/g) + ' unquoted keys'); fixed200 = fixed200.replace(/([{,]\s*)([A-Za-z_$][\w$]*)(\s*:)/g, '$1"$2"$3'); }
+  if (count200(/\b(True|False|None)\b/g)) { fixes200.push('converted Python True/False/None'); fixed200 = fixed200.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null'); }
+  if (count200(/,(\s*[}\]])/g)) { fixes200.push('removed ' + count200(/,(\s*[}\]])/g) + ' trailing commas'); fixed200 = fixed200.replace(/,(\s*[}\]])/g, '$1'); }
+  let parsed200: any = null;
+  let error200 = '';
+  try { parsed200 = JSON.parse(fixed200); } catch (e200: any) { error200 = String(e200 && e200.message ? e200.message : e200); }
+  const out200 = error200
+    ? 'Still not valid JSON after repairs.\nParser said: ' + error200 + '\n\nBest effort so far:\n' + fixed200
+    : JSON.stringify(parsed200, null, 2);
+  const status200 = error200
+    ? 'JSON repair — could not fully fix it (' + fixes200.length + ' kinds of fixes applied)'
+    : 'JSON repaired — valid JSON now (' + (fixes200.length ? fixes200.join('; ') : 'it was already valid') + ')';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Fix almost-JSON: trailing commas, single quotes, unquoted keys, // comments and Python True/False/None are repaired, then the result is checked with a real JSON parser.</p>
+      <p className="text-sm" role="status"><strong>{status200}</strong>.</p>
+      <Field label="Broken JSON"><textarea className={inputCls} rows={10} value={raw200}
+        onChange={(e) => setSt({ text: e.target.value })} /></Field>
+      <Output label={error200 ? 'Best effort' : 'Repaired JSON'} text={out200} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out200} label="Copy repaired JSON" />
+        <DlBtn text={out200} filename="repaired.json" label="Download .json" type="application/json" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(JSONREPAIR_EX200)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Runs on your device — nothing is uploaded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -52713,6 +53044,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'weekly-planner': return <WeeklyPlannerTool199 />;
     case 'checklist-maker': return <ChecklistTool199 />;
     case 'online-sticky-notes': return <StickyTool199 />;
+    case 'mind-map-maker': return <MindMapTool200 />;
+    case 'would-you-rather': return <WouldYouRatherTool200 />;
+    case 'sgpa-to-cgpa': return <SgpaTool200 />;
+    case 'weighted-gpa-calculator': return <WeightedGpaTool200 />;
+    case 'cumulative-gpa-calculator': return <CumulativeGpaTool200 />;
+    case 'json-repair': return <JsonRepairTool200 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
