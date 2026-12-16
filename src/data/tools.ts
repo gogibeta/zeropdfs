@@ -11044,6 +11044,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a Pulumi.yaml with project name, language runtime and default cloud region.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "circleci-config-generator",
+    "name": "CircleCI Config Generator",
+    "desc": "Generate a CircleCI 2.1 config with Docker executor, dependency cache and test results.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "travis-ci-generator",
+    "name": "Travis CI Generator",
+    "desc": "Generate a .travis.yml with language version, cache, install and test commands.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "azure-pipelines-generator",
+    "name": "Azure Pipelines Generator",
+    "desc": "Generate an azure-pipelines.yml with Node setup, install, test, build and artifacts.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "bitbucket-pipelines-generator",
+    "name": "Bitbucket Pipelines Generator",
+    "desc": "Generate a bitbucket-pipelines.yml with Docker image, cache, test and build steps.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "jenkinsfile-generator",
+    "name": "Jenkinsfile Generator",
+    "desc": "Generate a declarative Jenkinsfile with Node tool, install, test and build stages.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "drone-ci-generator",
+    "name": "Drone CI Generator",
+    "desc": "Generate a .drone.yml Docker pipeline with branch trigger, cache, install and test steps.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
