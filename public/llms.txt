@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1490 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1502 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1490 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1502 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -381,6 +381,18 @@
 - [Tailwind Config Generator](https://zeropdf.cv/tailwind-config-generator/): Generate a Tailwind v3 config or v4 CSS-first theme with your brand color, font and dark-mode strategy.
 - [Dependabot Config Generator](https://zeropdf.cv/dependabot-config-generator/): Generate a .github/dependabot.yml for npm, GitHub Actions, Docker and pip with grouped minor updates.
 - [CODEOWNERS Generator](https://zeropdf.cv/codeowners-generator/): Generate a CODEOWNERS file that routes frontend, backend, docs and infrastructure reviews to the right teams.
+- [Webpack Config Generator](https://zeropdf.cv/webpack-config-generator/): Generate a webpack 5 config with framework loaders, hashed output, an @ alias and a hot-reload dev server.
+- [Babel Config Generator](https://zeropdf.cv/babel-config-generator/): Generate a Babel config with preset-env browser targets, React and TypeScript presets and core-js polyfills.
+- [Jest Config Generator](https://zeropdf.cv/jest-config-generator/): Generate a Jest config for jsdom or Node with ts-jest, an @ alias and coverage thresholds.
+- [Playwright Config Generator](https://zeropdf.cv/playwright-config-generator/): Generate a Playwright config with Chromium, Firefox and WebKit projects, CI retries and traces on failure.
+- [Rollup Config Generator](https://zeropdf.cv/rollup-config-generator/): Generate a Rollup library config in ES module, CommonJS or UMD format with TypeScript and terser.
+- [PM2 Config Generator](https://zeropdf.cv/pm2-config-generator/): Generate a PM2 ecosystem.config.js with cluster instances, memory restart limit, logs and production env.
+- [Cypress Config Generator](https://zeropdf.cv/cypress-config-generator/): Generate a Cypress config for e2e or component tests with viewport, retries, video and failure screenshots.
+- [Vitest Config Generator](https://zeropdf.cv/vitest-config-generator/): Generate a Vitest config with test environment, globals, an @ alias and v8 coverage thresholds.
+- [Storybook Config Generator](https://zeropdf.cv/storybook-config-generator/): Generate a Storybook main config with framework, story globs, addons and autodocs.
+- [Next.js Config Generator](https://zeropdf.cv/nextjs-config-generator/): Generate a Next.js config with standalone or static-export output, image hosts and strict mode.
+- [Nuxt Config Generator](https://zeropdf.cv/nuxt-config-generator/): Generate a Nuxt config with SSR, devtools, Tailwind or Pinia modules and a public API base.
+- [SvelteKit Config Generator](https://zeropdf.cv/svelte-config-generator/): Generate a SvelteKit config with deployment adapter, path aliases and CSRF origin checking.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
