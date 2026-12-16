@@ -1518,3 +1518,7 @@ area-calculator, cd-calculator, harvard-referencing-generator, student-loan-calc
 ## Batch 199 (2026-12-16) — toffeekit gaps: 6 new tools
 
 habit-tracker, goal-tracker, daily-planner, weekly-planner, checklist-maker, online-sticky-notes — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no habit tracker, savings-goal is finance-only, no time-block daily planner, content-planner is a posting calendar, existing checklists are fixed topic lists not a maker, notepad is a single note not a sticky board). 1454 tools, sitemap 1601. Production d150a610, live-verified PASS 6/6. See `muse changes/199th-changes.md`.
+
+## Batch 200 (2026-12-16) — toffeekit gaps: 6 new tools
+
+mind-map-maker, would-you-rather, sgpa-to-cgpa, weighted-gpa-calculator, cumulative-gpa-calculator, json-repair — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no mind-map or would-you-rather tool, SGPA→CGPA conversion absent, no Honors/AP weighting or cumulative projection in the GPA tools, JSON tools validated but never repaired). random-team-generator was caught as a duplicate of team-generator before deploy and swapped out. 1460 tools, sitemap 1607. Production a1902884, live-verified PASS 6/6. See `muse changes/200th-changes.md`.
