@@ -10750,6 +10750,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a .gitlab-ci.yml pipeline for Node, Python or Go with test, build and deploy stages and dependency caching.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "apache-config-generator",
+    "name": "Apache Config Generator",
+    "desc": "Generate an Apache virtual host for a static site or reverse proxy, with HTTPS redirect and Let's Encrypt paths.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "caddyfile-generator",
+    "name": "Caddyfile Generator",
+    "desc": "Generate a Caddyfile for a static site or reverse proxy with automatic HTTPS, compression and a www redirect.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vite-config-generator",
+    "name": "Vite Config Generator",
+    "desc": "Generate a vite.config.ts with the React, Vue or Svelte plugin, an @ path alias and an /api dev proxy.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "tailwind-config-generator",
+    "name": "Tailwind Config Generator",
+    "desc": "Generate a Tailwind v3 config or v4 CSS-first theme with your brand color, font and dark-mode strategy.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "dependabot-config-generator",
+    "name": "Dependabot Config Generator",
+    "desc": "Generate a .github/dependabot.yml for npm, GitHub Actions, Docker and pip with grouped minor updates.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "codeowners-generator",
+    "name": "CODEOWNERS Generator",
+    "desc": "Generate a CODEOWNERS file that routes frontend, backend, docs and infrastructure reviews to the right teams.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
