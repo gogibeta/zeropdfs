@@ -11086,6 +11086,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a .drone.yml Docker pipeline with branch trigger, cache, install and test steps.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "buildkite-pipeline-generator",
+    "name": "Buildkite Pipeline Generator",
+    "desc": "Generate a Buildkite pipeline.yml with Docker plugin step, branch filter and artifacts.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "appveyor-config-generator",
+    "name": "AppVeyor Config Generator",
+    "desc": "Generate an appveyor.yml with build image, Node version, cache, install and test scripts.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "woodpecker-ci-generator",
+    "name": "Woodpecker CI Generator",
+    "desc": "Generate a .woodpecker.yml with event and branch conditions plus install and test steps.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "concourse-pipeline-generator",
+    "name": "Concourse Pipeline Generator",
+    "desc": "Generate a Concourse pipeline.yml with a git resource and a test task in a registry image.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "gitpod-config-generator",
+    "name": "Gitpod Config Generator",
+    "desc": "Generate a .gitpod.yml with workspace image, init and start tasks, port and prebuilds.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "devcontainer-generator",
+    "name": "Devcontainer Generator",
+    "desc": "Generate a devcontainer.json with image, forwarded port, post-create command and extensions.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
