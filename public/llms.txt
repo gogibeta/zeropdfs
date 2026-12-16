@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1400 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1412 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1400 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1412 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -357,6 +357,7 @@
 - [CSV Viewer](https://zeropdf.cv/csv-viewer/): Open a CSV as a searchable, sortable table, filter rows and download just the rows you see.
 - [Changelog Page Generator](https://zeropdf.cv/changelog-page-generator/): Turn release entries into a standalone changelog HTML page grouped by version, ready to host anywhere.
 - [Remove Empty Rows](https://zeropdf.cv/remove-empty-rows/): Remove fully empty rows and columns from a CSV, keeping every row and column that holds even one value.
+- [Random Token Generator](https://zeropdf.cv/random-token-generator/): Batch crypto-random tokens in base64url, hex, alphanumeric or numeric format, with prefix and entropy per token.
 
 ## Security & Privacy (https://zeropdf.cv/category/security-and-privacy/)
 
@@ -573,6 +574,9 @@
 - [Line Tools](https://zeropdf.cv/line-tools/): Clean a list in one pipeline: trim, remove empties and duplicates, sort, reverse and number lines.
 - [HTML to Text](https://zeropdf.cv/html-to-text/): Convert HTML to readable plain text keeping paragraphs, list dashes and link URLs, with scripts and styles dropped.
 - [Toggle Case Converter](https://zeropdf.cv/toggle-case-converter/): Convert text to alternating toggle case or flip every letter's case, keeping spaces and punctuation in place.
+- [Lorem Sentences Generator](https://zeropdf.cv/lorem-sentences-generator/): Placeholder lorem ipsum by exact sentence count, with a seed so the same text comes back for screenshots and tests.
+- [Readability Improver](https://zeropdf.cv/readability-improver/): Flag long and passive sentences one by one and swap heavy words for plain ones in an improved draft.
+- [Bingo Card Generator](https://zeropdf.cv/bingo-card-generator/): Printable 5x5 bingo cards from your own word list or classic 1-75 numbers, every card different, free centre.
 
 ## Business & Collab (https://zeropdf.cv/category/business-and-collab/)
 
@@ -824,6 +828,10 @@
 - [Link Preview Simulator](https://zeropdf.cv/link-preview-simulator/): Preview how a link unfurls on X, LinkedIn, Slack and WhatsApp, with each platform's truncation applied.
 - [eNPS Calculator](https://zeropdf.cv/enps-calculator/): Employee Net Promoter Score by team from promoters, passives and detractors, with response rates and CSV export.
 - [Bootstrapped vs VC Outcome](https://zeropdf.cv/bootstrapped-vs-vc-outcome/): Compare founder take-home bootstrapping at 100% against a VC exit at diluted ownership, with the break-even exit.
+- [Ad Metrics Calculator](https://zeropdf.cv/ad-metrics-calculator/): Read a finished campaign as one funnel: CTR, CPC, CPM, conversion rate, cost per conversion and ROAS from actual results.
+- [Churn Calculator](https://zeropdf.cv/churn-calculator/): Customer churn, revenue churn, gross and net revenue retention from one period of churn, contraction and expansion.
+- [Social Post Formatter](https://zeropdf.cv/social-post-formatter/): Clean a draft post for X, LinkedIn and Instagram: hashtags gathered to the end and length checked against each limit.
+- [Late Fee Calculator](https://zeropdf.cv/late-fee-calculator/): Flat fee plus monthly interest on a late invoice after the grace period, with the cost of each extra day.
 
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
@@ -1299,6 +1307,7 @@
 - [Salary Converter](https://zeropdf.cv/salary-converter/): Convert salary between hourly, daily, weekly, monthly and annual with your real hours and paid weeks.
 - [Calendar Analyzer](https://zeropdf.cv/calendar-analyzer/): Parse an .ics calendar export to see meeting hours, people-hours, longest meeting and busiest day.
 - [Bank Statement Categorizer](https://zeropdf.cv/bank-statement-categorizer/): Paste statement lines and sort them into income, food, shopping, transport and more, with period totals.
+- [Recipe Scaler](https://zeropdf.cv/recipe-scaler/): Scale ingredient quantities between serving counts, fractions kept as kitchen fractions, other lines untouched.
 
 ## CSS & Color Design (https://zeropdf.cv/category/css-and-color-design/)
 
@@ -1357,6 +1366,9 @@
 - [SVG Blob Shape Generator](https://zeropdf.cv/svg-blob-generator/): Create organic vector SVG blobs with one-click copy & download.
 - [Tailwind 50-950 Shade Scale](https://zeropdf.cv/tailwind-shade-generator/): Generate a complete 11-step Tailwind CSS color palette from any hex.
 - [Tint & Shade Generator](https://zeropdf.cv/tint-shade-generator/): Generate tint and shade scales from any hex colour with CSS variables.
+- [CSS Clip-Path Generator](https://zeropdf.cv/clip-path-generator/): Hexagon, arrow, star, circle and more shapes as one CSS clip-path line, with live preview and copyable CSS.
+- [CSS Grid Generator](https://zeropdf.cv/css-grid-generator/): Columns, rows and gap into copyable CSS grid code with matching HTML cells and a responsive minimum cell width.
+- [CSS Loader Generator](https://zeropdf.cv/css-loader-generator/): Pure-CSS loading spinners - ring, bouncing dots, bars or pulse - sized and coloured, keyframes included.
 
 ## Convert from PDF (https://zeropdf.cv/category/convert-from-pdf/)
 
