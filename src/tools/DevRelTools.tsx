@@ -48381,6 +48381,459 @@ function CalendarAnalyzerTool187() {
 }
 
 
+
+/* ============================================================
+   Batch 188 — brokefounder pack 2 (watchdog resume).
+   Dedupe by function against our 1382 tools: working-days
+   covers business-days, profile-picture-maker covers
+   avatar-maker, image-compare covers before-and-after,
+   dilution/equity calculators cover bootstrapped-vs-vc math,
+   cpc/cpm/roas cover ad-metrics, compound-interest covers
+   compound-growth — all skipped, not duplicated. Six genuine
+   gaps: ad-budget-planner (split a budget across channels
+   into clicks/conversions/CPA), a-b-test-plan-template
+   (full experiment plan; the calculators only do sample
+   size / significance alone), bank-statement-categorizer
+   (rule-based categorising; the PDF tool only extracts CSV),
+   canned-responses-library (reusable replies with fill-in
+   variables), competitor-comparison-table (feature grid
+   export), cold-email-checker (deliverability/quality score;
+   the generator only writes). All on-device with a sample.
+   ============================================================ */
+
+const ADBUDGET_EX188 = {
+  budget: 10000,
+  currency: '$',
+  channels: 'Google Search, 50, 1.20, 4\nMeta Ads, 30, 0.80, 2.5\nLinkedIn Ads, 20, 4.50, 3',
+};
+function AdBudgetPlannerTool188() {
+  const [st, setSt] = useLocal120('zp-ad-budget-planner-188', ADBUDGET_EX188);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const budget = Math.max(0, Number(st.budget) || 0);
+  const cur = String(st.currency || '$').slice(0, 3) || '$';
+  const rows = String(st.channels || '').split('\n')
+    .map((line) => line.split(',').map((c) => c.trim()))
+    .filter((c) => c.length >= 4 && c[0] !== '')
+    .map((c) => {
+      const share = Math.max(0, Number(c[1]) || 0);
+      const cpc = Math.max(0, Number(c[2]) || 0);
+      const cvr = Math.max(0, Number(c[3]) || 0);
+      const spend = (budget * share) / 100;
+      const clicks = cpc > 0 ? spend / cpc : 0;
+      const conv = (clicks * cvr) / 100;
+      return { name: c[0], share, cpc, cvr, spend, clicks, conv, cpa: conv > 0 ? spend / conv : 0 };
+    });
+  const shareTotal = rows.reduce((a, r) => a + r.share, 0);
+  const totalClicks = rows.reduce((a, r) => a + r.clicks, 0);
+  const totalConv = rows.reduce((a, r) => a + r.conv, 0);
+  const blendedCpa = totalConv > 0 ? budget / totalConv : 0;
+  const money188 = (n: number) => cur + n.toLocaleString('en-US', { maximumFractionDigits: n >= 100 ? 0 : 2 });
+  const csv188 = ['channel,share_percent,spend,cpc,clicks,cvr_percent,conversions,cpa']
+    .concat(rows.map((r) => [r.name, r.share, r.spend.toFixed(2), r.cpc, Math.round(r.clicks), r.cvr, Math.round(r.conv), r.cpa.toFixed(2)].join(',')))
+    .join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Split a monthly ad budget across channels and see what each slice should buy — clicks from your cost per click, conversions from your conversion rate, and the blended cost per acquisition. Adjust the shares until the mix earns its keep.</p>
+      <p className="text-sm" role="status"><strong>Budget planned — {money188(budget)} across {rows.length} channels, about {Math.round(totalConv)} conversions at {money188(blendedCpa)} each</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Monthly budget">
+          <input type="number" min="0" className={inputCls} value={String(st.budget ?? '')} onChange={(e) => set('budget', e.target.value)} />
+        </Field>
+        <Field label="Currency symbol">
+          <input className={inputCls} value={String(st.currency || '')} onChange={(e) => set('currency', e.target.value)} placeholder="$" />
+        </Field>
+      </div>
+      <Field label="Channels — one per line: name, share %, cost per click, conversion rate %">
+        <textarea className="input-field font-mono text-xs" rows={4} value={String(st.channels || '')} onChange={(e) => set('channels', e.target.value)} spellCheck={false} />
+      </Field>
+      {shareTotal !== 100 ? <p className="text-sm font-semibold">Shares add up to {shareTotal}% — make them total 100% for a clean split.</p> : null}
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{['Channel', 'Share', 'Spend', 'Clicks', 'Conversions', 'Cost each'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className={row120}>
+                <td className={td120 + ' font-semibold'}>{r.name}</td>
+                <td className={td120}>{r.share}%</td>
+                <td className={td120}>{money188(r.spend)}</td>
+                <td className={td120}>{Math.round(r.clicks).toLocaleString('en-US')}</td>
+                <td className={td120}>{Math.round(r.conv).toLocaleString('en-US')}</td>
+                <td className={td120}>{r.conv > 0 ? money188(r.cpa) : '—'}</td>
+              </tr>
+            ))}
+            <tr className={row120}>
+              <td className={td120 + ' font-bold'}>Total</td>
+              <td className={td120 + ' font-bold'}>{shareTotal}%</td>
+              <td className={td120 + ' font-bold'}>{money188(budget)}</td>
+              <td className={td120 + ' font-bold'}>{Math.round(totalClicks).toLocaleString('en-US')}</td>
+              <td className={td120 + ' font-bold'}>{Math.round(totalConv).toLocaleString('en-US')}</td>
+              <td className={td120 + ' font-bold'}>{totalConv > 0 ? money188(blendedCpa) : '—'}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={csv188} filename="ad-budget-plan.csv" label="Download plan as CSV" type="text/csv" />
+        <CopyBtn text={csv188} label="Copy plan" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ADBUDGET_EX188)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Estimates only — real CPC and conversion rates move with audience and creative. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const ABPLAN_EX188 = {
+  name: 'Shorter signup form',
+  hypothesis: 'Cutting the signup form from 6 fields to 3 will raise completed signups because fewer people abandon halfway.',
+  metric: 'Signup conversion rate',
+  baseline: 5,
+  mde: 20,
+  dailyVisitors: 2000,
+  guardrail: 'Support tickets per 100 signups must not rise by more than 10%.',
+};
+function AbTestPlanTool188() {
+  const [st, setSt] = useLocal120('zp-ab-test-plan-188', ABPLAN_EX188);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const p1 = Math.min(99, Math.max(0.01, Number(st.baseline) || 5)) / 100;
+  const mdeRel = Math.max(1, Number(st.mde) || 20) / 100;
+  const p2 = Math.min(0.999, p1 * (1 + mdeRel));
+  const daily = Math.max(1, Number(st.dailyVisitors) || 2000);
+  const perVariant = Math.ceil(((1.96 + 0.84) ** 2 * (p1 * (1 - p1) + p2 * (1 - p2))) / ((p2 - p1) ** 2));
+  const days = Math.max(1, Math.ceil((perVariant * 2) / daily));
+  const plan188 = [
+    '# A/B test plan — ' + String(st.name || 'Untitled test'),
+    '',
+    '## Hypothesis',
+    String(st.hypothesis || ''),
+    '',
+    '## Setup',
+    '- Primary metric: ' + String(st.metric || ''),
+    '- Baseline: ' + (p1 * 100).toFixed(2) + '%',
+    '- Minimum detectable effect: +' + Math.round(mdeRel * 100) + '% relative (to ' + (p2 * 100).toFixed(2) + '%)',
+    '- Split: 50 / 50, random assignment, one test per user',
+    '- Significance: 95% confidence, 80% power',
+    '',
+    '## Sample size and duration',
+    '- Visitors per variant: ' + perVariant.toLocaleString('en-US'),
+    '- Total visitors: ' + (perVariant * 2).toLocaleString('en-US'),
+    '- Daily eligible visitors: ' + daily.toLocaleString('en-US'),
+    '- Run for at least: ' + days + ' days (full weeks preferred — round up to ' + Math.ceil(days / 7) * 7 + ' days to cover weekday/weekend mix)',
+    '',
+    '## Guardrail',
+    String(st.guardrail || ''),
+    '',
+    '## Decision rule',
+    'Ship the variant only if the primary metric improves at 95% confidence and the guardrail holds. Do not peek and stop early — decide on the full sample.',
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Write the whole experiment down before you run it — hypothesis, metric, guardrail and decision rule — with the sample size and run time worked out from your baseline and the smallest lift worth detecting.</p>
+      <p className="text-sm" role="status"><strong>Plan ready — {perVariant.toLocaleString('en-US')} visitors per variant, about {days} days at {daily.toLocaleString('en-US')} visitors a day</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Test name">
+          <input className={inputCls} value={String(st.name || '')} onChange={(e) => set('name', e.target.value)} />
+        </Field>
+        <Field label="Primary metric">
+          <input className={inputCls} value={String(st.metric || '')} onChange={(e) => set('metric', e.target.value)} />
+        </Field>
+        <Field label="Baseline conversion rate %">
+          <input type="number" min="0" step="0.1" className={inputCls} value={String(st.baseline ?? '')} onChange={(e) => set('baseline', e.target.value)} />
+        </Field>
+        <Field label="Smallest lift worth detecting % (relative)">
+          <input type="number" min="1" className={inputCls} value={String(st.mde ?? '')} onChange={(e) => set('mde', e.target.value)} />
+        </Field>
+        <Field label="Eligible visitors per day">
+          <input type="number" min="1" className={inputCls} value={String(st.dailyVisitors ?? '')} onChange={(e) => set('dailyVisitors', e.target.value)} />
+        </Field>
+      </div>
+      <Field label="Hypothesis">
+        <textarea className="input-field text-sm" rows={3} value={String(st.hypothesis || '')} onChange={(e) => set('hypothesis', e.target.value)} />
+      </Field>
+      <Field label="Guardrail metric">
+        <input className={inputCls} value={String(st.guardrail || '')} onChange={(e) => set('guardrail', e.target.value)} />
+      </Field>
+      <Output label="Test plan (Markdown)" text={plan188} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={plan188} label="Copy plan" />
+        <DlBtn text={plan188} filename="ab-test-plan.md" label="Download plan" type="text/markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ABPLAN_EX188)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Two-proportion z-test, 95% confidence and 80% power. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const BANKCAT_RULES188: Array<[string, string[]]> = [
+  ['Income', ['salary', 'interest credit', 'refund', 'payout', 'dividend']],
+  ['Food', ['swiggy', 'zomato', 'restaurant', 'cafe', 'grocery', 'bigbasket', 'blinkit']],
+  ['Shopping', ['amazon', 'flipkart', 'myntra', 'store', 'mall']],
+  ['Transport', ['uber', 'ola', 'fuel', 'petrol', 'metro', 'irctc']],
+  ['Subscriptions', ['netflix', 'spotify', 'prime', 'subscription', 'youtube']],
+  ['Utilities', ['electricity', 'bescom', 'water bill', 'broadband', 'recharge', 'gas bill']],
+  ['Health', ['pharmacy', 'hospital', 'clinic', 'apollo']],
+  ['Rent', ['rent', 'landlord']],
+];
+const BANKCAT_EX188 = {
+  lines: '2026-12-01, Salary ACME, 85000\n2026-12-02, SWIGGY order, -640\n2026-12-03, AMAZON purchase, -2499\n2026-12-04, UBER trip, -320\n2026-12-05, NETFLIX subscription, -649\n2026-12-06, Electricity bill BESCOM, -1820\n2026-12-07, ZOMATO order, -520\n2026-12-08, Interest credit, 412',
+};
+function BankStatementCategorizerTool188() {
+  const [st, setSt] = useLocal120('zp-bank-categorizer-188', BANKCAT_EX188);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const entries = String(st.lines || '').split('\n')
+    .map((line) => line.split(',').map((c) => c.trim()))
+    .filter((c) => c.length >= 3 && c[1] !== '' && !Number.isNaN(Number(c[c.length - 1])))
+    .map((c) => {
+      const amount = Number(c[c.length - 1]);
+      const desc = c.slice(1, -1).join(', ');
+      const lower = desc.toLowerCase();
+      let category = 'Other';
+      for (const [name, keys] of BANKCAT_RULES188) {
+        if (keys.some((k) => lower.includes(k))) { category = name; break; }
+      }
+      if (amount > 0 && category === 'Other') category = 'Income';
+      return { date: c[0], desc, amount, category };
+    });
+  const income = entries.filter((e) => e.amount > 0).reduce((a, e) => a + e.amount, 0);
+  const spend = entries.filter((e) => e.amount < 0).reduce((a, e) => a - e.amount, 0);
+  const byCat = new Map<string, { total: number; count: number }>();
+  for (const e of entries) {
+    const cur = byCat.get(e.category) || { total: 0, count: 0 };
+    cur.total += e.amount;
+    cur.count += 1;
+    byCat.set(e.category, cur);
+  }
+  const catRows = Array.from(byCat.entries()).sort((a, b) => Math.abs(b[1].total) - Math.abs(a[1].total));
+  const csv188 = ['date,description,amount,category']
+    .concat(entries.map((e) => [e.date, '"' + e.desc.replace(/"/g, '""') + '"', e.amount, e.category].join(',')))
+    .join('\n');
+  const fmt188 = (n: number) => n.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Paste statement lines as date, description, amount (money out negative) and get every line sorted into a category by keyword rules, with income, spending and the net for the period. Nothing is uploaded.</p>
+      <p className="text-sm" role="status"><strong>Statement categorized — {entries.length} entries, {fmt188(income)} in, {fmt188(spend)} out, net {fmt188(income - spend)}</strong>.</p>
+      <Field label="Statement lines — date, description, amount">
+        <textarea className="input-field font-mono text-xs" rows={8} value={String(st.lines || '')} onChange={(e) => set('lines', e.target.value)} spellCheck={false} />
+      </Field>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{['Category', 'Entries', 'Total'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {catRows.map(([name, v]) => (
+              <tr key={name} className={row120}>
+                <td className={td120 + ' font-semibold'}>{name}</td>
+                <td className={td120}>{v.count}</td>
+                <td className={td120}>{fmt188(v.total)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{['Date', 'Description', 'Amount', 'Category'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {entries.map((e, i) => (
+              <tr key={i} className={row120}>
+                <td className={td120}>{e.date}</td>
+                <td className={td120}>{e.desc}</td>
+                <td className={td120}>{fmt188(e.amount)}</td>
+                <td className={td120 + ' font-semibold'}>{e.category}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={csv188} filename="categorized-statement.csv" label="Download categorized CSV" type="text/csv" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BANKCAT_EX188)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rules match common Indian and global merchants (Swiggy, Zomato, Amazon, Uber, Netflix, utilities and more); anything unmatched lands in Other. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const CANNED_EX188 = {
+  templates: 'Order shipped\nHi {{name}}, good news — your order {{order_id}} has shipped and should reach you by {{date}}. Track it from your account page.\n---\nRefund issued\nHi {{name}}, we have refunded {{amount}} to your original payment method. Banks usually show it within 5 working days.\n---\nMeeting reschedule\nHi {{name}}, sorry — I need to move our call. Would {{new_time}} work instead? Happy to keep it to 20 minutes.',
+  selected: 0,
+  values: '{}',
+};
+function CannedResponsesTool188() {
+  const [st, setSt] = useLocal120('zp-canned-responses-188', CANNED_EX188);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const templates = String(st.templates || '').split('\n---\n')
+    .map((block) => block.trim())
+    .filter((b) => b !== '')
+    .map((b) => {
+      const nl = b.indexOf('\n');
+      return nl < 0 ? { title: b, body: '' } : { title: b.slice(0, nl).trim(), body: b.slice(nl + 1).trim() };
+    });
+  const sel = Math.min(Math.max(0, Number(st.selected) || 0), Math.max(0, templates.length - 1));
+  const current = templates[sel] || { title: '', body: '' };
+  const vars: string[] = [];
+  for (const m of current.body.matchAll(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g)) {
+    if (!vars.includes(m[1])) vars.push(m[1]);
+  }
+  let values: Record<string, string> = {};
+  try { values = JSON.parse(String(st.values || '{}')) || {}; } catch { values = {}; }
+  const filled = current.body.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_m, name) => values[name] || '{{' + name + '}}');
+  const setVar188 = (name: string, v: string) => set('values', JSON.stringify({ ...values, [name]: v }));
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Keep the replies you send every week in one library. Write variables as {'{{name}}'}, pick a template, fill the blanks, and copy the finished reply. The library stays in this browser.</p>
+      <p className="text-sm" role="status"><strong>Library ready — {templates.length} templates, {vars.length} variables in “{current.title}”</strong>.</p>
+      <Field label="Library — title on the first line, body below, templates separated by ---">
+        <textarea className="input-field text-sm" rows={9} value={String(st.templates || '')} onChange={(e) => set('templates', e.target.value)} spellCheck={false} />
+      </Field>
+      <Field label="Template">
+        <select className={inputCls} value={String(sel)} onChange={(e) => set('selected', Number(e.target.value))}>
+          {templates.map((t, i) => <option key={i} value={i}>{t.title}</option>)}
+        </select>
+      </Field>
+      {vars.length ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {vars.map((v) => (
+            <Field key={v} label={v}>
+              <input className={inputCls} value={values[v] || ''} onChange={(e) => setVar188(v, e.target.value)} placeholder={'{{' + v + '}}'} />
+            </Field>
+          ))}
+        </div>
+      ) : <p className="text-sm">This template has no variables — copy it as it is.</p>}
+      <Output label="Finished reply" text={filled} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={filled} label="Copy reply" />
+        <DlBtn text={String(st.templates || '')} filename="canned-responses.txt" label="Download library" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CANNED_EX188)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Unfilled variables stay visible as {'{{name}}'} so nothing half-finished gets sent. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const COMPARE_EX188 = {
+  products: 'Us, Rival A, Rival B',
+  features: 'Free tier | yes | yes | no\nOffline mode | yes | no | no\nAPI access | yes | partial | yes\nSSO / SAML | partial | yes | yes\nExport to CSV | yes | no | partial',
+};
+function CompetitorComparisonTool188() {
+  const [st, setSt] = useLocal120('zp-competitor-comparison-188', COMPARE_EX188);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const products = String(st.products || '').split(',').map((p) => p.trim()).filter((p) => p !== '');
+  const rows = String(st.features || '').split('\n')
+    .map((line) => line.split('|').map((c) => c.trim()))
+    .filter((c) => c.length >= 2 && c[0] !== '');
+  const mark188 = (v: string) => {
+    const lower = (v || '').toLowerCase();
+    if (lower === 'yes') return '✓ Yes';
+    if (lower === 'no') return '— No';
+    if (lower === 'partial') return '◐ Partial';
+    return v || '—';
+  };
+  const wins = rows.filter((r) => (r[1] || '').toLowerCase() === 'yes' && r.slice(2).every((v) => (v || '').toLowerCase() !== 'yes')).length;
+  const md188 = [
+    '| Feature | ' + products.join(' | ') + ' |',
+    '| --- | ' + products.map(() => '---').join(' | ') + ' |',
+  ].concat(rows.map((r) => '| ' + r[0] + ' | ' + products.map((_p, i) => mark188(r[i + 1] || '')).join(' | ') + ' |')).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Build the feature grid for your comparison page — your product first, then each rival — and export it as Markdown for your docs, blog or landing page. Use yes, no or partial, or write your own short value.</p>
+      <p className="text-sm" role="status"><strong>Comparison ready — {rows.length} features across {products.length} products, {products[0] || 'you'} lead outright on {wins}</strong>.</p>
+      <Field label="Products — yours first, comma separated">
+        <input className={inputCls} value={String(st.products || '')} onChange={(e) => set('products', e.target.value)} />
+      </Field>
+      <Field label="Features — one per line: Feature | yours | rival | rival">
+        <textarea className="input-field font-mono text-xs" rows={6} value={String(st.features || '')} onChange={(e) => set('features', e.target.value)} spellCheck={false} />
+      </Field>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}><th className={th120}>Feature</th>{products.map((p) => <th key={p} className={th120}>{p}</th>)}</tr></thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={i} className={row120}>
+                <td className={td120 + ' font-semibold'}>{r[0]}</td>
+                {products.map((_p, pi) => <td key={pi} className={td120}>{mark188(r[pi + 1] || '')}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Output label="Markdown table" text={md188} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={md188} label="Copy Markdown" />
+        <DlBtn text={md188} filename="competitor-comparison.md" label="Download Markdown" type="text/markdown" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(COMPARE_EX188)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Keep rival claims fair and checkable — date the page when you publish it. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const COLDEMAIL_EX188 = {
+  subject: 'Quick idea for your onboarding flow',
+  body: 'Hi {{first_name}},\n\nNoticed your team onboarded 40 new users last week — congrats. Most tools lose people at the invite step, and yours asks for a workspace name before showing any value.\n\nWe help teams like yours cut that drop-off with a two-step setup. One customer lifted activation from 22% to 31% in a month.\n\nWorth a 15-minute look at how it could work for your flow?\n\nBest,\nAsha',
+};
+const SPAM_WORDS188 = ['free', 'guarantee', 'guaranteed', 'act now', 'limited time', 'winner', 'cash', 'discount', 'buy now', 'risk-free', 'urgent', '!!!', '100%', 'earn money', 'no obligation'];
+function ColdEmailCheckerTool188() {
+  const [st, setSt] = useLocal120('zp-cold-email-checker-188', COLDEMAIL_EX188);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const subject = String(st.subject || '');
+  const body = String(st.body || '');
+  const subjectWords = subject.trim() === '' ? 0 : subject.trim().split(/\s+/).length;
+  const bodyWords = body.trim() === '' ? 0 : body.trim().split(/\s+/).length;
+  const lower188 = (subject + ' ' + body).toLowerCase();
+  const spamHits = SPAM_WORDS188.filter((w) => lower188.includes(w));
+  const links = (body.match(/https?:\/\/|www\./g) || []).length;
+  const questions = (body.match(/\?/g) || []).length;
+  const sentences = body.split(/[.!?]+/).map((s) => s.trim()).filter((s) => s !== '');
+  const avgSentence = sentences.length ? bodyWords / sentences.length : 0;
+  const checks: Array<[string, boolean, string]> = [
+    ['Subject is 3–7 words', subjectWords >= 3 && subjectWords <= 7, subjectWords + ' words'],
+    ['No shouting or hype in the subject', !/[A-Z]{4,}/.test(subject) && !subject.includes('!'), subject.includes('!') ? 'has an exclamation mark' : 'calm'],
+    ['Body is 50–125 words', bodyWords >= 50 && bodyWords <= 125, bodyWords + ' words'],
+    ['Personalized opening', /\{\{|your team|your flow|noticed/i.test(body), 'name or a specific observation'],
+    ['One clear ask', questions >= 1 && questions <= 2, questions + ' question(s)'],
+    ['At most one link', links <= 1, links + ' link(s)'],
+    ['No spam-trigger words', spamHits.length === 0, spamHits.length ? spamHits.join(', ') : 'clean'],
+    ['Short sentences (avg under 20 words)', avgSentence > 0 && avgSentence < 20, 'avg ' + avgSentence.toFixed(1) + ' words'],
+    ['Has a sign-off', /\b(best|thanks|regards|cheers)\b/i.test(body), 'closing line'],
+  ];
+  const passed = checks.filter((c) => c[1]).length;
+  const score = Math.round((passed / checks.length) * 100);
+  const report188 = ['Cold email check — score ' + score + '/100 (' + passed + ' of ' + checks.length + ' checks passed)', '']
+    .concat(checks.map((c) => (c[1] ? '[pass] ' : '[fix]  ') + c[0] + ' — ' + c[2]))
+    .join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Score a cold email before you send it — subject length, hype, personalization, one clear ask, link count and spam-trigger words. Fix every failed check and the reply rate usually follows.</p>
+      <p className="text-sm" role="status"><strong>Email checked — score {score}/100, {passed} of {checks.length} checks passed, {bodyWords} words</strong>.</p>
+      <Field label="Subject line">
+        <input className={inputCls} value={subject} onChange={(e) => set('subject', e.target.value)} />
+      </Field>
+      <Field label="Email body">
+        <textarea className="input-field text-sm" rows={10} value={body} onChange={(e) => set('body', e.target.value)} spellCheck={false} />
+      </Field>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{['Check', 'Result', 'Detail'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {checks.map((c) => (
+              <tr key={c[0]} className={row120}>
+                <td className={td120 + ' font-semibold'}>{c[0]}</td>
+                <td className={td120}>{c[1] ? 'Pass' : 'Fix'}</td>
+                <td className={td120}>{c[2]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report188} label="Copy report" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(COLDEMAIL_EX188)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">A guide, not a deliverability guarantee — sending domain setup (SPF, DKIM, DMARC) matters just as much. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -48881,6 +49334,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'accessibility-checklist': return <AccessibilityChecklistTool187 />;
     case 'business-model-canvas': return <BusinessModelCanvasTool187 />;
     case 'calendar-analyzer': return <CalendarAnalyzerTool187 />;
+    case 'ad-budget-planner': return <AdBudgetPlannerTool188 />;
+    case 'a-b-test-plan-template': return <AbTestPlanTool188 />;
+    case 'bank-statement-categorizer': return <BankStatementCategorizerTool188 />;
+    case 'canned-responses-library': return <CannedResponsesTool188 />;
+    case 'competitor-comparison-table': return <CompetitorComparisonTool188 />;
+    case 'cold-email-checker': return <ColdEmailCheckerTool188 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
