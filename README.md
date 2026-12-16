@@ -1502,3 +1502,7 @@ rock-paper-scissors, determinant-calculator, sig-fig-calculator, scientific-nota
 ## Batch 195 (2026-12-16) — toffeekit gaps: 6 new tools
 
 apr-calculator, capital-gains-tax-calculator, decimal-to-fraction, derivative-calculator, engagement-rate-calculator, stock-average-calculator — all on-device with built-in samples. Genuinely missing by function (no fee-inclusive APR solver, no capital-gains-by-holding-period tax, fraction-to-decimal is the opposite direction, no derivative tool, no engagement rate, stock options are not average cost). 1430 tools, sitemap 1577. Production 66ef69ab, live-verified PASS 6/6. See `muse changes/195th-changes.md`.
+
+## Batch 196 (2026-12-16) — toffeekit gaps: 6 new tools
+
+integral-calculator, 401k-calculator, roth-ira-calculator, variance-calculator, paycheck-calculator, pay-stub-generator — all on-device with built-in samples. Genuinely missing by function (no integral tool, no employer-match 401(k), no Roth IRA, no population/sample variance working, no paycheck or pay-stub tool). 1436 tools, sitemap 1583. Production 52506456, live-verified PASS 6/6. See `muse changes/196th-changes.md`.
