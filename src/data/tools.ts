@@ -10624,6 +10624,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Growth of an upfront amount plus monthly investments with monthly compounding and a year-by-year table.",
     "category": "Calculators & Time",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "htaccess-generator",
+    "name": "htaccess Generator",
+    "desc": "Build an Apache .htaccess file with HTTPS and www redirects, gzip, caching, security headers and SPA fallback.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "nginx-config-generator",
+    "name": "Nginx Config Generator",
+    "desc": "Generate an Nginx server block for a static site or reverse proxy, with HTTPS, www redirect, gzip and security headers.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "license-generator",
+    "name": "License Generator",
+    "desc": "Generate a ready-to-commit LICENSE file: MIT, ISC, BSD 2-Clause, Unlicense or the Apache 2.0 notice, with your name and year.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "resignation-letter-generator",
+    "name": "Resignation Letter Generator",
+    "desc": "Write a clean resignation letter in a professional, grateful or short tone, with an optional handover paragraph.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "rent-receipt-generator",
+    "name": "Rent Receipt Generator",
+    "desc": "Generate a monthly rent receipt for HRA claims with the amount in words and an optional landlord PAN line.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "epf-calculator",
+    "name": "EPF Calculator",
+    "desc": "Project your Employees Provident Fund balance with the employee and employer split, EPS pension share and yearly wage hikes.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
