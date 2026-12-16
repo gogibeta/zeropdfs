@@ -47,6 +47,10 @@ deployed and live-verified before it counts as done.
 
 ---
 
+## Muse fixes — 2026-12-17 (batch 217: competitor gaps, 6 new tools)
+
+Headlines: **six new config generators** (Consul, Vault policy, Alertmanager, Loki, Vector, Envoy), deduped by function against the existing 1556 tools, all on-device with built-in samples. Proof: build exit 0 (3337 pages, sitemap 1709), harden 0 leaks, bare-name 0; production `8bbc90e9`, cloud browser 6/6 PASS. Site now 1562 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/217th-changes.md`.
+
 ## Muse fixes — 2026-12-17 (batch 216: competitor gaps, 6 new tools)
 
 Headlines: **six new config generators** (Packer template, Nomad job, KEDA ScaledObject, cert-manager Certificate, Prometheus config, Grafana dashboard), deduped by function against the existing 1550 tools, all on-device with built-in samples. Proof: build exit 0 (3325 pages, sitemap 1703), harden 0 leaks, bare-name 0; production `d69e0392`, cloud browser 6/6 PASS. Site now 1556 tools. Next: competitor dedupe-build / feature gaps. Details: `muse changes/216th-changes.md`.
