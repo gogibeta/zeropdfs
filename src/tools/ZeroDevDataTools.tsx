@@ -6,7 +6,7 @@ import { DropZone } from '../components/Layout';
 import { flattenJson, formatSql, sortJsonKeys } from '../lib/dataDevEngine';
 import { decodeJwt, detectMagicBytes, generateNanoId, generateSecurePassword, md5Hex, shaHex } from '../lib/cryptoEngine';
 import { shannonEntropy } from '../lib/wasmAccel';
-import { downloadBlob, escapeHtml, formatBytes } from '../lib/sanitize';
+import { downloadBlob, downloadBlobWithRevocation, escapeHtml, formatBytes } from '../lib/sanitize';
 import { parseYamlSubset, toYaml } from '../lib/yamlMini';
 import { BIP39_WORDS } from '../lib/bip39Words';
 import {
@@ -126,10 +126,32 @@ function planBatchRename(original: readonly string[], { find, replace, prefix, s
   return { names, collisions, invalidIndex: -1 };
 }
 
-async function buildBatchRenameZip(files: readonly File[], names: readonly string[]) {
+type BatchRenameDownloadOwner = {
+  inputGeneration: number;
+  exportGeneration: number;
+  retireReady: (() => void) | null;
+};
+
+function retireBatchRenameDownload(owner: BatchRenameDownloadOwner) {
+  const retire = owner.retireReady;
+  owner.retireReady = null;
+  retire?.();
+}
+
+function invalidateBatchRenameInputs(owner: BatchRenameDownloadOwner) {
+  owner.inputGeneration++;
+  retireBatchRenameDownload(owner);
+}
+
+async function buildBatchRenameZip(files: readonly File[], names: readonly string[], isCurrent: () => boolean) {
+  if (!isCurrent()) return null;
   if (names.length !== files.length) throw new Error('The rename preview no longer matches the selected files.');
   const zip = new JSZip();
-  for (let i = 0; i < files.length; i++) zip.file(names[i], await files[i].arrayBuffer());
+  for (let i = 0; i < files.length; i++) {
+    const bytes = await files[i].arrayBuffer();
+    if (!isCurrent()) return null;
+    zip.file(names[i], bytes);
+  }
   // Folder records do not count as user files. Never offer a partial ZIP.
   const payloads = Object.values(zip.files).filter((entry) => !entry.dir).length;
   if (payloads !== files.length) throw new Error('The ZIP does not contain every selected file.');
@@ -214,6 +236,12 @@ export default function ZeroDevDataTools({ tool }: { tool: ToolDef }) {
   const [renameReplace, setRenameReplace] = useState('');
   const [renamePrefix, setRenamePrefix] = useState('');
   const [renameSuffix, setRenameSuffix] = useState('');
+  const batchRenameOwner = useRef<BatchRenameDownloadOwner>({ inputGeneration: 0, exportGeneration: 0, retireReady: null });
+  useEffect(() => {
+    if (s !== 'batch-rename') return;
+    const owner = batchRenameOwner.current;
+    return () => invalidateBatchRenameInputs(owner);
+  }, [s]);
   // CSV tool options
   const [csvCol, setCsvCol] = useState('');
   const [csvDir, setCsvDir] = useState<'asc' | 'desc'>('asc');
@@ -755,17 +783,23 @@ Online: ${navigator.onLine}`}
 
   // Batch Rename — preview and export use the same exact paths.
   if (s === 'batch-rename') {
+    const owner = batchRenameOwner.current;
+    const inputGeneration = owner.inputGeneration;
+    const onRenameInputsChange = () => {
+      invalidateBatchRenameInputs(owner);
+      setError('');
+    };
     const planned = planBatchRename(files.map((f) => f.name), {
       find: renameFind, replace: renameReplace, prefix: renamePrefix, suffix: renameSuffix,
     });
     return (
       <div className="space-y-3 text-xs">
-        <DropZone multiple accept="*/*" files={files} onFiles={(next) => { setFiles(next); setError(''); }} label="Drop files to rename" />
+        <DropZone multiple accept="*/*" files={files} onFiles={(next) => { onRenameInputsChange(); setFiles(next); }} label="Drop files to rename" />
         <div className="grid gap-2 sm:grid-cols-2">
-          <input value={renameFind} onChange={(e) => setRenameFind(e.currentTarget.value)} placeholder="Find text (empty = keep name)" className="input-field" />
-          <input value={renameReplace} onChange={(e) => setRenameReplace(e.currentTarget.value)} placeholder="Replace with" className="input-field" />
-          <input value={renamePrefix} onChange={(e) => setRenamePrefix(e.currentTarget.value)} placeholder="Prefix (optional)" className="input-field" />
-          <input value={renameSuffix} onChange={(e) => setRenameSuffix(e.currentTarget.value)} placeholder="Suffix (optional)" className="input-field" />
+          <input value={renameFind} onChange={(e) => { onRenameInputsChange(); setRenameFind(e.currentTarget.value); }} placeholder="Find text (empty = keep name)" className="input-field" />
+          <input value={renameReplace} onChange={(e) => { onRenameInputsChange(); setRenameReplace(e.currentTarget.value); }} placeholder="Replace with" className="input-field" />
+          <input value={renamePrefix} onChange={(e) => { onRenameInputsChange(); setRenamePrefix(e.currentTarget.value); }} placeholder="Prefix (optional)" className="input-field" />
+          <input value={renameSuffix} onChange={(e) => { onRenameInputsChange(); setRenameSuffix(e.currentTarget.value); }} placeholder="Suffix (optional)" className="input-field" />
         </div>
         {files.length > 0 && (
           <>
@@ -780,12 +814,21 @@ Online: ${navigator.onLine}`}
               </>
             )}
             <button type="button" disabled={planned.invalidIndex >= 0} className="btn-primary" onClick={async () => {
-              if (planned.invalidIndex >= 0) return;
+              // A replaced selection can still have its previous inline button until paint.
+              if (planned.invalidIndex >= 0 || owner.inputGeneration !== inputGeneration) return;
+              const exportGeneration = ++owner.exportGeneration;
+              const isCurrent = () => owner.inputGeneration === inputGeneration && owner.exportGeneration === exportGeneration;
               setError('');
               try {
-                downloadBlob(await buildBatchRenameZip(files, planned.names), 'renamed-files.zip');
+                const zip = await buildBatchRenameZip(files, planned.names, isCurrent);
+                if (!zip || !isCurrent()) return;
+                const retire = downloadBlobWithRevocation(zip, 'renamed-files.zip');
+                if (isCurrent()) owner.retireReady = retire;
+                else retire(); // An input change during synchronous publication cannot leave this stale record ready.
               } catch (e) {
-                setError((e as Error).message || 'Could not create the renamed ZIP.');
+                if (!isCurrent()) return;
+                retireBatchRenameDownload(owner);
+                setError(e instanceof Error && e.message ? e.message : 'Could not create the renamed ZIP.');
               }
             }}>Download renamed files as ZIP ({files.length})</button>
             {error && <p role="alert">{error}</p>}
