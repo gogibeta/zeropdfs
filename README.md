@@ -1494,3 +1494,7 @@ bingo-card-generator, clip-path-generator, css-grid-generator, css-loader-genera
 ## Batch 193 (2026-12-16) — toffeekit gaps: 6 new tools
 
 bingo-caller, secret-santa-generator, oven-temperature-converter, shoe-size-converter, percent-error-calculator, compare-two-lists — all on-device with built-in samples. Genuinely missing by function (cards but no caller, team splits but no secret-santa pairing, no fan/gas-mark oven scales, no shoe sizes, percentage-change is not percent error, text-diff is ordered not set membership). 1418 tools, sitemap 1565. Production 002a8aa1, live-verified PASS 6/6. See `muse changes/193rd-changes.md`.
+
+## Batch 194 (2026-12-16) — toffeekit gaps: 6 new tools
+
+rock-paper-scissors, determinant-calculator, sig-fig-calculator, scientific-notation-converter, rounding-calculator, system-of-equations-calculator — all on-device with built-in samples. Genuinely missing by function (no RPS game, planning matrices are not a determinant, no sig-fig counter, no scientific-notation converter, round-sizing is fundraising not number rounding, quadratic solver is not a linear system). 1424 tools, sitemap 1571. Production 827841ba, live-verified PASS 6/6. See `muse changes/194th-changes.md`.
