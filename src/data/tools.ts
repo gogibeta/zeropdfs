@@ -11254,6 +11254,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate importable Grafana dashboard JSON with a PromQL time-series panel and up stat.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "consul-config-generator",
+    "name": "Consul Config Generator",
+    "desc": "Generate a Consul agent HCL config registering a service with an HTTP health check.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vault-policy-generator",
+    "name": "Vault Policy Generator",
+    "desc": "Generate a Vault ACL policy with read-only KV access and token self-renewal.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "alertmanager-config-generator",
+    "name": "Alertmanager Config Generator",
+    "desc": "Generate an Alertmanager YAML routing grouped alerts to email with inhibition rules.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "loki-config-generator",
+    "name": "Loki Config Generator",
+    "desc": "Generate a Grafana Loki YAML with S3 storage, TSDB schema and retention.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vector-config-generator",
+    "name": "Vector Config Generator",
+    "desc": "Generate a Vector TOML pipeline tailing logs and shipping JSON to Loki.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "envoy-config-generator",
+    "name": "Envoy Config Generator",
+    "desc": "Generate an Envoy YAML listener and cluster routing to an upstream service.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
