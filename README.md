@@ -1554,3 +1554,7 @@ cypress-config-generator, vitest-config-generator, storybook-config-generator, n
 ## Batch 208 (2026-12-16) — competitor gaps: 6 new tools
 
 astro-config-generator, vercel-config-generator, netlify-config-generator, firebase-config-generator, postcss-config-generator, stylelint-config-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Astro, Vercel, Netlify, Firebase, PostCSS or Stylelint config generator existed). 1508 tools, sitemap 1655. Production b50fa4de, live-verified PASS 6/6. See `muse changes/208th-changes.md`.
+
+## Batch 209 (2026-12-16) — competitor gaps: 6 new tools
+
+gatsby-config-generator, hugo-config-generator, jekyll-config-generator, eleventy-config-generator, docusaurus-config-generator, mkdocs-config-generator — all on-device with built-in samples, saved in the browser only. Genuinely missing by function (no Gatsby, Hugo, Jekyll, Eleventy, Docusaurus or MkDocs config generator existed). 1514 tools, sitemap 1661. Production b953a474, live-verified PASS 6/6. See `muse changes/209th-changes.md`.
