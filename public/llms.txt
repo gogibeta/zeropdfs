@@ -1,6 +1,6 @@
 # ZeroPDF — Complete Private Browser Toolkit
 
-> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1448 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
+> ZeroPDF (https://zeropdf.cv/) is a free, zero-sponsor, zero-watermark suite of 1454 browser-only PDF, Pro Photo Studio, image, audio/video, developer, data, regional tax/payment, and calculator tools. Every file stays 100% on the user's device with zero server uploads, no sign-up, and full offline capability.
 
 ## Core Guarantees & Architecture
 - **100% On-Device Privacy**: Files never leave the browser. Safe for bank statements, medical scans, contracts, tax forms, and resumes.
@@ -9,7 +9,7 @@
 - **26 Multilingual SEO Hubs**: Dedicated localized hubs for English, Português (Brasil), Português, हिन्दी, Español, Deutsch, Français, Italiano, Nederlands, 日本語, 한국어, 中文, Polski, Svenska, Türkçe, العربية, Русский, Bahasa Indonesia, বাংলা, اردو, தமிழ், తెలుగు, ಕನ್ನಡ, മലയാളം, मराठी, and Ελληνικά.
 
 ## Multilingual Hubs
-- [English (Global)](https://zeropdf.cv/): Main directory of all 1448 private tools
+- [English (Global)](https://zeropdf.cv/): Main directory of all 1454 private tools
 - [Português — Brasil](https://zeropdf.cv/pt-br/): Pix QR, CNPJ Alfanumérico 2026, CLT/FGTS, PDF e Editor de Fotos
 - [Deutsch](https://zeropdf.cv/de/): PDF-Tools, E-Rechnung ZUGFeRD/XRechnung, SEPA GiroCode & Foto-Studio
 - [Français](https://zeropdf.cv/fr/): Outils PDF, Factur-X, SIREN/TVA & Studio Photo
@@ -839,6 +839,12 @@
 - [Late Fee Calculator](https://zeropdf.cv/late-fee-calculator/): Flat fee plus monthly interest on a late invoice after the grace period, with the cost of each extra day.
 - [Secret Santa Generator](https://zeropdf.cv/secret-santa-generator/): Pair givers and receivers so nobody draws themselves or an excluded partner, with a seed for a fresh draw.
 - [Todo List](https://zeropdf.cv/todo-list/): A simple to-do list in your browser: add, tick off, delete and copy tasks as plain text.
+- [Habit Tracker](https://zeropdf.cv/habit-tracker/): Tick daily habits across the week, see streaks and copy the week as text. Saved in your browser.
+- [Goal Tracker](https://zeropdf.cv/goal-tracker/): Set a target, log progress and see the daily pace needed to finish each goal on time.
+- [Daily Planner](https://zeropdf.cv/daily-planner/): Plan the day in time blocks, tick them off as you go and copy the plan as plain text.
+- [Weekly Planner](https://zeropdf.cv/weekly-planner/): One focus per day for the week ahead plus your top priority, copyable as plain text.
+- [Checklist Maker](https://zeropdf.cv/checklist-maker/): Build a checklist from a packing, moving, grocery or launch template and export it as Markdown.
+- [Online Sticky Notes](https://zeropdf.cv/online-sticky-notes/): A board of colour-coded sticky notes in your browser for quick reminders, copyable as text.
 
 ## Image & Design (https://zeropdf.cv/category/image-and-design/)
 
