@@ -10162,6 +10162,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Convert text to alternating toggle case or flip every letter's case, keeping spaces and punctuation in place.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "ad-metrics-calculator",
+    "name": "Ad Metrics Calculator",
+    "desc": "Read a finished campaign as one funnel: CTR, CPC, CPM, conversion rate, cost per conversion and ROAS from actual results.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "churn-calculator",
+    "name": "Churn Calculator",
+    "desc": "Customer churn, revenue churn, gross and net revenue retention from one period of churn, contraction and expansion.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "lorem-sentences-generator",
+    "name": "Lorem Sentences Generator",
+    "desc": "Placeholder lorem ipsum by exact sentence count, with a seed so the same text comes back for screenshots and tests.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "random-token-generator",
+    "name": "Random Token Generator",
+    "desc": "Batch crypto-random tokens in base64url, hex, alphanumeric or numeric format, with prefix and entropy per token.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "social-post-formatter",
+    "name": "Social Post Formatter",
+    "desc": "Clean a draft post for X, LinkedIn and Instagram: hashtags gathered to the end and length checked against each limit.",
+    "category": "Business & Collab",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "readability-improver",
+    "name": "Readability Improver",
+    "desc": "Flag long and passive sentences one by one and swap heavy words for plain ones in an improved draft.",
+    "category": "Text & Markdown",
+    "module": "zp-devrel"
   }
 ];
 
