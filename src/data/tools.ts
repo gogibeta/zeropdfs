@@ -11295,6 +11295,47 @@ export const TOOLS: ToolDef[] = [
     "name": "Envoy Config Generator",
     "desc": "Generate an Envoy YAML listener and cluster routing to an upstream service.",
     "category": "Developer & Data",
+    "module": "zp-devrel"  },
+  {
+    "slug": "mimir-config-generator",
+    "name": "Mimir Config Generator",
+    "desc": "Generate a Grafana Mimir YAML with S3 blocks storage and compactor retention.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "promtail-config-generator",
+    "name": "Promtail Config Generator",
+    "desc": "Generate a Promtail YAML tailing a log path and shipping labelled entries to Loki.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "fluent-bit-config-generator",
+    "name": "Fluent Bit Config Generator",
+    "desc": "Generate a Fluent Bit config tailing JSON logs and forwarding tagged records.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "haproxy-config-generator",
+    "name": "HAProxy Config Generator",
+    "desc": "Generate an HAProxy config with HTTP frontend, round-robin backend and health checks.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "traefik-config-generator",
+    "name": "Traefik Config Generator",
+    "desc": "Generate a Traefik file-provider dynamic config with host routing, TLS and health checks.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "istio-virtualservice-generator",
+    "name": "Istio VirtualService Generator",
+    "desc": "Generate an Istio VirtualService YAML routing a host to a service with retries.",
+    "category": "Developer & Data",
     "module": "zp-devrel"
   }
 ];
