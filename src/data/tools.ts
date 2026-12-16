@@ -9952,6 +9952,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Turn plain text into a real Word .docx with headings from # lines, generated on your device.",
     "category": "Text & Markdown",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "compress-image-to-size",
+    "name": "Compress Image to Size",
+    "desc": "Compress an image to any exact KB target by searching JPEG quality first and resizing only if needed.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "image-grid-splitter",
+    "name": "Image Grid Splitter",
+    "desc": "Split an image into any rows by columns grid of equal PNG tiles, downloaded as a ZIP.",
+    "category": "Image & Design",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "code-playground",
+    "name": "Code Playground",
+    "desc": "Combined HTML, CSS and JavaScript playground with a live sandboxed preview and single-file export.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "pdf-form-fields",
+    "name": "PDF Form Fields",
+    "desc": "Inspect a PDF form's field names, types and values, and export the definitions as JSON.",
+    "category": "Essential PDF",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "string-escape",
+    "name": "String Escape",
+    "desc": "Escape or unescape strings for JavaScript, JSON, SQL, HTML, URL, regex or shell in one tool.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "salary-converter",
+    "name": "Salary Converter",
+    "desc": "Convert salary between hourly, daily, weekly, monthly and annual with your real hours and paid weeks.",
+    "category": "Calculators & Time",
+    "module": "zp-devrel"
   }
 ];
 
