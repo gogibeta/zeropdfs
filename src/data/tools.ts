@@ -10834,6 +10834,48 @@ export const TOOLS: ToolDef[] = [
     "desc": "Generate a PM2 ecosystem.config.js with cluster instances, memory restart limit, logs and production env.",
     "category": "Developer & Data",
     "module": "zp-devrel"
+  },
+  {
+    "slug": "cypress-config-generator",
+    "name": "Cypress Config Generator",
+    "desc": "Generate a Cypress config for e2e or component tests with viewport, retries, video and failure screenshots.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "vitest-config-generator",
+    "name": "Vitest Config Generator",
+    "desc": "Generate a Vitest config with test environment, globals, an @ alias and v8 coverage thresholds.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "storybook-config-generator",
+    "name": "Storybook Config Generator",
+    "desc": "Generate a Storybook main config with framework, story globs, addons and autodocs.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "nextjs-config-generator",
+    "name": "Next.js Config Generator",
+    "desc": "Generate a Next.js config with standalone or static-export output, image hosts and strict mode.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "nuxt-config-generator",
+    "name": "Nuxt Config Generator",
+    "desc": "Generate a Nuxt config with SSR, devtools, Tailwind or Pinia modules and a public API base.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
+  },
+  {
+    "slug": "svelte-config-generator",
+    "name": "SvelteKit Config Generator",
+    "desc": "Generate a SvelteKit config with deployment adapter, path aliases and CSRF origin checking.",
+    "category": "Developer & Data",
+    "module": "zp-devrel"
   }
 ];
 
