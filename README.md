@@ -1466,3 +1466,7 @@ docx-to-html, email-qr-code, pdf-page-count, images-to-video, docx-to-text, text
 ## Batch 186 (2026-12-16) — devykit/utils.sbs/oddsockit pack: 6 new tools
 
 compress-image-to-size, image-grid-splitter, code-playground, pdf-form-fields, string-escape, salary-converter — all on-device with built-in samples, JPG/ZIP/HTML/JSON/text export. Oddsockit pdf-* set skipped (booklet/n-up inside multiple-pages-per-sheet, interleave = alternate-mix-pdf, margins inside crop-resize-pdf, fonts/attachments/structure/version/word-counter inside pdf-size-analyzer). 1376 tools, sitemap 1523. Production b30079c8, live-verified PASS 6/6. See `muse changes/186th-changes.md`.
+
+## Batch 187 (2026-12-16) — brokefounder pack: 6 new tools
+
+csv-viewer, bulk-find-and-replace, beta-invite-code-generator, accessibility-checklist, business-model-canvas, calendar-analyzer — all on-device with built-in samples, CSV/text/Markdown export. Most brokefounder slugs skipped as already covered under other names (csv-deduplicator = csv-duplicates, hidden-character-finder = invisible-characters, hourly-rate = freelance-rate-calculator, chart-maker = bar-chart-generator, code-screenshot = code-to-image). 1382 tools, sitemap 1529. Production 9c3e63c1, live-verified PASS 6/6. See `muse changes/187th-changes.md`.
