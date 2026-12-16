@@ -49189,6 +49189,285 @@ function LineToolsTool189() {
 }
 
 
+
+/* ============================================================
+   Batch 190 — brokefounder pack 4 + utils.sbs gaps (watchdog resume).
+   Dedupe by function against our 1394 tools: nps-calculator is a
+   single generic score (no team breakdown or response rate),
+   cap-table-simulator shows ownership not founder exit proceeds,
+   profile-picture-maker crops a photo (no initials avatar),
+   csv-cleaner only drops duplicate rows (empty rows/columns stay),
+   strip-html-tags mashes text into one block (no structure or link
+   URLs), case-converter has no alternating/inverse mode.
+   code-screenshot = code-to-image and document-outline =
+   heading-analyzer were built first, caught as duplicates against
+   batches 187/185 judgments, and removed before finishing.
+   image-compare already covers before-and-after, subtitle-editor
+   already shifts sync, csv-duplicates / csv-sort-filter cover the
+   csv gaps, youtube-timestamp-chapters covers chapters — all
+   skipped, not duplicated. Six PARTIAL gaps, building only the
+   missing part, all on-device with a built-in sample.
+   ============================================================ */
+
+const ENPS_EX190 = {
+  teams: 'Engineering, 18, 9, 5, 40\nDesign, 7, 4, 1, 14\nSales, 9, 8, 7, 30',
+};
+function EnpsTool190() {
+  const [st, setSt] = useLocal120('zp-enps-190', ENPS_EX190);
+  const rows190 = String(st.teams || '').split('\n')
+    .map((line) => line.split(',').map((c) => c.trim()))
+    .filter((c) => c.length >= 5 && c[0] !== '')
+    .map((c) => {
+      const prom = Math.max(0, Number(c[1]) || 0);
+      const pass = Math.max(0, Number(c[2]) || 0);
+      const detr = Math.max(0, Number(c[3]) || 0);
+      const invited = Math.max(0, Number(c[4]) || 0);
+      const total = prom + pass + detr;
+      const score = total > 0 ? Math.round(((prom - detr) / total) * 100) : 0;
+      const rate = invited > 0 ? Math.round((total / invited) * 100) : 0;
+      return { team: c[0], prom, pass, detr, invited, total, score, rate };
+    });
+  const tot190 = rows190.reduce((a, r) => ({ prom: a.prom + r.prom, pass: a.pass + r.pass, detr: a.detr + r.detr, invited: a.invited + r.invited, total: a.total + r.total }), { prom: 0, pass: 0, detr: 0, invited: 0, total: 0 });
+  const score190 = tot190.total > 0 ? Math.round(((tot190.prom - tot190.detr) / tot190.total) * 100) : 0;
+  const rate190 = tot190.invited > 0 ? Math.round((tot190.total / tot190.invited) * 100) : 0;
+  const band190 = score190 >= 50 ? 'excellent' : score190 >= 20 ? 'good' : score190 >= 0 ? 'needs work' : 'at risk';
+  const csv190 = ['team,promoters,passives,detractors,responses,invited,enps,response_rate_percent']
+    .concat(rows190.map((r) => [r.team, r.prom, r.pass, r.detr, r.total, r.invited, r.score, r.rate].join(',')))
+    .concat([['Overall', tot190.prom, tot190.pass, tot190.detr, tot190.total, tot190.invited, score190, rate190].join(',')]).join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Employee Net Promoter Score by team: promoters score 9–10, passives 7–8, detractors 0–6 on “how likely are you to recommend working here?”. The team split shows where to act, and the response rate shows how much to trust it.</p>
+      <p className="text-sm" role="status"><strong>eNPS ready — {score190 >= 0 ? '+' : ''}{score190} overall ({band190}) from {tot190.total} responses across {rows190.length} teams, {rate190}% response rate</strong>.</p>
+      <Field label="Teams — one per line: team, promoters, passives, detractors, invited">
+        <textarea className="input-field font-mono text-xs" rows={5} value={String(st.teams || '')} onChange={(e) => setSt({ ...st, teams: e.target.value })} spellCheck={false} />
+      </Field>
+      <div className={tableWrap120}>
+        <table className="w-full text-left text-sm">
+          <thead><tr className={row120}>{['Team', 'Promoters', 'Passives', 'Detractors', 'eNPS', 'Response rate'].map((h) => <th key={h} className={th120}>{h}</th>)}</tr></thead>
+          <tbody>
+            {rows190.map((r, i) => (
+              <tr key={i} className={row120}>
+                <td className={td120 + ' font-semibold'}>{r.team}</td>
+                <td className={td120}>{r.prom}</td>
+                <td className={td120}>{r.pass}</td>
+                <td className={td120}>{r.detr}</td>
+                <td className={td120}>{r.score >= 0 ? '+' : ''}{r.score}</td>
+                <td className={td120}>{r.rate}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rate190 < 60 ? <p className="text-sm font-semibold">Response rate is under 60% — treat the score as a signal from the unhappy and the happy, not the whole company.</p> : <p className="text-sm">Above 60% response the score is usually representative. Small teams swing fast: one person moving from detractor to promoter shifts a 12-person team by about 17 points.</p>}
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={csv190} filename="enps-by-team.csv" label="Download eNPS as CSV" type="text/csv" />
+        <CopyBtn text={csv190} label="Copy eNPS" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(ENPS_EX190)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Rough bands: above +50 excellent, +20 to +50 good, 0 to +20 needs work, below 0 at risk. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const BOOTVC_EX190 = {
+  years: 7, bootEarnings: 180000, bootExit: 2400000,
+  vcSalary: 140000, vcExit: 40000000, vcOwnership: 18,
+};
+function BootstrappedVsVcTool190() {
+  const [st, setSt] = useLocal120('zp-bootstrapped-vc-190', BOOTVC_EX190);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const money190 = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+  const years190 = Math.max(1, Number(st.years) || 1);
+  const bootTotal190 = Math.max(0, Number(st.bootEarnings) || 0) * years190 + Math.max(0, Number(st.bootExit) || 0);
+  const own190 = Math.min(100, Math.max(0, Number(st.vcOwnership) || 0)) / 100;
+  const vcTotal190 = Math.max(0, Number(st.vcSalary) || 0) * years190 + Math.max(0, Number(st.vcExit) || 0) * own190;
+  const breakEven190 = own190 > 0 ? Math.max(0, (bootTotal190 - Math.max(0, Number(st.vcSalary) || 0) * years190) / own190) : 0;
+  const winner190 = vcTotal190 > bootTotal190 ? 'VC path' : bootTotal190 > vcTotal190 ? 'Bootstrapped path' : 'Dead heat';
+  const report190 = [
+    'Bootstrapped vs VC — founder outcome over ' + years190 + ' years',
+    'Bootstrapped: ' + money190(Math.max(0, Number(st.bootEarnings) || 0)) + '/yr owner earnings + ' + money190(Math.max(0, Number(st.bootExit) || 0)) + ' exit at 100% = ' + money190(bootTotal190),
+    'VC: ' + money190(Math.max(0, Number(st.vcSalary) || 0)) + '/yr salary + ' + (own190 * 100) + '% of a ' + money190(Math.max(0, Number(st.vcExit) || 0)) + ' exit = ' + money190(vcTotal190),
+    'VC only beats bootstrapping above a ' + money190(breakEven190) + ' exit valuation at this ownership.',
+    'Before tax, vesting, liquidation preferences and the odds of each exit actually happening.',
+  ].join('\n');
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Compare what the founder actually takes home: bootstrapping keeps 100% of a smaller outcome plus owner earnings along the way; VC trades ownership for a shot at a much bigger exit. The break-even exit is the number that decides it.</p>
+      <p className="text-sm" role="status"><strong>Outcome ready — {winner190} wins: VC {money190(vcTotal190)} vs bootstrapped {money190(bootTotal190)} over {years190} years; VC needs an exit above {money190(breakEven190)}</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Years to exit"><input type="number" min="1" className={inputCls} value={String(st.years ?? '')} onChange={(e) => set('years', e.target.value)} /></Field>
+        <Field label="Bootstrapped owner earnings per year ($)"><input type="number" min="0" className={inputCls} value={String(st.bootEarnings ?? '')} onChange={(e) => set('bootEarnings', e.target.value)} /></Field>
+        <Field label="Bootstrapped exit value, 100% yours ($)"><input type="number" min="0" className={inputCls} value={String(st.bootExit ?? '')} onChange={(e) => set('bootExit', e.target.value)} /></Field>
+        <Field label="VC-path founder salary per year ($)"><input type="number" min="0" className={inputCls} value={String(st.vcSalary ?? '')} onChange={(e) => set('vcSalary', e.target.value)} /></Field>
+        <Field label="VC exit valuation ($)"><input type="number" min="0" className={inputCls} value={String(st.vcExit ?? '')} onChange={(e) => set('vcExit', e.target.value)} /></Field>
+        <Field label="Your ownership at VC exit (%)"><input type="number" min="0" max="100" className={inputCls} value={String(st.vcOwnership ?? '')} onChange={(e) => set('vcOwnership', e.target.value)} /></Field>
+      </div>
+      <Output label="Comparison — updates as you type" text={report190} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={report190} label="Copy comparison" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(BOOTVC_EX190)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Ownership at exit is after every round and the option pool — founders often land at 10–25%. Liquidation preferences can take the first chunk of a modest exit before common stock sees anything. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const AVATAR_EX190 = { name: 'Satwik Samanta', bg: '#3a95f5', fg: '#ffffff', shape: 'circle', size: 512 };
+function AvatarMakerTool190() {
+  const [st, setSt] = useLocal120('zp-avatar-maker-190', AVATAR_EX190);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const esc190 = (s: string) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const words190 = String(st.name || '').trim().split(/\s+/).filter(Boolean);
+  const initials190 = (words190.length === 0 ? '?' : words190.length === 1 ? words190[0].slice(0, 2) : words190[0][0] + words190[words190.length - 1][0]).toUpperCase();
+  const size190 = Math.min(1024, Math.max(64, Number(st.size) || 512));
+  const bg190 = /^#[0-9a-fA-F]{6}$/.test(String(st.bg || '')) ? String(st.bg) : '#3a95f5';
+  const fg190 = /^#[0-9a-fA-F]{6}$/.test(String(st.fg || '')) ? String(st.fg) : '#ffffff';
+  const rx190 = st.shape === 'circle' ? size190 / 2 : st.shape === 'rounded' ? Math.round(size190 * 0.22) : 0;
+  const svg190 = '<svg xmlns="http://www.w3.org/2000/svg" width="' + size190 + '" height="' + size190 + '" viewBox="0 0 ' + size190 + ' ' + size190 + '">'
+    + '<rect width="' + size190 + '" height="' + size190 + '" rx="' + rx190 + '" fill="' + bg190 + '"/>'
+    + '<text x="50%" y="50%" dy="0.36em" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="' + Math.round(size190 * 0.42) + '" font-weight="700" fill="' + fg190 + '">' + esc190(initials190) + '</text></svg>';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Make a clean initials avatar for profiles, team pages and placeholder users — no photo needed, and it stays sharp at any size because it is an SVG.</p>
+      <p className="text-sm" role="status"><strong>Avatar ready — {initials190} initials on {bg190}, {size190} × {size190} {String(st.shape || 'circle')} SVG</strong>.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Name"><input className={inputCls} value={String(st.name || '')} onChange={(e) => set('name', e.target.value)} /></Field>
+        <Field label="Shape">
+          <select className={inputCls} value={String(st.shape || 'circle')} onChange={(e) => set('shape', e.target.value)}>
+            <option value="circle">Circle</option>
+            <option value="rounded">Rounded square</option>
+            <option value="square">Square</option>
+          </select>
+        </Field>
+        <Field label="Background colour (hex)"><input className={inputCls} value={String(st.bg || '')} onChange={(e) => set('bg', e.target.value)} placeholder="#3a95f5" /></Field>
+        <Field label="Text colour (hex)"><input className={inputCls} value={String(st.fg || '')} onChange={(e) => set('fg', e.target.value)} placeholder="#ffffff" /></Field>
+        <Field label="Size (px)"><input type="number" min="64" max="1024" className={inputCls} value={String(st.size ?? '')} onChange={(e) => set('size', e.target.value)} /></Field>
+      </div>
+      <div className="flex items-center gap-4">
+        <div aria-hidden="true" style={{ width: 96, height: 96, background: bg190, color: fg190, borderRadius: st.shape === 'circle' ? '50%' : st.shape === 'rounded' ? 21 : 0 }} className="flex shrink-0 items-center justify-center text-4xl font-bold">{initials190}</div>
+        <p className="text-sm">Preview at 96px. The download is {size190} × {size190} and scales without blurring.</p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={svg190} filename="avatar.svg" label="Download avatar as SVG" type="image/svg+xml" />
+        <CopyBtn text={svg190} label="Copy SVG" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(AVATAR_EX190)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Two initials read best; a single name uses its first two letters. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const EMPTYROWS_EX190 = {
+  csv: 'name,email,city,\nAna,ana@example.com,Pune,\n,,,\nBen,ben@example.com,Goa,\nCara,cara@example.com,Delhi,\n,,,',
+};
+function RemoveEmptyRowsTool190() {
+  const [st, setSt] = useLocal120('zp-remove-empty-rows-190', EMPTYROWS_EX190);
+  const rows190 = String(st.csv || '').split('\n').map((line) => line.split(',').map((c) => c.trim()));
+  const width190 = Math.max(0, ...rows190.map((r) => r.length));
+  const padded190 = rows190.map((r) => { const c = r.slice(); while (c.length < width190) c.push(''); return c; });
+  const keptRows190 = padded190.filter((r) => r.some((c) => c !== ''));
+  const keptCols190: number[] = [];
+  for (let c = 0; c < width190; c++) {
+    if (keptRows190.some((r) => r[c] !== '')) keptCols190.push(c);
+  }
+  const cleaned190 = keptRows190.map((r) => keptCols190.map((c) => r[c]).join(',')).join('\n');
+  const removedRows190 = padded190.length - keptRows190.length;
+  const removedCols190 = width190 - keptCols190.length;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Remove fully empty rows and fully empty columns from a CSV — the blank lines spreadsheet exports leave behind. Rows or columns with even one value are kept untouched.</p>
+      <p className="text-sm" role="status"><strong>CSV cleaned — {removedRows190} empty rows and {removedCols190} empty columns removed, {keptRows190.length} rows × {keptCols190.length} columns left</strong>.</p>
+      <Field label="CSV data">
+        <textarea className="input-field font-mono text-xs" rows={8} value={String(st.csv || '')} onChange={(e) => setSt({ ...st, csv: e.target.value })} spellCheck={false} />
+      </Field>
+      <Output label="Cleaned CSV" text={cleaned190} />
+      <div className="flex flex-wrap gap-2">
+        <DlBtn text={cleaned190} filename="cleaned.csv" label="Download cleaned CSV" type="text/csv" />
+        <CopyBtn text={cleaned190} label="Copy cleaned CSV" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(EMPTYROWS_EX190)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Whitespace-only cells count as empty. Quoted commas inside cells are not parsed — use the CSV viewer for complex files. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const HTMLTEXT_EX190 = {
+  html: '<h1>Launch notes</h1>\n<p>We shipped <strong>saved views</strong> today. Read the <a href="https://example.com/guide">full guide</a> for details.</p>\n<ul>\n<li>Faster dashboards</li>\n<li>CSV export fix</li>\n</ul>\n<p>Questions? Reply to this email.</p>',
+};
+function HtmlToTextTool190() {
+  const [st, setSt] = useLocal120('zp-html-to-text-190', HTMLTEXT_EX190);
+  const decode190 = (s: string) => s
+    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'");
+  const text190 = decode190(String(st.html || '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<a\s[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, '$2 ($1)')
+    .replace(/<li[^>]*>/gi, '\n- ')
+    .replace(/<\/(p|div|h[1-6]|li|tr|blockquote)>/gi, '\n\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, ''))
+    .split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).join('\n')
+    .replace(/\n{3,}/g, '\n\n').trim();
+  const words190 = text190 === '' ? 0 : text190.split(/\s+/).length;
+  const links190 = (String(st.html || '').match(/<a\s[^>]*href=/gi) || []).length;
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert HTML to readable plain text that keeps its structure: paragraphs stay separated, list items get dashes, and links keep their URL in brackets — unlike a tag stripper that mashes everything into one block.</p>
+      <p className="text-sm" role="status"><strong>Text ready — {words190} words extracted, {links190} links kept with their URLs</strong>.</p>
+      <Field label="HTML">
+        <textarea className="input-field font-mono text-xs" rows={9} value={String(st.html || '')} onChange={(e) => setSt({ ...st, html: e.target.value })} spellCheck={false} />
+      </Field>
+      <Output label="Plain text" text={text190} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={text190} label="Copy plain text" />
+        <DlBtn text={text190} filename="converted.txt" label="Download text" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(HTMLTEXT_EX190)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Scripts and styles are dropped entirely; entities like &amp;amp; are decoded. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+const TOGGLE_EX190 = { text: 'Make this text impossible to ignore', mode: 'alternating' };
+function ToggleCaseTool190() {
+  const [st, setSt] = useLocal120('zp-toggle-case-190', TOGGLE_EX190);
+  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
+  const src190 = String(st.text || '');
+  let letter190 = 0;
+  const out190 = src190.split('').map((ch) => {
+    if (!/[a-zA-Z]/.test(ch)) return ch;
+    const i = letter190++;
+    if (st.mode === 'inverse') return ch === ch.toUpperCase() ? ch.toLowerCase() : ch.toUpperCase();
+    if (st.mode === 'alternating-upper') return i % 2 === 0 ? ch.toUpperCase() : ch.toLowerCase();
+    return i % 2 === 0 ? ch.toLowerCase() : ch.toUpperCase();
+  }).join('');
+  const modeLabel190 = st.mode === 'inverse' ? 'inverse' : st.mode === 'alternating-upper' ? 'alternating, capital first' : 'alternating';
+  return (
+    <div className="space-y-4">
+      <p className="text-sm">Convert text to aLtErNaTiNg toggle case, or flip every letter's case in place — the mocking-text style for memes, captions and usernames. Spaces and punctuation stay put and do not break the alternation.</p>
+      <p className="text-sm" role="status"><strong>Toggle case ready — {letter190} letters converted, {modeLabel190} mode</strong>.</p>
+      <Field label="Mode">
+        <select className={inputCls} value={String(st.mode || 'alternating')} onChange={(e) => set('mode', e.target.value)}>
+          <option value="alternating">Alternating (aLtErNaTiNg)</option>
+          <option value="alternating-upper">Alternating, capital first (AlTeRnAtInG)</option>
+          <option value="inverse">Inverse (flip every letter)</option>
+        </select>
+      </Field>
+      <Field label="Your text">
+        <textarea className="input-field text-sm" rows={4} value={src190} onChange={(e) => set('text', e.target.value)} />
+      </Field>
+      <Output label="Converted text" text={out190} />
+      <div className="flex flex-wrap gap-2">
+        <CopyBtn text={out190} label="Copy converted text" />
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(TOGGLE_EX190)}>Reset with the example</button>
+      </div>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Only A–Z letters flip; numbers, emoji and punctuation pass through unchanged. Saved in this browser only.</p>
+    </div>
+  );
+}
+
+
 export default function DevRelTools({ tool }: { tool: ToolDef }) {
   switch (tool.slug) {
     case 'changelog-generator': return <ChangelogTool />;
@@ -49701,6 +49980,12 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'changelog-page-generator': return <ChangelogPageTool189 />;
     case 'link-preview-simulator': return <LinkPreviewTool189 />;
     case 'line-tools': return <LineToolsTool189 />;
+    case 'enps-calculator': return <EnpsTool190 />;
+    case 'bootstrapped-vs-vc-outcome': return <BootstrappedVsVcTool190 />;
+    case 'avatar-maker': return <AvatarMakerTool190 />;
+    case 'remove-empty-rows': return <RemoveEmptyRowsTool190 />;
+    case 'html-to-text': return <HtmlToTextTool190 />;
+    case 'toggle-case-converter': return <ToggleCaseTool190 />;
     default: return <p className="text-sm">This tool is not available.</p>;
   }
 }
