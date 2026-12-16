@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { downloadBlob, getLastDownload, onDownloadReady, type DownloadReadyDetail } from '../lib/sanitize';
+import { getLastDownload, onDownloadChange, redownloadIfCurrent, type DownloadReadyDetail } from '../lib/sanitize';
 
 /**
  * Global "your file is ready" bar, mounted once in BaseLayout.
@@ -26,7 +26,11 @@ function shortName(name: string, head = 20, tail = 14): string {
 export default function DownloadBar() {
   const [dl, setDl] = useState<DownloadReadyDetail | null>(() => getLastDownload());
 
-  useEffect(() => onDownloadReady(setDl), []);
+  useEffect(() => {
+    const stop = onDownloadChange(setDl);
+    setDl(getLastDownload());
+    return stop;
+  }, []);
 
   if (!dl) return null;
 
@@ -41,7 +45,7 @@ export default function DownloadBar() {
         <button
           type="button"
           className="btn-primary shrink-0 !px-3 !py-1.5 text-xs"
-          onClick={() => downloadBlob(dl.blob, dl.filename)}
+          onClick={() => redownloadIfCurrent(dl)}
         >
           Download
         </button>

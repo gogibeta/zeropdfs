@@ -1,54 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
-import { downloadBlob } from '../lib/sanitize';
+import { downloadBlob, downloadBlobWithRevocation } from '../lib/sanitize';
+import { CopyBtn, DlBtn, Field, Output, inputCls, useLocal120 } from './DevRelPrimitives';
 
 // Batch 101 — DevRel pack (8-site competitor program, devrel.tools).
 // Six tools that were genuinely missing by function, implemented natively:
 // changelog-generator, readme-builder, secret-scrubber, cfp-helper,
 // meetup-agenda-builder, badge-generator. Everything runs on-device.
-
-function CopyBtn({ text, label }: { text: string; label: string }) {
-  const [done, setDone] = useState(false);
-  return (
-    <button
-      type="button"
-      className="btn-primary min-h-[44px]"
-      onClick={async () => {
-        try { await navigator.clipboard.writeText(text); } catch { /* clipboard may be blocked */ }
-        setDone(true);
-        setTimeout(() => setDone(false), 1600);
-      }}
-    >
-      {done ? 'Copied' : label}
-    </button>
-  );
-}
-
-function DlBtn({ text, filename, label, type = 'text/plain' }: { text: string; filename: string; label: string; type?: string }) {
-  return (
-    <button type="button" className="btn-secondary min-h-[44px]" onClick={() => downloadBlob(new Blob([text], { type }), filename)}>
-      {label}
-    </button>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Output({ label, text }: { label: string; text: string }) {
-  return (
-    <div>
-      <span className="mb-1.5 block text-xs font-semibold text-[#4b505c] dark:text-[#b4b6be]">{label}</span>
-      <pre className="max-h-[480px] overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[#e6e7ea] bg-[#f8f9fb] p-4 font-mono text-xs leading-relaxed text-[#14161c] dark:border-[#323238] dark:bg-[#161618] dark:text-[#f2f2f4]">{text}</pre>
-    </div>
-  );
-}
 
 /* ---------------- Changelog Generator ---------------- */
 
@@ -4245,7 +4203,6 @@ function csvNum(v: string): number {
   const n = parseFloat(s);
   return Number.isFinite(n) ? (neg ? -n : n) : NaN;
 }
-const inputCls = 'input-field min-h-[44px] w-full';
 const tableWrapCls = 'overflow-auto rounded-xl border border-[#e6e7ea] dark:border-[#323238]';
 const thCls = 'p-3 text-left text-xs font-semibold';
 const tdCls = 'p-3 tabular-nums';
@@ -12453,24 +12410,6 @@ const csvEsc120 = (v: any) => {
   const s = String(v ?? '');
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 };
-function useLocal120(key: string, initial: any) {
-  const [value, setValue] = useState<any>(initial);
-  const loaded = useRef(false);
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw) setValue(JSON.parse(raw));
-    } catch { /* storage unavailable */ }
-    loaded.current = true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    if (loaded.current) {
-      try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
-    }
-  }, [key, value]);
-  return [value, setValue] as const;
-}
 function Stat120({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-xl border border-[#e6e7ea] p-3 text-center dark:border-[#323238]">
@@ -44246,14 +44185,22 @@ function colName175(n: number): string {
   do { s = String.fromCharCode(65 + (x % 26)) + s; x = Math.floor(x / 26) - 1; } while (x >= 0);
   return s;
 }
-function xlsxBuild175(rows: string[][]): Uint8Array {
+function xlsxNumber175(cell: string): boolean {
+  // Use Excel's 15 significant digits only when numeric conversion keeps the
+  // original spelling. Padded IDs, long integers and other forms stay as text.
+  if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(cell)) return false;
+  const digits = cell.replace(/[-.]/g, '').replace(/^0+/, '');
+  return digits.length <= 15 && String(Number(cell)) === cell;
+}
+function xlsxBuild175(rows: string[][], preserveCsvText = false): Uint8Array {
   const enc = new TextEncoder();
   const sheetRows = rows.map((r, ri) => '<row r="' + (ri + 1) + '">' + r.map((c, ci) => {
     const ref = colName175(ci) + (ri + 1);
-    const num = c.trim() !== '' && !isNaN(Number(c));
+    const num = preserveCsvText ? xlsxNumber175(c) : c.trim() !== '' && !isNaN(Number(c));
+    const text = xmlEsc175(c);
     return num
-      ? '<c r="' + ref + '"><v>' + Number(c) + '</v></c>'
-      : '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEsc175(c) + '</t></is></c>';
+      ? '<c r="' + ref + '"><v>' + (preserveCsvText ? c : Number(c)) + '</v></c>'
+      : '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + (preserveCsvText ? text.replace(/\r/g, '&#13;') : text) + '</t></is></c>';
   }).join('') + '</row>').join('');
   const files: { name: string; data: Uint8Array }[] = [
     { name: '[Content_Types].xml', data: enc.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>') },
@@ -44385,32 +44332,217 @@ const CSVX_EX175 = {
   name: 'sales',
   csv: 'month,product,units,revenue\nJanuary,Notebook,120,5988\nFebruary,Notebook,145,7230.5\nMarch,Pencil set,300,4470\n',
 };
-function CsvToXlsxTool175() {
-  const [st, setSt] = useLocal120('zp-csv-to-xlsx-175', CSVX_EX175);
-  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
-  const rows = useMemo(() => parseCsv175(String(st.csv || '')), [st.csv]);
-  const cols = rows.reduce((a, r) => Math.max(a, r.length), 0);
-  const xlsx = useMemo(() => (rows.length ? xlsxBuild175(rows) : null), [rows]);
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
-    set('csv', await f.text());
-    set('name', f.name.replace(/\.csv$/i, ''));
+const CSVX_MAX_BYTES175 = 2 * 1024 * 1024;
+const CSVX_MAX_CELLS175 = 100_000;
+const CSVX_TOO_LARGE175 = 'CSV is larger than the 2 MiB limit';
+const CSVX_STORAGE_KEY175 = 'zp-csv-to-xlsx-175';
+const CSVX_EMPTY175 = { name: '', csv: '' };
+
+function csvFitsWorkbookBudget175(csv: string): boolean {
+  return csv.length <= CSVX_MAX_BYTES175 && new TextEncoder().encode(csv).byteLength <= CSVX_MAX_BYTES175;
+}
+
+function readCsvWorkbookDraft175(): typeof CSVX_EX175 {
+  if (typeof window === 'undefined') return CSVX_EX175;
+  try {
+    const raw = window.localStorage.getItem(CSVX_STORAGE_KEY175);
+    if (raw === null) return CSVX_EX175;
+    const draft = JSON.parse(raw) as Partial<typeof CSVX_EX175> | null;
+    if (typeof draft?.name !== 'string' || typeof draft.csv !== 'string' || !csvFitsWorkbookBudget175(draft.csv)) {
+      return CSVX_EMPTY175;
+    }
+    return { name: draft.name, csv: draft.csv };
+  } catch {
+    return CSVX_EMPTY175;
+  }
+}
+
+function persistCsvWorkbookDraft175(draft: typeof CSVX_EX175) {
+  let storage: Storage;
+  try { storage = window.localStorage; } catch { return; }
+  try {
+    storage.setItem(CSVX_STORAGE_KEY175, JSON.stringify(draft));
+    return;
+  } catch { /* A failed replacement must not leave the previous CSV eligible for reload. */ }
+  try {
+    if (draft.csv || draft.name) {
+      storage.setItem(CSVX_STORAGE_KEY175, JSON.stringify(CSVX_EMPTY175));
+      return;
+    }
+  } catch { /* Fall back to removing only our own draft. */ }
+  try { storage.removeItem(CSVX_STORAGE_KEY175); } catch { /* Storage is unavailable. */ }
+}
+
+function parseCsvWorkbook175(source: string): string[][] {
+  if (!csvFitsWorkbookBudget175(source)) {
+    throw new Error(CSVX_TOO_LARGE175);
+  }
+  const src = source.replace(/^\uFEFF/, '');
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/.test(src)) {
+    throw new Error('This CSV contains a character Excel cannot store');
+  }
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = '';
+  let state: 'plain' | 'quoted' | 'closed' = 'plain';
+  let explicitRecord = false;
+  let line = 1;
+  let cells = 0;
+  const pushCell = () => {
+    if (++cells > CSVX_MAX_CELLS175) throw new Error('CSV contains more than 100,000 cells');
+    if (row.length === 16_384) throw new Error('A CSV row exceeds Excel’s 16,384 columns');
+    if (cell.length > 32_767) throw new Error('A CSV cell exceeds Excel’s 32,767 characters');
+    row.push(cell);
+    cell = '';
+    state = 'plain';
   };
+  const endRecord = () => {
+    if (explicitRecord) { pushCell(); rows.push(row); }
+    row = [];
+    explicitRecord = false;
+  };
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (state === 'quoted') {
+      if (ch === '"' && src[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') state = 'closed';
+      else {
+        cell += ch;
+        if (ch === '\n' || (ch === '\r' && src[i + 1] !== '\n')) line++;
+      }
+    } else if (ch === ',') {
+      pushCell();
+      explicitRecord = true;
+    } else if (ch === '\n' || ch === '\r') {
+      endRecord();
+      if (ch === '\r' && src[i + 1] === '\n') i++;
+      line++;
+    } else if (state === 'closed') {
+      throw new Error('Unexpected character after a closing quote on line ' + line);
+    } else if (ch === '"') {
+      if (cell) throw new Error('Unexpected quote in an unquoted field on line ' + line);
+      state = 'quoted';
+      explicitRecord = true;
+    } else {
+      cell += ch;
+      explicitRecord = true;
+    }
+  }
+  if (state === 'quoted') throw new Error('Unclosed quoted field on line ' + line);
+  endRecord();
+  return rows;
+}
+
+function CsvToXlsxTool175() {
+  const [st, setSt] = useState(readCsvWorkbookDraft175);
+  const currentDraft = useRef(st);
+  const saveDraft = (draft: typeof CSVX_EX175) => {
+    // Use the same generation that retired the download. Persist before a reload
+    // or another input event, rather than waiting for a deferred shared effect.
+    persistCsvWorkbookDraft175(draft);
+    currentDraft.current = draft;
+    setSt(draft);
+  };
+  const requestId = useRef(0);
+  const revokeDownload = useRef<(() => void) | null>(null);
+  const [upload, setUpload] = useState<{ reading?: string; error?: string }>({});
+  const invalidateOutput = () => {
+    // Notification can synchronously reach the inline button from the old render.
+    const id = ++requestId.current;
+    const revoke = revokeDownload.current;
+    revokeDownload.current = null;
+    revoke?.();
+    return id;
+  };
+  useEffect(() => () => { invalidateOutput(); }, []);
+  const replaceCsv = (csv: string) => {
+    invalidateOutput();
+    if (!csvFitsWorkbookBudget175(csv)) {
+      saveDraft(CSVX_EMPTY175);
+      setUpload({ error: CSVX_TOO_LARGE175 });
+      return false;
+    }
+    setUpload({});
+    saveDraft({ ...currentDraft.current, csv });
+    return true;
+  };
+  const reset = () => {
+    invalidateOutput();
+    setUpload({});
+    saveDraft(CSVX_EX175);
+  };
+  const onFile = async (file: File) => {
+    const id = invalidateOutput();
+    // Invalidate previous output and its stored payload even if this read fails.
+    saveDraft(CSVX_EMPTY175);
+    if (file.size > CSVX_MAX_BYTES175) {
+      setUpload({ error: CSVX_TOO_LARGE175 });
+      return;
+    }
+    setUpload({ reading: file.name });
+    try {
+      const csv = await file.text();
+      if (id !== requestId.current) return;
+      if (!csvFitsWorkbookBudget175(csv)) {
+        setUpload({ error: CSVX_TOO_LARGE175 });
+        return;
+      }
+      saveDraft({ name: file.name.replace(/\.csv$/i, ''), csv });
+      setUpload({});
+    } catch {
+      if (id === requestId.current) setUpload({ error: 'Could not read the selected CSV file' });
+    }
+  };
+  const { rows, csvError } = useMemo(() => {
+    try { return { rows: parseCsvWorkbook175(String(st.csv || '')), csvError: '' }; }
+    catch (err) {
+      return { rows: [], csvError: err instanceof Error ? err.message : 'Could not parse this CSV' };
+    }
+  }, [st.csv]);
+  const cols = rows.reduce((a, r) => Math.max(a, r.length), 0);
+  const xlsx = useMemo(() => (!upload.reading && !upload.error && rows.length ? xlsxBuild175(rows, true) : null), [upload.reading, upload.error, rows]);
+  const readyRequest = requestId.current;
+  const exportXlsx = () => {
+    if (!xlsx || readyRequest !== requestId.current) return;
+    const file = new Blob([xlsx.buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const previous = revokeDownload.current;
+    const retire = downloadBlobWithRevocation(file, String(st.name || 'workbook') + '.xlsx');
+    // Publishing can synchronously invalidate this request or update its owner.
+    if (readyRequest !== requestId.current || revokeDownload.current !== previous) {
+      retire();
+      return;
+    }
+    revokeDownload.current = retire;
+  };
+  const status = upload.reading ? 'Reading ' + upload.reading
+    : upload.error || csvError || (xlsx
+      ? 'XLSX ready — ' + rows.length + ' rows, ' + cols + ' columns, ' + fmtBytes174(xlsx.length) + ' workbook'
+      : 'Add some CSV rows to build the workbook');
   return (
     <div className="space-y-4">
-      <p className="text-sm">Turn CSV into a real Excel .xlsx workbook — numbers stay numbers, text stays text, and the file opens in Excel, LibreOffice and Sheets.</p>
-      <p className="text-sm" role="status"><strong>{rows.length ? 'XLSX ready — ' + rows.length + ' rows, ' + cols + ' columns' + (xlsx ? ', ' + fmtBytes174(xlsx.length) + ' workbook' : '') : 'Add some CSV rows to build the workbook'}</strong>.</p>
-      <Field label="CSV data"><textarea className={inputCls} rows={6} value={st.csv} onChange={(e) => set('csv', e.target.value)} /></Field>
+      <p className="text-sm">Turn CSV into an Excel workbook. Plain numbers stay numeric; leading zeros, long IDs and other number-like text keep their spelling.</p>
+      <p className="text-sm" role="status"><strong>{status}</strong>.</p>
+      <Field label="CSV data"><textarea className={inputCls} rows={6} value={st.csv} onChange={(e) => {
+        if (!replaceCsv(e.currentTarget.value)) e.currentTarget.value = '';
+      }} /></Field>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Workbook name"><input className={inputCls} value={st.name} onChange={(e) => set('name', e.target.value)} /></Field>
-        <Field label="Or load a .csv file"><input className={inputCls} type="file" accept=".csv,text/csv" aria-label="CSV file" onChange={(e) => onFile(e.target.files && e.target.files[0])} /></Field>
+        <Field label="Workbook name"><input className={inputCls} disabled={Boolean(upload.reading)} value={st.name} onChange={(e) => {
+          const name = e.currentTarget.value;
+          invalidateOutput();
+          saveDraft({ ...currentDraft.current, name });
+        }} /></Field>
+        <Field label="Or load a .csv file"><input className={inputCls} type="file" accept=".csv,text/csv" aria-label="CSV file" onChange={(e) => {
+          const file = e.currentTarget.files?.[0];
+          e.currentTarget.value = '';
+          if (file) void onFile(file);
+        }} /></Field>
       </div>
-      <Output label="Preview (first rows)" text={rows.slice(0, 8).map((r) => r.join(' | ')).join('\n') + '\n'} />
+      {xlsx && <Output label="Preview (first rows)" text={rows.slice(0, 8).map((r) => r.join(' | ')).join('\n') + '\n'} />}
       <div className="flex flex-wrap gap-2">
-        <button type="button" className="btn-primary min-h-[44px]" disabled={!xlsx} onClick={() => xlsx && downloadBlob(new Blob([xlsx.buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), String(st.name || 'workbook') + '.xlsx')}>Download XLSX</button>
-        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt(CSVX_EX175)}>Reset with the example</button>
+        <button type="button" className="btn-primary min-h-[44px]" disabled={!xlsx} onClick={exportXlsx}>Download XLSX</button>
+        <button type="button" className="btn-secondary min-h-[44px]" onClick={reset}>Reset with the example</button>
       </div>
-      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Quoted cells with commas are handled. Runs on your device; nothing is uploaded.</p>
+      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Quoted commas, line breaks and empty fields are preserved. Limit: 2 MiB and 100,000 cells. Runs on your device; nothing is uploaded.</p>
     </div>
   );
 }
@@ -44585,52 +44717,6 @@ function QuoteEstimateTool175() {
 
 
 /* ===== Batch 176 — utils.sbs pack part 26 ===== */
-
-/* ---- Subtitle Case Converter ---- */
-const SRT_EX176 = '1\n00:00:01,000 --> 00:00:03,500\nWELCOME BACK TO THE CHANNEL.\n\n2\n00:00:04,000 --> 00:00:06,250\ntoday we FIX the audio sync.\n\n3\n00:00:07,000 --> 00:00:09,000\nEVERY CUE KEEPS ITS TIMING.\n';
-function subtitleCase176(text: string, mode: string) {
-  let cues = 0;
-  const conv = (line: string) => {
-    if (mode === 'upper') return line.toUpperCase();
-    if (mode === 'lower') return line.toLowerCase();
-    if (mode === 'title') return line.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
-    return line.toLowerCase().replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, (m) => m.toUpperCase()).replace(/\bi\b/g, 'I');
-  };
-  const out = text.split('\n').map((line) => {
-    const t = line.trim();
-    if (!t || /^\d+$/.test(t) || t.includes('-->') || /^WEBVTT/i.test(t)) { if (t.includes('-->')) cues++; return line; }
-    return conv(line);
-  }).join('\n');
-  return { out, cues };
-}
-function SubtitleCaseTool176() {
-  const [st, setSt] = useLocal120('zp-subtitle-case-176', { text: SRT_EX176, mode: 'sentence' });
-  const set = (k: string, v: any) => setSt({ ...st, [k]: v });
-  const { out, cues } = subtitleCase176(String(st.text || ''), String(st.mode || 'sentence'));
-  const isVtt = /^\s*WEBVTT/.test(String(st.text || ''));
-  return (
-    <div className="space-y-4">
-      <p className="text-sm">Fix SHOUTING or all-lowercase subtitles: convert only the cue text to sentence, title, upper or lower case — timestamps and numbering are never touched.</p>
-      <p className="text-sm" role="status"><strong>Converted — {cues} cues to {st.mode} case</strong>.</p>
-      <Field label="Case style">
-        <select className={inputCls} value={st.mode} onChange={(e) => set('mode', e.target.value)}>
-          <option value="sentence">Sentence case</option>
-          <option value="title">Title Case</option>
-          <option value="upper">UPPERCASE</option>
-          <option value="lower">lowercase</option>
-        </select>
-      </Field>
-      <Field label="Subtitles (SRT or WebVTT)"><textarea className={inputCls} rows={9} value={st.text} onChange={(e) => set('text', e.target.value)} /></Field>
-      <Output label="Converted subtitles" text={out} />
-      <div className="flex flex-wrap gap-2">
-        <CopyBtn text={out} label="Copy converted subtitles" />
-        <DlBtn text={out} filename={isVtt ? 'subtitles-case.vtt' : 'subtitles-case.srt'} label="Download converted file" />
-        <button type="button" className="btn-secondary min-h-[44px]" onClick={() => setSt({ text: SRT_EX176, mode: 'sentence' })}>Reset with the example</button>
-      </div>
-      <p className="text-xs text-[#7b7f8a] dark:text-[#9a9aa0]">Saved in this browser only; nothing is uploaded.</p>
-    </div>
-  );
-}
 
 /* ---- Text Encoding Converter ---- */
 const ENC_EX176 = { text: 'Café — ₹500 · naïve façade', from: 'utf-8' };
@@ -57550,7 +57636,6 @@ export default function DevRelTools({ tool }: { tool: ToolDef }) {
     case 'xlsx-to-json': return <XlsxToJsonTool175 />;
     case 'file-info': return <FileInfoTool175 />;
     case 'quote-estimate-generator': return <QuoteEstimateTool175 />;
-    case 'subtitle-case-converter': return <SubtitleCaseTool176 />;
     case 'text-encoding-converter': return <TextEncodingTool176 />;
     case 'secret-scanner': return <SecretScannerTool176 />;
     case 'essay-outline-generator': return <EssayOutlineTool176 />;

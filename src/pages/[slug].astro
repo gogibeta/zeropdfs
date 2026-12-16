@@ -31,6 +31,7 @@ import ZeroPhotoStudio from '../tools/ZeroPhotoStudio';
 import TrendsGlobalTools from '../tools/TrendsGlobalTools';
 import StudentGraphStudio from '../tools/StudentGraphStudio';
 import DevRelTools from '../tools/DevRelTools';
+import SubtitleCaseConverter from '../tools/SubtitleCaseConverter';
 
 export function getStaticPaths() {
   const paths = TOOLS.map((tool) => ({
@@ -57,11 +58,11 @@ export function getStaticPaths() {
 const { tool, redirectTo } = Astro.props as { tool: ToolDef; redirectTo?: string };
 if (redirectTo) return Astro.redirect(`/${redirectTo}/`, 301);
 const catSlug = categoryToSlug(tool.category);
-const specs = ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential;
 const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 6);
 const SITE = 'https://zeropdf.cv';
 const pageUrl = `${SITE}/${tool.slug}/`;
 const seoGuide = getToolSeoGuide(tool);
+const specs = seoGuide.specs ?? (ENGINE_SPECS[tool.module] || ENGINE_SPECS.essential);
 const title = seoGuide.title;
 const description = seoGuide.description;
 
@@ -181,7 +182,9 @@ const jsonLd = {
       {tool.module === 'zp-studio' && <ZeroPhotoStudio client:only="preact" tool={tool} />}
       {tool.module === 'zp-trends' && <TrendsGlobalTools client:only="preact" tool={tool} />}
       {tool.module === 'graph-studio' && <StudentGraphStudio client:only="preact" tool={tool} />}
-      {tool.module === 'zp-devrel' && <DevRelTools client:only="preact" tool={tool} />}
+      {tool.module === 'zp-devrel' && (tool.slug === 'subtitle-case-converter'
+        ? <SubtitleCaseConverter client:only="preact" />
+        : <DevRelTools client:only="preact" tool={tool} />)}
     </div>
 
     {/* Static 0-JS 1,000+ Word Humanized SEO Guide & Technical Specs */}

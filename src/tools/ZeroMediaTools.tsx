@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ToolDef } from '../data/tools';
 import { DropZone } from '../components/Layout';
 import LoadingState, { useBusyJob } from '../components/LoadingState';
 import { audioBufferToWav } from '../lib/dataDevEngine';
-import { announceDownload, downloadBlob, formatBytes, stripExt } from '../lib/sanitize';
+import { announceDownload, downloadBlob, downloadBlobWithRevocation, formatBytes, stripExt } from '../lib/sanitize';
 import { getLazyFFmpeg } from '../lib/lazyWasm';
+import type { VideoCompressInput } from '../lib/videoCompressAudio';
 import JSZip from 'jszip';
 import {
   pitchShift, tempoStretch, renderSpectrogram, renderWaveform,
@@ -60,6 +61,32 @@ const DTMF_TABLE: Record<string, [number, number]> = {
   '4': [770, 1209], '5': [770, 1336], '6': [770, 1477],
   '7': [852, 1209], '8': [852, 1336], '9': [852, 1477],
   '*': [941, 1209], '0': [941, 1336], '#': [941, 1477],
+};
+
+// Video Compress must not draw an old frame after a failed seek. Chromium
+// can already have frame data at t=0 without emitting another seeked event.
+function waitForCompressedFrame(video: HTMLVideoElement): Promise<void> {
+  if (!video.seeking && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const clean = () => {
+      window.clearTimeout(timer);
+      video.removeEventListener('seeked', ready);
+      video.removeEventListener('loadeddata', ready);
+      video.removeEventListener('error', fail);
+    };
+    const ready = () => { if (!video.seeking && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) { clean(); resolve(); } };
+    const fail = () => { clean(); reject(new Error('The browser could not decode a frame at the requested time.')); };
+    const timer = window.setTimeout(fail, 2_000);
+    video.addEventListener('seeked', ready);
+    video.addEventListener('loadeddata', ready);
+    video.addEventListener('error', fail);
+  });
+}
+
+type CompressJob = {
+  current: () => boolean;
+  status: (message: string) => void;
+  publish: (blob: Blob, filename: string) => void;
 };
 
 export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
@@ -126,6 +153,30 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
   const [fpsEstimate, setFpsEstimate] = useState('');
   const [codecInfo, setCodecInfo] = useState('');
   const [mp4FailReason, setMp4FailReason] = useState('');
+  const compressionRun = useRef<{ version: number; active: boolean; source: File | undefined; result?: { url: string; revokeDownload: () => void } }>({
+    version: 0, active: false, source: undefined,
+  });
+  const retireCompressionResult = () => {
+    const run = compressionRun.current;
+    run.version++;
+    if (run.result) {
+      const { url, revokeDownload } = run.result;
+      delete run.result;
+      URL.revokeObjectURL(url);
+      revokeDownload();
+    }
+  };
+  useEffect(() => {
+    if (s === 'video-compress') return retireCompressionResult;
+  }, [s]);
+  const resetCompressionResult = () => {
+    retireCompressionResult();
+    setOutVidUrl(''); setStatus(''); setError(''); setMp4FailReason('');
+  };
+  const editVideoSetting = (update: () => void) => {
+    if (s === 'video-compress') resetCompressionResult();
+    update();
+  };
 
   // Recorder state (real start/stop/download + webcam photo capture)
   const [recording, setRecording] = useState(false);
@@ -295,6 +346,11 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
   // Real Video Trim / Edit / Mute / Speed / Rotate / Resize / Frame Extractor
   if (s.includes('video') || s === 'gif-maker-media') {
     const onSelectVideo = (fl: File[]) => {
+      if (s === 'video-compress') {
+        resetCompressionResult();
+        compressionRun.current.source = fl[0];
+        setVidDur(0);
+      }
       setFiles(fl); setError(''); setStatus(''); setOutVidUrl(''); setCodecInfo('');
       if (!fl[0]) return;
       // video-inspector: parse the real codec from the file header.
@@ -308,6 +364,10 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
       const v = document.createElement('video');
       v.src = u; v.muted = true; v.preload = 'metadata';
       v.onloadedmetadata = () => {
+        if (s === 'video-compress' && compressionRun.current.source !== fl[0]) {
+          URL.revokeObjectURL(u);
+          return;
+        }
         const d = Math.max(0.5, Number(v.duration.toFixed(1)) || 10);
         setVidDur(d); setTrimStart(0); setTrimEnd(d);
         setStatus(`Loaded ${fl[0].name} (${v.videoWidth}×${v.videoHeight}, ${d}s, ${formatBytes(fl[0].size)})`);
@@ -332,22 +392,77 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
           setFpsEstimate('fps: not measurable in this browser');
         }
       };
-      v.onerror = () => { setError('This file does not appear to be a playable video (MP4, WebM, MOV).'); URL.revokeObjectURL(u); };
+      v.onerror = () => {
+        if (s !== 'video-compress' || compressionRun.current.source === fl[0]) {
+          setError('This file does not appear to be a playable video (MP4, WebM, MOV).');
+        }
+        URL.revokeObjectURL(u);
+      };
     };
 
-    const exportCompressedMp4 = async (): Promise<{ ok: boolean; reason?: string }> => {
-      // video-compress via WebCodecs (real rate control) + mp4-muxer.
-      // MediaRecorder VP9 overshoots low bitrate targets by ~2.4x, so the
-      // "compressor" returned LARGER files. Returns false when WebCodecs or
-      // the muxer is unavailable — the caller then falls back to MediaRecorder.
+    const withVideoCompressJob = async (action: (job: CompressJob) => Promise<void>) => {
+      const run = compressionRun.current;
+      if (!files[0] || !vidDur || run.active) return;
+      resetCompressionResult();
+      run.active = true;
+      const version = run.version;
+      const current = () => run.version === version;
+      const status = (message: string) => { if (current()) setStatus(message); };
+      const publish = (blob: Blob, filename: string) => {
+        if (!current()) return;
+        const url = URL.createObjectURL(blob);
+        let revokeDownload: () => void;
+        try {
+          revokeDownload = downloadBlobWithRevocation(blob, filename);
+        } catch (error) {
+          URL.revokeObjectURL(url);
+          throw error;
+        }
+        if (!current()) {
+          URL.revokeObjectURL(url);
+          revokeDownload();
+          return;
+        }
+        run.result = { url, revokeDownload };
+        setOutVidUrl(url);
+      };
+      try {
+        await beginJob();
+        await action({ current, status, publish });
+      } catch (reason) {
+        if (current()) {
+          setStatus('');
+          const message = reason instanceof Error ? reason.message : 'Could not process this video.';
+          setError(message + ' No file was downloaded.' + (muteOut ? '' : ' Choose Mute Audio Track only if you don’t need sound.'));
+        }
+      } finally {
+        run.active = false;
+        endJob();
+      }
+    };
+
+    const openVerifiedInput = async (job: CompressJob) => {
+      try {
+        const { openVideoCompressInput } = await import('../lib/videoCompressAudio');
+        return await openVideoCompressInput(files[0], job.status);
+      } catch {
+        throw new Error('Could not verify the source audio with the local media engine. Try again with the engine available or use a supported video.');
+      }
+    };
+
+    const exportCompressedMp4 = async (input: VideoCompressInput | undefined, job: CompressJob): Promise<{ ok: boolean; reason?: string }> => {
+      // Encode H.264 on the existing path. When sound is requested and present,
+      // the local worker adds verified AAC without re-encoding the video.
+      let u: string | undefined;
+      let encoder: VideoEncoder | undefined;
       try {
         if (typeof VideoEncoder === 'undefined') return { ok: false, reason: 'no VideoEncoder in this browser' };
         if (!files[0]) return { ok: false, reason: 'no file' };
         const mod = await loadMp4Muxer();
         if (!mod) return { ok: false, reason: 'mp4-muxer library failed to load' };
-        const u = URL.createObjectURL(files[0]);
+        u = URL.createObjectURL(files[0]);
         const v = document.createElement('video');
-        v.src = u; v.muted = true; v.playsInline = true; v.playbackRate = vidSpeed;
+        v.src = u; v.muted = true; v.playsInline = true;
         await new Promise<void>((res, rej) => { v.onloadedmetadata = () => res(); v.onerror = () => rej(new Error('Could not decode video file.')); });
         const vw = v.videoWidth || 640, vh = v.videoHeight || 360;
         const qScale = vidQuality === 'low' ? 0.6 : vidQuality === 'high' ? 1 : 0.8;
@@ -369,28 +484,15 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         if (!constSupported) {
           cfg = baseCfg;
           const plainSupported = (await (VideoEncoder as any).isConfigSupported(cfg))?.supported;
-          if (!plainSupported) { URL.revokeObjectURL(u); return { ok: false, reason: 'H.264 config not supported (even without bitrateMode)' }; }
+          if (!plainSupported) return { ok: false, reason: 'H.264 encoding is not supported in this browser' };
         }
         const startT = Math.max(0, Math.min(trimStart, dur - 0.1));
         const endT = Math.max(startT + 0.1, Math.min(trimEnd, dur));
         const target = new mod.ArrayBufferTarget();
-        const muxerOpts: any = { target, video: { codec: 'avc', width: ew, height: eh }, fastStart: 'in-memory' };
-        // Audio: decode the source track so the compressed file keeps sound.
-        let audioBuf: AudioBuffer | null = null;
-        if (!muteOut) {
-          try {
-            const actx = new (window.AudioContext || (window as any).webkitAudioContext)();
-            audioBuf = await actx.decodeAudioData(await files[0].arrayBuffer());
-            if (audioBuf && audioBuf.numberOfChannels > 0 && audioBuf.duration > 0) {
-              muxerOpts.audio = { codec: 'aac', numberOfChannels: Math.min(2, audioBuf.numberOfChannels), sampleRate: audioBuf.sampleRate };
-            } else audioBuf = null;
-            await actx.close();
-          } catch { audioBuf = null; }
-        }
-        const muxer = new mod.Muxer(muxerOpts);
+        const muxer = new mod.Muxer({ target, video: { codec: 'avc', width: ew, height: eh }, fastStart: 'in-memory' });
         let chunksReceived = 0;
         let lastErr = '';
-        const encoder = new VideoEncoder({
+        encoder = new VideoEncoder({
           output: (chunk: any, meta: any) => {
             try { muxer.addVideoChunk(chunk, meta); chunksReceived++; }
             catch (e) { if (!lastErr) lastErr = `addVideoChunk: ${(e as Error).message || e}`; }
@@ -410,14 +512,13 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         let lastTs = -1;
         const frameStep = Math.max(1 / 24, (endT - startT) / 600);
         for (let t = startT; t < endT; t += frameStep) {
+          if (!job.current()) return { ok: false };
           v.currentTime = Math.min(t, dur - 0.05);
-          // Setting currentTime to its current value fires no 'seeked' event
-          // in some browsers — race the seek against a timeout, never hang.
-          await Promise.race([
-            new Promise<void>((res) => { v.onseeked = () => res(); }),
-            new Promise<void>((res) => window.setTimeout(res, 2000)),
-          ]);
-          const ts = Math.max(0, Math.round((v.currentTime - startT) * 1e6));
+          await waitForCompressedFrame(v);
+          // Some inputs (including WebM with Opus priming) seek to a small
+          // positive timestamp at t=0. Start the new visual timeline at 0
+          // without shifting subsequent frames relative to the audio trim.
+          const ts = framesEncoded === 0 ? 0 : Math.max(0, Math.round((v.currentTime - startT) / vidSpeed * 1e6));
           if (ts <= lastTs && framesEncoded > 0) continue; // seek didn't move
           lastTs = ts;
           ctx.save();
@@ -434,88 +535,90 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
             // chunks with an undefined duration and mp4-muxer rejects the
             // first chunk ("duration must be a non-negative real number").
             // (The gif-to-mp4 path passes duration too — that is why it works.)
-            const frameDurUs = Math.max(1, Math.round(Math.min(frameStep, endT - t) * 1e6));
+            const frameDurUs = Math.max(1, Math.round(Math.min(frameStep, endT - t) / vidSpeed * 1e6));
             const vf = new VideoFrame(c, { timestamp: ts, duration: frameDurUs });
-            encoder.encode(vf, { keyFrame: framesEncoded === 0 });
-            vf.close();
+            try { encoder.encode(vf, { keyFrame: framesEncoded === 0 }); } finally { vf.close(); }
             framesEncoded++;
           } catch (e) { lastErr = `encode frame ${framesEncoded}: ${(e as Error).message || e}`; break; }
         }
         await encoder.flush();
-        encoder.close();
-        if (chunksReceived === 0) {
-          URL.revokeObjectURL(u);
-          return { ok: false, reason: `encoder produced no video chunks (framesEncoded: ${framesEncoded}${lastErr ? `, last error: ${lastErr}` : ''})` };
-        }
-        // Audio track (best effort — a failed audio encode must not lose the video).
-        let audioNote = '';
-        if (audioBuf && muxerOpts.audio && typeof AudioEncoder !== 'undefined') {
-          try {
-            const aEnc = new AudioEncoder({
-              output: (chunk: any, meta: any) => muxer.addAudioChunk(chunk, meta),
-              error: (e: any) => { audioNote = ` (audio encoder error: ${e?.message || e})`; },
-            });
-            const aCfg: any = { codec: 'mp4a.40.2', sampleRate: audioBuf.sampleRate, numberOfChannels: Math.min(2, audioBuf.numberOfChannels), bitrate: 256000 };
-            if ((await (AudioEncoder as any).isConfigSupported(aCfg))?.supported) {
-              aEnc.configure(aCfg);
-              const chs = Math.min(2, audioBuf.numberOfChannels);
-              const s0 = Math.floor(startT * audioBuf.sampleRate);
-              const s1 = Math.min(audioBuf.length, Math.floor(endT * audioBuf.sampleRate));
-              const FRAME = 1024;
-              for (let s = s0; s < s1; s += FRAME) {
-                const n = Math.min(FRAME, s1 - s);
-                const planes = new Float32Array(n * chs);
-                for (let ch = 0; ch < chs; ch++) {
-                  planes.set(audioBuf.getChannelData(ch).subarray(s, s + n), ch * n);
-                }
-                const ad = new AudioData({ format: 'f32-planar', sampleRate: audioBuf.sampleRate, numberOfFrames: n, numberOfChannels: chs, timestamp: Math.round(((s - s0) / audioBuf.sampleRate) * 1e6), data: planes });
-                aEnc.encode(ad);
-                ad.close();
-              }
-              await aEnc.flush();
-              aEnc.close();
-            }
-          } catch { audioNote = ' (audio track could not be preserved)'; }
+        if (lastErr || chunksReceived === 0 || chunksReceived !== framesEncoded) {
+          return { ok: false, reason: lastErr || 'The encoder did not produce all video frames' };
         }
         muxer.finalize();
-        const blob = new Blob([target.buffer], { type: 'video/mp4' });
-        setOutVidUrl(URL.createObjectURL(blob));
-        downloadBlob(blob, `${stripExt(files[0].name)}_${s}.mp4`);
+        if (!job.current()) return { ok: false };
+        const blob = input?.hasAudio
+          ? await input.addAudio(target.buffer, { start: startT, end: endT, speed: vidSpeed, videoPackets: chunksReceived })
+          : new Blob([target.buffer], { type: 'video/mp4' });
+        job.publish(blob, `${stripExt(files[0].name)}_${s}.mp4`);
         const pct = Math.round((1 - blob.size / files[0].size) * 100);
         const change = pct >= 0 ? `${pct}% smaller` : `${-pct}% larger`;
         const advice = blob.size > files[0].size ? ' Try Low quality for a smaller file.' : '';
-        setStatus(`Exported ${(endT - startT).toFixed(1)}s video (${ew}×${eh}, ${formatBytes(blob.size)}). Input ${formatBytes(files[0].size)} → output ${formatBytes(blob.size)} (${change}, ${vidQuality} quality, ~${Math.round(targetBitrate / 1000)} kbps from a ~${Math.round(sourceBitrate / 1000)} kbps source).${advice}${audioNote}`);
-        URL.revokeObjectURL(u);
+        const sound = muteOut ? ' Audio muted.' : input?.hasAudio ? ' Audio preserved.' : ' Source has no audio track.';
+        job.status(`Exported ${((endT - startT) / vidSpeed).toFixed(1)}s video (${ew}×${eh}, ${formatBytes(blob.size)}). Input ${formatBytes(files[0].size)} → output ${formatBytes(blob.size)} (${change}, ${vidQuality} quality, ~${Math.round(targetBitrate / 1000)} kbps video from a ~${Math.round(sourceBitrate / 1000)} kbps source).${advice}${sound}`);
         return { ok: true };
-      } catch (e) {
-        return { ok: false, reason: `error: ${(e as Error).message || e}` };
+      } catch (error) {
+        return { ok: false, reason: error instanceof Error ? error.message : 'MP4 encoding failed' };
+      } finally {
+        if (encoder && encoder.state !== 'closed') encoder.close();
+        if (u) URL.revokeObjectURL(u);
       }
     };
 
-    const exportProcessedVideo = async () => {
-      if (!files[0]) return;
-      await beginJob(); setError(''); setStatus('Trimming & encoding video locally in your browser...');
+    const exportLosslessVideoCompress = () => withVideoCompressJob(async (job) => {
+      if (!(trimEnd > trimStart)) throw new Error('The end time must come after the start time.');
+      const { videoTrimContainer } = await import('../lib/videoCompressAudio');
+      const format = videoTrimContainer(files[0].name);
+      const input = await openVerifiedInput(job);
       try {
-        // video-compress: try the WebCodecs MP4 path first (real rate
-        // control); fall through to the MediaRecorder path when unavailable.
-        if (s === 'video-compress') {
-          setStatus('Compressing with hardware encoder…');
-          setMp4FailReason('');
-          const mp4res = await exportCompressedMp4();
-          if (mp4res.ok) { endJob(); return; }
-          // Persist the reason on screen: the fallback's final status would
-          // otherwise overwrite it and the failure would stay invisible.
-          setMp4FailReason(mp4res.reason || 'unknown');
-          setStatus(`Hardware encoder unavailable (${mp4res.reason || 'unknown'}) — falling back to browser re-encode…`);
-        }
-        const u = URL.createObjectURL(files[0]);
-        const v = document.createElement('video');
-        v.src = u; v.muted = muteOut; v.playsInline = true; v.playbackRate = vidSpeed;
+        if (!job.current()) return;
+        const blob = await input.losslessTrim(trimStart, trimEnd, format);
+        job.publish(blob, `${stripExt(files[0].name)}_trimmed.${format}`);
+        job.status(`Lossless trim saved (${formatBytes(blob.size)}). Cut points can align to keyframes.` + (input.hasAudio ? ' Audio preserved.' : ' Source has no audio track.'));
+      } finally {
+        await input.close();
+      }
+    });
+
+    const exportProcessedVideo = async (job?: CompressJob): Promise<void> => {
+      if (!files[0]) return;
+      if (s === 'video-compress' && !job) {
+        return withVideoCompressJob(async (run) => {
+          if (!(trimEnd > trimStart)) throw new Error('The end time must come after the start time.');
+          const input = muteOut ? undefined : await openVerifiedInput(run);
+          try {
+            if (!run.current()) return;
+            run.status('Compressing video locally…');
+            const result = await exportCompressedMp4(input, run);
+            if (result.ok || !run.current()) return;
+            const reason = result.reason || 'MP4 encoding failed';
+            // MediaRecorder used to continue after an audio failure. Only
+            // use that fallback for an explicitly muted or verified video-only source.
+            if (input?.hasAudio) throw new Error(reason + ' An MP4 with preserved audio could not be exported.');
+            run.status('MP4 encoding unavailable. Trying a video-only WebM…');
+            await exportProcessedVideo(run);
+            if (run.current()) setMp4FailReason(reason);
+          } finally {
+            await input?.close();
+          }
+        });
+      }
+      if (!job) await beginJob();
+      setError(''); setStatus('Trimming & encoding video locally in your browser...');
+      let mediaUrl: string | undefined;
+      let recordedStream: MediaStream | undefined;
+      let recordedVideo: HTMLVideoElement | undefined;
+      try {
+        const u = mediaUrl = URL.createObjectURL(files[0]);
+        const v = recordedVideo = document.createElement('video');
+        v.src = u; v.muted = job ? true : muteOut; v.playsInline = true; v.playbackRate = vidSpeed;
         await new Promise<void>((res, rej) => { v.onloadedmetadata = () => res(); v.onerror = () => rej(new Error('Could not decode video file.')); });
         const startT = Math.max(0, Math.min(trimStart, v.duration - 0.1));
         const endT = Math.max(startT + 0.1, Math.min(trimEnd, v.duration));
         v.currentTime = startT;
-        await new Promise<void>((res) => { v.onseeked = () => res(); });
+        if (job) await waitForCompressedFrame(v);
+        else await new Promise<void>((res) => { v.onseeked = () => res(); });
+        if (job && !job.current()) return;
 
         const swap = vidRotate === 90 || vidRotate === 270;
         // video-compress downscales at lower qualities (see the bitrate note
@@ -532,8 +635,8 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         c.height = swap ? (crop ? cropWpx : w) : (crop ? cropHpx : h);
         const ctx = c.getContext('2d')!;
 
-        const stream = c.captureStream(25);
-        if (!muteOut && (v as any).captureStream) {
+        const stream = recordedStream = c.captureStream(25);
+        if (!job && !muteOut && (v as any).captureStream) {
           try {
             const vs: MediaStream = (v as any).captureStream();
             vs.getAudioTracks().forEach((t) => stream.addTrack(t));
@@ -556,7 +659,7 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         rec.start();
         await v.play();
         const draw = () => {
-          if (v.paused || v.ended || v.currentTime >= endT) { v.pause(); rec.stop(); return; }
+          if (v.paused || v.ended || v.currentTime >= endT || (job && !job.current())) { v.pause(); if (rec.state !== 'inactive') rec.stop(); return; }
           ctx.save();
           ctx.clearRect(0, 0, c.width, c.height);
           if (crop) {
@@ -574,12 +677,14 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         draw();
         await done;
         const blob = new Blob(chunks, { type: 'video/webm' });
-        const outU = URL.createObjectURL(blob);
-        setOutVidUrl(outU);
-        downloadBlob(blob, `${stripExt(files[0].name)}_${s}.webm`);
-        // video-speed: the old status printed the INPUT duration ("5.0s" for
-        // a 2.5s output). The output is (end-start)/speed long.
-        const outDur = (endT - startT) / (s === 'video-speed' ? vidSpeed : 1);
+        if (!blob.size && job) throw new Error('The browser returned an empty video.');
+        const filename = `${stripExt(files[0].name)}_${s}.webm`;
+        if (job) job.publish(blob, filename);
+        else {
+          setOutVidUrl(URL.createObjectURL(blob));
+          downloadBlob(blob, filename);
+        }
+        const outDur = (endT - startT) / (job || s === 'video-speed' ? vidSpeed : 1);
         const sizeNote = s === 'video-compress'
           ? (() => {
               // The old note printed the raw signed percent with the word
@@ -591,10 +696,20 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
               return ` Input ${formatBytes(files[0].size)} → output ${formatBytes(blob.size)} (${change}, ${vidQuality} quality, ~${Math.round(compressBitrate / 1000)} kbps from a ~${Math.round(sourceBitrate / 1000)} kbps source).${advice}`;
             })()
           : '';
-        setStatus(`Exported ${outDur.toFixed(1)}s video (${c.width}×${c.height}, ${formatBytes(blob.size)}).${sizeNote}`);
-        URL.revokeObjectURL(u);
-      } catch (e) { setError((e as Error).message || 'Could not process video in this browser.'); }
-      endJob();
+        const message = `Exported ${outDur.toFixed(1)}s video (${c.width}×${c.height}, ${formatBytes(blob.size)}).${sizeNote}`;
+        if (job) job.status(message + (muteOut ? ' Audio muted.' : ' Source has no audio track.'));
+        else setStatus(message);
+      } catch (e) {
+        if (job) throw e;
+        setError((e as Error).message || 'Could not process video in this browser.');
+      } finally {
+        if (job) {
+          recordedVideo?.pause();
+          recordedStream?.getTracks().forEach((track) => track.stop());
+        }
+        if (mediaUrl) URL.revokeObjectURL(mediaUrl);
+        if (!job) endJob();
+      }
     };
 
     // Video converter — real format conversion via the on-device ffmpeg
@@ -790,27 +905,27 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         {files[0] && s !== 'video-converter' && (
           <div className="grid gap-3 sm:grid-cols-4 rounded-xl border border-neutral-200 dark:border-neutral-800 p-4 bg-neutral-50 dark:bg-neutral-900/50">
             <label>Start Time (s): <strong>{trimStart.toFixed(1)}s</strong>
-              <input type="range" min={0} max={Math.max(0.5, vidDur - 0.1)} step={0.1} value={trimStart} onChange={(e) => setTrimStart(Number(e.currentTarget.value))} className="w-full" />
+              <input type="range" min={0} max={Math.max(0.5, vidDur - 0.1)} step={0.1} value={trimStart} onChange={(e) => editVideoSetting(() => setTrimStart(Number(e.currentTarget.value)))} className="w-full" />
             </label>
             <label>End Time (s): <strong>{trimEnd.toFixed(1)}s</strong>
-              <input type="range" min={0.1} max={Math.max(0.5, vidDur)} step={0.1} value={trimEnd} onChange={(e) => setTrimEnd(Number(e.currentTarget.value))} className="w-full" />
+              <input type="range" min={0.1} max={Math.max(0.5, vidDur)} step={0.1} value={trimEnd} onChange={(e) => editVideoSetting(() => setTrimEnd(Number(e.currentTarget.value)))} className="w-full" />
             </label>
             <label>Speed: <strong>{vidSpeed}×</strong>
-              <input type="range" min={0.5} max={2} step={0.25} value={vidSpeed} onChange={(e) => setVidSpeed(Number(e.currentTarget.value))} className="w-full" />
+              <input type="range" min={0.5} max={2} step={0.25} value={vidSpeed} onChange={(e) => editVideoSetting(() => setVidSpeed(Number(e.currentTarget.value)))} className="w-full" />
             </label>
             <label>Scale: <strong>{Math.round(vidScale * 100)}%</strong>
-              <input type="range" min={0.25} max={1} step={0.25} value={vidScale} onChange={(e) => setVidScale(Number(e.currentTarget.value))} className="w-full" />
+              <input type="range" min={0.25} max={1} step={0.25} value={vidScale} onChange={(e) => editVideoSetting(() => setVidScale(Number(e.currentTarget.value)))} className="w-full" />
             </label>
             <div className="sm:col-span-4 flex flex-wrap gap-4 items-center pt-1">
               <label className="flex items-center gap-1.5">Rotate:
-                <select value={vidRotate} onChange={(e) => setVidRotate(Number(e.currentTarget.value))} className="input-field py-1">
+                <select value={vidRotate} onChange={(e) => editVideoSetting(() => setVidRotate(Number(e.currentTarget.value)))} className="input-field py-1">
                   <option value={0}>0°</option><option value={90}>90°</option><option value={180}>180°</option><option value={270}>270°</option>
                 </select>
               </label>
-              <label className="flex items-center gap-1.5"><input type="checkbox" checked={muteOut} onChange={(e) => setMuteOut(e.target.checked)} /> Mute Audio Track</label>
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={muteOut} onChange={(e) => editVideoSetting(() => setMuteOut(e.target.checked))} /> Mute Audio Track</label>
               {s === 'video-compress' && (
                 <label className="flex items-center gap-1.5">Quality:
-                  <select value={vidQuality} onChange={(e) => setVidQuality(e.currentTarget.value as any)} className="input-field py-1">
+                  <select value={vidQuality} onChange={(e) => editVideoSetting(() => setVidQuality(e.currentTarget.value as any))} className="input-field py-1">
                     <option value="low">Low (~40% of source bitrate)</option>
                     <option value="medium">Medium (~60%)</option>
                     <option value="high">High (~80%)</option>
@@ -839,8 +954,9 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
         )}
         <div className="flex flex-wrap gap-2">
           {vidRotate === 0 && vidScale === 1 && vidSpeed === 1 && !muteOut && (
-            <button type="button" disabled={!files[0] || busy} className="btn-primary" onClick={async () => {
+            <button type="button" disabled={!files[0] || busy || (s === 'video-compress' && !vidDur)} className="btn-primary" onClick={async () => {
               if (!files[0]) return;
+              if (s === 'video-compress') return exportLosslessVideoCompress();
               await beginJob(); setError('');
               try {
                 const ff = await getLazyFFmpeg(setStatus);
@@ -867,7 +983,7 @@ export default function ZeroMediaTools({ tool }: { tool: ToolDef }) {
               {busy ? 'Converting Video...' : `Convert to ${CONV_TARGETS[convFormat].ext.toUpperCase()}`}
             </button>
           ) : (
-            <button type="button" disabled={!files[0] || busy} className="btn-secondary" onClick={exportProcessedVideo}>
+            <button type="button" disabled={!files[0] || busy || (s === 'video-compress' && !vidDur)} className="btn-secondary" onClick={() => exportProcessedVideo()}>
               {busy ? 'Encoding Video...' : s === 'video-trim' ? 'Trim & Export Video (.webm)' : s === 'video-compress' ? `Export ${tool.name}` : `Export ${tool.name} (.webm)`}
             </button>
           )}
